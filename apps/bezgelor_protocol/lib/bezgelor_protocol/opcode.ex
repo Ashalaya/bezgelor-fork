@@ -65,7 +65,11 @@ defmodule BezgelorProtocol.Opcode do
     server_item_durability: :server_item_durability_update,
     server_unlock_mount_notification: :server_unlock_mount,
     client_item_loot: :client_item_use_loot_bag,
-    bi0635: :server0635
+    bi0635: :server0635,
+    # NexusForever's placeholders for the spline messages named in @extra.
+    server081a: :server_spline_add,
+    server081b: :server_spline_modify,
+    server081c: :server_spline_remove
   }
 
   # Opcodes observed from the client that NexusForever doesn't name: {atom, value, name}.
@@ -130,7 +134,83 @@ defmodule BezgelorProtocol.Opcode do
     # client's handler at 0x140603610; BezgelorWorld.Group.QuestShare).
     {:server_quest_share_result, 0x0461, "ServerQuestShareResult"},
     # Who tagged a unit (see Packets.World.ServerUnitTagOwner).
-    {:server_unit_tag_owner, 0x093E, "ServerUnitTagOwner"}
+    {:server_unit_tag_owner, 0x093E, "ServerUnitTagOwner"},
+    # Names from krakal's NexusForever work, not yet in its GameMessageOpcode: open pull
+    # requests 514 (units), 515 (player), 537 (miscellaneous) and 540 (movement), and the
+    # `groups` branch. Names only: nothing here is handled or sent. For each, the client's
+    # own (de)serializer (docs/community/protocol/messages.json) has the shape of the upstream
+    # model, and the comment gives what else the client shows: a string its handler uses,
+    # the Lua function that sends it (docs/community/lua-api), or nothing ("layout only").
+    # Where the client's widths differ from the upstream model, the client's are given.
+    #
+    # Map pings. The client's (layout only; it pairs with the server's): an identity and
+    # three floats. The server's (handler string ZoneMapPing): identity, Vector3.
+    {:client_zone_map_ping, 0x0459, "ClientZoneMapPing"},
+    {:server_zone_map_ping, 0x045A, "ServerZoneMapPing"},
+    # Quest 15, 3, 32, 32 (handler string "quest").
+    {:server_quest_share_result, 0x0461, "ServerQuestShareResult"},
+    # GroupLib.GotoGroupInstance (group 64) and SetInstanceDifficulty (group 64,
+    # difficulty 2); the server's 64, 32, 2 (layout only).
+    {:client_group_go_to_instance, 0x0411, "ClientGroupGoToInstance"},
+    {:client_group_set_instance_difficulty, 0x0412, "ClientGroupSetInstanceDifficulty"},
+    {:server_group_instance_difficulty, 0x0414, "ServerGroupInstanceDifficulty"},
+    # Raid order: group 64, identity, index 32 and group 64, identity, identity (layout
+    # only); the server's list (handler string Group_MemberOrderChanged).
+    {:client_group_set_order, 0x045C, "ClientGroupSetOrder"},
+    {:client_group_swap_order, 0x0463, "ClientGroupSwapOrder"},
+    {:server_group_member_order_changed, 0x0438, "ServerGroupMemberOrderChanged"},
+    # Group 64 and GroupMarkerInfo (handler string Group_SetMark).
+    {:server_group_marks, 0x0431, "ServerGroupMarks"},
+    # Handler strings MatchingPenaltyUpdated and GroupLeaderPhaseChanged.
+    {:server_group_matching_penalty_updated, 0x0436, "ServerGroupMatchingPenaltyUpdated"},
+    {:server_group_leader_phase_changed, 0x042A, "ServerGroupLeaderPhaseChanged"},
+    # Group 64, identity, then (world 15, prime level 16) pairs (layout only).
+    {:server_group_member_prime_level_update, 0x0468, "ServerGroupMemberPrimeLevelUpdate"},
+    # GroupLib.AcceptMentoring, CancelMentoring and CloseMentoringAOIDialog; the result,
+    # 64, 32, identity, identity, 1 (handler string "target").
+    {:client_group_mentoring_accept, 0x043E, "ClientGroupMentoringAccept"},
+    {:client_group_mentoring_cancel, 0x043B, "ClientGroupMentoringCancel"},
+    {:client_close_mentoring_aoi_dialog, 0x0439, "ClientCloseMentoringAOIDialog"},
+    {:server_group_mentoring_result, 0x0441, "ServerGroupMentoringResult"},
+    # Empty (handler strings ForceResurrect and ScriptResurrect).
+    {:server_force_resurrect, 0x0101, "ServerForceResurrect"},
+    {:server_script_resurrect, 0x0160, "ServerScriptResurrect"},
+    # Handler strings ElderPointsGained, ElderPointsLimitReached, PrimalMatrixUpdated,
+    # UpdateGearScore and ShowActionBarShortcut. In the client, ServerPrimeLevelsAchieved
+    # is a count and (world 15, level 16) pairs, not a 32-bit world (layout only), and
+    # ServerActionBarSetDynamic starts set 4, unit 32, count 4, not a 32-bit count.
+    {:server_elder_points, 0x01A4, "ServerElderPoints"},
+    {:server_elder_points_limit_reached, 0x00EE, "ServerElderPointsLimitReached"},
+    {:server_primal_matrix_update, 0x06DF, "ServerPrimalMatrixUpdate"},
+    {:server_update_gear_score, 0x01A6, "ServerUpdateGearScore"},
+    {:server_prime_levels_achieved, 0x01B2, "ServerPrimeLevelsAchieved"},
+    {:server_action_bar_set_dynamic, 0x016B, "ServerActionBarSetDynamic"},
+    # Splines, NexusForever's Server081A to Server081C (layout only). Add: id 32, world 15
+    # (upstream 32), type 2 and nodes of a float, a Vector3, four floats, a float and a u32
+    # (upstream has an integer for the first), the shape of a Spline2Node's time,
+    # position, facing, delay and event. Modify: id, 32, Vector3 and a count of floats.
+    # Remove: the id.
+    {:server_spline_add, 0x081A, "ServerSplineAdd"},
+    {:server_spline_modify, 0x081B, "ServerSplineModify"},
+    {:server_spline_remove, 0x081C, "ServerSplineRemove"},
+    # 1 bit and three floats (layout only).
+    {:client_game_camera_constrained, 0x00FC, "ClientGameCameraConstrained"},
+    # Minimap marker: unit 32 and a 14-bit marker, not 16 as upstream; hidden: unit 32 and
+    # 1 bit (handler string UnitMiniMapMarkerChanged for both).
+    {:server_unit_minimap_marker_changed, 0x088A, "ServerUnitMinimapMarkerChanged"},
+    {:server_unit_minimap_marker_hidden, 0x08AC, "ServerUnitMinimapMarkerHidden"},
+    # Unit 32 and a name; unit 32, title 14, creature 18 and a name (handler strings
+    # UnitNameChanged, and UnitTitleChanged for the second).
+    {:server_unit_name_change, 0x08CC, "ServerUnitNameChange"},
+    {:server_unit_name_and_title_change, 0x0939, "ServerUnitNameAndTitleChange"},
+    # Unit 32, 18, 17, 1, 1 and unit 32, 32, two floats, 32, 16 (layout only).
+    {:server_unit_appearance, 0x08A8, "ServerUnitAppearance"},
+    {:server_set_unit_in_model_sequence, 0x074A, "ServerSetUnitInModelSequence"},
+    # Unit 32 and 32 (handler strings RefreshHealthCeiling and RefreshHealthFloor).
+    {:server_refresh_health_ceiling, 0x093F, "ServerRefreshHealthCeiling"},
+    {:server_refresh_health_floor, 0x0940, "ServerRefreshHealthFloor"},
+    # Empty (handler string DatacubeUpdated).
+    {:server_datacube_clear_all, 0x00DF, "ServerDatacubeClearAll"}
   ]
 
   # Names NexusForever has since changed, kept because our packets, handlers and tests
