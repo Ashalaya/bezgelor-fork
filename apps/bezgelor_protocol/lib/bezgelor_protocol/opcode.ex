@@ -13,6 +13,12 @@ defmodule BezgelorProtocol.Opcode do
   (`ServerSpellStart` -> `:server_spell_start`). A small set of legacy atom
   names used by existing packet modules are accepted as aliases.
 
+  Where we named a message before NexusForever did, or kept a name it has
+  since changed, our atom stays canonical and NexusForever's is an alias, so
+  regenerating the table never changes the atom `from_integer/1` returns for
+  a number. A number with two canonical atoms is a compile error until one
+  is made an alias of the other (or listed in `@preferred`).
+
   Atoms that are neither canonical nor aliases are unknown: `fetch/1`
   returns `:error` and `to_integer/1` raises.
 
@@ -50,7 +56,16 @@ defmodule BezgelorProtocol.Opcode do
     server_cinematic_transition_duration_set: :server_cinematic_scale_transition,
     server_cinematic_scene: :server_cinematic_flags,
     server_cinematic_actor: :server_cinematic_actor_add,
-    server_cinematic_show_animate: :server_cinematic_start
+    server_cinematic_show_animate: :server_cinematic_start,
+    # NexusForever's names for messages we named first (@extra) or under a name it has
+    # since changed (@renamed). Ours stay canonical: packets, handlers and tests use them.
+    server_item_trade_partners: :server_item_modified,
+    client_item_repair: :client_repair_items,
+    server_item_repair_completed: :server_repair_completed,
+    server_item_durability: :server_item_durability_update,
+    server_unlock_mount_notification: :server_unlock_mount,
+    client_item_loot: :client_item_use_loot_bag,
+    bi0635: :server0635
   }
 
   # Opcodes observed from the client that NexusForever doesn't name: {atom, value, name}.
@@ -114,25 +129,48 @@ defmodule BezgelorProtocol.Opcode do
     {:server_zone_map_ping, 0x045A, "ServerZoneMapPing"},
     # The sharer's chat line for a quest share: quest 15 bits, audience 3 bits, result 32, unit 32 (the
     # client's handler at 0x140603610; BezgelorWorld.Group.QuestShare).
-    {:server_quest_share_result, 0x0461, "ServerQuestShareResult"}
+    {:server_quest_share_result, 0x0461, "ServerQuestShareResult"},
+    # Who tagged a unit (see Packets.World.ServerUnitTagOwner).
+    {:server_unit_tag_owner, 0x093E, "ServerUnitTagOwner"}
+  ]
+
+  # Names NexusForever has since changed, kept because our packets, handlers and tests
+  # use them. Its newer name for each is an alias of ours (see @aliases).
+  @renamed [
+    {:server_unlock_mount, 0x0129, "ServerUnlockMount"},
+    {:client_item_use_loot_bag, 0x015E, "ClientItemUseLootBag"},
+    {:server0635, 0x0635, "Server0635"}
   ]
 
   # NexusForever has two names for 0x07DF; prefer the one our code uses.
   @preferred %{0x07DF => :client_realm_select}
 
-  @entries Table.entries() ++ @extra
+  @entries Table.entries() ++ @extra ++ @renamed
 
   @opcode_map Map.new(@entries, fn {atom, value, _} -> {atom, value} end)
   @names Map.new(@entries, fn {atom, _, name} -> {atom, name} end)
   @reverse_map @entries
                |> Enum.reverse()
-               |> Map.new(fn {atom, value, _} -> {value, atom} end)
+               |> Map.new(fn {atom, value, _} -> {value, Map.get(@aliases, atom, atom)} end)
                |> Map.merge(@preferred)
+  @canonical @opcode_map |> Map.keys() |> Enum.reject(&Map.has_key?(@aliases, &1))
 
   for {legacy, canonical} <- @aliases do
     unless Map.has_key?(@opcode_map, canonical) do
       raise CompileError, description: "alias #{legacy} -> unknown opcode #{canonical}"
     end
+  end
+
+  # A number must have one canonical atom, or from_integer/1 would pick one by table order
+  # (and a regenerated table could silently change it).
+  for {value, entries} <- Enum.group_by(@entries, &elem(&1, 1)),
+      atoms <- [entries |> Enum.map(&Map.get(@aliases, elem(&1, 0), elem(&1, 0))) |> Enum.uniq()],
+      length(atoms) > 1 and not Map.has_key?(@preferred, value) do
+    raise CompileError,
+      description:
+        "opcode 0x#{value |> Integer.to_string(16) |> String.pad_leading(4, "0")} has " <>
+          "several names (#{Enum.join(atoms, ", ")}): make one an alias of the other in " <>
+          "@aliases, or list the number in @preferred"
   end
 
   @type t :: atom()
@@ -185,5 +223,5 @@ defmodule BezgelorProtocol.Opcode do
 
   @doc "List all canonical opcodes."
   @spec all() :: [t()]
-  def all, do: Map.keys(@opcode_map)
+  def all, do: @canonical
 end
