@@ -100,11 +100,10 @@ defmodule BezgelorProtocol.Opcode do
     # The client's "creature became aware" cue (ServerUnitAware).
     {:server_unit_aware, 0x0879, "ServerUnitAware"},
     # Housing neighbours (docs/research/2026-10-11-housing.md), from the client's
-    # senders: HousingLib.NeighborInviteByName (residence identity + name) and
-    # NeighborInviteAccept/Decline (1 bit). NexusForever's 0x0511 for the
-    # response isn't a client message.
+    # sender HousingLib.NeighborInviteByName (residence identity + name). The answer,
+    # NeighborInviteAccept/Decline (1 bit), is NexusForever's
+    # ClientHousingNeighbourInviteResponse at 0x0513.
     {:client_housing_neighbour_invite, 0x0512, "ClientHousingNeighbourInvite"},
-    {:client_housing_neighbour_invite_response, 0x0513, "ClientHousingNeighbourInviteResponse"},
     # Storefront (docs/research/2026-10-12-storefront.md), named from the shape of
     # the client's functions and the Lua events it raises: the history request
     # (StorefrontLib.RequestHistory), and the store error, purchase result and
