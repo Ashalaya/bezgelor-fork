@@ -7193,6 +7193,10 @@ defmodule BezgelorWorld.Zone.Instance do
     # The clue units of its started scavenger hunts (prerequisite 171).
     |> Map.put(:hunt_units, BezgelorWorld.Zone.PathHooks.hunt_units(state, entity.guid))
     |> Map.merge(BezgelorWorld.Zone.PublicEvents.unit_view(state, entity.guid))
+    # Its challenges (prerequisites 69, 74).
+    |> Map.merge(BezgelorWorld.Zone.PlayerChallenges.unit_view(state, entity.guid))
+    # Its path level and current episode's missions (prerequisites 54, 67, 91, 155).
+    |> Map.merge(BezgelorWorld.Zone.PlayerPaths.unit_view(info))
   end
 
   defp player_unit(entity, info) do
@@ -8250,6 +8254,8 @@ defmodule BezgelorWorld.Zone.Instance do
         player_unit(entity, info),
         BezgelorWorld.Zone.PublicEvents.unit_view(state, entity.guid)
       )
+      |> Map.merge(BezgelorWorld.Zone.PlayerChallenges.unit_view(state, entity.guid))
+      |> Map.merge(BezgelorWorld.Zone.PlayerPaths.unit_view(info))
 
     %{visible_creatures: visible, unit: unit}
   end

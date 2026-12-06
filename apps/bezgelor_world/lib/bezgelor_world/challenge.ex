@@ -505,6 +505,25 @@ defmodule BezgelorWorld.Challenge do
         cooldown_until: nil
       })
 
+  @doc """
+  The challenges active, those unlocked or active, and those on cooldown at `now` (ms):
+  prerequisite types 69, 74 and 125, as ServerChallengeUpdate tells the client (an
+  unlocked challenge that is not running and whose cooldown has time left; `entry/3`).
+  """
+  def unit_view(%__MODULE__{} = s, now \\ 0) do
+    active = MapSet.new(Map.keys(s.active))
+    unlocked = for({id, %{unlocked: true}} <- s.records, into: active, do: id)
+
+    on_cooldown =
+      for {id, %{unlocked: true, cooldown_until: until}} <- s.records,
+          not Map.has_key?(s.active, id),
+          is_integer(until) and until > now,
+          into: MapSet.new(),
+          do: id
+
+    %{challenges_activated: active, challenges_unlocked: unlocked, challenges_on_cooldown: on_cooldown}
+  end
+
   @doc "Is a challenge active?"
   def active?(%__MODULE__{active: a}, id), do: Map.has_key?(a, id)
 

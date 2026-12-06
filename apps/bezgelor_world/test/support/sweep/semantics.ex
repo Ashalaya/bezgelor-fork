@@ -197,6 +197,7 @@ defmodule BezgelorWorld.Sweep.Semantics do
   # A unit with every key the evaluator reads.
   def full_unit do
     %{
+      type: :player,
       level: 20,
       race: 1,
       class: 1,
@@ -222,7 +223,21 @@ defmodule BezgelorWorld.Sweep.Semantics do
       creature_difficulty: nil,
       public_events: MapSet.new(),
       public_event_objectives: %{},
-      item: %{family_id: 0, category_id: 0, power_level: 0}
+      item: %{family_id: 0, category_id: 0, power_level: 0},
+      challenges_activated: MapSet.new(),
+      challenges_unlocked: MapSet.new(),
+      pet_flairs: [],
+      reputation: %{},
+      unlocked_amp_ids: [],
+      known_dye_ramps: MapSet.new(),
+      costume_unlocks: [],
+      path_level: 1,
+      path_missions: %{},
+      sex: 0,
+      position: {0.0, 0.0, 0.0},
+      equipped_items: MapSet.new(),
+      item_counts: %{},
+      challenges_on_cooldown: MapSet.new()
     }
   end
 end

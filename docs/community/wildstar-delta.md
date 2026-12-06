@@ -13,7 +13,7 @@ Of the **26,049** pieces of generated data on this page, **3,752** (14.4%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,286 | 51.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,011 | 34.6% |
 
-Besides the data, 2,302 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
+Besides the data, 2,311 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -111,7 +111,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 298 |
+| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 299 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 163 | 316 | 328 | 40.6% | 36 / 251 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 300 | 2,028 | 265 | 10.2% | 40 / 201 |
@@ -121,8 +121,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 14 / 86 |
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 3 / 37 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 365 / 825 |
-| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 609 / 2,302 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 365 / 833 |
+| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 609 / 2,311 |
 
 ## Combat and classes
 
@@ -134,7 +134,7 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 
 ### Combat and classes: chosen in code
 
-298 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 186 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
+299 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 187 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -147,7 +147,7 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 105 | 13 | 71 | 2 | 19 |
+| Spells: auras and effects | 106 | 13 | 72 | 2 | 19 |
 
 The guesses and the values still to tune:
 
@@ -7511,7 +7511,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-825 entries in the [designed-values register](../design/designed-values.md): 365 guess or to tune, 399 designed with a stated basis, 5 deviations from NexusForever, 56 taken from the client.
+833 entries in the [designed-values register](../design/designed-values.md): 365 guess or to tune, 407 designed with a stated basis, 5 deviations from NexusForever, 56 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7534,7 +7534,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Flavour: communicator talking heads and death commentary | 9 | 4 | 4 | 0 | 1 |
 | Genetic Archives (raid, Levels 1-3) | 23 | 10 | 13 | 0 | 0 |
 | Hazards | 1 | 0 | 1 | 0 | 0 |
-| Holotable | 32 | 5 | 16 | 0 | 11 |
+| Holotable | 40 | 5 | 24 | 0 | 11 |
 | Hover creatures (2026-12-06) | 1 | 0 | 1 | 0 | 0 |
 | Imbuements | 1 | 0 | 1 | 0 | 0 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |

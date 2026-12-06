@@ -467,7 +467,9 @@
    ]
   },
   "10": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -488,24 +490,26 @@
      "kind": "data-correlation",
      "note": "43 conditions; comparisons {1: 40, 2: 3}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 10"
-     ],
-     "statement": "The condition tests what the failure text names ('Gender requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049c5e0",
+     "source": "WildStar64.exe 1.7.8.16042: case 10 calls manager vtable +0x50 = 0x14049c5e0: the local player (global +0x78) field +0x34, 3 without one, == value"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it PlayerDisplayGender"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Gender requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The local player's display gender is `value` (Equal) or is not (NotEqual).",
    "name": "Gender",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "100": {
    "consumers": [],
@@ -788,7 +792,9 @@
    "tests": []
   },
   "107": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -809,24 +815,26 @@
      "kind": "data-correlation",
      "note": "124 conditions; comparisons {1: 46, 2: 78}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 107"
-     ],
-     "statement": "The condition tests what the failure text names ('Quest object requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049fff0",
+     "source": "WildStar64.exe 1.7.8.16042: case 107 calls manager vtable +0x4b8 = 0x14049fff0: as 94, the non-player of the unit and the other unit; the current episode's mission objectId (0x1403d7bc0), its vfunc +0x40 (field +0x1c, ServerPathMissionUpdate's objective flags) & (1 << unit[+0x35f8]); an index of -1 reads 0"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it UnitsPathMissionObjectiveIsCompleted"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Quest object requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The non-player unit's bit (its QuestChecklistIdx) is set in path mission `objectId`'s objective flags (Equal) or is not (NotEqual); with no non-player unit, Equal fails and NotEqual holds.",
    "name": "QuestObjective7",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "108": {
    "consumers": [],
@@ -1440,7 +1448,9 @@
    "tests": []
   },
   "12": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1461,24 +1471,22 @@
      "kind": "data-correlation",
      "note": "168 conditions; comparisons {1: 159, 2: 9}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 12"
-     ],
-     "statement": "The condition tests what the failure text names ('Player death state not correct'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049c800",
+     "source": "WildStar64.exe 1.7.8.16042: case 12 (0x1404a24e7) calls the prerequisite manager's vtable +0x80 (vtable 0x140b67740, slot 0x140b677c0 = 0x14049c800)",
+     "note": "state = unit[+0x250] || unit[+0x254] || unit[+0x80] == 23; Equal: state == value, NotEqual: state != value"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Player death state not correct'.",
+   "hypotheses": [],
+   "meaning": "Whether the unit is dead (1) or not (0), compared Equal or NotEqual with `value`; any other comparison fails. The client counts a unit dead when its death fields (+0x250, +0x254) are set or its state (+0x80) is 23.",
    "name": "DeadState",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "120": {
    "consumers": [
@@ -1734,7 +1742,9 @@
    "tests": []
   },
   "125": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1755,24 +1765,26 @@
      "kind": "data-correlation",
      "note": "153 conditions; comparisons {1: 8, 2: 145}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 125"
-     ],
-     "statement": "The condition tests what the failure text names ('Challenge requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049fac0",
+     "source": "WildStar64.exe 1.7.8.16042: case 125 calls manager vtable +0x458 = 0x14049fac0: the challenge's field +0x34, the OnCooldown bit (ServerChallengeUpdate's handler copies the entry in packet order)"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it ChallengeOnCooldown"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Challenge requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The challenge `objectId` is on cooldown (Equal) or is not (NotEqual): ServerChallengeUpdate's OnCooldown bit.",
    "name": "Challenge125",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "126": {
    "consumers": [],
@@ -1955,7 +1967,9 @@
    ]
   },
   "13": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1976,24 +1990,26 @@
      "kind": "data-correlation",
      "note": "27 conditions; comparisons {1: 23, 2: 4}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 13"
-     ],
-     "statement": "The condition tests what the failure text names ('Item equipment requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049d1c0",
+     "source": "WildStar64.exe 1.7.8.16042: case 13 calls manager vtable +0x120 = 0x14049d1c0: the inventory scan FUN_1403ac590(inventory, 1, value), flag 1 the equipped items"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it Item2IdIsEquipped"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Item equipment requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The item `value` is equipped (Equal) or is not (NotEqual).",
    "name": "ItemEquipped",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "130": {
    "consumers": [
@@ -2603,21 +2619,20 @@
      "kind": "data-correlation",
      "note": "113 conditions; comparisons {1: 113}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 143"
-     ],
-     "statement": "The condition tests what the failure text names ('Difficulty requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049ef70",
+     "source": "WildStar64.exe 1.7.8.16042: case 143 calls manager vtable +0x3a0 = 0x14049ef70: the game global's field +0x6424 == value"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it WorldDifficulty"
     }
    ],
    "meaning": "The difficulty of the content the unit is in equals `value`: 0 normal, 1 veteran. Read from the row pairs it gates (Spell4 76107: Vulnerability 10 s under value 0, 5 s under value 1). The server knows it for an encounter's boss only.",
    "name": "Difficulty",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
    "status": "probable",
    "tests": []
@@ -3112,7 +3127,9 @@
    "tests": []
   },
   "155": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -3133,24 +3150,22 @@
      "kind": "data-correlation",
      "note": "174 conditions; comparisons {1: 138, 2: 36}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 155"
-     ],
-     "statement": "The condition tests what the failure text names ('Path mission requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x1404a0360",
+     "source": "WildStar64.exe 1.7.8.16042: case 155 calls manager vtable +0x508 = 0x1404a0360: mission objectId (0x1403d7bc0), vfunc +0xd0 = 0x14056b410 (GetMissionState: 4 if complete; by type: 2/14 started ? 3 : 1, 4-7 state flag bit 0 ? 3 : 2, 13 bit 30 ? 3 : 2, 0 and 18 their own vfuncs +0xd8/+0xe0, others 3), then the int compare",
+     "note": "Path.Missions.client_state/2"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Path mission requirement not met'.",
+   "hypotheses": [],
+   "meaning": "Path mission `objectId`'s state (GetMissionState: 0 not given, 1 not started Scan, 2 unlocked, 3 started, 4 complete) compared with `value`, any comparison.",
    "name": "PathMission155",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "159": {
    "consumers": [],
@@ -3194,7 +3209,9 @@
    "tests": []
   },
   "16": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -3215,24 +3232,26 @@
      "kind": "data-correlation",
      "note": "154 conditions; comparisons {3: 17, 4: 2, 5: 24, 6: 111}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 16"
-     ],
-     "statement": "The condition tests what the failure text names ('Distance requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049e490",
+     "source": "WildStar64.exe 1.7.8.16042: case 16 converts value to a float and calls manager vtable +0x278 = 0x14049e490: the WorldLocation2 row (0x14024b980), its worldId (+0x28) == the current world, sqrt of the squared distance from the unit (+0x11e0) to the row's position (+0xc..+0x14), the float compare"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it DistanceToWorldLocation2"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Distance requirements not met'.",
+   "hypotheses": [],
+   "meaning": "The distance from the unit to WorldLocation2 `objectId` compared with `value` (a float), any comparison; a location of another world, or none, fails.",
    "name": "DistanceToWorldLocation",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "160": {
    "consumers": [],
@@ -4413,7 +4432,9 @@
    ]
   },
   "190": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4434,24 +4455,22 @@
      "kind": "data-correlation",
      "note": "298 conditions; comparisons {2: 298}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 190"
-     ],
-     "statement": "The condition tests what the failure text names ('Pet flair requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x1404a14d0",
+     "source": "WildStar64.exe 1.7.8.16042: case 190 calls manager vtable +0x658 = 0x1404a14d0(unit, comparison, objectId): for entity type 20 or 23, the player's count for the flair (0x1403a9c40, a map flair -> count) == (row ? (unlockBitIndex01 != 0) + 1 : 0)",
+     "note": "the row's +8 is unlockBitIndex01; any other unit returns 0"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Pet flair requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The player has unlocked PetFlair `objectId` (Equal) or has not (NotEqual); false for a unit that is not a player. `value` is unread.",
    "name": "PetFlair",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "191": {
    "consumers": [],
@@ -4650,7 +4669,9 @@
    "tests": []
   },
   "196": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4671,24 +4692,26 @@
      "kind": "data-correlation",
      "note": "40 conditions; comparisons {1: 34, 2: 6}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 196"
-     ],
-     "statement": "The condition tests what the failure text names ('Racial requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049c520",
+     "source": "WildStar64.exe 1.7.8.16042: case 196 calls manager vtable +0x38 = 0x14049c520: the UnitRace row at unit +0xd0, its id, 0 without one, == value; the values (35, 61, 97, 121, 169, 241-243) are UnitRace ids, as Creature2 unitRaceId"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it UnitIsRace"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Racial requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The unit's UnitRace is `value` (Equal) or is not (NotEqual); a unit without one reads 0.",
    "name": "Racial",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "197": {
    "consumers": [],
@@ -5474,7 +5497,9 @@
    ]
   },
   "215": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5495,24 +5520,26 @@
      "kind": "data-correlation",
      "note": "34 conditions; comparisons {1: 1, 3: 9, 4: 10, 5: 10, 6: 4}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 215"
-     ],
-     "statement": "The condition tests what the failure text names ('Shield requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x1404a4cf0",
+     "source": "WildStar64.exe 1.7.8.16042: case 215 calls 0x1404a4cf0: the unit's vfunc +0x70 (shield) x 100.0 / vfunc +0x78 (maximum shield), the float compare with (float)value"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it PercentageOfUnitShieldCapacity"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Shield requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The unit's shield as a percentage of its maximum compared with `value` (a float), any comparison.",
    "name": "Shield215",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "216": {
    "consumers": [],
@@ -6237,7 +6264,9 @@
    "tests": []
   },
   "231": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6258,24 +6287,22 @@
      "kind": "data-correlation",
      "note": "241 conditions; comparisons {2: 241}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 231"
-     ],
-     "statement": "The condition tests what the failure text names ('Eldan augmentation requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049d7b0",
+     "source": "WildStar64.exe 1.7.8.16042: case 231 calls manager vtable +0x1a0 = 0x14049d7b0: the unit must be the local player (global +0x78); scans the u16 list at +0x6df4 (count +0x6df0) for objectId; ServerUnlockedAmps' handler 0x1403d1c00 and ServerPlayerCreate's 0x1403b5f80 fill it",
+     "note": "all 240 distinct objectIds are EldanAugmentation ids"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Eldan augmentation requirement not met'.",
-   "name": "EldanAugmentation231",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "The AMP (EldanAugmentation) `objectId` is among the player's unlocked AMPs (Equal) or is not (NotEqual); any other unit fails. `value` is unread. The AMP items' 'already unlocked' gate.",
+   "name": "UnlockedAmp",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "232": {
    "consumers": [],
@@ -6814,7 +6841,9 @@
    "tests": []
   },
   "245": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6835,18 +6864,27 @@
      "kind": "data-correlation",
      "note": "249 conditions; comparisons {2: 249}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-decompile",
+     "address": "0x1404a1790",
+     "source": "WildStar64.exe 1.7.8.16042: case 245 calls manager vtable +0x698 = 0x1404a1790: entity type 20 or 23 only; 0x1403c16e0(objectId): the row from the DyeColorRamp getter 0x1401fcf20 (its table descriptor names DyeColorRamp), the unlock 0x1404530f0(unlocks, 1, objectId) with a nonzero field, then 1 when the row's +0x18 (prerequisiteId) is 0, else the prerequisite's evaluation",
+     "note": "the dye items' 'already known' gate"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown245",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The account knows DyeColorRamp `objectId` (Equal) or does not (NotEqual): its generic unlock of type 1 (dye) for the ramp, and the ramp's own prerequisiteId when set. False for a unit that is not a player. `value` is unread.",
+   "name": "DyeKnown",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "246": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6867,24 +6905,22 @@
      "kind": "data-correlation",
      "note": "793 conditions; comparisons {2: 793}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 246"
-     ],
-     "statement": "The condition tests what the failure text names ('Inventory requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049d240",
+     "source": "WildStar64.exe 1.7.8.16042: case 246 (0x1404a29da) calls manager vtable +0x130 = 0x14049d240(unit, comparison, value): inventory FUN_1403ac590(inv, 0x707, value), Equal returns it, NotEqual its negation",
+     "note": "type 14 passes 0x303; bits 2 and 10 add the bank (0x4) and the shared realm bank (0x400), as a community table of the client's prerequisite processors names the flags (0x1 equipped, 0x2 bags, 0x4 bank, 0x400 shared realm bank); 791 of the 793 values are Item2 ids"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Inventory requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The item `value` is held (Equal) or not (NotEqual), equipped, in the bags, in the bank or in the shared realm bank; any other comparison fails. Same scan as ItemOnCharacter (14) with the bank added; `objectId` is unread.",
    "name": "Inventory",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "248": {
    "consumers": [],
@@ -7869,7 +7905,9 @@
    "tests": []
   },
   "275": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -7890,15 +7928,22 @@
      "kind": "data-correlation",
      "note": "281 conditions; comparisons {2: 281}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-decompile",
+     "address": "0x1404a17e0",
+     "source": "WildStar64.exe 1.7.8.16042: case 275 calls manager vtable +0x6a0 = 0x1404a17e0: entity type 20 or 23 only; 0x1403b91d0(objectId) looks up the Item2 row (0x1400b5df0), picks the list of its slot (row +0x17c) and binary-searches the sorted unlocked item ids",
+     "note": "all 281 objectIds are Costume items (Item2 family 26, category 99, types 184-192)"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
-   "name": "Unknown275",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "meaning": "The account has unlocked the costume item `objectId` (Equal) or has not (NotEqual); false for a unit that is not a player. `value` is unread. The costume items' 'already unlocked' gate.",
+   "name": "CostumeUnlocked",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "276": {
    "consumers": [],
@@ -8997,7 +9042,9 @@
    ]
   },
   "38": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9018,19 +9065,16 @@
      "kind": "data-correlation",
      "note": "1182 conditions; comparisons {1: 1020, 2: 162}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 38"
-     ],
-     "statement": "The condition tests what the failure text names ('Incorrect creature'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049ecc0",
+     "source": "WildStar64.exe 1.7.8.16042: case 38 (0x1404a371a) calls manager vtable +0x350 = 0x14049ecc0(unit, comparison, value): the dword at *(unit+0x18), 0 when null, == value; Equal returns it, NotEqual its negation, other comparisons 0",
+     "note": "1154 of the 1182 values are Creature2 ids"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Incorrect creature'.",
+   "hypotheses": [],
+   "meaning": "The unit is Creature2 `value` (Equal) or is not (NotEqual); any other comparison fails. The client reads the id of the unit's creature record (0 for a player); `objectId` is unread.",
    "name": "IsCreature",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [
@@ -9089,7 +9133,9 @@
    ]
   },
   "4": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9110,24 +9156,23 @@
      "kind": "data-correlation",
      "note": "299 conditions; comparisons {1: 267, 2: 32}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 4"
-     ],
-     "statement": "The condition tests what the failure text names ('Faction requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049c620",
+     "source": "WildStar64.exe 1.7.8.16042: case 4 calls manager vtable +0x58 = 0x14049c620(unit, comparison, value): (*(unit+0x118))->vfunc+0x18() == value; type 250's 0x14049c6a0 (+0x60) reads unit+0x110",
+     "note": "no unit reads false"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Faction requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The unit's current faction is `value` (Equal) or is not (NotEqual); any other comparison fails. The client asks the faction object at unit +0x118 (BaseFaction 250 asks the one at +0x110); `objectId` is unread. The gathering tools' damage rows name their node this way (the Faction2 children of 841 Harvesting Nodes; 29471-29474).",
    "name": "Faction",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs",
+    "apps/bezgelor_world/test/spell/harvest_faction_prerequisite_test.exs"
+   ]
   },
   "40": {
    "consumers": [
@@ -9505,7 +9550,9 @@
    "tests": []
   },
   "5": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9526,24 +9573,32 @@
      "kind": "data-correlation",
      "note": "308 conditions; comparisons {1: 4, 2: 7, 3: 2, 4: 274, 5: 19, 6: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-decompile",
+     "address": "0x1404a25aa",
+     "source": "WildStar64.exe 1.7.8.16042: case 5 (inline): xmm6 = (float)value; the faction object at unit+0x118 answers vfunc +0x20(objectId) (0.0 without one); the float compare 0x1404a2010(comparison) runs",
+     "note": "the vfunc's body is not read; the values are the reputation ladder's floors (2000, 4000, 8000, 32000), the level function 0x1407a2a00's thresholds"
     }
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 5"
+      "0x1404a25aa"
      ],
-     "statement": "The condition tests what the failure text names ('Reputation requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The faction object's vfunc +0x20 answers the player's reputation amount with the faction (the server's Faction2 id => amount)"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Reputation requirement not met'.",
+   "meaning": "The unit's reputation with Faction2 `objectId` compared with `value` (a float) by any comparison; a faction it has no reputation with reads 0.",
    "name": "Reputation",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "next_experiment": "Read the vtable of the player's faction object (unit +0x118) for slot +0x20.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "50": {
    "consumers": [
@@ -9597,7 +9652,9 @@
    "tests": []
   },
   "51": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9618,24 +9675,26 @@
      "kind": "data-correlation",
      "note": "119 conditions; comparisons {1: 41, 2: 1, 3: 9, 4: 36, 5: 31, 6: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 51"
-     ],
-     "statement": "The condition tests what the failure text names ('You do not have the correct number of items'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049d280",
+     "source": "WildStar64.exe 1.7.8.16042: case 51 calls manager vtable +0x138 = 0x14049d280: the inventory count FUN_1403ac840(inventory, 0x303, objectId), then the int compare with value"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it CorrectNumberOfItemsInPlayerInventory"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You do not have the correct number of items'.",
+   "hypotheses": [],
+   "meaning": "How many of Item2 `objectId` the player holds (equipped and bags) compared with `value`, any comparison.",
    "name": "ItemQuantity",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "52": {
    "consumers": [
@@ -9731,7 +9790,9 @@
    "tests": []
   },
   "54": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -9752,24 +9813,22 @@
      "kind": "data-correlation",
      "note": "256 conditions; comparisons {1: 247, 2: 9}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 54"
-     ],
-     "statement": "The condition tests what the failure text names ('You do not meet the player path mission requirement'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049fdc0",
+     "source": "WildStar64.exe 1.7.8.16042: case 54 calls manager vtable +0x488 = 0x14049fdc0 -> 0x1404a1950(value): the mission object of the current episode; type 0 (Holdout): its objectId in the manager's set +0x68 (running holdouts); types 4-7: vfunc +0x58 & 1 (state flag bit 0); others: vfunc +0x28 (known)",
+     "note": "155 of the 256 values are PathMission ids; the rest (0 in 12 rows) name none and fail"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You do not meet the player path mission requirement'.",
+   "hypotheses": [],
+   "meaning": "Path mission `value` is under way (Equal) or not (NotEqual): known to the client and, for a Holdout its holdout running, for Assassinate to SWAT started; any other type counts once known. `objectId` is unread.",
    "name": "PlayerPathMission",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "55": {
    "consumers": [],
@@ -10248,7 +10307,9 @@
    "tests": []
   },
   "67": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10269,24 +10330,22 @@
      "kind": "data-correlation",
      "note": "191 conditions; comparisons {1: 113, 2: 78}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 67"
-     ],
-     "statement": "The condition tests what the failure text names ('You do not meet the path mission requirement'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049fe10",
+     "source": "WildStar64.exe 1.7.8.16042: case 67 calls manager vtable +0x490 = 0x14049fe10: the current episode's mission `value` (0x1403d7bc0), its vfunc +0x38 = 0x140575a70 (field +0x24, the Completed bit; PathMission IsComplete reads the same slot)",
+     "note": "174 of the 191 values are PathMission ids"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You do not meet the path mission requirement'.",
+   "hypotheses": [],
+   "meaning": "Path mission `value` is complete (Equal) or is not (NotEqual); a mission the client was not given is not complete. `objectId` is unread.",
    "name": "PathMissionRequirement",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "68": {
    "consumers": [
@@ -10340,7 +10399,9 @@
    ]
   },
   "69": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10367,24 +10428,22 @@
      "kind": "client-decompile",
      "note": "FUN_14048d530(objectId): looks the challenge up in the client's challenge manager and answers its field +0x30; Equal returns it (truthy), NotEqual its negation; value not read (0 in 364 of 396 rows)",
      "source": "WildStar64.exe 1.7.8.16042 FUN_14049f990 (type 69, manager vtable +0x440)"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 69"
-     ],
-     "statement": "The condition tests what the failure text names ('Challenge requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14048ded0",
+     "source": "WildStar64.exe 1.7.8.16042: ServerChallengeUpdate's handler 0x14048ded0 copies each entry in packet order, so field +0x30 is the Activated bit (Unlocked +0x2c, OnCooldown +0x34, LeftArea +0x38; the clock is added to the three Dt fields +0x3c, +0x44, +0x4c); ChallengeLib IsActivated (0x1406859e0) reads +0x30",
+     "note": "identifies the field +0x30 read by 0x14049f990"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Challenge requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The challenge `objectId` is activated (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads not activated.",
    "name": "ChallengeRequirement",
-   "next_experiment": "Identify the challenge object's field +0x30 (activated? unlocked? tier?); `BezgelorWorld.Challenge` keeps the player's records but not under that name.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "7": {
    "consumers": [
@@ -10472,7 +10531,9 @@
    "tests": []
   },
   "71": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10493,15 +10554,22 @@
      "kind": "data-correlation",
      "note": "166 conditions; comparisons {1: 14, 2: 3, 3: 27, 4: 35, 5: 38, 6: 49}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-decompile",
+     "address": "0x1404a4e30",
+     "source": "WildStar64.exe 1.7.8.16042: case 71 (0x1404a23ad) calls 0x1404a4e30(unit, comparison, objectId, value): the vital getter 0x140466520(objectId) x 100.0 / the maximum getter 0x1404667c0(objectId), compared with (float)value by 0x1404a2010",
+     "note": "both getters are switches on the Vital enum"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text 'Requirements not met').",
-   "name": "Unknown71",
-   "next_experiment": "Read the inline case in FUN_1404a2100 for what it compares.",
+   "meaning": "Vital `objectId` as a percentage of its maximum (value x 100.0 / maximum, a float) compared with `value`: Health (1), Shield (3), Focus (15) and the class resources.",
+   "name": "VitalPercent",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "73": {
    "consumers": [
@@ -10557,7 +10625,9 @@
    ]
   },
   "74": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -10578,24 +10648,22 @@
      "kind": "data-correlation",
      "note": "236 conditions; comparisons {1: 51, 2: 185}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 74"
-     ],
-     "statement": "The condition tests what the failure text names ('The specified challenge is locked'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049fa80",
+     "source": "WildStar64.exe 1.7.8.16042: case 74 calls manager vtable +0x450 = 0x14049fa80(comparison, objectId): FUN_14048d5a0 looks the challenge up and returns its field +0x2c, the Unlocked bit of ServerChallengeUpdate (handler 0x14048ded0, packet order); Equal returns it, NotEqual its negation",
+     "note": "4973 (not unlocked 39) and 4974 (activated 39) pair on one challenge"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'The specified challenge is locked'.",
+   "hypotheses": [],
+   "meaning": "The challenge `objectId` is unlocked (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads locked.",
    "name": "ChallengeLocked",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "76": {
    "consumers": [
@@ -11262,7 +11330,9 @@
    "tests": []
   },
   "91": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11283,24 +11353,22 @@
      "kind": "data-correlation",
      "note": "139 conditions; comparisons {1: 1, 3: 2, 4: 134, 6: 2}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 91"
-     ],
-     "statement": "The condition tests what the failure text names ('Incorrect path level'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049ffb0",
+     "source": "WildStar64.exe 1.7.8.16042: case 91 calls manager vtable +0x4b0 = 0x14049ffb0: the path manager (global 0x140c65970) vfunc +0x10 = 0x1405758f0, the dword array +0x20 indexed by the active path (+8; the XP array is +0x10, ServerPathInitialise's path_progress), then the int compare 0x1404a2090",
+     "note": "values 1-30, mostly >="
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Incorrect path level'.",
+   "hypotheses": [],
+   "meaning": "The active path's level compared with `value`, any comparison.",
    "name": "PathLevel",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "92": {
    "consumers": [],
@@ -11385,7 +11453,9 @@
    "tests": []
   },
   "94": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11406,24 +11476,22 @@
      "kind": "data-correlation",
      "note": "781 conditions; comparisons {1: 344, 2: 437}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 94"
-     ],
-     "statement": "The condition tests what the failure text names ('Quest objective requirements not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049f5b0",
+     "source": "WildStar64.exe 1.7.8.16042: case 94 calls manager vtable +0x410 = 0x14049f5b0(unit, comparison, objectId, value, other): picks the non-player unit (entity type not 20/23), looks the quest up (0x1405a8a40) and in the local player's log (0x140552f50), then 0x140551730 -> 0x140611680: objective `value` below the count, a checklist type (0x1405517a0's jump table: 10, 13, 14, 18 always, 27/28 by a table field), progress (vfunc +0x40) & (1 << unit[+0x35f8]) for an index below 32",
+     "note": "Quest.Info.checklist?/1 documents the same functions; 11686 (Signal Flare of 'Lighting the Way') needs its bit clear"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Quest objective requirements not met'.",
+   "hypotheses": [],
+   "meaning": "The non-player unit's checklist bit (its QuestChecklistIdx) is set in objective `value` of quest `objectId` in the player's log (Equal), or is not (NotEqual). The non-player unit is the unit itself or, when the unit is a player, the other unit; with none, Equal fails and NotEqual holds. Only checklist objectives (types 10, 13, 14, 18; 27 and 28 by their data) have bits.",
    "name": "QuestObjective6",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "95": {
    "consumers": [

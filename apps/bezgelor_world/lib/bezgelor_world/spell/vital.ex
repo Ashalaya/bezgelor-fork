@@ -248,6 +248,28 @@ defmodule BezgelorWorld.Spell.Vital do
   end
 
   @doc """
+  A vital's current value and maximum on a spell unit, `{value, max}`, as the client's vital
+  getters read them (WildStar64.exe 0x140466520 and 0x1404667c0, both a switch on the Vital):
+  Health (1) the unit's health and maximum, ShieldCapacity (3) its shield and maximum, and a
+  resource (`resource/2`: Focus, Resource0..7 and the class vitals) its value and max property.
+  `:error` for any other vital.
+  """
+  @spec current_and_max(map(), non_neg_integer()) :: {number(), number()} | :error
+  def current_and_max(unit, 1), do: {Map.get(unit, :health) || 0, Map.get(unit, :max_health) || 0}
+  def current_and_max(unit, 3), do: {Map.get(unit, :shield) || 0, Map.get(unit, :max_shield) || 0}
+
+  def current_and_max(unit, vital) do
+    case resource(vital, Map.get(unit, :class)) do
+      {:ok, v, _stat, max_property} ->
+        {Map.get(Map.get(unit, :vitals) || %{}, v, 0.0),
+         Map.get(Map.get(unit, :properties) || %{}, max_property, 0.0)}
+
+      :error ->
+        :error
+    end
+  end
+
+  @doc """
   Change `vital` by `delta`, clamped to 0..its max property. Returns
   `{:changed, vitals, stat, value}` or `:unchanged` (no change, or not a
   resource of the class).

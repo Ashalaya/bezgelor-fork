@@ -59,12 +59,19 @@ defmodule BezgelorWorld.Zone.SpecHooks do
 
   @doc """
   A player's state on entering the zone and the spell-check data derived from
-  it: `{spec, %{action_set: [spell4_base_id], amps: [spell4_id], amp_ids: [amp_id]}}`.
+  it: `{spec, %{action_set: [spell4_base_id], amps: [spell4_id], amp_ids: [amp_id],
+  unlocked_amp_ids: [amp_id]}}`.
   """
   @spec enter(map()) :: {BezgelorDb.ActionSets.state(), map()}
   def enter(character) do
     spec = load(character)
-    {spec, %{action_set: Loadout.action_set(spec), amps: amp_spells(Loadout.amps(spec)), amp_ids: Loadout.amps(spec)}}
+    {spec,
+     %{
+       action_set: Loadout.action_set(spec),
+       amps: amp_spells(Loadout.amps(spec)),
+       amp_ids: Loadout.amps(spec),
+       unlocked_amp_ids: spec.unlocked_amps
+     }}
   end
 
   @doc """
@@ -606,6 +613,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
         |> Map.put(:action_set, Loadout.action_set(new))
         |> Map.put(:amps, amp_spells(new_amps))
         |> Map.put(:amp_ids, new_amps)
+        |> Map.put(:unlocked_amp_ids, new.unlocked_amps)
       end)
 
     info = if amps_changed?, do: sync_amp_abilities(guid, info, character, gone), else: info
