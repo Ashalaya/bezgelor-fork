@@ -108,6 +108,8 @@ defmodule BezgelorDb.Authorization.Registry do
     {"testing.decide", "quests", "admin",
      "The owner's test verdict: settles a test plan case alone and sees escalated cases (/c test, the Field Kit's test plan)",
      :super_admin},
+    {"testing.view", "quests", "read",
+     "View the test plan on the portal: every case with its state and the testers' results (account ids, no emails)"},
 
     # -- items -----------------------------------------------------------------
     {"characters.modify_items", "items", "economy", "Add/remove items from inventory"},

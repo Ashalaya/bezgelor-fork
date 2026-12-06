@@ -1,8 +1,8 @@
 # Test plans in the Field Kit
 
 Testers work through a release's test plan in the game: each case has a priority, setup steps that run the same
-commands a tester could type, and a result (Pass, Fail or Comment) stored on the server. Server side only so far;
-the Field Kit panel and the portal page are follow-ups. Not yet tried in a game client.
+commands a tester could type, and a result (Pass, Fail or Comment) stored on the server, read by staff on the
+portal. The Field Kit panel is a follow-up. Not yet tried in a game client.
 
 ## Data
 
@@ -47,9 +47,20 @@ A Fail files a normal bug report (`BezgelorWorld.BugReport.Reports.file/3`, sour
 context (build, position, quests) and the case, and the result keeps its id. When the report limits refuse it, the
 result is still stored and the refusal is noted in its context.
 
+## Portal page
+
+`/admin/testing` (`BezgelorPortalWeb.Admin.TestPlanLive`, permission `testing.view`: read tier, so Game Masters
+and up; testers do not need it). Every case of the active plan, P1 first, with its state (open, one report, agreed
+pass, agreed fail, escalated, done by the owner), counts by state and priority, and each result: the tester as an
+account id (never an email), build, verdict, note, the linked bug report and the time. Filters by priority, state
+and build (a build filter shows the cases with a result on that build and only those results; the state still
+counts every build). "Needs the owner" lists the escalated cases with the latest pass and the latest fail side by
+side; an account holding `testing.decide` records a deciding result there (`TestPlans.report/2` with `owner: true`,
+audit action `testing.decide`). Only escalated cases are decided from the page.
+
 ## Follow-ups
 
 * Field Kit panel: a Test plan tab on the Tester page (list by priority, a button per setup line, Pass / Fail /
   Comment).
-* Portal staff page: the plan's cases, states and results, escalated first.
+* Portal page: a CSV export of the results.
 * A realm-level permission so only permitted accounts see and enter a test world.
