@@ -95,6 +95,10 @@ defmodule BezgelorWorld.CommandPermissions do
 
     # Quests and paths
     {"quest", "quests.modify", [{["list"], "characters.view"}, {["info"], "characters.view"}]},
+    # The test plan (BezgelorWorld.Testing): list, run a case's setup line (which also needs that
+    # line's own permission), report a result. Tester forms, so testers on a testing realm may.
+    # Whose verdict settles a case alone is a permission of its own (testing.decide), not a form.
+    {"test", "quests.modify", []},
     {"path", "characters.manage_paths",
      [{[:end], "characters.view"}, {["info"], "characters.view"}]},
     {"datacube", "characters.modify_lore", [{["list"], "characters.view"}]},
@@ -200,6 +204,9 @@ defmodule BezgelorWorld.CommandPermissions do
     ["quest", "reset"],
     ["quest", "step"],
     ["quest", "setup"],
+    ["test", "list"],
+    ["test", "setup"],
+    ["test", "report"],
     ["teleport", "quest"],
     ["teleport", "next"],
     ["teleport", "npc"],

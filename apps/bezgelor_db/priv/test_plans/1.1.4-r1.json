@@ -1,0 +1,1755 @@
+{
+ "key": "1.1.4-r1",
+ "title": "1.1.4 retest, round 1",
+ "cases": [
+  {
+   "key": "G1",
+   "title": "The connection stays up and latency is measured",
+   "priority": 1,
+   "area": "server",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "G2",
+   "title": "The server is up on the new build",
+   "priority": 1,
+   "area": "server",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "news"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "holiday"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "G1b",
+   "title": "Bound items stay bound after a relog",
+   "priority": 1,
+   "area": "items",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A17",
+   "title": "A bar press as the bar vanishes (client crash risk)",
+   "priority": 1,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A19",
+   "title": "Quest finale: the way out of the chamber",
+   "priority": 1,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 12",
+      "quest add 3930",
+      "teleport coordinates 3941.7 -1044.3 -3837.2 51"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 3781 -1080 -3925 51"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A20",
+   "title": "Dungeon vault: the way out",
+   "priority": 1,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 3",
+      "quest add 5868",
+      "teleport location 20473"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": [
+      "teleport location 19336"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "A25",
+   "title": "A closed account cannot sign in",
+   "priority": 1,
+   "area": "accounts",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 6 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 7 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 8 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B17",
+   "title": "Portal back from a quest area (crashed the client before)",
+   "priority": 1,
+   "area": "travel",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 12",
+      "quest setup 6844 prep add"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 882.1 -909.8 -3134.1 51"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "C4",
+   "title": "Website forms send passwords by POST only",
+   "priority": 1,
+   "area": "portal",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "M0",
+   "title": "With the holiday off, nothing of the mall shows",
+   "priority": 2,
+   "area": "mall",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "holiday"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "teleport location 49201",
+      "teleport location 49203"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "M5",
+   "title": "Switching the mall off sends everyone home",
+   "priority": 2,
+   "area": "mall",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "holiday winterfest off"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "holiday winterfest auto",
+      "holiday"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "A1",
+   "title": "Break a gathering node",
+   "priority": 2,
+   "area": "gathering",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "teleport coordinates -4903.2 -962.8 -1116.5 22"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "character level 10",
+      "tradeskill learn 13",
+      "tradeskill info"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": [
+      "tradeskill learn 15",
+      "teleport coordinates 4619.2 -928.4 -3484.5 51",
+      "teleport coordinates -5753.3 -998.3 -1041.7 22"
+     ]
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": [
+      "teleport coordinates -2769.8 -857.9 -1620.6 22",
+      "teleport coordinates -5761.9 -962.7 -1185.4 22"
+     ]
+    },
+    {
+     "label": "Step 6 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A2",
+   "title": "Gathering tools speed up the break",
+   "priority": 2,
+   "area": "gathering",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 10",
+      "tradeskill learn 13",
+      "teleport coordinates -4903.2 -962.8 -1116.5 22"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 4619.2 -928.4 -3484.5 51"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "A3",
+   "title": "Weapon crafting goes past 100 %",
+   "priority": 2,
+   "area": "crafting",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 10",
+      "tp npc 21793",
+      "tradeskill learn 1"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "item add 81821 4",
+      "tradeskill satchel 81866 2",
+      "item add 13940"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A4",
+   "title": "Runes at the runecrafting station",
+   "priority": 2,
+   "area": "crafting",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 15",
+      "tp npc 49962"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "tradeskill schematic 3523",
+      "item add 78092 2",
+      "item add 78096 1"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A5",
+   "title": "Cooking with bought additives",
+   "priority": 2,
+   "area": "crafting",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "tp npc 21793",
+      "tradeskill schematic 1098",
+      "item add 14266 2",
+      "item add 15482 2",
+      "currency character add credits 1000"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A6",
+   "title": "Creatures that stood idle now fight",
+   "priority": 2,
+   "area": "creatures",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 12",
+      "teleport coordinates -1947.7 -657.3 -4121.9 22"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "teleport coordinates -2140 -746 -3628 22"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "character level 5",
+      "tp npc 29903",
+      "teleport coordinates 154.9 -936.2 -3487.1 990",
+      "tp npc 46163"
+     ]
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": [
+      "teleport coordinates -422.3 -1015.5 -3726.7 990",
+      "teleport coordinates -73 -925.4 -3502.2 990"
+     ]
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": [
+      "character level 8",
+      "teleport coordinates 1047.4 -905.9 -3073.9 51"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "A7",
+   "title": "Starting-zone ships and consoles",
+   "priority": 2,
+   "area": "travel",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 6",
+      "teleport coordinates -772.9 -904.6 -2273.5 990"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "character level 4",
+      "teleport coordinates -8261.4 -995.5 -242.4 870"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "character level 5",
+      "achievement grant 1523",
+      "teleport coordinates -2542 -952 -4964.6 1387"
+     ]
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": [
+      "character level 5",
+      "quest add 5866",
+      "quest step 5866 1",
+      "achievement grant 1523"
+     ]
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": [
+      "character level 12",
+      "quest setup 3939 prep add",
+      "quest complete 3939",
+      "teleport coordinates 4095.8 -1076.2 -3587.6 51"
+     ]
+    },
+    {
+     "label": "Step 6 (see the case sheet)",
+     "commands": [
+      "quest setup 5594 prep add",
+      "quest step 5594 2",
+      "achievement grant 1730",
+      "teleport location 18014"
+     ]
+    },
+    {
+     "label": "Step 7 (see the case sheet)",
+     "commands": [
+      "character level 6",
+      "quest setup 3963 prep add",
+      "achievement grant 1296",
+      "teleport location 45401"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "A8",
+   "title": "Consoles back to the starting zones (guessed landings)",
+   "priority": 2,
+   "area": "travel",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 12",
+      "teleport coordinates 3826.5 -998.6 -4482.3 51"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "character level 13",
+      "teleport coordinates -5749.3 -971.8 -614.4 22"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "A9",
+   "title": "Lifts and moving platforms",
+   "priority": 2,
+   "area": "travel",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 12",
+      "teleport coordinates 3125 -946 -1792 51"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 2741 -963 -1647 51",
+      "teleport coordinates 2894 -933 -1412 51"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 4312 -714 -1607 51"
+     ]
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 3571 -943 679 51"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "A11",
+   "title": "Engineer: bot attack and stop",
+   "priority": 2,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 20"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "tp npc 11945"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A16",
+   "title": "Recall with a bot out",
+   "priority": 2,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "teleport coordinates -3408.9 -890.5 -746.5 22",
+      "teleport coordinates 4261.6 -810.8 -2211.2 51"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "character level 20",
+      "teleport coordinates 4540 -690 -5800 426"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A21",
+   "title": "Anomaly quest, first zone (guessed)",
+   "priority": 2,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 4",
+      "quest add 4526",
+      "teleport coordinates 4535.5 -717.4 -5797 426"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A22",
+   "title": "Anomaly quest, second zone (guessed area)",
+   "priority": 2,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 3",
+      "quest add 5684",
+      "teleport coordinates -7660 -941 -457 870"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "tp next"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A23",
+   "title": "Demolition quest objectives count",
+   "priority": 2,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 11",
+      "quest add 4771",
+      "item add 12452"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 4029.5 -1089.9 -3692.4 51"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A24",
+   "title": "Ways back from the one-way ships (derived)",
+   "priority": 2,
+   "area": "travel",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 50",
+      "teleport coordinates -3544.2 -878.1 -846.6 22"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "teleport coordinates -3556.4 -878.1 -571.0 22"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "teleport coordinates -3538.6 -878.1 -852.5 22"
+     ]
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": [
+      "character level 50",
+      "teleport coordinates 4060.2 -803.2 -2312.2 51",
+      "teleport coordinates 4035.1 -803.2 -2312.7 51",
+      "teleport coordinates 3996.6 -803.2 -2322.3 51",
+      "teleport coordinates 4041.4 -803.2 -2312.4 51"
+     ]
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 6 (see the case sheet)",
+     "commands": [
+      "quest add 3770",
+      "teleport coordinates 3839 -1017 -4642 51"
+     ]
+    },
+    {
+     "label": "Step 7 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A26",
+   "title": "Daily rewards go into the claiming character's bags",
+   "priority": 2,
+   "area": "rewards",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "item clear-filler",
+      "dailylogin set 3"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "dailylogin"
+     ]
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": [
+      "dailylogin reset",
+      "dailylogin set 10"
+     ]
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": [
+      "dailylogin reset",
+      "dailylogin set 3",
+      "item fill",
+      "item clear-filler"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "A28",
+   "title": "Quest 7023: the dig ability on the tracker",
+   "priority": 2,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "quest setup 7023 level 9 add"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "quest step 7023 3"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "tp next 7023"
+     ]
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": [
+      "quest setup 7023 reset level 9 add",
+      "quest step 7023 3",
+      "tp next 7023"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "B1",
+   "title": "Imbuement progress from a kill",
+   "priority": 2,
+   "area": "items",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 8",
+      "item add 13328",
+      "item add 12655"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 4388 -699 -5131 426"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B2",
+   "title": "Tradeskills open at level 10",
+   "priority": 2,
+   "area": "crafting",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "tradeskill info",
+      "tradeskill learn 13"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "character level 10",
+      "tradeskill info"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "character level 15",
+      "tradeskill info"
+     ]
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B3",
+   "title": "Collect missions count the supply satchel",
+   "priority": 2,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 10",
+      "tradeskill learn 13",
+      "quest add 9031"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "tradeskill satchel 81821 3",
+      "tradeskill satchel 81821 4"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B4",
+   "title": "Vendbots sell reagents",
+   "priority": 2,
+   "area": "crafting",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "currency character add credits 5000",
+      "tp npc 35997"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B9",
+   "title": "Shopping quest with the title already owned",
+   "priority": 2,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 3",
+      "quest reset 10510",
+      "item add 86245",
+      "quest add 10510"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "quest reset 10510",
+      "quest add 10510"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "B11",
+   "title": "A repository door opens",
+   "priority": 2,
+   "area": "travel",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 14",
+      "teleport coordinates 2562.4 -1509.0 -1429.5 51"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "B12",
+   "title": "Survivors in a defend holdout",
+   "priority": 2,
+   "area": "paths",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 5",
+      "teleport coordinates 4643 -726 -5725 426",
+      "path holdout 33"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B13",
+   "title": "Holdouts that were empty",
+   "priority": 2,
+   "area": "paths",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 20",
+      "teleport coordinates 5638 -1011 -2064 51",
+      "path holdout 432"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "path holdout 666"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "B14",
+   "title": "A wildlife holdout has its beacon",
+   "priority": 2,
+   "area": "paths",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 45",
+      "teleport coordinates 1215.8 -928 127 1061"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "B16",
+   "title": "Ships to three level-50 zones (guessed camps)",
+   "priority": 2,
+   "area": "travel",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 50",
+      "bindpoint set 56",
+      "bindpoint set 21"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "teleport coordinates -3544.2 -878.1 -846.6 22",
+      "teleport coordinates 4060.2 -803.2 -2312.2 51"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B18",
+   "title": "Missing quest characters and vendor lists",
+   "priority": 2,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "tp npc 11285"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "tp npc 36466"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "C5",
+   "title": "Login server survives a connection closed at once",
+   "priority": 2,
+   "area": "server",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "M1",
+   "title": "Mall switched on: enter and walk it",
+   "priority": 3,
+   "area": "mall",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 10",
+      "holiday winterfest on",
+      "teleport location 49201"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "M2",
+   "title": "Mall: upper floor, edges, exit, logout inside",
+   "priority": 3,
+   "area": "mall",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "teleport location 49011",
+      "teleport location 48958"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "stuck"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "M3",
+   "title": "Mall: the second shop and the event currency",
+   "priority": 3,
+   "area": "mall",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 10",
+      "holiday winterfest on",
+      "teleport location 49200"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 464 -908 292 3094"
+     ]
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": [
+      "currency character add coldcash 6000"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "A10",
+   "title": "Engineer: bot bar and stance menu",
+   "priority": 3,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 20"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A12",
+   "title": "Engineer: bot go to location",
+   "priority": 3,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 20"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "tp npc 11945"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A13",
+   "title": "Engineer: aggressive and passive stance",
+   "priority": 3,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 20"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "tp npc 11945"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A14a",
+   "title": "Engineer: dismiss one of two bots",
+   "priority": 3,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 20"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A14b",
+   "title": "Engineer: dismiss from a bot's frame",
+   "priority": 3,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 20"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A14c",
+   "title": "Engineer: despawn with both bots out",
+   "priority": 3,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 20"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A14d",
+   "title": "Engineer: summon the same bot twice",
+   "priority": 3,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 20"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A15",
+   "title": "A vehicle bar from an aura",
+   "priority": 3,
+   "area": "class",
+   "steps": []
+  },
+  {
+   "key": "A18",
+   "title": "Bots leave gathering nodes alone",
+   "priority": 3,
+   "area": "class",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 20",
+      "teleport coordinates -4903.2 -962.8 -1116.5 22"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "A27",
+   "title": "Guide holograms in the starting instance",
+   "priority": 3,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 7",
+      "instance enter 3180"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "event advance 680 4397"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": [
+      "event advance 680 4425 8"
+     ]
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 5 (see the case sheet)",
+     "commands": [
+      "event advance 680 4421",
+      "event advance 680 4423",
+      "event advance 680 4449",
+      "event advance 680 4450",
+      "event advance 680 4424",
+      "event advance 680 4427"
+     ]
+    },
+    {
+     "label": "Step 6 (see the case sheet)",
+     "commands": [
+      "event advance 680 4429",
+      "event advance 680 4420",
+      "event advance 680 4417"
+     ]
+    },
+    {
+     "label": "Step 7 (see the case sheet)",
+     "commands": [
+      "event advance 680 4432",
+      "event advance 680 4418",
+      "event advance 680 4430",
+      "event advance 680 4443",
+      "event advance 680 4444"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "B5",
+   "title": "Unknown work orders are refused",
+   "priority": 3,
+   "area": "crafting",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 10",
+      "tradeskill learn 12"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B6",
+   "title": "Sitting on chairs",
+   "priority": 3,
+   "area": "world",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 4047.9 -815.4 -2020.6 51"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B7",
+   "title": "Ignoring a communicator call",
+   "priority": 3,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 4",
+      "quest reset 8944",
+      "tp quest 8944"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 4 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B8",
+   "title": "A rescue quest's progress bar",
+   "priority": 3,
+   "area": "quests",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 7",
+      "quest setup 4520 reset add go"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "tp next 4520"
+     ]
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "B10",
+   "title": "Hazards hurt",
+   "priority": 3,
+   "area": "creatures",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 5",
+      "teleport coordinates -169.3 -1119 -3175.9 990"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "character level 10",
+      "teleport coordinates 1224.5 -906.3 -1933.9 51",
+      "teleport coordinates 2200.6 -868.3 -1219.8 51"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "B15",
+   "title": "A new ability ends a channel",
+   "priority": 3,
+   "area": "combat",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 6",
+      "tp npc 11945"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "C1",
+   "title": "A statue interaction",
+   "priority": 3,
+   "area": "world",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 6",
+      "teleport coordinates 4579.2 -668 -5776.6 426"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "C2",
+   "title": "A beacon and a challenge's objects",
+   "priority": 3,
+   "area": "paths",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": [
+      "character level 30",
+      "teleport coordinates 2322.2 -984 104.6 51"
+     ]
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": [
+      "teleport coordinates 2018 -848 -1630 22",
+      "challenge unlock 446",
+      "challenge start 446"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "C3",
+   "title": "Unhandled client messages on the staff portal",
+   "priority": 3,
+   "area": "portal",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "M4",
+   "title": "The mall listed on the website's instance page",
+   "priority": 4,
+   "area": "portal",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  },
+  {
+   "key": "C6",
+   "title": "Privacy page, terms and sign-up wording",
+   "priority": 4,
+   "area": "portal",
+   "steps": [
+    {
+     "label": "Step 1 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 2 (see the case sheet)",
+     "commands": []
+    },
+    {
+     "label": "Step 3 (see the case sheet)",
+     "commands": []
+    }
+   ]
+  }
+ ]
+}
