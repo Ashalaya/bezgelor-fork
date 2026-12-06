@@ -20,9 +20,10 @@ python3 -m unittest discover -s tools/community/discord_testers -p 'test_*.py'  
    are skipped). Role holders with no linked account are only counted; `--verbose` prints their Discord ids, never
    names or emails.
 3. Gives each matched account the Bezgelor role `BEZGELOR_TESTER_ROLE` (default **PTR Tester**) **for the PTR realm
-   only** (`account_roles.realm_id` = `BEZGELOR_PTR_REALM_ID`). On production that assignment counts for nothing (an
-   assignment for another realm is ignored there, docs/design/instances.md), so a tester gets no tester tools on the
-   live server.
+   only** (`account_roles.realm_id` = `BEZGELOR_PTR_REALM_ID`). The role holds one permission, `testing.enter`,
+   and on production it does one thing: live's realm list shows the PTR to the holder and live admits them to it.
+   It opens no command, no Field Kit tool and no admin page on live, even if it were assigned for every realm, and
+   a tester gets no tester tools on the live server.
 4. Removes the role from accounts it gave it to that no longer hold the Discord role, or are no longer linked.
 
 The changes use the functions the portal's user page uses: `BezgelorDb.Authorization.assign_role/4`,
@@ -58,12 +59,15 @@ is never printed; the env file must be mode 600.
 The script's whole interface to the PTR is **one named role on production, assigned for the PTR's realm id**. It
 does not decide who may enter the PTR or what they may do there. Before `--apply` is useful:
 
-1. The role exists on production with **no permissions**: in the admin pages, Roles, a new role named "PTR Tester"
-   (or the name in `BEZGELOR_TESTER_ROLE`). The script does not create it.
-2. The PTR's entry check (designed separately) admits an account that holds this role for the PTR's realm on
-   production, and refuses one that does not. Until it does, the assignments exist but grant nothing.
+1. The role exists on production holding **only `testing.enter`** ("Enter the test world"): the built-in role
+   "PTR Tester", which the server seeds (or the name in `BEZGELOR_TESTER_ROLE`). `testing.enter` is not a staff
+   key, so the script's staff check passes it; the script does not create the role.
+2. The PTR's entry check admits an account that holds `testing.enter` for the PTR's realm on production (the
+   realm row's `required_permission`, checked by live's realm list, realm select and handoff), and refuses one
+   that does not. Until the row requires it, the assignments exist but grant nothing.
 3. Tester commands on the PTR come from the PTR itself: `INSTANCE_NAME=testing` gives everyone there the Tester
-   role (`tester.tools`), so whoever the gate admits has them, and losing the Discord role loses both.
+   role (`tester.tools`), so whoever the gate admits has them, and losing the Discord role loses both. Off a test
+   world the tester tools do not count, so none of this reaches the live server.
 
 ## Discord setup (the owner does this)
 
