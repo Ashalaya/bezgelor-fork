@@ -73,8 +73,8 @@ does not decide who may enter the PTR or what they may do there. Before `--apply
    integer 0). Open the URL and add it to the Bezgelor server. It only needs to be a member to read the member list;
    it never posts and never uses the gateway.
 3. **Get the ids.** Discord, User Settings, Advanced, turn on Developer Mode. Right click the server icon, Copy
-   Server ID (`DISCORD_GUILD_ID`). Server Settings, Roles, right click the tester role, Copy Role ID
-   (`DISCORD_TESTER_ROLE_ID`).
+   Server ID (`DISCORD_GUILD_ID`). Server Settings, Roles, right click the role whose members get PTR
+   access (on the Bezgelor server that is **Contributor**), Copy Role ID (`DISCORD_TESTER_ROLE_ID`).
 4. **Get the token.** Bot, Reset Token, copy it once. Do not paste it anywhere but the env file.
 
 ## Token and ids on the server
