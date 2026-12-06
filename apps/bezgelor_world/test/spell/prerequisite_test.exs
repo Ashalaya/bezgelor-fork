@@ -323,6 +323,48 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       refute Prerequisite.met?(26_696, %{level: 49})
     end
 
+    test "types 110 and 220: a path mission's completed count and objective bit (clients 0x1404a00e0, 0x14049fe80)" do
+      mission = fn type, flags ->
+        %{row: %{pathMissionTypeEnum: type, objectId: 0}, progress: %{completed: false, state_flags: 0, objective_flags: flags}}
+      end
+
+      # 5885: mission 678's count >= 30: a Scan counts its flags as a number, an Area its bits.
+      assert Prerequisite.met?(5885, %{path_missions: %{678 => mission.(2, 30)}})
+      refute Prerequisite.met?(5885, %{path_missions: %{678 => mission.(3, 30)}})
+      refute Prerequisite.met?(5885, %{path_missions: %{}})
+
+      # 30169: bit 2 of mission 3209's flags; 30152 its NotEqual.
+      assert Prerequisite.met?(30_169, %{path_missions: %{3209 => mission.(13, 0b100)}})
+      refute Prerequisite.met?(30_169, %{path_missions: %{3209 => mission.(13, 0b011)}})
+      assert Prerequisite.met?(30_152, %{path_missions: %{}})
+    end
+
+    test "type 201 is a bit of an achievement's data (client 0x14049f810)" do
+      # 18966: bit 1 of achievement 2696 clear.
+      assert Prerequisite.met?(18_966, %{achievement_data: %{2696 => {0b01, 0}}})
+      refute Prerequisite.met?(18_966, %{achievement_data: %{2696 => {0b10, 0}}})
+      assert Prerequisite.met?(18_966, %{achievement_data: %{}})
+    end
+
+    test "type 123 is a public event objective's count (client 0x1404a09d0)" do
+      # 12836: objective 952's count >= 1.
+      assert Prerequisite.met?(12_836, %{public_event_objective_counts: %{952 => 1}})
+      refute Prerequisite.met?(12_836, %{public_event_objective_counts: %{}})
+    end
+
+    test "type 31 is a creature of a Creature2 id within range (client 0x14049ed50)" do
+      # 791: a Creature2 5468 within 15; 788 its NotEqual.
+      near = fn wanted, at ->
+        fn id, {x, _, _}, range -> id == wanted and abs(x - at) <= range end
+      end
+
+      unit = fn at -> %{position: {0.0, 0.0, 0.0}, creature_near?: near.(5468, at)} end
+      assert Prerequisite.met?(791, unit.(10.0))
+      refute Prerequisite.met?(791, unit.(20.0))
+      assert Prerequisite.met?(788, unit.(20.0))
+      assert {:ok, _, [{_, :unhandled}]} = Prerequisite.trace(791, %{position: {0.0, 0.0, 0.0}})
+    end
+
     test "QuestState 0 is a quest not taken, or botched, mentioned, abandoned or ignored (13264: 4834 Equal 0)" do
       assert Prerequisite.met?(13264, %{quests: QuestLog.new()})
       refute Prerequisite.met?(13264, %{quests: QuestLog.new([%{id: 4834, state: 1}])})

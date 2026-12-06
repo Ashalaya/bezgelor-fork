@@ -979,7 +979,9 @@
    ]
   },
   "110": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1000,24 +1002,26 @@
      "kind": "data-correlation",
      "note": "47 conditions; comparisons {1: 26, 3: 6, 4: 7, 5: 5, 6: 3}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 110"
-     ],
-     "statement": "The condition tests what the failure text names ('Player path mission count not correct'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x1404a00e0",
+     "source": "WildStar64.exe 1.7.8.16042: case 110 calls manager vtable +0x4c0 = 0x1404a00e0: the current episode's mission objectId (0x1403d7bc0); its vfunc +0x30 (checklist by type) picks vfunc +0x48 (popcount of +0x1c) or +0x40 (+0x1c); the int compare with value"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it PathMissionObjectiveCompletedCount"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Player path mission count not correct'.",
+   "hypotheses": [],
+   "meaning": "Path mission `objectId`'s completed count (its objective flags' bit count for a checklist mission, the flags as a number otherwise) compared with `value`, any comparison; a mission the client was not given counts 0.",
    "name": "PlayerPathMissionCount",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "111": {
    "consumers": [],
@@ -1663,7 +1667,9 @@
    "tests": []
   },
   "123": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -1684,24 +1690,36 @@
      "kind": "data-correlation",
      "note": "184 conditions; comparisons {1: 86, 3: 3, 4: 86, 5: 7, 6: 2}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-decompile",
+     "address": "0x1404a09d0",
+     "source": "WildStar64.exe 1.7.8.16042: case 123 calls manager vtable +0x568 = 0x1404a09d0: the event of objective objectId (vfunc +0x40), active (event vfunc +0x68), then the objective (vfunc +0x30) and its vfunc +0x98, the int compare with value"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it PublicEventObjectiveState (count or owning team)"
     }
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "medium",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 123"
+      "0x1404a09d0"
      ],
-     "statement": "The condition tests what the failure text names ('Public event objective requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The objective's vfunc +0x98 answers its count; the community table says some objectives answer their owning team"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Public event objective requirement not met'.",
+   "meaning": "Public event objective `objectId`'s count compared with `value`, any comparison, while its event is active; 0 otherwise.",
    "name": "Unknown123",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Read the public event objective classes' vfunc +0x98 for which types answer a team.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "124": {
    "consumers": [],
@@ -4988,7 +5006,9 @@
    "tests": []
   },
   "201": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5009,24 +5029,26 @@
      "kind": "data-correlation",
      "note": "93 conditions; comparisons {1: 22, 2: 71}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 201"
-     ],
-     "statement": "The condition tests what the failure text names ('Achievement object requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049f810",
+     "source": "WildStar64.exe 1.7.8.16042: case 201 calls manager vtable +0x430 = 0x14049f810: the achievement (manager +0x70, by objectId), 0x140642a00(value): (1 << value) & +0x14 below 32, & +0x18 below 64"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it AchievementObjectiveCompleted"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Achievement object requirement not met'.",
+   "hypotheses": [],
+   "meaning": "Bit `value` of achievement `objectId`'s data (a checklist's rows: bits 0-31 of data0, 32-63 of data1) is set (Equal) or is not (NotEqual).",
    "name": "AchievementObject",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "203": {
    "consumers": [],
@@ -5773,7 +5795,9 @@
    ]
   },
   "220": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5794,15 +5818,26 @@
      "kind": "data-correlation",
      "note": "46 conditions; comparisons {1: 13, 2: 33}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "client-decompile",
+     "address": "0x14049fe80",
+     "source": "WildStar64.exe 1.7.8.16042: case 220 calls manager vtable +0x498 = 0x14049fe80: the mission (0x1403d7bc0), its vfunc +0x50 = 0x140575ae0, (1 << value) & field +0x1c"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it PlayerPathMissionObjectiveIsCompleted"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
+   "meaning": "Bit `value` of path mission `objectId`'s objective flags is set (Equal) or is not (NotEqual); a mission the client was not given: Equal fails, NotEqual holds.",
    "name": "Unknown220",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "221": {
    "consumers": [
@@ -8790,7 +8825,10 @@
    "tests": []
   },
   "31": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite",
+    "BezgelorWorld.Zone.Instance"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8811,24 +8849,26 @@
      "kind": "data-correlation",
      "note": "215 conditions; comparisons {1: 112, 2: 103}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 31"
-     ],
-     "statement": "The condition tests what the failure text names ('Distance requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "address": "0x14049ed50",
+     "source": "WildStar64.exe 1.7.8.16042: case 31 calls manager vtable +0x368 = 0x14049ed50: walks the unit list (global +0x6f30, next +0x60), a unit whose id (vfunc +8) is objectId and whose squared distance to the unit's position (+0x11e0) is at most value squared"
+    },
+    {
+     "kind": "community",
+     "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
+     "note": "names it CreatureOfTypeCreature2IdWithinRange"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Distance requirement not met'.",
+   "hypotheses": [],
+   "meaning": "A unit of Creature2 `objectId` is within `value` metres of the unit (Equal), or none is (NotEqual); dead units count.",
    "name": "CreatureWithinDistance",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "33": {
    "consumers": [

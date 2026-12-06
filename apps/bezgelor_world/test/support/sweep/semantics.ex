@@ -237,7 +237,10 @@ defmodule BezgelorWorld.Sweep.Semantics do
       position: {0.0, 0.0, 0.0},
       equipped_items: MapSet.new(),
       item_counts: %{},
-      challenges_on_cooldown: MapSet.new()
+      challenges_on_cooldown: MapSet.new(),
+      achievement_data: %{},
+      public_event_objective_counts: %{},
+      creature_near?: fn _id, _position, _range -> false end
     }
   end
 end

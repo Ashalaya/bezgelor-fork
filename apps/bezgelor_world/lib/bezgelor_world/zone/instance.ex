@@ -7197,6 +7197,20 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.merge(BezgelorWorld.Zone.PlayerChallenges.unit_view(state, entity.guid))
     # Its path level and current episode's missions (prerequisites 54, 67, 91, 155).
     |> Map.merge(BezgelorWorld.Zone.PlayerPaths.unit_view(info))
+    # Is a creature of a Creature2 id within a range of a point (prerequisite 31)?
+    |> Map.put(:creature_near?, creature_near_fun(state))
+  end
+
+  # The units the client lists include the dead (it keeps a corpse until it respawns).
+  defp creature_near_fun(state) do
+    creatures = state.zone_creatures
+    now = now()
+
+    fn creature_id, position, range ->
+      creatures
+      |> Creatures.in_range(position, range * 1.0, true, now)
+      |> Enum.any?(&(creature_id_of(&1) == creature_id))
+    end
   end
 
   defp player_unit(entity, info) do
@@ -8256,6 +8270,7 @@ defmodule BezgelorWorld.Zone.Instance do
       )
       |> Map.merge(BezgelorWorld.Zone.PlayerChallenges.unit_view(state, entity.guid))
       |> Map.merge(BezgelorWorld.Zone.PlayerPaths.unit_view(info))
+      |> Map.put(:creature_near?, creature_near_fun(state))
 
     %{visible_creatures: visible, unit: unit}
   end

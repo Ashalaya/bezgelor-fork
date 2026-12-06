@@ -141,6 +141,7 @@ defmodule BezgelorWorld.Spell.Unit do
       path: Map.get(character, :active_path) || 0,
       quests: QuestLog.new(),
       achievements: facts.achievements,
+      achievement_data: Map.get(facts, :achievement_data, %{}),
       titles: facts.titles,
       tradeskills: Map.get(character, :tradeskills) || facts.tradeskills,
       world_id: Map.get(character, :world_id),

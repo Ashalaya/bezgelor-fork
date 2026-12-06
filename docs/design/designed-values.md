@@ -14831,6 +14831,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   while GC037 plays and come back when the client reports it ended, or 51.5 s after it started
   (`Scripts.ElderootCinematics`). Status: guess (the positions, models, poses and movements).
 
+- **Prerequisite 123 reads the objective's count** (2026-12-06): the client asks the public event objective's vfunc +0x98, which a community table of its processors says answers the owning team for some objectives; the server compares the objective's count.
 - **Camp Icefury fence** (2026-12-01, production reports 22, 36, 58, 59, 145, 308, bez-ujtb). The Barrier Control
   Panel (Creature2 12653, activate spell 1817 "Deactivating Fence") did nothing because nothing joined it to the
   Icefury Fence Door (16799, an invisible door unit, entity type 4). The door IS in the captured data (4488.4, -701.5,

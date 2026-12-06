@@ -91,6 +91,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       mission's objective flags (107, the path twin of 94), a challenge on cooldown (125),
       the unit's UnitRace (196) and its shield percentage
       (215). See the clauses for the client addresses.
+    * 31 - a creature of a Creature2 id within `value` metres (`:creature_near?`).
+    * 110, 220, 201, 123 - a path mission's completed count (110) and objective bit (220),
+      a bit of an achievement's data (201), a public event objective's count (123); see the
+      clauses for the client addresses.
     * 59 SpellStack - the unit's stack count of the aura Spell4 `objectId`,
       compared with `value`. NexusForever names it Spell59 ("Spell
       requirements not met") with no check. The Medic's Power Charge is the
@@ -349,6 +353,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_challenge_on_cooldown 125
   @type_unit_race 196
   @type_shield_percent 215
+  @type_path_mission_count 110
+  @type_path_mission_objective 220
+  @type_achievement_objective 201
+  @type_public_event_objective_count 123
+  @type_creature_within_range 31
 
   # IsCreature (38, "Incorrect creature"): the unit's Creature2 id is (Equal) or is not (NotEqual) `value`.
   # In the data `objectId` is 0 in 1,155 of the type's 1,182 conditions and `value` is a Creature2 id in 1,154;
@@ -443,7 +452,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_checklist_unit,
                    @type_challenge_on_cooldown,
                    @type_unit_race,
-                   @type_shield_percent
+                   @type_shield_percent,
+                   @type_path_mission_count,
+                   @type_path_mission_objective,
+                   @type_achievement_objective,
+                   @type_public_event_objective_count,
+                   @type_creature_within_range
                  ] ++ @type_quest_objective_progress)
 
   # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe
@@ -653,6 +667,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       ],
       optional: [
         :account_id,
+        :creature_near?,
+        :achievement_data,
+        :public_event_objective_counts,
         :unit_race,
         :sex,
         :equipped_items,
@@ -1383,6 +1400,88 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     case {Map.get(unit, :shield) || 0, Map.get(unit, :max_shield) || 0} do
       {shield, max} when max > 0 -> compare_value(comparison, shield * 100.0 / max, value * 1.0)
       _ -> comparison == @not_equal
+    end
+  end
+
+  # PathMissionObjectiveCompletedCount (110): path mission `objectId`'s completed count
+  # against `value`, any comparison (client 0x1404a00e0: the mission's vfunc +0x30 picks
+  # the bit count of its objective flags, vfunc +0x48, or the flags as a number, +0x40, as
+  # GetNumCompleted does; `Path.Missions.style/1`). A mission the client was not given: 0.
+  defp condition_met?({@type_path_mission_count, comparison, mission_id, value}, unit) do
+    with_path_mission(unit, mission_id, fn
+      nil ->
+        compare_value(comparison, 0, value)
+
+      %{row: row, progress: progress} ->
+        done =
+          if Missions.style(row) == :bits,
+            do: Missions.popcount(progress.objective_flags),
+            else: progress.objective_flags
+
+        compare_value(comparison, done, value)
+    end)
+  end
+
+  # PlayerPathMissionObjectiveIsCompleted (220): bit `value` of path mission `objectId`'s
+  # objective flags is set, Equal, or is not, NotEqual (client 0x14049fe80: the mission's
+  # vfunc +0x50, `1 << value & flags`). A mission the client was not given: Equal false,
+  # NotEqual true.
+  defp condition_met?({@type_path_mission_objective, comparison, mission_id, index}, unit) do
+    with_path_mission(unit, mission_id, fn
+      nil ->
+        comparison == @not_equal
+
+      %{progress: progress} ->
+        yes_no(comparison, Bitwise.band(progress.objective_flags, Bitwise.bsl(1, Bitwise.band(index, 31))) != 0)
+    end)
+  end
+
+  # AchievementObjectiveCompleted (201): bit `value` of achievement `objectId`'s data is
+  # set, Equal, or is not, NotEqual (client 0x14049f810 -> 0x140642a00: bits 0-31 of data0
+  # at +0x14, 32-63 of data1 at +0x18; a checklist's rows). An achievement without data
+  # reads 0. Reads `:achievement_data` (`Progress.PlayerCache`).
+  defp condition_met?({@type_achievement_objective, comparison, achievement_id, index}, unit) do
+    case Map.get(unit, :achievement_data) do
+      nil ->
+        :unhandled
+
+      data ->
+        {data0, data1} = Map.get(data, achievement_id, {0, 0})
+
+        set? =
+          cond do
+            index < 32 -> Bitwise.band(data0, Bitwise.bsl(1, index)) != 0
+            index < 64 -> Bitwise.band(data1, Bitwise.bsl(1, index - 32)) != 0
+            true -> false
+          end
+
+        yes_no(comparison, set?)
+    end
+  end
+
+  # PublicEventObjectiveState (123): public event objective `objectId`'s count against
+  # `value`, any comparison, while its event is active (client 0x1404a09d0: the event's
+  # vfunc +0x68, then the objective's vfunc +0x98). The community table says the value
+  # can also be the owning team for some objectives; the server reads the count
+  # (designed). Reads `:public_event_objective_counts` (`Zone.PublicEvents.unit_view/2`).
+  defp condition_met?({@type_public_event_objective_count, comparison, objective_id, value}, unit) do
+    case Map.get(unit, :public_event_objective_counts) do
+      nil -> :unhandled
+      counts -> compare_value(comparison, Map.get(counts, objective_id, 0), value)
+    end
+  end
+
+  # CreatureOfTypeCreature2IdWithinRange (31): a unit of Creature2 `objectId` is within
+  # `value` metres of the unit, Equal, or none is, NotEqual (client 0x14049ed50: the unit
+  # list at global +0x6f30, each unit's id vfunc +8, squared distance to the unit's position
+  # +0x11e0 against value squared). The zone gives the unit `:creature_near?` (corpses
+  # count, as the client keeps them until they respawn).
+  defp condition_met?({@type_creature_within_range, comparison, creature_id, range}, unit) do
+    with near? when is_function(near?, 3) <- Map.get(unit, :creature_near?),
+         {_, _, _} = position <- Map.get(unit, :position) do
+      yes_no(comparison, near?.(creature_id, position, range))
+    else
+      _ -> :unhandled
     end
   end
 
