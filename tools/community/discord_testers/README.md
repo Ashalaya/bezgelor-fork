@@ -220,29 +220,37 @@ mistake in Discord's settings cannot open the commands to everyone.
 
 ### /records
 
-A public reply comparing the last complete UTC day with the day before (DoD) and with the same weekday a week
-earlier (WoW), each line with the best day since that count began (🏆), then all-time totals. Counts and dates
+A public reply comparing the last complete UTC day with the day before (day-over-day, DoD) and with the same
+weekday a week earlier (week-over-week, WoW), each line with the best day since that count began (🏆), then
+all-time totals. Counts and dates
 only, never a name or an id. Days are **UTC** days (the login streak counts UTC days too). It looks like this
 (production, 6 December, shortened):
 
 ```
 📊 Bezgelor records (UTC days)
-👥 Today so far: 20 players at the peak · yesterday 46 · same day last week 33
+👥 Today so far: 24 players at the peak · yesterday 46 · same day last week 33
 🏆 All-time peak: 46 on Sun 6 Dec
 
-📅 Sun 6 Dec vs the day before (DoD) and vs Sun 29 Nov (WoW)
+📅 Sun 6 Dec vs the day before (day-over-day, DoD) and vs Sun 29 Nov (week-over-week, WoW)
 🔑 Logins: 763 · DoD 🔼 +32% · WoW 🔼 ×64 · 🏆 new best
-🗑️ Deleted characters: 64 · DoD 🔽 −6% · WoW no data yet · 🏆 best 70 (Fri 4 Dec)
+⚔️ Dungeon bosses defeated: 104 · DoD 🔼 +70% · WoW 🔼 from 0 · 🏆 new best
+🐉 Raid bosses defeated: 0 · DoD ➖ · WoW ➖ · 🏆 none yet
+💰 Gold earned: 1,290 gold · DoD 🔼 +41% · WoW 🔼 ×987 · 🏆 new best
+💸 Gold spent: 276 gold · DoD 🔽 −32% · WoW 🔼 ×4,563 · 🏆 best 500 gold (Fri 4 Dec)
 ...
+💡 Gold earned is loot, quest rewards and sales to vendors; gold spent is purchases, repairs, travel, abilities and fees. Gold passed between players is not counted.
+
 📚 All time (since each count began)
-📜 Quests completed (all time): 37,728
+📜 Quests completed (all time): 38,161 · 🎉 passed 30,000 since yesterday
+⚔️ Dungeon bosses defeated (all time): 188 · 🎉 passed 100 since yesterday
 🔥 Longest login streak running: 8 days
-🎉 Quests completed passed 30,000!
 ```
 
 🔼 🔽 ➖ are up, down and the same; "×64" is a rise of ten times or more; "no data yet" means that day is before the
-count began (a day after it with no rows counts as 0). 🎉 appears when an all-time total passed a round number (a
-multiple of its largest power of ten) yesterday or today.
+count began (a day after it with no rows counts as 0; the boss counts began with the combat events, on 29 November,
+so a day without a raid boss is 0). 🎉 appears when an all-time total passed a round number (a multiple of its
+largest power of ten) yesterday or today. Money is shown as players see it: whole gold (10,000 copper) from 1 gold
+up, silver below that; percentages are worked out on the exact amounts.
 
 **Where the numbers come from.** The production event store, read by two constant queries (`RECENT_SQL` and
 `HISTORY_SQL` in the script; nothing from Discord reaches them, and a test checks they are sent byte for byte):
@@ -251,17 +259,29 @@ multiple of its largest power of ten) yesterday or today.
 |---|---|
 | Peak players | `event_rollups` `world.online` / `global` / `players`: the day's highest per-minute maximum |
 | Logins | `game_events` `session.login` (a password login at the auth server; not `session.connected`) |
-| New, deleted characters | `character.created`, `character.deleted` (they match `characters.inserted_at` and `deleted_at`) |
+| New characters | `character.created` (it matches `characters.inserted_at`) |
 | Quests, creatures, deaths, level-ups | `quest.completed`; `combat.kill` (one row per creature killed by players); `combat.death` (any killer); `character.level_up` (one row per level) |
-| Credits created, spent | `currency.changed` in credits (character currency 1: `subject_id` 1, or `data.currency_type` 1 on quest and reward rows), positive and negative amounts, without transfers between players (`mail`, `mail_send`, `trade`, `cod`) |
+| Dungeon, raid bosses defeated | `encounter.defeated` of a creature in the script's `BOSSES` table for that world, each (world, instance, creature) once a day, so a wipe and a re-kill in one run counts once (see "Bosses" below) |
+| Gold earned, spent | `currency.changed` in the player's money (character currency 1: `subject_id` 1, or `data.currency_type` 1 on quest and reward rows; amounts in copper), positive and negative amounts, without transfers between players (`mail`, `mail_send`, `trade`, `cod`). Earned: loot, quest and reward money, vendor sales, salvage. Spent: vendor purchases and buybacks, repairs, taxis and transport, abilities, housing, costumes and dyes, market and postage fees |
 | Player mails | `mail.sent` with `kind` player (system mails left out) |
-| Public event finishes | `public_event.finished`: one per player finishing an event (the store has no run id, so runs are not counted) |
+| Public events finished (per player) | `public_event.finished`: one per player finishing an event (the store has no run id, so runs are not counted) |
 | Login streak | `account_daily_logins.streak_days` of accounts that logged in today or yesterday: the longest streak still running (the longest ever is not stored) |
+
+**Bosses.** `BOSSES` in the script is a constant derived from the instance data
+(`apps/bezgelor_data/priv/data/instances/*.json`): every encounter with role `boss`, normal and veteran creature ids
+and the units of multi-creature fights (Stormtalon's Lair has no roles: its three bosses count, its two "(optional,
+random)" minibosses do not). Dungeons, expeditions and adventures are the "dungeon" group (20 worlds, 152 creature
+ids); raids are the "raid" group (Datascape, Genetic Archives, Redmoon Terror, Initialization Core Y-83: 4 worlds, 57
+ids). Minibosses, ordinary enemies a script runs as encounters (Fragment Zero's waves, about 4,100 of its 4,300
+`encounter.defeated` rows), the new player tutorial (world 3460), micro instances, PvP maps and open-world bosses
+(world 51) are not counted. A test checks the table against the data both ways; regenerate it when the data changes.
+On production up to 7 December: Fragment Zero 178 boss kills in 53 runs, Protogames Academy 10 (all its first
+boss), every raid 0.
 
 The recent query (the last 9 UTC days) runs at most once a minute and reads only the recent partitions; the history
 query (every complete day: best days, totals, when each count began) at most every 10 minutes or when the UTC day
-changes. On production on 7 December (01:45 UTC), run as the role: 0.24 s and 0.10 s for the recent pair, 0.26 s and
-0.25 s for the history pair. The history query reads every day, so it grows with the store; it is cached and has an
+changes. On production on 7 December (04:00 UTC), run as the role: 0.47 s and 0.07 s for the recent pair, 0.39 s and
+0.23 s for the history pair. The history query reads every day, so it grows with the store; it is cached and has an
 8 s statement timeout. A failure is never cached.
 
 **Fail safe.** The reply is always deferred ("thinking...") and then edited. When `psql` is missing, the database
@@ -293,13 +313,13 @@ ALTER ROLE "bezgelor-discord" SET statement_timeout = '8s';
 ALTER ROLE "bezgelor-discord" SET idle_in_transaction_session_timeout = '10s';
 GRANT SELECT ON game_events, event_rollups TO "bezgelor-discord";          -- the partitioned parents
 GRANT SELECT (id, inserted_at, deleted_at) ON characters TO "bezgelor-discord";
-GRANT SELECT (account_id, total_days) ON account_daily_logins TO "bezgelor-discord";
--- still needed for the login streak line (the history query reads these two columns):
-GRANT SELECT (streak_days, last_login_on) ON account_daily_logins TO "bezgelor-discord";
+GRANT SELECT (account_id, total_days, streak_days, last_login_on) ON account_daily_logins TO "bezgelor-discord";
 ```
 
-Without the last grant the history query is refused and every `/records` answers "unavailable". `characters` is not
-read (the event store has the same numbers). Run as the role, `SELECT name FROM characters` is refused.
+The queries read `game_events`, `event_rollups` and `account_daily_logins(streak_days, last_login_on)`; without the
+last two columns the history query is refused and every `/records` answers "unavailable". `characters` is not read
+(the event store has the same numbers), so its grant could go. Run as the role, `SELECT name FROM characters` is
+refused.
 
 To switch it on: deploy the script, restart the service, check with `--check` (it prints the `/records` reply), run
 `--register` once more (step 4) and allow Contributor on `/records` in Integrations (step 5).

@@ -1158,8 +1158,9 @@ class RecordsTest(unittest.TestCase):
 
     def week(self, **over):
         """Nine full days of numbers; day 5 holds the best logins."""
-        daily = {n: {'logins': 100, 'created': 20, 'deleted': 4, 'quests': 80, 'kills': 0, 'deaths': 7, 'levels': 30,
-                     'credits_in': 500000, 'credits_out': 200000, 'mails': 3, 'events': 10} for n in range(0, 10)}
+        daily = {n: {'logins': 100, 'created': 20, 'quests': 80, 'kills': 1000, 'deaths': 7, 'levels': 30,
+                     'money_in': 500000, 'money_out': 200000, 'mails': 3, 'events': 10, 'dungeon_bosses': 2,
+                     'raid_bosses': 0} for n in range(0, 10)}
         daily[5]['logins'] = 300
         for n, values in over.items():
             daily[n].update(values)
@@ -1167,9 +1168,11 @@ class RecordsTest(unittest.TestCase):
 
     def test_marks_up_down_flat_and_first_record(self):
         daily = self.week()
-        daily[1].update(logins=120, quests=50, kills=500, credits_in=1000000, events=1500)
+        for n in daily:
+            daily[n]['mails'] = 0
+        daily[1].update(logins=120, quests=50, mails=5, money_in=1000000, events=1500, dungeon_bosses=3)
         daily[8].update(logins=120, events=10)
-        daily[0].update(kills=40)
+        daily[0].update(mails=4)
         self.serve(daily, peaks={n: 30 for n in range(0, 10)})
         b, rest = self.bot()
         text = self.ask(b, rest)
@@ -1179,16 +1182,59 @@ class RecordsTest(unittest.TestCase):
         self.assertIn('**50**', line(text, 'Quests completed'))
         self.assertIn('DoD 🔽 −38%', line(text, 'Quests completed'))
         self.assertIn('DoD ➖', line(text, 'Player deaths'))
-        kills = line(text, 'Creatures defeated')
-        self.assertIn('**500**', kills)
-        self.assertIn('DoD no data yet', kills)                          # nothing counted before yesterday
-        self.assertIn('🏆 first record', kills)
-        self.assertIn('🏆 new best', line(text, 'Credits created'))
-        self.assertIn('**1,000,000**', line(text, 'Credits created'))
-        self.assertIn('WoW 🔼 ×150', line(text, 'Public event finishes'))   # ten times or more: a factor
+        mails = line(text, 'Player mails sent')
+        self.assertIn('**5**', mails)
+        self.assertIn('DoD no data yet', mails)                          # nothing counted before yesterday
+        self.assertIn('🏆 first record', mails)
+        self.assertIn('🏆 new best', line(text, 'Gold earned'))
+        self.assertIn('**100 gold**', line(text, 'Gold earned'))                # 1,000,000 copper
+        self.assertIn('WoW 🔼 ×150', line(text, 'Public events finished (per player)'))   # ten times or more
+        self.assertIn('**3**', line(text, 'Dungeon bosses defeated'))
+        self.assertIn('DoD 🔼 +50%', line(text, 'Dungeon bosses defeated'))
+        raids = line(text, 'Raid bosses defeated')
+        self.assertIn('**0**', raids)                                        # zero is a fine answer for raids
+        self.assertIn('🏆 none yet', raids)                                   # not "best 0"
+        self.assertIn('DoD ➖', raids)
         self.assertIn('Sun 6 Dec', text)                                 # the day reported, in UTC
         self.assertIn('UTC', text)
         self.assertLessEqual(len(text), 2000)
+
+    def test_money_is_shown_in_gold_and_silver_by_its_in_game_names(self):
+        daily = self.week()
+        daily[5]['money_out'] = 5001918                                     # the best day: 500 gold
+        daily[2]['money_out'] = 9000
+        daily[1].update(money_in=12904707, money_out=4500)                # 1,290 gold earned; 45 silver spent
+        self.serve(daily)
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        earned = line(text, 'Gold earned')
+        self.assertIn('**1,290 gold**', earned)
+        spent = line(text, 'Gold spent')
+        self.assertIn('**45 silver**', spent)
+        self.assertIn('DoD 🔽 −50%', spent)                                  # percentages from the copper amounts
+        self.assertIn('🏆 best 500 gold (Wed 2 Dec)', spent)
+        self.assertNotIn(sb.DATABASE_MONEY_NAME.rstrip('s'), text.lower())     # the database's name, never shown
+        self.assertNotIn('copper', earned + spent)
+        # one plain note under the daily lines says what earned and spent count
+        note = [l for l in text.split('\n') if l.startswith('💡')]
+        self.assertEqual(len(note), 1)
+        self.assertIn('between players', note[0])
+
+    def test_plain_words_in_the_header_and_no_deleted_characters_line(self):
+        self.serve(self.week())
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        self.assertIn('day-over-day', text)
+        self.assertIn('week-over-week', text)
+        self.assertNotIn('Deleted', text)
+        self.assertNotIn('character.deleted', sb.RECENT_SQL + sb.HISTORY_SQL)
+
+    def test_boss_totals_all_time(self):
+        self.serve(self.week())
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        self.assertIn('**20**', line(text, 'Dungeon bosses defeated (all time)'))   # 2 a day for 10 days
+        self.assertIn('**0**', line(text, 'Raid bosses defeated (all time)'))
 
     def test_the_headline_peaks_and_the_cumulative_totals(self):
         daily = self.week()
@@ -1304,6 +1350,10 @@ class RecordsTest(unittest.TestCase):
             self.assertNotIn('UPDATE', sql.upper())
             self.assertIsNone(re.search(r'\b(DELETE|DROP|ALTER|CREATE|GRANT|COPY|TRUNCATE)\b', sql.upper()))
         self.assertIn('occurred_at >=', sb.RECENT_SQL)                  # recent rows only: the partitions prune
+        # the boss counts read only encounter.defeated rows, in their own subquery (a DISTINCT over every event row
+        # would make the daily query several times slower)
+        self.assertIn("WHERE type = 'encounter.defeated' AND occurred_at", sb.RECENT_SQL)
+        self.assertNotIn("'encounter.defeated', 'combat.death'", sb.RECENT_SQL)
         self.assertIn('occurred_at <', sb.HISTORY_SQL)
 
     def test_no_player_identifier_reaches_the_reply(self):
@@ -1361,6 +1411,62 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual(b.handle(interaction('records', member=member('4300', roles=[]))), 'records')
         b, rest = self.bot()
         self.assertEqual(b.handle(interaction('records', member=member(OWNER_ID, roles=[]))), 'records')
+
+
+INSTANCES = os.path.join(HERE, '..', '..', '..', 'apps', 'bezgelor_data', 'priv', 'data', 'instances')
+
+
+def instance_bosses():
+    """{world id: (kind, {boss creature ids})} from the instance data, by the rule BOSSES documents: encounters with
+    role "boss" (Stormtalon's Lair has no roles: everything but its two "(optional, random)" minibosses)."""
+    out = {}
+    for name in sorted(os.listdir(INSTANCES)):
+        if not name.endswith('.json'):
+            continue
+        with open(os.path.join(INSTANCES, name)) as f:
+            d = json.load(f)
+        for i in (d['instances'] if 'instances' in d and 'world_id' not in d else [d]):
+            ids = set()
+            for e in i.get('encounters') or []:
+                if not (e.get('role') == 'boss' or (e.get('role') is None and '(optional' not in e.get('name', ''))):
+                    continue
+                c = e.get('creature_id')
+                ids |= set(c.values()) if isinstance(c, dict) else {c} if isinstance(c, int) else set()
+                ids |= {x['creature_id'] for x in e.get('creatures') or [] if isinstance(x.get('creature_id'), int)}
+            out[i['world_id']] = (i.get('kind'), ids)
+    return out
+
+
+class BossTableTest(unittest.TestCase):
+    """sb.BOSSES is a constant derived from the instance data: it must not rot when the data changes."""
+
+    def test_every_world_and_creature_id_is_a_boss_of_that_instance_in_the_data(self):
+        data = instance_bosses()
+        groups = {'dungeon': {'dungeon', 'expedition', 'adventure'}, 'raid': {'raid'}}
+        for group, rows in sb.BOSSES.items():
+            for world, slug, ids in rows:
+                self.assertIn(world, data, slug)
+                kind, bosses = data[world]
+                self.assertIn(kind, groups[group], slug)
+                self.assertTrue(ids, slug)
+                self.assertLessEqual(set(ids), bosses, slug)
+
+    def test_every_boss_in_the_data_is_in_the_table(self):
+        data = instance_bosses()
+        listed = {(w, c) for rows in sb.BOSSES.values() for w, _s, ids in rows for c in ids}
+        for world, (kind, bosses) in data.items():
+            if kind in ('dungeon', 'expedition', 'adventure', 'raid'):
+                self.assertLessEqual({(world, c) for c in bosses}, listed, world)
+
+    def test_tutorials_world_bosses_and_ordinary_enemies_are_left_out(self):
+        worlds = {w for rows in sb.BOSSES.values() for w, _s, _i in rows}
+        self.assertNotIn(3460, worlds)                                      # the new player tutorial
+        self.assertNotIn(51, worlds)                                        # open-world bosses
+        fz = dict((w, i) for w, _s, i in sb.BOSSES['dungeon'])[3180]
+        self.assertNotIn(67518, fz)                                          # Fragment Zero's "Fighter"
+        self.assertNotIn(67519, fz)                                          # and "Berserker"
+        self.assertIn(67522, fz)                                             # Life-Overseer
+        self.assertIn("(3180, '67522')", sb.RECENT_SQL)
 
 
 class RecordsConfigTest(unittest.TestCase):
