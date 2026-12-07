@@ -239,7 +239,6 @@ only, never a name or an id. Days are **UTC** days (the login streak counts UTC 
 💰 Gold earned: 1,290 gold · DoD 🔼 +41% · WoW 🔼 ×987 · 🏆 new best
 💸 Gold spent: 276 gold · DoD 🔽 −32% · WoW 🔼 ×4,563 · 🏆 best 500 gold (Fri 4 Dec)
 ...
-💡 Earned: loot, quest rewards, vendor sales. Spent: purchases, repairs, travel, abilities, fees. Gold passed between players is left out.
 
 📚 All time (since each count began)
 📜 Quests completed (all time): 38,201 · 🎉 passed 30,000 since yesterday
@@ -253,8 +252,8 @@ count began (a day after it with no rows counts as 0; the boss counts began with
 so a day without a raid boss is 0). 🎉 appears when an all-time total passed a round number (a multiple of its
 largest power of ten) yesterday or today. Money is shown as players see it: whole gold (10,000 copper) from 1 gold
 up, silver below that; percentages are worked out on the exact amounts. The reply stays within Discord's 2,000
-(counted in UTF-16 units, where an emoji is two): when the numbers grow past that, the money note goes first, then
-the repeated "(all time)", and only then whole lines from the end, ending with "…".
+(counted in UTF-16 units, where an emoji is two): when the numbers grow past that, the repeated "(all time)" goes
+first, and only then whole lines from the end, ending with "…".
 
 **Where the numbers come from.** The production event store, read by two constant queries (`RECENT_SQL` and
 `HISTORY_SQL` in the script; nothing from Discord reaches them, and a test checks they are sent byte for byte):

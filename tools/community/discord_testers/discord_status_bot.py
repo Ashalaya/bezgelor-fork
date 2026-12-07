@@ -799,8 +799,6 @@ DATABASE_MONEY_NAME = 'credits'      # what the database and the event store cal
 # A count begins on its first day above zero, except the bosses: zero is a real answer for them (raids), and
 # encounter.defeated began with the combat events, on the first day of combat.kill.
 COUNTED_SINCE = {'dungeon_bosses': 'kills', 'expedition_bosses': 'kills', 'raid_bosses': 'kills'}
-MONEY_NOTE = ('💡 Earned: loot, quest rewards, vendor sales. Spent: purchases, repairs, travel, abilities, fees. '
-              'Gold passed between players is left out.')
 DISCORD_LIMIT = 2000
 TOTALS = (('quests', '📜', 'Quests completed'), ('kills', '🗡️', 'Creatures defeated'),
           ('dungeon_bosses', '⚔️', 'Dungeon bosses defeated'),
@@ -1152,7 +1150,7 @@ def records_text(m):
         lines.append(f"{ln['emoji']} {ln['label']}: **{amount(ln['key'], ln['value'])}** · "
                      f"DoD {change(ln['value'], ln['dod'])} · WoW {change(ln['value'], ln['wow'])} · "
                      f"{best_text(ln['value'], ln['best'], ln['key'])}")
-    lines += [MONEY_NOTE, '', '📚 **All time** (since each count began)']
+    lines += ['', '📚 **All time** (since each count began)']
     for t in m['totals']:
         crossed = f" · 🎉 passed **{num(t['milestone'])}** since yesterday" if t.get('milestone') else ''
         lines.append(f"{t['emoji']} {t['label']} (all time): **{num(t['value'])}**{crossed}")
@@ -1168,12 +1166,8 @@ def discord_length(text):
 
 
 def fit(lines):
-    """The reply within Discord's 2,000: without the money note, then without the repeated "(all time)", and as a
-    last resort cut at a whole line with an ellipsis. Only very large numbers need it."""
-    text = '\n'.join(lines)
-    if discord_length(text) <= DISCORD_LIMIT:
-        return text
-    lines = [ln for ln in lines if ln != MONEY_NOTE]
+    """The reply within Discord's 2,000: without the repeated "(all time)", and as a last resort cut at a whole
+    line with an ellipsis. Only very large numbers need it."""
     text = '\n'.join(lines)
     if discord_length(text) <= DISCORD_LIMIT:
         return text

@@ -1215,10 +1215,9 @@ class RecordsTest(unittest.TestCase):
         self.assertIn('🏆 best 500 gold (Wed 2 Dec)', spent)
         self.assertNotIn(sb.DATABASE_MONEY_NAME.rstrip('s'), text.lower())     # the database's name, never shown
         self.assertNotIn('copper', earned + spent)
-        # one plain note under the daily lines says what earned and spent count
-        note = [l for l in text.split('\n') if l.startswith('💡')]
-        self.assertEqual(len(note), 1)
-        self.assertIn('between players', note[0])
+        # no definition of earned and spent in the reply: they are fun metrics, a definition can be asked for
+        self.assertFalse([l for l in text.split('\n') if l.startswith('💡')])
+        self.assertNotIn('between players', text)
 
     def test_plain_words_in_the_header_and_no_deleted_characters_line(self):
         self.serve(self.week())
@@ -1271,8 +1270,8 @@ class RecordsTest(unittest.TestCase):
         self.assertIn('Logins', text)
         self.assertIn('Public events finished (per player)', text)
 
-    def test_the_money_note_is_short(self):
-        self.assertLessEqual(len(sb.MONEY_NOTE), 140)
+    def test_there_is_no_money_note(self):
+        self.assertFalse(hasattr(sb, 'MONEY_NOTE'))
 
     def test_boss_totals_all_time(self):
         self.serve(self.week())
