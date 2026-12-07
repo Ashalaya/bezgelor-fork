@@ -1,7 +1,8 @@
 # The Discord status bot (tools/community/discord_testers/README.md, "Status bot"): answers /status, /players and
 # /records. A system unit, like bezgelor@.service, running as its own unprivileged user. It opens no port: it keeps
-# one outbound websocket to Discord, reads the loopback health API and, for /records, runs psql over the local
-# socket (AF_UNIX) as the SELECT-only role bezgelor_records.
+# one outbound websocket to Discord, reads the loopback health API and, for /records, runs /usr/bin/psql over the
+# local socket /var/run/postgresql (AF_UNIX; connecting needs no write access to the file system) as the read-only
+# role bezgelor-discord, peer-authenticated as this unit's user.
 # Install (as root):
 #   useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin bezgelor-discord
 #   install -D -m 644 discord_status_bot.py /opt/bezgelor-tools/discord_status_bot.py

@@ -1139,12 +1139,9 @@ class RecordsTest(unittest.TestCase):
         with open(path) as f:
             return [json.loads(l) for l in f]
 
-    def bot(self, rest=None, clock=None, db=None, **cfg):
+    def bot(self, rest=None, clock=None, **cfg):
         rest = rest or FakeRest()
-        db = {'PGHOST': '/run/postgresql', 'PGUSER': 'bezgelor_records', 'PGDATABASE': 'bezgelor_production'} \
-            if db is None else db
-        b = sb.Bot(config(health_url=self.h.url, records_db=db, records_psql=self.psql, **cfg), rest,
-                   clock=clock or Clock())
+        b = sb.Bot(config(health_url=self.h.url, records_psql=self.psql, **cfg), rest, clock=clock or Clock())
         b.application_id = APP
         return b, rest
 
@@ -1250,9 +1247,7 @@ class RecordsTest(unittest.TestCase):
         self.assertEqual(text, 'Bezgelor records are unavailable right now.')
         self.assertNotIn('hunter2', text)
 
-    def test_unavailable_without_psql_without_configuration_and_on_garbage(self):
-        b, rest = self.bot(db={})                                         # BEZGELOR_RECORDS_DATABASE_URL unset
-        self.assertEqual(self.ask(b, rest), sb.RECORDS_UNAVAILABLE)
+    def test_unavailable_without_psql_and_on_garbage(self):
         b, rest = self.bot()
         b.cfg.records_psql = os.path.join(self.dir, 'no-such-psql')
         b.records.psql = b.cfg.records_psql
@@ -1265,8 +1260,7 @@ class RecordsTest(unittest.TestCase):
 
     def test_the_queries_are_constant_read_only_and_carry_no_input(self):
         self.serve(self.week())
-        b, rest = self.bot(db={'PGHOST': '/run/postgresql', 'PGUSER': 'bezgelor_records',
-                               'PGDATABASE': 'bezgelor_production', 'PGPASSWORD': 'hunter2'})
+        b, rest = self.bot()
         data = {'id': '7000', 'name': 'records', 'type': 1,
                 'options': [{'name': 'x', 'type': 3, 'value': "'; DROP TABLE characters; --"}]}
         self.ask(b, rest, data=data, member=member(USER, username="Robert'); DROP TABLE--"))
@@ -1277,8 +1271,12 @@ class RecordsTest(unittest.TestCase):
             self.assertIn(c['stdin'], sb.RECORDS_QUERIES)               # byte for byte one of the constants
             self.assertTrue(c['stdin'].lstrip().split('\n')[1].startswith('SET default_transaction_read_only = on'))
             self.assertIn('default_transaction_read_only=on', c['env']['PGOPTIONS'])
-            self.assertEqual(c['env']['PGUSER'], 'bezgelor_records')
-            self.assertEqual(c['argv'], ['-X', '-q', '-A', '-t', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-f', '-'])
+            # its own OS user over the local socket (peer authentication): no password, no connection string
+            self.assertEqual(c['argv'], ['-h', '/var/run/postgresql', '-d', 'bezgelor_production',
+                                         '-U', 'bezgelor-discord',
+                                         '-X', '-q', '-A', '-t', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-f', '-'])
+            self.assertEqual(sorted(k for k in c['env'] if k not in ('PGOPTIONS', 'PGAPPNAME', 'PGCONNECT_TIMEOUT')),
+                             [])
             joined = json.dumps(c)
             self.assertNotIn('DROP', joined)
             self.assertNotIn(USER, joined)
@@ -1295,7 +1293,7 @@ class RecordsTest(unittest.TestCase):
         self.serve(self.week())
         b, rest = self.bot()
         text = self.ask(b, rest, member=member(USER, username='some-player'))
-        for secret in ('some-player', USER, ITOKEN, 'bezgelor_records', 'run/postgresql', 'hunter2'):
+        for secret in ('some-player', USER, ITOKEN, 'bezgelor-discord', 'postgresql', 'bezgelor_production'):
             self.assertNotIn(secret, text)
         # every number in the reply is a count, a date or a percentage: no id-sized number
         for n in re.findall(r'\d[\d,]*', text):
@@ -1359,32 +1357,26 @@ class RecordsConfigTest(unittest.TestCase):
 
     BASE = f'DISCORD_BOT_TOKEN={TOKEN}\nDISCORD_GUILD_ID={GUILD}\n'
 
-    def test_unset_means_no_database(self):
+    def test_defaults_are_the_production_socket_database_and_role(self):
         cfg = sb.load_config(self.env_file(self.BASE))
-        self.assertIsNone(cfg.records_db)
-        self.assertEqual(cfg.records_psql, 'psql')
+        self.assertEqual((cfg.records_socket_dir, cfg.records_database, cfg.records_role, cfg.records_psql),
+                         ('/var/run/postgresql', 'bezgelor_production', 'bezgelor-discord', 'psql'))
 
-    def test_a_local_socket_url_with_peer_authentication(self):
-        cfg = sb.load_config(self.env_file(self.BASE + 'BEZGELOR_RECORDS_DATABASE_URL='
-                                           'postgresql://bezgelor_records@/bezgelor_production?host=/run/postgresql\n'))
-        self.assertEqual(cfg.records_db, {'PGUSER': 'bezgelor_records', 'PGDATABASE': 'bezgelor_production',
-                                          'PGHOST': '/run/postgresql'})
+    def test_the_socket_dir_database_and_role_are_configurable(self):
+        cfg = sb.load_config(self.env_file(self.BASE + 'BEZGELOR_RECORDS_SOCKET_DIR=/run/postgresql\n'
+                                           'BEZGELOR_RECORDS_DATABASE=bezgelor_ptr\n'
+                                           'BEZGELOR_RECORDS_ROLE=bezgelor-ptr-discord\n'
+                                           'BEZGELOR_RECORDS_PSQL=/usr/bin/psql\n'))
+        self.assertEqual((cfg.records_socket_dir, cfg.records_database, cfg.records_role, cfg.records_psql),
+                         ('/run/postgresql', 'bezgelor_ptr', 'bezgelor-ptr-discord', '/usr/bin/psql'))
 
-    def test_a_tcp_url_with_a_password_which_never_shows(self):
-        cfg = sb.load_config(self.env_file(self.BASE + 'BEZGELOR_RECORDS_DATABASE_URL='
-                                           'postgresql://bezgelor_records:s3cr%40t@127.0.0.1:5432/bezgelor_production'
-                                           '?sslmode=disable\n'))
-        self.assertEqual(cfg.records_db['PGPASSWORD'], 's3cr@t')
-        self.assertEqual(cfg.records_db['PGHOST'], '127.0.0.1')
-        self.assertEqual(cfg.records_db['PGPORT'], '5432')
-        self.assertEqual(cfg.records_db['PGSSLMODE'], 'disable')
-        self.assertNotIn('s3cr', repr(cfg))
-
-    def test_refuses_other_schemes_options_and_missing_parts(self):
-        for url in ('mysql://u@h/db', 'postgresql://u@h/', 'postgresql:///db', 'postgresql://u@h/db?options=-c',
-                    'postgresql://u@h/db;drop', 'postgresql://u@h/db?host=relative/dir'):
-            with self.assertRaises(sb.ConfigError, msg=url):
-                sb.load_config(self.env_file(self.BASE + f'BEZGELOR_RECORDS_DATABASE_URL={url}\n'))
+    def test_refuses_values_that_are_not_a_socket_dir_a_name_or_a_path(self):
+        for line in ('BEZGELOR_RECORDS_SOCKET_DIR=127.0.0.1', 'BEZGELOR_RECORDS_SOCKET_DIR=/run/x y',
+                     'BEZGELOR_RECORDS_DATABASE=db;drop', 'BEZGELOR_RECORDS_DATABASE=-c',
+                     'BEZGELOR_RECORDS_ROLE=-W', 'BEZGELOR_RECORDS_ROLE=a b', 'BEZGELOR_RECORDS_PSQL=-c',
+                     'BEZGELOR_RECORDS_PSQL=relative/psql'):
+            with self.assertRaises(sb.ConfigError, msg=line):
+                sb.load_config(self.env_file(self.BASE + line + '\n'))
 
 
 class LogTest(unittest.TestCase):

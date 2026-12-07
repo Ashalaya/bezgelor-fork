@@ -11,8 +11,8 @@ BEZGELOR_PTR_HEALTH_URL is set) and answers with the status, build, uptime, the 
 players in the world. Counts only: no name, account, position or anything else about a player is ever read into a
 reply. Nothing listens: the bot keeps one outbound websocket to Discord's gateway (intents 0, no privileged intent)
 and answers each command with the interaction callback over REST. /records reads daily counts from the production
-database with `psql` as a SELECT-only role (BEZGELOR_RECORDS_DATABASE_URL; two constant queries, see "/records"
-below): counts and dates only.
+database with `psql` over the local socket as the read-only role named like the bot's OS user (peer authentication;
+two constant queries, see "/records" below): counts and dates only.
 
 Safety: answers only application commands named status, players or records, from its own application, in the configured
 guild (DMs and other guilds are ignored), and only to members holding a role in DISCORD_ALLOWED_ROLE_IDS, users in
@@ -140,7 +140,9 @@ class Config:
     global_limit: tuple = (30, 60)     # attempts in all per window
     allowed_role_ids: frozenset = frozenset()   # members holding one of these Discord roles are answered
     admin_user_ids: frozenset = frozenset()     # and these Discord users (the guild owner too, when either is set)
-    records_db: dict = field(default=None, repr=False)   # libpq environment (PGHOST, PGUSER, ...) for /records
+    records_socket_dir: str = '/var/run/postgresql'     # /records: psql over this local socket directory,
+    records_database: str = 'bezgelor_production'        # to this database,
+    records_role: str = 'bezgelor-discord'               # as this role: the bot's own OS user (peer authentication)
     records_psql: str = 'psql'
 
 
@@ -169,48 +171,18 @@ def _ids(name, value):
     return frozenset(ids)
 
 
-PG_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,62}')
-PG_HOST = re.compile(r'[A-Za-z0-9.-]{1,253}|/[A-Za-z0-9._/-]{1,200}')
-SSLMODES = {'disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'}
+PG_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_-]{0,62}')
+SOCKET_DIR = re.compile(r'/[A-Za-z0-9._/-]{1,200}')
+PSQL_PATH = re.compile(r'psql|/[A-Za-z0-9._/-]{1,200}')
 
 
-def records_database(value):
-    """BEZGELOR_RECORDS_DATABASE_URL as the libpq environment of the psql child, so nothing of it (a password
-    least of all) is on a command line: postgresql://USER[:PASSWORD]@[HOST][:PORT]/DBNAME, with only `host` (a
-    socket directory) and `sslmode` allowed as query parameters. None when unset (/records is then unavailable)."""
-    value = (value or '').strip()
-    if not value:
-        return None
-    bad = ConfigError('BEZGELOR_RECORDS_DATABASE_URL must look like '
-                      'postgresql://bezgelor_records@/bezgelor_production?host=/run/postgresql (README.md, "/records")')
-    p = urllib.parse.urlsplit(value)
-    if p.scheme not in ('postgresql', 'postgres') or p.fragment:
-        raise bad
-    db = p.path[1:] if p.path.startswith('/') else ''
-    user = urllib.parse.unquote(p.username or '')
-    if not PG_NAME.fullmatch(db) or not PG_NAME.fullmatch(user):
-        raise bad
-    env = {'PGUSER': user, 'PGDATABASE': db}
-    if p.password:
-        env['PGPASSWORD'] = urllib.parse.unquote(p.password)
-    try:
-        port = p.port
-    except ValueError:
-        raise bad
-    if p.hostname:
-        if not PG_HOST.fullmatch(p.hostname):
-            raise bad
-        env['PGHOST'] = p.hostname
-    if port:
-        env['PGPORT'] = str(port)
-    for k, v in urllib.parse.parse_qsl(p.query, keep_blank_values=True, strict_parsing=bool(p.query)):
-        if k == 'host' and v.startswith('/') and PG_HOST.fullmatch(v) and 'PGHOST' not in env:
-            env['PGHOST'] = v
-        elif k == 'sslmode' and v in SSLMODES:
-            env['PGSSLMODE'] = v
-        else:
-            raise bad
-    return env
+def _records_setting(name, value, default, pattern):
+    """A /records connection setting: a socket directory, a database or role name, or the psql path. Each is checked
+    so nothing in it can be read by psql as an option."""
+    value = (value or '').strip() or default
+    if not pattern.fullmatch(value):
+        raise ConfigError(f'{name} is not valid (README.md, "/records")')
+    return value
 
 
 def read_env_file(path):
@@ -248,8 +220,13 @@ def load_config(path):
         global_limit=_limit('RATE_GLOBAL', v.get('RATE_GLOBAL'), (30, 60)),
         allowed_role_ids=_ids('DISCORD_ALLOWED_ROLE_IDS', v.get('DISCORD_ALLOWED_ROLE_IDS')),
         admin_user_ids=_ids('DISCORD_ADMIN_USER_IDS', v.get('DISCORD_ADMIN_USER_IDS')),
-        records_db=records_database(v.get('BEZGELOR_RECORDS_DATABASE_URL')),
-        records_psql=v.get('BEZGELOR_RECORDS_PSQL') or 'psql',
+        records_socket_dir=_records_setting('BEZGELOR_RECORDS_SOCKET_DIR', v.get('BEZGELOR_RECORDS_SOCKET_DIR'),
+                                            '/var/run/postgresql', SOCKET_DIR),
+        records_database=_records_setting('BEZGELOR_RECORDS_DATABASE', v.get('BEZGELOR_RECORDS_DATABASE'),
+                                          'bezgelor_production', PG_NAME),
+        records_role=_records_setting('BEZGELOR_RECORDS_ROLE', v.get('BEZGELOR_RECORDS_ROLE'), 'bezgelor-discord',
+                                      PG_NAME),
+        records_psql=_records_setting('BEZGELOR_RECORDS_PSQL', v.get('BEZGELOR_RECORDS_PSQL'), 'psql', PSQL_PATH),
     )
 
 
@@ -845,7 +822,7 @@ GROUP BY 1"""
 _TODAY = "((now() AT TIME ZONE 'UTC')::date)::timestamp AT TIME ZONE 'UTC'"
 _EIGHT_DAYS_AGO = "((now() AT TIME ZONE 'UTC')::date - 8)::timestamp AT TIME ZONE 'UTC'"
 _HEAD = """SET default_transaction_read_only = on;
-SET statement_timeout = '10s';
+SET statement_timeout = '8s';
 """
 
 # Every command, cached 60 s: the UTC days from 8 days ago to now (yesterday, the day before, and yesterday's
@@ -874,6 +851,10 @@ COUNT = re.compile(r'-?\d{1,18}')
 
 class RecordsError(Exception):
     pass
+
+
+def records_connection(cfg):
+    return ('-h', cfg.records_socket_dir, '-d', cfg.records_database, '-U', cfg.records_role)
 
 
 def parse_rows(out):
@@ -905,27 +886,25 @@ def parse_rows(out):
 
 
 class Records:
-    """Runs the two queries through psql (read only by the role's grants, by PGOPTIONS and by the SET in each
-    script) and keeps the rows: the recent ones for 60 s, the history for 10 minutes or until the UTC day changes.
-    A failure is never cached."""
+    """Runs the two queries through psql, as the bot's own OS user over the local socket (peer authentication: no
+    password anywhere), read only by the role's grants and settings, by PGOPTIONS and by the SET in each script, and
+    keeps the rows: the recent ones for 60 s, the history for 10 minutes or until the UTC day changes. A failure is
+    never cached."""
 
-    def __init__(self, psql, db_env, clock, run=subprocess.run):
+    def __init__(self, psql, connection, clock, run=subprocess.run):
         self.psql = psql
-        self.db_env = db_env
+        self.connection = connection      # ('-h', socket dir, '-d', database, '-U', role)
         self.clock = clock
         self.run = run
         self.recent = None      # (time, rows)
         self.history = None     # (time, today, rows)
 
     def query(self, sql):
-        if not self.db_env:
-            raise RecordsError('not configured')
         env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'LC_ALL': 'C.UTF-8', 'PGCONNECT_TIMEOUT': '5',
                'PGAPPNAME': 'bezgelor-status-bot',
-               'PGOPTIONS': '-c default_transaction_read_only=on -c statement_timeout=10000'}
-        env.update(self.db_env)
+               'PGOPTIONS': '-c default_transaction_read_only=on -c statement_timeout=8000'}
         try:
-            r = self.run([self.psql, *PSQL_ARGS], input=sql, capture_output=True, text=True, timeout=PSQL_TIMEOUT,
+            r = self.run([self.psql, *self.connection, *PSQL_ARGS], input=sql, capture_output=True, text=True, timeout=PSQL_TIMEOUT,
                          env=env)
         except (OSError, subprocess.SubprocessError) as e:
             raise RecordsError(type(e).__name__)
@@ -1130,7 +1109,7 @@ class Bot:
         self.owner_tried = None
         self.limiter = RateLimiter(cfg.user_limit, cfg.global_limit, clock)
         self.cache = {}
-        self.records = Records(cfg.records_psql, cfg.records_db, clock)
+        self.records = Records(cfg.records_psql, records_connection(cfg), clock)
         self.counts = collections.Counter()
         self.lock = threading.Lock()
 
@@ -1330,8 +1309,7 @@ def check(cfg, http=urllib_http):
     ptr = fetch_health(http, cfg.ptr_health_url) if cfg.ptr_health_url else None
     print('/status:\n' + status_text(live, ptr, bool(cfg.ptr_health_url)))
     print('\n/players:\n' + players_text(live, ptr, bool(cfg.ptr_health_url)))
-    if cfg.records_db:
-        print('\n/records:\n' + Records(cfg.records_psql, cfg.records_db, time.monotonic).text())
+    print('\n/records:\n' + Records(cfg.records_psql, records_connection(cfg), time.monotonic).text())
 
 
 def main(argv=None):

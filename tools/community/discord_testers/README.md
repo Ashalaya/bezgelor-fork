@@ -260,59 +260,46 @@ multiple of its largest power of ten) yesterday or today.
 
 The recent query (the last 9 UTC days) runs at most once a minute and reads only the recent partitions; the history
 query (every complete day: best days, totals, when each count began) at most every 10 minutes or when the UTC day
-changes. On production on 6 December: 0.28 s and 0.08 s for the recent pair, 0.31 s and 0.24 s for the history
-pair, 0.2 ms for the streak. The history query reads every day, so it grows with the store; it is cached and has a
-10 s statement timeout. A failure is never cached.
+changes. On production on 7 December (01:45 UTC), run as the role: 0.24 s and 0.10 s for the recent pair, 0.26 s and
+0.25 s for the history pair. The history query reads every day, so it grows with the store; it is cached and has an
+8 s statement timeout. A failure is never cached.
 
 **Fail safe.** The reply is always deferred ("thinking...") and then edited. When `psql` is missing, the database
-does not answer, a query fails or times out, or a row is not a count, the reply is "Bezgelor records are
-unavailable right now." The log gives the reason in a word; psql's own error text (which can name the host) is never
+does not answer, a query fails or times out (a missing grant included), or a row is not a count, the reply is
+"Bezgelor records are unavailable right now." The log gives the reason in a word; psql's own error text is never
 logged.
 
-**How it reads the database: `psql` as a SELECT-only role.** The script stays standard library only, so it runs the
-`psql` client (`BEZGELOR_RECORDS_PSQL`, default `psql` on the PATH) with the connection in its environment
-(`PGHOST`, `PGUSER`, ...), never on its command line, and with `default_transaction_read_only=on` and a statement
-timeout in `PGOPTIONS` and again at the top of each script. Those are belt and braces: the role's grants are what
-make it read-only. `BEZGELOR_RECORDS_DATABASE_URL` in the env file is the connection:
+**How it reads the database: `psql` over the local socket, as itself.** The script stays standard library only, so
+it runs the `psql` client as the bot's own OS user:
 
-* **Recommended: the local socket with peer authentication**, no password anywhere:
-  `postgresql://bezgelor_records@/bezgelor_production?host=/run/postgresql`. Postgres maps the service's Unix user
-  `bezgelor-discord` to the role (below).
-* Or TCP with a password: `postgresql://bezgelor_records:PASSWORD@127.0.0.1:5432/bezgelor_production`. The password
-  then sits in the env file (mode 600, read through `LoadCredential=`).
+```
+psql -h /var/run/postgresql -d bezgelor_production -U bezgelor-discord -X -q -A -t -F <tab> -v ON_ERROR_STOP=1 -f -
+```
 
-Unset, `/records` answers "unavailable" and the other two commands work as before.
+The role is named like the service's Unix user, `bezgelor-discord`, so Postgres's peer authentication on the local
+socket lets it in with no password, no connection string and no `pg_ident.conf` mapping. `default_transaction_read_only=on`
+and a statement timeout are also set in `PGOPTIONS` and at the top of each script; those are belt and braces, the role's
+grants and settings are what make it read-only. The env file can change the socket directory, the database, the role
+and the psql binary (`BEZGELOR_RECORDS_SOCKET_DIR`, `BEZGELOR_RECORDS_DATABASE`, `BEZGELOR_RECORDS_ROLE`,
+`BEZGELOR_RECORDS_PSQL`); the defaults are production's. Each value is checked so psql cannot read it as an option.
 
-**Operator steps (production changes: not done, they need the owner's approval).** As the postgres superuser on the
-production server (`sudo -u postgres psql -d bezgelor_production`):
+**The role exists on production** (created by the operator with the owner's approval, 2026-12-06). For the record,
+its definition as read back from `pg_roles` and the grants as `information_schema` lists them:
 
 ```sql
-CREATE ROLE bezgelor_records LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS
-  CONNECTION LIMIT 2;
-ALTER ROLE bezgelor_records SET default_transaction_read_only = on;
-ALTER ROLE bezgelor_records SET statement_timeout = '10s';
-GRANT CONNECT ON DATABASE bezgelor_production TO bezgelor_records;
-GRANT USAGE ON SCHEMA public TO bezgelor_records;
-GRANT SELECT (occurred_at, type, character_id, subject_type, subject_id, amount, data) ON game_events
-  TO bezgelor_records;
-GRANT SELECT (minute, type, scope, field, max) ON event_rollups TO bezgelor_records;
-GRANT SELECT (streak_days, last_login_on) ON account_daily_logins TO bezgelor_records;
+CREATE ROLE "bezgelor-discord" LOGIN NOSUPERUSER NOINHERIT NOBYPASSRLS CONNECTION LIMIT 3;
+ALTER ROLE "bezgelor-discord" SET default_transaction_read_only = on;
+ALTER ROLE "bezgelor-discord" SET statement_timeout = '8s';
+ALTER ROLE "bezgelor-discord" SET idle_in_transaction_session_timeout = '10s';
+GRANT SELECT ON game_events, event_rollups TO "bezgelor-discord";          -- the partitioned parents
+GRANT SELECT (id, inserted_at, deleted_at) ON characters TO "bezgelor-discord";
+GRANT SELECT (account_id, total_days) ON account_daily_logins TO "bezgelor-discord";
+-- still needed for the login streak line (the history query reads these two columns):
+GRANT SELECT (streak_days, last_login_on) ON account_daily_logins TO "bezgelor-discord";
 ```
 
-The grants cover only the columns the queries read, on the partitioned parents (a query through the parent needs no
-grant on the partitions). `characters` is not read (the event store has the same numbers), so it gets no grant, and
-`game_events.ip`, `ip_hash`, `account_id` and `conn_id` stay unreadable. `data` is needed for the credits and mail
-filters; it also holds the character name on `character.created` and `character.deleted` rows, which the queries
-never select. For peer authentication add these lines, then `SELECT pg_reload_conf();`:
+Without the last grant the history query is refused and every `/records` answers "unavailable". `characters` is not
+read (the event store has the same numbers). Run as the role, `SELECT name FROM characters` is refused.
 
-```
-# pg_ident.conf
-bezgelor_records   bezgelor-discord   bezgelor_records
-# pg_hba.conf, above the general "local all all" line
-local   bezgelor_production   bezgelor_records   peer map=bezgelor_records
-```
-
-Then put the URL in `/etc/bezgelor/discord-status-bot.env`, restart the service and check: `--check` prints the
-`/records` reply, and `sudo -u bezgelor-discord psql -X "dbname=bezgelor_production user=bezgelor_records
-host=/run/postgresql" -c 'SELECT count(*) FROM characters'` must answer "permission denied". Then run `--register`
-once more (step 4) and allow Contributor on `/records` in Integrations (step 5).
+To switch it on: deploy the script, restart the service, check with `--check` (it prints the `/records` reply), run
+`--register` once more (step 4) and allow Contributor on `/records` in Integrations (step 5).
