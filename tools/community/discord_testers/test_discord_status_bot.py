@@ -1238,6 +1238,23 @@ class RecordsTest(unittest.TestCase):
         text = self.ask(b, rest)
         self.assertIn('🎉', text)
         self.assertIn('40,000', text)
+        # The milestone sits on the same line as the total it belongs to, worded as a crossing.
+        quests = line(text, 'Quests completed (all time)')
+        self.assertIn('🎉 passed **40,000** since yesterday', quests)
+        # And never as a line of its own at the bottom.
+        self.assertFalse([ln for ln in text.splitlines() if ln.startswith('🎉')])
+
+    def test_a_total_that_did_not_cross_a_round_number_has_no_milestone_mark(self):
+        daily = self.week()
+        for n in daily:
+            daily[n]['quests'] = 0
+        daily[2]['quests'] = 31000
+        daily[1]['quests'] = 100
+        daily[0]['quests'] = 10
+        self.serve(daily)
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        self.assertNotIn('🎉', line(text, 'Quests completed (all time)'))
 
     def test_the_database_failing_answers_unavailable(self):
         self.serve(self.week())

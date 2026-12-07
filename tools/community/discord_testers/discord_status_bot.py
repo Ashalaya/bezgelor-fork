@@ -960,7 +960,7 @@ def build_records(today, recent, history):
     one = datetime.timedelta(days=1)
     yesterday = today - one
     model = {'today': today, 'yesterday': yesterday, 'week_before': yesterday - 7 * one, 'lines': [],
-             'totals': [], 'milestones': [], 'streak': streak}
+             'totals': [], 'streak': streak}
 
     peaks_all = dict(hpeak)
     peaks_all.update({d: v for d, v in peak.items() if d >= today - 8 * one})
@@ -987,10 +987,8 @@ def build_records(today, recent, history):
         through_yesterday = sum(hday[key].values())
         now = through_yesterday + day[key].get(today, 0)
         before = through_yesterday - hday[key].get(yesterday, 0)
-        model['totals'].append({'key': key, 'emoji': emoji, 'label': label, 'value': now})
-        m = milestone(before, now)
-        if m:
-            model['milestones'].append((label, m))
+        model['totals'].append({'key': key, 'emoji': emoji, 'label': label, 'value': now,
+                                'milestone': milestone(before, now)})
     return model
 
 
@@ -1057,12 +1055,11 @@ def records_text(m):
                      f"WoW {change(ln['value'], ln['wow'])} · {best_text(ln['value'], ln['best'])}")
     lines += ['', '📚 **All time** (since each count began)']
     for t in m['totals']:
-        lines.append(f"{t['emoji']} {t['label']} (all time): **{num(t['value'])}**")
+        crossed = f" · 🎉 passed **{num(t['milestone'])}** since yesterday" if t.get('milestone') else ''
+        lines.append(f"{t['emoji']} {t['label']} (all time): **{num(t['value'])}**{crossed}")
     if m['streak'] is not None:
         n = m['streak']
         lines.append(f"🔥 Longest login streak running: **{n} {'day' if n == 1 else 'days'}**")
-    for label, value in m['milestones']:
-        lines.append(f'🎉 {label} passed **{num(value)}**!')
     return '\n'.join(lines)
 
 
