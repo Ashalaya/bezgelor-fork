@@ -110,10 +110,10 @@ journalctl --user -u bezgelor-discord-testers.service
 
 Run a dry run by hand first and read it; the service applies.
 
-## Status bot (/status and /players)
+## Status bot (/status, /players and /records)
 
 `discord_status_bot.py` lets the owner and the members holding the **Contributor** role in the Bezgelor Discord ask
-the bot two things. It is the same bot (same application, same token) as the scripts above, and an operator script,
+the bot three things (`/records` has its own section below). It is the same bot (same application, same token) as the scripts above, and an operator script,
 not a server feature. Standard library only.
 
 ```
@@ -128,8 +128,8 @@ When the health API does not answer, the reply is "the server is not answering":
 appear only when `BEZGELOR_PTR_HEALTH_URL` is set.
 
 ```
-python3 discord_status_bot.py --check       # print both answers from the health API; does not touch Discord
-python3 discord_status_bot.py --register    # once: create /status and /players in the guild
+python3 discord_status_bot.py --check       # print the answers (and /records when configured); no Discord
+python3 discord_status_bot.py --register    # create /status, /players and /records in the guild
 python3 discord_status_bot.py               # run (the systemd service does this)
 ```
 
@@ -171,12 +171,12 @@ mistake in Discord's settings cannot open the commands to everyone.
 
 ### What it refuses
 
-* Anything but the two slash commands of this application: buttons, menus, autocomplete, modals, context menus and
+* Anything but the three slash commands of this application: buttons, menus, autocomplete, modals, context menus and
   unknown names are ignored, and there is no command that changes anything.
 * Any other Discord server, and direct messages (no reply at all).
 * Members who are not allowed (above).
-* More than 3 attempts per user per minute (`RATE_PER_USER`) or 30 in all (`RATE_GLOBAL`), denied ones included:
-  the user gets a short "too many requests" note that only they see.
+* More than 3 attempts per user per minute (`RATE_PER_USER`; a `/records` counts as 2) or 30 in all
+  (`RATE_GLOBAL`), denied ones included: the user gets a short "too many requests" note that only they see.
 * The token is read from the env file (mode 600, or refused), never printed or logged; the log has connection
   events and, every hour, counts (answered, denied, limited, ignored, errors), never names or command text, and user
   ids only for denied attempts with `--verbose`.
@@ -204,7 +204,7 @@ mistake in Discord's settings cannot open the commands to everyone.
 4. **Register the commands once:**
    `python3 /opt/bezgelor-tools/discord_status_bot.py --register --env-file /etc/bezgelor/discord-status-bot.env`.
    They are guild commands, so they appear at once. It replaces this application's commands in that guild with
-   exactly these two; run it again only when they change. If it answers 403, open the bot's invite URL again with
+   exactly these three (the list is replaced as a whole); run it again only when they change. If it answers 403, open the bot's invite URL again with
    the scopes `bot` and `applications.commands` and permissions 0 (that adds no permission).
 5. **Show them to Contributors.** The commands start hidden from everyone but administrators. In Discord: Server
    Settings, Integrations, the bot, Manage; under Roles & Members add **Contributor** (for both commands, or for
@@ -217,3 +217,102 @@ mistake in Discord's settings cannot open the commands to everyone.
    (or a warning that it answers nobody) and `gateway ready`; type `/status` in Discord as a Contributor, and ask
    someone without the role to try: they should get "You do not have access to this command."
    To stop it answering: `systemctl disable --now bezgelor-discord-status-bot`.
+
+### /records
+
+A public reply comparing the last complete UTC day with the day before (DoD) and with the same weekday a week
+earlier (WoW), each line with the best day since that count began (🏆), then all-time totals. Counts and dates
+only, never a name or an id. Days are **UTC** days (the login streak counts UTC days too). It looks like this
+(production, 6 December, shortened):
+
+```
+📊 Bezgelor records (UTC days)
+👥 Today so far: 20 players at the peak · yesterday 46 · same day last week 33
+🏆 All-time peak: 46 on Sun 6 Dec
+
+📅 Sun 6 Dec vs the day before (DoD) and vs Sun 29 Nov (WoW)
+🔑 Logins: 763 · DoD 🔼 +32% · WoW 🔼 ×64 · 🏆 new best
+🗑️ Deleted characters: 64 · DoD 🔽 −6% · WoW no data yet · 🏆 best 70 (Fri 4 Dec)
+...
+📚 All time (since each count began)
+📜 Quests completed (all time): 37,728
+🔥 Longest login streak running: 8 days
+🎉 Quests completed passed 30,000!
+```
+
+🔼 🔽 ➖ are up, down and the same; "×64" is a rise of ten times or more; "no data yet" means that day is before the
+count began (a day after it with no rows counts as 0). 🎉 appears when an all-time total passed a round number (a
+multiple of its largest power of ten) yesterday or today.
+
+**Where the numbers come from.** The production event store, read by two constant queries (`RECENT_SQL` and
+`HISTORY_SQL` in the script; nothing from Discord reaches them, and a test checks they are sent byte for byte):
+
+| Line | Source |
+|---|---|
+| Peak players | `event_rollups` `world.online` / `global` / `players`: the day's highest per-minute maximum |
+| Logins | `game_events` `session.login` (a password login at the auth server; not `session.connected`) |
+| New, deleted characters | `character.created`, `character.deleted` (they match `characters.inserted_at` and `deleted_at`) |
+| Quests, creatures, deaths, level-ups | `quest.completed`; `combat.kill` (one row per creature killed by players); `combat.death` (any killer); `character.level_up` (one row per level) |
+| Credits created, spent | `currency.changed` in credits (character currency 1: `subject_id` 1, or `data.currency_type` 1 on quest and reward rows), positive and negative amounts, without transfers between players (`mail`, `mail_send`, `trade`, `cod`) |
+| Player mails | `mail.sent` with `kind` player (system mails left out) |
+| Public event finishes | `public_event.finished`: one per player finishing an event (the store has no run id, so runs are not counted) |
+| Login streak | `account_daily_logins.streak_days` of accounts that logged in today or yesterday: the longest streak still running (the longest ever is not stored) |
+
+The recent query (the last 9 UTC days) runs at most once a minute and reads only the recent partitions; the history
+query (every complete day: best days, totals, when each count began) at most every 10 minutes or when the UTC day
+changes. On production on 6 December: 0.28 s and 0.08 s for the recent pair, 0.31 s and 0.24 s for the history
+pair, 0.2 ms for the streak. The history query reads every day, so it grows with the store; it is cached and has a
+10 s statement timeout. A failure is never cached.
+
+**Fail safe.** The reply is always deferred ("thinking...") and then edited. When `psql` is missing, the database
+does not answer, a query fails or times out, or a row is not a count, the reply is "Bezgelor records are
+unavailable right now." The log gives the reason in a word; psql's own error text (which can name the host) is never
+logged.
+
+**How it reads the database: `psql` as a SELECT-only role.** The script stays standard library only, so it runs the
+`psql` client (`BEZGELOR_RECORDS_PSQL`, default `psql` on the PATH) with the connection in its environment
+(`PGHOST`, `PGUSER`, ...), never on its command line, and with `default_transaction_read_only=on` and a statement
+timeout in `PGOPTIONS` and again at the top of each script. Those are belt and braces: the role's grants are what
+make it read-only. `BEZGELOR_RECORDS_DATABASE_URL` in the env file is the connection:
+
+* **Recommended: the local socket with peer authentication**, no password anywhere:
+  `postgresql://bezgelor_records@/bezgelor_production?host=/run/postgresql`. Postgres maps the service's Unix user
+  `bezgelor-discord` to the role (below).
+* Or TCP with a password: `postgresql://bezgelor_records:PASSWORD@127.0.0.1:5432/bezgelor_production`. The password
+  then sits in the env file (mode 600, read through `LoadCredential=`).
+
+Unset, `/records` answers "unavailable" and the other two commands work as before.
+
+**Operator steps (production changes: not done, they need the owner's approval).** As the postgres superuser on the
+production server (`sudo -u postgres psql -d bezgelor_production`):
+
+```sql
+CREATE ROLE bezgelor_records LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS
+  CONNECTION LIMIT 2;
+ALTER ROLE bezgelor_records SET default_transaction_read_only = on;
+ALTER ROLE bezgelor_records SET statement_timeout = '10s';
+GRANT CONNECT ON DATABASE bezgelor_production TO bezgelor_records;
+GRANT USAGE ON SCHEMA public TO bezgelor_records;
+GRANT SELECT (occurred_at, type, character_id, subject_type, subject_id, amount, data) ON game_events
+  TO bezgelor_records;
+GRANT SELECT (minute, type, scope, field, max) ON event_rollups TO bezgelor_records;
+GRANT SELECT (streak_days, last_login_on) ON account_daily_logins TO bezgelor_records;
+```
+
+The grants cover only the columns the queries read, on the partitioned parents (a query through the parent needs no
+grant on the partitions). `characters` is not read (the event store has the same numbers), so it gets no grant, and
+`game_events.ip`, `ip_hash`, `account_id` and `conn_id` stay unreadable. `data` is needed for the credits and mail
+filters; it also holds the character name on `character.created` and `character.deleted` rows, which the queries
+never select. For peer authentication add these lines, then `SELECT pg_reload_conf();`:
+
+```
+# pg_ident.conf
+bezgelor_records   bezgelor-discord   bezgelor_records
+# pg_hba.conf, above the general "local all all" line
+local   bezgelor_production   bezgelor_records   peer map=bezgelor_records
+```
+
+Then put the URL in `/etc/bezgelor/discord-status-bot.env`, restart the service and check: `--check` prints the
+`/records` reply, and `sudo -u bezgelor-discord psql -X "dbname=bezgelor_production user=bezgelor_records
+host=/run/postgresql" -c 'SELECT count(*) FROM characters'` must answer "permission denied". Then run `--register`
+once more (step 4) and allow Contributor on `/records` in Integrations (step 5).

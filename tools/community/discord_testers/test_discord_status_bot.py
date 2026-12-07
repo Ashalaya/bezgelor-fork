@@ -8,6 +8,7 @@ health API is a small HTTP server on 127.0.0.1 (`FakeHealth`).
 """
 import base64
 import contextlib
+import datetime
 import hashlib
 import http.server
 import importlib.util
@@ -15,9 +16,11 @@ import io
 import json
 import logging
 import os
+import re
 import socket
 import stat
 import struct
+import sys
 import tempfile
 import threading
 import time
@@ -1035,7 +1038,7 @@ class ConfigTest(unittest.TestCase):
 
 
 class RegisterTest(unittest.TestCase):
-    def test_registers_exactly_two_guild_commands_without_options(self):
+    def test_registers_exactly_the_three_guild_commands_without_options(self):
         rest = FakeRest()
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -1045,12 +1048,343 @@ class RegisterTest(unittest.TestCase):
         method, url, headers, body = put[0]
         self.assertEqual(url, f'{sb.API}/applications/{APP}/guilds/{GUILD}/commands')
         self.assertEqual(headers['Authorization'], f'Bot {TOKEN}')
-        self.assertEqual(sorted(c['name'] for c in body), ['players', 'status'])
+        self.assertEqual(sorted(c['name'] for c in body), ['players', 'records', 'status'])
         for c in body:
             self.assertEqual(c['type'], 1)
             self.assertNotIn('options', c)
             self.assertEqual(c['default_member_permissions'], '0')     # hidden by default; the bot still checks
         self.assertNotIn(TOKEN, out.getvalue())
+
+
+# -- /records ---------------------------------------------------------------------------------------------------
+
+TODAY = datetime.date(2026, 12, 7)
+FAKE_PSQL = '''#!{python}
+"""A stand-in for psql: records each call and prints canned rows; exits non-zero when told to."""
+import json, os, sys
+here = os.path.dirname(os.path.abspath(__file__))
+sql = sys.stdin.read()
+with open(os.path.join(here, 'calls.jsonl'), 'a') as f:
+    f.write(json.dumps({{'argv': sys.argv[1:], 'stdin': sql,
+                        'env': {{k: v for k, v in os.environ.items() if k.startswith('PG')}}}}) + '\\n')
+if os.path.exists(os.path.join(here, 'exitcode')):
+    sys.stderr.write('psql: error: connection to server on socket failed: password=hunter2\\n')
+    sys.exit(int(open(os.path.join(here, 'exitcode')).read()))
+which = 'recent' if '-- bezgelor records: recent' in sql else 'history'
+sys.stdout.write(open(os.path.join(here, which + '.tsv')).read())
+'''
+
+
+def ago(n):
+    return (TODAY - datetime.timedelta(days=n)).isoformat()
+
+
+def canned(daily, peaks=None, streak=8, today=TODAY):
+    """(recent rows, history rows) as the two queries print them. `daily` is {days ago: {metric: count}}; like the
+    real query, a day with any row gets every metric (0 when absent) and a day with no row at all gets nothing."""
+    peaks = peaks or {}
+    recent = [f'today\t{today.isoformat()}\t\t0']
+    history = []
+    for n, values in sorted(daily.items()):
+        for key in sb.METRIC_KEYS:
+            v = values.get(key, 0)
+            if n <= 8:
+                recent.append(f'day\t{ago(n)}\t{key}\t{v}')
+            if n >= 1:
+                history.append(f'hday\t{ago(n)}\t{key}\t{v}')
+    for n, v in sorted(peaks.items()):
+        if n <= 8:
+            recent.append(f'peak\t{ago(n)}\tplayers\t{v}')
+        if n >= 1:
+            history.append(f'hpeak\t{ago(n)}\tplayers\t{v}')
+    if streak is not None:
+        history.append(f'streak\t\trunning\t{streak}')
+    return '\n'.join(recent) + '\n', '\n'.join(history) + '\n'
+
+
+def line(text, label):
+    found = [l for l in text.split('\n') if f' {label}:' in l]
+    assert len(found) == 1, (label, text)
+    return found[0]
+
+
+class RecordsTest(unittest.TestCase):
+    """/records: the daily numbers from the production database through a read-only psql. psql is a stub executable
+    printing canned rows; Discord is FakeRest."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix='fake-psql-')
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.dir, ignore_errors=True))
+        self.psql = os.path.join(self.dir, 'psql')
+        with open(self.psql, 'w') as f:
+            f.write(FAKE_PSQL.format(python=sys.executable))
+        os.chmod(self.psql, 0o700)
+        self.h = FakeHealth()
+        self.addCleanup(self.h.shutdown)
+
+    def serve(self, daily, peaks=None, **kw):
+        recent, history = canned(daily, peaks, **kw)
+        for name, text in (('recent', recent), ('history', history)):
+            with open(os.path.join(self.dir, name + '.tsv'), 'w') as f:
+                f.write(text)
+
+    def fail_db(self, code=2):
+        with open(os.path.join(self.dir, 'exitcode'), 'w') as f:
+            f.write(str(code))
+
+    def calls(self):
+        path = os.path.join(self.dir, 'calls.jsonl')
+        if not os.path.exists(path):
+            return []
+        with open(path) as f:
+            return [json.loads(l) for l in f]
+
+    def bot(self, rest=None, clock=None, db=None, **cfg):
+        rest = rest or FakeRest()
+        db = {'PGHOST': '/run/postgresql', 'PGUSER': 'bezgelor_records', 'PGDATABASE': 'bezgelor_production'} \
+            if db is None else db
+        b = sb.Bot(config(health_url=self.h.url, records_db=db, records_psql=self.psql, **cfg), rest,
+                   clock=clock or Clock())
+        b.application_id = APP
+        return b, rest
+
+    def ask(self, b, rest, **over):
+        self.assertEqual(b.handle(interaction('records', **over)), 'records')
+        cb = rest.calls('/callback')[-1]
+        self.assertEqual(cb[3], {'type': 5})                            # deferred: the queries may take seconds
+        edit = rest.calls('/messages/@original')[-1]
+        self.assertEqual(edit[0], 'PATCH')
+        data = edit[3]
+        self.assertEqual(data['allowed_mentions'], {'parse': []})
+        self.assertFalse(data.get('flags', 0) & 64)                     # public
+        return data['content']
+
+    def week(self, **over):
+        """Nine full days of numbers; day 5 holds the best logins."""
+        daily = {n: {'logins': 100, 'created': 20, 'deleted': 4, 'quests': 80, 'kills': 0, 'deaths': 7, 'levels': 30,
+                     'credits_in': 500000, 'credits_out': 200000, 'mails': 3, 'events': 10} for n in range(0, 10)}
+        daily[5]['logins'] = 300
+        for n, values in over.items():
+            daily[n].update(values)
+        return daily
+
+    def test_marks_up_down_flat_and_first_record(self):
+        daily = self.week()
+        daily[1].update(logins=120, quests=50, kills=500, credits_in=1000000, events=1500)
+        daily[8].update(logins=120, events=10)
+        daily[0].update(kills=40)
+        self.serve(daily, peaks={n: 30 for n in range(0, 10)})
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        self.assertIn('DoD 🔼 +20%', line(text, 'Logins'))
+        self.assertIn('WoW ➖', line(text, 'Logins'))
+        self.assertIn('🏆 best 300 (Wed 2 Dec)', line(text, 'Logins'))
+        self.assertIn('**50**', line(text, 'Quests completed'))
+        self.assertIn('DoD 🔽 −38%', line(text, 'Quests completed'))
+        self.assertIn('DoD ➖', line(text, 'Player deaths'))
+        kills = line(text, 'Creatures defeated')
+        self.assertIn('**500**', kills)
+        self.assertIn('DoD no data yet', kills)                          # nothing counted before yesterday
+        self.assertIn('🏆 first record', kills)
+        self.assertIn('🏆 new best', line(text, 'Credits created'))
+        self.assertIn('**1,000,000**', line(text, 'Credits created'))
+        self.assertIn('WoW 🔼 ×150', line(text, 'Public event finishes'))   # ten times or more: a factor
+        self.assertIn('Sun 6 Dec', text)                                 # the day reported, in UTC
+        self.assertIn('UTC', text)
+        self.assertLessEqual(len(text), 2000)
+
+    def test_the_headline_peaks_and_the_cumulative_totals(self):
+        daily = self.week()
+        self.serve(daily, peaks={0: 20, 1: 46, 2: 38, 6: 38, 7: 5, 8: 3, 9: 1}, streak=8)
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        head = line(text, 'Today so far')
+        self.assertIn('**20**', head)
+        self.assertIn('yesterday **46**', head)
+        self.assertIn('same day last week **5**', head)
+        self.assertIn('All-time peak: **46** on Sun 6 Dec', text)
+        self.assertIn('**8 days**', line(text, 'Longest login streak running'))
+        # quests: 80 a day for days 9..1 plus today's 80
+        self.assertIn('**800**', line(text, 'Quests completed (all time)'))
+        self.assertIn('**300**', line(text, 'Levels gained (all time)'))
+
+    def test_a_day_with_no_rows_counts_as_zero(self):
+        daily = self.week()
+        del daily[1]                                                     # the server was down all day
+        self.serve(daily, peaks={n: 30 for n in range(0, 10) if n != 1})
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        logins = line(text, 'Logins')
+        self.assertIn('**0**', logins)
+        self.assertIn('DoD 🔽 −100%', logins)
+        self.assertIn('yesterday **0**', line(text, 'Today so far'))
+
+    def test_week_over_week_says_no_data_yet_while_the_history_is_shorter_than_a_week(self):
+        daily = {n: v for n, v in self.week().items() if n <= 3}
+        self.serve(daily, peaks={n: 10 for n in range(0, 4)})
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        logins = line(text, 'Logins')
+        self.assertIn('DoD ➖', logins)
+        self.assertIn('WoW no data yet', logins)
+        self.assertIn('same day last week no data yet', line(text, 'Today so far'))
+
+    def test_a_milestone_is_noted_when_a_total_crosses_a_round_number(self):
+        daily = self.week()
+        for n in daily:
+            daily[n]['quests'] = 0
+        daily[2]['quests'] = 39950
+        daily[1]['quests'] = 100
+        daily[0]['quests'] = 10
+        self.serve(daily)
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        self.assertIn('🎉', text)
+        self.assertIn('40,000', text)
+
+    def test_the_database_failing_answers_unavailable(self):
+        self.serve(self.week())
+        self.fail_db()
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        self.assertEqual(text, 'Bezgelor records are unavailable right now.')
+        self.assertNotIn('hunter2', text)
+
+    def test_unavailable_without_psql_without_configuration_and_on_garbage(self):
+        b, rest = self.bot(db={})                                         # BEZGELOR_RECORDS_DATABASE_URL unset
+        self.assertEqual(self.ask(b, rest), sb.RECORDS_UNAVAILABLE)
+        b, rest = self.bot()
+        b.cfg.records_psql = os.path.join(self.dir, 'no-such-psql')
+        b.records.psql = b.cfg.records_psql
+        self.assertEqual(self.ask(b, rest), sb.RECORDS_UNAVAILABLE)
+        self.serve(self.week())
+        with open(os.path.join(self.dir, 'recent.tsv'), 'a') as f:
+            f.write('day\t2026-12-06\tlogins\tSomePlayerName\n')       # not a count: the whole answer is refused
+        b, rest = self.bot()
+        self.assertEqual(self.ask(b, rest), sb.RECORDS_UNAVAILABLE)
+
+    def test_the_queries_are_constant_read_only_and_carry_no_input(self):
+        self.serve(self.week())
+        b, rest = self.bot(db={'PGHOST': '/run/postgresql', 'PGUSER': 'bezgelor_records',
+                               'PGDATABASE': 'bezgelor_production', 'PGPASSWORD': 'hunter2'})
+        data = {'id': '7000', 'name': 'records', 'type': 1,
+                'options': [{'name': 'x', 'type': 3, 'value': "'; DROP TABLE characters; --"}]}
+        self.ask(b, rest, data=data, member=member(USER, username="Robert'); DROP TABLE--"))
+        calls = self.calls()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(sb.RECORDS_QUERIES, (sb.RECENT_SQL, sb.HISTORY_SQL))
+        for c in calls:
+            self.assertIn(c['stdin'], sb.RECORDS_QUERIES)               # byte for byte one of the constants
+            self.assertTrue(c['stdin'].lstrip().split('\n')[1].startswith('SET default_transaction_read_only = on'))
+            self.assertIn('default_transaction_read_only=on', c['env']['PGOPTIONS'])
+            self.assertEqual(c['env']['PGUSER'], 'bezgelor_records')
+            self.assertEqual(c['argv'], ['-X', '-q', '-A', '-t', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-f', '-'])
+            joined = json.dumps(c)
+            self.assertNotIn('DROP', joined)
+            self.assertNotIn(USER, joined)
+        for sql in sb.RECORDS_QUERIES:
+            self.assertNotIn('{', sql)
+            self.assertNotIn('%', sql)
+            self.assertNotIn('INSERT', sql.upper())
+            self.assertNotIn('UPDATE', sql.upper())
+            self.assertIsNone(re.search(r'\b(DELETE|DROP|ALTER|CREATE|GRANT|COPY|TRUNCATE)\b', sql.upper()))
+        self.assertIn('occurred_at >=', sb.RECENT_SQL)                  # recent rows only: the partitions prune
+        self.assertIn('occurred_at <', sb.HISTORY_SQL)
+
+    def test_no_player_identifier_reaches_the_reply(self):
+        self.serve(self.week())
+        b, rest = self.bot()
+        text = self.ask(b, rest, member=member(USER, username='some-player'))
+        for secret in ('some-player', USER, ITOKEN, 'bezgelor_records', 'run/postgresql', 'hunter2'):
+            self.assertNotIn(secret, text)
+        # every number in the reply is a count, a date or a percentage: no id-sized number
+        for n in re.findall(r'\d[\d,]*', text):
+            self.assertLess(len(n.replace(',', '')), 12, n)
+
+    def test_results_are_cached_for_60_seconds_and_the_history_for_10_minutes(self):
+        self.serve(self.week())
+        clock = Clock()
+        b, rest = self.bot(clock=clock, user_limit=(100, 60))
+        self.ask(b, rest)
+        self.assertEqual(len(self.calls()), 2)
+        clock.t += 30
+        self.ask(b, rest)
+        self.assertEqual(len(self.calls()), 2)                           # both cached
+        clock.t += 31
+        self.ask(b, rest)
+        self.assertEqual([('recent' if '-- bezgelor records: recent' in c['stdin'] else 'history')
+                          for c in self.calls()], ['recent', 'history', 'recent'])
+        clock.t += 600
+        self.ask(b, rest)
+        self.assertEqual(len(self.calls()), 5)                           # the history again after 10 minutes
+
+    def test_a_failure_is_not_cached(self):
+        self.serve(self.week())
+        self.fail_db()
+        b, rest = self.bot(user_limit=(10, 60))
+        self.assertEqual(self.ask(b, rest), sb.RECORDS_UNAVAILABLE)
+        os.remove(os.path.join(self.dir, 'exitcode'))
+        self.assertIn('Logins', self.ask(b, rest))
+
+    def test_records_costs_two_against_the_per_user_limit(self):
+        self.serve(self.week())
+        b, rest = self.bot(user_limit=(3, 60))
+        self.ask(b, rest)
+        self.assertEqual(b.handle(interaction('records')), 'limited')    # 2 + 2 > 3
+        self.assertEqual(b.handle(interaction('status')), 'status')      # 2 + 1 = 3
+        self.assertEqual(b.handle(interaction('status')), 'limited')
+
+    def test_the_access_check_applies_and_nothing_is_queried_for_a_denied_user(self):
+        self.serve(self.week())
+        b, rest = self.bot()
+        self.assertEqual(b.handle(interaction('records', member=member('4200', roles=['1']))), 'denied')
+        cb = rest.calls('/callback')
+        self.assertEqual(cb[0][3], {'type': 4, 'data': {'content': DENIED, 'flags': 64,
+                                                        'allowed_mentions': {'parse': []}}})
+        self.assertEqual(self.calls(), [])
+        b, rest = self.bot(admin_user_ids=frozenset({'4300'}))
+        self.assertEqual(b.handle(interaction('records', member=member('4300', roles=[]))), 'records')
+        b, rest = self.bot()
+        self.assertEqual(b.handle(interaction('records', member=member(OWNER_ID, roles=[]))), 'records')
+
+
+class RecordsConfigTest(unittest.TestCase):
+    def env_file(self, text):
+        fd, path = tempfile.mkstemp()
+        os.write(fd, text.encode())
+        os.close(fd)
+        os.chmod(path, 0o600)
+        self.addCleanup(os.remove, path)
+        return path
+
+    BASE = f'DISCORD_BOT_TOKEN={TOKEN}\nDISCORD_GUILD_ID={GUILD}\n'
+
+    def test_unset_means_no_database(self):
+        cfg = sb.load_config(self.env_file(self.BASE))
+        self.assertIsNone(cfg.records_db)
+        self.assertEqual(cfg.records_psql, 'psql')
+
+    def test_a_local_socket_url_with_peer_authentication(self):
+        cfg = sb.load_config(self.env_file(self.BASE + 'BEZGELOR_RECORDS_DATABASE_URL='
+                                           'postgresql://bezgelor_records@/bezgelor_production?host=/run/postgresql\n'))
+        self.assertEqual(cfg.records_db, {'PGUSER': 'bezgelor_records', 'PGDATABASE': 'bezgelor_production',
+                                          'PGHOST': '/run/postgresql'})
+
+    def test_a_tcp_url_with_a_password_which_never_shows(self):
+        cfg = sb.load_config(self.env_file(self.BASE + 'BEZGELOR_RECORDS_DATABASE_URL='
+                                           'postgresql://bezgelor_records:s3cr%40t@127.0.0.1:5432/bezgelor_production'
+                                           '?sslmode=disable\n'))
+        self.assertEqual(cfg.records_db['PGPASSWORD'], 's3cr@t')
+        self.assertEqual(cfg.records_db['PGHOST'], '127.0.0.1')
+        self.assertEqual(cfg.records_db['PGPORT'], '5432')
+        self.assertEqual(cfg.records_db['PGSSLMODE'], 'disable')
+        self.assertNotIn('s3cr', repr(cfg))
+
+    def test_refuses_other_schemes_options_and_missing_parts(self):
+        for url in ('mysql://u@h/db', 'postgresql://u@h/', 'postgresql:///db', 'postgresql://u@h/db?options=-c',
+                    'postgresql://u@h/db;drop', 'postgresql://u@h/db?host=relative/dir'):
+            with self.assertRaises(sb.ConfigError, msg=url):
+                sb.load_config(self.env_file(self.BASE + f'BEZGELOR_RECORDS_DATABASE_URL={url}\n'))
 
 
 class LogTest(unittest.TestCase):
