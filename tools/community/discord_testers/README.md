@@ -5,6 +5,9 @@ lose the role. It is an operator script, not part of the server: it reads the Di
 and changes role assignments on the production instance with `bezgelor-release --instance production eval`.
 Python 3 standard library only.
 
+The same bot also runs `discord_status_bot.py`, which answers `/status` and `/players` in the server: see
+"Status bot". Each script works without the other.
+
 ```
 python3 discord_testers.py                    # dry run (the default): what it would grant and revoke
 python3 discord_testers.py --apply            # make the changes
@@ -75,7 +78,7 @@ does not decide who may enter the PTR or what they may do there. Before `--apply
    Under Privileged Gateway Intents turn on **Server Members Intent** (the member list needs it). Leave the others off.
 2. **Invite it with no permissions.** OAuth2, URL Generator: scope `bot` only, no bot permissions (permissions
    integer 0). Open the URL and add it to the Bezgelor server. It only needs to be a member to read the member list;
-   it never posts and never uses the gateway.
+   the sync never posts and never uses the gateway (only the status bot does, see "Status bot").
 3. **Get the ids.** Discord, User Settings, Advanced, turn on Developer Mode. Right click the server icon, Copy
    Server ID (`DISCORD_GUILD_ID`). Server Settings, Roles, right click the role whose members get PTR
    access (on the Bezgelor server that is **Contributor**), Copy Role ID (`DISCORD_TESTER_ROLE_ID`).
@@ -106,3 +109,87 @@ journalctl --user -u bezgelor-discord-testers.service
 ```
 
 Run a dry run by hand first and read it; the service applies.
+
+## Status bot (/status and /players)
+
+`discord_status_bot.py` lets anyone in the Bezgelor Discord ask the bot two things. It is the same bot (same
+application, same token) as the scripts above, and an operator script, not a server feature. Standard library only.
+
+```
+/status    Bezgelor: online (ok)            /players    Bezgelor: 12 players online
+           Build: 1a2b3c4d5e                            PTR: 3 players online
+           Uptime: 2 d 3 h 7 min
+           Listeners: auth up, realm up, world up
+           PTR: online (ok)
+```
+
+When the health API does not answer, the reply is "the server is not answering": that is the status. The PTR lines
+appear only when `BEZGELOR_PTR_HEALTH_URL` is set.
+
+```
+python3 discord_status_bot.py --check       # print both answers from the health API; does not touch Discord
+python3 discord_status_bot.py --register    # once: create /status and /players in the guild
+python3 discord_status_bot.py               # run (the systemd service does this)
+```
+
+### Where the answers come from
+
+The server's health API on the same machine, `GET http://127.0.0.1:4002/health` (`BEZGELOR_HEALTH_URL`; loopback
+only, never opened to the internet): `status` (ok, degraded or down), `build`, `uptime_seconds`, the auth, realm and
+world listeners (up, down or disabled) and `zones.players`, the players in the world's zones. The website's header
+counts sessions instead, so the two can differ briefly. Each instance's report is kept
+for 10 seconds, so a burst of commands reads the API once. Nothing else in the report is used: the reply is built
+from fixed words, the whitelisted status words, a build id of letters and digits, and numbers. No name, account,
+position, alert text or error text can reach a reply (a test plants them in the report and in the command), and
+mentions are disabled on every reply. The player count is already public on the website.
+
+### How it connects (nothing listens)
+
+Discord can deliver commands two ways: to a public HTTPS endpoint, or over the gateway. The bot uses the **gateway**:
+one outbound websocket to Discord, kept open, so no port, URL or certificate is needed on our side. It identifies
+with **intents 0**: slash commands arrive without any intent, so it needs no privileged intent and receives no
+messages, members or presence. It answers each command over REST with the interaction callback, at once when the
+report is cached, otherwise "thinking..." first and the answer within a second or two (Discord wants an answer
+within 3 seconds). The websocket client is part of the script (TLS through Python's `ssl` with certificate and host
+checks, RFC 6455 framing, masking, ping and pong, close, fragmented messages, no compression). It keeps the session
+alive with heartbeats, resumes after a dropped connection, and reconnects with growing pauses (up to a minute). A
+close that retrying cannot fix (a bad or reset token, code 4004) exits 2, and systemd does not restart it.
+
+### What it refuses
+
+* Anything but the two slash commands of this application: buttons, menus, autocomplete, modals, context menus and
+  unknown names are ignored, and there is no command that changes anything.
+* Any other Discord server, and direct messages.
+* More than 3 answers per user per minute (`RATE_PER_USER`) or 30 in all (`RATE_GLOBAL`): the user gets a short
+  "too many requests" note that only they see.
+* The token is read from the env file (mode 600, or refused), never printed or logged; the log has connection
+  events and, every hour, counts (answered, limited, ignored, errors), never user ids, names or command text.
+
+### The owner's steps
+
+1. **Nothing to change on the bot.** It needs no intent and no permission. Commands work in every channel the
+   members can use application commands in; to limit them, Server Settings, Integrations, the bot, Manage.
+2. **On the production server, as root**, a user for the bot, the script and the env file:
+
+   ```
+   useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin bezgelor-discord
+   install -D -m 644 discord_status_bot.py /opt/bezgelor-tools/discord_status_bot.py
+   install -m 600 discord-status-bot.env.example /etc/bezgelor/discord-status-bot.env
+   $EDITOR /etc/bezgelor/discord-status-bot.env      # the bot token, the guild id; the PTR's health URL if any
+   ```
+
+   It is a separate env file from the other two scripts (they run elsewhere, or as another user). After a token
+   reset in the Developer Portal, put the new token in all three.
+3. **Check the answers** without Discord:
+   `python3 /opt/bezgelor-tools/discord_status_bot.py --check --env-file /etc/bezgelor/discord-status-bot.env`
+4. **Register the commands once:**
+   `python3 /opt/bezgelor-tools/discord_status_bot.py --register --env-file /etc/bezgelor/discord-status-bot.env`.
+   They are guild commands, so they appear at once. It replaces this application's commands in that guild with
+   exactly these two; run it again only when they change. If it answers 403, open the bot's invite URL again with
+   the scopes `bot` and `applications.commands` and permissions 0 (that adds no permission).
+5. **Start it:** copy `systemd/bezgelor-discord-status-bot.service` to `/etc/systemd/system/`, then
+   `systemctl daemon-reload && systemctl enable --now bezgelor-discord-status-bot`. The unit runs as
+   `bezgelor-discord`, reads the env file through `LoadCredential=` (the file stays root's), and is hardened
+   (`NoNewPrivileges`, `ProtectSystem=strict`, no capabilities, nothing writable but a private `/tmp`).
+6. **See it work:** `journalctl -u bezgelor-discord-status-bot -f` shows `gateway ready`; type `/status` in Discord.
+   To stop it answering: `systemctl disable --now bezgelor-discord-status-bot`.
