@@ -762,7 +762,7 @@ def players_text(live, ptr, ptr_configured):
 #   created      character.created (matches characters.inserted_at day by day)
 #   quests       quest.completed
 #   kills        combat.kill: one row per creature killed by players
-#   dungeon_bosses, raid_bosses
+#   dungeon_bosses, expedition_bosses, raid_bosses
 #                encounter.defeated of a creature BOSSES lists for that world: distinct (world, instance, creature) a
 #                day, so a wipe and a re-kill in one run, or several rows of one fight, count once
 #   deaths       combat.death: one row per player death (creature, environment or player killer)
@@ -784,6 +784,7 @@ METRICS = (
     ('quests', '📜', 'Quests completed'),
     ('kills', '🗡️', 'Creatures defeated'),
     ('dungeon_bosses', '⚔️', 'Dungeon bosses defeated'),
+    ('expedition_bosses', '🏹', 'Expedition and adventure bosses defeated'),
     ('raid_bosses', '🐉', 'Raid bosses defeated'),
     ('deaths', '💀', 'Player deaths'),
     ('levels', '⬆️', 'Level-ups'),
@@ -797,39 +798,45 @@ MONEY_KEYS = ('money_in', 'money_out')
 DATABASE_MONEY_NAME = 'credits'      # what the database and the event store call currency 1; never in a reply
 # A count begins on its first day above zero, except the bosses: zero is a real answer for them (raids), and
 # encounter.defeated began with the combat events, on the first day of combat.kill.
-COUNTED_SINCE = {'dungeon_bosses': 'kills', 'raid_bosses': 'kills'}
-MONEY_NOTE = ('💡 Gold earned is loot, quest rewards and sales to vendors; gold spent is purchases, repairs, travel, '
-              'abilities and fees. Gold passed between players is not counted.')
+COUNTED_SINCE = {'dungeon_bosses': 'kills', 'expedition_bosses': 'kills', 'raid_bosses': 'kills'}
+MONEY_NOTE = ('💡 Earned: loot, quest rewards, vendor sales. Spent: purchases, repairs, travel, abilities, fees. '
+              'Gold passed between players is left out.')
+DISCORD_LIMIT = 2000
 TOTALS = (('quests', '📜', 'Quests completed'), ('kills', '🗡️', 'Creatures defeated'),
-          ('dungeon_bosses', '⚔️', 'Dungeon bosses defeated'), ('raid_bosses', '🐉', 'Raid bosses defeated'),
+          ('dungeon_bosses', '⚔️', 'Dungeon bosses defeated'),
+          ('expedition_bosses', '🏹', 'Expedition and adventure bosses defeated'),
+          ('raid_bosses', '🐉', 'Raid bosses defeated'),
           ('deaths', '💀', 'Player deaths'), ('levels', '⬆️', 'Levels gained'))
 
 # The bosses counted by /records: (world id, instance, boss creature ids, normal and veteran), derived from the
 # instance data (apps/bezgelor_data/priv/data/instances/*.json): every encounter with role "boss" (Stormtalon's Lair
 # gives no roles: its three bosses, not its two "(optional, random)" minibosses), creature_id and the creatures of
-# multi-unit fights. Group "dungeon": dungeons, expeditions and adventures; "raid": raids. Micro instances, the
+# multi-unit fights. Group "dungeon": the classic five-player dungeons (kind dungeon); "expedition": expeditions and
+# adventures; "raid": raids. Micro instances, the
 # tutorials (the new player experience, world 3460), PvP maps and open-world bosses are not instances of either.
 # Ordinary enemies a script runs as encounters (Fragment Zero's waves) are not bosses. A test checks this against
 # the data both ways; regenerate it when the data changes.
 BOSSES = {
     'dungeon': (
         (382, 'stormtalons-lair', (17160, 17163, 17166, 32703, 33405, 33406)),
+        (1263, 'skullcano', (24475, 24486, 24489, 24893, 24894, 24895)),
+        (1271, 'sanctuary-of-the-swordmaiden', (28599, 28600, 28720, 28721, 28727, 28728, 28732, 28733, 28735, 28736)),
+        (1336, 'ruins-of-kel-voreth', (32531, 32533, 32534, 32535, 32536, 32539)),
+        (2980, 'ultimate-protogames', (61417, 61463, 61468, 62010, 62324, 62428, 62575, 62902, 63319, 65794)),
+        (3173, 'protogames-academy', (67475, 67594, 67663, 67668, 67757, 67944, 68096, 71082, 71203, 71205, 71209, 71226, 71319, 71538)),
+    ),
+    'expedition': (
         (1149, 'hycrest-insurrection', (17928, 18445, 23503, 48373, 48613, 48617, 48778, 50758)),
         (1181, 'malgrave-trail', (19665, 19818, 20584, 20814, 20828, 34427)),
         (1232, 'infestation', (26833, 69019)),
         (1233, 'siege-of-tempest-refuge', (21544, 21545, 21546, 21547, 21549, 21550, 21551, 21552, 21557, 22166, 22167, 22168, 22169, 22170, 22171, 22176, 22199, 22244, 51576, 51577, 51578, 51579, 51580, 51582, 51583, 51584, 51590)),
-        (1263, 'skullcano', (24475, 24486, 24489, 24893, 24894, 24895)),
-        (1271, 'sanctuary-of-the-swordmaiden', (28599, 28600, 28720, 28721, 28727, 28728, 28732, 28733, 28735, 28736)),
         (1319, 'outpost-m-13', (23455, 23513, 69078)),
         (1323, 'crimelords-of-whitevale', (23801, 23809, 23832, 40311, 40406, 52091, 52097, 52102, 52186, 52187, 68151, 68152)),
-        (1336, 'ruins-of-kel-voreth', (32531, 32533, 32534, 32535, 32536, 32539)),
         (1393, 'war-of-the-wilds', (25952, 25956, 25958, 25967, 25968, 25970, 52497, 52498, 52499)),
         (1627, 'rage-logic', (32326, 69099)),
         (2149, 'space-madness', (46483, 46889, 48107, 48353, 69153, 69162, 69170, 69204)),
         (2183, 'the-gauntlet', (48554, 69305)),
         (2188, 'deep-space-exploration', (48703, 48704, 69267, 69299)),
-        (2980, 'ultimate-protogames', (61417, 61463, 61468, 62010, 62324, 62428, 62575, 62902, 63319, 65794)),
-        (3173, 'protogames-academy', (67475, 67594, 67663, 67668, 67757, 67944, 68096, 71082, 71203, 71205, 71209, 71226, 71319, 71538)),
         (3176, 'bay-of-betrayal', (67701, 68206, 68207)),
         (3180, 'fragment-zero', (67522, 67526, 67527, 67528, 69088, 69635, 69664, 69672, 69673, 69674)),
         (3404, 'evil-from-the-ether', (71037, 71039, 71287, 71288)),
@@ -868,17 +875,27 @@ _DAILY = """SELECT to_char(w.d, 'YYYY-MM-DD'), m.k, m.v FROM (
     count(DISTINCT (world_id, instance_id, data->>'creature_id'))
       FILTER (WHERE (world_id, data->>'creature_id') IN (DUNGEON_PAIRS)) AS dungeon_bosses,
     count(DISTINCT (world_id, instance_id, data->>'creature_id'))
+      FILTER (WHERE (world_id, data->>'creature_id') IN (EXPEDITION_PAIRS)) AS expedition_bosses,
+    count(DISTINCT (world_id, instance_id, data->>'creature_id'))
       FILTER (WHERE (world_id, data->>'creature_id') IN (RAID_PAIRS)) AS raid_bosses
   FROM game_events
   WHERE type = 'encounter.defeated' AND occurred_at RANGE
   GROUP BY 1
 ) b ON b.d = w.d CROSS JOIN LATERAL (VALUES ('logins', w.logins), ('created', w.created), ('quests', w.quests),
-  ('kills', w.kills), ('dungeon_bosses', coalesce(b.dungeon_bosses, 0)), ('raid_bosses', coalesce(b.raid_bosses, 0)),
+  ('kills', w.kills), ('dungeon_bosses', coalesce(b.dungeon_bosses, 0)),
+  ('expedition_bosses', coalesce(b.expedition_bosses, 0)), ('raid_bosses', coalesce(b.raid_bosses, 0)),
   ('deaths', w.deaths),
   ('levels', w.levels), ('money_in', w.money_in), ('money_out', w.money_out), ('mails', w.mails),
   ('events', w.events)) m(k, v)"""
-_DAILY = _DAILY.replace('DUNGEON_PAIRS', ', '.join(f"({w}, '{c}')" for w, _s, ids in BOSSES['dungeon'] for c in ids))
-_DAILY = _DAILY.replace('RAID_PAIRS', ', '.join(f"({w}, '{c}')" for w, _s, ids in BOSSES['raid'] for c in ids))
+
+
+def boss_pairs(group):
+    """The (world, creature) list of one BOSSES group, as SQL: constant text built from the table."""
+    return ', '.join(f"({w}, '{c}')" for w, _s, ids in BOSSES[group] for c in ids)
+
+
+for _group in BOSSES:
+    _DAILY = _DAILY.replace(_group.upper() + '_PAIRS', boss_pairs(_group))
 _PEAKS = """SELECT to_char((minute AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD'), 'players', max(max)::bigint
 FROM event_rollups
 WHERE type = 'world.online' AND scope = 'global' AND field = 'players' AND minute RANGE
@@ -1142,7 +1159,28 @@ def records_text(m):
     if m['streak'] is not None:
         n = m['streak']
         lines.append(f"🔥 Longest login streak running: **{n} {'day' if n == 1 else 'days'}**")
-    return '\n'.join(lines)
+    return fit(lines)
+
+
+def discord_length(text):
+    """Length as Discord may count it, in UTF-16 units (an emoji is two): the safe measure for its limit."""
+    return len(text.encode('utf-16-le')) // 2
+
+
+def fit(lines):
+    """The reply within Discord's 2,000: without the money note, then without the repeated "(all time)", and as a
+    last resort cut at a whole line with an ellipsis. Only very large numbers need it."""
+    text = '\n'.join(lines)
+    if discord_length(text) <= DISCORD_LIMIT:
+        return text
+    lines = [ln for ln in lines if ln != MONEY_NOTE]
+    text = '\n'.join(lines)
+    if discord_length(text) <= DISCORD_LIMIT:
+        return text
+    lines = [ln.replace(' (all time):', ':') for ln in lines]
+    while discord_length('\n'.join(lines + ['\u2026'])) > DISCORD_LIMIT:
+        lines.pop()
+    return '\n'.join(lines + ['\u2026'])
 
 
 class RateLimiter:

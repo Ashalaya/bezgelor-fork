@@ -233,16 +233,18 @@ only, never a name or an id. Days are **UTC** days (the login streak counts UTC 
 
 📅 Sun 6 Dec vs the day before (day-over-day, DoD) and vs Sun 29 Nov (week-over-week, WoW)
 🔑 Logins: 763 · DoD 🔼 +32% · WoW 🔼 ×64 · 🏆 new best
-⚔️ Dungeon bosses defeated: 104 · DoD 🔼 +70% · WoW 🔼 from 0 · 🏆 new best
+⚔️ Dungeon bosses defeated: 3 · DoD ➖ · WoW 🔼 from 0 · 🏆 equals the best
+🏹 Expedition and adventure bosses defeated: 101 · DoD 🔼 +74% · WoW 🔼 from 0 · 🏆 new best
 🐉 Raid bosses defeated: 0 · DoD ➖ · WoW ➖ · 🏆 none yet
 💰 Gold earned: 1,290 gold · DoD 🔼 +41% · WoW 🔼 ×987 · 🏆 new best
 💸 Gold spent: 276 gold · DoD 🔽 −32% · WoW 🔼 ×4,563 · 🏆 best 500 gold (Fri 4 Dec)
 ...
-💡 Gold earned is loot, quest rewards and sales to vendors; gold spent is purchases, repairs, travel, abilities and fees. Gold passed between players is not counted.
+💡 Earned: loot, quest rewards, vendor sales. Spent: purchases, repairs, travel, abilities, fees. Gold passed between players is left out.
 
 📚 All time (since each count began)
-📜 Quests completed (all time): 38,161 · 🎉 passed 30,000 since yesterday
-⚔️ Dungeon bosses defeated (all time): 188 · 🎉 passed 100 since yesterday
+📜 Quests completed (all time): 38,201 · 🎉 passed 30,000 since yesterday
+⚔️ Dungeon bosses defeated (all time): 10 · 🎉 passed 10 since yesterday
+🏹 Expedition and adventure bosses defeated (all time): 178 · 🎉 passed 100 since yesterday
 🔥 Longest login streak running: 8 days
 ```
 
@@ -250,7 +252,9 @@ only, never a name or an id. Days are **UTC** days (the login streak counts UTC 
 count began (a day after it with no rows counts as 0; the boss counts began with the combat events, on 29 November,
 so a day without a raid boss is 0). 🎉 appears when an all-time total passed a round number (a multiple of its
 largest power of ten) yesterday or today. Money is shown as players see it: whole gold (10,000 copper) from 1 gold
-up, silver below that; percentages are worked out on the exact amounts.
+up, silver below that; percentages are worked out on the exact amounts. The reply stays within Discord's 2,000
+(counted in UTF-16 units, where an emoji is two): when the numbers grow past that, the money note goes first, then
+the repeated "(all time)", and only then whole lines from the end, ending with "…".
 
 **Where the numbers come from.** The production event store, read by two constant queries (`RECENT_SQL` and
 `HISTORY_SQL` in the script; nothing from Discord reaches them, and a test checks they are sent byte for byte):
@@ -261,7 +265,7 @@ up, silver below that; percentages are worked out on the exact amounts.
 | Logins | `game_events` `session.login` (a password login at the auth server; not `session.connected`) |
 | New characters | `character.created` (it matches `characters.inserted_at`) |
 | Quests, creatures, deaths, level-ups | `quest.completed`; `combat.kill` (one row per creature killed by players); `combat.death` (any killer); `character.level_up` (one row per level) |
-| Dungeon, raid bosses defeated | `encounter.defeated` of a creature in the script's `BOSSES` table for that world, each (world, instance, creature) once a day, so a wipe and a re-kill in one run counts once (see "Bosses" below) |
+| Dungeon, expedition and adventure, raid bosses defeated | `encounter.defeated` of a creature in the script's `BOSSES` table for that world, each (world, instance, creature) once a day, so a wipe and a re-kill in one run counts once (see "Bosses" below) |
 | Gold earned, spent | `currency.changed` in the player's money (character currency 1: `subject_id` 1, or `data.currency_type` 1 on quest and reward rows; amounts in copper), positive and negative amounts, without transfers between players (`mail`, `mail_send`, `trade`, `cod`). Earned: loot, quest and reward money, vendor sales, salvage. Spent: vendor purchases and buybacks, repairs, taxis and transport, abilities, housing, costumes and dyes, market and postage fees |
 | Player mails | `mail.sent` with `kind` player (system mails left out) |
 | Public events finished (per player) | `public_event.finished`: one per player finishing an event (the store has no run id, so runs are not counted) |
@@ -270,18 +274,20 @@ up, silver below that; percentages are worked out on the exact amounts.
 **Bosses.** `BOSSES` in the script is a constant derived from the instance data
 (`apps/bezgelor_data/priv/data/instances/*.json`): every encounter with role `boss`, normal and veteran creature ids
 and the units of multi-creature fights (Stormtalon's Lair has no roles: its three bosses count, its two "(optional,
-random)" minibosses do not). Dungeons, expeditions and adventures are the "dungeon" group (20 worlds, 152 creature
-ids); raids are the "raid" group (Datascape, Genetic Archives, Redmoon Terror, Initialization Core Y-83: 4 worlds, 57
-ids). Minibosses, ordinary enemies a script runs as encounters (Fragment Zero's waves, about 4,100 of its 4,300
+random)" minibosses do not). Three groups, three lines: "dungeon", the classic five-player dungeons (Stormtalon's
+Lair, Skullcano, Sanctuary of the Swordmaiden, Ruins of Kel Voreth, Protogames Academy, Ultimate Protogames: 6
+worlds, 52 creature ids); "expedition", the expeditions and adventures (8 expeditions, Fragment Zero among them, and 6
+adventures: 14 worlds, 100 ids); "raid" (Datascape, Genetic Archives, Redmoon Terror, Initialization Core Y-83: 4
+worlds, 57 ids). Minibosses, ordinary enemies a script runs as encounters (Fragment Zero's waves, about 4,100 of its 4,300
 `encounter.defeated` rows), the new player tutorial (world 3460), micro instances, PvP maps and open-world bosses
 (world 51) are not counted. A test checks the table against the data both ways; regenerate it when the data changes.
-On production up to 7 December: Fragment Zero 178 boss kills in 53 runs, Protogames Academy 10 (all its first
-boss), every raid 0.
+On production up to 7 December: dungeons 10 (Protogames Academy, all its first boss), expeditions and adventures
+178 (all Fragment Zero, in 53 runs), raids 0.
 
 The recent query (the last 9 UTC days) runs at most once a minute and reads only the recent partitions; the history
 query (every complete day: best days, totals, when each count began) at most every 10 minutes or when the UTC day
-changes. On production on 7 December (04:00 UTC), run as the role: 0.47 s and 0.07 s for the recent pair, 0.39 s and
-0.23 s for the history pair. The history query reads every day, so it grows with the store; it is cached and has an
+changes. On production on 7 December (04:30 UTC), run as the role: 0.46 s and 0.07 s for the recent pair, 0.40 s and
+0.22 s for the history pair. The history query reads every day, so it grows with the store; it is cached and has an
 8 s statement timeout. A failure is never cached.
 
 **Fail safe.** The reply is always deferred ("thinking...") and then edited. When `psql` is missing, the database

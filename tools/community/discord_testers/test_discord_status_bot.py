@@ -1160,7 +1160,7 @@ class RecordsTest(unittest.TestCase):
         """Nine full days of numbers; day 5 holds the best logins."""
         daily = {n: {'logins': 100, 'created': 20, 'quests': 80, 'kills': 1000, 'deaths': 7, 'levels': 30,
                      'money_in': 500000, 'money_out': 200000, 'mails': 3, 'events': 10, 'dungeon_bosses': 2,
-                     'raid_bosses': 0} for n in range(0, 10)}
+                     'expedition_bosses': 1, 'raid_bosses': 0} for n in range(0, 10)}
         daily[5]['logins'] = 300
         for n, values in over.items():
             daily[n].update(values)
@@ -1228,6 +1228,51 @@ class RecordsTest(unittest.TestCase):
         self.assertIn('week-over-week', text)
         self.assertNotIn('Deleted', text)
         self.assertNotIn('character.deleted', sb.RECENT_SQL + sb.HISTORY_SQL)
+
+    def test_three_boss_lines_each_with_its_own_count(self):
+        daily = self.week()
+        daily[1].update(dungeon_bosses=4, expedition_bosses=104, raid_bosses=0)
+        self.serve(daily)
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        self.assertIn('**4**', line(text, 'Dungeon bosses defeated'))
+        self.assertIn('**104**', line(text, 'Expedition and adventure bosses defeated'))
+        self.assertIn('**0**', line(text, 'Raid bosses defeated'))
+        self.assertIn('🏹', line(text, 'Expedition and adventure bosses defeated'))
+        self.assertIn('**113**', line(text, 'Expedition and adventure bosses defeated (all time)'))  # 1 a day + 104
+
+    def test_each_world_counts_in_one_line_only(self):
+        """Fragment Zero (an expedition) only in the expedition count, Stormtalon's Lair (a dungeon) only in the
+        dungeon count, Datascape only in the raid count: each count's FILTER lists exactly its group's pairs."""
+        clauses = {g: sb.boss_pairs(g) for g in sb.BOSSES}
+        for alias, group in (('dungeon_bosses', 'dungeon'), ('expedition_bosses', 'expedition'),
+                             ('raid_bosses', 'raid')):
+            self.assertIn(f'IN ({clauses[group]})) AS {alias}', sb.RECENT_SQL)
+        self.assertIn("(3180, '67522')", clauses['expedition'])            # Life-Overseer, Fragment Zero
+        self.assertNotIn('(3180, ', clauses['dungeon'] + clauses['raid'])
+        self.assertIn("(382, '17163')", clauses['dungeon'])                # Stormtalon
+        self.assertNotIn('(382, ', clauses['expedition'] + clauses['raid'])
+        self.assertIn("(1333, '30505')", clauses['raid'])                  # Avatus
+        self.assertNotIn('(1333, ', clauses['dungeon'] + clauses['expedition'])
+        self.assertEqual(sorted(w for w, _s, _i in sb.BOSSES['dungeon']), [382, 1263, 1271, 1336, 2980, 3173])
+
+    def test_the_reply_fits_discord_even_with_huge_numbers(self):
+        """2,000 characters at most, counted in UTF-16 units (emoji count double there), so Discord never refuses
+        the edit; the optional parts go first."""
+        daily = self.week()
+        for n in daily:
+            for k in daily[n]:
+                daily[n][k] = 9876543210 + n                            # ten-digit counts and billions of gold
+        daily[1] = {k: v * 3 for k, v in daily[1].items()}
+        self.serve(daily, peaks={n: 123456 for n in range(0, 10)})
+        b, rest = self.bot()
+        text = self.ask(b, rest)
+        self.assertLessEqual(len(text.encode('utf-16-le')) // 2, 2000)
+        self.assertIn('Logins', text)
+        self.assertIn('Public events finished (per player)', text)
+
+    def test_the_money_note_is_short(self):
+        self.assertLessEqual(len(sb.MONEY_NOTE), 140)
 
     def test_boss_totals_all_time(self):
         self.serve(self.week())
@@ -1442,7 +1487,8 @@ class BossTableTest(unittest.TestCase):
 
     def test_every_world_and_creature_id_is_a_boss_of_that_instance_in_the_data(self):
         data = instance_bosses()
-        groups = {'dungeon': {'dungeon', 'expedition', 'adventure'}, 'raid': {'raid'}}
+        groups = {'dungeon': {'dungeon'}, 'expedition': {'expedition', 'adventure'}, 'raid': {'raid'}}
+        self.assertEqual(set(sb.BOSSES), set(groups))
         for group, rows in sb.BOSSES.items():
             for world, slug, ids in rows:
                 self.assertIn(world, data, slug)
@@ -1462,7 +1508,7 @@ class BossTableTest(unittest.TestCase):
         worlds = {w for rows in sb.BOSSES.values() for w, _s, _i in rows}
         self.assertNotIn(3460, worlds)                                      # the new player tutorial
         self.assertNotIn(51, worlds)                                        # open-world bosses
-        fz = dict((w, i) for w, _s, i in sb.BOSSES['dungeon'])[3180]
+        fz = dict((w, i) for w, _s, i in sb.BOSSES['expedition'])[3180]
         self.assertNotIn(67518, fz)                                          # Fragment Zero's "Fighter"
         self.assertNotIn(67519, fz)                                          # and "Berserker"
         self.assertIn(67522, fz)                                             # Life-Overseer
