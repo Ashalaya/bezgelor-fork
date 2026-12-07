@@ -112,8 +112,9 @@ Run a dry run by hand first and read it; the service applies.
 
 ## Status bot (/status and /players)
 
-`discord_status_bot.py` lets anyone in the Bezgelor Discord ask the bot two things. It is the same bot (same
-application, same token) as the scripts above, and an operator script, not a server feature. Standard library only.
+`discord_status_bot.py` lets the owner and the members holding the **Contributor** role in the Bezgelor Discord ask
+the bot two things. It is the same bot (same application, same token) as the scripts above, and an operator script,
+not a server feature. Standard library only.
 
 ```
 /status    Bezgelor: online (ok)            /players    Bezgelor: 12 players online
@@ -155,28 +156,46 @@ checks, RFC 6455 framing, masking, ping and pong, close, fragmented messages, no
 alive with heartbeats, resumes after a dropped connection, and reconnects with growing pauses (up to a minute). A
 close that retrying cannot fix (a bad or reset token, code 4004) exits 2, and systemd does not restart it.
 
+### Who is answered
+
+The bot decides this itself, on every command, from what Discord sends with it: a member is answered when one of
+their roles (`member.roles`) is in `DISCORD_ALLOWED_ROLE_IDS` (the Contributor role's id), when their user id is in
+`DISCORD_ADMIN_USER_IDS`, or when they own the Discord server (the owner's id is read once with
+`GET /guilds/{id}`; if that fails, only the two lists count, and it is tried again after 10 minutes). With both lists
+empty nobody is answered, the owner included, and the log says so at start. Anyone else gets "You do not have access
+to this command.", seen only by them, which says nothing about the server and repeats nothing they typed.
+
+`--register` also sets the commands' default permissions so Discord shows them only to administrators until a role
+is allowed (step 5 below). That only tidies the command list: the bot's own check is the one that counts, so a
+mistake in Discord's settings cannot open the commands to everyone.
+
 ### What it refuses
 
 * Anything but the two slash commands of this application: buttons, menus, autocomplete, modals, context menus and
   unknown names are ignored, and there is no command that changes anything.
-* Any other Discord server, and direct messages.
-* More than 3 answers per user per minute (`RATE_PER_USER`) or 30 in all (`RATE_GLOBAL`): the user gets a short
-  "too many requests" note that only they see.
+* Any other Discord server, and direct messages (no reply at all).
+* Members who are not allowed (above).
+* More than 3 attempts per user per minute (`RATE_PER_USER`) or 30 in all (`RATE_GLOBAL`), denied ones included:
+  the user gets a short "too many requests" note that only they see.
 * The token is read from the env file (mode 600, or refused), never printed or logged; the log has connection
-  events and, every hour, counts (answered, limited, ignored, errors), never user ids, names or command text.
+  events and, every hour, counts (answered, denied, limited, ignored, errors), never names or command text, and user
+  ids only for denied attempts with `--verbose`.
 
 ### The owner's steps
 
-1. **Nothing to change on the bot.** It needs no intent and no permission. Commands work in every channel the
-   members can use application commands in; to limit them, Server Settings, Integrations, the bot, Manage.
+1. **Nothing to change on the bot.** It needs no intent and no permission.
 2. **On the production server, as root**, a user for the bot, the script and the env file:
 
    ```
    useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin bezgelor-discord
    install -D -m 644 discord_status_bot.py /opt/bezgelor-tools/discord_status_bot.py
    install -m 600 discord-status-bot.env.example /etc/bezgelor/discord-status-bot.env
-   $EDITOR /etc/bezgelor/discord-status-bot.env      # the bot token, the guild id; the PTR's health URL if any
+   $EDITOR /etc/bezgelor/discord-status-bot.env      # the bot token, the guild id, who is answered;
+                                                     # the PTR's health URL if any
    ```
+
+   Who is answered: `DISCORD_ALLOWED_ROLE_IDS=<the Contributor role's id>` (the same id as `DISCORD_TESTER_ROLE_ID`
+   in `discord-testers.env`) and, optionally, `DISCORD_ADMIN_USER_IDS=<your Discord user id>`.
 
    It is a separate env file from the other two scripts (they run elsewhere, or as another user). After a token
    reset in the Developer Portal, put the new token in all three.
@@ -187,9 +206,14 @@ close that retrying cannot fix (a bad or reset token, code 4004) exits 2, and sy
    They are guild commands, so they appear at once. It replaces this application's commands in that guild with
    exactly these two; run it again only when they change. If it answers 403, open the bot's invite URL again with
    the scopes `bot` and `applications.commands` and permissions 0 (that adds no permission).
-5. **Start it:** copy `systemd/bezgelor-discord-status-bot.service` to `/etc/systemd/system/`, then
+5. **Show them to Contributors.** The commands start hidden from everyone but administrators. In Discord: Server
+   Settings, Integrations, the bot, Manage; under Roles & Members add **Contributor** (for both commands, or for
+   each). Skipping this only hides them; it never lets anyone else in.
+6. **Start it:** copy `systemd/bezgelor-discord-status-bot.service` to `/etc/systemd/system/`, then
    `systemctl daemon-reload && systemctl enable --now bezgelor-discord-status-bot`. The unit runs as
    `bezgelor-discord`, reads the env file through `LoadCredential=` (the file stays root's), and is hardened
    (`NoNewPrivileges`, `ProtectSystem=strict`, no capabilities, nothing writable but a private `/tmp`).
-6. **See it work:** `journalctl -u bezgelor-discord-status-bot -f` shows `gateway ready`; type `/status` in Discord.
+7. **See it work:** `journalctl -u bezgelor-discord-status-bot -f` shows how many roles and admin users it answers
+   (or a warning that it answers nobody) and `gateway ready`; type `/status` in Discord as a Contributor, and ask
+   someone without the role to try: they should get "You do not have access to this command."
    To stop it answering: `systemctl disable --now bezgelor-discord-status-bot`.

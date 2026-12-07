@@ -33,6 +33,8 @@ TOKEN = 'FAKE.status-b0t-t0ken.never-printed'
 GUILD = '1000'
 APP = '3000'
 USER = '4000'
+CONTRIBUTOR = '1577409860214202460'
+OWNER_ID = '4100'
 ITOKEN = 'interaction.fake'        # an interaction's token: never logged either
 GUID = b'258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 
@@ -185,8 +187,9 @@ class FakeGateway:
 class FakeRest:
     """Discord's REST API: records every request; `/gateway/bot` answers with the fake gateway's URL."""
 
-    def __init__(self, gateway_url='ws://127.0.0.1:1', status=200, body=None):
+    def __init__(self, gateway_url='ws://127.0.0.1:1', status=200, body=None, guild_status=200):
         self.gateway_url = gateway_url
+        self.guild_status = guild_status
         self.status = status
         self.body = body
         self.requests = []
@@ -198,6 +201,10 @@ class FakeRest:
         if url.endswith('/gateway/bot'):
             return 200, {}, json.dumps({'url': self.gateway_url, 'shards': 1,
                                         'session_start_limit': {'remaining': 999, 'reset_after': 0}}).encode()
+        if url.endswith(f'/guilds/{GUILD}') and method == 'GET':
+            if self.guild_status != 200:
+                return self.guild_status, {}, b'{"message": "Missing Access"}'
+            return 200, {}, json.dumps({'id': GUILD, 'name': 'Bezgelor', 'owner_id': OWNER_ID}).encode()
         if url.endswith('/applications/@me'):
             return 200, {}, json.dumps({'id': APP, 'name': 'Discord Helper'}).encode()
         return self.status, {}, (self.body if self.body is not None else b'{}')
@@ -261,14 +268,20 @@ def closed_port_url():
 
 
 def config(**over):
-    values = dict(token=TOKEN, guild_id=GUILD, health_url='http://127.0.0.1:1', ptr_health_url=None)
+    values = dict(token=TOKEN, guild_id=GUILD, health_url='http://127.0.0.1:1', ptr_health_url=None,
+                  allowed_role_ids=frozenset({CONTRIBUTOR}), admin_user_ids=frozenset())
     values.update(over)
     return sb.Config(**values)
 
 
+def member(uid, roles=None, username='some-player'):
+    """A guild member as INTERACTION_CREATE carries it; by default holding the Contributor role."""
+    return {'user': {'id': uid, 'username': username}, 'roles': [CONTRIBUTOR] if roles is None else roles}
+
+
 def interaction(name='status', **over):
     d = {'id': '5000', 'application_id': APP, 'type': 2, 'token': ITOKEN, 'guild_id': GUILD,
-         'channel_id': '6000', 'member': {'user': {'id': USER, 'username': 'some-player'}},
+         'channel_id': '6000', 'member': member(USER),
          'data': {'id': '7000', 'name': name, 'type': 1}}
     d.update(over)
     return d
@@ -727,12 +740,12 @@ class BotTest(unittest.TestCase):
         clock.t += 9
         rest2 = FakeRest()
         b.rest = rest2
-        b.handle(interaction('players', member={'user': {'id': '4001'}}))
+        b.handle(interaction('players', member=member('4001')))
         self.assertEqual(h.hits, 1)
         self.assertEqual(rest2.calls('/callback')[0][3]['type'], 4)  # cached: answered at once
         clock.t += 2
         b.rest = FakeRest()
-        b.handle(interaction('status', member={'user': {'id': '4002'}}))
+        b.handle(interaction('status', member=member('4002')))
         self.assertEqual(h.hits, 2)
 
     def test_ignores_everything_but_its_two_commands_in_its_guild(self):
@@ -767,7 +780,7 @@ class BotTest(unittest.TestCase):
         self.assertTrue(body['data']['flags'] & 64)
         self.assertIn('Too many', body['data']['content'])
         b.rest = FakeRest()
-        b.handle(interaction('status', member={'user': {'id': '4009'}}))   # someone else is answered
+        b.handle(interaction('status', member=member('4009')))   # someone else is answered
         self.assertNotIn('Too many', self.answer(b.rest)[1]['content'])
         clock.t += 31
         b.rest = FakeRest()
@@ -779,7 +792,7 @@ class BotTest(unittest.TestCase):
         b, rest = self.bot(h.url, user_limit=(100, 30), global_limit=(3, 60))
         for i in range(4):
             b.rest = FakeRest()
-            b.handle(interaction('status', member={'user': {'id': str(5000 + i)}}))
+            b.handle(interaction('status', member=member(str(5000 + i))))
         self.assertIn('Too many', b.rest.calls('/callback')[0][3]['data']['content'])
 
     def test_no_player_data_and_no_user_input_reaches_a_reply(self):
@@ -796,7 +809,7 @@ class BotTest(unittest.TestCase):
         report['uptime_seconds'] = 'drop table'
         h = self.health(report=report)
         ptr = self.health(report=report)
-        user_input = interaction('players', member={'user': {'id': USER, 'username': 'some-player'}},
+        user_input = interaction('players', member=member(USER),
                                  data={'name': 'players', 'type': 1,
                                        'options': [{'name': 'who', 'type': 3, 'value': 'INJECTED <@4000>'}]})
         for name in ('status', 'players'):
@@ -821,6 +834,158 @@ class BotTest(unittest.TestCase):
         worker.submit(interaction('players'))
         self.assertTrue(wait_for(lambda: rest.calls('/messages/@original') or
                                  [c for c in rest.calls('/callback') if c[3]['type'] == 4]))
+
+
+# -- who may ask ----------------------------------------------------------------------------------------------------
+
+DENIED = 'You do not have access to this command.'
+
+
+class AccessTest(unittest.TestCase):
+    """The bot itself decides who is answered; Discord's command permissions are only a convenience."""
+
+    def setUp(self):
+        self.h = FakeHealth()
+        self.addCleanup(self.h.shutdown)
+
+    def bot(self, rest=None, verbose=False, **cfg):
+        rest = rest or FakeRest()
+        b = sb.Bot(config(health_url=self.h.url, **cfg), rest, clock=Clock(), verbose=verbose)
+        b.application_id = APP
+        return b, rest
+
+    def assert_answered(self, rest):
+        cb = rest.calls('/callback')
+        self.assertEqual(len(cb), 1)
+        if cb[0][3]['type'] == 5:
+            content = rest.calls('/messages/@original')[0][3]['content']
+        else:
+            content = cb[0][3]['data']['content']
+        self.assertIn('Bezgelor:', content)
+        self.assertNotIn(DENIED, content)
+
+    def assert_denied(self, rest):
+        cb = rest.calls('/callback')
+        self.assertEqual(len(cb), 1)
+        body = cb[0][3]
+        self.assertEqual(body['type'], 4)
+        self.assertEqual(body['data'], {'content': DENIED, 'flags': 64, 'allowed_mentions': {'parse': []}})
+        self.assertEqual(rest.calls('/messages/@original'), [])
+        self.assertEqual(self.h.hits, 0)                               # nothing about the server was even read
+
+    def test_allowed_by_role(self):
+        b, rest = self.bot()
+        self.assertEqual(b.handle(interaction('status', member=member('4200', roles=['1', CONTRIBUTOR]))), 'status')
+        self.assert_answered(rest)
+        self.assertEqual(rest.calls('/guilds/'), [])                   # a role match needs no owner lookup
+
+    def test_allowed_by_admin_user_id(self):
+        b, rest = self.bot(admin_user_ids=frozenset({'4300'}))
+        b.handle(interaction('players', member=member('4300', roles=[])))
+        self.assert_answered(rest)
+
+    def test_allowed_as_the_guild_owner_with_the_owner_fetched_once(self):
+        b, rest = self.bot()
+        b.handle(interaction('status', member=member(OWNER_ID, roles=[])))
+        self.assert_answered(rest)
+        b.rest = FakeRest()
+        b.handle(interaction('players', member=member(OWNER_ID, roles=[])))
+        self.assert_answered(b.rest)
+        self.assertEqual(len(rest.calls(f'/guilds/{GUILD}')) + len(b.rest.calls(f'/guilds/{GUILD}')), 1)
+        method, url, headers, body = rest.calls(f'/guilds/{GUILD}')[0]
+        self.assertEqual((method, url), ('GET', f'{sb.API}/guilds/{GUILD}'))
+        self.assertEqual(headers['Authorization'], f'Bot {TOKEN}')
+
+    def test_denied_without_the_role(self):
+        b, rest = self.bot()
+        self.assertEqual(b.handle(interaction('status', member=member('4400', roles=['999']))), 'denied')
+        self.assert_denied(rest)
+
+    def test_denied_when_the_roles_field_is_missing_or_not_a_list(self):
+        for m in ({'user': {'id': '4401'}}, {'user': {'id': '4402'}, 'roles': CONTRIBUTOR},
+                  {'user': {'id': '4403'}, 'roles': [int(CONTRIBUTOR)]}):
+            b, rest = self.bot()
+            b.handle(interaction('status', member=m))
+            self.assert_denied(rest)
+
+    def test_denied_in_direct_messages(self):
+        b, rest = self.bot(admin_user_ids=frozenset({USER}))
+        dm = {k: v for k, v in interaction('status').items() if k not in ('guild_id', 'member')}
+        dm['user'] = {'id': USER}
+        self.assertIsNone(b.handle(dm))
+        self.assertEqual(rest.requests, [])
+        self.assertEqual(self.h.hits, 0)
+
+    def test_fail_closed_with_nothing_configured_even_for_the_owner(self):
+        b, rest = self.bot(allowed_role_ids=frozenset(), admin_user_ids=frozenset())
+        b.handle(interaction('status', member=member(OWNER_ID, roles=[CONTRIBUTOR])))
+        self.assert_denied(rest)
+        self.assertEqual(rest.calls('/guilds/'), [])
+
+    def test_fail_closed_when_the_owner_lookup_fails(self):
+        b, rest = self.bot(rest=FakeRest(guild_status=403))
+        b.handle(interaction('status', member=member(OWNER_ID, roles=[])))
+        self.assert_denied(rest)
+        b.rest = FakeRest(guild_status=403)
+        b.handle(interaction('status', member=member('4500', roles=[CONTRIBUTOR])))   # the lists still work
+        self.assert_answered(b.rest)
+
+    def test_the_denied_reply_reveals_nothing_and_echoes_nothing(self):
+        b, rest = self.bot()
+        d = interaction('players', member=member('4600', roles=[], username='INJECTED-NAME'))
+        d['data'] = dict(d['data'], options=[{'name': 'x', 'type': 3, 'value': 'INJECTED <@4000>'}])
+        b.handle(d)
+        self.assert_denied(rest)
+        dumped = json.dumps([r[3] for r in rest.requests])
+        for p in ('INJECTED', '<@4000>', '12', 'online', 'Build', '1a2b3c4d5e', '4600'):
+            self.assertNotIn(p, dumped)
+
+    def test_denied_attempts_count_against_the_rate_limit(self):
+        b, rest = self.bot(user_limit=(2, 60))
+        for _ in range(2):
+            b.rest = FakeRest()
+            b.handle(interaction('status', member=member('4700', roles=[])))
+        b.rest = FakeRest()
+        self.assertEqual(b.handle(interaction('status', member=member('4700', roles=[CONTRIBUTOR]))), 'limited')
+
+    def test_denials_are_logged_as_counts_and_ids_only_when_verbose(self):
+        for verbose in (False, True):
+            stream = io.StringIO()
+            handler = logging.StreamHandler(stream)
+            sb.LOG.addHandler(handler)
+            old = sb.LOG.level
+            sb.LOG.setLevel(logging.DEBUG)
+            try:
+                b, rest = self.bot(verbose=verbose)
+                b.handle(interaction('status', member=member('4800', roles=[], username='some-name')))
+                b.log_counts()
+            finally:
+                sb.LOG.removeHandler(handler)
+                sb.LOG.setLevel(old)
+            text = stream.getvalue()
+            self.assertIn('denied 1', text)
+            self.assertNotIn('some-name', text)
+            self.assertNotIn(TOKEN, text)
+            if verbose:
+                self.assertIn('4800', text)
+            else:
+                self.assertNotIn('4800', text)
+
+    def test_startup_says_when_nobody_can_be_answered(self):
+        stream = io.StringIO()
+        handler = logging.StreamHandler(stream)
+        sb.LOG.addHandler(handler)
+        old = sb.LOG.level
+        sb.LOG.setLevel(logging.INFO)
+        self.addCleanup(lambda: (sb.LOG.removeHandler(handler), sb.LOG.setLevel(old)))
+        sb.log_access(config(allowed_role_ids=frozenset(), admin_user_ids=frozenset()))
+        self.assertIn('answers nobody', stream.getvalue())
+        stream.seek(0)
+        stream.truncate(0)
+        sb.log_access(config())
+        self.assertIn('1 role', stream.getvalue())
+        self.assertNotIn(CONTRIBUTOR, stream.getvalue())
+        self.assertNotIn(TOKEN, stream.getvalue())
 
 
 # -- configuration, registration, logs ----------------------------------------------------------------------------
@@ -854,6 +1019,16 @@ class ConfigTest(unittest.TestCase):
             with self.assertRaises(sb.ConfigError):
                 sb.load_config(self.env_file(text))
 
+    def test_access_lists(self):
+        cfg = sb.load_config(self.env_file(self.BASE + f'DISCORD_ALLOWED_ROLE_IDS={CONTRIBUTOR}, 55\n'
+                                           'DISCORD_ADMIN_USER_IDS=4300\n'))
+        self.assertEqual(cfg.allowed_role_ids, frozenset({CONTRIBUTOR, '55'}))
+        self.assertEqual(cfg.admin_user_ids, frozenset({'4300'}))
+        empty = sb.load_config(self.env_file(self.BASE))
+        self.assertEqual((empty.allowed_role_ids, empty.admin_user_ids), (frozenset(), frozenset()))
+        with self.assertRaises(sb.ConfigError):
+            sb.load_config(self.env_file(self.BASE + 'DISCORD_ALLOWED_ROLE_IDS=Contributor\n'))
+
     def test_ptr_url(self):
         cfg = sb.load_config(self.env_file(self.BASE + 'BEZGELOR_PTR_HEALTH_URL=http://127.0.0.1:4012/\n'))
         self.assertEqual(cfg.ptr_health_url, 'http://127.0.0.1:4012')
@@ -874,6 +1049,7 @@ class RegisterTest(unittest.TestCase):
         for c in body:
             self.assertEqual(c['type'], 1)
             self.assertNotIn('options', c)
+            self.assertEqual(c['default_member_permissions'], '0')     # hidden by default; the bot still checks
         self.assertNotIn(TOKEN, out.getvalue())
 
 

@@ -12,7 +12,9 @@ reply. Nothing listens: the bot keeps one outbound websocket to Discord's gatewa
 and answers each command with the interaction callback over REST.
 
 Safety: answers only application commands named status or players, from its own application, in the configured
-guild (DMs and other guilds are ignored); per-user and global rate limits; never echoes user input (replies are
+guild (DMs and other guilds are ignored), and only to members holding a role in DISCORD_ALLOWED_ROLE_IDS, users in
+DISCORD_ADMIN_USER_IDS or the guild owner, checked here on every command (nobody when both lists are empty; anyone
+else gets an ephemeral "You do not have access to this command."); per-user and global rate limits; never echoes user input (replies are
 built from fixed text, whitelisted words and numbers, with mentions disabled); no write command exists; the token
 comes from an env file that must be mode 600, and is never printed or logged; logs carry counts only.
 
@@ -126,8 +128,10 @@ class Config:
     guild_id: str
     health_url: str = DEFAULT_HEALTH
     ptr_health_url: str = None
-    user_limit: tuple = (3, 60)        # answers per user per window (seconds)
-    global_limit: tuple = (30, 60)     # answers in all per window
+    user_limit: tuple = (3, 60)        # attempts per user per window (seconds), denied ones included
+    global_limit: tuple = (30, 60)     # attempts in all per window
+    allowed_role_ids: frozenset = frozenset()   # members holding one of these Discord roles are answered
+    admin_user_ids: frozenset = frozenset()     # and these Discord users (the guild owner too, when either is set)
 
 
 def _url(name, value):
@@ -145,6 +149,14 @@ def _limit(name, value, default):
     if not m or int(m.group(1)) < 1 or int(m.group(2)) < 1:
         raise ConfigError(f'{name} must be COUNT/SECONDS, for example 3/60')
     return int(m.group(1)), int(m.group(2))
+
+
+def _ids(name, value):
+    ids = [p.strip() for p in (value or '').split(',') if p.strip()]
+    for i in ids:
+        if not SNOWFLAKE.fullmatch(i):
+            raise ConfigError(f'{name} must be a comma-separated list of Discord ids (digits)')
+    return frozenset(ids)
 
 
 def read_env_file(path):
@@ -180,7 +192,19 @@ def load_config(path):
         ptr_health_url=_url('BEZGELOR_PTR_HEALTH_URL', ptr) if ptr else None,
         user_limit=_limit('RATE_PER_USER', v.get('RATE_PER_USER'), (3, 60)),
         global_limit=_limit('RATE_GLOBAL', v.get('RATE_GLOBAL'), (30, 60)),
+        allowed_role_ids=_ids('DISCORD_ALLOWED_ROLE_IDS', v.get('DISCORD_ALLOWED_ROLE_IDS')),
+        admin_user_ids=_ids('DISCORD_ADMIN_USER_IDS', v.get('DISCORD_ADMIN_USER_IDS')),
     )
+
+
+def log_access(cfg):
+    """Say at startup who can be answered, as counts. With no list configured nobody is (fail closed)."""
+    if not cfg.allowed_role_ids and not cfg.admin_user_ids:
+        LOG.warning('neither DISCORD_ALLOWED_ROLE_IDS nor DISCORD_ADMIN_USER_IDS is set: the bot answers nobody '
+                    '(every command gets "%s")', DENIED)
+    else:
+        LOG.info('answering the holders of %d role(s), %d admin user(s) and the guild owner',
+                 len(cfg.allowed_role_ids), len(cfg.admin_user_ids))
 
 
 def default_env_file():
@@ -614,6 +638,8 @@ LISTENER_WORDS = {'up', 'down', 'disabled'}
 BUILD = re.compile(r'[A-Za-z0-9._+-]{1,40}')
 NOT_ANSWERING = 'the server is not answering'
 TOO_MANY = 'Too many requests; try again in a minute.'
+DENIED = 'You do not have access to this command.'
+OWNER_RETRY_SECONDS = 600
 
 
 def summarize(report):
@@ -724,12 +750,15 @@ class Bot:
     """Decides whether an interaction is answered and answers it. `handle` returns the command answered, 'limited',
     or None when the interaction was ignored."""
 
-    def __init__(self, cfg, http, clock=time.monotonic):
+    def __init__(self, cfg, http, clock=time.monotonic, verbose=False):
         self.cfg = cfg
         self.rest = http
         self.health_http = urllib_http
         self.clock = clock
+        self.verbose = verbose
         self.application_id = None
+        self.owner_id = None
+        self.owner_tried = None
         self.limiter = RateLimiter(cfg.user_limit, cfg.global_limit, clock)
         self.cache = {}
         self.counts = collections.Counter()
@@ -768,6 +797,43 @@ class Bot:
             return None
         return data['name'], user
 
+    def guild_owner(self):
+        """The guild's owner id, fetched once (GET /guilds/{id}) and kept. A failed fetch is retried at most every
+        10 minutes; until it succeeds the owner is matched by the explicit lists only (fail closed)."""
+        if self.owner_id:
+            return self.owner_id
+        now = self.clock()
+        if self.owner_tried is not None and now - self.owner_tried < OWNER_RETRY_SECONDS:
+            return None
+        self.owner_tried = now
+        try:
+            status, body = rest_call(self.rest, 'GET', f'{API}/guilds/{self.cfg.guild_id}', token=self.cfg.token,
+                                     timeout=2)
+        except (OSError, urllib.error.URLError) as e:
+            LOG.warning('guild owner lookup failed (%s); the explicit lists only', type(e).__name__)
+            return None
+        owner = body.get('owner_id') if isinstance(body, dict) else None
+        if status != 200 or not isinstance(owner, str) or not SNOWFLAKE.fullmatch(owner):
+            LOG.warning('guild owner lookup failed (HTTP %d); the explicit lists only', status)
+            return None
+        self.owner_id = owner
+        return owner
+
+    def authorized(self, d, user):
+        """The bot's own check, whatever Discord's command permissions say: a role in DISCORD_ALLOWED_ROLE_IDS
+        (from the interaction's member.roles), a user in DISCORD_ADMIN_USER_IDS, or the guild owner. Nobody when
+        neither list is set."""
+        cfg = self.cfg
+        if not cfg.allowed_role_ids and not cfg.admin_user_ids:
+            return False
+        if user in cfg.admin_user_ids:
+            return True
+        roles = (d.get('member') or {}).get('roles')
+        if isinstance(roles, list) and any(isinstance(r, str) and r in cfg.allowed_role_ids for r in roles):
+            return True
+        owner = self.guild_owner()
+        return owner is not None and user == owner
+
     def handle(self, d):
         with self.lock:
             accepted = self.accepts(d)
@@ -776,11 +842,18 @@ class Bot:
                 return None
             name, user = accepted
             callback = f"{API}/interactions/{d['id']}/{d['token']}/callback"
-            if not self.limiter.allow(user):
+            if not self.limiter.allow(user):                   # denied attempts count too
                 self.counts['limited'] += 1
                 self._post(callback, {'type': 4, 'data': {'content': TOO_MANY, 'flags': 64,
                                                           'allowed_mentions': {'parse': []}}})
                 return 'limited'
+            if not self.authorized(d, user):
+                self.counts['denied'] += 1
+                if self.verbose:
+                    LOG.info('denied user id %s', user)
+                self._post(callback, {'type': 4, 'data': {'content': DENIED, 'flags': 64,
+                                                          'allowed_mentions': {'parse': []}}})
+                return 'denied'
             urls = [self.cfg.health_url] + ([self.cfg.ptr_health_url] if self.cfg.ptr_health_url else [])
             deferred = not all(self._cached(u) for u in urls)
             if deferred:
@@ -818,9 +891,9 @@ class Bot:
         with self.lock:
             c = dict(self.counts)
             self.counts.clear()
-        LOG.info('answered status %d, players %d; limited %d, ignored %d, errors %d',
-                 c.get('status', 0), c.get('players', 0), c.get('limited', 0), c.get('ignored', 0),
-                 c.get('errors', 0))
+        LOG.info('answered status %d, players %d; denied %d, limited %d, ignored %d, errors %d',
+                 c.get('status', 0), c.get('players', 0), c.get('denied', 0), c.get('limited', 0),
+                 c.get('ignored', 0), c.get('errors', 0))
 
 
 class Worker:
@@ -864,7 +937,10 @@ def register(cfg, http):
     status, me = rest_call(http, 'GET', f'{API}/applications/@me', token=cfg.token)
     if status != 200 or not isinstance(me, dict) or not SNOWFLAKE.fullmatch(str(me.get('id', ''))):
         raise GatewayError(f'GET /applications/@me answered {status}; check the token')
-    commands = [{'name': n, 'description': text, 'type': 1} for n, text in COMMANDS.items()]
+    # default_member_permissions "0" hides them from everyone but administrators until the owner allows a role in
+    # Server Settings > Integrations. A convenience only: the bot's own check (Bot.authorized) is the authority.
+    commands = [{'name': n, 'description': text, 'type': 1, 'default_member_permissions': '0'}
+                for n, text in COMMANDS.items()]
     status, body = rest_call(http, 'PUT', f"{API}/applications/{me['id']}/guilds/{cfg.guild_id}/commands",
                              token=cfg.token, payload=commands)
     if status != 200:
@@ -887,6 +963,7 @@ def main(argv=None):
     mode.add_argument('--register', action='store_true', help='create the two slash commands in the guild, then exit')
     mode.add_argument('--check', action='store_true', help='print the two answers from the health API; no Discord')
     ap.add_argument('--counts-every', type=int, default=3600, help='seconds between count lines in the log')
+    ap.add_argument('--verbose', action='store_true', help='also log the Discord user id of each denied attempt')
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s', stream=sys.stderr)
     try:
@@ -908,7 +985,10 @@ def main(argv=None):
             return 2
         return 0
 
-    bot = Bot(cfg, urllib_http)
+    log_access(cfg)
+    bot = Bot(cfg, urllib_http, verbose=args.verbose)
+    if cfg.allowed_role_ids or cfg.admin_user_ids:
+        bot.guild_owner()
     worker = Worker(bot)
     worker.start()
     gw = Gateway(cfg, urllib_http, worker.submit, on_ready=bot.set_application_id)
