@@ -1296,7 +1296,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :target_visuals,
           :draw_telegraphs,
           :keep_aura_open,
-          :every_area
+          :track,
+          :around
         ])
       )
 
@@ -1414,6 +1415,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:stop, who}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_stop(&1, now()))
+
+  # The casts the creatures have under way stop (a boss's channel as he leaps away: Wrathbone's transitions).
+  defp apply_action(state, key, {:stop_casting, who}, effect),
+    do: Enum.reduce(units(state, key, who), state, &effect.(&2, {:stop_casting, &1}))
 
   defp apply_action(state, key, {:hold, who, ms}, _e),
     do: update_creatures(state, units(state, key, who), &Map.put(&1, :casting_until, now() + ms))

@@ -133,7 +133,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     # (Meteor Fire hurts only with 76532, the landed meteor's ground: the circle, 76269, takes the player it followed
     # as it stops, with no damage, and the field 76278 carries 76532)
     76_532 => @meteor,
-    76_999 => @shard,
+    # (Magma Rock hurts with 77003, its landing: the circle, 76999, follows its player and is cut off before it
+    # completes, with no damage)
     77_003 => @shard,
     77_006 => @shard,
     76_342 => @defuse,
@@ -1530,39 +1531,22 @@ end
 
 defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel do
   @moduledoc """
-  A Magma Shard (Creature2 68095 "Rock Shrapnel"), thrown by Wrathbone's Magma Rock: it flies straight ahead
-  (the facing Wrathbone spawns it with, one of eight angles round where the rock landed) for 10 s. The retail units
-  moved along eight fixed angles for 10 s (77005-77031), evenly outward from the middle (a tester on retail footage,
-  2026-12-09).
-
-  It casts its circle, 77004, the moment it comes, where the rock shatters (a tester on retail footage, 2026-12-10:
-  the rock shatters on impact and the shards have their telegraphs at once; retail's 77003 casts all eight circles
-  at the landing), and holds it on until it goes (`repeat_ms` 500): an endless
-  spell whose periodic Proxy row casts Magma Shard 77006 every 500 ms at whoever is in its 2 m circle (derived:
-  Spell4Effects 199992, tickTime 500, targetFlags 4; TelegraphDamage 14232). Each repeat places the circle where
-  the shard now is and takes whoever stands in it then (`Spell.Caster`'s held_area_proxy). Before, the row left an
-  endless aura on whoever the circle touched once, and Magma Shard ticked on them however far they ran (playtest
-  log, 2026-12-09: twelve hits of about 1,050 from one shard in 6 s, the last 22 m away from it).
-
-  It used to take its way from the nearest Magma Rock (68086); the rock is gone after 5.4 s, the moment the shards
-  come, so they found none, took their own place as the middle and stood in a heap.
+  A Magma Shard (Creature2 68095 "Rock Shrapnel"), thrown by Wrathbone's Magma Rock: Wrathbone's script spawns eight
+  where a rock lands, facing 45 degrees apart, and each flies straight ahead along its own facing. Their flight is
+  the Move Angle spells' (77005-77031: a ForcedMove of 30 m in 3 s, dataBits01 and dataBits03; derived); then it is
+  gone. On the way it casts the 2 m circle of Spell4 77004 every 0.5 s (its tickTime), whose damage is Magma Shard
+  77006.
   """
   use BezgelorWorld.Script, creature: 68_095
 
   @circle 77_004
-  # 77004's row 199992 ticks every 500 ms
-  @circle_tick_ms 500
-  @speed 4.0
-  @fly_ms 10_000
+  # (30 m in 3 s)
+  @run_m 30.0
+  @fly_ms 3_000
+  @tick_ms 500
 
-  @doc "Where a shard at `position` facing `yaw` ends its flight: `@speed` for `@fly_ms` straight ahead."
-  def destination({x, y, z}, yaw) do
-    run = @speed * @fly_ms / 1000
-    {x - :math.sin(yaw) * run, y, z - :math.cos(yaw) * run}
-  end
-
-  @doc "The facing that flies a shard along `angle` (radians round the landing point, as Wrathbone places them)."
-  def yaw_for(angle), do: :math.atan2(-:math.cos(angle), -:math.sin(angle))
+  @doc "Where a shard at `position` facing `yaw` ends its flight: `@run_m` straight ahead."
+  def destination({x, y, z}, yaw), do: {x - :math.sin(yaw) * @run_m, y, z - :math.cos(yaw) * @run_m}
 
   @impl true
   def on_load(ctx) do
@@ -1570,13 +1554,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel do
       %{position: {_, _, _} = position} = unit ->
         yaw = elem(unit[:rotation] || {0.0, 0.0, 0.0}, 0)
 
-        [
-          {:set_flags, :self, %{invulnerable: true, passive: true}},
-          {:auto_attack, :self, false},
-          {:move_to, :self, destination(position, yaw), @speed},
-          {:cast, :self, @circle, nil, repeat_ms: @circle_tick_ms},
-          {:timer, :gone, @fly_ms}
-        ]
+        {[
+           {:set_flags, :self, %{invulnerable: true, passive: true, untargetable: true}},
+           {:auto_attack, :self, false},
+           {:move_to, :self, destination(position, yaw), @run_m * 1000 / @fly_ms},
+           {:cast, :self, @circle, :self},
+           {:timer, :tick, @tick_ms}
+         ], %{ms: 0}}
 
       _ ->
         :ok

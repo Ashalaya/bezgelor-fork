@@ -1686,6 +1686,21 @@ defmodule BezgelorWorld.Spell.Caster do
   defp go_packet(%{quiet_repeats: true, went: true}, [], _go), do: []
   defp go_packet(_cast, _hit, go), do: [{:to_all, :server_spell_go, go}]
 
+  # The caster turned to look at the cast's target where it stands now (a tracking cast, `track: true`); as it is
+  # when the target is itself, gone, or not to be looked up.
+  defp toward_target(unit, cast, world) do
+    with id when is_integer(id) and id != 0 <- Map.get(cast, :target_id),
+         false <- id == unit.guid,
+         lookup when is_function(lookup, 1) <- Map.get(world, :unit),
+         %{position: {_, _, _} = at} <- lookup.(id),
+         {_, _, _} = from <- Map.get(unit, :position) do
+      {_, pitch, roll} = Map.get(unit, :rotation) || {0.0, 0.0, 0.0}
+      %{unit | rotation: {BezgelorCore.Telegraph.angle_to(from, at), pitch, roll}}
+    else
+      _ -> unit
+    end
+  end
+
   # The unit the cast was aimed at is no longer in the world (it despawned, left or was removed
   # while the cast went off): the cast fails with TargetUnknown and none of its effects run, not
   # even those aimed at the caster (a quest item's QuestAdvanceObjective on the player counted a
@@ -1757,14 +1772,15 @@ defmodule BezgelorWorld.Spell.Caster do
         # a creature's were placed when its cast started.
         # A repeating cast's are placed again at each execution, where its caster now faces: a Fire Totem turns
         # while it holds its cone on (`repeat_ms`).
-        # A player's cast at another unit (`aimed_at/2`) places its target rows on that unit.
-        aim = aim_point(cast, world)
-        placement = Map.get(cast, :ground_position) || aim
-
+        # A tracking cast's (`track: true`) are placed again too, from the caster turned to its target as it stands
+        # now: Wrathbone's Flame Breath follows the tank who moves during the cast.
         telegraphs =
           cond do
             repeats?(cast) ->
               telegraphs(spell4, placed_unit(unit, cast), placement)
+
+            Map.get(cast, :track, false) ->
+              telegraphs(spell4, toward_target(unit, cast, world), Map.get(cast, :ground_position))
 
             origin = Map.get(cast, :pre_move_origin) ->
               pre_move_telegraphs(spell4, unit, origin, placement)
@@ -3507,9 +3523,11 @@ defmodule BezgelorWorld.Spell.Caster do
       proxy_point: Map.get(request, :proxy_point),
       # true: a repeat of the held cast that strikes nobody sends no ServerSpellGo (`go_packet/3`).
       quiet_repeats: Map.get(request, :quiet_repeats, false),
-      # Each of its hit areas takes the units inside it, also areas of identical geometry (a script's: Smashy's two
-      # circles hit twice), `select_targets/5`.
-      every_area: Map.get(request, :every_area, false),
+      # It follows its target: the caster does not hold its facing and its telegraphs are placed again at execution,
+      # toward where the target then stands (a script's: Wrathbone's Flame Breath on the tank).
+      track: Map.get(request, :track, false),
+      # (a script's: the foes within this radius of the caster are its "telegraph" targets when it has no telegraph)
+      around: Map.get(request, :around),
       # The most its lasting effects may last, in ms (nil: their durationTime): a buff put
       # back with the time it had left (BezgelorWorld.Zone.RentalMountHooks).
       aura_duration_ms: Map.get(request, :aura_duration_ms),
@@ -3619,7 +3637,7 @@ defmodule BezgelorWorld.Spell.Caster do
           [{:hold_facing, yaw(unit)}]
 
         _ ->
-          if start_telegraphs != [], do: [{:hold_facing, yaw(unit)}], else: []
+          if start_telegraphs != [] and not Map.get(request, :track, false), do: [{:hold_facing, yaw(unit)}], else: []
       end
 
     if start_telegraphs != [],
@@ -4139,11 +4157,20 @@ defmodule BezgelorWorld.Spell.Caster do
     # target constraints round the point (Spell.AoeTargets).
     # Not when the primary target was out of reach (`missed`): the foes round it are not hit either.
     circle = if telegraphs == [] and missed == nil, do: circle_at_proxy_target(cast, unit, world)
-
+    # A script's cast with `around: radius` and no telegraph (Wrathbone's Ground and Pound, whose rows hurt
+    # "telegraph" targets with no shape and no AoE constraints) takes every foe within that radius of the caster.
     telegraphed =
       cond do
         telegraphs != [] ->
           telegraphed
+
+        is_number(Map.get(cast, :around)) and is_tuple(Map.get(unit, :position)) ->
+          for candidate <- units_near(world, unit.position, cast.around),
+              candidate.guid != unit.guid,
+              not FieldUnit.field_unit?(candidate),
+              candidate.guid not in Map.get(cast, :spared, []),
+              can_damage?(candidate, unit),
+              do: target(@target_telegraph, candidate)
 
         # A player's proxied cast with no telegraph takes the units round the unit it was cast at, the
         # unit itself being its primary target (below).
