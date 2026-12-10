@@ -2475,26 +2475,36 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # -- spawning from static data ----------------------------------------------------
 
+  # The creatures of one call share their data-built templates (`data_template/3`): one per
+  # Creature2 id and level, which nothing changes after spawn.
   defp spawn_from_definitions(cs, spawn_defs) do
-    spawn_defs
-    # Units of an event the server doesn't run (Zone.SceneProps.unrun_event?/1) aren't spawned.
-    |> Enum.reject(&BezgelorWorld.Zone.SceneProps.unrun_event?(Map.get(&1, :creature_id)))
-    |> Enum.reduce({0, cs}, fn spawn_def, {count, cs} ->
-      case spawn_creature_from_def(spawn_def, cs.world_id) do
-        {:ok, creature_state} ->
-          {count + 1, put(cs, creature_state)}
+    {count, cs, _templates} =
+      spawn_defs
+      # Units of an event the server doesn't run (Zone.SceneProps.unrun_event?/1) aren't spawned.
+      |> Enum.reject(&BezgelorWorld.Zone.SceneProps.unrun_event?(Map.get(&1, :creature_id)))
+      |> Enum.reduce({0, cs, %{}}, fn spawn_def, {count, cs, templates} ->
+        case spawn_creature_from_def(spawn_def, cs.world_id, templates) do
+          {:ok, creature_state, templates} ->
+            {count + 1, put(cs, creature_state), templates}
 
-        {:error, reason} ->
-          Logger.warning(
-            "Failed to spawn creature #{spawn_def.creature_id} at #{inspect(spawn_def.position)}: #{inspect(reason)}"
-          )
+          {:error, reason} ->
+            Logger.warning(
+              "Failed to spawn creature #{spawn_def.creature_id} at #{inspect(spawn_def.position)}: #{inspect(reason)}"
+            )
 
-          {count, cs}
-      end
-    end)
+            {count, cs, templates}
+        end
+      end)
+
+    {count, cs}
   end
 
   defp spawn_creature_from_def(spawn_def, world_id) do
+    with {:ok, creature_state, _templates} <- spawn_creature_from_def(spawn_def, world_id, %{}),
+         do: {:ok, creature_state}
+  end
+
+  defp spawn_creature_from_def(spawn_def, world_id, templates) do
     creature_id = spawn_def.creature_id
     # A vehicle (the Exile Stinger) is created as one, so the client offers to board it.
     spawn_def = BezgelorWorld.Zone.VehicleSeats.mark(spawn_def, creature_id)
@@ -2503,11 +2513,11 @@ defmodule BezgelorWorld.Zone.Creatures do
     [x, y, z] = spawn_def.position
     position = {x, y, z}
 
-    case get_creature_template(creature_id, spawn_def) do
+    case get_creature_template(creature_id, spawn_def, templates) do
       {:error, reason} ->
         {:error, reason}
 
-      {:ok, template, display_info, outfit_info} ->
+      {:ok, template, display_info, outfit_info, templates} ->
         # A unit whose guid its spawner already named (a ground cast's field unit, Spell.FieldUnit).
         guid = spawn_def[:guid] || WorldManager.generate_guid(:creature)
 
@@ -2569,7 +2579,7 @@ defmodule BezgelorWorld.Zone.Creatures do
             do: Map.put(creature_state, :door_open, true),
             else: creature_state
 
-        {:ok, CreatureRest.spawned(creature_state)}
+        {:ok, CreatureRest.spawned(creature_state), templates}
     end
   end
 
@@ -2848,13 +2858,17 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # Creature template: a hardcoded test template, else built from BezgelorData.
-  # Returns {:ok, template, display_info, outfit_info} or {:error, reason}.
-  defp get_creature_template(creature_id, spawn_def) do
+  # Returns {:ok, template, display_info, outfit_info, templates} or {:error, reason}; `templates`
+  # holds the data-built templates made so far, by {creature_id, level} (`data_template/3`).
+  defp get_creature_template(creature_id, spawn_def, templates) do
     case CreatureTemplate.get(creature_id) do
       nil ->
         case BezgelorData.get_creature(creature_id) do
-          {:ok, creature_data} -> build_template_from_data(creature_id, creature_data, spawn_def)
-          :error -> {:error, :template_not_found}
+          {:ok, creature_data} ->
+            build_template_from_data(creature_id, creature_data, spawn_def, templates)
+
+          :error ->
+            {:error, :template_not_found}
         end
 
       template ->
@@ -2863,53 +2877,31 @@ defmodule BezgelorWorld.Zone.Creatures do
             do: spawn_def.display_info,
             else: template.display_info
 
-        {:ok, template, display_info, spawn_def[:outfit_info] || 0}
+        {:ok, template, display_info, spawn_def[:outfit_info] || 0, templates}
     end
   end
 
-  # A CreatureTemplate-compatible struct from BezgelorData. Its health and
-  # damage are placeholders: the spawn's level and CreatureLevel-based
-  # properties are what the client sees and spells use. Its level is what a
-  # spawn without a captured Level stat gets: the Creature2 row's
-  # minLevel..maxLevel (`CreatureProperties.level/1`), the tier's band only for
-  # a row that names none. The band alone made a level 5 holdout's attackers
-  # level 9 and 10 (bez-450).
-  defp build_template_from_data(creature_id, creature_data, spawn_def) do
+  # The spawn's draws, then its template. The level (a Creature2 row's range, else the tier's
+  # band), the display (one of the display group's) and the outfit are drawn per spawn, in
+  # that order, as when each creature built its own template; the display and outfit go to the
+  # entity only. The template is the one made for this creature id and level, if any.
+  defp build_template_from_data(creature_id, creature_data, spawn_def, templates) do
     tier_id = Map.get(creature_data, :tier_id, 1)
-    difficulty_id = Map.get(creature_data, :difficulty_id, 1)
     level = BezgelorWorld.CreatureProperties.level(creature_id) || tier_to_level(tier_id)
-    {damage_min, damage_max} = calculate_damage(level, difficulty_id)
-    ai_type = archetype_to_ai_type(Map.get(creature_data, :archetype_id, 0))
 
-    template = %CreatureTemplate{
-      id: creature_id,
-      name: get_creature_name(creature_data),
-      level: level,
-      max_health: calculate_max_health(tier_id, difficulty_id, level),
-      faction: :hostile,
-      # Creature2 names a display *group*; the entity packet carries one of its
-      # Creature2DisplayInfo ids (by weight). Sending the group id drew script
-      # spawns as the client's placeholder symbol (2026-10-12).
-      display_info:
-        BezgelorData.Store.display_info_for_group(
-          Map.get(creature_data, :display_group_id, 0),
-          :rand.uniform()
-        ),
-      ai_type: ai_type,
-      aggro_range: if(ai_type == :aggressive, do: 15.0, else: 0.0),
-      leash_range: 40.0,
-      respawn_time: 60_000,
-      xp_reward: level * 10,
-      loot_table_id: nil,
-      damage_min: damage_min,
-      damage_max: damage_max,
-      attack_speed: 2000
-    }
+    # Creature2 names a display *group*; the entity packet carries one of its
+    # Creature2DisplayInfo ids (by weight). Sending the group id drew script
+    # spawns as the client's placeholder symbol (2026-10-12).
+    group_display_info =
+      BezgelorData.Store.display_info_for_group(
+        Map.get(creature_data, :display_group_id, 0),
+        :rand.uniform()
+      )
 
     display_info =
       if spawn_def[:display_info] && spawn_def.display_info > 0,
         do: spawn_def.display_info,
-        else: template.display_info
+        else: group_display_info
 
     # outfit_group_id names the creature's clothing group; the packet carries
     # one of its Creature2OutfitInfo ids
@@ -2922,7 +2914,52 @@ defmodule BezgelorWorld.Zone.Creatures do
             :rand.uniform()
           )
 
-    {:ok, template, display_info, outfit_info}
+    {template, templates} =
+      case Map.fetch(templates, {creature_id, level}) do
+        {:ok, template} ->
+          {template, templates}
+
+        :error ->
+          template = data_template(creature_id, creature_data, level)
+          {template, Map.put(templates, {creature_id, level}, template)}
+      end
+
+    {:ok, template, display_info, outfit_info, templates}
+  end
+
+  # A CreatureTemplate-compatible struct from BezgelorData. Its health and
+  # damage are placeholders: the spawn's level and CreatureLevel-based
+  # properties are what the client sees and spells use. Its level is what a
+  # spawn without a captured Level stat gets: the Creature2 row's
+  # minLevel..maxLevel (`CreatureProperties.level/1`), the tier's band only for
+  # a row that names none. The band alone made a level 5 holdout's attackers
+  # level 9 and 10 (bez-450).
+  #
+  # It depends only on the creature id and the level, so the creatures of one id and level share
+  # it. Its display_info stays 0: the display drawn for a spawn is the entity's.
+  defp data_template(creature_id, creature_data, level) do
+    tier_id = Map.get(creature_data, :tier_id, 1)
+    difficulty_id = Map.get(creature_data, :difficulty_id, 1)
+    {damage_min, damage_max} = calculate_damage(level, difficulty_id)
+    ai_type = archetype_to_ai_type(Map.get(creature_data, :archetype_id, 0))
+
+    %CreatureTemplate{
+      id: creature_id,
+      name: get_creature_name(creature_data),
+      level: level,
+      max_health: calculate_max_health(tier_id, difficulty_id, level),
+      faction: :hostile,
+      display_info: 0,
+      ai_type: ai_type,
+      aggro_range: if(ai_type == :aggressive, do: 15.0, else: 0.0),
+      leash_range: 40.0,
+      respawn_time: 60_000,
+      xp_reward: level * 10,
+      loot_table_id: nil,
+      damage_min: damage_min,
+      damage_max: damage_max,
+      attack_speed: 2000
+    }
   end
 
   defp get_creature_name(creature_data) do
