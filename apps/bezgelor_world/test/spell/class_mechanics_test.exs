@@ -159,11 +159,15 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
 
   defp check(_action), do: :ok
 
-  defp cooldown_start(spell4, remaining),
+  defp cooldown_start(spell4, remaining, shared_id \\ nil),
     do:
       ClientOracle.encode(
         BezgelorProtocol.Packets.World.ServerSpellCooldownStart,
-        %BezgelorProtocol.Packets.World.ServerSpellCooldownStart{spell4_id: spell4, time_remaining_ms: remaining}
+        %BezgelorProtocol.Packets.World.ServerSpellCooldownStart{
+          spell4_id: spell4,
+          time_remaining_ms: remaining,
+          shared_cooldown_id: shared_id
+        }
       )
 
   defp cast_result(client_id, spell4, result),
@@ -349,11 +353,16 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       # with the root's cooldown.
       assert stage_casts(c, 34718) == [34722]
 
-      assert [:server_spell_start, :server_spell_threshold_clear, :server_spell_cooldown_start] =
-               for(a <- actions, tuple_size(a) == 3, is_binary(elem(a, 2)), do: elem(a, 1))
+      assert [
+               :server_spell_start,
+               :server_spell_threshold_clear,
+               :server_spell_cooldown_start,
+               :server_spell_cooldown_start
+             ] = for(a <- actions, tuple_size(a) == 3, is_binary(elem(a, 2)), do: elem(a, 1))
 
       assert c.thresholds == %{}
       assert c.cooldowns[34718] == 11_500
+      assert c.shared_cooldowns[133] == {34718, 11_500}
     end
 
     test "a press right after a release does not take the release back" do
@@ -363,6 +372,33 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert stage_casts(c, 34718) == [34720]
       {c, _} = Caster.cast(c, %{spell4_base_id: @charged_shot}, unit, 150)
       assert stage_casts(c, 34718) == [34720]
+    end
+
+    test "a late stage timer and repeated key-up cannot advance or fire a released shot again" do
+      unit = player(7, %{})
+      {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
+
+      # The second stage is due but its update has not reached the player.
+      {c, actions} = Caster.release(c, @charged_shot, unit, 1_040)
+      assert stage_casts(c, 34718) == [34720]
+      assert c.thresholds == %{}
+      refute List.keyfind(actions, :schedule_threshold, 0)
+      refute Enum.any?(actions, &match?({:to_caster, :server_spell_threshold_update, _}, &1))
+
+      assert {^c, []} = Caster.threshold_expired(c, 34718, unit, 1_050)
+      assert {^c, []} = Caster.release(c, @charged_shot, unit, 1_100)
+    end
+
+    test "a repeated press at another rank preserves the original window and deadline" do
+      unit = player(7, %{})
+      press = %{spell4_base_id: @charged_shot}
+      {c, _} = Caster.cast(Caster.new(), press, unit, 0)
+      assert {^c, []} = Caster.cast(c, Map.put(press, :tier, 2), unit, 950)
+      {c, _} = Caster.threshold_expired(c, 34718, unit, 1_000)
+      assert %{index: 1, expires_at: 8_200} = c.thresholds[34718]
+      {c, _} = Caster.release(c, @charged_shot, unit, 1_100)
+      assert stage_casts(c, 34718) == [34722]
+      assert c.thresholds == %{}
     end
 
     test "the window's end fires the current stage" do
@@ -418,6 +454,62 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert {:to_caster, :server_spell_confirm_cast, _} = List.keyfind(actions, :to_caster, 0)
     end
 
+    @vitality_burst 23_479
+    @rapid_fire_base 21_056
+
+    test "other ChargeRelease and RapidTap openers are also refused during a hold" do
+      unit = player(7, %{15 => 100.0})
+      {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
+
+      for {base, spell4, kind} <- [
+            {@vitality_burst, 39_132, :charge},
+            {@rapid_fire_base, 35_356, :tap}
+          ] do
+        press = %{spell4_base_id: base, client_cast_id: 6}
+        refusal = cast_result(6, spell4, Caster.cast_results().spell_already_casting)
+
+        assert {^c, [{:to_caster, :server_spell_cast_result, ^refusal}]} =
+                 Caster.cast(c, press, unit, 1_500)
+
+        {released, _} = Caster.release(c, @charged_shot, unit, 1_500)
+        {next, _} = Caster.cast(released, press, unit, 1_550)
+        assert %{kind: ^kind} = next.thresholds[spell4]
+      end
+    end
+
+    test "an already-open RapidTap cannot advance during another ability's hold" do
+      unit = player(7, %{})
+      press = %{spell4_base_id: @rapid_fire_base, client_cast_id: 6}
+      {c, _} = Caster.cast(Caster.new(), press, unit, 0)
+      assert %{kind: :tap, index: 0} = c.thresholds[35_356]
+      {c, _} = Caster.cast(c, %{spell4_base_id: @charged_shot}, unit, 1_500)
+      assert %{kind: :charge} = c.thresholds[34718]
+
+      refusal = cast_result(6, 35_356, Caster.cast_results().spell_already_casting)
+
+      assert {^c, [{:to_caster, :server_spell_cast_result, ^refusal}]} =
+               Caster.cast(c, press, unit, 3_000)
+    end
+
+    test "an old charge timer cannot affect another ability held after release" do
+      unit = player(7, %{15 => 100.0})
+      press = %{spell4_base_id: @charged_shot, client_cast_id: 5}
+      {c, _} = Caster.cast(Caster.new(), press, unit, 0)
+      {c, _} = Caster.threshold_expired(c, 34718, unit, 1_000)
+      {c, _} = Caster.release(c, @charged_shot, unit, 1_500)
+      {c, _} = Caster.cast(c, %{spell4_base_id: @vitality_burst}, unit, 1_550)
+      assert %{kind: :charge} = c.thresholds[39_132]
+
+      refusal = cast_result(5, 34718, Caster.cast_results().spell_already_casting)
+
+      assert {^c, [{:to_caster, :server_spell_cast_result, ^refusal}]} =
+               Caster.cast(c, press, unit, 1_650)
+
+      assert stage_casts(c, 34718) == [34722]
+      assert {^c, []} = Caster.threshold_expired(c, 34718, unit, 2_400)
+      assert Map.keys(c.thresholds) == [39_132]
+    end
+
     test "the zone's repeat of another held key while it charges is refused, quietly, and the charge goes on" do
       unit = player(7, %{})
       {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
@@ -463,6 +555,133 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert c.thresholds == %{}
     end
 
+    test "losing Spell Surge during a hold does not start a second Charged Shot" do
+      press = %{spell4_base_id: @charged_shot}
+      surged = player(7, %{9 => 40.0}) |> Map.put(:auras, [47439])
+      {caster, actions} = Caster.cast(Caster.new(), press, surged, 0)
+      assert Map.keys(caster.thresholds) == [34719]
+
+      unit = Enum.reduce(actions, surged, &apply_vital(&2, &1))
+      assert unit.vitals[9] == 15.0
+      # Below the persistence gate, the next press would select normal Charged Shot.
+      unit = Map.put(unit, :auras, [])
+      {caster, _} = Caster.threshold_expired(caster, 34719, unit, 600)
+      {caster, _} = Caster.threshold_expired(caster, 34719, unit, 1_400)
+      assert %{index: 2} = caster.thresholds[34719]
+
+      repeat = Map.put(press, :held_resend, true)
+      assert {^caster, []} = Caster.cast(caster, repeat, unit, 1_500)
+
+      assert {^caster, []} = Caster.cast(caster, press, unit, 1_550)
+      {caster, _} = Caster.release(caster, @charged_shot, unit, 1_650)
+      assert stage_casts(caster, 34719) == [34767]
+      assert caster.thresholds == %{}
+    end
+
+    @sustain 27504
+    @surged_sustain 43398
+
+    defp hold_surged_sustain(focus, focus_modifier) do
+      unit = player(7, %{9 => 100.0, 15 => focus}) |> Map.put(:auras, [47439])
+      unit = put_in(unit.properties[135], focus_modifier)
+      {c, actions} = Caster.cast(Caster.new(), %{spell4_base_id: @sustain}, unit, 0)
+      [{:schedule, delay, root}] = for({:schedule, _, _} = a <- actions, do: a)
+      unit = Enum.reduce(actions, unit, &apply_vital(&2, &1))
+      {c, actions} = Caster.execute(c, root, unit, delay, world([]))
+      unit = Enum.reduce(actions, unit, &apply_vital(&2, &1))
+
+      assert %{kind: :charge, index: 0} = c.thresholds[@surged_sustain]
+      assert unit.vitals[9] == 75.0
+      {c, unit}
+    end
+
+    test "surged Sustain releases the last shown stage even if Focus regenerates after a refused stage" do
+      {c, unit} = hold_surged_sustain(88.0, 1.0)
+      assert unit.vitals[15] == 33.0
+      assert {^c, []} = Caster.threshold_expired(c, @surged_sustain, unit, 900)
+      assert %{index: 0} = c.thresholds[@surged_sustain]
+
+      unit = put_in(unit.vitals[15], 34.0)
+      for {c, actions} <- [
+            Caster.release(c, @sustain, unit, 1_000),
+            Caster.threshold_expired(c, @surged_sustain, unit, 7_500)
+          ] do
+        assert stage_casts(c, @surged_sustain) == [43400]
+        refute Enum.any?(actions, &match?({:modify_vital, _, 15, _}, &1))
+        refute Enum.any?(actions, &match?({:to_caster, :server_spell_threshold_update, _}, &1))
+        assert c.thresholds == %{}
+      end
+    end
+
+    test "a stage reached after key-up is not charged or shown" do
+      {c, unit} = hold_surged_sustain(89.0, 1.0)
+      {c, actions} = Caster.release(c, @sustain, unit, 850)
+      assert stage_casts(c, @surged_sustain) == [43400]
+      refute Enum.any?(actions, &match?({:modify_vital, _, 15, _}, &1))
+      refute Enum.any?(actions, &match?({:to_caster, :server_spell_threshold_update, _}, &1))
+      assert {^c, []} = Caster.threshold_expired(c, @surged_sustain, unit, 900)
+    end
+
+    test "repeating a held Sustain does not charge the same stage twice" do
+      {c, unit} = hold_surged_sustain(89.0, 1.0)
+      {c, actions} = Caster.threshold_expired(c, @surged_sustain, unit, 900)
+      assert %{index: 1} = c.thresholds[@surged_sustain]
+      assert {:modify_vital, unit.guid, 15, -34} in actions
+      assert {:to_caster, :server_spell_threshold_update, _} = List.keyfind(actions, :to_caster, 0)
+
+      unit = Enum.reduce(actions, unit, &apply_vital(&2, &1))
+      assert {^c, []} = Caster.cast(c, %{spell4_base_id: @sustain}, unit, 950)
+      assert {^c, []} = Caster.threshold_expired(c, @surged_sustain, unit, 1_050)
+    end
+
+    test "surged Sustain pays the second-stage Focus cost, including its Focus modifier" do
+      for {starting_focus, factor} <- [{89.0, 1.0}, {86.0, 0.96}] do
+        {c, unit} = hold_surged_sustain(starting_focus, factor)
+        assert_in_delta unit.vitals[15], starting_focus - 55 * factor, 0.0001
+
+        {c, actions} = Caster.threshold_expired(c, @surged_sustain, unit, 900)
+        assert %{index: 1} = c.thresholds[@surged_sustain]
+
+        assert [{:modify_vital, _, 15, spent}] =
+                 for({:modify_vital, _, _, _} = a <- actions, do: a)
+
+        assert_in_delta spent, -34 * factor, 0.0001
+
+        assert {:to_caster, :server_spell_threshold_update, _} =
+                 List.keyfind(actions, :to_caster, 0)
+
+        unit = Enum.reduce(actions, unit, &apply_vital(&2, &1))
+        {c, actions} = Caster.release(c, @sustain, unit, 950)
+        assert stage_casts(c, @surged_sustain) == [43401]
+        refute Enum.any?(actions, &match?({:modify_vital, _, 15, _}, &1))
+      end
+    end
+
+    test "a delayed stage timer cannot pay two overdue stages from the same Focus" do
+      unit = player(7, %{15 => 30.0})
+      {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
+
+      # Model two payable threshold rows crossing their deadlines in one timer delivery.
+      [initial, second, third] = c.thresholds[34718].rows
+      cost = %{vitalEnumCostType00: 15, vitalCostValue00: 20}
+
+      c =
+        put_in(c.thresholds[34718].rows, [
+          initial,
+          Map.merge(second, cost),
+          Map.merge(third, cost)
+        ])
+
+      {c, actions} = Caster.threshold_expired(c, 34718, unit, 2_500)
+      assert %{index: 1} = c.thresholds[34718]
+      assert [{:modify_vital, _, 15, -20}] = for({:modify_vital, _, _, _} = a <- actions, do: a)
+
+      unit = Enum.reduce(actions, unit, &apply_vital(&2, &1))
+      {c, actions} = Caster.release(c, @charged_shot, unit, 2_550)
+      assert stage_casts(c, 34718) == [34722]
+      refute Enum.any?(actions, &match?({:modify_vital, _, 15, _}, &1))
+    end
+
     test "the window's close ends the root's until-removed aura, so the root cast finishes" do
       # 34718's one effect is an until-removed Fluff on the caster (flag 0x2,
       # no duration): it lasts while the charge does, not after.
@@ -486,6 +705,27 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert Enum.any?(actions, &match?({:to_all, :server_spell_finish, _}, &1))
     end
 
+    test "release before the root executes cleans up the late charge aura and finishes" do
+      unit = player(7, %{})
+      {c, press} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
+      assert {:schedule, _, root} = List.keyfind(press, :schedule, 0)
+      {c, _release} = Caster.release(c, @charged_shot, unit, 0)
+      assert stage_casts(c, 34718) == [34720]
+
+      {c, actions} = execute_scheduled(c, press, unit, world([]))
+      guid = unit.guid
+
+      assert [
+               {:apply_aura, ^guid, %{cast_id: ^root}},
+               {:remove_auras, ^guid, {:cast_id, ^root}, :removed, []}
+             ] = Enum.filter(actions, &(elem(&1, 0) in [:apply_aura, :remove_auras]))
+
+      assert {:schedule_finish, delay, ^root} = List.keyfind(actions, :schedule_finish, 0)
+      {c, actions} = Caster.finish_due(c, root, fn _ -> :none end, delay)
+      assert [{:to_all, :server_spell_finish, _}] = actions
+      refute Map.has_key?(c.finishing, root)
+    end
+
     test "released at once, C1 fires and its ModifySpellCooldown clears the cooldown" do
       target = creature(1, ahead(10.0))
       unit = player(7, %{})
@@ -498,16 +738,9 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       Enum.each(actions, &check/1)
       assert c.cooldowns == %{}
 
-      assert [cooldown] = for {_, :server_spell_cooldown_start, bin} <- actions, do: bin
-
-      assert cooldown ==
-               ClientOracle.encode(
-                 BezgelorProtocol.Packets.World.ServerSpellCooldownStart,
-                 %BezgelorProtocol.Packets.World.ServerSpellCooldownStart{
-                   spell4_id: 34718,
-                   time_remaining_ms: 0
-                 }
-               )
+      assert c.shared_cooldowns == %{}
+      assert [cooldown_start(34718, 0), cooldown_start(34718, 0, 133)] ==
+               for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
     end
 
     # Spell Surge's buff (47439) and 100 Spell Power: 34719, stages 79679
@@ -531,15 +764,19 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       {stage, c, actions, _now} = surged_release(100)
       assert stage == 79679
       assert c.cooldowns == %{}
-      # The pressed 34718's icon is cleared with the surged 34719.
-      assert [cooldown_start(34719, 0), cooldown_start(34718, 0)] ==
-               for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
+      assert c.shared_cooldowns == %{}
+
+      # The pressed 34718's icon and shared group clear with the surged 34719.
+      expected = [cooldown_start(34719, 0), cooldown_start(34718, 0), cooldown_start(34719, 0, 133)]
+      updates = for {_, :server_spell_cooldown_start, bin} <- actions, do: bin
+      assert Enum.sort(updates) == Enum.sort(expected)
     end
 
     test "surged, released at the second stage, its ModifySpellCooldown sets 4 s, after the Go" do
       {stage, c, actions, now} = surged_release(700)
       assert stage == 34766
       assert c.cooldowns == %{34719 => now + 4_000, 34718 => now + 4_000}
+      assert c.shared_cooldowns == %{133 => {34719, now + 4_000}}
 
       # The client applies the effect itself when the Go lists it: the new
       # cooldown follows the Go, so it is what the client ends with.
@@ -547,8 +784,10 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       go = Enum.find_index(ops, &(&1 == :server_spell_go))
       start = Enum.find_index(ops, &(&1 == :server_spell_cooldown_start))
       assert go < start
-      assert cooldown_start(34719, 4_000) in for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
-      assert cooldown_start(34718, 4_000) in for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
+      updates = for {_, :server_spell_cooldown_start, bin} <- actions, do: bin
+      assert cooldown_start(34719, 4_000) in updates
+      assert cooldown_start(34718, 4_000) in updates
+      assert cooldown_start(34719, 4_000, 133) in updates
     end
 
     test "a tier-2 Charged Shot's cooldown is cleared by its own C1 (selector 0 names the Spell4Base)" do
@@ -563,7 +802,98 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       {c, actions} = Caster.execute(c, id, unit, 100 + delay, world([target]))
       Enum.each(actions, &check/1)
       assert c.cooldowns == %{}
-      assert [cooldown_start(48940, 0)] == for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
+      assert c.shared_cooldowns == %{}
+      assert [cooldown_start(48940, 0), cooldown_start(48940, 0, 133)] ==
+               for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
+    end
+  end
+
+  describe "Rapid Fire shared cooldowns" do
+    @rapid_fire %{spell4_base_id: 21_056, tier: 3}
+    @surged_rapid_fire 76_850
+    @rapid_fire_group 212
+
+    test "an executed first surged shot still suppresses group 212 when the tap window expires" do
+      unit = %{player(7, %{9 => 100.0}) | auras: [47_439]}
+      unrelated = %{229 => {32_943, 20_000}}
+      caster = Caster.with_shared_cooldowns(Caster.new(), unrelated, 0)
+      {caster, _, _} = run(caster, @rapid_fire, unit, 0, world([]))
+      assert %{kind: :tap} = caster.thresholds[@surged_rapid_fire]
+
+      {caster, actions} = Caster.threshold_expired(caster, @surged_rapid_fire, unit, 7_000)
+      assert [{:to_caster, :server_spell_threshold_clear, _} | _] = actions
+      assert caster.shared_cooldowns == unrelated
+      refute Enum.any?(actions, &match?({:to_caster, :server_spell_cooldown_start, _}, &1))
+
+      for auras <- [[], [47_439]] do
+        {_, actions} = Caster.cast(caster, @rapid_fire, %{unit | auras: auras}, 7_000)
+        assert Enum.any?(actions, &match?({:schedule, _, _}, &1))
+      end
+    end
+
+    test "the last surged shot's reset still covers a completed normal chain" do
+      unit = player(7, %{9 => 100.0})
+      surged_taps = [{0, @surged_rapid_fire}, {1_000, 76_860}, {2_500, 76_877}]
+      {caster, unit} = rapid_fire_chain(Caster.new(), unit, [47_439], surged_taps)
+
+      # The opening reset expires at 8 s, but the last surged shot refreshes
+      # it through 10.5 s. The normal chain closes between those times.
+      normal_taps = [{6_500, 51_392}, {7_500, 51_401}, {8_500, 51_420}]
+      {normal, normal_unit} = rapid_fire_chain(caster, unit, [], normal_taps)
+      for auras <- [[], [47_439]] do
+        {_, actions} = Caster.cast(normal, @rapid_fire, %{normal_unit | auras: auras}, 9_250)
+        assert Enum.any?(actions, &match?({:schedule, _, _}, &1))
+      end
+
+      refute Map.has_key?(normal.cooldowns, 51_392)
+      refute Map.has_key?(normal.shared_cooldowns, @rapid_fire_group)
+
+      # At the last shot's exact expiry, a normal chain starts both timers.
+      late_taps = [{8_500, 51_392}, {9_500, 51_401}, {10_500, 51_420}]
+      {late, _} = rapid_fire_chain(caster, unit, [], late_taps)
+      assert late.cooldowns[51_392] == 15_500
+      assert late.shared_cooldowns[@rapid_fire_group] == {51_392, 15_500}
+
+      # Chill belongs to group 160, so neither of its timers is suppressed.
+      {chill, _, actions} = run(caster, %{spell4_id: 43_609}, %{unit | auras: []}, 4_000, world([]))
+      assert {at, {:spell_success, 43_609, _}} =
+               Enum.find(actions, &match?({_, {:spell_success, 43_609, _}}, &1))
+
+      assert chill.cooldowns[43_609] == at + 7_000
+      assert chill.shared_cooldowns[160] == {43_609, at + 7_000}
+    end
+
+    defp rapid_fire_chain(caster, unit, auras, taps) do
+      {caster, unit} =
+        Enum.reduce(taps, {caster, unit}, fn {at, spell4}, {caster, unit} ->
+          {caster, unit, actions} = run(caster, @rapid_fire, %{unit | auras: auras}, at, world([]))
+          assert Enum.any?(actions, &match?({^at, {:spell_success, ^spell4, _}}, &1))
+          {caster, unit}
+        end)
+
+      assert caster.thresholds == %{}
+      {caster, unit}
+    end
+
+    test "opening a surged window without executing the shot does not suppress group 212" do
+      unit = %{player(7, %{9 => 100.0}) | auras: [47_439]}
+      {caster, _} = Caster.cast(Caster.new(), @rapid_fire, unit, 0)
+      assert %{kind: :tap} = caster.thresholds[@surged_rapid_fire]
+
+      {caster, _} = Caster.threshold_expired(caster, @surged_rapid_fire, unit, 7_000)
+      assert caster.shared_cooldowns == %{@rapid_fire_group => {@surged_rapid_fire, 12_000}}
+    end
+
+    test "normal Rapid Fire and a late timeout after the surged reset expires still start group 212" do
+      for {auras, spell4, at} <- [{[], 51_392, 7_000}, {[47_439], @surged_rapid_fire, 8_500}] do
+        unit = %{player(7, %{9 => 100.0}) | auras: auras}
+        {caster, _, _} = run(Caster.new(), @rapid_fire, unit, 0, world([]))
+
+        {caster, actions} = Caster.threshold_expired(caster, spell4, unit, at)
+        assert caster.shared_cooldowns == %{@rapid_fire_group => {spell4, at + 5_000}}
+        starts = for {:to_caster, :server_spell_cooldown_start, bin} <- actions, do: bin
+        assert cooldown_start(spell4, 5_000, @rapid_fire_group) in starts
+      end
     end
   end
 
@@ -618,11 +948,15 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       unit = player(3, %{})
       {c, actions} = Caster.cast(Caster.new(), %{spell4_base_id: @concentrated_blade}, unit, 0)
       Enum.each(actions, &check/1)
-      assert {:schedule_recharge, 12_000, 44641} in actions
-      assert Caster.charges_left(c, %{id: 44641, ability_charge_count: 2}) == 1
+
+      assert {:schedule_recharge, 12_000, @concentrated_blade, recharge_ref} =
+               List.keyfind(actions, :schedule_recharge, 0)
+
+      assert is_reference(recharge_ref)
+      assert Caster.charges_left(c, %{base_spell_id: @concentrated_blade, ability_charge_count: 2}) == 1
 
       {c, actions} = Caster.cast(c, %{spell4_base_id: @concentrated_blade}, unit, 2_000)
-      refute Enum.any?(actions, &match?({:schedule_recharge, _, _}, &1))
+      refute List.keyfind(actions, :schedule_recharge, 0)
       assert :server_spell_ability_charges in for(a <- actions, tuple_size(a) == 3, do: elem(a, 1))
 
       {c, actions} =
@@ -631,12 +965,16 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert [{:to_caster, :server_spell_cast_result, bin}] = actions
       assert bin == cast_result(4, 44641, 0xB6)
 
-      {c, actions} = Caster.recharge(c, 44641, 12_000)
+      {c, actions} = Caster.recharge(c, @concentrated_blade, 12_000)
       Enum.each(actions, &check/1)
-      assert {:schedule_recharge, 12_000, 44641} in actions
-      {c, actions} = Caster.recharge(c, 44641, 24_000)
-      refute Enum.any?(actions, &match?({:schedule_recharge, _, _}, &1))
-      assert Caster.charges_left(c, %{id: 44641, ability_charge_count: 2}) == 2
+
+      assert {:schedule_recharge, 12_000, @concentrated_blade, next_ref} =
+               List.keyfind(actions, :schedule_recharge, 0)
+
+      assert is_reference(next_ref) and next_ref != recharge_ref
+      {c, actions} = Caster.recharge(c, @concentrated_blade, 24_000)
+      refute List.keyfind(actions, :schedule_recharge, 0)
+      assert Caster.charges_left(c, %{base_spell_id: @concentrated_blade, ability_charge_count: 2}) == 2
     end
 
     # Punish (Stalker, level 5), Spell4Base 32336, tier 1 Spell4 48584: two charges, 15 s recharge.
@@ -645,44 +983,55 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
     # timer as well as to cooldowns (WildStar64.exe 0x1405a7380), so its recharge bar fills 1.5 s
     # sooner for each Impale; the server's charge must come back at the same moment.
     @punish 32336
+    @punish_rank %{id: 48584, base_spell_id: @punish, ability_charge_count: 2}
 
     test "a ModifySpellCooldown shortens Punish's running charge recharge, as the client's bar does" do
-      unit = player(5, %{})
+      # Fail both 50% bonus rows (231992 and 231993) to isolate the guaranteed reduction.
+      unit = Map.put(player(5, %{}), :random_roll, 100)
       {c, actions} = Caster.cast(Caster.new(), %{spell4_base_id: @punish}, unit, 0)
-      assert {:schedule_recharge, 15_000, 48584} in actions
-      assert Caster.charges_left(c, %{id: 48584, ability_charge_count: 2}) == 1
+      assert {:schedule_recharge, 15_000, @punish, original} =
+               List.keyfind(actions, :schedule_recharge, 0)
+
+      assert is_reference(original)
+      assert Caster.charges_left(c, @punish_rank) == 1
 
       # Impale's 70775 lands at 5 s: 10 s were left, 8.5 s are.
       {c, _unit, timed} = run(c, %{spell4_id: 70775}, unit, 5_000, world([]))
-      assert {5_000, {:schedule_recharge, 8_500, 48584}} in timed
+
+      assert [{5_000, {:schedule_recharge, 8_500, @punish, replacement}}] =
+               for({_, {:schedule_recharge, _, _, _}} = timer <- timed, do: timer)
+
+      assert is_reference(replacement) and replacement != original
+      assert %{due_at: 13_500, recharge_ref: ^replacement} = c.charges[@punish]
+      assert {^c, []} = Caster.recharge(c, @punish, 13_499)
 
       # The charge is back at 13.5 s, when the client's bar is full.
-      {c, actions} = Caster.recharge(c, 48584, 13_500)
+      {c, actions} = Caster.recharge(c, @punish, 13_500)
       Enum.each(actions, &check/1)
-      assert Caster.charges_left(c, %{id: 48584, ability_charge_count: 2}) == 2
-      refute Enum.any?(actions, &match?({:schedule_recharge, _, _}, &1))
+      assert Caster.charges_left(c, @punish_rank) == 2
+      refute List.keyfind(actions, :schedule_recharge, 0)
 
       # The first timer, still due at 15 s, gives nothing more.
-      assert {_c, []} = Caster.recharge(c, 48584, 15_000)
+      assert {_c, []} = Caster.recharge(c, @punish, 15_000)
     end
 
     test "a stale recharge timer does not cut short the next charge's recharge" do
       unit = player(5, %{})
       {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @punish}, unit, 0)
       {c, _unit, _timed} = run(c, %{spell4_id: 70775}, unit, 5_000, world([]))
-      {c, _} = Caster.recharge(c, 48584, 13_500)
+      {c, _} = Caster.recharge(c, @punish, 13_500)
 
       # A charge spent again at 14 s: its recharge is due at 29 s.
       {c, _} = Caster.cast(c, %{spell4_base_id: @punish}, unit, 14_000)
-      assert Caster.charges_left(c, %{id: 48584, ability_charge_count: 2}) == 1
+      assert Caster.charges_left(c, @punish_rank) == 1
 
       # The first, superseded timer fires at 15 s: no charge.
-      {c, actions} = Caster.recharge(c, 48584, 15_000)
+      {c, actions} = Caster.recharge(c, @punish, 15_000)
       assert actions == []
-      assert Caster.charges_left(c, %{id: 48584, ability_charge_count: 2}) == 1
+      assert Caster.charges_left(c, @punish_rank) == 1
 
-      {c, _} = Caster.recharge(c, 48584, 29_000)
-      assert Caster.charges_left(c, %{id: 48584, ability_charge_count: 2}) == 2
+      {c, _} = Caster.recharge(c, @punish, 29_000)
+      assert Caster.charges_left(c, @punish_rank) == 2
     end
   end
 
@@ -995,12 +1344,13 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert Map.has_key?(c.cooldowns, 48_911)
     end
 
-    test "an unsurged Wild Barrage tells one cooldown" do
+    test "an unsurged Wild Barrage tells its personal and shared cooldowns" do
       unit = player(7, %{9 => 100.0})
 
       {_c, _unit, timed} = run(Caster.new(), %{spell4_base_id: @wild_barrage, client_cast_id: 1}, unit, 0, world([]))
 
-      assert [cooldown_start(34_772, 12_000)] == for({_, {:to_caster, :server_spell_cooldown_start, bin}} <- timed, do: bin)
+      assert [cooldown_start(34_772, 12_000), cooldown_start(34_772, 12_000, 140)] ==
+               for({_, {:to_caster, :server_spell_cooldown_start, bin}} <- timed, do: bin)
     end
 
     # Lucan's Charged Shot (vm1 dev.log, 22:51:30 PST): pressed 20684 (spell 34718, 10 s), surged to 34719. The

@@ -41,7 +41,7 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.{Info, Relations}
-  alias BezgelorWorld.Spell.{Caster, EffectCoverage, Prerequisite}
+  alias BezgelorWorld.Spell.{AuraEffects, Caster, EffectCoverage, Prerequisite}
 
   @semantics Path.expand("../../../bezgelor_data/priv/semantics", __DIR__)
   @coverage Path.join(@semantics, "coverage.json")
@@ -241,12 +241,20 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
   defp timed(%{effectType: 0x23} = effect), do: if((Map.get(effect, :durationTime) || 0) > 0, do: :timed)
   defp timed(_effect), do: nil
 
-  # A caster, target or proxy prerequisite our synthetic units don't meet:
+  # A caster, target, proxy or persistence prerequisite our synthetic units don't meet:
   # the route exists, the row's own gate stopped it.
   defp gated?(effect) do
     Map.get(effect, :prerequisiteIdCasterApply, 0) != 0 or Map.get(effect, :prerequisiteIdTargetApply, 0) != 0 or
-      (Map.get(effect, :effectType) == 0x1A and Map.get(effect, :dataBits06, 0) != 0)
+      (Map.get(effect, :effectType) == 0x1A and Map.get(effect, :dataBits06, 0) != 0) or
+      cooldown_persistence_gate?(effect)
   end
+
+  # Supported lasting cooldown modifiers also check caster persistence on application.
+  defp cooldown_persistence_gate?(%{effectType: 73, prerequisiteIdCasterPersistence: id} = effect)
+       when is_integer(id) and id > 0,
+       do: AuraEffects.handles?(effect)
+
+  defp cooldown_persistence_gate?(_effect), do: false
 
   defp spell_effect_coverage do
     scenarios = scenarios()
