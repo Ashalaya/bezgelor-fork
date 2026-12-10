@@ -129,6 +129,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_personal_dmg_heal_mod 0x97
   @effect_modify_spell_cooldown 0x49
 
+  @cc_stun 0
   @flag_until_removed 0x2
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
   @endless_duration 0xFFFF_FFFF
@@ -323,6 +324,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         # (Spell.CCResilience); with nothing of it left the state does not land.
         # (A state a player puts on itself is not shortened by its own resilience.)
         aura = aura(effect, effect_id, spell4, caster, extra)
+
         aura =
           if own_cc?(t, effect, spell4, caster), do: aura, else: CCResilience.scale(aura, t.unit)
 
@@ -331,8 +333,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
             acc
 
           aura ->
+            # The client starts Stun breakout using this effect's SpellGo duration.
+            duration = if cc == @cc_stun, do: aura.duration
+
             acc
-            |> listed(t, index, effect, effect_id)
+            |> listed(t, index, effect, effect_id, duration)
             |> add_action({:apply_aura, t.unit.guid, aura})
             |> cc_move(cc, effect, effect_id, t, spell4)
         end
@@ -808,9 +813,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # The target's ServerSpellGo entry: TimeRemaining is the duration, or -1
   # for an aura that lasts until removed.
-  defp listed({targets, actions, proxies}, t, index, effect, effect_id) do
+  defp listed({targets, actions, proxies}, t, index, effect, effect_id, duration_override \\ nil) do
     t = Enum.at(targets, index, t)
-    duration = Map.get(effect, :durationTime) || 0
+    duration = duration_override || Map.get(effect, :durationTime) || 0
     info = %{entry: effect, effect_unique_id: effect_id, time_remaining: if(duration > 0, do: duration, else: -1)}
     {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
   end
