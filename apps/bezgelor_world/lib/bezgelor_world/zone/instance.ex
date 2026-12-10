@@ -131,10 +131,12 @@ defmodule BezgelorWorld.Zone.Instance do
     DefaultAttack,
     FieldUnit,
     PlayerProperties,
+    Procs,
     SupportEffects,
     ThreatControl,
     Unit,
-    UnitEffects
+    UnitEffects,
+    Vital
   }
 
   alias BezgelorWorld.Zone.Creatures
@@ -7039,11 +7041,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
         {info, actions} = Mobility.request(info, ctx, request)
         state = put_in(state.player_info[guid], info)
+        dash_input? = match?({kind, _} when kind in [:dash, :knockdown_break], request)
 
         {state, started?} =
           Enum.reduce(actions, {state, false}, fn
             {:cast, spell4_id}, {state, started?} ->
-              request = %{spell4_id: spell4_id, user_initiated: false}
+              # Check the dash's table conditions without treating it as an ability press.
+              request = %{
+                spell4_id: spell4_id,
+                user_initiated: false,
+                check_caster_state: dash_input?
+              }
 
               {state, cast_actions} =
                 update_caster_actions(state, guid, fn caster, unit, info ->
@@ -7065,7 +7073,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
         # A dash or knockdown dive the zone accepted (its cast started; a refused one
         # starts nothing) is allowed its distance by the connection's movement check.
-        with {kind, _} when kind in [:dash, :knockdown_break] <- request,
+        with true <- dash_input?,
              true <- started?,
              %{connection: connection} when is_pid(connection) <- state.player_info[guid] do
           send(connection, {:dash_granted})
@@ -7609,7 +7617,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
       info ->
         with %Entity{} = entity <- state.entities[guid] do
-          {_own, _auras, properties, shield, _max_shield} = player_combat_properties(entity, info)
+          {_own, _active_own, _auras, properties, shield, _max_shield} =
+            player_combat_properties(entity, info, at)
           pools = PlayerResources.absorb_pools(info, at)
 
           %{
@@ -7624,11 +7633,12 @@ defmodule BezgelorWorld.Zone.Instance do
             cc_states: Auras.cc_states(Map.get(info, :auras, %{}), at),
             personal_mods: Auras.personal_mods(Map.get(info, :auras, %{}))
           }
+          |> Map.merge(PvpHooks.unit_fields_of(info))
         end
     end
   end
 
-  defp player_combat_properties(entity, info) do
+  defp player_combat_properties(entity, info, at) do
     own = info |> Map.get(:auras, %{}) |> Map.values()
     held = MapSet.new(own, & &1.spell4_id)
     # The riding modifiers count once (as auras once their casts landed).
@@ -7638,15 +7648,17 @@ defmodule BezgelorWorld.Zone.Instance do
         &MapSet.member?(held, &1.spell4_id)
       )
 
-    auras = own ++ riding
-
     # A scaled player's modifiers scale with its effective level (BezgelorWorld.LevelScaling).
     level = if info[:effective_level], do: LevelScaling.level(info), else: entity.level || 1
+    # Presence, stack admission and property modifiers use the deadline, even
+    # before periodic cleanup removes the aura from storage.
+    active_own = Enum.reject(own, &Auras.expired?(&1, at))
+    active_auras = active_own ++ Enum.reject(riding, &Auras.expired?(&1, at))
 
     properties =
       BezgelorWorld.Spell.PropertyModifiers.apply(
         info.properties,
-        auras,
+        active_auras,
         level,
         &BezgelorData.Store.unit_property_default/1
       )
@@ -7660,14 +7672,15 @@ defmodule BezgelorWorld.Zone.Instance do
         PlayerResources.shield_values(info)
       end
 
-    {own, auras, properties, shield, max_shield}
+    {own, active_own, active_auras, properties, shield, max_shield}
   end
 
   defp player_unit(entity, info, at \\ now()) do
-    {own, auras, properties, shield, max_shield} = player_combat_properties(entity, info)
+    {own, active_own, active_auras, properties, shield, max_shield} =
+      player_combat_properties(entity, info, at)
 
-    # Aura-presence checks use the deadline, even before periodic cleanup removes the aura.
-    active_spell4_ids = for aura <- auras, not Auras.expired?(aura, at), do: aura.spell4_id
+    own_auras = Map.get(info, :auras, %{})
+    caster_stacks = Auras.caster_stacks(active_own)
 
     # The quest log (QuestState and objective prerequisites) and the zone the client last reported
     # (InSubZone, 26): the zone's own data, which the character record doesn't carry.
@@ -7694,21 +7707,12 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
     |> Map.update(:reputation, %{}, &PlayerAuras.with_overrides(&1, info))
     |> Map.put(:cooldown_modifier_auras, CooldownModifier.auras(own))
-    |> Map.put(:auras, active_spell4_ids)
-    |> Map.put(:aura_stacks, BezgelorWorld.Spell.Auras.stack_counts(Map.get(info, :auras, %{})))
+    |> Map.put(:auras, Enum.map(active_auras, & &1.spell4_id))
+    |> Map.put(:aura_stacks, Auras.stack_totals(caster_stacks))
     |> Map.put(:aura_casters, BezgelorWorld.Spell.Auras.casters(Map.get(info, :auras, %{})))
-    |> Map.put(
-      :personal_mods,
-      BezgelorWorld.Spell.Auras.personal_mods(Map.get(info, :auras, %{}))
-    )
-    |> Map.put(
-      :cooldown_mods,
-      BezgelorWorld.Spell.Auras.cooldown_mods(Map.get(info, :auras, %{}))
-    )
-    |> Map.put(
-      :aura_caster_stacks,
-      BezgelorWorld.Spell.Auras.caster_stacks(Map.get(info, :auras, %{}))
-    )
+    |> Map.put(:personal_mods, Auras.personal_mods(own_auras))
+    |> Map.put(:cooldown_mods, Auras.cooldown_mods(own_auras))
+    |> Map.put(:aura_caster_stacks, caster_stacks)
     |> Map.put(:cc_states, Auras.cc_states(Map.get(info, :auras, %{}), at))
     |> Map.put(:threat_control, ThreatControl.damage_auras(Map.get(info, :auras, %{})))
     |> Map.put(
@@ -7740,18 +7744,43 @@ defmodule BezgelorWorld.Zone.Instance do
   # A VitalModifier on a player: store the new value and tell everyone (the
   # client shows a Warrior's Kinetic Energy from Stat Resource1). Creatures have
   # no class resources.
+  @kinetic_energy 6
   defp modify_vital(state, guid, vital, delta) do
     case Map.get(state.player_info, guid) do
       %{vitals: _} = info ->
         class = Map.get(info.character, :class)
+        before = Vital.value(info, @kinetic_energy)
         {info, outbound} = PlayerResources.modify_vital(info, guid, vital, delta, class)
         deliver(state, guid, outbound)
-        put_in(state.player_info[guid], info)
+        state = put_in(state.player_info[guid], info)
+
+        if Vital.value(info, @kinetic_energy) != before,
+          do: check_builder_watchers(state, guid, info),
+          else: state
 
       nil ->
         state
     end
   end
+
+  defp check_builder_watchers(state, guid, %{character: %{class: 1}, auras: auras} = info)
+       when map_size(auras) > 0 do
+    if Procs.watches_vital_changes?(auras) do
+      # Augmented Blade (210339) only checks Kinetic Energy and active Overdrive.
+      met? = fn prerequisite, holder, _other ->
+        at = now()
+        active = for {_id, aura} <- auras, not Auras.expired?(aura, at), do: aura.spell4_id
+        unit = %{guid: guid, class: 1, vitals: info.vitals, auras: active}
+        holder == guid and BezgelorWorld.Spell.Prerequisite.met?(prerequisite, unit)
+      end
+
+      fire_player_procs(state, guid, :vital_changed, nil, met?: met?)
+    else
+      state
+    end
+  end
+
+  defp check_builder_watchers(state, _guid, _info), do: state
 
   # -- class resources, heals, absorbs, forced movement (other classes) -------
 
@@ -7826,7 +7855,10 @@ defmodule BezgelorWorld.Zone.Instance do
           )
 
         deliver(state, guid, outbound)
-        put_in(state.player_info[guid], info)
+        state = put_in(state.player_info[guid], info)
+        # Passive drain can cross the cutoff. Recheck even without a delta
+        # when Overdrive has just ended at zero energy.
+        check_builder_watchers(state, guid, info)
       end
     end)
   end

@@ -13,7 +13,7 @@ Of the **26,049** pieces of generated data on this page, **3,752** (14.4%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,286 | 51.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,011 | 34.6% |
 
-Besides the data, 2,302 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
+Besides the data, 2,317 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -111,18 +111,18 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 298 |
+| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 312 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 163 | 316 | 328 | 40.6% | 36 / 251 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 300 | 2,028 | 265 | 10.2% | 40 / 201 |
-| [Instances and bosses](#instances-and-bosses) | 580 | 10,377 | 6,751 | 38.1% | 39 / 217 |
+| [Instances and bosses](#instances-and-bosses) | 580 | 10,377 | 6,751 | 38.1% | 39 / 218 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 422 | 38 | 1,528 | 76.9% | 23 / 193 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 14 / 86 |
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 3 / 37 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 365 / 825 |
-| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 609 / 2,302 |
+| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 609 / 2,317 |
 
 ## Combat and classes
 
@@ -134,20 +134,20 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 
 ### Combat and classes: chosen in code
 
-298 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 186 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
+312 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 197 designed with a stated basis, 17 deviations from NexusForever, 50 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Abilities: action sets, tiers, AMPs, stance | 17 | 3 | 9 | 2 | 3 |
+| Abilities: action sets, tiers, AMPs, stance | 18 | 3 | 10 | 2 | 3 |
 | Classes and resources | 14 | 4 | 10 | 0 | 0 |
 | Combat: creatures | 58 | 8 | 43 | 0 | 7 |
-| Combat: player | 46 | 2 | 27 | 8 | 9 |
+| Combat: player | 48 | 2 | 27 | 8 | 11 |
 | Death, corpses, respawn | 20 | 5 | 7 | 3 | 5 |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | 17 | 8 | 5 | 2 | 2 |
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 105 | 13 | 71 | 2 | 19 |
+| Spells: auras and effects | 116 | 13 | 81 | 2 | 20 |
 
 The guesses and the values still to tune:
 
@@ -6069,13 +6069,13 @@ Bosses that stand in the open world for a group to fight. 730 records in 2 files
 
 ### Instances and bosses: chosen in code
 
-217 entries in the [designed-values register](../design/designed-values.md): 39 guess or to tune, 145 designed with a stated basis, 13 deviations from NexusForever, 20 taken from the client.
+218 entries in the [designed-values register](../design/designed-values.md): 39 guess or to tune, 146 designed with a stated basis, 13 deviations from NexusForever, 20 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Combat Training Room (#103) | 20 | 6 | 11 | 0 | 3 |
 | Encounter simulator | 27 | 1 | 26 | 0 | 0 |
-| Instanced maps (F4) and world entry (F7) | 28 | 2 | 15 | 4 | 7 |
+| Instanced maps (F4) and world entry (F7) | 29 | 2 | 16 | 4 | 7 |
 | Instances, dungeons and raids | 33 | 14 | 13 | 0 | 6 |
 | Matching (group finder) and expeditions | 44 | 8 | 31 | 4 | 1 |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | 21 | 1 | 18 | 0 | 2 |
