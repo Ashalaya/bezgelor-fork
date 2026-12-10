@@ -5,7 +5,8 @@ defmodule BezgelorProtocol.Packets.World.ServerGenericError do
 
   Codes (NexusForever `GenericError`) used so far:
   `instance_transfer_pending/0` (0x7F), `instance_invalid_destination/0` (0x80),
-  and for taxis `vendor_too_far/0` (0x11), `vendor_not_enough_cash/0` (0x14),
+  for purchases `vendor_failed_pre_req/0` (0x0F),
+  for taxis `vendor_too_far/0` (0x11), `vendor_not_enough_cash/0` (0x14),
   `embark_no_spline_for_taxi/0` (0x2E), `embark_cannot_do_while_on_taxi/0` (0x34), and for a quest
   turn-in the bags cannot hold, `item_inventory_full/0` (0x1B).
   """
@@ -27,6 +28,9 @@ defmodule BezgelorProtocol.Packets.World.ServerGenericError do
 
   @doc "GenericError.InstanceInvalidDestination: the destination is off the map grid."
   def instance_invalid_destination, do: 0x80
+
+  @doc "GenericError.VendorFailedPreReq: a purchase requirement is unmet."
+  def vendor_failed_pre_req, do: 0x0F
 
   @doc "GenericError.VendorTooFar."
   def vendor_too_far, do: 0x11
