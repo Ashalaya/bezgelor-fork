@@ -408,6 +408,26 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @spec handled?(non_neg_integer() | nil) :: boolean()
   def handled?(id), do: handled?(id, 0)
 
+  @doc "Whether a cast check uses only the caster's own auras, combat state or vitals."
+  @spec caster_only?(non_neg_integer()) :: boolean()
+  def caster_only?(id) do
+    # Keep nested and unfamiliar conditions on the two-unit path.
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.all?(0..2, fn i ->
+          Map.get(entry, :"prerequisiteTypeId#{i}", 0) in [
+            0,
+            @type_under_spell,
+            @type_in_combat,
+            @type_vital
+          ]
+        end)
+
+      _ ->
+        false
+    end
+  end
+
   # Nesting is shallow in the data; the depth guard only stops a cycle.
   defp handled?(id, depth) when is_integer(id) and id > 0 and depth < 8 do
     case Store.get_prerequisite(id) do
