@@ -56,7 +56,8 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
         receive do
           {:"$gen_cast", {:send_packet, opcode, data}} -> send(test, {:sent, opcode, data})
 
-          {:ability_slots_changed, _entry_ref, slots, packets} ->
+          {:ability_slots_changed, entry_ref, slots, packets} ->
+            if is_reference(entry_ref), do: send(test, {:map_entry_packets, entry_ref, packets})
             if slots, do: send(test, {:sent, :ability_slots_changed, slots})
             for {opcode, data} <- packets, do: send(test, {:sent, opcode, data})
 
@@ -70,7 +71,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     end)
   end
 
-  defp enter(zone, level \\ 15, class \\ 1) do
+  defp enter(zone, level \\ 15, class \\ 1, map_entry_ref \\ nil) do
     conn = connection()
 
     player = %Entity{
@@ -93,7 +94,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       level: level,
       faction_id: 167
     }
-    :ok = Instance.enter(zone, player, character, conn)
+    :ok = Instance.enter(zone, player, character, conn, %{}, map_entry_ref)
     conn
   end
 
@@ -140,6 +141,12 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
     a + b * 256 + Bitwise.band(c, 3) * 65_536
   end
 
+  # A passive shield can also start while the requested cast is being processed.
+  defp reserves_casts do
+    ranks = for tier <- 1..Abilities.max_tier(@reserves), do: Abilities.tier_spell4(@reserves, tier)
+    for {:server_spell_start, data} <- sent(), id = spell_start_id(data), id in ranks, do: id
+  end
+
   describe "ability tiers" do
     test "a tier 3 ability casts its tier 3 Spell4; tier 1 casts the base one", %{zone: zone, pid: pid} do
       _conn = enter(zone)
@@ -149,7 +156,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
 
       Instance.cast_spell(zone, @guid, %{spell4_base_id: @reserves, tier: 1, target_id: 0})
       flush(pid)
-      assert [id | _] = for({:server_spell_start, d} <- sent(), do: spell_start_id(d))
+      assert [id] = reserves_casts()
       assert id == Abilities.tier_spell4(@reserves, 1)
       assert id == 32358
 
@@ -167,7 +174,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
 
       Instance.cast_spell(zone, @guid, %{spell4_base_id: @reserves, tier: 1, target_id: 0})
       flush(pid)
-      assert [id | _] = for({:server_spell_start, d} <- sent(), do: spell_start_id(d))
+      assert [id] = reserves_casts()
       assert id == Abilities.tier_spell4(@reserves, 3)
       assert id != 32358
     end
@@ -541,7 +548,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       refute :server_spell_start in opcodes(packets)
     end
 
-    test "switching to a set that holds the ability at its charged tier tells the client its charges",
+    test "switching to a charged tier tells the client its charges for the current map entry",
          %{zone: zone, pid: pid} do
       save_tremor(4)
       character = %{id: @id, name: "Spec", race: 1, sex: 0, class: 1, level: 50, faction_id: 167}
@@ -549,14 +556,16 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
       charged = %{state.sets[0] | tiers: %{@tremor_base => 5}}
       :ok = Persistence.save(@id, put_in(state.sets[1], charged))
 
-      enter(zone, 50)
+      entry_ref = make_ref()
+      enter(zone, 50, 1, entry_ref)
       settle(pid)
       assert Enum.filter(charges(sent()), &(elem(&1, 0) == @tremor_base)) == []
 
       Instance.spec_request(zone, @guid, {:set_spec, 1})
       settle(pid)
       assert info(pid).spec.active == 1
-      assert {@tremor_base, 2} in charges(sent())
+      assert_receive {:map_entry_packets, ^entry_ref, [{:server_spell_ability_charges, _} | _] = packets}, 1_000
+      assert {@tremor_base, 2} in charges(packets)
     end
 
     test "a level 15 character gets no gated ability with the AMP (levels 1-15 unchanged)", %{
