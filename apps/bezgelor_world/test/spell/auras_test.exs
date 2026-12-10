@@ -442,6 +442,33 @@ defmodule BezgelorWorld.Spell.AurasTest do
 
     defp hit(spell4_id, root \\ 0), do: [source: %{spell4_id: spell4_id, root_spell4_id: root}]
 
+    test "a shield-only Gamma Rays hit refunds once without triggering Scalpel! Forceps!" do
+      medic = %{guid: @me, type: :player, class: 4}
+      target = %{unit: medic, flags: 1, effects: []}
+
+      # Both damage procs accept the Tier 8 beam, but only its refund accepts a shield hit.
+      auras =
+        for {spell_id, row} <- [{52_081, 212_574}, {58_995, 141_610}], reduce: %{} do
+          acc ->
+            {:ok, spell} = Store.get(:spells, spell_id)
+            {:ok, effect} = Store.get(:spell4_effects, row)
+
+            assert {_, [{:apply_aura, @me, aura}], []} =
+                     AuraEffects.apply(effect, row, target, 0, spell, medic, {[target], [], []})
+
+            {updated, _} = add(acc, Map.put(aura, :cast_id, row))
+            updated
+        end
+
+      source = hit(52_427)
+
+      assert {after_shield, [], [{@me, %{spell4_id: 52_449}}]} =
+               Procs.fire(auras, :dealt_defense_damage, @me, @other, 0, source)
+
+      assert {_, [], [{@me, %{spell4_id: 60_885}}]} =
+               Procs.fire(after_shield, :dealt_damage, @me, @other, 1, source)
+    end
+
     test "a proc that names a spell group fires only for a hit whose spell or root spell is in it" do
       {auras, _} = add(%{}, proc_aura(12, filter: {2, 558}))
       assert {_, [], [_]} = Procs.fire(auras, :dealt_damage, @me, @mob, 0, hit(@rapid_fire_damage))

@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Spell.Caster do
       property modifier, fluff) lands on a unit for `aura.duration` ms
     * `{:spell_success, spell4_id, target_guids}` - the spell executed, hitting
       those units (besides the caster): quest SpellSuccess objectives
+    * `{:actuators_spent, spell4_id}` - a player executed a spell that paid an Actuator cost
     * `{:spell_completed, spell4_id, target_guids}` - a creature's cast ran to its end
       (its last execution just ran: a single cast, the last channel pulse, the last
       multiphase phase) and was not interrupted; `target_guids` are the units that last
@@ -396,7 +397,11 @@ defmodule BezgelorWorld.Spell.Caster do
         }
 
   @typedoc "The spell of a hit: the Spell4 whose effect landed and the cast its chain began with (0: not known)."
-  @type source :: %{spell4_id: non_neg_integer(), root_spell4_id: non_neg_integer()}
+  @type source :: %{
+          required(:spell4_id) => non_neg_integer(),
+          required(:root_spell4_id) => non_neg_integer(),
+          optional(:cast_root) => pos_integer()
+        }
 
   @type action ::
           {:to_caster, atom(), binary()}
@@ -413,6 +418,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:schedule_threshold, non_neg_integer(), non_neg_integer()}
           | {:drop_held_cast, non_neg_integer()}
           | {:spell_success, non_neg_integer(), [non_neg_integer()]}
+          | {:actuators_spent, non_neg_integer()}
           | {:spell_completed, non_neg_integer(), [non_neg_integer()]}
           | {:quest_advance_step, non_neg_integer(), non_neg_integer(), non_neg_integer(),
              pos_integer()}
@@ -1771,6 +1777,7 @@ defmodule BezgelorWorld.Spell.Caster do
           phase: step.phase,
           emm: emm,
           root_spell4_id: root_spell4_id(cast, spell4),
+          cast_root: Map.get(cast, :activate_root) || cast_id,
           periodic_origin: Map.get(cast, :periodic_origin, false),
           lethal_crit_group: Map.get(cast, :lethal_crit_group),
           announce_cast_id: if(Map.get(cast, :kind, :single) == :single, do: cast_id),
@@ -1813,8 +1820,7 @@ defmodule BezgelorWorld.Spell.Caster do
             # three Proxy rows each cast the summon, and those pets stand together
             # (Zone.Pets.summon/3).
             {:summon_pet, owner, spec} ->
-              {:summon_pet, owner,
-               Map.put(spec, :cast_root, Map.get(cast, :activate_root) || cast_id)}
+              {:summon_pet, owner, Map.put(spec, :cast_root, params.cast_root)}
 
             action ->
               action
@@ -1921,7 +1927,7 @@ defmodule BezgelorWorld.Spell.Caster do
                 user_initiated: false,
                 parent_spell4_id: spell4.id,
                 root_spell4_id: root_spell4_id(cast, spell4),
-                activate_root: Map.get(cast, :activate_root) || cast_id
+                activate_root: params.cast_root
               })
               |> Map.merge(parent)
               |> Map.put(:restore_cooldown_auras, carried)
@@ -2005,6 +2011,7 @@ defmodule BezgelorWorld.Spell.Caster do
         {caster,
          field_spawns ++
            cost_actions ++
+           actuator_spend_action(unit, spell4, cost_actions) ++
            item_actions ++
            cooldown_actions ++
            modify_actions ++
@@ -2398,6 +2405,18 @@ defmodule BezgelorWorld.Spell.Caster do
     do: [{:spell_completed, spell4.id, hit}]
 
   defp completed_action(_last?, _unit, _spell4, _hit), do: []
+
+  # Fissure's next-spender refund needs a paid Actuator cost (client vital 18),
+  # not a generated spell in the same group or an execution that did not pay.
+  # Dispatch at payment, before the paid hit can end a duel and clear combat.
+  @actuator_vital 18
+  defp actuator_spend_action(%{type: :player}, spell4, costs) do
+    if Enum.any?(costs, &match?({:modify_vital, _, @actuator_vital, _}, &1)),
+      do: [{:actuators_spent, spell4.id}],
+      else: []
+  end
+
+  defp actuator_spend_action(_unit, _spell4, _costs), do: []
 
   # What an execution costs: a single execution pays the spell's innate costs;
   # each channel pulse pays them again ("per tick", the client's channel cost
@@ -4557,6 +4576,7 @@ defmodule BezgelorWorld.Spell.Caster do
     calc_opts =
       [
         root_spell4_id: Map.get(params, :root_spell4_id, 0),
+        cast_root: Map.get(params, :cast_root),
         periodic_origin: Map.get(params, :periodic_origin, false),
         lethal_stealth_crit: lethal_stealth_crit?(params, spell4)
       ] ++
@@ -5945,6 +5965,14 @@ defmodule BezgelorWorld.Spell.Caster do
   defp land_damage(victim, caster_unit, effect, spell4, info, opts) do
     # The hit's spell, for the procs that name the spells setting them off (Spell.Procs).
     source = %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
+
+    # Gamma Rays' three beams have different spell and cast IDs but share one activation.
+    source =
+      case {caster_unit, opts[:cast_root]} do
+        {%{class: 4}, root} when is_integer(root) -> Map.put(source, :cast_root, root)
+        _ -> source
+      end
+
     opts = Keyword.put(opts, :spell4_id, spell4.id)
     opts = if opts[:defer_hit], do: Keyword.put(opts, :defer_shield, true), else: opts
 
@@ -6145,10 +6173,17 @@ defmodule BezgelorWorld.Spell.Caster do
         do: consumed ++ [{:consume_shield, victim.guid, d.shield_absorb_amount}],
         else: consumed
 
+    damage_source =
+      if dealt == 0 and not periodic? and
+           match?(%{type: :player}, victim) and match?(%{type: :player}, caster_unit) and
+           absorbed + multi_absorbed + d.shield_absorb_amount > 0,
+         do: Map.put(source, :defense_only?, true),
+         else: source
+
     {d, dealt,
      packets ++
        consumed ++
-       [{:damage, victim.guid, dealt, source}] ++
+       [{:damage, victim.guid, dealt, damage_source}] ++
        threat(victim, caster_unit, effect, dealt) ++
        lifesteal_heal(caster_unit, dealt + d.shield_absorb_amount) ++
        crit_procs(d, caster_unit, victim, source) ++ multi_procs(d, caster_unit, victim, source) ++
