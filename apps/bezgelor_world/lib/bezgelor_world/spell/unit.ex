@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
-  alias BezgelorWorld.Spell.{Auras, CooldownModifier, PlayerProperties}
+  alias BezgelorWorld.Spell.{Auras, CooldownModifier, PlayerProperties, ThreatControl}
 
   @entity_type_non_player 0
   @entity_type_ai_turret 13
@@ -198,6 +198,22 @@ defmodule BezgelorWorld.Spell.Unit do
     }
   end
 
+  @doc "A creature's current state needed to settle an already-rolled damage hit."
+  @spec damage_impact_fields(map()) :: map()
+  def damage_impact_fields(%{entity: entity} = creature_state) do
+    auras = Map.get(creature_state, :auras, %{})
+
+    %{
+      guid: entity.guid,
+      type: :creature,
+      creature_id: entity.creature_id,
+      health: entity.health || 0,
+      shield: 0,
+      cc_states: Auras.cc_states(auras),
+      personal_mods: Auras.personal_mods(auras)
+    }
+  end
+
   @doc "A creature's unit from its CreatureManager state."
   @spec from_creature(map()) :: map()
   def from_creature(%{entity: entity} = creature_state) do
@@ -272,6 +288,7 @@ defmodule BezgelorWorld.Spell.Unit do
       teleport_to: get_in(creature_state, [Access.key(:script_flags, %{}), :teleport_to]),
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
       cc_states: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.cc_states(),
+      threat_control: ThreatControl.damage_auras(Map.get(creature_state, :auras, %{})),
       # SpellEffectTypes it is immune to (SpellEffectImmunity auras: Spell.Caster).
       effect_immunities:
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.effect_immunities(),
