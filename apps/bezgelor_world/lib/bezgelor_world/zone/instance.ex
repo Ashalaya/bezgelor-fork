@@ -130,6 +130,7 @@ defmodule BezgelorWorld.Zone.Instance do
     DefaultAttack,
     FieldUnit,
     PlayerProperties,
+    SupportEffects,
     Unit,
     UnitEffects
   }
@@ -1991,8 +1992,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @impl true
   def handle_cast({:refresh_equipment, guid}, state) do
+    previous_info = state.player_info[guid]
     state = BezgelorWorld.EquipmentRefresh.refresh(state, guid)
-    {:noreply, push_equipment_stats(state, guid)}
+    {:noreply, push_equipment_stats(state, guid, previous_info)}
   end
 
   @impl true
@@ -4293,6 +4295,7 @@ defmodule BezgelorWorld.Zone.Instance do
     :cast_started,
     :consume_shield,
     :heal_shield,
+    :resolve_shield_heal,
     :interrupt_cast,
     :stop_casts
   ]
@@ -5047,9 +5050,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # The player's properties (base: class and level; value: with equipment) and
   # health, after the zone has computed them.
   # Equipment changed: the player's character sheet shows the new properties (every property, as at
-  # world entry and on a level-up: ServerEntityPropertiesUpdate), its maximum health follows
-  # BaseHealth, and the health it has now stays within it (NexusForever Inventory.ApplyProperties).
-  defp push_equipment_stats(state, guid) do
+  # world entry and on a level-up: ServerEntityPropertiesUpdate). Current health and shield
+  # stay within their new capacities.
+  defp push_equipment_stats(state, guid, previous_info) do
     with %{properties: _, character: character, connection: connection} = info <-
            Map.get(state.player_info, guid),
          %Entity{} = entity <- Map.get(state.entities, guid) do
@@ -5059,6 +5062,7 @@ defmodule BezgelorWorld.Zone.Instance do
       max_health = player_max_health(effective, entity)
       health = if entity.health == 0, do: 0, else: min(entity.health || max_health, max_health)
       entity = %{entity | max_health: max_health, health: health}
+      {info, shield_updates} = PlayerResources.clamp_equipment_shield(info, guid, previous_info, effective)
 
       send_player_stats(entity, character, shown_properties(entity, info), connection)
 
@@ -5067,6 +5071,8 @@ defmodule BezgelorWorld.Zone.Instance do
         %ServerEntityHealthUpdate{unit_id: guid, health: health},
         guid
       )
+
+      deliver(state, guid, shield_updates)
 
       %{
         state
@@ -5120,7 +5126,8 @@ defmodule BezgelorWorld.Zone.Instance do
         value: effective || 0
       })
 
-      push_equipment_stats(state, guid)
+      # Scaling already preserved the shield fraction. Do not clamp it against the old gear.
+      push_equipment_stats(state, guid, state.player_info[guid])
     else
       _ -> state
     end
@@ -5848,25 +5855,37 @@ defmodule BezgelorWorld.Zone.Instance do
       nil ->
         state
 
-      info ->
-        {info, outbound, changes} = fun.(info)
+      previous_info ->
+        {info, outbound, changes} = fun.(previous_info)
         state = put_in(state.player_info[guid], info)
         deliver(state, guid, outbound)
-        player_aura_changes(state, guid, changes)
+        player_aura_changes(state, guid, changes, previous_info)
     end
   end
 
-  defp player_aura_changes(state, guid, changes) do
-    Enum.each(Map.get(changes, :properties, []), &send_modified_property(state, guid, &1))
+  defp player_aura_changes(state, guid, changes, previous_info) do
+    properties = Map.get(changes, :properties, [])
+    Enum.each(properties, &send_modified_property(state, guid, &1))
 
     # A resource maximum may have dropped (a carrier's Dash maximum).
     state =
-      if Map.get(changes, :properties, []) != [],
+      if properties != [],
         do: change_player_resources(state, guid, &PlayerResources.clamp(&1, guid)),
         else: state
 
+    state = if 7 in properties, do: aura_max_health(state, guid), else: state
+
     state =
-      if 7 in Map.get(changes, :properties, []), do: aura_max_health(state, guid), else: state
+      if 41 in properties do
+        previous_shield = PlayerResources.shield(previous_info)
+        change_player_resources(
+          state,
+          guid,
+          &PlayerResources.clamp_shield(&1, guid, previous_shield)
+        )
+      else
+        state
+      end
 
     for {:added, aura} <- Map.get(changes, :events, []) do
       :telemetry.execute([:bezgelor, :spell, :aura], %{count: 1}, %{
@@ -6167,15 +6186,19 @@ defmodule BezgelorWorld.Zone.Instance do
       nil ->
         state
 
-      info ->
+      previous_info ->
         now = now()
 
         {info, outbound, changes, casts} =
-          PlayerAuras.fire_procs(info, guid, trigger, other, now, proc_opts(state, opts))
+          PlayerAuras.fire_procs(previous_info, guid, trigger, other, now, proc_opts(state, opts))
 
         state = put_in(state.player_info[guid], info)
         deliver(state, guid, outbound)
-        state = if changes == %{}, do: state, else: player_aura_changes(state, guid, changes)
+
+        state =
+          if changes == %{},
+            do: state,
+            else: player_aura_changes(state, guid, changes, previous_info)
 
         Enum.reduce(casts, state, fn {caster, request}, state ->
           cast_for(state, caster, request, now)
@@ -6640,6 +6663,25 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp aura_action(state, _guid, {:heal_shield, target, amount}),
     do: change_player_resources(state, target, &PlayerResources.heal_shield(&1, target, amount))
+
+  defp aura_action(state, guid, {:resolve_shield_heal, target, {effect, spell4, caster, opts}}) do
+    case unit_of(state, target, now()) do
+      %{type: :player} = unit ->
+        actions = SupportEffects.shield_heal_actions(effect, unit, spell4, caster, opts)
+
+        Enum.reduce(actions, state, fn
+          {:to_all, opcode, data}, state ->
+            send_to_players(state, opcode, data, nil)
+            state
+
+          action, state ->
+            apply_state_action(state, guid, action)
+        end)
+
+      _ ->
+        state
+    end
+  end
 
   defp aura_action(state, _guid, {:proxy_tick, caster, request}),
     do: cast_for(state, caster, request, now())
@@ -7308,7 +7350,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # healed (a level up while dead did, E6) is still woken rather than left dead while the
   # wake is logged.
   defp revive(state, guid, method, health_fun) do
-    with %{ghost: %{guid: ghost_guid}, connection: connection} <- state.player_info[guid],
+    with %{ghost: %{guid: ghost_guid}, connection: connection} = info <- state.player_info[guid],
          %Entity{} = entity <- state.entities[guid] do
       health = health_fun.(entity)
       state = put_in(state.entities[guid], %{entity | health: health})
@@ -7322,6 +7364,12 @@ defmodule BezgelorWorld.Zone.Instance do
         %ServerEntityHealthUpdate{unit_id: guid, health: health},
         guid
       )
+
+      # WildStar: Reloaded (2015-09-29): at least half Focus, or full in PvP instances.
+      pvp? = method == :pvp_wave or BezgelorWorld.Instances.Rules.kind(state.zone_id) in [:pvp, :warplot]
+      {info, outbound} = PlayerResources.restore_focus(info, guid, if(pvp?, do: 1.0, else: 0.5))
+      state = put_in(state.player_info[guid], info)
+      deliver(state, guid, outbound)
 
       send_packet_to_players(state, %ServerEntityDeathState{
         unit_id: guid,
@@ -7414,12 +7462,13 @@ defmodule BezgelorWorld.Zone.Instance do
     own = info |> Map.get(:auras, %{}) |> Map.values()
     held = MapSet.new(own, & &1.spell4_id)
     # The riding modifiers count once (as auras once their casts landed).
-    auras =
-      own ++
-        Enum.reject(
-          Mounts.speed_auras(info[:mount], Map.get(info, :learned_spells, [])),
-          &MapSet.member?(held, &1.spell4_id)
-        )
+    riding =
+      Enum.reject(
+        Mounts.speed_auras(info[:mount], Map.get(info, :learned_spells, [])),
+        &MapSet.member?(held, &1.spell4_id)
+      )
+
+    auras = own ++ riding
 
     # A scaled player's modifiers scale with its effective level (BezgelorWorld.LevelScaling).
     level = if info[:effective_level], do: LevelScaling.level(info), else: entity.level || 1
@@ -7444,6 +7493,15 @@ defmodule BezgelorWorld.Zone.Instance do
         combat_level: LevelScaling.effective_level(info),
         ability_tiers: ability_tiers(info)
       }
+
+    # The resource cap follows the player's scaled level and real auras.
+    {shield, max_shield} =
+      if level == LevelScaling.level(info) and
+           not Enum.any?(riding, &match?(%{modifier: %{property: 41}}, &1)) do
+        PlayerResources.shield_values(info, properties)
+      else
+        PlayerResources.shield_values(info)
+      end
 
     entity
     |> Unit.from_player(info.character, properties, info.spells, info.vitals, extra)
@@ -7489,10 +7547,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:unseen, unseen_units(info))
     |> Map.merge(PvpHooks.unit_fields_of(info))
     |> Map.put(:interrupt_armor, PlayerAuras.interrupt_armor(info))
-    |> Map.merge(%{
-      shield: PlayerResources.shield(info),
-      max_shield: PlayerResources.shield_max(info)
-    })
+    |> Map.merge(%{shield: shield, max_shield: max_shield})
     |> Map.put(:stealthed?, PlayerAuras.stealthed?(info))
   end
 
@@ -7508,8 +7563,6 @@ defmodule BezgelorWorld.Zone.Instance do
         class = Map.get(info.character, :class)
         {info, outbound} = PlayerResources.modify_vital(info, guid, vital, delta, class)
         deliver(state, guid, outbound)
-        # A gain restarts the out-of-combat decay clock (Vital.decay/5).
-        info = if delta > 0, do: Map.put(info, :resource_gained_at, now()), else: info
         put_in(state.player_info[guid], info)
 
       nil ->
@@ -7534,15 +7587,19 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Shields refill (Zone.PlayerResources.regen_shield/4), every tick.
   defp regenerate_shields(state, now) do
-    Enum.reduce(state.player_info, state, fn {guid, info}, state ->
-      if info.ghost == nil and PlayerResources.shield_max(info) > 0,
-        do:
-          change_player_resources(
-            state,
-            guid,
-            &PlayerResources.regen_shield(&1, guid, now, @creature_tick_ms)
-          ),
-        else: state
+    Enum.reduce(state.player_info, state, fn
+      {guid, %{ghost: nil} = info}, state ->
+        case PlayerResources.regen_shield(info, guid, now, @creature_tick_ms) do
+          {^info, []} ->
+            state
+
+          {info, outbound} ->
+            deliver(state, guid, outbound)
+            put_in(state.player_info[guid], info)
+        end
+
+      _, state ->
+        state
     end)
   end
 
@@ -7576,18 +7633,13 @@ defmodule BezgelorWorld.Zone.Instance do
       else
         in_combat? = MapSet.member?(state.players_in_combat, guid)
 
-        calm_since =
-          max(Map.get(info, :left_combat_at) || 0, Map.get(info, :resource_gained_at) || 0)
-
-        calm_since = if calm_since == 0, do: Map.get(info, :entered_at, now), else: calm_since
-
         {info, outbound} =
           PlayerResources.regen(
             info,
             guid,
             in_combat?,
             @creature_tick_ms * @idle_ticks,
-            now - calm_since
+            now
           )
 
         deliver(state, guid, outbound)
