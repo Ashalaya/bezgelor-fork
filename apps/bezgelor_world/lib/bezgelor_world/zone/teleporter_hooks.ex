@@ -28,7 +28,9 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   `[:bezgelor, :teleporter, :use]` with the pad's `id`, `rule` and `provenance`.
   """
 
+  alias BezgelorWorld.Scripts.OpeningDoors
   alias BezgelorWorld.Teleporters
+  alias BezgelorWorld.Zone.{ScriptHooks, Scripts}
 
   require Logger
 
@@ -50,11 +52,42 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
         info |> Map.put(:teleporters, disarmed) |> note_near(guid, pads, position, fired, state)
 
       state = put_in(state.player_info[guid], info)
-      if fired, do: use_pad(state, guid, info, fired, cast), else: state
+
+      if fired && available?(state, guid, fired),
+        do: use_pad(state, guid, info, fired, cast),
+        else: state
     else
       _ -> state
     end
   end
+
+  # The lab's ordinary instance start is the rescue trigger. Both the
+  # Holo-Crypt and /c stuck must use the lab end of the pad during escape.
+  def escape_checkpoint(%{zone_id: 2173} = state, guid) do
+    with true <- OpeningDoors.escaping?(lab_run(state, guid)),
+         %{} = pad <- Teleporters.get("exo-lab-prime-genesis-chamber:out") do
+      {:ok, Teleporters.destination(pad), "Primal Lab"}
+    else
+      _ -> nil
+    end
+  end
+
+  def escape_checkpoint(_state, _guid), do: nil
+
+  defp lab_run(state, guid) do
+    case Scripts.get(ScriptHooks.scripts(state), {:map, OpeningDoors, nil}) do
+      %{state: runs} when is_map(runs) -> runs[guid]
+      _ -> nil
+    end
+  end
+
+  # Only the inbound pad is gated. Leave the return trip and the legacy
+  # location fallback available even when no event data is installed.
+  defp available?(state, guid, %{id: "exo-lab-prime-genesis-chamber:in"}) do
+    OpeningDoors.chamber_open?(lab_run(state, guid))
+  end
+
+  defp available?(_state, _guid, _pad), do: true
 
   # A debug line when a player comes near a pad without stepping into its trigger (within a few units of it,
   # sideways): its distance, the trigger's radius, and where the player and the trigger are, once each time the

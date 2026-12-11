@@ -158,6 +158,8 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
       end
     end)
     |> then(&if(s[:open] == true, do: Map.put(&1, :door_open, true), else: &1))
+    # Raised objects such as the Exo-Lab cubes must not settle onto the room floor.
+    |> then(&if(s[:keep_height] == true, do: Map.put(&1, :keep_height, true), else: &1))
     |> then(fn d ->
       # The research spawns carry no capture: the creature's own Creature2
       # factionId (586 for the Pell of Stormtalon's Lair: hostile), unless given.

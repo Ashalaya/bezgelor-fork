@@ -43,7 +43,9 @@ defmodule BezgelorWorld.Script.Actions do
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
       `display_info:`, `outfit_info:` (as a world capture has them),
       `active_prop_id:` (the prop of the client's map the unit stands for: a
-      door's gate), `loot: true` (a creature script's spawn is its owner's add
+      door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
+      `keep_height: true` (keep the supplied height on creation instead of settling
+      onto terrain), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's always drops). The
       creature's own scripts load.
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its

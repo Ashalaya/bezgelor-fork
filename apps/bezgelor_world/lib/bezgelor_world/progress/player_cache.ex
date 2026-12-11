@@ -53,6 +53,7 @@ defmodule BezgelorWorld.Progress.PlayerCache do
   @spec delete(integer() | nil) :: :ok
   def delete(character_id) do
     :ets.delete(@table, character_id)
+    :ets.delete(@table, {:datacubes, character_id})
     :ok
   rescue
     ArgumentError -> :ok
@@ -70,6 +71,24 @@ defmodule BezgelorWorld.Progress.PlayerCache do
   end
 
   def get(_character_id), do: @empty
+
+  # Keep this separate so building a spell unit never copies the player's lore.
+  @doc "Cache the player's datacubes on login and when the collection changes."
+  @spec put_datacubes(integer(), BezgelorWorld.Lore.Datacubes.t()) :: :ok
+  def put_datacubes(character_id, datacubes) do
+    :ets.insert(@table, {{:datacubes, character_id}, datacubes})
+    :ok
+  rescue
+    ArgumentError -> :ok
+  end
+
+  @doc "The player's datacubes for world object visibility."
+  @spec datacubes(integer() | nil) :: BezgelorWorld.Lore.Datacubes.t()
+  def datacubes(character_id) do
+    :ets.lookup_element(@table, {:datacubes, character_id}, 2)
+  rescue
+    ArgumentError -> %{}
+  end
 
   @doc "The facts of a `BezgelorWorld.Progress.Engine` state."
   @spec facts(BezgelorWorld.Progress.Engine.t()) :: facts()
