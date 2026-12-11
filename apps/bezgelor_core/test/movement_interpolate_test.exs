@@ -1,0 +1,299 @@
+defmodule BezgelorCore.MovementInterpolateTest do
+  @moduledoc """
+  `Movement.path_length/1` and `Movement.interpolate_path/2` walk the waypoint tuples instead of
+  building pair lists and Vector3 structs. These tests hold them to the code they replaced (kept
+  below as `Reference`, as it was) on many random paths and progress values.
+
+  The new code has two clauses per step: one for all-float coordinates (arithmetic in float
+  registers) and one for any integer among them. The random paths exercise both, and paths that
+  mix them switch between the two from one segment to the next.
+
+  The comparison is exact, bit for bit, not within an epsilon: the new code does the same
+  floating-point operations in the same order (the sum from 0.0 left to right, then
+  `x1 + (x2 - x1) * p` for each coordinate), and IEEE 754 arithmetic on the same operands in the
+  same order gives the same bits. A tolerance would hide a reordering of the sum, which could
+  move a creature by a rounding step and change which segment a progress falls in.
+  """
+  use ExUnit.Case, async: true
+
+  @moduletag :no_client_data
+
+  alias BezgelorCore.Movement
+
+  defmodule Reference do
+    @moduledoc false
+    # Movement.path_length/1 and Movement.interpolate_path/2 before the change, unchanged.
+    alias BezgelorCore.Types.Vector3
+
+    def path_length([]), do: 0.0
+    def path_length([_single]), do: 0.0
+
+    def path_length(path) do
+      path
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.reduce(0.0, fn [{x1, y1, z1}, {x2, y2, z2}], acc ->
+        v1 = %Vector3{x: x1, y: y1, z: z1}
+        v2 = %Vector3{x: x2, y: y2, z: z2}
+        acc + Vector3.distance(v1, v2)
+      end)
+    end
+
+    def path_duration(path, speed) when speed > 0 do
+      length = path_length(path)
+      round(length / speed * 1000)
+    end
+
+    def path_duration(_path, _speed), do: 0
+
+    def interpolate_path([], _progress), do: {0.0, 0.0, 0.0}
+    def interpolate_path([single], _progress), do: single
+    def interpolate_path(path, progress) when progress <= 0.0, do: hd(path)
+    def interpolate_path(path, progress) when progress >= 1.0, do: List.last(path)
+
+    def interpolate_path(path, progress) do
+      total_length = path_length(path)
+      target_distance = total_length * progress
+
+      find_position_at_distance(path, target_distance, 0.0)
+    end
+
+    defp find_position_at_distance([current], _target, _accumulated), do: current
+
+    defp find_position_at_distance(
+           [{x1, y1, z1} = _current, {x2, y2, z2} = next | rest],
+           target,
+           accumulated
+         ) do
+      v1 = %Vector3{x: x1, y: y1, z: z1}
+      v2 = %Vector3{x: x2, y: y2, z: z2}
+      segment_length = Vector3.distance(v1, v2)
+
+      if accumulated + segment_length >= target do
+        segment_progress = (target - accumulated) / segment_length
+
+        interpolated =
+          Vector3.add(v1, Vector3.multiply(Vector3.subtract(v2, v1), segment_progress))
+
+        Vector3.to_tuple(interpolated)
+      else
+        find_position_at_distance([next | rest], target, accumulated + segment_length)
+      end
+    end
+  end
+
+  # -- generators (seeded, so a failure repeats) --------------------------------------------
+
+  defp seed(n), do: :rand.seed(:exsss, {n, n * 7 + 1, n * 13 + 2})
+
+  defp uniform(lo, hi), do: lo + :rand.uniform_real() * (hi - lo)
+
+  # A walk like Movement.direct_path/3 makes: steps of about 2 units, the height drifting.
+  defp walk_path(n) do
+    start = {uniform(-8000.0, 8000.0), uniform(-1000.0, 1000.0), uniform(-8000.0, 8000.0)}
+
+    Enum.reduce(1..(n - 1)//1, [start], fn _, [{x, y, z} | _] = acc ->
+      angle = uniform(0.0, 2 * :math.pi())
+      step = if :rand.uniform(10) == 1, do: uniform(0.0, 2.0), else: 2.0
+      [{x + step * :math.cos(angle), y + uniform(-0.5, 0.5), z + step * :math.sin(angle)} | acc]
+    end)
+    |> Enum.reverse()
+  end
+
+  # Floats and integers mixed: some coordinates of a walk made whole numbers.
+  defp mixed_path(n) do
+    for {x, y, z} <- walk_path(n),
+        do: {maybe_integer(x), maybe_integer(y), maybe_integer(z)}
+  end
+
+  defp maybe_integer(v), do: if(:rand.uniform(4) == 1, do: trunc(v), else: v)
+
+  # Points anywhere in a wide box: long, uneven segments.
+  defp scattered_path(n),
+    do:
+      for(
+        _ <- 1..n,
+        do: {uniform(-5000.0, 5000.0), uniform(-500.0, 500.0), uniform(-5000.0, 5000.0)}
+      )
+
+  # Whole-number coordinates (a waypoint given as integers stays integers).
+  defp integer_path(n),
+    do:
+      for(
+        _ <- 1..n,
+        do: {:rand.uniform(400) - 200, :rand.uniform(40) - 20, :rand.uniform(400) - 200}
+      )
+
+  # Repeated points (zero-length segments) between others, not all the same.
+  defp repeating_path(n) do
+    base = walk_path(max(2, div(n, 2)))
+    Enum.flat_map(base, fn p -> List.duplicate(p, :rand.uniform(3)) end)
+  end
+
+  # Far from the origin with tiny steps: the most rounding in each subtraction.
+  defp far_tiny_path(n) do
+    {x0, y0, z0} = {uniform(1.0e6, 2.0e6), uniform(-1.0e5, 1.0e5), uniform(-2.0e6, -1.0e6)}
+
+    for i <- 0..(n - 1)//1,
+        do:
+          {x0 + i * uniform(1.0e-6, 1.0e-3), y0 + uniform(-1.0e-6, 1.0e-6),
+           z0 + i * uniform(1.0e-6, 1.0e-3)}
+  end
+
+  defp random_path do
+    n = Enum.random([2, 2, 3, 4, 5, 8, 10, 16, 30, 64, 150])
+
+    case :rand.uniform(6) do
+      1 -> walk_path(n)
+      2 -> scattered_path(n)
+      3 -> integer_path(n)
+      4 -> repeating_path(n)
+      5 -> far_tiny_path(n)
+      6 -> mixed_path(n)
+    end
+  end
+
+  # Progress values: random, the edges, outside 0..1, and each waypoint's own fraction of the
+  # length (the target then falls exactly on a segment's end, where `>=` decides the segment).
+  defp progresses(path) do
+    total = Reference.path_length(path)
+
+    breakpoints =
+      if total > 0.0 do
+        path
+        |> Enum.chunk_every(2, 1, :discard)
+        |> Enum.map_reduce(0.0, fn [a, b], acc ->
+          acc = acc + Reference.path_length([a, b])
+          {acc / total, acc}
+        end)
+        |> elem(0)
+        # A long path's breakpoints, a sample of them (all of a short path's).
+        |> Enum.take_random(24)
+      else
+        []
+      end
+
+    random = for _ <- 1..8, do: :rand.uniform_real()
+
+    [0.0, 1.0, 0, 1, -0.25, 1.5, 1.0e-12, 1.0 - 1.0e-12, 0.5] ++ random ++ breakpoints
+  end
+
+  # The value and its exact bits (so 0.0 and -0.0, or a last-bit difference, show).
+  defp exact({x, y, z} = position), do: {position, bits(x), bits(y), bits(z)}
+  defp bits(f) when is_float(f), do: <<f::float-64>>
+  defp bits(i), do: i
+
+  defp outcome(fun) do
+    {:ok, exact(fun.())}
+  rescue
+    e -> {:raised, e.__struct__}
+  end
+
+  # -- tests --------------------------------------------------------------------------
+
+  test "interpolate_path/2 gives the same position, bit for bit, as before on random paths" do
+    seed(1)
+
+    count =
+      Enum.reduce(1..2000, 0, fn _, count ->
+        path = random_path()
+
+        Enum.reduce(progresses(path), count, fn progress, count ->
+          expected = outcome(fn -> Reference.interpolate_path(path, progress) end)
+          actual = outcome(fn -> Movement.interpolate_path(path, progress) end)
+
+          # (The message is built only for a difference.)
+          if actual != expected do
+            flunk(
+              "progress #{inspect(progress)} on #{inspect(path, limit: :infinity)}: " <>
+                "#{inspect(actual)}, before #{inspect(expected)}"
+            )
+          end
+
+          count + 1
+        end)
+      end)
+
+    assert count > 30_000
+  end
+
+  test "path_length/1 and path_duration/2 are the same, bit for bit, as before" do
+    seed(2)
+
+    for _ <- 1..3000 do
+      path = random_path()
+      assert bits(Movement.path_length(path)) == bits(Reference.path_length(path))
+
+      for speed <- [0, -1.0, 0.7, 2.0, 2.5, 7.0] do
+        assert Movement.path_duration(path, speed) == Reference.path_duration(path, speed)
+      end
+    end
+
+    for path <- [[], [{1.0, 2.0, 3.0}]] do
+      assert bits(Movement.path_length(path)) == bits(Reference.path_length(path))
+    end
+  end
+
+  test "the short paths and the edges are as before" do
+    for path <- [[], [{3.0, 4.0, 5.0}], [{1, 2, 3}]], progress <- [-1.0, 0.0, 0.5, 1.0, 2.0] do
+      assert Movement.interpolate_path(path, progress) ===
+               Reference.interpolate_path(path, progress)
+    end
+
+    path = [{0.0, 0.0, 0.0}, {2.0, 0.0, 0.0}, {4.0, 0.0, 0.0}]
+    assert Movement.interpolate_path(path, 0.25) === {1.0, 0.0, 0.0}
+    assert Movement.interpolate_path(path, 0.5) === {2.0, 0.0, 0.0}
+    assert Movement.interpolate_path(path, 0.75) === {3.0, 0.0, 0.0}
+  end
+
+  test "a path of one point repeated raises as before (0.0 / 0.0) between its ends" do
+    for path <- [[{1.0, 2.0, 3.0}, {1.0, 2.0, 3.0}], List.duplicate({5, 5, 5}, 4)] do
+      assert outcome(fn -> Movement.interpolate_path(path, 0.5) end) ==
+               outcome(fn -> Reference.interpolate_path(path, 0.5) end)
+
+      assert {:raised, ArithmeticError} = outcome(fn -> Movement.interpolate_path(path, 0.5) end)
+      # Its ends are its point, as before.
+      assert Movement.interpolate_path(path, 0.0) === hd(path)
+      assert Movement.interpolate_path(path, 1.0) === List.last(path)
+    end
+  end
+
+  test "a segment too long for a float raises as before" do
+    for path <- [
+          [{0.0, 0.0, 0.0}, {1.0e200, 0.0, 0.0}],
+          [{0, 0, 0}, {1.0e200, 0, 0}],
+          [{0.0, 0.0, 0.0}, {1.0, 1.0, 1.0}, {0.0, -1.0e180, 0.0}]
+        ],
+        progress <- [0.5, 0.999] do
+      assert {:raised, ArithmeticError} =
+               outcome(fn -> Movement.interpolate_path(path, progress) end)
+
+      assert {:raised, ArithmeticError} =
+               outcome(fn -> Reference.interpolate_path(path, progress) end)
+
+      assert {:raised, ArithmeticError} = outcome(fn -> {Movement.path_length(path), 0, 0} end)
+      assert {:raised, ArithmeticError} = outcome(fn -> {Reference.path_length(path), 0, 0} end)
+    end
+  end
+
+  test "a creature's wander, at the progress its behaviour asks for, is where it was before" do
+    seed(3)
+
+    for _ <- 1..500 do
+      path =
+        Movement.random_path(
+          {uniform(-100.0, 100.0), 0.0, uniform(-100.0, 100.0)},
+          {0.0, 0.0, 0.0},
+          15.0
+        )
+
+      duration = Movement.path_duration(path, 2.5)
+
+      for elapsed <- [0, 1, div(duration, 3), duration - 1, duration, duration + 250] do
+        progress = min(1.0, elapsed / max(1, duration))
+
+        assert exact(Movement.interpolate_path(path, progress)) ==
+                 exact(Reference.interpolate_path(path, progress))
+      end
+    end
+  end
+end
