@@ -636,9 +636,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {info, out ++ drops ++ defence}
   end
 
-  # Last One In, Shut the Door (4853) uses a location stand-in for each defence. A player
-  # can finish using either console without moving, so its successful activation also
-  # counts at that console when the quest's location fallback includes the room.
+  # Last One In, Shut the Door (4853) used a location stand-in for each defence. A player
+  # could finish using either console without moving, so its successful activation also
+  # counted at that console when the quest's location fallback included the room. The waves of
+  # `Scripts.ExoLab14Defence` now do the defences (no stand-in: `ObjectiveRules.event_stand_in?/1`),
+  # so this counts nothing unless that script is taken out.
   defp credit_exo_lab_defence(info, creature_id) do
     consoles = %{18_341 => {6_751, 13_337}, 18_342 => {6_852, 13_338}}
 

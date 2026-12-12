@@ -4115,7 +4115,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   that the event would run there is our reading. Where: `quest/info.ex`
   `absent_event_place?/2`; switch `config :bezgelor_world,
   event_direction_places: false`. Status: designed stand-in; client check: in
-  Exo-Lab 14, after each console, the step completes beside it.
+  Exo-Lab 14, after each console, the step completes beside it. Since 2026-12-12 the two Exo-Lab defences
+  (6751, 6852) are no stand-ins: `Scripts.ExoLab14Defence` sends two waves at the console used (an Augmented XAS
+  Scientist and two Eldan Probes, then an Eldan Augmentor: the quest's "Q4853 - Holdout" rows 23993/22291, 22290,
+  22293), about 10 m west of it where Jabbithole saw them fight, 10 s apart; the step is done for the players on it
+  within 30 m when the second wave is dead. Basis: a client test and a retail recording (the waves and their units);
+  the pause, the room and the spots are designed.
 - **Hostile Negotiations (5511)** requires clearing two waves after sounding the horn at Bloodtalon Perch.
   Basis: QuestObjective 8175's full text (202014) calls for defeating waves of Falkrin, and TargetGroup 7900 lists
   the combatants. Event 153 has no client event or objective rows. Where: `Scripts.HostileNegotiations` starts the
