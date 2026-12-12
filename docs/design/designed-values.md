@@ -3340,7 +3340,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   28198) get it above that level, by id. Training the XAS (4621, 6342, count 5, "demonstrate weapon skills") is not
   listed. Behind `config :bezgelor_world, inert_steps_listed: true` (off by default: the owner's call). Where:
   `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
-- **"Meet with Avra Darkos" listed** (2026-12-12, no reports; 10 characters on production stopped at objective index 3):
+- **"Meet with Avra Darkos" listed** (2026-12-12, no reports; players stop at this step):
   The Emissary (5263, level 23), QuestObjective 7655, is an ActivateEntity whose TargetGroup 7593 is Avra Darkos 21678,
   with no activate spell, gossip or quest link, and Beloved to the Exile (Faction2Relationship 771: 167 -> 171 level
   10). Her activation prompt text 185728 is a blank string; `prompt?/1` still counts it as a prompt, so the unit is not

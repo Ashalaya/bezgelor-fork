@@ -945,7 +945,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # offers nothing on, so as it stands nobody can do them. Training the XAS (4621, 6342: demonstrate weapon
   # skills, count 5) is not listed. "Meet with Avra Darkos" (The Emissary 5263, QuestObjective 7655, level 23):
   # Avra Darkos 21678, no activate spell or gossip, Beloved to the Exile (167 -> 171, level 10), the step after
-  # objectives 0-2; no reports, but 10 characters stopped at objective index 3 on production.
+  # objectives 0-2; no reports, but players stop at this step.
   # Off unless `config :bezgelor_world, inert_steps_listed: true`: the owner's call (docs/design/designed-values.md,
   # Quests).
   @listed_approach_units %{6_159 => 16_595, 9_737 => 28_198, 14_639 => 28_198, 7_655 => 21_678}

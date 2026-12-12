@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Quest.InertStepsListedTest do
   Quest 5263 "The Emissary" (Exile, level 23): "Meet with Avra Darkos" (QuestObjective 7655, TargetGroup 7593 =
   Avra Darkos 21678, no activate spell, gossip or quest link, faction 171, Beloved to the Exile, 167 -> 171 level
   10). Its step is an ActivateEntity on a unit the client offers nothing on, above level 15, the shape the
-  listed exception covers; 10 characters on production stopped at objective index 3 with no report filed.
+  listed exception covers; players stop at this step and no report has been filed.
   (Its activation prompt text, 185728, is a blank string: `prompt?/1` still counts it as a prompt, so the unit is
   not an `inert_step?/1` by the rule; it is listed the way the other three are.)
   """
