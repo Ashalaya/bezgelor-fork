@@ -11,6 +11,16 @@
       "provenance": "reference",
       "basis": "Retail recordings (Algoroc, levelling videos): lies dug in with only its back showing, now and then walks a few metres. Boulderback.m3: Default_Sleep is the clip of Special_Burrowed_Loop, Default_StandtoSleep/SleeptoStand those of Special_Burrow_Down/Up (SleeptoStand 5.0 s). Timings are designed."
     },
+    "2409": {
+      "name": "Shoveljaw Boulderback (Algoroc)",
+      "emote_id": 32,
+      "rest_ms": [30000, 90000],
+      "rise_ms": 5000,
+      "walk_m": [3, 8],
+      "settle_ms": 2000,
+      "provenance": "reference",
+      "basis": "As 61554 (same model, Boulderback.m3): retail lies dug in and walks a few metres now and then (community tester, Algoroc)."
+    },
     "17336": {
       "name": "Whimthorn Sawtooth (Galeras)",
       "emote_id": 32,

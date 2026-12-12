@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Zone.CreatureRestTest do
   @moduledoc """
-  Resting creatures (`Zone.CreatureRest`, `creature_rest_cycles.json`): a Shoveljaw Crusher is created
+  Resting creatures (`Zone.CreatureRest`, `creature_rest_cycles.json`): a Shoveljaw Crusher or Boulderback is created
   dug in (StandState 2, the `/sleep` pose), gets up, walks a few metres from its spawn and digs in
   again; a fight brings it up and it lies down after it. A Whimthorn stays hidden.
   """
@@ -63,10 +63,11 @@ defmodule BezgelorWorld.Zone.CreatureRestTest do
 
   defp distance({ax, _, az}, {bx, _, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
 
-  test "the data lists the Crusher (walks) and the Whimthorns (stay hidden)" do
+  test "the data lists the Shoveljaws (walk) and the Whimthorns (stay hidden)" do
     assert %{emote_id: 32, stand_state: 2, walk_m: {3, 8}} = RestCycles.get(@crusher)
     assert %{walk_m: {0, 0}} = RestCycles.get(@whimthorn)
-    assert RestCycles.get(2409) == nil
+    assert RestCycles.get(2409) == RestCycles.get(@crusher)
+    assert RestCycles.get(13_389) == nil
   end
 
   test "a Crusher is created dug in: StandState 2 in its create" do
