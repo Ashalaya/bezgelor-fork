@@ -515,7 +515,7 @@ defmodule BezgelorWorld.Storefront do
       price: price,
       list_price: list_price,
       mode: mode,
-      account_item_ids: Enum.map(offer.items, & &1.account_item_id),
+      account_item_ids: account_item_ids(offer),
       character_id: ctx[:character_id],
       bound_character_id: bound,
       gift_to_account_id: gift && gift.account_id,
@@ -538,6 +538,16 @@ defmodule BezgelorWorld.Storefront do
 
         refuse(ctx, request, :generic, "the purchase failed: #{inspect(reason)}")
     end
+  end
+
+  # The account items one unit of an offer grants: each `{account_item_id, amount}` of the offer
+  # is `amount` rows of that AccountItem ("Lockbox Key x3" is [[248, 3]]: three keys; a pack of
+  # flasks, five). What an AccountItem row itself grants when taken (30 service tokens, say) is
+  # in the client's table and stays one row.
+  defp account_item_ids(offer) do
+    Enum.flat_map(offer.items, fn item ->
+      List.duplicate(item.account_item_id, max(Map.get(item, :amount, 1), 1))
+    end)
   end
 
   # The list price in the currency, ignoring the mode (what a free purchase would have cost).

@@ -48,7 +48,14 @@ defmodule BezgelorWorld.Storefront.BundleGrantTest do
     }
 
     {packets, _} = Shop.purchase(ctx, request)
-    assert Enum.any?(packets, &match?(%BezgelorProtocol.Packets.World.ServerStorePurchaseOfferResult{success: true}, &1))
+
+    assert Enum.any?(
+             packets,
+             &match?(
+               %BezgelorProtocol.Packets.World.ServerStorePurchaseOfferResult{success: true},
+               &1
+             )
+           )
   end
 
   defp take_all(ctx) do
@@ -56,7 +63,10 @@ defmodule BezgelorWorld.Storefront.BundleGrantTest do
   end
 
   for {offer_id, tokens} <- [{1748, 30}, {1749, 140}, {1750, 300}] do
-    test "the service-token offer #{offer_id} grants #{tokens} tokens", %{ctx: ctx, account: account} do
+    test "the service-token offer #{offer_id} grants #{tokens} tokens", %{
+      ctx: ctx,
+      account: account
+    } do
       buy(ctx, unquote(offer_id))
       take_all(ctx)
       assert Currencies.balances(account.id)[@service_token] == unquote(tokens)
