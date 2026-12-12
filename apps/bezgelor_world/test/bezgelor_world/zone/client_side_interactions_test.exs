@@ -123,4 +123,25 @@ defmodule BezgelorWorld.Zone.ClientSideInteractionsTest do
       assert BezgelorWorld.Spell.Prerequisite.decide(12_972, %{aura_stacks: %{38_432 => 2}, auras: [38_432]}) == true
     end
   end
+
+  describe "the old choice where the prerequisites cannot decide" do
+    # 27991 Communications Relay: slot 00 47066 plain behind a gate, then slot 01 47056 CSI.
+    test "no unit: the first CSI spell, not slot 00" do
+      zone_creatures = %{creatures: %{1 => %{entity: %{creature_id: 27_991}}}}
+      assert {:ok, %{spell4IdActivate00: 47_066, spell4IdActivate01: 47_056}} = Store.get_creature_full(27_991)
+      assert ClientSideInteractions.spell(zone_creatures, 1, nil) == 47_056
+    end
+
+    test "a unit that fails every slot: the first CSI spell, not slot 00" do
+      zone_creatures = %{creatures: %{1 => %{entity: %{creature_id: 27_991}}}}
+      {:ok, creature} = Store.get_creature_full(27_991)
+      unit = %{aura_stacks: %{}, auras: [], quests: BezgelorWorld.Quest.QuestLog.new()}
+
+      slots = for i <- 0..1, do: Map.get(creature, :"prerequisiteIdActivateSpell0#{i}")
+      assert Enum.all?(slots, &(BezgelorWorld.Spell.Prerequisite.decide(&1, unit) == false)),
+             "the unit must fail both slots: #{inspect(slots)}"
+
+      assert ClientSideInteractions.spell(zone_creatures, 1, unit) == 47_056
+    end
+  end
 end

@@ -130,7 +130,7 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
     with true <- enabled?(),
          %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <- zone_creatures.creatures[unit_id],
          {:ok, creature} <- Store.get_creature_full(creature_id),
-         id when is_integer(id) <- first_csi(creature, activate_spells(creature, unit)),
+         id when is_integer(id) <- first_csi(creature, unit),
          true <- csi_spell?(id) do
       id
     else
@@ -160,7 +160,11 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   the unit still counts.
   """
   @spec activate_spells(map(), map() | nil) :: [non_neg_integer()]
-  def activate_spells(creature, unit) do
+  def activate_spells(creature, unit), do: creature |> slot_choice(unit) |> elem(0)
+
+  # `{spells, decided?}`: decided? is false when the prerequisites were not read (no unit, the
+  # switch off) or no slot passed, so every slot is returned and the old choice applies.
+  defp slot_choice(creature, unit) do
     slots =
       for i <- 0..3,
           id = Map.get(creature, String.to_atom("spell4IdActivate0#{i}")) || 0,
@@ -169,17 +173,22 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
 
     allowed =
       if unit == nil or not slot_prerequisites?(),
-        do: slots,
+        do: [],
         else: Enum.filter(slots, fn {_id, prerequisite} -> slot_passes?(prerequisite, unit) end)
 
-    Enum.map(if(allowed == [], do: slots, else: allowed), &elem(&1, 0))
+    if allowed == [],
+      do: {Enum.map(slots, &elem(&1, 0)), false},
+      else: {Enum.map(allowed, &elem(&1, 0)), true}
   end
 
   # The client takes the first passing slot whatever its cast method. A creature with no gated
   # slot, or the switch off, keeps the old choice: the first CSI spell of any slot (the Exile
   # Arkship's Bombs 32394 are 54703 plain, 47042 CSI, ungated: the window stays).
-  defp first_csi(creature, spells) do
-    if slot_prerequisites?() and gated_creature?(creature),
+  # The old choice also applies when the prerequisites could not decide (no unit, no slot passes).
+  defp first_csi(creature, unit) do
+    {spells, decided?} = slot_choice(creature, unit)
+
+    if decided? and gated_creature?(creature),
       do: List.first(spells),
       else: Enum.find(spells, &csi_spell?/1)
   end
