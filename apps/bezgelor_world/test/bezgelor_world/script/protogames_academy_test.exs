@@ -3391,7 +3391,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     end
 
     test "a wipe: his rocks, Flamelings and shards go, and the next pull starts from the beginning" do
-      {zone, player, guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 100, "land_ms" => 60_000})
+      # (the rock lands at once and its spot stays: a step waits while a rock is in flight)
+      {zone, player, guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 100, "land_ms" => 200, "linger_ms" => 60_000})
       assert eventually(fn -> creatures_of(zone, 68_086, {4.0, 0.0, 0.0}, 0.5) != [] end, 3_000), "no rock"
       wrathbone_transition(zone, guid, player, 65, 76_975)
       trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :storm}, nil])

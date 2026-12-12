@@ -14548,6 +14548,12 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   through his Moment of Opportunity. Basis: a tester's review of reference videos (2026-12-11: only the Moment of
   Opportunity's standing pose is seen, and no state); guess (that he is immune to all crowd control, not only to those
   seen). Where: `encounters[].cc_immune`, `Spell.AuraEffects`, `Spell.SupportEffects`. Status: guess.
+- **A leap to a unit a script made untargetable lands on it (2026-12-12).** A ForcedMove that takes the caster to its
+  primary target (kinds 8, 9, 10 and 13) stops 1.5 m short of it, so as not to end inside its body. A unit a script made
+  untargetable (Wrathbone's Leap Target, 68009: a place to land, with no model) is landed on. Before, Wrathbone stood
+  1.5 m off his perch and off the room's middle after each leap. Basis: the reference videos show him on his perch and
+  in the middle; designed (the rule that an untargetable script unit has no body to stop at). Where:
+  `Spell.SupportEffects` `self_move/4`. Status: designed.
 - **Wrathbone's transitions: Meteor Storm at 66%, Elemental Swarm at 33% (2026-12-08; revised 2026-12-11).** A step his
   health reaches (these and Inevitable Destruction) waits until he is not casting, channelling or held (Ground and
   Pound, Magma Rock, Flame Breath, his Moment of Opportunity) and his last ability has played out (Flame Breath's cones
