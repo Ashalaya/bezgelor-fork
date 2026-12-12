@@ -533,7 +533,7 @@ Within each area the most gameplay-relevant entries come first.
   (`tools/tbl_extractor/extract_game_data.py`); a data directory extracted
   before 2026-12-03 lacks the 0x200-only rows, and those spells read as Mobile
   until it is extracted again. Where: `spell/caster.ex` `moved/3`
-  (`interrupted_by_movement?/1`), `spell/cast_method.ex`
+  (`interrupted_by_movement?/2`), `spell/cast_method.ex`
   `moving_interrupted?/1`. Status: derived (the client's Mobile/Stationary
   label), user decision.
 - **A Stationary cast pressed while moving goes off:** a cast that movement
@@ -552,7 +552,7 @@ Within each area the most gameplay-relevant entries come first.
   when the player walked off during the wake-up animation. Basis: the rule above ("the wait for an
   instant's effect delay is not a cast bar"), which the code applied only to instant casts; the
   retail timing is in the Mender Bender footage cited on the issue. Where: `spell/caster.ex`
-  `interrupted_by_movement?/2`. Status: derived.
+  `interrupted_by_movement?/2`. Status: designed (our reading of the Stationary rule; not checked in a client).
 - **Another ability ends a running channel:** when a player presses an ability
   and its cast starts, every Channeled (castMethod 1) cast of theirs still
   pending ends with ServerSpellInterrupted1 SpellCancelled (report 995:
