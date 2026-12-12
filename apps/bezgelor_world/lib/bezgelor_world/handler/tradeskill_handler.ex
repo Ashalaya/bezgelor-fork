@@ -196,5 +196,11 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
 
   defp reply({:ok, []}, state), do: {:ok, state}
   defp reply({:ok, packets}, state), do: {:reply_multi_world_encrypted, Enum.map(packets, &Housing.encode/1), state}
+
+  defp reply({:error, :not_openable}, state) do
+    text = "Opening this item isn't enabled on this server. It's still in your inventory."
+    reply({:ok, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)]}, state)
+  end
+
   defp reply({:error, _reason}, state), do: {:ok, state}
 end
