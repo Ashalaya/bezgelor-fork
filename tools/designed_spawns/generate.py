@@ -43,6 +43,9 @@ where the quest says they are, from the client's own tables:
     the worlds of the quest's own places and zone, or when it is a kill target
     (`guess_beside_giver`).
 
+An objective named in WAY_IN_MARKER_OBJECTIVES, whose map marker is only the way in (its QuestDirection's
+catch-all entry), places its units at that direction's first location instead (Breaching Security 4828).
+
 A unit a rule places where no player can use it is stood by hand, after all the rules, on the spot
 the client data and the capture give (CORRECTED_PLACES, each with its reason and reports).
 
@@ -132,6 +135,21 @@ DIRECTION_OBJECTIVES = {
     # (33948) stood beside the quest giver on the surface, 1.37 km from the chamber; QuestDirection 171's first entry,
     # WorldLocation2 26368, is in the chamber (zone 1755), and the player reports filed there stood within 6 m of it.
     12794: 'Follow the Data (6970): the Identity Module in the Identity Core Chamber',
+}
+# Objectives whose map marker is the way in, not the place: the marker is the catch-all entry (WorldZone 0, "anywhere
+# else") of the objective's own QuestDirection, and the direction's first entry, for a player already inside, points at
+# a place elsewhere in the same world. Their units stand on that first entry (`target_markers`), as the client's arrow
+# shows a player inside; the run stops when a listed objective's marker is not its direction's catch-all entry. Named
+# one by one after a review: 32 objectives of the placed quests have this shape, and the rule for all of them would move
+# units nobody has looked at (docs/design/designed-values.md, "Designed spawns"). Objective -> why.
+WAY_IN_MARKER_OBJECTIVES = {
+    # "Breaching Security" (4828, Algoroc level 13, report 2427): every objective's marker is WorldLocation2 37190, the
+    # surface end of Exo-Lab 14's shaft (zone 786 Exo-Site 14, 165 m above the lab, where the derived teleporter
+    # wl20384-wl37190 lands players). QuestDirection 83 (steps 7778, 7779) points a player in WorldZone 2773 at
+    # WorldLocation2 16147, where Jabbithole's users saw the Avatar Control Panel 22115 (5036, -1229, -4218; 2 sightings);
+    # QuestDirection 84 (step 6883, the Purifiers 21009 and 21571) at WorldLocation2 13474, in the same room.
+    7778: 'Breaching Security (4828): the Avatar Control Panel inside Exo-Lab 14',
+    6883: 'Breaching Security (4828): the Purifiers inside Exo-Lab 14',
 }
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
@@ -625,6 +643,22 @@ def main():
                 return [dict(w, _direction=(d['ID'], e['ID']))]
         return []
 
+    def way_in_markers(o, worlds):
+        """WAY_IN_MARKER_OBJECTIVES: the first location of the objective's QuestDirection in `worlds`, in place of its
+        marker, which must be the direction's catch-all entry (WorldZone 0) or the run stops."""
+        d = directions.get(o.get('questDirectionId', 0)) or {}
+        own = {m['ID'] for m in markers(o)}
+        catch_all = [e for e in (direction_entries.get(d.get('questDirectionEntryId%02d' % i, 0)) for i in range(16))
+                     if e and e['worldZoneId'] == 0 and e['worldLocation2Id'] in wl]
+        def near(e, m):
+            w = wl[e['worldLocation2Id']]
+            return math.dist((w['position0'], w['position1'], w['position2']),
+                             (m['position0'], m['position1'], m['position2'])) <= max(m['radius'], w['radius'])
+        if not any(near(e, wl[m]) for e in catch_all for m in own):
+            sys.exit('WAY_IN_MARKER_OBJECTIVES: objective %d: no marker of it is a catch-all entry of QuestDirection %d'
+                     % (o['ID'], d.get('ID', 0)))
+        return [dict(m, _way_in=sorted(own)[0]) for m in direction_markers(o, worlds)]
+
     def live_count(cid):
         return captured_live_count[cid] + designed_counts[cid]
 
@@ -639,6 +673,10 @@ def main():
         activation has none there and needs more units than exist (a used unit counts once
         until it respawns: a checklist of one placed unit never completes), the first place its
         QuestDirection leads to in `worlds`."""
+        if o['ID'] in WAY_IN_MARKER_OBJECTIVES:
+            inside = way_in_markers(o, worlds)
+            if inside:
+                return inside
         mk = [m for m in markers(o) if m['worldId'] in worlds]
         if mk or role != 'activate' or not units_short(o, ids):
             return mk
@@ -652,6 +690,9 @@ def main():
         if '_freed' in m:
             return ('objective %d has no marker: at the holder Creature2 %d of the quest\'s "free" objective (%s of %d): guess'
                     % (o['ID'], m['_freed'], role, n))
+        if '_way_in' in m:
+            return ('objective %d marker WorldLocation2 %d is the way in: QuestDirection %d entry %d, WorldLocation2 %d (%s of %d)'
+                    % (o['ID'], m['_way_in'], m['_direction'][0], m['_direction'][1], m['ID'], role, n))
         if '_direction' in m:
             return ('objective %d has no marker: QuestDirection %d entry %d, WorldLocation2 %d (%s of %d)'
                     % (o['ID'], m['_direction'][0], m['_direction'][1], m['ID'], role, n))

@@ -4713,6 +4713,19 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   if the markered objectives of the quest haven't placed them already. Basis:
   the markers are where the quest log draws the objective; nothing says
   exactly where the creatures stood. Status: designed.
+- **An objective whose map marker is the way in stands at its QuestDirection's first location**
+  (2026-12-12, report 2427). An objective named in the generator's `WAY_IN_MARKER_OBJECTIVES` whose marker is
+  the catch-all entry (WorldZone 0, "anywhere else") of its own QuestDirection places its units at the
+  direction's first location in the world, the place the client's arrow shows a player already inside; the run
+  stops if a listed marker is not that catch-all entry. Breaching Security (4828): all three objectives have the
+  marker WorldLocation2 37190, the surface end of Exo-Lab 14's shaft (zone 786, 165 m above the lab, where the
+  derived teleporter wl20384-wl37190 lands players), so the Avatar Control Panel (22115) and the Purifiers
+  (21009, 21571) stood on the shaft top and the player in the lab found no panel. QuestDirection 83 points a
+  player in WorldZone 2773 at WorldLocation2 16147, where Jabbithole's users saw the panel (2 sightings), and
+  QuestDirection 84 at WorldLocation2 13474 in the same room: the panel stands on 16147, the Purifiers on a ring
+  round 13474. Thirty more objectives of placed quests have the same shape (Caged Science 5261 at the same shaft
+  top among them); they are not listed without a review of each. Basis: the client's QuestDirection, confirmed
+  for the panel by the Jabbithole sightings. Status: designed.
 - **A character's other copy stands at the step's marker when the copy the capture saw stands far from it**
   (2026-12-04, production reports 1005 and 1006). A talk or activation step on one unit (TalkTo or ActivateEntity,
   count 1) with a map marker in a spawned world, none of whose units (captured live or designed) stands within
