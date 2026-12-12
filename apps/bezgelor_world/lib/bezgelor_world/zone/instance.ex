@@ -8707,7 +8707,8 @@ defmodule BezgelorWorld.Zone.Instance do
            ),
          [_ | _] = objectives <- objective_infos(log, wanted) do
       radius = BezgelorWorld.Quest.ZoneAbilities.radius(spell4_id)
-      nearest_zone_ability_unit(state, guid, position, radius, objectives)
+      targets = BezgelorWorld.Quest.ZoneAbilities.targets(spell4_id)
+      nearest_zone_ability_unit(state, guid, position, radius, objectives, targets)
     else
       _ -> nil
     end
@@ -9013,7 +9014,7 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  defp nearest_zone_ability_unit(state, guid, position, radius, objectives) do
+  defp nearest_zone_ability_unit(state, guid, position, radius, objectives, targets) do
     info = state.player_info[guid]
     hidden = Map.get(info, :hidden_units) || MapSet.new()
 
@@ -9021,14 +9022,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Creatures.in_range(position, radius, false, now())
     |> Enum.filter(fn %{entity: %Entity{guid: unit_id, creature_id: creature_id}} ->
       is_integer(creature_id) and not MapSet.member?(hidden, unit_id) and
-        Enum.any?(
-          objectives,
-          &ObjectiveRules.matches?(
-            &1,
-            {:activate, creature_id},
-            Relations.target_groups(creature_id)
-          )
-        ) and
+        zone_ability_wants?(objectives, targets, creature_id) and
         not PlayerQuests.unit_spent?(info, creature_id, unit_key(state, unit_id, creature_id))
     end)
     |> Enum.min_by(&distance(&1.entity.position, position), fn -> nil end)
@@ -9036,6 +9030,18 @@ defmodule BezgelorWorld.Zone.Instance do
       %{entity: %Entity{guid: unit_id, creature_id: creature_id}} -> {unit_id, creature_id}
       nil -> nil
     end
+  end
+
+  # The units a zone ability's cast is for: its rule's `targets` (a grenade's cast group, which the
+  # kill objective does not count), else the units an activation would advance one of the objectives with.
+  defp zone_ability_wants?(_objectives, targets, creature_id) when is_list(targets),
+    do: creature_id in targets
+
+  defp zone_ability_wants?(objectives, nil, creature_id) do
+    Enum.any?(
+      objectives,
+      &ObjectiveRules.matches?(&1, {:activate, creature_id}, Relations.target_groups(creature_id))
+    )
   end
 
   # A touch collectable is indexed whatever its switch says: read at each move, so that it can be
