@@ -4736,8 +4736,11 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   A third (2026-12-12, reports 408, 2404, 2440): Master Scribe Ernust (22734, Too Important to Die 5361, objective
   7850, SucceedCSI with a 1.0 m reach) stood on the marker 42653, inside the wrecked tank the players stand on; he
   now stands at the mean of the three reporting players' positions (2238.633, -988.067, -313.9), 0.6 to 0.8 m from
-  the marker sideways and 5 m above it. Basis: where players stood, not a capture of Ernust (none exists); two older
-  reports stood lower (-992.1 and -994.8) and could not reach him either. Status: designed, not checked in a client.
+  the marker sideways and 5 m above it (y is the height). Basis: where players stood, not a capture of Ernust (none
+  exists); two older reports stood lower (y -992.1 and -994.8) and could not reach him either, one with "Target not in
+  line of sight". The server refuses no use by distance (`Zone.ReachLog` logs, with a reach of at least 5 m), so the
+  refusal was the client's, by distance or line of sight into the wreck; the new spot is within 0.6 m of each
+  reporting player. Status: designed, not checked in a client.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.

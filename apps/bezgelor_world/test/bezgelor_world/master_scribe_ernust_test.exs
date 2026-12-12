@@ -3,7 +3,10 @@ defmodule BezgelorWorld.MasterScribeErnustTest do
   "Too Important to Die" (5361, Whitevale): "Rescue Master Scribe Ernust" (7850, SucceedCSI on Creature2 22734, a 3 s
   interaction with a 1.0 m reach, `activateSpellMaxRange`). Reports 408, 2404 and 2440: "stuck inside the geo of a tank and
   cannot be rescued". The three players stood at the same spot, 0.6 to 0.8 m from Ernust sideways and 5.2 to 5.5 m above
-  him: (2238.5, -988.3, -313.7), (2238.7, -988.1, -313.6) and (2238.7, -987.8, -314.4).
+  him (y is the height): (2238.5, -988.3, -313.7), (2238.7, -988.1, -313.6) and (2238.7, -987.8, -314.4). The server
+  refuses no use by distance (`Zone.ReachLog` only logs, with a reach of at least 5 m); what stopped the players is the
+  client, by distance or by line of sight into the wreck ("Target not in line of sight", report 734). The test holds
+  the table's own 1.0 m.
 
   Ernust was never captured. The designed spawn stood him on the objective's marker, WorldLocation2 42653
   (2239.336, -993.206, -314.121), inside the wreck the players stand on, out of a 1.0 m reach. The generator's correction
