@@ -88,11 +88,11 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   end
 
   # The tracker's "[n remaining]" of the optional objective is its count: the shards not yet lost
-  # (retail: "[17 remaining]" from the start). Set once the event is up, and after each loss.
+  # (retail: "[17 remaining]" when the hold opens). Set when it opens, and after each loss.
   defp remaining(s), do: {:public_event, :set, @event, {@defend_objective, max(shard_total() - s.lost, 0)}}
 
   @impl true
-  def on_load(_ctx), do: {[{:timer, :count, 500}], initial()}
+  def on_load(_ctx), do: {[], initial()}
 
   defp initial, do: %{active: false, thieves: %{}, lost: 0, failed: false, next_kind: 0}
 
@@ -106,7 +106,10 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
       # Two at each side when the hold opens, then the pairs (east first).
       s = %{s | active: true}
       {opening, s} = Enum.reduce([@west, @west, @east, @east], {[], s}, fn at, {acc, s} -> spawn_thief(at, ctx, s, acc) end)
-      {opening ++ [{:timer, {:wave, @east}, between(@first_pair_ms)}, {:timer, :tick, @tick_ms}, remaining(s)] ++ guard_shards(), s}
+      # The optional "Defend the Accelerite Shards" opens with the hold (retail tracker: beside 253).
+      {opening ++
+         [{:public_event, :activate, @event, @defend_objective}, remaining(s)] ++
+         [{:timer, {:wave, @east}, between(@first_pair_ms)}, {:timer, :tick, @tick_ms}] ++ guard_shards(), s}
     end
   end
 
@@ -186,7 +189,6 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
   def on_timer(:guard, _data, _ctx), do: guard_shards()
 
-  def on_timer(:count, _data, ctx), do: [remaining(current(ctx))]
 
   def on_timer(_name, _data, _ctx), do: :ok
 

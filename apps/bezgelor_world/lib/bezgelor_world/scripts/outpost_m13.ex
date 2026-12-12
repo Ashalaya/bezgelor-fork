@@ -75,7 +75,37 @@ defmodule BezgelorWorld.Scripts.OutpostM13.Event do
     if BezgelorWorld.Scripts.OutpostM13.veteran?(ctx), do: Expedition.phase_actions(@world, phase), else: []
   end
 
-  def on_public_event_phase(phase, _ctx), do: Expedition.phase_actions(@world, phase) ++ special(phase)
+  def on_public_event_phase(phase, _ctx), do: scatter(Expedition.phase_actions(@world, phase)) ++ special(phase)
+
+  # The Accelerite Shards lie a little differently each run: up to 1.5 m from their places in the
+  # instance document, never closer than 2.5 m to another shard (designed; the places follow
+  # retail footage). A shard that finds no free spot in ten draws keeps its place.
+  @shard 23_451
+  @scatter 1.5
+  @apart 2.5
+
+  @doc false
+  def scatter(actions) do
+    {out, _placed} =
+      Enum.map_reduce(actions, [], fn
+        {:spawn, @shard, at, opts}, placed ->
+          spot = Enum.find(Stream.repeatedly(fn -> nudge(at) end) |> Enum.take(10), at, &clear?(&1, placed))
+          {{:spawn, @shard, spot, opts}, [spot | placed]}
+
+        action, placed ->
+          {action, placed}
+      end)
+
+    out
+  end
+
+  defp nudge({x, y, z}) do
+    angle = :rand.uniform() * 2 * :math.pi()
+    r = :math.sqrt(:rand.uniform()) * @scatter
+    {x + r * :math.cos(angle), y, z + r * :math.sin(angle)}
+  end
+
+  defp clear?({x, _, z}, placed), do: Enum.all?(placed, fn {px, _, pz} -> :math.sqrt((x - px) ** 2 + (z - pz) ** 2) >= @apart end)
 
   defp special(2), do: [{:teleport, :players, {:world_location, @outpost_arrival}}]
   defp special(_), do: []

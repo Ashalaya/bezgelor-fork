@@ -291,7 +291,9 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
 
       assert eventually(fn -> event(zone, 108) end, 3_000)
       assert %{status: :active} = objective(zone, 108, 1441)
-      for id <- [4702, 252], do: assert(%{status: :active} = objective(zone, 108, id))
+      assert %{status: :active} = objective(zone, 108, 4702)
+      # (252, the shards, opens with the cargo hold: Scripts.OutpostM13Shards, not loaded here)
+      assert %{status: :inactive} = objective(zone, 108, 252)
 
       advance(zone, 108, 1441)
       await_status(zone, 108, 1442, :active)

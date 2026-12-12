@@ -11201,7 +11201,9 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   client tables. Where: `Scripts.OutpostM13` (`veteran_only/0`),
   `Scripts.OutpostM13.Event`. Status: reference (a tester's account).
 - **Outpost M-13's cargo hold (2026-12-12): 17 Accelerite Shards (Creature2
-  23451) in three rows around WorldLocation2 23113; two Novaburn marauders come
+  23451) where a retail screenshot shows them (fitted to three points measured
+  in the client), each moved up to 1.5 m at random per run and never within
+  2.5 m of another; two Novaburn marauders come
   in at each of the west and east exits when the hold opens, then pairs (1 to
   5 s apart) alternately east and west, the first after 16 to 24 s, then every
   6 to 12 s (retail footage https://youtu.be/UXxj9Q5NgyA?t=115: 20, 31, 40,

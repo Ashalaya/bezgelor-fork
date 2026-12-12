@@ -139,7 +139,9 @@ M13 = {
     "start": {"kind": "script"},
     "scope": "instance",
     "medal": "bonus",
-    "bonus": [4702, 252],
+    # 252 "Defend the Accelerite Shards" opens with the cargo hold (Scripts.OutpostM13Shards activates it with 253:
+    # the retail tracker showed it beside "Kill Novaburn Marauders", not from the start).
+    "bonus": [4702],
     "hold_unless_failed": [252],
     "enter": [1439],
     "counts": {"1441": 1, "1440": 1, "4697": 8},
@@ -184,13 +186,18 @@ M13_LOWER_EXIT = [9781.80, -945.25, 5186.51]
 M13_LOWER_EXIT_YAW = -89.53
 
 
-def shard_points(anchor):
-    """17 shards in three rows (6, 5, 6) across the floor at the anchor, 5.5 m apart (guess)."""
-    points = []
-    for dz, count in ((-7.0, 6), (0.0, 5), (7.0, 6)):
-        x0 = anchor[0] - (count - 1) * 5.5 / 2
-        points += [[x0 + i * 5.5, anchor[1], anchor[2] + dz] for i in range(count)]
-    return points
+# The 17 shards of the hold, read off a retail screenshot whose perspective was fitted to three points
+# measured in the client (the middle floor plate and the two shards on the front walkway): x, z.
+M13_SHARDS = [(9751.25, 5105.7), (9752.56, 5092.72), (9766.89, 5083.93), (9766.0, 5090.32), (9768.55, 5102.56),
+              (9777.33, 5091.94), (9789.18, 5100.24), (9803.45, 5086.81), (9799.09, 5105.7), (9807.66, 5097.72),
+              (9766.31, 5122.38), (9786.21, 5121.45), (9797.27, 5119.97), (9771.78, 5131.39), (9793.11, 5130.09),
+              (9781.27, 5108.5), (9782.31, 5118.35)]
+M13_SHARD_FLOOR = -942.9
+
+
+def shard_points(_anchor):
+    """The hold's 17 shards (see M13_SHARDS)."""
+    return [[x, M13_SHARD_FLOOR, z] for x, z in M13_SHARDS]
 
 
 def m13_spawns():
@@ -231,7 +238,7 @@ def m13_spawns():
     hold = wl(23113)
     for p in shard_points(hold):
         add(1, 23451, 'Accelerite Fragment', p, 0.0,
-            'Objective 252 "Defend the Accelerite Shards" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 "Accelerite Fragment - W1319 - Quest Object" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective\'s anchor: the places are a guess')
+            'Objective 252 "Defend the Accelerite Shards" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 "Accelerite Fragment - W1319 - Quest Object" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m; one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)')
     add(7, 23455, '"Ransacker" Rorgh', M13_LOWER_EXIT, M13_LOWER_EXIT_YAW,
         'Objective 254 "Kill $(creature=23455)" (derived, boss: Creature2 difficulty 5); retail: he comes in through the hold\'s lower exit when the twelfth marauder of 253 is dead, the place measured in the client (designed)', 'designed', role='boss', encounter='rorgh')
 
