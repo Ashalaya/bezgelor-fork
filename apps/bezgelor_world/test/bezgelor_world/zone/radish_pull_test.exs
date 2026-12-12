@@ -82,11 +82,4 @@ defmodule BezgelorWorld.Zone.RadishPullTest do
     grip(zone, guid, 2)
     assert press(zone, guid, radish) == 38_434
   end
-
-  test "with the switch off the first slot, 38434, is cast whatever the stacks", %{id: id, zone: zone} do
-    Application.put_env(:bezgelor_world, :activate_slot_prerequisites, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :activate_slot_prerequisites) end)
-    {guid, radish} = setup_radish(zone, id)
-    assert press(zone, guid, radish) == 38_434
-  end
 end
