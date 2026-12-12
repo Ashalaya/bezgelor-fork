@@ -5449,6 +5449,9 @@ defmodule BezgelorWorld.Spell.Caster do
       sent = Enum.reject(t.effects, &(Map.get(&1, :dropped, false) or Map.get(&1, :proxy, false)))
       longest = sent |> Enum.map(&(Map.get(&1, :time_remaining) || 0)) |> Enum.max(fn -> 0 end)
 
+      longest =
+        if longest == 0 and not Enum.any?(sent, &lasting_entry?/1), do: :none, else: longest
+
       %{
         unit_id: t.unit.guid,
         target_flags:
@@ -5922,16 +5925,26 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A ServerSpellGo entry's TimeRemaining: the effect's own time; -1 for one that lasts until removed
   # (`AuraEffects.lasting?/1`). An instant effect (a RavelSignal, a hit) carries the longest time
-  # of its target's entries, or -1 when none has one. The client times a buff by the unsigned
-  # maximum of its entries, so a -1 beside a timed effect left the buff with no time (Kick's
-  # Knockdown, Lightning Rod 39793); and an entry of 0 ends at once and takes its buff with it
-  # (the Rod's RavelSignal 87988, seen in the client): docs/research/2026-12-06-buff-time.md.
+  # of its target's entries, or -1 beside an effect that lasts until removed. The client times a
+  # buff by the unsigned maximum of its entries, so a -1 beside a timed effect left the buff with no
+  # time (Kick's Knockdown, Lightning Rod 39793); and an entry of 0 ends at once and takes its buff
+  # with it (the Rod's RavelSignal 87988, seen in the client): docs/research/2026-12-06-buff-time.md.
+  # On a target with nothing timed or lasting (`longest` is `:none`: a hit alone) it gets 0, so the
+  # client's record of the spell there ends at once. A -1 kept the spell on the unit until removed,
+  # which nothing removes: every foe Chill's hit (43609) took kept a "Chill" debuff, and the foe its
+  # snare (43612) took showed two (#1784).
   defp time_remaining(e, longest) do
     cond do
       Map.get(e, :time_remaining, -1) > 0 -> e.time_remaining
       BezgelorWorld.Spell.AuraEffects.lasting?(e.entry) -> -1
+      longest == :none -> 0
       longest > 0 -> longest
       true -> -1
     end
   end
+
+  # An entry the server keeps on the unit: a lasting effect, or one with a time of its own (an aura
+  # with no duration carries -1). A hit, a RavelSignal and the like carry none.
+  defp lasting_entry?(e),
+    do: Map.has_key?(e, :time_remaining) or BezgelorWorld.Spell.AuraEffects.lasting?(e.entry)
 end
