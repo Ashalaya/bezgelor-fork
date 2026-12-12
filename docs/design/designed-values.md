@@ -2093,16 +2093,20 @@ Within each area the most gameplay-relevant entries come first.
   checked; the jitter, the first delay and the exclusions are ours. Where: `BezgelorCore.AmbientEmotes`,
   `Zone.Creatures` `ambient_emote/3`. Status: reference (data, on the contributor's account) and designed
   (schedule); not tried in a client.
-- **Resting creatures:** a creature listed in `creature_rest_cycles.json` is created lying in the rest pose of its
-  emote (32 `/sleep`: StandState 2, Default_Sleep; on the Shoveljaw's model the burrowed loop, on the Whimthorn's
-  the plant disguise). With a player near it lies 30-90 s (the first rest a random part of 90 s), gets up
-  (StandState Stand, 5 s for the Shoveljaw's SleeptoStand), walks 3-8 m from its spawn in a random direction at its
-  model's walk speed, along the terrain at the height its spawn has above it, stands 2 s and lies down again. A
-  Whimthorn (`walk_m` [0, 0]) lies until disturbed. A fight brings it up (the combat stance is Stand); after a fight
-  or a respawn it stands `settle_ms` (2-3 s) and lies down where it is. Not a scripted or busy unit, one under
-  incapacitating crowd control, a world object or a quest scene's. Basis: retail recordings (the pose; that
-  Shoveljaws walk a few metres now and then); the Emotes, ModelSequenceTransition and model tables (which pose and
-  clips); the times and distances are ours. Where: `BezgelorCore.RestCycle`, `BezgelorData.RestCycles`,
+- **Resting creatures:** a creature listed in `creature_rest_cycles.json` is created in its rest pose (StandState 7
+  with Emotes 80: Default_Cast_Burrow_Loop, the body in the ground with only the back, or the Whimthorn's neck and
+  flower, showing; Default_Sleep is not the pose, because Boulderback.m3 has a second Default_Sleep clip lying on top
+  of the ground that the client may pick). With a player near it lies 30-90 s (the first rest a random part of 90 s),
+  comes up (Emotes 151, Default_Cast_Burrow_Up, 5 s), stands (StandState Stand) and walks 3-8 m from its spawn at its
+  model's walk speed, along the terrain at the height its spawn has above it. A walk is tried in up to 8 random
+  directions and taken only where the terrain is there and not steep (at most 0.85 m up or down per metre, 3 m in
+  all); without terrain data it does not walk. It stands 2 s, then digs in: Stand, `/sleep` (StandState 2, Emotes 32,
+  whose way in from Default_Stand is Special_Burrow_Down, 6.7 s), then the pose again. A Whimthorn (`walk_m` [0, 0],
+  no way down) lies until disturbed. A fight brings it up (the combat stance is Stand); after a fight or a respawn it
+  stands `settle_ms` (2-3 s) and lies down where it is. Not a scripted or busy unit, one under incapacitating crowd
+  control, a patrolling spawn, a world object or a quest scene's. Basis: retail recordings (the pose; that Shoveljaws
+  walk a few metres now and then); the Emotes, ModelSequenceTransition and model tables (which pose and clips); the
+  times, distances and slope limits are ours. Where: `BezgelorCore.RestCycle`, `BezgelorData.RestCycles`,
   `Zone.CreatureRest`. Status: designed (schedule).
 - **Corpse despawn:** min(30 s, respawn / 2), so a corpse never visibly stands
   up. Where: `zone/creatures.ex` `@corpse_ms`, `corpse_ms/1`. Status: designed.

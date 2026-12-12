@@ -13,24 +13,26 @@ defmodule BezgelorCore.RestCycle do
       the longest, so the creatures of a camp do not all get up at once);
     * `:rising` - getting up until `at` (the model's get-up clip), then it walks;
     * `:walking` - walking, until the world says it has stopped;
-    * `:awake` - standing until `at`, then it lies down.
+    * `:awake` - standing until `at`, then it lies down;
+    * `:lying_down` - playing the way down until `at` (`down_ms`), then it holds the rest pose.
 
-  `step/5` says what to do now: `:none`, `:rise` (StandState Stand: the client plays the
-  model's SleeptoStand), `{:walk, metres}` (a walk to a point that far from its spawn) or
-  `:lie_down` (the rest emote: StandToSleep, then the rest pose). Designed
+  `step/5` says what to do now: `:none`, `:rise` (the way up), `{:walk, metres}` (a walk to a
+  point that far from its spawn), `:lie_down` (the way down) or `:hold` (the rest pose, held,
+  `down_ms` after the way down began; with `down_ms` 0 the pose is held at once). Designed
   (docs/design/designed-values.md, "Resting creatures"). `rand` returns a float in [0, 1).
   """
 
-  @type phase :: :asleep | :rising | :walking | :awake
+  @type phase :: :asleep | :rising | :walking | :awake | :lying_down
   @type t :: %{phase: phase(), at: integer() | nil} | nil
   @type entry :: %{
           required(:rest_ms) => {pos_integer(), pos_integer()},
           required(:rise_ms) => non_neg_integer(),
           required(:walk_m) => {number(), number()},
           required(:settle_ms) => non_neg_integer(),
+          optional(:down_ms) => non_neg_integer(),
           optional(atom()) => term()
         }
-  @type action :: :none | :rise | {:walk, float()} | :lie_down
+  @type action :: :none | :rise | {:walk, float()} | :lie_down | :hold
 
   @doc "The state a resting creature is spawned in: lying, its first rest not drawn yet."
   @spec spawned() :: t()
@@ -45,6 +47,10 @@ defmodule BezgelorCore.RestCycle do
 
   # Disturbed: it stands a moment where it is, then lies down.
   def step(nil, entry, now, _moving?, _rand), do: {:none, %{phase: :awake, at: now + entry.settle_ms}}
+
+  # On its way down: then it holds the pose and rests.
+  def step(%{phase: :lying_down, at: at}, entry, now, _moving?, rand) when now >= at,
+    do: {:hold, asleep(entry, now, rand)}
 
   # One that does not walk (`walk_m` up to 0: the Whimthorns, hidden as plants) lies until it is disturbed.
   def step(%{phase: :asleep} = rest, %{walk_m: {_min, max}}, _now, _moving?, _rand) when max <= 0,
@@ -61,15 +67,15 @@ defmodule BezgelorCore.RestCycle do
 
   def step(%{phase: :walking}, entry, now, false, _rand), do: {:none, %{phase: :awake, at: now + entry.settle_ms}}
 
-  def step(%{phase: :awake, at: at}, entry, now, _moving?, rand) when now >= at,
-    do: {:lie_down, %{phase: :asleep, at: now + rest_ms(entry, rand)}}
+  def step(%{phase: :awake, at: at}, entry, now, _moving?, _rand) when now >= at,
+    do: {:lie_down, %{phase: :lying_down, at: now + Map.get(entry, :down_ms, 0)}}
 
   def step(rest, _entry, _now, _moving?, _rand), do: {:none, rest}
 
-  @doc "Whether a creature in `rest` lies in its rest pose (what a new viewer is shown)."
+  @doc "Whether a creature in `rest` lies in its rest pose or is on its way down."
   @spec lying?(t()) :: boolean()
-  def lying?(%{phase: :asleep}), do: true
+  def lying?(%{phase: phase}) when phase in [:asleep, :lying_down], do: true
   def lying?(_rest), do: false
 
-  defp rest_ms(%{rest_ms: {min, max}}, rand), do: min + trunc(rand.() * (max - min))
+  defp asleep(%{rest_ms: {min, max}}, now, rand), do: %{phase: :asleep, at: now + min + trunc(rand.() * (max - min))}
 end

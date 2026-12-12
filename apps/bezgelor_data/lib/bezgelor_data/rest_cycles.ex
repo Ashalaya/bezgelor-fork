@@ -1,24 +1,30 @@
 defmodule BezgelorData.RestCycles do
   @moduledoc """
   The creatures that rest between walks, per Creature2 id, from
-  `priv/data/creature_rest_cycles.json`: they lie in the rest pose of an emote (the Shoveljaw
-  Crusher's `/sleep` pose is dug into the ground, only its back showing), now and then get
-  up, walk a few metres around their spawn and lie down again (`BezgelorCore.RestCycle`).
+  `priv/data/creature_rest_cycles.json`: they lie in a rest pose (the Shoveljaws dug into the
+  ground with only their backs showing, the Whimthorns hidden as plants), now and then get up,
+  walk a few metres around their spawn and lie down again (`BezgelorCore.RestCycle`).
 
-  Each entry: `emote_id`, the Emotes row whose StandState and loop the rest pose is (32,
-  "sleep": StandState 2, Default_Sleep); `rest_ms`, how long it lies, `[min, max]`;
-  `rise_ms`, how long getting up takes before it walks (its model's SleeptoStand clip);
-  `walk_m`, how far from its spawn it may walk, `[min, max]` metres (0: it stays where it
-  is); `settle_ms`, how long it stands after a walk or a fight before it lies down. A
+  Each entry names its poses as `[StandState, Emotes id]` pairs, sent as ServerEntityStandState:
+  `pose`, the rest pose it holds (7 Emote with Emotes 80, whose loop is
+  Default_Cast_Burrow_Loop); `down`, the way into it (optional: 2 with Emotes 32 `/sleep`,
+  whose transition from Default_Stand is Default_StandtoSleep), played `down_ms` before the pose
+  is held; `up`, the way out (optional: 7 with Emotes 151, Default_Cast_Burrow_Up), played
+  `rise_ms` before it walks. Then: `rest_ms`, how long it lies, `[min, max]`; `walk_m`, how far
+  from its spawn it may walk, `[min, max]` metres (0: it lies until it is disturbed);
+  `settle_ms`, how long it stands after a walk, a fight or a respawn before it lies down. A
   creature without an entry does not rest. Read once.
   """
 
   @file_name "creature_rest_cycles.json"
 
+  @type pose :: {non_neg_integer(), non_neg_integer()}
   @type entry :: %{
-          emote_id: pos_integer(),
-          stand_state: non_neg_integer(),
+          pose: pose(),
+          down: pose() | nil,
+          up: pose() | nil,
           rest_ms: {pos_integer(), pos_integer()},
+          down_ms: non_neg_integer(),
           rise_ms: non_neg_integer(),
           walk_m: {number(), number()},
           settle_ms: non_neg_integer()
@@ -59,15 +65,17 @@ defmodule BezgelorData.RestCycles do
     end
   end
 
-  defp entry(%{"emote_id" => emote, "rest_ms" => [rest_min, rest_max]} = row)
-       when is_integer(emote) and emote > 0 and is_integer(rest_min) and is_integer(rest_max) and
+  defp entry(%{"pose" => [state, emote], "rest_ms" => [rest_min, rest_max]} = row)
+       when is_integer(state) and is_integer(emote) and is_integer(rest_min) and is_integer(rest_max) and
               rest_min > 0 and rest_max >= rest_min do
     [walk_min, walk_max] = Map.get(row, "walk_m", [0, 0])
 
     %{
-      emote_id: emote,
-      stand_state: Map.get(row, "stand_state", 2),
+      pose: {state, emote},
+      down: pose(row["down"]),
+      up: pose(row["up"]),
       rest_ms: {rest_min, rest_max},
+      down_ms: Map.get(row, "down_ms", 0),
       rise_ms: Map.get(row, "rise_ms", 0),
       walk_m: {walk_min, walk_max},
       settle_ms: Map.get(row, "settle_ms", 0)
@@ -75,4 +83,7 @@ defmodule BezgelorData.RestCycles do
   end
 
   defp entry(_row), do: nil
+
+  defp pose([state, emote]) when is_integer(state) and is_integer(emote), do: {state, emote}
+  defp pose(_), do: nil
 end

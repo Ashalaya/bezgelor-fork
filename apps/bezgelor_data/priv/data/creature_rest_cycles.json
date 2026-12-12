@@ -1,19 +1,25 @@
 {
-  "_doc": "Creatures that rest between walks (BezgelorData.RestCycles, BezgelorCore.RestCycle, BezgelorWorld.Zone.CreatureRest). emote_id: the Emotes row whose StandState and loop is the rest pose (32 sleep: StandState 2, Default_Sleep). rest_ms: how long it lies, [min, max]. rise_ms: getting up before it walks. walk_m: how far from its spawn it walks, [min, max] metres; [0, 0] lies until disturbed. settle_ms: how long it stands after a walk, a fight or a respawn before it lies down.",
+  "_doc": "Creatures that rest between walks (BezgelorData.RestCycles, BezgelorCore.RestCycle, BezgelorWorld.Zone.CreatureRest). Poses are [StandState, Emotes id] (ServerEntityStandState). pose: the rest pose held (7 with Emotes 80: Default_Cast_Burrow_Loop). down: the way into it, down_ms before the pose (2 with Emotes 32 sleep: Default_StandtoSleep). up: the way out, rise_ms before it walks (7 with Emotes 151: Default_Cast_Burrow_Up). rest_ms: how long it lies, [min, max]. walk_m: how far from its spawn it walks, [min, max] metres; [0, 0] lies until disturbed. settle_ms: how long it stands after a walk, a fight or a respawn before it lies down.",
   "creature_rest_cycles": {
     "61554": {
       "name": "Shoveljaw Crusher (Algoroc)",
-      "emote_id": 32,
+      "pose": [7, 80],
+      "down": [2, 32],
+      "down_ms": 6700,
+      "up": [7, 151],
       "rest_ms": [30000, 90000],
       "rise_ms": 5000,
       "walk_m": [3, 8],
       "settle_ms": 2000,
       "provenance": "reference",
-      "basis": "Retail recordings (Algoroc, levelling videos): lies dug in with only its back showing, now and then walks a few metres. Boulderback.m3: Default_Sleep is the clip of Special_Burrowed_Loop, Default_StandtoSleep/SleeptoStand those of Special_Burrow_Down/Up (SleeptoStand 5.0 s). Timings are designed."
+      "basis": "Retail recordings (Algoroc): lies dug in with only its back showing, now and then walks a few metres. Boulderback.m3: Default_Cast_Burrow_Loop (Emotes 80) is the dug-in pose (bones 4 m lower than Default_Stand); Default_Sleep has a second, lying-on-top variant the client may pick, so it is only the way down (Default_StandtoSleep, the Special_Burrow_Down clip, 6.7 s). Default_Cast_Burrow_Up is the way up (5.0 s). Timings are designed."
     },
     "2409": {
       "name": "Shoveljaw Boulderback (Algoroc)",
-      "emote_id": 32,
+      "pose": [7, 80],
+      "down": [2, 32],
+      "down_ms": 6700,
+      "up": [7, 151],
       "rest_ms": [30000, 90000],
       "rise_ms": 5000,
       "walk_m": [3, 8],
@@ -23,17 +29,21 @@
     },
     "17336": {
       "name": "Whimthorn Sawtooth (Galeras)",
-      "emote_id": 32,
+      "pose": [7, 80],
+      "up": [7, 151],
       "rest_ms": [60000, 60000],
+      "rise_ms": 4000,
       "walk_m": [0, 0],
       "settle_ms": 3000,
       "provenance": "reference",
-      "basis": "Retail recordings (Galeras): hidden in the ground as a plant, only the neck and a flower showing, until it attacks. StemDragon.m3 has Default_Sleep."
+      "basis": "Retail recordings (Galeras): hidden in the ground as a plant, only the neck and a flower showing, until it attacks. StemDragon.m3: Default_Cast_Burrow_Loop (Emotes 80) is the hidden pose; Default_Sleep lies on top of the ground. Default_Cast_Burrow_Up (4.0 s) is the way up."
     },
     "17504": {
       "name": "Whimthorn Lasher (Galeras)",
-      "emote_id": 32,
+      "pose": [7, 80],
+      "up": [7, 151],
       "rest_ms": [60000, 60000],
+      "rise_ms": 4000,
       "walk_m": [0, 0],
       "settle_ms": 3000,
       "provenance": "reference",
@@ -41,8 +51,10 @@
     },
     "17505": {
       "name": "Whimthorn Spitter (Galeras)",
-      "emote_id": 32,
+      "pose": [7, 80],
+      "up": [7, 151],
       "rest_ms": [60000, 60000],
+      "rise_ms": 4000,
       "walk_m": [0, 0],
       "settle_ms": 3000,
       "provenance": "reference",
@@ -50,8 +62,10 @@
     },
     "61705": {
       "name": "Whimthorn Fangstem (Galeras)",
-      "emote_id": 32,
+      "pose": [7, 80],
+      "up": [7, 151],
       "rest_ms": [60000, 60000],
+      "rise_ms": 4000,
       "walk_m": [0, 0],
       "settle_ms": 3000,
       "provenance": "reference",
@@ -59,8 +73,10 @@
     },
     "61709": {
       "name": "Whimthorn Spinestriker (Galeras)",
-      "emote_id": 32,
+      "pose": [7, 80],
+      "up": [7, 151],
       "rest_ms": [60000, 60000],
+      "rise_ms": 4000,
       "walk_m": [0, 0],
       "settle_ms": 3000,
       "provenance": "reference",

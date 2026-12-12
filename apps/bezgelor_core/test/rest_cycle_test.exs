@@ -5,7 +5,7 @@ defmodule BezgelorCore.RestCycleTest do
   alias BezgelorCore.RestCycle
 
   # A Shoveljaw Crusher's entry (creature_rest_cycles.json) and a Whimthorn's.
-  @crusher %{rest_ms: {30_000, 90_000}, rise_ms: 5_000, walk_m: {3, 8}, settle_ms: 2_000}
+  @crusher %{rest_ms: {30_000, 90_000}, rise_ms: 5_000, walk_m: {3, 8}, settle_ms: 2_000, down_ms: 6_700}
   @whimthorn %{rest_ms: {60_000, 60_000}, rise_ms: 0, walk_m: {0, 0}, settle_ms: 3_000}
 
   defp always(x), do: fn -> x end
@@ -34,9 +34,13 @@ defmodule BezgelorCore.RestCycleTest do
     assert RestCycle.step(walking, @crusher, 18_000, true) == {:none, walking}
     assert {:none, %{phase: :awake, at: 20_000} = awake} = RestCycle.step(walking, @crusher, 18_000, false)
 
-    assert {:lie_down, %{phase: :asleep, at: at}} = RestCycle.step(awake, @crusher, 20_000, false, always(0.0))
-    assert at == 50_000
-    assert {:lie_down, %{at: 109_999}} = RestCycle.step(awake, @crusher, 20_000, false, always(0.99999))
+    # The way down (`down_ms`), then it holds the rest pose and rests.
+    assert {:lie_down, %{phase: :lying_down, at: 26_700} = lying_down} = RestCycle.step(awake, @crusher, 20_000, false)
+    assert RestCycle.lying?(lying_down)
+    assert RestCycle.step(lying_down, @crusher, 26_699, false) == {:none, lying_down}
+    assert {:hold, %{phase: :asleep, at: at}} = RestCycle.step(lying_down, @crusher, 26_700, false, always(0.0))
+    assert at == 56_700
+    assert {:hold, %{at: 116_699}} = RestCycle.step(lying_down, @crusher, 26_700, false, always(0.99999))
   end
 
   test "walks between the shortest and the longest distance" do
@@ -48,7 +52,7 @@ defmodule BezgelorCore.RestCycleTest do
 
   test "disturbed (a fight, a respawn): stands settle_ms where it is, then lies down" do
     assert {:none, %{phase: :awake, at: 102_000} = awake} = RestCycle.step(nil, @crusher, 100_000, false)
-    assert {:lie_down, %{phase: :asleep}} = RestCycle.step(awake, @crusher, 102_000, false)
+    assert {:lie_down, %{phase: :lying_down}} = RestCycle.step(awake, @crusher, 102_000, false)
   end
 
   test "one that does not walk (a Whimthorn) lies until it is disturbed" do
@@ -56,7 +60,9 @@ defmodule BezgelorCore.RestCycleTest do
     assert RestCycle.step(asleep, @whimthorn, 10_000_000, false) == {:none, asleep}
 
     assert {:none, %{phase: :awake, at: 3_000} = awake} = RestCycle.step(nil, @whimthorn, 0, false)
-    assert {:lie_down, %{phase: :asleep} = down} = RestCycle.step(awake, @whimthorn, 3_000, false)
+    # No way down of its own (`down_ms` 0): it holds the pose on the next tick.
+    assert {:lie_down, %{phase: :lying_down} = lying_down} = RestCycle.step(awake, @whimthorn, 3_000, false)
+    assert {:hold, %{phase: :asleep} = down} = RestCycle.step(lying_down, @whimthorn, 3_000, false)
     assert RestCycle.step(down, @whimthorn, 10_000_000, false) == {:none, down}
   end
 end
