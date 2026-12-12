@@ -8511,10 +8511,19 @@ Ported from NexusForever `MailManager`; see `docs/research/2026-10-11-mail.md`.
 
 ## Guilds
 
-Research: `docs/research/2026-10-11-guilds.md`. Sizes and per-player counts
-are NF's and the Lua UI's (guild 40, circle 20 and five per player, war party
-30, arena teams 2/3/5, community 20) and are not listed. Costs and levels come
+Research: `docs/research/2026-10-11-guilds.md`. The other sizes and the
+per-player counts are NF's and the Lua UI's (circle 20 and five per player, war
+party 30, arena teams 2/3/5, community 20) and are not listed. Costs and levels come
 from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
+
+- **A guild (type 1) holds up to 500 members.** The old 40 was not a deliberate
+  limit. The client sets the real one: it silently blanks the guild window when
+  the roster (`ServerGuildRoster`, sent whole) is over about 89,700 bytes
+  (measured in game: 89,680 bytes showed, 89,754 did not). 500 members always
+  fit, even with 24-letter names and 32-character notes (81,958 bytes measured
+  in game). 500 also matches retail's guild size as former retail players
+  remember it. Going higher needs the roster sent in pieces first. Where:
+  `Guild.Types.max_members/1`. Status: designed.
 
 - **A guild can be disbanded by its leader only when its bank is empty**
   (no items, no credits); otherwise the leader is told "bank not empty". The
