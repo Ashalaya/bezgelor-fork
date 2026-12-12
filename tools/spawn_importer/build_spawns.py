@@ -18,9 +18,7 @@ byte-for-byte from the committed SQL under tools/spawn_importer/nexusforever_sql
   3. the active-prop patch (`add_active_props.py`): each spawn gets
      `active_prop_id` from the SQL entity with the same world, creature, type and
      position, appended after the other keys;
-  4. the placeholder worlds 1537 and 1634 from `overlay.json`, and the worlds
-     with no capture that `jabbithole_spawns.py` placed from the Jabbithole
-     archive's sightings (`jabbithole_worlds.json`: Farside, 1421);
+  4. the placeholder worlds 1537 and 1634 from `overlay.json`;
   5. the duplicate rule (`drop_duplicate_objects`): an object spawn with the
      same creature, position and rotation as a creature spawn of its world is
      that unit twice, and goes. The legacy object import took every entity of
@@ -68,9 +66,6 @@ REPO = HERE.parent.parent
 DEFAULT_SQL_DIR = HERE / "nexusforever_sql"
 DEFAULT_OUT = REPO / "apps/bezgelor_data/priv/data/creature_spawns.json"
 OVERLAY = HERE / "overlay.json"
-# Worlds NexusForever has no capture of, placed from the Jabbithole archive's
-# retail sightings by jabbithole_spawns.py (Farside, 1421).
-JABBITHOLE = HERE / "jabbithole_worlds.json"
 
 sys.path.insert(0, str(HERE))
 from nexusforever_converter import EntityType, SQLParser, convert_to_bezgelor_format  # noqa: E402
@@ -229,11 +224,9 @@ def legacy_objects(sql_dir):
 # ------------------------------------------------------------ assembler
 
 def _overlay():
-    zones = {}
-    for path in (OVERLAY, JABBITHOLE):
-        if path.exists():
-            zones.update({zone["world_id"]: zone for zone in json.loads(path.read_text())["zone_spawns"]})
-    return zones
+    if not OVERLAY.exists():
+        return {}
+    return {zone["world_id"]: zone for zone in json.loads(OVERLAY.read_text())["zone_spawns"]}
 
 
 def _active_props(sql_dir):

@@ -196,18 +196,10 @@ class SyntheticPipeline(unittest.TestCase):
         data = self.build()
         ids = [z["world_id"] for z in data["zone_spawns"]]
         self.assertEqual(ids, sorted(ids))
-        self.assertEqual(ids, [22, 51, 98, 99, 1421, 1537, 1634, 3460])
+        self.assertEqual(ids, [22, 51, 98, 99, 1537, 1634, 3460])
         placeholder = next(z for z in data["zone_spawns"] if z["world_id"] == 1537)
         self.assertEqual(placeholder["creature_spawns"], [])
         self.assertEqual(placeholder["sub_zones"], ["Cryo Awakening Protocol"])
-
-    def test_jabbithole_worlds_are_copied_verbatim(self):
-        # Farside (1421): no capture, its spawns placed from the Jabbithole archive's sightings.
-        data = self.build()
-        farside = next(z for z in data["zone_spawns"] if z["world_id"] == 1421)
-        committed = json.loads(build_spawns.JABBITHOLE.read_text())["zone_spawns"][0]
-        self.assertEqual(farside, committed)
-        self.assertTrue(farside["creature_spawns"])
 
     def test_source_names_the_world_database(self):
         self.assertEqual(self.build()["source"], build_spawns.SOURCE)

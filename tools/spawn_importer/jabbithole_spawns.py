@@ -6,8 +6,9 @@ zone had no creatures. The Jabbithole addon (2014 to 2016) logged where its
 users saw each creature: the archive's `coordinates` table keeps one row per
 creature and place, with x, y and z in whole metres (cut toward zero, so a
 height of -925.6 is stored as -925) and no rotation or phase. This tool turns
-those sightings into the zone entry `build_spawns.py` copies into
-`creature_spawns.json`.
+those sightings into `apps/bezgelor_data/priv/data/creature_spawns_jabbithole.json`,
+which the server reads after `creature_spawns.json` (the NexusForever capture, which this
+tool never touches).
 
 Input: an extract of the archive (made on a machine with the archive and the
 client tables; neither is part of this repository), a gzip JSON with
@@ -61,7 +62,6 @@ chosen by its weight from the spawn's position (two runs give the same file).
 Usage (from the repository root):
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz
-    python3 -I tools/spawn_importer/build_spawns.py
 
 Python 3.8+ standard library only.
 """
@@ -74,7 +74,12 @@ import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "jabbithole_worlds.json"
+OUT = HERE.parent.parent / "apps/bezgelor_data/priv/data/creature_spawns_jabbithole.json"
+
+BASIS = ("The Jabbithole archive's coordinates table (retail sightings, 2014 to 2016, whole metres) clustered "
+         "into spawn places by tools/spawn_importer/jabbithole_spawns.py; checked against Whitevale and Ellevar, "
+         "where captures exist: median 1.1 m between a captured spawn and the nearest sighting. Rotation and area "
+         "id are 0 (the archive has neither).")
 
 WORLD_ID = 1421
 ZONE_NAME = "Farside"
@@ -253,9 +258,11 @@ def main():
     doc = {
         "comment": [
             "Worlds NexusForever's WorldDatabase has no capture of, placed from the Jabbithole archive's retail",
-            "sightings by tools/spawn_importer/jabbithole_spawns.py (see its docstring for the method).",
-            "tools/spawn_importer/build_spawns.py copies each zone entry verbatim into creature_spawns.json.",
+            "sightings by tools/spawn_importer/jabbithole_spawns.py (see its docstring for the method). The server",
+            "reads this file after creature_spawns.json and adds each world that file does not hold.",
         ],
+        "provenance": "derived",
+        "basis": BASIS,
         "zone_spawns": [zone],
         "skipped": skipped,
     }

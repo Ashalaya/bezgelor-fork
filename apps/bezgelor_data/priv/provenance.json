@@ -330,6 +330,11 @@
    "provenance": "reference",
    "basis": "NexusForever world database (retail captures), converted by tools/spawn_importer/nexusforever_converter.py."
   },
+  "creature_spawns_jabbithole.json": {
+   "area": "Open world and spawns: Creature spawns",
+   "provenance": "derived",
+   "basis": "Farside (world 1421), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a captured spawn in Whitevale and Ellevar)."
+  },
   "scan_targets_reference.json": {
    "area": "Quests and paths: Path missions",
    "provenance": "reference",

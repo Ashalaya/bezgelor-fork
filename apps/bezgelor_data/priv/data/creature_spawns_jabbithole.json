@@ -1,9 +1,11 @@
 {
  "comment": [
   "Worlds NexusForever's WorldDatabase has no capture of, placed from the Jabbithole archive's retail",
-  "sightings by tools/spawn_importer/jabbithole_spawns.py (see its docstring for the method).",
-  "tools/spawn_importer/build_spawns.py copies each zone entry verbatim into creature_spawns.json."
+  "sightings by tools/spawn_importer/jabbithole_spawns.py (see its docstring for the method). The server",
+  "reads this file after creature_spawns.json and adds each world that file does not hold."
  ],
+ "provenance": "derived",
+ "basis": "The Jabbithole archive's coordinates table (retail sightings, 2014 to 2016, whole metres) clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py; checked against Whitevale and Ellevar, where captures exist: median 1.1 m between a captured spawn and the nearest sighting. Rotation and area id are 0 (the archive has neither).",
  "zone_spawns": [
   {
    "world_id": 1421,
