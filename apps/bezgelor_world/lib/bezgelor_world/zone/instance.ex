@@ -1405,13 +1405,16 @@ defmodule BezgelorWorld.Zone.Instance do
           float(),
           float(),
           MapSet.t(),
-          MapSet.t()
+          MapSet.t(),
+          non_neg_integer() | nil
         ) ::
           {[{non_neg_integer(), map()}], [non_neg_integer()]}
-  def view_diff({zone_id, instance_id}, position, view_range, forget_range, known, hidden) do
+  def view_diff(zone, position, view_range, forget_range, known, hidden, rider \\ nil)
+
+  def view_diff({zone_id, instance_id}, position, view_range, forget_range, known, hidden, rider) do
     GenServer.call(
       via_tuple(zone_id, instance_id),
-      {:view_diff, position, view_range, forget_range, known, hidden},
+      {:view_diff, position, view_range, forget_range, known, hidden, rider},
       @call_timeout
     )
   end
@@ -2967,17 +2970,31 @@ defmodule BezgelorWorld.Zone.Instance do
      state}
   end
 
-  def handle_call({:view_diff, position, view_range, forget_range, known, hidden}, _from, state) do
-    {:reply,
-     Creatures.view_diff(
-       state.zone_creatures,
-       position,
-       view_range,
-       forget_range,
-       known,
-       hidden,
-       now()
-     ), state}
+  def handle_call(
+        {:view_diff, position, view_range, forget_range, known, hidden, rider},
+        _from,
+        state
+      ) do
+    {entering, leaving} =
+      Creatures.view_diff(
+        state.zone_creatures,
+        position,
+        view_range,
+        forget_range,
+        known,
+        hidden,
+        now()
+      )
+
+    # The vehicle a player sits in stays in their view: the client keeps the seat until the server
+    # unseats them, and sends its exit only while the vehicle is known to it (`release_riders/2`).
+    leaving =
+      case get_in(state.player_info, [rider, :vehicle]) do
+        %{guid: unit_id} -> List.delete(leaving, unit_id)
+        _ -> leaving
+      end
+
+    {:reply, {entering, leaving}, state}
   end
 
   def handle_call({:get_creature, guid}, _from, state) do
@@ -3466,6 +3483,7 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_info({:respawn_creature, guid}, state) do
+    state = release_riders(state, guid)
     state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid)}
     state = QuestFoes.respawned(state, guid)
 
@@ -3511,7 +3529,9 @@ defmodule BezgelorWorld.Zone.Instance do
     case Creatures.get(state.zone_creatures, guid, now()) do
       %{} = creature ->
         if Map.get(creature, :incarnation, 0) == incarnation,
-          do: {:noreply, despawn_after_casts(state, guid, incarnation, deadline)},
+          do:
+            {:noreply,
+             state |> release_riders(guid) |> despawn_after_casts(guid, incarnation, deadline)},
           else: {:noreply, state}
 
       nil ->
@@ -3521,12 +3541,13 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A field unit's longest stay is up (Spell.FieldUnit.max_lifetime_ms/0): its cast's end was missed.
   def handle_info({:despawn_field_unit, guid}, state),
-    do: {:noreply, despawn_field_unit(state, guid)}
+    do: {:noreply, state |> release_riders(guid) |> despawn_field_unit(guid)}
 
   # A corpse's time is up (Zone.Creatures.despawn_corpse/2).
-  def handle_info({:despawn_corpse, guid}, state),
-    do:
-      {:noreply, %{state | zone_creatures: Creatures.despawn_corpse(state.zone_creatures, guid)}}
+  def handle_info({:despawn_corpse, guid}, state) do
+    state = release_riders(state, guid)
+    {:noreply, %{state | zone_creatures: Creatures.despawn_corpse(state.zone_creatures, guid)}}
+  end
 
   # A player's connection died without calling leave/2.
   def handle_info({:DOWN, ref, :process, _pid, _reason}, state) do
@@ -4636,6 +4657,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
           creature = get_in(state.zone_creatures.creatures, [target_guid, :entity])
           state = stop_dead_creature_casts(state, target_guid)
+          state = release_riders(state, target_guid)
           # Its threat list is gone, and a dead creature is not ticked again.
           BezgelorWorld.Zone.CreatureCombat.clear_threat_list(target_guid, state.player_info)
 
@@ -9296,6 +9318,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # (`{:show_to, ...}`). Kept in `script_hidden`, apart from the used units (`hidden_units`) and the
   # gates, whose refreshes leave it out of view until the script shows it.
   defp hide_unit_for(state, guid, unit_id) do
+    state = release_rider(state, guid, unit_id)
+
     with %{connection: connection} = info <- Map.get(state.player_info, guid) do
       if connection in BezgelorWorld.CreatureViewers.viewers(unit_id) do
         {:ok, writer} =
@@ -9525,6 +9549,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
       info = Map.put(info, :gated_units, new)
       state = put_in(state.player_info[guid], info)
+
+      # (A vehicle the gate takes from them goes from under its rider first.)
+      state =
+        if old != nil and new != old,
+          do:
+            for(
+              unit_id <- MapSet.difference(new, old),
+              reduce: state,
+              do: (state -> release_rider(state, guid, unit_id))
+            ),
+          else: state
 
       if old != nil and new != old, do: show_gate_changes(state, info, connection, old, new)
 
@@ -10316,6 +10351,25 @@ defmodule BezgelorWorld.Zone.Instance do
       hide_spent_unit(state, guid, unit_id)
     else
       _ -> state
+    end
+  end
+
+  # The riders of world vehicle `unit_id` get down (`leave_vehicle/2`) before the unit goes from the zone's
+  # view or from the world: it dies, despawns, respawns or is hidden from them. The client keeps a rider's
+  # seat until ServerVehiclePassengerRemove (0x1403ed5f9 -> 0x14047bac0); destroying the vehicle entity
+  # (0x1403d98f0 -> 0x1403d9590) leaves it, and the client sends ClientVehicleDisembark (0x14039e400) only
+  # while the vehicle is in its entity table, so a rider whose vehicle went could never get out (report 2423).
+  # A Taxi's ride end (`:vehicle_ride_over`) finds no seat after this and does nothing.
+  defp release_rider(state, guid, unit_id) do
+    case state.player_info[guid] do
+      %{vehicle: %{guid: ^unit_id}} -> leave_vehicle(state, guid)
+      _ -> state
+    end
+  end
+
+  defp release_riders(state, unit_id) do
+    for {guid, %{vehicle: %{guid: ^unit_id}}} <- state.player_info, reduce: state do
+      state -> leave_vehicle(state, guid)
     end
   end
 
