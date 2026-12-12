@@ -345,7 +345,12 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
 
       assert eventually(fn -> event(zone, 108) end, 3_000)
 
-      for {id, n} <- [{1441, 1}, {1442, 1}, {253, 12}, {254, 1}, {262, 1}] do
+      advance(zone, 108, 1441)
+      # (1442 "go to the cargo hold" is done by being there)
+      await_status(zone, 108, 1442, :active)
+      move(zone, player, wl(33_115))
+
+      for {id, n} <- [{253, 12}, {254, 1}, {262, 1}] do
         await_status(zone, 108, id, :active)
         advance(zone, 108, id, n)
       end
