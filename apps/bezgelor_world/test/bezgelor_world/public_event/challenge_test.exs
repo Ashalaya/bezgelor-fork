@@ -314,6 +314,55 @@ defmodule BezgelorWorld.ChallengeTest do
     assert s.active[@gronyx].count == 1
   end
 
+  # 234 "First Strike Mine" (Algoroc): Collect, tiers 10/20/40 (bronze, silver, gold).
+  @first_strike 234
+
+  # The rank voice line the client plays for a Completed result (#1816). WildStar64.exe 0x14048e2b0,
+  # case 8: nTier = Data + 1 becomes the display tier, and when the challenge is time-tiered (flag
+  # 0x08) or nTier reaches its tier count, and it has more than one tier, it fires
+  # ChallengeTierAchieved(nTier); ChallengeDisplay:OnChallengeTierAchievedSound plays bronze, silver
+  # or gold for 1, 2 or 3 and nothing otherwise.
+  defp completed_voice(info, out) do
+    tiers = length(info.tiers)
+
+    for {8, data} <- results(out) do
+      n = data + 1
+
+      if (info.time_tiered or n >= tiers) and tiers > 1,
+        do: Enum.at([nil, :bronze, :silver, :gold], n),
+        else: nil
+    end
+  end
+
+  test "Completed announces the rank reached, not the next one (First Strike Mine, #1816)" do
+    info = Challenge.info(@first_strike)
+    assert %{tiers: [10, 20, 40], time_tiered: false} = info
+
+    # Silver when the timer runs out: silver was announced by its TierAchieved; Completed says nothing.
+    s = unlocked(@first_strike)
+    {s, _} = Challenge.activate(s, @first_strike, 0, %{force: true})
+    {s, out} = Challenge.progress(s, @first_strike, 20, 1_000)
+    assert {9, 1} in results(out)
+    {_s, out} = Challenge.tick(s, 300_000, %{})
+    assert {:reward, @first_strike, 2, false} in out
+    assert completed_voice(info, out) == [nil]
+
+    # Gold reached: Completed carries the gold line.
+    s = unlocked(@first_strike)
+    {s, _} = Challenge.activate(s, @first_strike, 0, %{force: true})
+    {_s, out} = Challenge.progress(s, @first_strike, 40, 1_000)
+    assert {:reward, @first_strike, 3, true} in out
+    assert completed_voice(info, out) == [:gold]
+
+    # Time-tiered: always announced, the rank by the time left (Supply Run, 100 s left: silver).
+    info = Challenge.info(@supply_run)
+    s = unlocked(@supply_run)
+    {s, _} = Challenge.activate(s, @supply_run, 0, %{force: true})
+    {_s, out} = Challenge.progress(s, @supply_run, 1, 200_000)
+    assert {:reward, @supply_run, 2, false} in out
+    assert completed_voice(info, out) == [:silver]
+  end
+
   test "login: every unlocked challenge in one ServerChallengeUpdate" do
     s =
       %Challenge{}
