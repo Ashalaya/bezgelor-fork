@@ -36,6 +36,10 @@ defmodule BezgelorWorld.HoloCrypt do
     3. the place of each boss the group has defeated (its "Defeat ..."
        objective succeeded): designed, after the patch notes above.
 
+  An instance whose data places its Holo-Crypts (`routes.holocrypts`, Protogames
+  Academy) uses those alone: the player wakes in front of the nearest
+  (`docs/design/designed-values.md`).
+
   Returns `{:ok, location, label}` with a teleport location, or nil.
   """
 
@@ -113,8 +117,25 @@ defmodule BezgelorWorld.HoloCrypt do
           [x, y, z] <- [o["position"]],
           do: {{x / 1, y / 1, z / 1}, location(ctx.world_id, {x / 1, y / 1, z / 1}, 0.0), "a Holo-Crypt of this place"}
 
-    nearest(start ++ checkpoints ++ tutorial_arrivals(doc, ctx), ctx.position)
+    stations(doc, ctx) || nearest(start ++ checkpoints ++ tutorial_arrivals(doc, ctx), ctx.position)
   end
+
+  # The Holo-Crypts the instance's data places (`routes.holocrypts`): the nearest, `wake_m` in front
+  # of it and facing away from it (the model's forward is -Z).
+  defp stations(%{"routes" => %{"holocrypts" => %{"stations" => [_ | _] = stations} = crypts}}, ctx) do
+    ahead = (crypts["wake_m"] || 0) / 1
+
+    candidates =
+      for %{"position" => [x, y, z]} = s <- stations do
+        yaw = (s["yaw"] || 0) / 1
+        at = {Float.round(x - :math.sin(yaw) * ahead, 2), y / 1, Float.round(z - :math.cos(yaw) * ahead, 2)}
+        {{x / 1, y / 1, z / 1}, location(ctx.world_id, at, yaw), "the Holo-Crypt of this place"}
+      end
+
+    nearest(candidates, ctx.position)
+  end
+
+  defp stations(_doc, _ctx), do: nil
 
   @doc """
   The arrival places of a tutorial instance's stages (the `tutorial.locations`
@@ -163,21 +184,40 @@ defmodule BezgelorWorld.HoloCrypt do
 
   # -- helpers ---------------------------------------------------------------------
 
+  @doc "Read every world's Holo-Crypt units now (at boot), so that no revive has to."
+  def warm do
+    spawned()
+    :ok
+  end
+
   defp spawned_crypts(world_id) do
-    ids = MapSet.new(@holo_crypt_creatures)
-
-    case BezgelorData.Store.get_creature_spawns(world_id) do
-      {:ok, %{creature_spawns: spawns}} ->
-        for s <- spawns, MapSet.member?(ids, s.creature_id) do
-          {x, y, z} = to_tuple(s.position)
-          %{position: {x, y, z}, yaw: yaw_of(s)}
-        end
-
-      _ ->
-        []
-    end
+    Map.get(spawned(), world_id, [])
   rescue
     _ -> []
+  end
+
+  # `%{world_id => [crypt]}` of every world's spawns, read once: the spawns are static data, and
+  # a world's whole spawn term is copied to whoever reads it.
+  defp spawned do
+    case :persistent_term.get({__MODULE__, :spawned}, nil) do
+      nil ->
+        ids = MapSet.new(@holo_crypt_creatures)
+        zones = BezgelorData.Store.get_all_spawn_zones()
+        found = Map.new(zones, &{&1.world_id, crypts_of(&1.creature_spawns, ids)})
+        # Static data not loaded yet: don't cache.
+        if zones != [], do: :persistent_term.put({__MODULE__, :spawned}, found)
+        found
+
+      found ->
+        found
+    end
+  end
+
+  defp crypts_of(spawns, ids) do
+    for s <- spawns, MapSet.member?(ids, s.creature_id) do
+      {x, y, z} = to_tuple(s.position)
+      %{position: {x, y, z}, yaw: yaw_of(s)}
+    end
   end
 
   defp yaw_of(%{rotation: [yaw | _]}) when is_number(yaw), do: yaw / 1

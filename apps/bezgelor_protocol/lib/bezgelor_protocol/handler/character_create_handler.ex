@@ -44,7 +44,9 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
   @name_regex ~r/^[A-Za-z][A-Za-z0-9' ]*$/
 
   # Customization limits to prevent abuse
-  @max_customization_count 100
+  # The character list carries at most 15 pairs (ServerCharacterList), so a longer look could be stored
+  # and never shown; the creation screen sends far fewer.
+  @max_customization_count BezgelorProtocol.Packets.World.ServerCharacterList.max_look_pairs()
   @max_bone_count 200
   @max_bone_value 10.0
   @min_bone_value -10.0
@@ -59,32 +61,46 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
       {:error, reason} ->
         Logger.warning("Failed to parse ClientCharacterCreate: #{inspect(reason)}")
-        response = ServerCharacterCreate.failure(:server_error)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
+        reply(ServerCharacterCreate.failure(:server_error), state)
     end
   end
 
   defp create_character(packet, state) do
-    account_id = state.session_data[:account_id]
-
-    cond do
-      is_nil(account_id) ->
+    case state.session_data[:account_id] do
+      nil ->
         Logger.warning("Character create attempted without authenticated account")
-        response = ServerCharacterCreate.failure(:server_error)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
+        reply(ServerCharacterCreate.failure(:server_error), state)
 
+      account_id ->
+        case create(account_id, packet) do
+          {:ok, character} -> reply(ServerCharacterCreate.success(character.id, character.world_id), state)
+          {:error, reason} -> reply(ServerCharacterCreate.failure(reason), state)
+        end
+    end
+  end
+
+  defp reply(response, state),
+    do: {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
+
+  @doc """
+  Creates a character for an account from a creation request: the checks, the row's start, the
+  appearance, the starting gear. `{:error, reason}` is a ServerCharacterCreate failure. Used by
+  the client's request and by `BezgelorProtocol.StarterCharacters`.
+  """
+  @spec create(integer(), ClientCharacterCreate.t()) ::
+          {:ok, BezgelorDb.Schema.Character.t()} | {:error, atom()}
+  def create(account_id, %ClientCharacterCreate{} = packet) do
+    cond do
       not valid_name?(packet.name) ->
         Logger.debug("Invalid character name rejected: #{inspect(packet.name)}")
-        response = ServerCharacterCreate.failure(:invalid_name)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
+        {:error, :invalid_name}
 
       not valid_customization?(packet) ->
         Logger.warning("Invalid customization data rejected: labels=#{length(packet.labels)}, bones=#{length(packet.bones)}")
-        response = ServerCharacterCreate.failure(:server_error)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
+        {:error, :server_error}
 
       true ->
-        do_create(account_id, packet, state)
+        do_create(account_id, packet)
     end
   end
 
@@ -125,20 +141,19 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
   defp valid_bone_value?(_), do: false
 
-  defp do_create(account_id, packet, state) do
+  defp do_create(account_id, packet) do
     # Look up the character creation template
     case Store.get_character_creation(packet.character_creation_id) do
       {:ok, creation_entry} ->
-        create_from_template(account_id, packet, creation_entry, state)
+        create_from_template(account_id, packet, creation_entry)
 
       :error ->
         Logger.warning("Invalid character creation ID: #{packet.character_creation_id}")
-        response = ServerCharacterCreate.failure(:server_error)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
+        {:error, :server_error}
     end
   end
 
-  defp create_from_template(account_id, packet, creation_entry, state) do
+  defp create_from_template(account_id, packet, creation_entry) do
     # Extract race, class, sex, faction from the creation template
     # The JSON uses string keys like "raceId", "classId", etc.
     race = Map.get(creation_entry, "raceId") || Map.get(creation_entry, :raceId)
@@ -156,7 +171,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
     with :ok <- check_slots(account_id, slots),
          :ok <- CreationStart.reserve(creation_entry, account_id) do
-      create_with_start(account_id, packet, creation_entry, state, race, class, sex, faction_id, creation_start, slots)
+      create_with_start(account_id, packet, creation_entry, race, class, sex, faction_id, creation_start, slots)
     else
 
       {:error, reason} ->
@@ -164,8 +179,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
           "[CharacterCreate] Account #{account_id}: creation #{packet.character_creation_id} refused (#{reason})"
         )
 
-        response = ServerCharacterCreate.failure(reason)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
+        {:error, reason}
     end
   end
 
@@ -177,7 +191,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
       else: :ok
   end
 
-  defp create_with_start(account_id, packet, creation_entry, state, race, class, sex, faction_id, creation_start, slots) do
+  defp create_with_start(account_id, packet, creation_entry, race, class, sex, faction_id, creation_start, slots) do
     # The start type's location (the Veteran start depends on the race) and the
     # template's experience (Veteran rows carry level 3's, Level 50 rows level 50's).
     spawn = Zone.starting_location(creation_start, faction_id, race)
@@ -258,29 +272,14 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
           level: level
         })
 
-        response = ServerCharacterCreate.success(character.id, character.world_id)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
+        {:ok, character}
 
-      {:error, :name_taken} ->
-        response = ServerCharacterCreate.failure(:name_taken)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
-
-      {:error, :invalid_name} ->
-        response = ServerCharacterCreate.failure(:invalid_name)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
-
-      {:error, :max_characters} ->
-        response = ServerCharacterCreate.failure(:max_characters)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
-
-      {:error, :invalid_faction} ->
-        response = ServerCharacterCreate.failure(:invalid_faction)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
+      {:error, reason} when reason in [:name_taken, :invalid_name, :max_characters, :invalid_faction] ->
+        {:error, reason}
 
       {:error, reason} ->
         Logger.error("Character creation failed: #{inspect(reason)}")
-        response = ServerCharacterCreate.failure(:server_error)
-        {:reply_world_encrypted, :server_character_create, encode_packet(response), state}
+        {:error, :server_error}
     end
   end
 

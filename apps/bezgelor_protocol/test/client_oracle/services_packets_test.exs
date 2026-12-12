@@ -66,6 +66,27 @@ defmodule BezgelorProtocol.ClientOracle.ServicesPacketsTest do
       })
     end
 
+    # The client keeps the first multiplier where its vendor list and Item:GetBuyPrice read
+    # the buy multiplier (struct +0x20, the vendor's +0x36dc) and the second where the sell
+    # value is read (+0x24, +0x36e0): see the moduledoc of ServerVendorItemsUpdated.
+    test "ServerVendorItemsUpdated (0x090B) gives the buy multiplier first, then the sell one" do
+      packet = %ServerVendorItemsUpdated{
+        guid: 0x4000_0010,
+        categories: [],
+        items: [],
+        buy_price_multiplier: 1.5,
+        sell_price_multiplier: 0.25
+      }
+
+      payload = check(:server_vendor_items_updated, ServerVendorItemsUpdated, packet)
+      {:ok, %{struct: hex}} = ClientOracle.unpack(:server_vendor_items_updated, payload)
+
+      <<_::binary-size(0x20), buy::little-float-32, sell::little-float-32, _::binary>> =
+        Base.decode16!(hex, case: :mixed)
+
+      assert {buy, sell} == {1.5, 0.25}
+    end
+
     test "ServerBindPoint (0x016D): a 16-bit BindPoint id" do
       payload = check(:server_bind_point, ServerBindPoint, %ServerBindPoint{bind_point_id: 21})
       assert <<21::little-16>> = payload
@@ -152,11 +173,28 @@ defmodule BezgelorProtocol.ClientOracle.ServicesPacketsTest do
   # uint64 (0x140088e60); ClientStuck 0x0831 is 3 bits and a uint32 (0x14007c7c0);
   # ClientCastBindPointSpell 0x0098 is two uint32 (0x14007ec70).
   describe "client packet readers" do
-    test "ClientRepairItems: guild id, item guid, price" do
-      payload = <<0::little-64, 4242::little-64, 777::little-64>>
+    test "ClientRepairItems: item guid, guild id, price" do
+      payload = <<4242::little-64, 0::little-64, 777::little-64>>
 
       assert {:ok, %ClientRepairItems{guild_id: 0, item_guid: 4242, price: 777}, _} =
                ClientRepairItems.read(PacketReader.new(payload))
+
+      # Captured from the live client: RepairItemVendor on item 321, then RepairAllItemsVendor.
+      one = Base.decode16!("410100000000000000000000000000000000000000000000")
+
+      assert {:ok, %ClientRepairItems{item_guid: 321, guild_id: 0, price: 0}, _} =
+               ClientRepairItems.read(PacketReader.new(one))
+
+      all = Base.decode16!("00000000000000000000000000000000F44A4C0000000000")
+
+      assert {:ok, %ClientRepairItems{item_guid: 0, guild_id: 0, price: 4_999_924}, _} =
+               ClientRepairItems.read(PacketReader.new(all))
+
+      # Guild:RepairAllItemsVendor for guild 8: the guild id in the second field, the price all ones.
+      guild = Base.decode16!("00000000000000000800000000000000FFFFFFFFFFFFFFFF")
+
+      assert {:ok, %ClientRepairItems{item_guid: 0, guild_id: 8, price: 0xFFFF_FFFF_FFFF_FFFF}, _} =
+               ClientRepairItems.read(PacketReader.new(guild))
 
       assert {:error, _} = ClientRepairItems.read(PacketReader.new(binary_part(payload, 0, 16)))
     end

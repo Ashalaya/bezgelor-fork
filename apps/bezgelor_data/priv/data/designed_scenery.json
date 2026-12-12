@@ -1,5 +1,5 @@
 {
- "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships' and 'Camp Icefury fence'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
+ "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships', 'Camp Icefury fence' and 'Cucaracha wreck'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
  "spawns": [
   {
    "world_id": 426,
@@ -25,6 +25,31 @@
    "role": "scenery",
    "basis": "Dominion craft of Camp Icefury (quest 3963, objective 5201 'inside one of the Dominion ships'): the capture has the ship controls (27196) but no ship. Client tests on a test server (2026-11-30): the Icestalker Cruiser 20990 (model PRP_Ship_Imperium_Transport_000, 7 MB) was a HUGE model overtaking the level geometry; the next guess, creature 8398 'Imperium Warbot Dropship' (display 22376), did not show at all: its model, Art/Prop/Constructed/Ship/PRP_Ship_DominionDropShip_WhiteGray_000.m3, is NOT in the client's archive (only its textures are), so there is nothing to draw. ONE smaller craft stands 15 m east of the one remaining control panel: creature 50464 'Imperial Fighter - Wilderrun - 1 - Fort Vigilance Flavor' (display 27843, model PRP_attackship_dominion_000.m3, 2.1 MB, a Dominion attack ship), a flavor object with the scenery faction 219 that the captures place in Auroria (world 22), so a client shows it. The second cruiser (20991) is not placed and the second control unit is retired (designed_spawn_moves.json). Which model retail used at the camp is not in the data (the Q3487/Q3963 Icestalker Cruisers were the original): guess",
    "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 69943,
+   "entity_type": 0,
+   "position": [
+    -2807.195,
+    -921.7156,
+    -1401.17
+   ],
+   "rotation": [
+    -3.09634,
+    0.0,
+    0.0
+   ],
+   "area_id": 2191,
+   "display_info": 33624,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9905,
+   "role": "activate",
+   "basis": "Hot Rod to Hycrest (Creature2 69943, 'Optional Quest Target - Q9905'; the only member of TargetGroup 12626, the reward pane of 9905's 'Take the Hot Rod to Hycrest', QuestObjective 18949; questAnimStateId 9905; a Taxi with UnitVehicle 577), at the spot, facing and display of its capture (Olyssia Illium.sql, a Taxi object spawn, entity type 9, area 2191), 8.9 m from the objective's marker WorldLocation2 49602. The zone spawns no Taxi object spawn, so the capture alone left no Hot Rod (reports 388, 1029, 1239, 1554, 1848); spawned as NonPlayer like the Illium tour Hot Rods (69791, 69795, 69796), whose vehicle model the zone marks. Its route: vehicle_routes.json (Spline2 22144).",
+   "provenance": "derived"
   },
   {
    "world_id": 426,
@@ -75,6 +100,31 @@
    "quest_id": 7006,
    "role": "vehicle",
    "basis": "The Caravan Kurg of \"On to Sylvan Glade\" (7006) that a player rides: Creature2 34531 \"Q7006 - Caravan Kurg\", a Taxi (CreationTypeEnum 9) with UnitVehicle 420 (one passenger seat) and questAnimStateId 7006, which no capture has. It stands where the capture has the Kurg of the same name, model and display (34038, display 21763, with no UnitVehicle: the client offers nothing on it, production report 1009), at its position and facing; that unit is retired (designed_spawn_moves.json). Client Spline2 10473, which nothing else uses, starts 13 m from it and ends 3 m from the marker of \"Travel to Sylvan Glade\" (16393): its route (vehicle_routes.json). Which Kurg retail showed before the dealer's talk is not in the data: derived",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46129,
+   "entity_type": 0,
+   "position": [
+    3400.636,
+    -962.592,
+    363.644
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1250,
+   "display_info": 27560,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 29,
+   "respawn_time_ms": 60000,
+   "quest_id": 5722,
+   "role": "activate",
+   "basis": "The Dominion Corpse Rider hoverbike (Creature2 46129 'Q5722 - Corpse Rider - Dominion', a Vehicle with UnitVehicle 346) on the marker of 'Road Kill' (5722) 'Borrow a Hoverbike from the Broken Bike Vendor at Inception's Hold' (QuestObjective 15785, TargetGroup 6403 = 24340, 46129; marker WorldLocation2 37761), the generator's activation placement (objective marker, activate of 1). tools/designed_spawns/generate.py placed the group's two bikes only at the Exile twin quest's marker (5535's 15786, WorldLocation2 37755, 826 m away) and, the group having live units, none here (reports 475, 741, 989, 1858). Display, faction and level as the generator gave 46129 there.",
    "provenance": "derived"
   },
   {
@@ -404,6 +454,2010 @@
    "quest_id": 0,
    "role": "scenery",
    "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70782 arrives here; the unit (Creature2 44777, a client portal row the captures do not use, whose client row is drawn and clickable for faction 167 from level 48, the departure's own gate) stands 3 m from the arrival and returns the player to the departure unit 70782's spot. Placement a designed value.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 53616,
+   "entity_type": 10,
+   "position": [
+    -3381.194,
+    -1033.205,
+    -1721.921
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 4380,
+   "display_info": 25236,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9129,
+   "role": "receiver",
+   "switch": "museum_spawns",
+   "basis": "Artemis Zin (Illium Museum Hologram), the receiver of the eight relic quests 9092, 9129, 9138, 9139, 9141, 9143, 9144 and 9146 (Creature2 questIdReceive00-07), on WorldLocation2 42141 (zone 4380), the marker of their hand-in: each quest's questDirectionIdCompletion is QuestDirection 2158, whose entry for the museum is 42141; facing as the marker (yaw 3.14). Height: the museum floor, -1033.205, measured in the game: character 89 stood beside her and its saved position (vm1, 05:59:32 UTC, 2026-12-09) read -1033.205; the owner confirmed she stood 0.9 m above the floor at -1032.306 (owner case T6). The client rows of the zone (42208 and five others at -1032.306) were 0.9 m too high. Reports 1671, 1068. Designed (docs/design/designed-values.md, \"The New Imperial Museum of Illium\"): the museum has no captured spawns; config :bezgelor_world, museum_spawns: false leaves this unit out.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 53703,
+   "entity_type": 32,
+   "position": [
+    -3372.123,
+    -1032.306,
+    -1698.38
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 4380,
+   "display_info": 21375,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9129,
+   "role": "activate",
+   "switch": "museum_spawns",
+   "basis": "The Leg Bone of Shala-Boog Display, the unit of objective 16488 of 'The Leg Bone of Shala-Boog' (9129, 'Take the Leg Bone of Shala-Boog to the New Imperial Museum'), on WorldLocation2 42208 (zone 4380), the objective's QuestDirection 2162 entry for the museum; facing as the marker (yaw 1.57). Entity type 32 for its CreationTypeEnum 20, as tools/designed_spawns/generate.py maps it. Report 1671. Designed (docs/design/designed-values.md, \"The New Imperial Museum of Illium\"): the museum has no captured spawns; config :bezgelor_world, museum_spawns: false leaves this unit out.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 62465,
+   "entity_type": 10,
+   "position": [
+    -3376.684,
+    -1031.522,
+    -1876.902
+   ],
+   "rotation": [
+    1.570796,
+    0.550377,
+    0.0
+   ],
+   "area_id": 4380,
+   "display_info": 27415,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "'To Spaceport Alpha (From Museum)', the museum's way out (objective_teleports.json), on WorldLocation2 46315, WorldZone 4380's exit marker, turned as that marker's quaternion (yaw 1.57, pitch 0.55): the mirror of its twin 'To the New Imperial Museum of Illium' (62464, the same display group 29675), which the capture puts on the spaceport's marker 46316 turned as that marker's quaternion (yaw -1.56, pitch 0.43). No capture shows this unit. Designed (docs/design/designed-values.md, \"The New Imperial Museum of Illium\"): the museum has no captured spawns. Not under the switch museum_spawns: the way out stays with the way in.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75901,
+   "entity_type": 0,
+   "position": [
+    3913.316,
+    -858.589,
+    -1599.01
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 21328,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10611,
+   "role": "receiver",
+   "basis": "Crankshaft, the copy shown for quest 10611's hand-in (its visibility prerequisite names the quest), on the quest's alternate receiver location (Quest2 worldLocation2IdAltReceiver00 = WorldLocation2 53249), beside the course of its last step. It stood only at the receiver location, and players who finished the course found nobody here (reports 710, 1758, 1919, 1931). That retail had one here is read from the alternate location: derived",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75902,
+   "entity_type": 0,
+   "position": [
+    -2828.552,
+    -880.964,
+    -724.204
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2194,
+   "display_info": 21328,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10613,
+   "role": "receiver",
+   "basis": "Throttle, the copy shown for quest 10613's hand-in (its visibility prerequisite names the quest), on the quest's alternate receiver location (Quest2 worldLocation2IdAltReceiver00 = WorldLocation2 53263), beside the course of its last step. It stood only at the receiver location, and players who finished the course found nobody here (reports 710, 1758, 1919, 1931). That retail had one here is read from the alternate location: derived",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 66038,
+   "entity_type": 14,
+   "position": [
+    3708.008789,
+    -839.641724,
+    -1679.969849
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28972,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9705,
+   "role": "exit",
+   "basis": "Germinating Concern (9705, objective 18624, EnterZone 4382 'Use the Portal'): the portal is Creature2 66038 (CreationTypeEnum 14, Spell4 75558 Teleport), which no capture or designed spawn has, so nothing stands to be used. It stands at the objective's marker WorldLocation2 47630, the client's own location for this step. Display: Creature2DisplayGroup 31513 (entry 28972). Facing: not in the data (0). Derived, not checked in a client.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 7292,
+   "entity_type": 10,
+   "position": [
+    4906.8,
+    -709.2,
+    -5679.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22083,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 3668,
+   "role": "kill",
+   "basis": "Indigenous Intelligence (3668, objective 4791 'Kill Skeech inside Coldburrow Cavern', kill of 5 from TargetGroup 7293 = Skeech 7292 and 960): no capture has either Skeech, so the cavern is empty (report 74). Placed at the objective's marker WorldLocation2 8858 (the cave floor: the marker is 157 m under the terrain map, so its own height is used), twice, 3 m apart, respawn 60 s. Creature 960 has no Creature2 row, so only 7292 is placed. Derived, not checked in a client.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 7292,
+   "entity_type": 10,
+   "position": [
+    4909.8,
+    -709.2,
+    -5679.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22083,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 3668,
+   "role": "kill",
+   "basis": "Second Skeech of the same step (see the first entry): 3 m east of the marker.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17525,
+   "entity_type": 0,
+   "position": [
+    5079.0,
+    -900.0,
+    -2417.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 25691,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 15,
+   "respawn_time_ms": 60000,
+   "quest_id": 4753,
+   "role": "kill",
+   "basis": "Tempest Refuge (quest 4753, step 6591 \"Kill Groundswell Operatives, Medics, and Sappers\", kill of 6 from TargetGroup 2055): every captured member stands 100 m or more outside the town, while the step's three markers (WorldLocation2 12921, 12924, 12926) are in it (reports 1214, 1773, 1957, 1982). Placed at the markers, respawn 60 s. Display and faction from the creature row; derived, not checked in a client.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17526,
+   "entity_type": 0,
+   "position": [
+    5077.0,
+    -906.0,
+    -2387.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 31425,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 15,
+   "respawn_time_ms": 60000,
+   "quest_id": 4753,
+   "role": "kill",
+   "basis": "Tempest Refuge (quest 4753, step 6591 \"Kill Groundswell Operatives, Medics, and Sappers\", kill of 6 from TargetGroup 2055): every captured member stands 100 m or more outside the town, while the step's three markers (WorldLocation2 12921, 12924, 12926) are in it (reports 1214, 1773, 1957, 1982). Placed at the markers, respawn 60 s. Display and faction from the creature row; derived, not checked in a client.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17527,
+   "entity_type": 0,
+   "position": [
+    5107.0,
+    -903.0,
+    -2333.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 25691,
+   "faction1": 758,
+   "faction2": 758,
+   "level": 15,
+   "respawn_time_ms": 60000,
+   "quest_id": 4753,
+   "role": "kill",
+   "basis": "Tempest Refuge (quest 4753, step 6591 \"Kill Groundswell Operatives, Medics, and Sappers\", kill of 6 from TargetGroup 2055): every captured member stands 100 m or more outside the town, while the step's three markers (WorldLocation2 12921, 12924, 12926) are in it (reports 1214, 1773, 1957, 1982). Placed at the markers, respawn 60 s. Display and faction from the creature row; derived, not checked in a client.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17669,
+   "entity_type": 0,
+   "position": [
+    5080.5,
+    -900.0,
+    -2417.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 25913,
+   "faction1": 758,
+   "faction2": 758,
+   "level": 15,
+   "respawn_time_ms": 60000,
+   "quest_id": 4753,
+   "role": "kill",
+   "basis": "Tempest Refuge (quest 4753, step 6591 \"Kill Groundswell Operatives, Medics, and Sappers\", kill of 6 from TargetGroup 2055): every captured member stands 100 m or more outside the town, while the step's three markers (WorldLocation2 12921, 12924, 12926) are in it (reports 1214, 1773, 1957, 1982). Placed at the markers, respawn 60 s. Display and faction from the creature row; derived, not checked in a client.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17538,
+   "entity_type": 0,
+   "position": [
+    5078.5,
+    -906.0,
+    -2387.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 25691,
+   "faction1": 758,
+   "faction2": 758,
+   "level": 15,
+   "respawn_time_ms": 60000,
+   "quest_id": 4753,
+   "role": "kill",
+   "basis": "Tempest Refuge (quest 4753, step 6591 \"Kill Groundswell Operatives, Medics, and Sappers\", kill of 6 from TargetGroup 2055): every captured member stands 100 m or more outside the town, while the step's three markers (WorldLocation2 12921, 12924, 12926) are in it (reports 1214, 1773, 1957, 1982). Placed at the markers, respawn 60 s. Display and faction from the creature row; derived, not checked in a client.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21222,
+   "entity_type": 0,
+   "position": [
+    5108.5,
+    -903.0,
+    -2333.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 27545,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 15,
+   "respawn_time_ms": 60000,
+   "quest_id": 4753,
+   "role": "kill",
+   "basis": "Tempest Refuge (quest 4753, step 6591 \"Kill Groundswell Operatives, Medics, and Sappers\", kill of 6 from TargetGroup 2055): every captured member stands 100 m or more outside the town, while the step's three markers (WorldLocation2 12921, 12924, 12926) are in it (reports 1214, 1773, 1957, 1982). Placed at the markers, respawn 60 s. Display and faction from the creature row; derived, not checked in a client.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 11917,
+   "entity_type": 0,
+   "position": [
+    5001.0,
+    -720.0,
+    -5723.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 597,
+   "display_info": 22979,
+   "faction1": 463,
+   "faction2": 463,
+   "level": 5,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "The Skeech Frostlord (Creature2 11917, 'Skeech Frostlord - Northern Wilds - RangedDPS [NW-CBC]', level 5, faction 463), whose kill is the one checklist row of achievement 3488 'Slay Frosty' ('Kill the Frostlord in the Skeech Cave'). Neither the capture nor any client table places him, so the achievement could not be earned. Jabbithole's database has 163 sightings of him in world 426 (its two 'Skeech Frostlord' rows there); he stands at their median, rounded to the metre as they are, at the bottom of Coldburrow Cavern (zone 597): half the sightings lie within 4.1 m of it, 154 within 25 m, the rest where players pulled him. Display from his Creature2DisplayGroup (25566, its one entry). Position: reference",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13659,
+   "entity_type": 10,
+   "position": [
+    4355.0,
+    -748.0,
+    -5597.0
+   ],
+   "rotation": [
+    0.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23154,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Wreckage 1 (Creature2 13659, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23154). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13660,
+   "entity_type": 10,
+   "position": [
+    4376.0,
+    -748.0,
+    -5599.0
+   ],
+   "rotation": [
+    2.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23155,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Wreckage 2 (Creature2 13660, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23155). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13661,
+   "entity_type": 10,
+   "position": [
+    4364.0,
+    -748.0,
+    -5613.0
+   ],
+   "rotation": [
+    -1.2,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23156,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Wreckage 3 (Creature2 13661, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23156). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4349.0,
+    -748.0,
+    -5607.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4359.0,
+    -748.0,
+    -5593.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4370.0,
+    -748.0,
+    -5619.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4379.0,
+    -748.0,
+    -5601.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4347.0,
+    -748.0,
+    -5595.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4383.0,
+    -748.0,
+    -5613.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13662,
+   "entity_type": 10,
+   "position": [
+    4365.0,
+    -748.0,
+    -5602.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 595,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 3673,
+   "role": "scenery",
+   "basis": "Cucaracha Fire 1 (Creature2 13662, '... - Northern Wilds - Prop'), the wreck of the rescue ship of 'Contact with Thayd' (3673), which is shot down after it takes off from the landing zone of Settler's Reach. Shown once 3673 is achieved or completed (prerequisite 3564, a designed gate: BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it: the three pieces and seven fires are spread over about 40 m around (4367, -746, -5605), 32 m south of the landing zone's signal flares, on the terrain there, as a walkthrough video shows a large dark fin standing up and fires about it. Display from its Creature2DisplayGroup (23000, the Elderoot Fire model as its group gives it). Positions from the Wildstarproject's NexusForever world data, which marks them approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 30127,
+   "entity_type": 0,
+   "position": [
+    -368.0,
+    -753.0,
+    -3253.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1966,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Elderoot Fire (Creature2 30127), the burning crown of Elderoot once 'Everything You Ever Wanted to Know' (8784) is achieved or completed (prerequisiteIdVisibility 10009). No capture or client table places it: four fires spread around (-368, -753, -3253), the point the last camera of GC037 (Spline2 12373, the burning crown) converges on, about 130 m above the foot of the trunk. Positions from the Wildstarproject's NexusForever world data: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 30127,
+   "entity_type": 0,
+   "position": [
+    -376.0,
+    -758.0,
+    -3260.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1966,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Elderoot Fire (Creature2 30127), the burning crown of Elderoot once 'Everything You Ever Wanted to Know' (8784) is achieved or completed (prerequisiteIdVisibility 10009). No capture or client table places it: four fires spread around (-368, -753, -3253), the point the last camera of GC037 (Spline2 12373, the burning crown) converges on, about 130 m above the foot of the trunk. Positions from the Wildstarproject's NexusForever world data: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 30127,
+   "entity_type": 0,
+   "position": [
+    -362.0,
+    -758.0,
+    -3247.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1966,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Elderoot Fire (Creature2 30127), the burning crown of Elderoot once 'Everything You Ever Wanted to Know' (8784) is achieved or completed (prerequisiteIdVisibility 10009). No capture or client table places it: four fires spread around (-368, -753, -3253), the point the last camera of GC037 (Spline2 12373, the burning crown) converges on, about 130 m above the foot of the trunk. Positions from the Wildstarproject's NexusForever world data: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 30127,
+   "entity_type": 0,
+   "position": [
+    -372.0,
+    -764.0,
+    -3253.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1966,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Elderoot Fire (Creature2 30127), the burning crown of Elderoot once 'Everything You Ever Wanted to Know' (8784) is achieved or completed (prerequisiteIdVisibility 10009). No capture or client table places it: four fires spread around (-368, -753, -3253), the point the last camera of GC037 (Spline2 12373, the burning crown) converges on, about 130 m above the foot of the trunk. Positions from the Wildstarproject's NexusForever world data: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -542.9701,
+    -907.0069,
+    -3305.8789
+   ],
+   "rotation": [
+    -1.0078,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -471.4591,
+    -903.8382,
+    -3359.4692
+   ],
+   "rotation": [
+    2.1949,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -597.5516,
+    -904.631,
+    -3251.5185
+   ],
+   "rotation": [
+    1.0249,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -469.4573,
+    -908.4564,
+    -3276.169
+   ],
+   "rotation": [
+    0.1646,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -572.5845,
+    -903.6276,
+    -3362.7568
+   ],
+   "rotation": [
+    -1.9152,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -536.1838,
+    -905.3048,
+    -3250.0334
+   ],
+   "rotation": [
+    2.5053,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -591.6039,
+    -905.6061,
+    -3302.9952
+   ],
+   "rotation": [
+    1.6219,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -498.1419,
+    -906.341,
+    -3315.8249
+   ],
+   "rotation": [
+    1.3899,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -564.4246,
+    -905.752,
+    -3272.8077
+   ],
+   "rotation": [
+    0.6941,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -517.0348,
+    -908.2774,
+    -3280.6141
+   ],
+   "rotation": [
+    -0.5854,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -543.5237,
+    -903.7609,
+    -3340.2123
+   ],
+   "rotation": [
+    -1.9563,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46049,
+   "entity_type": 10,
+   "position": [
+    -571.2237,
+    -906.2326,
+    -3327.6007
+   ],
+   "rotation": [
+    0.0886,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 23000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46754,
+   "entity_type": 0,
+   "position": [
+    -524.6719,
+    -907.99,
+    -3295.8659
+   ],
+   "rotation": [
+    -1.9444,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 31497,
+   "outfit_info": 9830,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Fleeing Everstar Settler (Creature2 46754, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46754,
+   "entity_type": 0,
+   "position": [
+    -516.4637,
+    -905.3,
+    -3316.1042
+   ],
+   "rotation": [
+    -0.3656,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 31335,
+   "outfit_info": 9780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Fleeing Everstar Settler (Creature2 46754, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46755,
+   "entity_type": 0,
+   "position": [
+    -520.3993,
+    -905.3,
+    -3310.6257
+   ],
+   "rotation": [
+    -1.4766,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 27072,
+   "outfit_info": 9845,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Fleeing Everstar Settler (Creature2 46755, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46755,
+   "entity_type": 0,
+   "position": [
+    -534.0396,
+    -908.01,
+    -3310.7299
+   ],
+   "rotation": [
+    -2.3557,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 27072,
+   "outfit_info": 9780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Fleeing Everstar Settler (Creature2 46755, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46756,
+   "entity_type": 0,
+   "position": [
+    -538.2791,
+    -908.01,
+    -3308.7376
+   ],
+   "rotation": [
+    2.7939,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 30874,
+   "outfit_info": 9481,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 3,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Fleeing Everstar Settler (Creature2 46756, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46756,
+   "entity_type": 0,
+   "position": [
+    -534.8106,
+    -907.99,
+    -3302.4276
+   ],
+   "rotation": [
+    0.4336,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 30877,
+   "outfit_info": 9482,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 3,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Fleeing Everstar Settler (Creature2 46756, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46757,
+   "entity_type": 0,
+   "position": [
+    -531.0283,
+    -907.99,
+    -3302.0949
+   ],
+   "rotation": [
+    -0.7944,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 30660,
+   "outfit_info": 9480,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 3,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Fleeing Everstar Settler (Creature2 46757, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46757,
+   "entity_type": 0,
+   "position": [
+    -512.4249,
+    -905.3,
+    -3313.0437
+   ],
+   "rotation": [
+    1.1348,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 30648,
+   "outfit_info": 9482,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 3,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Fleeing Everstar Settler (Creature2 46757, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46056,
+   "entity_type": 0,
+   "position": [
+    -535.3769,
+    -908.01,
+    -3315.0627
+   ],
+   "rotation": [
+    2.1202,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 27076,
+   "outfit_info": 9814,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 3,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Weeping Everstar Settler (Creature2 46056), shown once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46056,
+   "entity_type": 0,
+   "position": [
+    -533.6121,
+    -907.99,
+    -3292.1223
+   ],
+   "rotation": [
+    2.8728,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 31474,
+   "outfit_info": 9855,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 3,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Weeping Everstar Settler (Creature2 46056), shown once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46057,
+   "entity_type": 0,
+   "position": [
+    -529.1542,
+    -908.01,
+    -3313.5033
+   ],
+   "rotation": [
+    -0.1203,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 31500,
+   "outfit_info": 9849,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 3,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Weeping Everstar Settler (Creature2 46057), shown once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46057,
+   "entity_type": 0,
+   "position": [
+    -533.7349,
+    -907.99,
+    -3298.8836
+   ],
+   "rotation": [
+    1.1946,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 31501,
+   "outfit_info": 9737,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 3,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Weeping Everstar Settler (Creature2 46057), shown once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46016,
+   "entity_type": 10,
+   "position": [
+    -525.6018,
+    -907.99,
+    -3298.5784
+   ],
+   "rotation": [
+    -0.5694,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 25817,
+   "outfit_info": 9849,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 3,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46016, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46017,
+   "entity_type": 10,
+   "position": [
+    -522.1902,
+    -905.3,
+    -3309.7543
+   ],
+   "rotation": [
+    2.061,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 31335,
+   "outfit_info": 9845,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 3,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46017, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46018,
+   "entity_type": 10,
+   "position": [
+    -530.3494,
+    -908.01,
+    -3319.5453
+   ],
+   "rotation": [
+    2.3464,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 30714,
+   "outfit_info": 9481,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 3,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46018, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46019,
+   "entity_type": 10,
+   "position": [
+    -533.2036,
+    -907.99,
+    -3292.6676
+   ],
+   "rotation": [
+    -1.5517,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 30885,
+   "outfit_info": 8983,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 3,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46019, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46020,
+   "entity_type": 0,
+   "position": [
+    -506.6025,
+    -905.3,
+    -3317.4461
+   ],
+   "rotation": [
+    1.1543,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 30739,
+   "outfit_info": 9410,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 4,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46020, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 51365,
+   "entity_type": 0,
+   "position": [
+    -521.086,
+    -907.99,
+    -3296.0676
+   ],
+   "rotation": [
+    -1.032,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 30835,
+   "outfit_info": 9410,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 4,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 51365, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46021,
+   "entity_type": 10,
+   "position": [
+    -528.3546,
+    -908.01,
+    -3307.1806
+   ],
+   "rotation": [
+    0.3003,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 27065,
+   "outfit_info": 9210,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 5,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46021, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 46022,
+   "entity_type": 10,
+   "position": [
+    -532.4174,
+    -907.99,
+    -3286.756
+   ],
+   "rotation": [
+    0.2716,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 31355,
+   "outfit_info": 9210,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 5,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46022, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 36051,
+   "entity_type": 0,
+   "position": [
+    -470.0,
+    -830.0,
+    -3345.0
+   ],
+   "rotation": [
+    2.3979,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 24290,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Firestorm Attack Ship (Creature2 36051), a Dominion ship over the grove once 8784 is achieved (prerequisiteIdVisibility 18402); it flies a closed loop (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places it: about 80 m above the camp. Position from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 36051,
+   "entity_type": 0,
+   "position": [
+    -575.0,
+    -812.0,
+    -3262.0
+   ],
+   "rotation": [
+    -0.4498,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 24290,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Firestorm Attack Ship (Creature2 36051), a Dominion ship over the grove once 8784 is achieved (prerequisiteIdVisibility 18402); it flies a closed loop (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places it: about 80 m above the camp. Position from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 36051,
+   "entity_type": 0,
+   "position": [
+    -430.0,
+    -822.0,
+    -3252.0
+   ],
+   "rotation": [
+    2.3512,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 24290,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Firestorm Attack Ship (Creature2 36051), a Dominion ship over the grove once 8784 is achieved (prerequisiteIdVisibility 18402); it flies a closed loop (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places it: about 80 m above the camp. Position from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 28826,
+   "entity_type": 10,
+   "position": [
+    -508.0,
+    -905.3,
+    -3306.5
+   ],
+   "rotation": [
+    0.7,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 22600,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 4,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 28826,
+   "entity_type": 10,
+   "position": [
+    -511.5,
+    -905.3,
+    -3321.5
+   ],
+   "rotation": [
+    -2.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 22600,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 4,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 28826,
+   "entity_type": 10,
+   "position": [
+    -523.0,
+    -907.99,
+    -3289.5
+   ],
+   "rotation": [
+    1.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 22600,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 4,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 28826,
+   "entity_type": 10,
+   "position": [
+    -540.5,
+    -908.01,
+    -3315.5
+   ],
+   "rotation": [
+    -0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 22600,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 4,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 990,
+   "creature_id": 28826,
+   "entity_type": 10,
+   "position": [
+    -537.0,
+    -907.99,
+    -3293.0
+   ],
+   "rotation": [
+    2.8,
+    0.0,
+    0.0
+   ],
+   "area_id": 1416,
+   "display_info": 22600,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 4,
+   "stand_state": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 8784,
+   "role": "scenery",
+   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17332,
+   "entity_type": 0,
+   "position": [
+    6323.719,
+    -905.182,
+    -2666.344
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 23634,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "scenery",
+   "basis": "The Murgh huts of Storm the Gates (4670, objective 6540 'Use the rockets to destroy murgh huts in Mudraker Roost'): Creature2 17332 'Q4670 - Murgh Hut' (display group 26221, display 23634) has no spawn in the captures, the NexusForever data or the client tables the repository holds, so no hut stood in the Roost and the rockets had nothing to destroy (client test, 2026-12-11: 'I don't see any huts'). The quest's script units, Creature2 17333 'Murgh Hut - Invisible Unit - Quest Script' (the units the Rocket Barrage's rows hit, designed_spawns.json), stand at the four points of WorldLocation2 12818 (radius 170); a hut is placed on each. Retail's hut positions are not known: a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17332,
+   "entity_type": 0,
+   "position": [
+    6335.719,
+    -908.781,
+    -2654.344
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 23634,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "scenery",
+   "basis": "The Murgh huts of Storm the Gates (4670, objective 6540 'Use the rockets to destroy murgh huts in Mudraker Roost'): Creature2 17332 'Q4670 - Murgh Hut' (display group 26221, display 23634) has no spawn in the captures, the NexusForever data or the client tables the repository holds, so no hut stood in the Roost and the rockets had nothing to destroy (client test, 2026-12-11: 'I don't see any huts'). The quest's script units, Creature2 17333 'Murgh Hut - Invisible Unit - Quest Script' (the units the Rocket Barrage's rows hit, designed_spawns.json), stand at the four points of WorldLocation2 12818 (radius 170); a hut is placed on each. Retail's hut positions are not known: a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17332,
+   "entity_type": 0,
+   "position": [
+    6335.719,
+    -904.207,
+    -2678.344
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 23634,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "scenery",
+   "basis": "The Murgh huts of Storm the Gates (4670, objective 6540 'Use the rockets to destroy murgh huts in Mudraker Roost'): Creature2 17332 'Q4670 - Murgh Hut' (display group 26221, display 23634) has no spawn in the captures, the NexusForever data or the client tables the repository holds, so no hut stood in the Roost and the rockets had nothing to destroy (client test, 2026-12-11: 'I don't see any huts'). The quest's script units, Creature2 17333 'Murgh Hut - Invisible Unit - Quest Script' (the units the Rocket Barrage's rows hit, designed_spawns.json), stand at the four points of WorldLocation2 12818 (radius 170); a hut is placed on each. Retail's hut positions are not known: a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17332,
+   "entity_type": 0,
+   "position": [
+    6347.719,
+    -906.865,
+    -2666.344
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 980,
+   "display_info": 23634,
+   "faction1": 226,
+   "faction2": 226,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 4670,
+   "role": "scenery",
+   "basis": "The Murgh huts of Storm the Gates (4670, objective 6540 'Use the rockets to destroy murgh huts in Mudraker Roost'): Creature2 17332 'Q4670 - Murgh Hut' (display group 26221, display 23634) has no spawn in the captures, the NexusForever data or the client tables the repository holds, so no hut stood in the Roost and the rockets had nothing to destroy (client test, 2026-12-11: 'I don't see any huts'). The quest's script units, Creature2 17333 'Murgh Hut - Invisible Unit - Quest Script' (the units the Rocket Barrage's rows hit, designed_spawns.json), stand at the four points of WorldLocation2 12818 (radius 170); a hut is placed on each. Retail's hut positions are not known: a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 58644,
+   "entity_type": 0,
+   "position": [
+    -2956.0,
+    -754.75,
+    -2714.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 410,
+   "display_info": 26106,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 9427,
+   "role": "giver",
+   "basis": "Fashion Designer Alexxa (Creature2 58644, questIdGiven00 = 9427) in Larallen Lowlands. X/Z from Jabbithole creature 11783 (jabbithole_positions.json). Y from the client terrain tile Western.3A3A.area, 4.75 m below the sighting.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 31494,
+   "entity_type": 0,
+   "position": [
+    946.0,
+    -954.5,
+    -2284.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1570,
+   "display_info": 29283,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 8772,
+   "role": "giver",
+   "basis": "Reaper Serge (Creature2 31494, questIdGiven00 = 8772) in Woodhaven, the town named by Weed Zapper. X/Z from Jabbithole creature 5331 (jabbithole_positions.json). Y from the client terrain tile Eastern.3B41.area, 0.5 m below the sighting.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 51166,
+   "entity_type": 0,
+   "position": [
+    -1621.0,
+    -731.5,
+    -3800.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1959,
+   "display_info": 27275,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 14,
+   "respawn_time_ms": 300000,
+   "quest_id": 8968,
+   "role": "giver",
+   "basis": "Field Medic Lutton (Creature2 51166, questIdGiven00 = 8968) at the De-Probing Center. X/Z from Jabbithole creature 13537 (jabbithole_positions.json). Y from the client terrain tile Western.383C.area, 5.5 m below the sighting. The quest receiver marker 40661 is about 9 m away at a captured collision unit.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 13284,
+   "entity_type": 0,
+   "position": [
+    -2058.15,
+    -1017.536,
+    -1658.374
+   ],
+   "rotation": [
+    -3.141593,
+    0,
+    0
+   ],
+   "area_id": 386,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "quest_id": 5618,
+   "role": "scenery",
+   "basis": "Enclave Prisoner (Creature2 13284 is named for The New Plague, and shares animation prerequisite 8402 with Black Hoods Cage 13276). One prisoner at the origin and facing of captured cage prop 6554120413828 in the Poxbrew Enclave. The cage retains its prop binding and remains the cure target. Exact prisoner placement is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 13284,
+   "entity_type": 0,
+   "position": [
+    -2056.473,
+    -1017.55,
+    -1661.373
+   ],
+   "rotation": [
+    -2.769115,
+    0.00155705,
+    0.005625191
+   ],
+   "area_id": 386,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "quest_id": 5618,
+   "role": "scenery",
+   "basis": "Enclave Prisoner (Creature2 13284 is named for The New Plague, and shares animation prerequisite 8402 with Black Hoods Cage 13276). One prisoner at the origin and facing of captured cage prop 6549825446532 in the Poxbrew Enclave. The cage retains its prop binding and remains the cure target. Exact prisoner placement is a guess.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 13284,
+   "entity_type": 0,
+   "position": [
+    -2068.224,
+    -1017.415,
+    -1656.843
+   ],
+   "rotation": [
+    -3.141593,
+    0,
+    0
+   ],
+   "area_id": 386,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "quest_id": 5618,
+   "role": "scenery",
+   "basis": "Enclave Prisoner (Creature2 13284 is named for The New Plague, and shares animation prerequisite 8402 with Black Hoods Cage 13276). One prisoner at the origin and facing of captured cage prop 6545530479236 in the Poxbrew Enclave. The cage retains its prop binding and remains the cure target. Exact prisoner placement is a guess.",
    "provenance": "guess"
   }
  ]

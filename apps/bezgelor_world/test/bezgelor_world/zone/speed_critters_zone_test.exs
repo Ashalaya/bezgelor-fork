@@ -69,7 +69,7 @@ defmodule BezgelorWorld.Zone.SpeedCrittersZoneTest do
     }
 
     via = Instance.via_tuple(@world, 1)
-    :sys.replace_state(via, fn s -> %{s | speed_pads: [marker]} end)
+    :sys.replace_state(via, &BezgelorWorld.Zone.SpeedPads.install(&1, [marker]))
 
     {px, py, pz} = point
     enter(zone, {px - 6.0, py, pz})

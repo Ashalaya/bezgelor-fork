@@ -9,7 +9,9 @@ defmodule BezgelorWorld.Telemetry do
      and the sample history the portal's `/admin/metrics` page charts.
   2. A `:telemetry_poller` that turns the store's state and the VM into
      events (`BezgelorWorld.Telemetry.Poller`) every 10 s.
-  3. `BezgelorWorld.Telemetry.Alerts`: the alert rules (zone tick p95, script
+  3. `BezgelorWorld.Telemetry.SysMonitor`: names the VM's long garbage collections
+     and scheduler stalls.
+  4. `BezgelorWorld.Telemetry.Alerts`: the alert rules (zone tick p95, script
      errors per minute).
 
   and defines the `Telemetry.Metrics` (`metrics/0`) that LiveDashboard
@@ -44,6 +46,7 @@ defmodule BezgelorWorld.Telemetry do
        ],
        period: Keyword.get(opts, :poll_ms, 10_000)},
       BezgelorWorld.Telemetry.Abuse,
+      BezgelorWorld.Telemetry.SysMonitor,
       {Alerts, opts}
     ]
 
@@ -118,6 +121,11 @@ defmodule BezgelorWorld.Telemetry do
       ),
       last_value("bezgelor.zone.population.tick_p95_ms", tags: [:zone_id, :instance_id]),
       last_value("bezgelor.zone.population.tick_max_ms", tags: [:zone_id, :instance_id]),
+      last_value("bezgelor.zone.population.lateness_p95_ms",
+        tags: [:zone_id, :instance_id],
+        description: "How late the zone's ticks start (p95 of the last 256)"
+      ),
+      last_value("bezgelor.zone.population.lateness_max_ms", tags: [:zone_id, :instance_id]),
       last_value("bezgelor.world.online.players", description: "Players online"),
       last_value("bezgelor.world.online.zones", description: "Running zone instances"),
       last_value("bezgelor.connection.queues.max", description: "Longest connection send queue"),

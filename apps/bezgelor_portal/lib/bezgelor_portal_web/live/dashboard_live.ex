@@ -6,17 +6,33 @@ defmodule BezgelorPortalWeb.DashboardLive do
   """
   use BezgelorPortalWeb, :live_view
 
+  import BezgelorPortalWeb.MyIdeasTable
+
   alias BezgelorDb.BugReports
+  alias BezgelorDb.PlayerIdeas
   alias BezgelorDb.Schema.BugReport
 
   def mount(_params, _session, socket) do
-    reports =
+    {reports, count} =
       case socket.assigns[:current_account] do
-        %{id: id} -> BugReports.list_for_account(id, 10)
-        _ -> []
+        %{id: id} -> {BugReports.list_for_account(id, 10), BugReports.count_for_account(id)}
+        _ -> {[], 0}
       end
 
-    {:ok, assign(socket, page_title: "Dashboard", bug_reports: reports)}
+    {ideas, idea_count} =
+      case socket.assigns[:current_account] do
+        %{id: id} -> {PlayerIdeas.list_for_account(id, 10), PlayerIdeas.count_for_account(id)}
+        _ -> {[], 0}
+      end
+
+    {:ok,
+     assign(socket,
+       page_title: "Dashboard",
+       bug_reports: reports,
+       bug_report_count: count,
+       ideas: ideas,
+       idea_count: idea_count
+     )}
   end
 
   def render(assigns) do
@@ -107,13 +123,30 @@ defmodule BezgelorPortalWeb.DashboardLive do
               </tr>
             </tbody>
           </table>
+          <.link navigate={~p"/dashboard/bug-reports"} class="link link-primary text-sm inline-block mt-2">
+            {if @bug_report_count == 1, do: "See it in full", else: "See all #{@bug_report_count} reports"}
+          </.link>
+        </div>
+      </section>
+
+      <section class="mt-8" id="my-ideas">
+        <h2 class="text-xl font-semibold mb-1">My ideas</h2>
+        <p :if={@ideas == []} class="text-base-content/50">
+          Have a suggestion for the game? In the game, type <SiteComponents.game_command>/c idea</SiteComponents.game_command> and your idea in the chat window.
+        </p>
+        <div :if={@ideas != []} class="overflow-x-auto">
+          <.my_ideas_table ideas={@ideas} />
+          <.link navigate={~p"/dashboard/ideas"} class="link link-primary text-sm inline-block mt-2">
+            {if @idea_count == 1, do: "See it in full", else: "See all #{@idea_count} ideas"}
+          </.link>
         </div>
       </section>
     </div>
     """
   end
 
-  defp about(r) do
+  @doc "What a report is about, for the player: its quest's title, or its area."
+  def about(r) do
     get_in(r.context, ["quest", "title"]) ||
       r.area |> to_string() |> String.replace("_", " ") |> String.capitalize()
   end

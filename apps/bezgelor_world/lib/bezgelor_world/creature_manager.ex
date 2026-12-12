@@ -46,6 +46,21 @@ defmodule BezgelorWorld.CreatureManager do
   end
 
   @doc """
+  What changes in a player's view at `position` in a world (or zone instance), given the guids the player has
+  (`known`) and those kept from them (`hidden`): `Zone.Creatures.view_diff/7`.
+  """
+  @spec view_diff(
+          non_neg_integer() | {non_neg_integer(), non_neg_integer()},
+          {float(), float(), float()},
+          float(),
+          float(),
+          MapSet.t(),
+          MapSet.t()
+        ) :: {[{non_neg_integer(), map()}], [non_neg_integer()]}
+  def view_diff(world_id, position, view_range, forget_range, known, hidden),
+    do: Instance.view_diff(zone(world_id), position, view_range, forget_range, known, hidden)
+
+  @doc """
   The units a player does not see in a world (or zone instance): those their quest state does
   not show (`BezgelorWorld.Zone.VisibilityGates`) and those they used up.
   """

@@ -1,0 +1,23 @@
+<Layouts.auth flash={@flash}>
+  <h2 class="card-title text-2xl justify-center mb-6">Forgot your password?</h2>
+
+  <p class="text-sm text-base-content/70 mb-4">
+    Enter your account's email address. We send it a link for choosing a new password.
+  </p>
+
+  <.form for={%{}} action={~p"/forgot-password"} method="post" class="space-y-4">
+    <.input
+      type="email"
+      id="reset_email"
+      name="reset[email]"
+      value=""
+      label="Email"
+      placeholder="you@example.com"
+      required
+      autocomplete="email"
+    />
+    <.button type="submit" variant="primary" class="w-full">Send the link</.button>
+  </.form>
+
+  <.back_to_login />
+</Layouts.auth>

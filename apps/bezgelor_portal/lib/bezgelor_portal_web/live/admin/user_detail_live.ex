@@ -516,19 +516,11 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
     admin = socket.assigns.current_account
     user = socket.assigns.user
 
-    # Send password reset email to user
-    case BezgelorPortal.Notifier.deliver_password_reset_email(user) do
-      {:ok, _} ->
-        Authorization.log_action(admin, "user.reset_password", "account", user.id, %{
-          email_sent_to: user.email
-        })
-
-        {:noreply,
-         socket
-         |> put_flash(:info, "Password reset email sent to #{user.email}")}
-
-      {:error, reason} ->
-        {:noreply, put_flash(socket, :error, "Failed to send password reset email: #{inspect(reason)}")}
+    # A link for an account that cannot sign in would not work, so none is sent
+    # (Accounts.password_reset_eligibility/1).
+    case Accounts.password_reset_eligibility(user) do
+      :ok -> send_password_reset(socket, admin, user)
+      {:error, reason} -> {:noreply, put_flash(socket, :error, "Not sent: " <> reset_refusal(reason))}
     end
   end
 
@@ -652,6 +644,27 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
     if "admin.assign_roles" in socket.assigns.permissions,
       do: toggle_role(role_id, socket),
       else: {:noreply, put_flash(socket, :error, "You don't have the admin.assign_roles permission.")}
+  end
+
+  defp reset_refusal(:account_closed), do: "the account is closed."
+  defp reset_refusal(:account_banned), do: "the account is banned."
+  defp reset_refusal(:account_suspended), do: "the account is suspended."
+  defp reset_refusal(:email_not_verified), do: "the email address is not verified."
+
+  defp send_password_reset(socket, admin, user) do
+    case BezgelorPortal.Notifier.deliver_password_reset_email(user) do
+      {:ok, _} ->
+        Authorization.log_action(admin, "user.reset_password", "account", user.id, %{
+          email_sent_to: user.email
+        })
+
+        {:noreply,
+         socket
+         |> put_flash(:info, "Password reset email sent to #{user.email}")}
+
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, "Failed to send password reset email: #{inspect(reason)}")}
+    end
   end
 
   defp toggle_role(role_id, socket) do

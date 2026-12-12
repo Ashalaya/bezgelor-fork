@@ -42,6 +42,10 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
            # the arkship's instance data.
            # Placed since by where Jabbithole's users saw them (jabbithole_positions.json): 3506, 5548,
            # 9130, 9134, 9147.
+           # 9144 (1.1.6, fix/rpt-museum): the Dominion twin of 9145. Its giver, Farside's Primal Matrix
+           # Stabilizer (53833), had no spawn on 1.1.5 either ("unplaced" in designed_spawns.json); the
+           # quest is in scope since its receiver Artemis Zin also stands in the museum (WorldZone 4380,
+           # under Illium). On 1.1.5 her only places were the generator's guesses with no zone (area 0).
            [{5766, :giver}, {5822, :giver}, {8117, :giver}] ++
              [
                {9131, :giver},
@@ -49,7 +53,7 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
                {9133, :giver},
                {9135, :giver}
              ] ++
-             [{9145, :giver}, {9203, :giver}, {10610, :giver}, {10612, :giver}] ++
+             [{9144, :giver}, {9145, :giver}, {9203, :giver}, {10610, :giver}, {10612, :giver}] ++
              [
                {4969, :giver},
                {5504, :giver},
@@ -102,6 +106,34 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
     assert [] = gaps(Enum.find(Scope.quests(), &(&1.id == 6296)))
   end
 
+  # 1.1.6's museum (fix/rpt-museum) adds a place for the relic quests' receiver and takes none away:
+  # Artemis Zin (53616) keeps the two spots 1.1.5 spawned her at (designed_spawns.json, the
+  # generator's guesses) and gains the museum's hand-in (WorldLocation2 42141, WorldZone 4380).
+  test "the relic quests' receiver keeps every place 1.1.5 gave her and stands in the museum too" do
+    Relations.warm()
+    places = Scope.places(53_616)
+
+    for {world, at} <- [{22, {-2222.83, -728.15, -2994.15}}, {51, {3461.417, -897.261, -985.541}}] do
+      assert Enum.any?(places, &(&1.world == world and distance(&1.position, at) < 0.01)),
+             "Artemis Zin lost her 1.1.5 spawn in world #{world} at #{inspect(at)}: #{inspect(places)}"
+    end
+
+    assert Enum.any?(places, &(&1.world == 22 and &1.area_id == 4380)),
+           "Artemis Zin does not stand in the museum (WorldZone 4380): #{inspect(places)}"
+
+    assert %{zone: "illium"} = Enum.find(Scope.quests(), &(&1.id == 9144))
+    assert Relations.receivers(9144) == [53_616]
+  end
+
+  test "Renzo's journal stays in Northern Wilds and his wife's hand-in stays in Thayd" do
+    Relations.warm()
+
+    assert Enum.any?(Scope.places(37_237), &(&1.world == 426 and &1.area_id == 597))
+    assert 53_909 in Relations.receivers(9153)
+    assert Enum.any?(Scope.places(53_909), &(&1.world == 51 and &1.area_id == 2546))
+    refute Enum.any?(Scope.places(53_909), &(&1.world == 426))
+  end
+
   defp gaps(%{id: id, info: info}) do
     givers = Enum.filter(Relations.givers(id), &creature?/1)
     receivers = Enum.filter(Relations.receivers(id), &creature?/1)
@@ -136,10 +168,13 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
       places = Enum.flat_map(receivers, &Scope.places/1)
 
       locations =
-        locations([
+        [
           Info.field(info, :WorldLocation2IdReceiver)
           | Enum.map(@alt_receivers, &Info.field(info, &1))
-        ])
+        ]
+        # A Widow's Closure reuses Final Farewell's marker at Renzo's corpse, not its Thayd hand-in.
+        |> Enum.reject(&(id == 9153 and &1 == 40_430))
+        |> locations()
 
       cond do
         places == [] ->

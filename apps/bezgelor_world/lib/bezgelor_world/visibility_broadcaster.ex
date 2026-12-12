@@ -4,6 +4,8 @@ defmodule BezgelorWorld.VisibilityBroadcaster do
 
   Player spawn/despawn between players is handled by `BezgelorWorld.Zone.Instance`
   (`enter/4`, `leave/2`, connection monitoring), which owns player world state.
+  With a player view range set (`BezgelorWorld.Zone.PlayerViews`) the movement goes to the players
+  who have the mover, within that range; with none, to everyone else in the zone.
   """
 
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
@@ -16,7 +18,8 @@ defmodule BezgelorWorld.VisibilityBroadcaster do
 
   The client sends ClientEntityCommand packets for movement. We relay
   these to other players so they see the movement. The packet is forwarded
-  as-is since it contains all the movement commands.
+  as-is since it contains all the movement commands. The mover is not sent
+  its own movement back.
   """
   @spec broadcast_player_movement(
           non_neg_integer(),
@@ -25,10 +28,12 @@ defmodule BezgelorWorld.VisibilityBroadcaster do
           non_neg_integer()
         ) :: :ok
   def broadcast_player_movement(entity_guid, movement_data, zone_id, instance_id) do
-    # Forward movement packet to zone, excluding the moving player
-    ZoneInstance.broadcast(
+    # Forward movement packet to the players who have the mover
+    ZoneInstance.relay_from_player(
       {zone_id, instance_id},
-      {:server_entity_command, movement_data, entity_guid}
+      entity_guid,
+      :server_entity_command,
+      movement_data
     )
 
     :ok
@@ -62,9 +67,11 @@ defmodule BezgelorWorld.VisibilityBroadcaster do
 
     case serialize_packet(command_packet) do
       {:ok, packet_data} ->
-        ZoneInstance.broadcast(
+        ZoneInstance.relay_from_player(
           {zone_id, instance_id},
-          {:server_entity_command, packet_data, entity_guid}
+          entity_guid,
+          :server_entity_command,
+          packet_data
         )
 
         :ok

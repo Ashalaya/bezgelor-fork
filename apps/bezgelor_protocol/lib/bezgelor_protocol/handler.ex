@@ -44,4 +44,12 @@ defmodule BezgelorProtocol.Handler do
               {:ok, map()}
               | {:reply, atom(), binary(), map()}
               | {:error, term()}
+
+  @doc """
+  Whether this message only repeats one the handler has just acted on. A repeat is dropped
+  before the rate limit: it is not handled and not counted (`BezgelorProtocol.RateLimit.dispatch/4`).
+  """
+  @callback repeat?(payload :: binary(), state :: map()) :: boolean()
+
+  @optional_callbacks repeat?: 2
 end

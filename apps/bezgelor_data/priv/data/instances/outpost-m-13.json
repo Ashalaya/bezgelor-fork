@@ -205,6 +205,27 @@
    "provenance": "guess"
   },
   {
+   "id": "p0-5",
+   "creature_id": 23591,
+   "name": "Shiphand Door",
+   "position": [
+    9782.28,
+    -929.38,
+    5224.59
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24764,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 1057013,
+   "open": true,
+   "switch": "m13_bridge_door",
+   "basis": "The bridge's way out to the cargo hold (reports 1575, 1810): Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 1057013 here (identity rotation), 7 m from report 1575's position and 151.6 m from objective 1442's cargo hold (WorldLocation2 33115, radius 150). Creature2 23591 'Shiphand Door - W1319' (CreationTypeEnum 4, display group 27351 = display 24764) has that model; bound to the prop by ActivePropId (an area prop's own id, as the captured Explorer Door 884629). Derived: the place, the unit. Open from the start: the expeditions' designed door rule (Scripts.Expedition), as Fragment Zero's iris doors. Off unless config :bezgelor_world, m13_bridge_door: true (M13_BRIDGE_DOOR): whether the client draws it open needs a client look, so only the test server turns it on (review 9).",
+   "provenance": "derived"
+  },
+  {
    "id": "p1-1",
    "creature_id": 23453,
    "name": "Novaburn Corsair",
@@ -1579,7 +1600,7 @@
   "event_id": 108,
   "basis": "Designed rooms (expedition_definitions.py): see public_event_definitions.json phase_on",
   "counts": {
-   "0": 4,
+   "0": 5,
    "1": 13,
    "2": 11,
    "3": 9,

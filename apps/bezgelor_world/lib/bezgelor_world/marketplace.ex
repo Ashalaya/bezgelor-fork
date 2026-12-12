@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Marketplace do
   alias BezgelorWorld.EconomyEvents
   alias BezgelorWorld.Inventory, as: Bags
   alias BezgelorWorld.Marketplace.{Notifier, Rules, Wire}
+  alias BezgelorWorld.SupplySatchel
 
   require Logger
 
@@ -166,7 +167,8 @@ defmodule BezgelorWorld.Marketplace do
     echo = Wire.requested_order(req, now)
 
     with :ok <- check_open(ctx, :commodity),
-         :ok <- check_item(Rules.commodity_item?(req.item_id)) do
+         :ok <- check_item(Rules.commodity_item?(req.item_id)),
+         :ok <- check_item(side == :buy or not BezgelorWorld.Trade.Rules.soulbound?(req.item_id)) do
       s = Rules.settings()
       {tier, ents} = account(ctx)
 
@@ -235,8 +237,11 @@ defmodule BezgelorWorld.Marketplace do
     Wire.order(posted, quantity: req.quantity, order_id: 0, immediate?: req.force_immediate?)
   end
 
-  # Take `quantity` unbound units of the item out of the bags, inside the order's transaction.
-  # The bag packets are left for the reply (in the process dictionary under `ref`).
+  # Take `quantity` unbound units of the item out of the bags, then what the bags lack out of the
+  # supply satchel (designed: the client's Sell tabs list commodity items from the inventory and the
+  # supply satchel, MarketplaceCommodity.lua `Unit:GetSupplySatchelItems`; report 1871), inside the
+  # order's transaction. The bag and satchel packets are left for the reply (in the process
+  # dictionary under `ref`). Switch: `config :bezgelor_world, commodity_sell_from_satchel: false`.
   defp escrow_items(character_id, item_id, quantity, ref) do
     model = Bags.load(character_id)
 
@@ -246,11 +251,15 @@ defmodule BezgelorWorld.Marketplace do
       |> Enum.filter(&(&1.item_id == item_id and &1.location == 1 and not Map.get(&1.stored, :bound, false)))
       |> Enum.sort_by(& &1.index)
 
-    if Enum.sum(Enum.map(stacks, & &1.quantity)) < quantity do
+    in_bags = Enum.sum(Enum.map(stacks, & &1.quantity))
+    from_satchel = max(quantity - in_bags, 0)
+    {satchel, material} = satchel_stock(character_id, item_id, from_satchel)
+
+    if in_bags + Map.get(satchel, material, 0) < quantity do
       {:error, :not_enough_to_fill_quantity}
     else
       {model, _left} =
-        Enum.reduce_while(stacks, {model, quantity}, fn
+        Enum.reduce_while(stacks, {model, min(quantity, in_bags)}, fn
           _stack, {model, 0} ->
             {:halt, {model, 0}}
 
@@ -263,14 +272,34 @@ defmodule BezgelorWorld.Marketplace do
             end
         end)
 
-      case Bags.commit(model, emit: false) do
-        {:ok, packets} ->
-          Process.put(ref, {packets, Bags.item_deltas(model)})
-          :ok
-
-        {:error, reason} ->
-          {:error, reason}
+      with {:ok, packets} <- Bags.commit(model, emit: false),
+           {:ok, satchel_packets} <- take_from_satchel(character_id, satchel, material, from_satchel) do
+        Process.put(ref, {packets ++ satchel_packets, Bags.item_deltas(model)})
+        :ok
       end
+    end
+  end
+
+  # The satchel and the item's material slot, when the order needs units from it (else empty).
+  defp satchel_stock(character_id, item_id, needed) do
+    material = needed > 0 && SupplySatchel.material_id(item_id)
+
+    if material && Application.get_env(:bezgelor_world, :commodity_sell_from_satchel, true) do
+      # The character lock every satchel spender takes before reading it (crafting, salvage, moves,
+      # plug payment, quest turn-ins), so a turn-in in flight is not overwritten (review 4, C2).
+      BezgelorDb.Tradeskills.lock_character!(character_id)
+      {SupplySatchel.load(character_id), material}
+    else
+      {%{}, nil}
+    end
+  end
+
+  defp take_from_satchel(_character_id, _satchel, _material, 0), do: {:ok, []}
+
+  defp take_from_satchel(character_id, satchel, material, n) do
+    case SupplySatchel.take(satchel, material, n) do
+      {:ok, left} -> {:ok, SupplySatchel.save(character_id, satchel, left)}
+      {:error, :not_enough} -> {:error, :not_enough_to_fill_quantity}
     end
   end
 
@@ -596,6 +625,9 @@ defmodule BezgelorWorld.Marketplace do
     Rules.access?(kind, tier, ents)
   end
 
+  # A sell order of a bind-on-pickup item (`Trade.Rules.soulbound?/2`, as mail, auctions and the guild
+  # bank) is refused like an unknown item, as `post_auction/2` refuses one: the client's Sell tabs
+  # list only non-soulbound items, so only a modified client sends it (review 4, finding C1).
   defp check_item(true), do: :ok
   defp check_item(false), do: {:error, :item_bad_id}
 

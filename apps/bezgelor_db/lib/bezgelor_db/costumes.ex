@@ -16,7 +16,7 @@ defmodule BezgelorDb.Costumes do
 
   import Ecto.Query
 
-  alias BezgelorDb.Repo
+  alias BezgelorDb.{Repo, WornCache}
   alias BezgelorDb.Schema.{AccountCostumeUnlock, Character, CharacterCostume, CharacterCostumeItem}
 
   @type costume :: %{
@@ -159,6 +159,7 @@ defmodule BezgelorDb.Costumes do
         )
       end)
 
+    WornCache.invalidate(character_id, :costume)
     {:ok, get(character_id, index)}
   end
 
@@ -186,6 +187,7 @@ defmodule BezgelorDb.Costumes do
         n
       end)
 
+    WornCache.invalidate(character_id, :costume)
     n
   end
 
@@ -200,6 +202,7 @@ defmodule BezgelorDb.Costumes do
         n
       end)
 
+    WornCache.invalidate(character_id, :costume)
     n
   end
 
@@ -217,7 +220,7 @@ defmodule BezgelorDb.Costumes do
   @spec set_active(integer(), integer()) :: :ok
   def set_active(character_id, index) do
     Character |> where([c], c.id == ^character_id) |> Repo.update_all(set: [active_costume_index: index])
-    :ok
+    WornCache.invalidate(character_id, :costume)
   end
 
   @doc "The worn costume with its pieces, or nil."

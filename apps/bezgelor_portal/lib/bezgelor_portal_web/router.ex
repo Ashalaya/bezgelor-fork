@@ -62,6 +62,13 @@ defmodule BezgelorPortalWeb.Router do
     get "/help/:slug", HelpController, :show
     get "/news", ContentController, :news
 
+    # Forgotten passwords. The mailed link carries its code after "#", never in the address
+    # the server sees; the page posts it in the body.
+    get "/forgot-password", PasswordResetController, :request_form
+    post "/forgot-password", PasswordResetController, :request
+    get "/reset-password", PasswordResetController, :new
+    post "/reset-password", PasswordResetController, :create
+
     # The test cases of the testing server (404 on every other instance)
     get "/qa", QaController, :index
     get "/qa/:id", QaController, :show
@@ -88,7 +95,9 @@ defmodule BezgelorPortalWeb.Router do
     pipe_through :browser
 
     get "/verify/:token", VerificationController, :verify
-    get "/verify-email-change/:token", EmailChangeController, :verify
+    # Opening the link changes nothing; the page posts the current password.
+    get "/verify-email-change/:token", EmailChangeController, :show
+    post "/verify-email-change/:token", EmailChangeController, :confirm
     delete "/logout", AuthController, :logout
     # Also allow GET for simple links
     get "/logout", AuthController, :logout
@@ -102,6 +111,10 @@ defmodule BezgelorPortalWeb.Router do
       pipe_through :browser
 
       live "/dashboard", DashboardLive, :index
+      # The account's own bug reports, all of them (the dashboard shows the ten newest)
+      live "/dashboard/bug-reports", MyBugReportsLive, :index
+      # The account's own ideas (/c idea), all of them (the dashboard shows the ten newest)
+      live "/dashboard/ideas", MyIdeasLive, :index
       live "/characters", CharactersLive, :index
       live "/characters/:id", CharacterDetailLive, :show
       # A player's own event stream data (F12): dashboard and export
@@ -232,6 +245,16 @@ defmodule BezgelorPortalWeb.Router do
 
       live "/bug-reports", BugReportsLive, :index
       live "/bug-reports/:id", BugReportsLive, :show
+    end
+  end
+
+  # Suggestions players sent with /c idea (docs/design/player-commands.md).
+  live_session :admin_ideas,
+    on_mount: [{BezgelorPortalWeb.Live.Hooks, :require_admin_page}] do
+    scope "/admin", BezgelorPortalWeb.Admin do
+      pipe_through :browser
+
+      live "/ideas", IdeasLive, :index
     end
   end
 

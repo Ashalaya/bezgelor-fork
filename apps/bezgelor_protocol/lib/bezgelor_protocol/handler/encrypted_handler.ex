@@ -59,7 +59,7 @@ defmodule BezgelorProtocol.Handler.EncryptedHandler do
         Logger.debug("[#{server_name}] Recv: #{Opcode.name(inner_opcode)} (#{byte_size(inner_payload)} bytes)")
         BezgelorProtocol.PacketEvents.received(state, inner_opcode, byte_size(inner_payload))
 
-        BezgelorProtocol.RateLimit.guard(state, inner_opcode, &handler.handle(inner_payload, &1))
+        BezgelorProtocol.RateLimit.dispatch(state, inner_opcode, inner_payload, handler)
       end
     end
   end

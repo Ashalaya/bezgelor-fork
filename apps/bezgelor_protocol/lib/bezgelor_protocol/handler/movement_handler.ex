@@ -15,17 +15,14 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
   """
 
   @behaviour BezgelorProtocol.Handler
-  @compile {:no_warn_undefined, [BezgelorWorld.TriggerManager, BezgelorWorld.EventDispatcher]}
+  # The world app is compiled after this one.
+  @compile {:no_warn_undefined, [BezgelorWorld.Zone.Instance]}
 
   alias BezgelorProtocol.Packets.World.ClientMovement
-  alias BezgelorProtocol.PacketReader
-  alias BezgelorDb.Characters
+  alias BezgelorProtocol.{PacketReader, PositionSave}
   alias BezgelorCore.Entity
 
   require Logger
-
-  # Minimum time between database position saves (milliseconds)
-  @position_save_interval_ms 5000
 
   @impl true
   def handle(payload, state) do
@@ -58,7 +55,7 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
   Apply a new player position (and optional rotation) to the session.
 
   Updates the in-memory entity (persisted on logout), saves to the database at
-  most every #{@position_save_interval_ms}ms, and checks trigger volumes. Used by
+  most every #{PositionSave.interval_ms()}ms (`BezgelorProtocol.PositionSave`), and works out the zone. Used by
   `EntityCommandHandler`, which decodes the client's real movement packet.
   """
   @spec apply_movement(map(), {float(), float(), float()}, {float(), float(), float()} | nil) ::
@@ -67,17 +64,16 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
     entity = state.session_data[:entity]
 
     if entity do
-      old_position = entity.position || new_position
       rotation = new_rotation || entity.rotation || {0.0, 0.0, 0.0}
       updated_entity = Entity.update_position(entity, new_position, rotation)
 
       state
       |> put_in([Access.key(:session_data), :entity], updated_entity)
-      |> maybe_save_position(state.session_data[:character_id], updated_entity)
       |> maybe_sample_position(new_position, rotation)
-      |> check_trigger_volumes(old_position, new_position)
-      # The zone the position is in, from the map (BezgelorProtocol.WorldZone).
+      # The zone the position is in, from the map (BezgelorProtocol.WorldZone). First, so that
+      # the periodic save below stores the zone of this place, not the zone of the last one.
       |> BezgelorProtocol.WorldZone.moved(new_position)
+      |> maybe_save_position(state.session_data[:character_id], updated_entity)
     else
       state
     end
@@ -126,90 +122,39 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
     end
   end
 
-  # Check if player entered any trigger volumes
-  defp check_trigger_volumes(state, old_position, new_position) do
-    triggers = state.session_data[:zone_triggers] || []
-    active_triggers = state.session_data[:active_triggers] || MapSet.new()
-
-    if triggers == [] do
-      state
-    else
-      alias BezgelorWorld.TriggerManager
-
-      {entered, _exited, new_active} =
-        TriggerManager.check_triggers(triggers, old_position, new_position, active_triggers)
-
-      state = put_in(state.session_data[:active_triggers], new_active)
-
-      # Fire events for entered triggers
-      if entered != [] do
-        zone_id = state.session_data[:zone_id] || 0
-        fire_trigger_events(entered, zone_id, state)
-      else
-        state
-      end
-    end
-  end
-
-  defp fire_trigger_events([], _zone_id, state), do: state
-
-  defp fire_trigger_events([trigger_id | rest], zone_id, state) do
-    alias BezgelorWorld.EventDispatcher
-
-    Logger.info("Player entered trigger #{trigger_id} in zone #{zone_id}")
-
-    # Dispatch enter_area event for quest objectives
-    {updated_session, _packets} =
-      EventDispatcher.dispatch_enter_area(state.session_data, trigger_id, zone_id)
-
-    state = %{state | session_data: updated_session}
-
-    fire_trigger_events(rest, zone_id, state)
-  end
-
-  # Throttle database position saves
+  # The periodic save: one queued write by id (BezgelorProtocol.PositionSave), when due, safe and
+  # not in mid-air. A place in mid-air is not stored: the last grounded save stands, and the next
+  # try is PositionSave.retry_ms/0 later.
   defp maybe_save_position(state, character_id, entity) do
     now = System.monotonic_time(:millisecond)
-    last_save = state.session_data[:last_position_save] || 0
+    session = state.session_data
 
-    if character_id && now - last_save >= @position_save_interval_ms do
-      save_position(character_id, entity)
-      put_in(state.session_data[:last_position_save], now)
-    else
-      state
+    cond do
+      not (is_integer(character_id) and PositionSave.enabled?() and
+               PositionSave.due?(session, now)) ->
+        state
+
+      PositionSave.unsafe?(session, now) ->
+        state
+
+      airborne?(session) ->
+        last = now - PositionSave.interval_ms() + PositionSave.retry_ms()
+        put_in(state.session_data[:last_position_save], last)
+
+      true ->
+        PositionSave.queue(character_id, entity, session[:zone_id])
+        put_in(state.session_data[:last_position_save], now)
     end
   end
 
-  defp save_position(character_id, entity) do
-    case Characters.get_character(character_id) do
-      nil ->
-        Logger.warning("Character #{character_id} not found for position update")
-        :ok
+  # The zone's word on mid-air (a fall under way or a vertical move); unknown counts as mid-air.
+  defp airborne?(session) do
+    case {session[:world_id], session[:entity_guid]} do
+      {world_id, guid} when is_integer(world_id) and is_integer(guid) ->
+        BezgelorWorld.Zone.Instance.airborne?({world_id, session[:instance_id] || 1}, guid)
 
-      character ->
-        {x, y, z} = entity.position
-        {rx, ry, rz} = entity.rotation || {0.0, 0.0, 0.0}
-
-        position_attrs = %{
-          location_x: x,
-          location_y: y,
-          location_z: z,
-          rotation_x: rx,
-          rotation_y: ry,
-          rotation_z: rz
-        }
-
-        case Characters.update_position(character, position_attrs) do
-          {:ok, _} ->
-            :ok
-
-          {:error, reason} ->
-            Logger.warning(
-              "Failed to save position for character #{character_id}: #{inspect(reason)}"
-            )
-
-            :ok
-        end
+      _ ->
+        true
     end
   end
 end

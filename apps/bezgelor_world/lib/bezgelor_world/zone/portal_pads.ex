@@ -90,19 +90,31 @@ defmodule BezgelorWorld.Zone.PortalPads do
   def enabled?, do: Application.get_env(:bezgelor_world, :portal_pads, true)
 
   @doc """
+  Are the designed wide triggers (`wide_trigger_radius`) on? `config :bezgelor_world, :wide_portal_triggers,
+  false` puts those portals back to their `trigger_radius`.
+  """
+  @spec wide_triggers?() :: boolean()
+  def wide_triggers?, do: Application.get_env(:bezgelor_world, :wide_portal_triggers, true)
+
+  @doc """
   The trigger radius of walk-in portal `creature_id`: its fraction (`@radius_fraction`, 0.5) of
   its unit's hit radius. The client gives no trigger volume, so the centre of the pad is the
   part of the unit's own size the data gives. A portal whose entry in transport_ships.json names a
   `trigger_radius` takes that instead: a portal drawn wider than its unit's hit radius (Morek
   Throg's Lair In and Out, 14032 and 17855: retest F1 round 2, walked through and not used); so does
   an instance portal whose entrance in the instance data names one (Stormtalon's Lair In, 23700, the
-  same portal model).
+  same portal model). A `wide_trigger_radius` is taken before both while `wide_portal_triggers` is on
+  (`wide_triggers?/0`): Morek Throg's Lair Out (17855), report 1809, walked through 2.6-3.6 m from its centre.
   """
   @spec radius_of(non_neg_integer()) :: float()
   def radius_of(creature_id) do
-    case BezgelorWorld.TransportShips.walk_in(creature_id) ||
-           BezgelorData.Instances.portals()[creature_id] do
-      %{trigger_radius: radius} -> radius
+    entry =
+      BezgelorWorld.TransportShips.walk_in(creature_id) ||
+        BezgelorData.Instances.portals()[creature_id]
+
+    case {entry, wide_triggers?()} do
+      {%{wide_trigger_radius: radius}, true} -> radius
+      {%{trigger_radius: radius}, _} -> radius
       _ -> @radius_fraction * Unit.hit_radius(creature_id)
     end
   end
@@ -378,7 +390,8 @@ defmodule BezgelorWorld.Zone.PortalPads do
   end
 
   # A step that passes within this of a walk-in portal's centre without using it is logged with its distance, so
-  # a "walked through it, nothing happened" report gives the numbers (retest F1 round 2 logged nothing at all).
+  # a "walked through it, nothing happened" report gives the numbers (retest F1 round 2 logged nothing at all);
+  # for a trigger wider than that, within 2 m outside it.
   @near_miss 4.0
 
   defp near_miss(state, info, pads, {_, _, _} = from, to) do
@@ -386,7 +399,8 @@ defmodule BezgelorWorld.Zone.PortalPads do
       for pad <- pads,
           {flat, rise, t} = closest(pad, from, to),
           # once a pass: the step that goes by the centre, not each step near it
-          t > 0.0 and t < 1.0 and rise <= @standing_band and flat <= @near_miss,
+          t > 0.0 and t < 1.0 and rise <= @standing_band and
+            flat <= max(@near_miss, pad.radius + 2.0),
           do: {flat, pad}
 
     case near do

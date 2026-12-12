@@ -119,6 +119,14 @@ defmodule BezgelorCore.Realm do
       else: name
   end
 
+  @doc """
+  Whether this instance is a disposable test world (`INSTANCE_DISPOSABLE=1`, Arboria): its database
+  is wiped at will, every account holds Tester there by default, and `BezgelorWorld.TestWorldGuard`
+  refuses to start it as live or on live's database.
+  """
+  @spec disposable?() :: boolean()
+  def disposable?, do: instance()[:disposable] == true
+
   @doc "The instance settings (`config :bezgelor_world, :instance`), a keyword list."
   @spec instance() :: keyword()
   def instance do

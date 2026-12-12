@@ -42,6 +42,13 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     guid
   end
 
+  # The "Carrying Shield Parts" aura on the player, or nil.
+  defp carrying_buff(zone, player) do
+    {zone_id, instance_id} = zone
+    state = :sys.get_state(Instance.via_tuple(zone_id, instance_id))
+    state.player_info[player] |> Map.get(:auras, %{}) |> Map.values() |> Enum.find(&(&1.spell4_id == 57_748))
+  end
+
   defp state_of(zone), do: script_state(zone, "HycrestInsurrection")
   defp event(zone, id), do: public_events(zone)[id]
 
@@ -162,6 +169,34 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> status_of(zone, 422, 1732) == :succeeded end, 3_000), "returned: #{count_of(zone, 422, 1732)}"
       assert eventually(fn -> running?(zone, 445) end, 3_000)
       assert status_of(zone, 445, 1774) == :active
+    end
+
+    # Report 2101: the "Carrying Shield Parts" buff (57748, class 36) can be right-clicked away; the part
+    # is dropped, and the next one could not be picked up, because the script still counted the player as
+    # carrying.
+    test "Leveling the Field: a part can be taken again once the player has cancelled the carrying buff" do
+      zone = adventure_zone()
+      player = join(zone)
+      stage(zone, 422)
+      assert eventually(fn -> length(live(zone, 48_056)) == 12 end, 3_000)
+
+      [a, b | _] = Enum.map(live(zone, 48_056), & &1.entity.guid)
+      activated(zone, player, 48_056, a)
+      assert eventually(fn -> carrying_buff(zone, player) end, 3_000), "no carrying buff"
+      assert length(live(zone, 48_056)) == 11
+
+      Instance.cancel_effect(zone, player, carrying_buff(zone, player).cast_id)
+      assert eventually(fn -> carrying_buff(zone, player) == nil end, 3_000), "the buff stayed"
+      # (a pick-up counts as carried for a second while its buff lands)
+      Process.sleep(1_100)
+
+      activated(zone, player, 48_056, b)
+      assert eventually(fn -> length(live(zone, 48_056)) == 10 end, 3_000), "the next part was refused"
+      assert eventually(fn -> carrying_buff(zone, player) end, 3_000), "no carrying buff for the second part"
+
+      # handing in works as before, with the new buff
+      activated(zone, player, 50_713)
+      assert count_of(zone, 422, 1732) == 1
     end
 
     test "The Great Escape: a family leaves with the player near, an ambush waits at the barn, and a kept family is one escaped" do

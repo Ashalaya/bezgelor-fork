@@ -50,6 +50,7 @@ defmodule BezgelorProtocol.CreatureView do
       zone(session_data, world_id)
       |> creatures_in_range(position, @view_range)
       |> Enum.reject(&MapSet.member?(hidden, &1.entity.guid))
+      |> Enum.filter(&shown_to?(&1, session_data[:entity_guid]))
 
     packets = Enum.flat_map(creatures, &packets_for/1)
     guids = MapSet.new(creatures, & &1.entity.guid)
@@ -87,6 +88,17 @@ defmodule BezgelorProtocol.CreatureView do
     CreatureViewers.remove_all(self())
   end
 
+  @doc """
+  Is the creature shown to the player `player_guid`? A unit spawned for one player alone (its
+  spawn definition's `only_for`, such as their Discovery Stash) is shown to them and to no one
+  else; every other creature is shown to all.
+  """
+  @spec shown_to?(map(), non_neg_integer() | nil) :: boolean()
+  def shown_to?(%{spawn_def: %{only_for: owner}}, player_guid) when not is_nil(owner),
+    do: owner == player_guid
+
+  def shown_to?(_creature_state, _player_guid), do: true
+
   @doc "ServerEntityCreate, plus the current movement if the creature is mid-path."
   @spec packets_for(map()) :: [{atom(), binary()}]
   def packets_for(creature_state) do
@@ -115,6 +127,9 @@ defmodule BezgelorProtocol.CreatureView do
         spline = spline_movement(creature_state) -> [spline]
         ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
           build_movement_packet(creature_state)
+        # (a unit a script holds where it put it, `:still`: a viewer who comes later is told so too, or the client
+        # would stand the unit on the ground under it)
+        Map.get(creature_state, :still) == true -> [held(creature_state.entity)]
         true -> []
       end
 
@@ -148,6 +163,16 @@ defmodule BezgelorProtocol.CreatureView do
 
   defp platform_movement(_creature_state), do: nil
 
+  defp held(entity) do
+    {:server_entity_command,
+     CreatureMovement.encode(entity.guid, [
+       %{type: :set_state, state: 0},
+       %{type: :set_move_defaults, blend: false},
+       %{type: :set_position, position: entity.position, blend: false},
+       %{type: :set_rotation, rotation: entity.rotation || {0.0, 0.0, 0.0}, blend: false}
+     ])}
+  end
+
   # A creature following a client table spline: send the spline from where it is
   # now; the client carries on from that time parameter.
   defp spline_movement(%{ai: ai, entity: entity}) do
@@ -163,22 +188,17 @@ defmodule BezgelorProtocol.CreatureView do
 
   defp sync(session_data, world_id, position) do
     known = session_data[:visible_creatures] || MapSet.new()
-    in_view = creatures_in_range(zone(session_data, world_id), position, @forget_range)
-
-    near =
-      for c <- in_view,
-          distance(c.entity.position, position) <= @view_range,
-          into: %{},
-          do: {c.entity.guid, c}
-
-    keep = MapSet.new(in_view, & &1.entity.guid)
-
+    # (A unit the zone hid from this player, a quest object they used up, stays out.)
     hidden = session_data[:hidden_creatures] || MapSet.new()
 
-    # (A unit the zone hid from this player, a quest object they used up, stays out.)
+    # The zone works out the difference: only the newcomers' states come back.
+    {entering, leaving} = view_diff(zone(session_data, world_id), position, known, hidden)
+
+    # (A unit spawned for another player alone stays out too, `shown_to?/2`.)
     entering =
-      Enum.reject(near, fn {guid, _} -> MapSet.member?(known, guid) or MapSet.member?(hidden, guid) end)
-    leaving = Enum.reject(known, &MapSet.member?(keep, &1))
+      Enum.filter(entering, fn {_guid, creature} ->
+        shown_to?(creature, session_data[:entity_guid])
+      end)
 
     Enum.each(entering, fn {guid, creature} ->
       CreatureViewers.add(guid, self())
@@ -227,6 +247,15 @@ defmodule BezgelorProtocol.CreatureView do
     CreatureManager.hidden_units(zone, guid)
   catch
     :exit, _ -> MapSet.new()
+  end
+
+  # With the zone gone there is nothing in view: every known creature leaves it.
+  defp view_diff(zone, position, known, hidden) do
+    CreatureManager.view_diff(zone, position, @view_range, @forget_range, known, hidden)
+  catch
+    :exit, reason ->
+      Logger.warning("CreatureManager unavailable for view sync: #{inspect(reason)}")
+      {[], Enum.to_list(known)}
   end
 
   defp creatures_in_range(zone, position, range) do

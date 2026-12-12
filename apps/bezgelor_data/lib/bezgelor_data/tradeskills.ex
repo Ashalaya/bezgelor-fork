@@ -119,12 +119,7 @@ defmodule BezgelorData.Tradeskills do
 
   @doc "The TradeskillTier rows of a tradeskill, by tier."
   @spec tiers(non_neg_integer()) :: [map()]
-  def tiers(tradeskill_id) do
-    :tradeskill_tiers
-    |> Store.list()
-    |> Enum.filter(&(&1.tradeSkillId == tradeskill_id))
-    |> Enum.sort_by(& &1.tier)
-  end
+  def tiers(tradeskill_id), do: Map.get(lookups().tiers, tradeskill_id, [])
 
   @doc "TradeskillTier row by id."
   @spec tier_row(non_neg_integer()) :: map() | nil
@@ -254,9 +249,8 @@ defmodule BezgelorData.Tradeskills do
   `SupplySatchelManager`); rows without one are retired materials.
   """
   @spec material_for_item(non_neg_integer()) :: map() | nil
-  def material_for_item(item_id) when is_integer(item_id) and item_id > 0 do
-    :tradeskill_materials |> Store.list() |> Enum.find(&(&1.item2IdStatRevolution == item_id))
-  end
+  def material_for_item(item_id) when is_integer(item_id) and item_id > 0,
+    do: Map.get(lookups().materials, item_id)
 
   def material_for_item(_), do: nil
 
@@ -279,6 +273,10 @@ defmodule BezgelorData.Tradeskills do
     MapSet.member?(salvage_index().levels, {type_id, power_level}) or Map.has_key?(salvage_index().exceptions, item_id)
   end
 
+  @doc "Is this Item2Type one the Salvage table lists (the gear types: armour, weapons, shields, attachments, support systems, implants, decor)?"
+  @spec salvage_type?(non_neg_integer()) :: boolean()
+  def salvage_type?(type_id), do: MapSet.member?(salvage_index().types, type_id)
+
   @doc "The SalvageException row of an item, or nil (`flags` 0, 1, 3 or 5)."
   @spec salvage_exception(non_neg_integer()) :: map() | nil
   def salvage_exception(item_id), do: Map.get(salvage_index().exceptions, item_id)
@@ -287,6 +285,7 @@ defmodule BezgelorData.Tradeskills do
     case :persistent_term.get({__MODULE__, :salvage_index}, nil) do
       nil ->
         index = %{
+          types: for(r <- Store.list(:salvage), r.item2TypeId != 0, into: MapSet.new(), do: r.item2TypeId),
           levels: for(r <- Store.list(:salvage), r.item2TypeId != 0, into: MapSet.new(), do: {r.item2TypeId, r.level}),
           exceptions: Map.new(Store.list(:salvage_exceptions), &{&1.item2Id, &1})
         }
@@ -375,7 +374,7 @@ defmodule BezgelorData.Tradeskills do
   """
   @spec achievement_reward(non_neg_integer()) :: map() | nil
   def achievement_reward(achievement_id) do
-    with %{} = r <- Enum.find(Store.list(:tradeskill_achievement_rewards), &(&1.achievementId == achievement_id)),
+    with %{} = r <- Map.get(lookups().rewards, achievement_id),
          {:ok, %{achievementCategoryId: category}} <- Store.get(:achievements, achievement_id) do
       %{
         talent_points: r.talentPoints,
@@ -390,8 +389,8 @@ defmodule BezgelorData.Tradeskills do
   defp category_tradeskill(0), do: nil
 
   defp category_tradeskill(category) do
-    case Enum.find(Store.list(:tradeskill_tiers), &(&1.achievementCategoryId == category)) do
-      %{tradeSkillId: ts} -> ts
+    case Map.get(lookups().categories, category) do
+      ts when ts != nil -> ts
       nil -> Enum.find_value(tradeskills(), &(&1.achievementCategoryId == category && &1.id))
     end
   end
@@ -448,13 +447,38 @@ defmodule BezgelorData.Tradeskills do
 
   @doc "The TradeskillBonus ids granted by completing an achievement (rows with `achievementId`)."
   @spec achievement_bonuses(non_neg_integer()) :: [non_neg_integer()]
-  def achievement_bonuses(achievement_id) do
-    for b <- Store.list(:tradeskill_bonuses), b.achievementId == achievement_id, do: b.id
-  end
+  def achievement_bonuses(achievement_id), do: Map.get(lookups().bonuses, achievement_id, [])
 
   @doc "All TradeskillBonus rows that are granted by an achievement."
   @spec achievement_bonus_rows() :: [map()]
   def achievement_bonus_rows, do: Enum.filter(Store.list(:tradeskill_bonuses), &(&1.achievementId != 0))
+
+  # The lookups by key over the small tradeskill tables, built once. Where several rows share a
+  # key, the first one in table order answers, as a search of the table did.
+  defp lookups do
+    case :persistent_term.get({__MODULE__, :lookups}, nil) do
+      nil ->
+        tiers = Store.list(:tradeskill_tiers)
+
+        lookups = %{
+          tiers: tiers |> Enum.group_by(& &1.tradeSkillId) |> Map.new(fn {id, rows} -> {id, Enum.sort_by(rows, & &1.tier)} end),
+          categories: first_by(tiers, :achievementCategoryId, & &1.tradeSkillId),
+          materials: first_by(Store.list(:tradeskill_materials), :item2IdStatRevolution, & &1),
+          rewards: first_by(Store.list(:tradeskill_achievement_rewards), :achievementId, & &1),
+          bonuses: Enum.group_by(Store.list(:tradeskill_bonuses), & &1.achievementId, & &1.id)
+        }
+
+        # Static data not loaded yet: don't keep.
+        if tiers != [], do: :persistent_term.put({__MODULE__, :lookups}, lookups)
+        lookups
+
+      lookups ->
+        lookups
+    end
+  end
+
+  defp first_by(rows, key, value),
+    do: Enum.reduce(rows, %{}, &Map.put_new(&2, Map.fetch!(&1, key), value.(&1)))
 
   defp row(table, id) do
     case Store.get(table, id) do

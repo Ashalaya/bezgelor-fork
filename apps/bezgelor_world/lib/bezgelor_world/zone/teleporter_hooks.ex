@@ -42,7 +42,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   @doc "Player `guid` moved to `position`: carry it through a pad it stepped into."
   @spec moved(map(), non_neg_integer(), {float(), float(), float()}, cast()) :: map()
   def moved(state, guid, position, cast \\ fn state, _spell -> state end) do
-    with [_ | _] = pads <- Teleporters.for_world(state.zone_id),
+    with [_ | _] = pads <- Teleporters.live(state.zone_id),
          %{} = info <- state.player_info[guid] do
       {fired, disarmed} = Teleporters.step(pads, position, Map.get(info, :teleporters))
 

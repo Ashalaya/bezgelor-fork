@@ -200,6 +200,7 @@ defmodule BezgelorWorld.Group.CoreTest do
       {s, out} = Core.request_join(s, @a, "Dom", 0)
 
       assert [%ServerGroupRequestJoinResult{result: 22}] = sent(out, @a, ServerGroupRequestJoinResult)
+
       assert sent(out, @d, ServerGroupInviteReceived) == []
       assert Core.group_of(s, @a) == nil
       assert Core.group_of(s, @d) == nil
@@ -428,6 +429,28 @@ defmodule BezgelorWorld.Group.CoreTest do
     assert sent(out, @b, ServerGroupJoin) == []
   end
 
+  test "a reported race and sex (a stylist's change) update the record and send nothing" do
+    s = group_of_two()
+    {s, _} = Core.flush(s)
+    {s, []} = Core.flush(s)
+    p = s.players[@b]
+
+    {s, []} =
+      Core.report(s, @b, %{
+        race: 3,
+        sex: 1,
+        level: p[:level],
+        health: p[:health],
+        health_max: p[:health_max],
+        position: p[:position],
+        world_id: p[:world_id],
+        world_zone_id: p[:world_zone_id]
+      })
+
+    assert {s.players[@b].race, s.players[@b].sex} == {3, 1}
+    assert {_s, []} = Core.flush(s)
+  end
+
   test "reported changes go out at the next flush" do
     s = group_of_two()
     # Joining sends everyone's position once.
@@ -495,6 +518,36 @@ defmodule BezgelorWorld.Group.CoreTest do
 
     assert sent(out, @a, BezgelorProtocol.Packets.World.Chat.ServerChat) == []
     assert {_, []} = Core.party_chat(world(), @a, "Alice", 1005, "alone")
+  end
+
+  describe "zone map pings" do
+    alias BezgelorProtocol.Packets.World.ServerZoneMapPing
+
+    test "go to the other members in the pinger's world, with the pinger's identity" do
+      {s, _} = Core.invite(group_of_two(), @a, "Cara", 0)
+      {s, _} = Core.invite_response(s, @c, Core.group_of(s, @a), true)
+      # Cara is elsewhere.
+      s = online(s, @c, "Cara", world_id: 870)
+
+      {_s, out} = Core.map_ping(s, @a, {10.5, -2.0, 300.25})
+
+      assert [%ServerZoneMapPing{pinger: {_, @a}, position: {10.5, -2.0, 300.25}}] =
+               sent(out, @b, ServerZoneMapPing)
+
+      # The pinger's client shows its own ping; Cara's could not place it.
+      assert sent(out, @a, ServerZoneMapPing) == []
+      assert sent(out, @c, ServerZoneMapPing) == []
+    end
+
+    test "outside a group nothing is sent" do
+      assert {_, []} = Core.map_ping(world(), @a, {1.0, 2.0, 3.0})
+    end
+
+    test "nor to a member who is offline" do
+      s = group_of_two()
+      {s, _} = Core.player_offline(s, @b)
+      assert {_, []} = Core.map_ping(s, @a, {1.0, 2.0, 3.0})
+    end
   end
 
   describe "groups formed by the group finder" do

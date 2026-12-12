@@ -146,15 +146,15 @@
   {
    "kind": "start",
    "position": [
-    4651.75,
-    -933.61,
-    -235.25
+    4710.06,
+    -938.72,
+    -187.98
    ],
-   "yaw": 0.0,
-   "world_location_id": 32286,
+   "yaw": 34.3,
+   "world_location_id": 32423,
    "world_id": 1323,
    "provenance": "guess",
-   "basis": "The Blood Scions Clubhouse (WorldLocation2 32286, r22; objectives 1394 / 1398 / 1411, derived): the adventure begins where the Blood Scions return to find their members killed (reference, [WOA]); the retail start was a cinematic at the clubhouse (Spell4 42036 intro sky, derived)"
+   "basis": "WorldLocation2 32423 in the Blood Scions Clubhouse (zone 2244, derived), 75 units from the clubhouse anchor 32286 that objectives 1394 / 1398 / 1411 use as their goal (derived): the adventure begins where the Blood Scions return to find their members killed (reference, [WOA]); the retail start was a cinematic at the clubhouse (Spell4 42036 intro sky, derived); this row is the start in contributed world data (michaeln23), not on the objectives' goal (guess)"
   }
  ],
  "objectives": [

@@ -325,8 +325,22 @@ defmodule BezgelorProtocol.TaxiFlight do
       taxi ->
         state
         |> move_to(taxi, taxi.destination.position, taxi.destination[:rotation])
+        |> grounded(taxi)
         |> drop_flight()
     end
+  end
+
+  # The landing is the server's move, not a step in the air: a logout right after it must
+  # store the destination (BezgelorWorld.Zone.FallDamage.airborne?/2 would read the drop from the
+  # flight's last height as a fall).
+  defp grounded(state, taxi) do
+    if taxi.world_id && taxi.guid,
+      do:
+        BezgelorWorld.Zone.Instance.player_grounded({taxi.world_id, taxi.instance_id}, taxi.guid)
+
+    state
+  catch
+    :exit, _ -> state
   end
 
   # -- the taxi vehicle --------------------------------------------------------------
@@ -426,6 +440,7 @@ defmodule BezgelorProtocol.TaxiFlight do
     state =
       state
       |> move_to(taxi, position, destination[:rotation])
+      |> grounded(taxi)
       |> drop_flight()
       |> CreatureView.maybe_sync()
 

@@ -62,6 +62,8 @@ defmodule BezgelorProtocol.TcpListener do
   - `:name` - Listener name atom (required)
   - `:host` - IP address to bind to (default: "0.0.0.0" for all interfaces)
   - `:num_acceptors` - Number of acceptor processes (default: 10)
+  - `:max_connections` - Connections accepted at once (default:
+    `BezgelorProtocol.ConnectionLimits`, `game: max_connections`)
   - `:handler_opts` - Options passed to handler (default: [])
 
   ## Host Examples
@@ -91,6 +93,10 @@ defmodule BezgelorProtocol.TcpListener do
     transport_opts = %{
       socket_opts: [port: port] ++ parse_host(host),
       num_acceptors: Keyword.get(opts, :num_acceptors, 10),
+      max_connections:
+        Keyword.get_lazy(opts, :max_connections, fn ->
+          BezgelorProtocol.ConnectionLimits.get(:game, :max_connections)
+        end),
       shutdown: @connection_shutdown_ms
     }
 

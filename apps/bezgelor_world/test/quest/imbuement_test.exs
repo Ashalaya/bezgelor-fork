@@ -43,12 +43,17 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
   end
 
   defp wear(character, slot \\ 16) do
-    Repo.insert!(%InventoryItem{
-      character_id: character.id,
-      item_id: @item,
-      container_type: :equipped,
-      slot: slot
-    })
+    item =
+      Repo.insert!(%InventoryItem{
+        character_id: character.id,
+        item_id: @item,
+        container_type: :equipped,
+        slot: slot
+      })
+
+    # A raw row: the game's own writes tell the cache themselves.
+    BezgelorDb.WornCache.invalidate(character.id)
+    item
   end
 
   defp progress(item), do: Repo.get!(InventoryItem, item.id).imbuement_progress

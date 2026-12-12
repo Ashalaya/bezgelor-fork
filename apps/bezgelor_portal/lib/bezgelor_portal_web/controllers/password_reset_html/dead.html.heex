@@ -1,0 +1,13 @@
+<Layouts.auth flash={@flash}>
+  <h2 class="card-title text-2xl justify-center mb-6">This link does not work</h2>
+
+  <p class="mb-4">
+    A password reset link works once, for 1 hour, and stops working when the password or email address of the account
+    changes. Your password has not been changed by this page.
+  </p>
+  <p class="text-center">
+    <.link href={~p"/forgot-password"} class="link link-primary">Ask for a new link</.link>
+  </p>
+
+  <.back_to_login />
+</Layouts.auth>

@@ -20,7 +20,8 @@ defmodule BezgelorPortal.RuntimeConfigTest do
   }
 
   @optional ~w(PHX_IP API_IP API_PORT AUTH_PORT REALM_PORT WORLD_PORT REALM_NAME REALM_ID
-               START_AUTH START_REALM CHAT_LOG_RETENTION_DAYS)
+               START_AUTH START_REALM CHAT_LOG_RETENTION_DAYS REALM_HANDOFF_SECRET HANDOFF_REALMS
+               HANDOFF_LISTEN HANDOFF_URL)
 
   setup do
     names = Map.keys(@base) ++ @optional
@@ -112,6 +113,52 @@ defmodule BezgelorPortal.RuntimeConfigTest do
 
     assert_raise RuntimeError, ~r/WORLD_PORT is not a port number/, fn ->
       read(Map.put(@base, "WORLD_PORT", "70000"))
+    end
+  end
+
+  test "the realm handoff is off unless REALM_HANDOFF_SECRET is set" do
+    refute Keyword.has_key?(read(@base)[:bezgelor_protocol] || [], :handoff)
+
+    secret = String.duplicate("h", 64)
+    live = read(Map.merge(@base, %{"REALM_HANDOFF_SECRET" => secret, "HANDOFF_REALMS" => "2, 3"}))
+    live = live[:bezgelor_protocol][:handoff]
+
+    assert live[:secret] == secret
+    assert live[:realms] == [2, 3]
+    assert live[:listen] == {{127, 0, 0, 1}, 4003}
+    assert live[:url] == nil
+    # The return tickets' key comes from SECRET_KEY_BASE, which the test world never has.
+    assert byte_size(live[:ticket_key]) == 32
+    refute live[:ticket_key] == secret
+
+    test_world =
+      read(
+        Map.merge(@base, %{
+          "REALM_HANDOFF_SECRET" => secret,
+          "HANDOFF_REALMS" => nil,
+          "HANDOFF_URL" => "http://10.0.0.1:4003/",
+          "HANDOFF_LISTEN" => "10.0.0.1:4100"
+        })
+      )[:bezgelor_protocol][:handoff]
+
+    assert test_world[:url] == "http://10.0.0.1:4003"
+    assert test_world[:listen] == {{10, 0, 0, 1}, 4100}
+    assert test_world[:realms] == []
+
+    assert_raise RuntimeError, ~r/at least 32 characters/, fn ->
+      read(Map.put(@base, "REALM_HANDOFF_SECRET", "short"))
+    end
+
+    assert_raise RuntimeError, ~r/HANDOFF_URL is http/, fn ->
+      read(Map.merge(@base, %{"REALM_HANDOFF_SECRET" => secret, "HANDOFF_URL" => "http://10.0.0.1:4003/internal"}))
+    end
+
+    assert_raise RuntimeError, ~r/HANDOFF_LISTEN is ADDRESS:PORT/, fn ->
+      read(Map.merge(@base, %{"REALM_HANDOFF_SECRET" => secret, "HANDOFF_LISTEN" => "4003"}))
+    end
+
+    assert_raise RuntimeError, ~r/HANDOFF_REALMS holds realm ids/, fn ->
+      read(Map.merge(@base, %{"REALM_HANDOFF_SECRET" => secret, "HANDOFF_LISTEN" => nil, "HANDOFF_REALMS" => "two"}))
     end
   end
 

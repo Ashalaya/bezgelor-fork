@@ -125,6 +125,17 @@ defmodule BezgelorWorld.Zone.MountTest do
 
   defp mount_speed?(_packet), do: false
 
+  # The mount speed at its riding value: the riding skill (x1.0) and the mount sprint (x1.5). The
+  # sprint follows the movement mode (Zone.Mobility, #1560) and is cast after the riding spells, so
+  # an update at 1.0 can come first; a session that has sent no mode counts as Sprint mode.
+  defp mount_sprinting?(
+         {:server_entity_properties_update,
+          <<_unit::32, 1, 191, _base::little-float-32, value::little-float-32>>}
+       ),
+       do: value == 1.5
+
+  defp mount_sprinting?(_packet), do: false
+
   defp unit_of({_op, <<guid::little-32, _::binary>>}), do: guid
 
   defp mount_of({world_id, instance_id}, guid) do
@@ -148,7 +159,7 @@ defmodule BezgelorWorld.Zone.MountTest do
   # (sent last, after the riding spells are cast).
   defp mount_up(zone) do
     Instance.cast_spell(zone, @rider, %{spell4_id: @equivar})
-    sent = collect_until(:rider, &mount_speed?/1)
+    sent = collect_until(:rider, &mount_sprinting?/1)
     assert_receive {:control, :rider, mount_guid} when is_integer(mount_guid), 1_000
     {mount_guid, sent}
   end
@@ -200,8 +211,8 @@ defmodule BezgelorWorld.Zone.MountTest do
     rider = connection(:rider)
     enter(zone, rider, @rider, 81)
     {mount, _} = mount_up(zone)
-    collect_until(:rider, &mount_speed?/1)
-    collect_until(:rider, &mount_speed?/1)
+    # Let the riding spells' updates settle (how many there are depends on the movement mode, #1560).
+    collect_for(:rider, 500)
 
     # The mount's button on the bar casts its spell again: a user cast dismounts first.
     Instance.cast_spell(zone, @rider, %{spell4_id: @equivar})
@@ -390,9 +401,8 @@ defmodule BezgelorWorld.Zone.MountTest do
     assert rider_entity.position == {1030.0, 11.0, 990.0}
 
     # The riding spells land as auras after the mount appears (their
-    # MountSpeedMultiplier updates); let them arrive first.
-    collect_until(:rider, &mount_speed?/1)
-    collect_until(:rider, &mount_speed?/1)
+    # MountSpeedMultiplier updates); let them arrive first (how many depends on the movement mode, #1560).
+    collect_for(:rider, 500)
 
     # ClientVehicleDisembark.
     Instance.dismount(zone, @rider)
@@ -549,5 +559,61 @@ defmodule BezgelorWorld.Zone.MountTest do
     assert_off_mount_first(sent ++ rest, mount)
 
     CreatureViewers.remove(guid, rider)
+  end
+
+  describe "riding licences (AddSpell and Disembark)" do
+    # Advanced Riding License (item 49296): AddSpell 75441 (Riding Skill 2, a MountSpeedMultiplier
+    # modifier), then Disembark.
+    @advanced_licence 60_333
+    @riding_skill_2 75_441
+
+    test "the Riding Skill passive is one of the riding spells once learned" do
+      alias BezgelorWorld.Zone.Mounts
+
+      refute @riding_skill_2 in Mounts.riding_spells()
+      assert @riding_skill_2 in Mounts.riding_spells([@riding_skill_2])
+      auras = Mounts.speed_auras(%{}, [@riding_skill_2])
+      assert Enum.any?(auras, &(&1.spell4_id == @riding_skill_2))
+      # A taught spell that is not about mount speed is not cast on the pilot.
+      refute 70_864 in Mounts.riding_spells([70_864])
+    end
+
+    test "using the licence while riding takes the pilot off the mount", %{zone: zone} do
+      enter(zone, connection(:rider), @rider, 81)
+      mount_up(zone)
+      assert %{} = mount_of(zone, @rider)
+
+      licence = %{spell4_id: @advanced_licence, target_id: @rider, user_initiated: false}
+      Instance.cast_spell(zone, @rider, licence)
+      collect_until(:rider, :server_vehicle_passenger_remove)
+      assert mount_of(zone, @rider) == nil
+    end
+
+    test "the licence teaches the character Riding Skill 2 for good, and the next ride is faster",
+         %{zone: zone} do
+      {_account, character} = account_with_character()
+      guid = EntityId.player(character.id)
+      enter(zone, connection(:rider), guid, character.id)
+
+      licence = %{spell4_id: @advanced_licence, target_id: guid, user_initiated: false}
+      Instance.cast_spell(zone, guid, licence)
+      learned = fn -> BezgelorDb.Collections.get_character_spells(character.id) end
+      assert BezgelorWorld.TestHelpers.wait_until(fn -> learned.() == [@riding_skill_2] end)
+
+      Instance.cast_spell(zone, guid, %{spell4_id: @equivar})
+
+      speed =
+        Stream.repeatedly(fn -> collect_until(:rider, &mount_speed?/1) |> List.last() end)
+        |> Enum.find_value(fn {:server_entity_properties_update, <<_::32, _n, entries::binary>>} ->
+          values =
+            for <<property, _base::little-float-32, value::little-float-32 <- entries>>,
+              into: %{},
+              do: {property, value}
+
+          if values[191] && values[191] > 1.5, do: values[191]
+        end)
+
+      assert speed > 1.5
+    end
   end
 end

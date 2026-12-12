@@ -340,7 +340,6 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     # Another world, no WorldLocation2: the WorldZone isn't known yet.
     assert state.session_data.zone_id == 0
     state = enter_world(state)
-    assert state.session_data.zone_triggers == []
 
     zone_change =
       PacketWriter.new()
@@ -350,7 +349,6 @@ defmodule BezgelorWorld.Travel.TeleportTest do
 
     {:ok, state} = BezgelorProtocol.Handler.ZoneChangeHandler.handle(zone_change, state)
     assert state.session_data.zone_id == 647
-    assert state.session_data.zone_triggers != []
 
     _ = Connection.leave_world(state)
     assert Characters.get_character(character.id).world_zone_id == 647

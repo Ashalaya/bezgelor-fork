@@ -68,6 +68,10 @@ defmodule BezgelorWorld.Imbuements do
     end
   end
 
+  @doc "Whether an Item2 id has an imbuement quest the server offers, at any step of its progress."
+  @spec offered?(non_neg_integer()) :: boolean()
+  def offered?(item_id), do: Enum.any?(steps(item_id), fn {quest_id, _reward} -> supported?(quest_id) end)
+
   @doc """
   The imbuement quests the worn items ask for now: `%{quest_id => [item]}`.
   A broken item asks for none.

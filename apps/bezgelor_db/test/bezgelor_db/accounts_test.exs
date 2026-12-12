@@ -218,7 +218,7 @@ defmodule BezgelorDb.AccountsTest do
     test "a confirmed email change keeps the account verified" do
       {:ok, account} = Accounts.create_account("old#{System.unique_integer([:positive])}@example.com", "password")
       new_email = "New#{System.unique_integer([:positive])}@example.com"
-      {:ok, changed} = Accounts.update_email(account, new_email)
+      {:ok, changed} = Accounts.change_email(account, new_email, "password")
       assert changed.email == String.downcase(new_email)
       assert Accounts.email_verified?(Accounts.get_by_id(account.id))
     end

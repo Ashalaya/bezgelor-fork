@@ -107,7 +107,7 @@ defmodule BezgelorPortalWeb.SignupGameEntryTest do
 
   # Signing in needs a verified email (owner decision 2026-11-29, against mass account
   # creation). Until the link in the verification email is clicked, the website refuses the
-  # password and the game login (STS) refuses the account at LoginStart with error 3320,
+  # password and the game login (STS) refuses the account once the password proof is right, with error 3320,
   # which the client shows as "The email address associated with this NCSOFT account has
   # not yet been verified...". No game token is issued. (Before, bez-bss pinned the
   # opposite: nothing past the website looked at `email_verified_at`.)
@@ -134,11 +134,9 @@ defmodule BezgelorPortalWeb.SignupGameEntryTest do
     # The website refuses the right password with the not-verified answer.
     assert {:error, :email_not_verified} = BezgelorPortal.Auth.authenticate(ctx.email, @password)
 
-    # STS refuses at LoginStart, before the password proof, and issues no game token.
+    # STS refuses the right password at KeyData and issues no game token.
     sts = StsClient.connect(ctx.sts_port)
-
-    {sts, 403, body} =
-      StsClient.request(sts, "/Auth/LoginStart", "<Request>\n<LoginName>#{ctx.email}</LoginName>\n</Request>\n")
+    {sts, 403, body} = StsClient.srp_login(sts, ctx.email, @password)
 
     assert body =~ ~s(code="3320")
     {sts, 401, _} = StsClient.request(sts, "/Auth/RequestGameToken", "<Request></Request>\n")
@@ -180,11 +178,9 @@ defmodule BezgelorPortalWeb.SignupGameEntryTest do
     assert account.salt
     assert account.verifier
 
-    # Not verified yet: the game login is refused at LoginStart (3320) with no token.
+    # Not verified yet: the game login is refused at KeyData (3320) with no token.
     sts = StsClient.connect(ctx.sts_port)
-
-    {sts, 403, refused} =
-      StsClient.request(sts, "/Auth/LoginStart", "<Request>\n<LoginName>#{ctx.email}</LoginName>\n</Request>\n")
+    {sts, 403, refused} = StsClient.srp_login(sts, ctx.email, @password)
 
     assert refused =~ ~s(code="3320")
     StsClient.close(sts)

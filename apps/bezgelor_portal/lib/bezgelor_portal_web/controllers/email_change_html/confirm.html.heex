@@ -1,0 +1,29 @@
+<Layouts.auth flash={@flash}>
+  <h2 class="card-title text-2xl justify-center mb-6">Confirm your new email address</h2>
+
+  <p class="text-sm text-base-content/70 mb-4 break-all">
+    New address: <strong>{@new_email}</strong>. Enter the account's current password to confirm. The password stays
+    the same.
+  </p>
+
+  <.form for={%{}} action={~p"/verify-email-change/#{@token}"} method="post" class="space-y-4">
+    <.input
+      type="password"
+      id="confirm_password"
+      name="confirm[password]"
+      value=""
+      label="Current password"
+      required
+      autocomplete="current-password"
+    />
+    <div :if={@error} class="alert alert-error" id="confirm-error">
+      <.icon name="hero-exclamation-circle" class="size-5" />
+      <span>{@error}</span>
+    </div>
+    <.button type="submit" variant="primary" class="w-full">Change the address</.button>
+  </.form>
+
+  <p class="text-center text-sm text-base-content/70 mt-6">
+    <.link href={~p"/forgot-password"} class="link link-primary">Forgot your password?</.link>
+  </p>
+</Layouts.auth>

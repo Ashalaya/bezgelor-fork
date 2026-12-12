@@ -151,8 +151,11 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
 
   defp apply_vital(unit, _action), do: unit
 
-  defp check({_, opcode, payload}) when is_binary(payload),
-    do: assert({^opcode, :ok} = {opcode, ClientOracle.accepts?(opcode, payload)})
+  # The client oracle checks the bytes only where it is set up (BezgelorProtocol.ClientOracle).
+  defp check({_, opcode, payload}) when is_binary(payload) do
+    if ClientOracle.available?(),
+      do: assert({^opcode, :ok} = {opcode, ClientOracle.accepts?(opcode, payload)})
+  end
 
   defp check(_action), do: :ok
 
@@ -517,13 +520,15 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       {stage, c, actions, _now} = surged_release(100)
       assert stage == 79679
       assert c.cooldowns == %{}
-      assert [cooldown_start(34719, 0)] == for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
+      # The pressed 34718's icon is cleared with the surged 34719.
+      assert [cooldown_start(34719, 0), cooldown_start(34718, 0)] ==
+               for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
     end
 
     test "surged, released at the second stage, its ModifySpellCooldown sets 4 s, after the Go" do
       {stage, c, actions, now} = surged_release(700)
       assert stage == 34766
-      assert c.cooldowns == %{34719 => now + 4_000}
+      assert c.cooldowns == %{34719 => now + 4_000, 34718 => now + 4_000}
 
       # The client applies the effect itself when the Go lists it: the new
       # cooldown follows the Go, so it is what the client ends with.
@@ -532,6 +537,7 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       start = Enum.find_index(ops, &(&1 == :server_spell_cooldown_start))
       assert go < start
       assert cooldown_start(34719, 4_000) in for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
+      assert cooldown_start(34718, 4_000) in for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
     end
 
     test "a tier-2 Charged Shot's cooldown is cleared by its own C1 (selector 0 names the Spell4Base)" do
@@ -715,7 +721,9 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert {15, -22} in vital_changes(timed)
       assert [{guid, amount}] = for {_t, {:heal, g, a}} <- timed, do: {g, a}
       assert guid == unit.guid and amount > 0 and amount <= 300
-      assert count(timed, :server_combat_log) >= 1
+      # The heal's result rides in the ServerSpellGo (the client logs it from there).
+      assert count(timed, :server_combat_log) == 0
+      assert count(timed, :server_spell_go) >= 1
     end
 
     test "Gate moves the caster 20 m along its facing" do
@@ -737,6 +745,67 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert [{stun_at, 0}] = for {t, {:apply_aura, g, %{spell4_id: 30_436} = a}} <- timed, g == enemy.guid, do: {t, a.cc_state}
       assert [move_at] = for {t, {:forced_move, g, _}} <- timed, g == unit.guid, do: t
       assert {stun_at, move_at} == {140, 200}
+    end
+
+    # The client makes the dash itself the moment Gate goes off and sends its new position, so by the
+    # time the stun proxy (30436, 140 ms) is placed the caster's position is already the landing point
+    # (the ForcedMove is only 200 ms in the table). The stun is the path's, from where Gate was cast.
+    @gate_stun 30_436
+
+    # Gate cast at `@pos`; the proxy's request as the zone holds it for its 140 ms wait.
+    defp gate_proxy(unit, world) do
+      {c, actions} = Caster.cast(Caster.new(), %{spell4_base_id: @gate}, unit, 0)
+      {c, acts} = execute_scheduled(c, actions, unit, world)
+      {c, for({:delayed_cast, 140, %{spell4_id: @gate_stun} = request} <- acts, do: request)}
+    end
+
+    # Casts the proxy with the caster standing at `at`, runs it and lists who it stunned.
+    defp gate_stunned(request, c, unit, at, world) do
+      moved = %{unit | position: at}
+      {c, actions} = Caster.cast(c, request, moved, 140)
+      {_c, acts} = execute_scheduled(c, actions, moved, world)
+      for {:apply_aura, g, %{spell4_id: @gate_stun}} <- actions ++ acts, do: g
+    end
+
+    test "Gate's stun proxy stuns the enemy on the path the caster crossed, not those ahead of the landing point" do
+      on_path = creature(1, ahead(5.0))
+      beyond = creature(2, Telegraph.point_for_telegraph(ahead(20.0), @yaw + :math.pi() / 2, 5.0))
+      unit = player(7, %{})
+      world = world([on_path, beyond])
+      {c, [request]} = gate_proxy(unit, world)
+
+      assert gate_stunned(request, c, unit, ahead(20.0), world) == [on_path.guid]
+    end
+
+    test "Gate's stun proxy keeps the whole path for a caster the client has not moved yet" do
+      on_path = creature(1, ahead(5.0))
+      unit = player(7, %{})
+      world = world([on_path])
+      {c, [request]} = gate_proxy(unit, world)
+
+      assert gate_stunned(request, c, unit, @pos, world) == [on_path.guid]
+    end
+
+    test "Gate's stun proxy ends where the caster landed: an enemy past a blink into a wall is not stunned" do
+      near = creature(1, ahead(3.0))
+      past_wall = creature(2, ahead(12.0))
+      unit = player(7, %{})
+      world = world([near, past_wall])
+      {c, [request]} = gate_proxy(unit, world)
+
+      assert gate_stunned(request, c, unit, ahead(6.0), world) == [near.guid]
+    end
+
+    # Leap's landing hit (43046, 700 ms) comes after its ForcedMove (43051): it is placed where the
+    # caster lands, not where Leap went off.
+    test "a proxy after the ForcedMove is not given the pre-move place (Leap's landing hit)" do
+      unit = player(1, %{})
+      world = world([])
+      {c, actions} = Caster.cast(Caster.new(), %{spell4_id: 43_051}, unit, 0)
+      {_c, acts} = execute_scheduled(c, actions, unit, world)
+      landing = for {:delayed_cast, 700, %{spell4_id: 43_046} = request} <- acts, do: request
+      assert [request] = landing
+      refute Map.has_key?(request, :pre_move_origin)
     end
 
     test "Phantasmal Armor shields the caster; damage takes from the shield first" do
@@ -839,6 +908,59 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
         run(Caster.new(), %{spell4_base_id: @discharge, target_id: target.guid}, unit, 0, world([target]), 3_000)
 
       assert length(for {t, {:apply_aura, _, %{spell4_id: 42569}}} <- timed, do: t) == 2
+    end
+  end
+
+  describe "Spell Surge cooldown" do
+    # Wild Barrage (Spellslinger, base 20734, Spell4 34772 at tier 1): a surged press casts 34773, which has its
+    # own Spell4Base. The action bar shows the pressed spell, so its cooldown has to be told too (issue 1309).
+    @wild_barrage 20_734
+
+    test "a surged Wild Barrage starts the cooldown of the pressed spell as well as the surged one" do
+      unit = player(7, %{9 => 100.0}) |> Map.put(:auras, [47439])
+
+      {c, _unit, timed} = run(Caster.new(), %{spell4_base_id: @wild_barrage, client_cast_id: 1}, unit, 0, world([]))
+
+      told = for {_, {:to_caster, :server_spell_cooldown_start, bin}} <- timed, do: bin
+      assert cooldown_start(34_773, 12_000) in told
+      assert cooldown_start(34_772, 12_000) in told
+      assert Map.has_key?(c.cooldowns, 34_772)
+    end
+
+    test "a surged tier-9 Wild Barrage (48911 -> 48920) tells the cooldown of the pressed spell too" do
+      unit = player(7, %{9 => 100.0}) |> Map.put(:auras, [47439])
+
+      request = %{spell4_base_id: @wild_barrage, tier: 9, client_cast_id: 2}
+      {c, _unit, timed} = run(Caster.new(), request, unit, 0, world([]))
+
+      told = for {_, {:to_caster, :server_spell_cooldown_start, bin}} <- timed, do: bin
+      assert cooldown_start(48_920, 12_000) in told
+      assert cooldown_start(48_911, 12_000) in told
+      assert Map.has_key?(c.cooldowns, 48_911)
+    end
+
+    test "an unsurged Wild Barrage tells one cooldown" do
+      unit = player(7, %{9 => 100.0})
+
+      {_c, _unit, timed} = run(Caster.new(), %{spell4_base_id: @wild_barrage, client_cast_id: 1}, unit, 0, world([]))
+
+      assert [cooldown_start(34_772, 12_000)] == for({_, {:to_caster, :server_spell_cooldown_start, bin}} <- timed, do: bin)
+    end
+
+    # Lucan's Charged Shot (vm1 dev.log, 22:51:30 PST): pressed 20684 (spell 34718, 10 s), surged to 34719. The
+    # ChargeRelease window closes through close_threshold, which told only the surged id.
+    test "a surged Charged Shot (20684 -> 34719) tells the cooldown of the pressed 34718 too" do
+      unit = player(7, %{9 => 100.0}) |> Map.put(:auras, [47439])
+
+      {c, _actions} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot, client_cast_id: 3}, unit, 0)
+      [window] = Map.keys(c.thresholds)
+      {c, _} = Caster.threshold_expired(c, window, unit, 1000)
+      {c, [{:schedule_threshold, 200, ^window}]} = Caster.release(c, @charged_shot, unit, 1500)
+      {_c, actions} = Caster.threshold_expired(c, window, unit, 1700)
+
+      told = for {:to_caster, :server_spell_cooldown_start, bin} <- actions, do: bin
+      assert cooldown_start(34_719, 10_000) in told
+      assert cooldown_start(34_718, 10_000) in told
     end
   end
 end

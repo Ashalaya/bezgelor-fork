@@ -32,7 +32,7 @@ defmodule BezgelorPortalWeb.RegisterLive do
       # Store client IP during mount for rate limiting (can only access connect_info in mount)
       client_ip =
         if connected?(socket) do
-          BezgelorPortalWeb.ClientIp.from_connect_info(
+          BezgelorPortalWeb.ClientIp.rate_limit_key(
             get_connect_info(socket, :peer_data),
             get_connect_info(socket, :x_headers)
           )
@@ -252,46 +252,90 @@ defmodule BezgelorPortalWeb.RegisterLive do
   defp do_register(params, socket) do
     changeset = registration_changeset(params)
 
-    if changeset.valid? do
-      email = params["email"]
-      password = params["password"]
+    cond do
+      not changeset.valid? ->
+        {:noreply,
+         assign(socket,
+           form: to_form(%{changeset | action: :validate}, as: :registration),
+           check_errors: true
+         )}
 
-      case Accounts.register_account(email, password) do
-        {:ok, account} ->
-          # Send verification email
-          Notifier.deliver_verification_email(account)
+      # The site-wide cap on new accounts (RateLimiter.check_registration_global/0), counted
+      # only for a form that would make one.
+      RateLimiter.check_registration_global() != :ok ->
+        {:noreply,
+         put_flash(socket, :error, "Sign-up is very busy right now. Please try again in a few minutes.")}
 
+      true ->
+        create_account(params, socket)
+    end
+  end
+
+  defp create_account(params, socket) do
+    email = params["email"]
+    password = params["password"]
+
+    case Accounts.register_account(email, password) do
+      {:ok, account} ->
+        # Send verification email
+        Notifier.deliver_verification_email(account)
+        account_created(socket)
+
+      # A disposable test world takes its accounts from live (Change Realm), never a sign-up.
+      {:error, :registration_closed} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           "Sign-up is closed on this test world. Enter it from the live server's Change Realm."
+         )}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        # The address has an account already: the same reply as a new account, so the page
+        # does not tell which addresses are registered, and a mail to the address's owner.
+        if taken_email?(changeset) do
+          notify_owner(email)
+          account_created(socket)
+        else
           {:noreply,
            socket
-           |> put_flash(
-             :info,
-             "Account created. We sent a message to your email address. " <>
-               "Click the link in it to verify your address, then sign in."
-           )
-           |> push_navigate(to: ~p"/login")}
-
-        {:error, %Ecto.Changeset{} = changeset} ->
-          # Check for duplicate email specifically
-          errors = changeset.errors
-
-          if Keyword.has_key?(errors, :email) do
-            {:noreply,
-             socket
-             |> assign(form: to_form(changeset, as: :registration), check_errors: true)
-             |> put_flash(:error, "An account with this email already exists.")}
-          else
-            {:noreply,
-             socket
-             |> assign(form: to_form(changeset, as: :registration), check_errors: true)}
-          end
-      end
-    else
-      {:noreply,
-       assign(socket,
-         form: to_form(%{changeset | action: :validate}, as: :registration),
-         check_errors: true
-       )}
+           |> assign(form: to_form(changeset, as: :registration), check_errors: true)}
+        end
     end
+  end
+
+  defp account_created(socket) do
+    {:noreply,
+     socket
+     |> put_flash(
+       :info,
+       "Account created. We sent a message to your email address. " <>
+         "Click the link in it to verify your address, then sign in."
+     )
+     |> push_navigate(to: ~p"/login")}
+  end
+
+  defp taken_email?(changeset) do
+    Enum.any?(changeset.errors, fn {field, {_msg, opts}} -> field == :email and opts[:constraint] == :unique end)
+  end
+
+  # The owner of an address someone signed up with again: an account still waiting for
+  # verification gets the verification mail again (the owner may have lost it), any other open
+  # account a notice that it exists. At most a few mails per address an hour (the verification
+  # resend limit), so the form cannot be used to flood an inbox; none for a closed account.
+  defp notify_owner(email) do
+    with :ok <- RateLimiter.check_verification_resend(email),
+         %{deleted_at: nil} = account <- Accounts.get_by_email(email) do
+      result =
+        if account.email_verified_at,
+          do: Notifier.deliver_existing_account_notice(account),
+          else: Notifier.deliver_verification_email(account)
+
+      with {:error, reason} <- result,
+           do: Logger.warning("sign-up notice to an existing account failed: #{inspect(reason)}", account_id: account.id)
+    end
+
+    :ok
   end
 
   defp registration_changeset(params) do

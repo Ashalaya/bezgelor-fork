@@ -276,6 +276,7 @@ defmodule BezgelorWorld.PublicEvent do
           })
 
         participant = %{participant | unit_id: player.guid, team: team}
+        participant = Map.put(participant, :rookie, Map.get(player, :rookie, Map.get(participant, :rookie, false)))
 
         e = %{
           e
@@ -283,7 +284,8 @@ defmodule BezgelorWorld.PublicEvent do
             participants: Map.put(e.participants, player.character_id, participant)
         }
 
-        {e, [{:send, player.guid, start_packet(e, team, now)} | unit_markers(e, player.guid)]}
+        {e, rookie_out} = guide_the_rookie({e, []}, now)
+        {e, [{:send, player.guid, start_packet(e, team, now)} | unit_markers(e, player.guid)] ++ rookie_out}
     end
   end
 
@@ -417,6 +419,7 @@ defmodule BezgelorWorld.PublicEvent do
         e
       end
 
+    e = keep_early_kills(e, unit, creature_id, group_set)
     {e, out} = Enum.reduce(matches, {e, []}, fn {id, n}, acc -> then_progress(acc, id, n, killer, now) end)
 
     # A defend objective loses a unit.
@@ -431,6 +434,39 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   def unit_killed(e, _unit_guid, _creature_id, _groups, _killer, _now), do: {e, []}
+
+  # A kill of an `early_kills` objective's unit while the objective is still closed is kept (`:early` on the
+  # objective) and counted when it opens (`apply_early/3`): the unit does not come back (Fragment Zero's prototypes).
+  defp keep_early_kills(e, unit, creature_id, groups) do
+    early = Map.get(e.definition, :early_kills, [])
+
+    if early == [] or not Application.get_env(:bezgelor_world, :event_early_kills, true) do
+      e
+    else
+      Enum.reduce(early, e, fn id, e ->
+        case e.objectives[id] do
+          %{status: :inactive} = o ->
+            if kill_matches?(e, o, unit, creature_id, groups),
+              do: %{e | objectives: Map.put(e.objectives, id, Map.update(o, :early, 1, &(&1 + 1)))},
+              else: e
+
+          _ ->
+            e
+        end
+      end)
+    end
+  end
+
+  defp apply_early({e, out}, id, now) do
+    case e.objectives[id] do
+      %{status: :active, early: n} = o when n > 0 ->
+        e = %{e | objectives: Map.put(e.objectives, id, Map.delete(o, :early))}
+        then_progress({e, out}, id, n, nil, now)
+
+      _ ->
+        {e, out}
+    end
+  end
 
   defp kill_matches?(e, o, unit, creature_id, groups) do
     d = o.def
@@ -587,6 +623,22 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   def activate(e, _objective_id, _now, _max), do: {e, []}
+
+  @doc """
+  An objective succeeds whatever it counts (a tester starting an instance at a later boss,
+  `BezgelorWorld.Instances.BossStart`): from active or inactive, without being activated first, so
+  the units an objective brings when it opens do not appear. What follows a success follows: the
+  event's phases, the next step of the sequence, the event's end.
+  """
+  @spec succeed(t(), non_neg_integer(), integer()) :: {t(), out()}
+  def succeed(%__MODULE__{status: :active} = e, objective_id, now) do
+    case e.objectives[objective_id] do
+      %{status: status} when status in [:active, :inactive] -> then_status({e, []}, objective_id, :succeeded, now)
+      _ -> {e, []}
+    end
+  end
+
+  def succeed(e, _objective_id, _now), do: {e, []}
 
   @doc "A script fails an objective (\"don't get hit\": an optional medal lost)."
   @spec fail(t(), non_neg_integer(), integer()) :: {t(), out()}
@@ -866,6 +918,7 @@ defmodule BezgelorWorld.PublicEvent do
             ] ++ spawns ++ [{:transition, {:objective, id, :active, o.count}}],
           {:active, id}
         )
+        |> apply_early(id, now)
 
       _ ->
         {e, out}
@@ -954,8 +1007,11 @@ defmodule BezgelorWorld.PublicEvent do
         index = Enum.find_index(sequence, &(&1 == step))
         previous = if index > 0, do: Enum.at(sequence, index - 1), else: []
 
+        # (an objective a script activates, `script_activates`, waits for it)
+        held = Map.get(e.definition, :script_activates, [])
+
         if Enum.all?(previous, &(e.objectives[&1] && e.objectives[&1].status == :succeeded)),
-          do: Enum.reduce(step, {e, out}, &then_activate(&2, &1, now)),
+          do: Enum.reduce(step -- held, {e, out}, &then_activate(&2, &1, now)),
           else: {e, out}
     end
   end
@@ -1024,6 +1080,11 @@ defmodule BezgelorWorld.PublicEvent do
             o.status == :active and o.id in Map.get(e.definition, :hold_unless_failed, []) ->
               bonus_succeeded(acc, o.id, now)
 
+            # "Guide the rookie through the dungeon": succeeds with the event once active
+            # (`guide_the_rookie/2`).
+            o.status == :active and rookie_objective?(o.def) ->
+              bonus_succeeded(acc, o.id, now)
+
             true ->
               acc
           end
@@ -1068,6 +1129,53 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   defp finish_out({e, out}, _result, _now), do: {e, out}
+
+  # The rookie challenge ("Guide the rookie through the dungeon / adventure for extra rewards!",
+  # 15 Script objectives 5177-5197 of the dungeons and adventures: optional, challenge category,
+  # not initial). The client's tables say nothing about who a rookie is. Designed: a member who
+  # has never finished this event successfully (`rookie` in the player map, from the event
+  # history); the objective becomes active once the event has a rookie and a member who is not
+  # one, and succeeds with the event. The bonus experience and renown of the client's text
+  # 743521 are not paid.
+  @rookie_text "Guide the rookie through the"
+
+  @doc "Is the objective definition a rookie challenge (its text: \"Guide the rookie through the ...\")?"
+  @spec rookie_objective?(map()) :: boolean()
+  def rookie_objective?(%{text_id: id}) when is_integer(id) and id > 0 do
+    key = {__MODULE__, :rookie_text, id}
+
+    case :persistent_term.get(key, :none) do
+      :none ->
+        rookie? =
+          case BezgelorData.get_text(id) do
+            {:ok, text} when is_binary(text) -> String.starts_with?(text, @rookie_text)
+            _ -> false
+          end
+
+        :persistent_term.put(key, rookie?)
+        rookie?
+
+      rookie? ->
+        rookie?
+    end
+  end
+
+  def rookie_objective?(_def), do: false
+
+  defp guide_the_rookie({%__MODULE__{status: :active} = e, out}, now) do
+    rookies = e.participants |> Map.values() |> Enum.map(&Map.get(&1, :rookie, false))
+
+    if true in rookies and false in rookies do
+      e.objectives
+      |> Map.values()
+      |> Enum.filter(&(&1.status == :inactive and rookie_objective?(&1.def)))
+      |> Enum.reduce({e, out}, fn o, acc -> then_activate(acc, o.id, now) end)
+    else
+      {e, out}
+    end
+  end
+
+  defp guide_the_rookie(acc, _now), do: acc
 
   defp bonus_succeeded({e, out}, id, now) do
     o = %{e.objectives[id] | status: :succeeded, finished_at: now, ratio: 1.0}

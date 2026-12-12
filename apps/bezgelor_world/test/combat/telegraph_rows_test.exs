@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
@@ -33,9 +34,11 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
     {:ok, zone: zone, world_id: world_id}
   end
 
-  # {caster, target, spell4, damage} of the CombatLogDamage entries in `packets`.
+  # {caster, target, spell4, damage} of the hits in `packets`: the ServerSpellGo results (a direct hit)
+  # and the CombatLogDamage entries (a tick).
   defp damage_entries(packets) do
-    for {:server_combat_log, data} <- packets, entry = damage_entry(data), entry != nil, do: entry
+    SpellPacketDecode.go_hits(packets) ++
+      for {:server_combat_log, data} <- packets, entry = damage_entry(data), entry != nil, do: entry
   end
 
   defp damage_entry(data) do

@@ -22,12 +22,17 @@ defmodule BezgelorData.Terrain do
   keep what they did without terrain.
 
   A lookup opens the file and reads three small blocks (grid offset, cell
-  offset, 578 bytes of heights): microseconds, no process, no memory held.
+  offset, 578 bytes of heights): no process, no memory held. A line of sight's
+  samples (`heights/2`) keep the cells they read in the calling process.
   """
 
   require Logger
 
+  require Record
+
   alias BezgelorData.Store
+
+  Record.defrecordp(:file_info, Record.extract(:file_info, from_lib: "kernel/include/file.hrl"))
 
   @magic "BZTR"
   @version 1
@@ -36,6 +41,9 @@ defmodule BezgelorData.Terrain do
   @grid_size 512
   @cell_size 32
   @cell_bytes 17 * 17 * 2
+  # `heights/2`: the process dictionary key of its kept cells, and how many it keeps.
+  @cells {__MODULE__, :cells}
+  @max_cells 1_024
 
   @doc "The terrain directory (see the module doc)."
   @spec dir() :: String.t()
@@ -108,37 +116,107 @@ defmodule BezgelorData.Terrain do
 
   @doc """
   Terrain heights under each `{x, z}` of `points` on map `map`, in order (nil
-  where there is none), reading the file once: for a line of sight's samples.
-  All nil when the map has no file.
+  where there is none): for a line of sight's samples. All nil when the map has
+  no file.
+
+  The cells read are kept in the calling process (up to #{@max_cells}, then all
+  are dropped), so the samples of one cell, and the next line over the same
+  ground, read nothing. Each call looks at the file once: cells are kept for
+  the file as it then is (its inode, size and time), so a file that is replaced
+  or removed is seen at once. It is opened only for a cell not yet kept.
   """
   @spec heights(String.t(), [{number(), number()}]) :: [float() | nil]
   def heights(map, points) when is_binary(map) and is_list(points) do
     path = Path.join(dir(), map <> ".bzt")
 
-    case :file.open(String.to_charlist(path), [:read, :raw, :binary]) do
-      {:ok, fd} ->
-        try do
-          Enum.map(points, fn {x, z} -> point_height(fd, map, x, z) end)
-        after
-          :file.close(fd)
-        end
+    case :file.read_file_info(String.to_charlist(path), [:raw, {:time, :posix}]) do
+      {:ok, info} ->
+        source = {path, file_info(info, :inode), file_info(info, :size), file_info(info, :mtime)}
+        kept_heights(map, source, points)
 
       {:error, reason} ->
-        missing(map, path, reason)
-        Enum.map(points, fn _ -> nil end)
+        no_heights(map, path, reason, points)
     end
   end
 
-  defp point_height(fd, map, x, z) do
+  # `source`: the file as it is now, `{path, inode, size, mtime}`.
+  defp kept_heights(map, {path, _, _, _} = source, points) do
+    kept = Process.get(@cells, {%{}, 0})
+
+    {heights, {file, now_kept}} =
+      Enum.map_reduce(points, {nil, kept}, &point_height(&1, &2, source))
+
+    with {:ok, fd} <- file, do: :file.close(fd)
+    if now_kept != kept, do: Process.put(@cells, now_kept)
+
+    case file do
+      {:error, reason} -> no_heights(map, path, reason, points)
+      _ -> heights
+    end
+  end
+
+  defp no_heights(map, path, reason, points) do
+    missing(map, path, reason)
+    Enum.map(points, fn _ -> nil end)
+  end
+
+  @doc "How many terrain cells the calling process keeps (`heights/2`)."
+  @spec cells_kept() :: non_neg_integer()
+  def cells_kept, do: Process.get(@cells, {%{}, 0}) |> elem(1)
+
+  # The accumulator: the file (nil until a cell is needed) and the kept cells with their count.
+  defp point_height(_point, {{:error, _}, _kept} = acc, _source), do: {nil, acc}
+
+  defp point_height({x, z}, {file, {cells, _count} = kept} = acc, source) do
     tx = x + @origin * @grid_size
     tz = z + @origin * @grid_size
     gx = floor(tx / @grid_size)
     gz = floor(tz / @grid_size)
 
-    if gx in 0..(@grids - 1) and gz in 0..(@grids - 1), do: read_height(fd, map, gx, gz, tx, tz)
+    if gx in 0..(@grids - 1) and gz in 0..(@grids - 1) do
+      key = {source, floor(tx / @cell_size), floor(tz / @cell_size)}
+
+      case cells do
+        %{^key => cell} -> {cell_height(cell, tx, tz), acc}
+        _ -> read_and_keep(open(file, source), kept, key, {gx, gz, tx, tz})
+      end
+    else
+      {nil, acc}
+    end
   end
 
+  defp read_and_keep({:error, _} = file, kept, _key, _at), do: {nil, {file, kept}}
+
+  defp read_and_keep({:ok, fd} = file, {cells, count} = kept, {{path, _, _, _}, _, _} = key, at) do
+    {gx, gz, tx, tz} = at
+
+    case read_cell(fd, Path.basename(path, ".bzt"), gx, gz, tx, tz) do
+      :error -> {nil, {file, kept}}
+      cell -> {cell_height(cell, tx, tz), {file, keep(cells, count, key, cell)}}
+    end
+  end
+
+  defp open(nil, {path, _, _, _}),
+    do: :file.open(String.to_charlist(path), [:read, :raw, :binary])
+
+  defp open(file, _source), do: file
+
+  defp keep(_cells, count, key, cell) when count >= @max_cells, do: {%{key => cell}, 1}
+  defp keep(cells, count, key, cell), do: {Map.put(cells, key, cell), count + 1}
+
+  defp cell_height(:none, _tx, _tz), do: nil
+  defp cell_height(heights, tx, tz), do: interpolate(heights, tx, tz)
+
   defp read_height(fd, map, gx, gz, tx, tz) do
+    case read_cell(fd, map, gx, gz, tx, tz) do
+      :error -> nil
+      cell -> cell_height(cell, tx, tz)
+    end
+  end
+
+  # The cell's raw heights, `:none` where the map has no heightmap, or `:error` for a file that
+  # cannot be read there (not kept: it is tried again).
+  defp read_cell(fd, map, gx, gz, tx, tz) do
     cx = rem(floor(tx / @cell_size), 16)
     cz = rem(floor(tz / @cell_size), 16)
 
@@ -146,14 +224,17 @@ defmodule BezgelorData.Terrain do
          {:ok, grid} when grid > 0 <- read_u32(fd, 8 + (gz * @grids + gx) * 4),
          {:ok, cell} when cell > 0 <- read_u32(fd, grid + (cz * 16 + cx) * 4),
          {:ok, <<heights::binary-size(@cell_bytes)>>} <- :file.pread(fd, cell, @cell_bytes) do
-      interpolate(heights, tx, tz)
+      :binary.copy(heights)
     else
+      {:ok, 0} ->
+        :none
+
       {:ok, <<_::binary-size(8)>>} ->
         missing(map, "#{map}.bzt", :bad_version)
-        nil
+        :error
 
       _ ->
-        nil
+        :error
     end
   end
 
@@ -165,7 +246,7 @@ defmodule BezgelorData.Terrain do
   end
 
   @doc false
-  # Height in a cell's 17 x 17 raw heights (z outer, x inner; value / 8 - 2048)
+  # Height in a cell's 17 x 17 raw heights (z outer, x inner; (value &&& 0x7FFF) / 8 - 2048)
   # at true coordinates `tx`, `tz` (world + 64 * 512): NexusForever
   # MapFileCell.GetTerrainHeight.
   @spec interpolate(binary(), number(), number()) :: float()
@@ -192,7 +273,11 @@ defmodule BezgelorData.Terrain do
   defp vertex(heights, x, z) do
     offset = (z * 17 + x) * 2
     <<_::binary-size(offset), raw::little-16, _::binary>> = heights
-    raw / 8 - 2048
+
+    # The top bit is a flag, not height (its meaning is not known): 18,366 of the Eastern map's 34.4 million
+    # values carry it, and with it masked they sit a median 1 m from their unflagged neighbours; unmasked,
+    # 4096 m above them.
+    Bitwise.band(raw, 0x7FFF) / 8 - 2048
   end
 
   # Logged once per map and reason, so a server without terrain files says so

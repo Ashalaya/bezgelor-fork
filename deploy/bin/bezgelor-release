@@ -23,6 +23,11 @@
 #                        restart when that fails too). --force kills processes still running old
 #                        code instead of giving up (connected players may be dropped). Run the
 #                        classifier first: deploy/deploy.sh hot does
+#   mark-disposable [ID] mark a disposable instance's new database (a test world's) with release ID
+#                        (default: the current one): BezgelorDb.Release.mark_disposable/0, which
+#                        refuses a database that has tables and a node without INSTANCE_DISPOSABLE=1.
+#                        Fails when it refuses. Run by `bezgelor-instance wipe` between createdb and
+#                        the first migration
 #   commit               the commit of the current release (its release_info.json)
 #   rollback             make the previous release current again and restart
 #   status               the releases, the service and the health report
@@ -69,7 +74,7 @@ die() {
 log() { printf -- '--> %s\n' "$*"; }
 
 usage() {
-  sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^set -euo pipefail/{/^set -euo pipefail/d;p;}' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -275,6 +280,34 @@ check_env_file() {
       die "$name in $ENV_FILE is empty or still REPLACE_ME; edit it first"
     fi
   done
+  # A test world's handoff secret, written as REPLACE_ME by bezgelor-instance add --disposable.
+  if [[ "$(env_value REALM_HANDOFF_SECRET)" == *REPLACE_ME* ]]; then
+    die "REALM_HANDOFF_SECRET in $ENV_FILE is still REPLACE_ME; set it to live's secret first"
+  fi
+}
+
+disposable_instance() { # INSTANCE_DISPOSABLE in the settings file is on, as runtime.exs reads it
+  case "$(env_value INSTANCE_DISPOSABLE | tr -d '"'"' " | tr '[:upper:]' '[:lower:]')" in
+    1 | true | on | yes) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+cmd_mark_disposable() {
+  local id="$1" dir
+  if [ -z "$id" ]; then
+    id="$(link_target "$INSTANCE_ROOT/current")"
+    [ -n "$id" ] || die "instance $INSTANCE has no current release; name the release: mark-disposable ID"
+  fi
+  valid_id "$id"
+  dir="$releases/$id"
+  [ -f "$ENV_FILE" ] || die "$ENV_FILE does not exist"
+  disposable_instance || die "instance $INSTANCE is not disposable (no INSTANCE_DISPOSABLE=1 in $ENV_FILE); its database is never marked"
+  [ "$DRY_RUN" = 1 ] || [ -x "$dir/bin/bezgelor" ] || die "release $id is not installed for instance $INSTANCE"
+  log "instance $INSTANCE: marking its database disposable with $id"
+  # The function prints why it refuses; the halt makes a refusal fail this command.
+  act run_release "$dir" eval \
+    'case BezgelorDb.Release.mark_disposable() do :ok -> :ok; _refused -> System.halt(1) end'
 }
 
 cmd_activate() {
@@ -570,6 +603,7 @@ case "$command" in
     [ "${2:-}" = --force ] && HOT_FORCE=1
     cmd_hot "${1:-}"
     ;;
+  mark-disposable) cmd_mark_disposable "${1:-}" ;;
   commit) cmd_commit ;;
   rollback) cmd_rollback ;;
   status) cmd_status ;;

@@ -103,9 +103,8 @@ defmodule BezgelorWorld.Path.Explorer do
   @spec subzones(map()) :: [non_neg_integer()]
   def subzones(%{pathEpisodeId: episode_id}) do
     with %{worldZoneId: zone} <- PathData.episode(episode_id) do
-      Store.list(:zones)
-      |> Enum.filter(&(Map.get(&1, :parent_zone_id) == zone))
-      |> Enum.map(& &1.id)
+      zone
+      |> Store.get_subzone_ids()
       |> Enum.sort()
       |> Enum.take(32)
     else

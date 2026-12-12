@@ -8,14 +8,16 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
       {"date": "2026-10-23", "title": "short plain title", "version": "1.1.0",
        "new": ["plain sentence", ...],
        "improved": [{"text": "plain sentence", "credit": "Reported by players"}],
-       "fixed": ["plain sentence", ...],
+       "fixed": ["plain sentence", {"text": "plain sentence", "group": "All classes"}, ...],
        "known_issues": ["plain sentence", ...],
        "field_kit": {"version": "1.1.9", "fixed": ["plain sentence", ...]}}
 
   `version` and each section may be left out; an entry needs at least one item. The sections read
   New Features, Improvements, Fixes, then Known Issues: what still does not work in the release, one
   plain sentence each, without a "Known issue:" prefix (the heading says it; the News tab's plain
-  lists, which have no headings, add it). The text is for
+  lists, which have no headings, add it). An item may name a `group` (a class, "All classes", an area):
+  the page lists a section's items under their group headings, in order, a group being one run of
+  items, and the News tab's plain lines start with it. The text is for
   players: plain sentences, no issue ids, commit hashes, code names or markup. The website's page
   (`/community/release-notes`) reads `sections`, `tools/release_notes.py` writes the same entries as
   `docs/players/release-notes.md`, and the News tab and `/c news` read them through
@@ -32,8 +34,16 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
               {:error, reason} -> raise ArgumentError, "#{@path}: #{reason}"
             end)
 
-  @typedoc "One line of a section; `field_kit` is the add-on version it belongs to, or nil."
-  @type item :: %{text: String.t(), credit: String.t() | nil, field_kit: String.t() | nil}
+  @typedoc """
+  One line of a section; `group` is the heading it is listed under inside the section (a class, \"All classes\",
+  an area) or nil; `field_kit` is the add-on version it belongs to, or nil.
+  """
+  @type item :: %{
+          text: String.t(),
+          credit: String.t() | nil,
+          group: String.t() | nil,
+          field_kit: String.t() | nil
+        }
 
   @typedoc """
   A checked entry: `date` (ISO 8601), `title`, the release `version` if it has one, its non-empty
@@ -77,6 +87,6 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
 
   @doc "An item as one line of plain text, naming the Field Kit when it is the add-on's."
   @spec plain(item()) :: String.t()
-  def plain(%{field_kit: nil} = item), do: Parser.line(item)
-  def plain(%{field_kit: version} = item), do: "Field Kit #{version}: " <> Parser.line(item)
+  def plain(%{field_kit: nil} = item), do: Parser.line_with_group(item)
+  def plain(%{field_kit: version} = item), do: "Field Kit #{version}: " <> Parser.line_with_group(item)
 end

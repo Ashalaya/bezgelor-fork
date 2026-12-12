@@ -36,8 +36,10 @@ defmodule BezgelorWorld.CommandPermissions do
   @commands [
     # For everyone (docs/players/typing-commands.md)
     {"bug", :public, []},
+    {"idea", :public, []},
     {"remember", :public, []},
     {"stuck", :public, []},
+    {"where", :public, []},
     {"leave", :public, []},
     {"why", :public, []},
     {"known", :public, []},
@@ -175,6 +177,8 @@ defmodule BezgelorWorld.CommandPermissions do
        {["errors"], "server.view_logs"},
        {["reload"], "server.reload_data"}
      ]},
+    {"scene", "world.scripts", []},
+    {"place", "world.scripts", []},
     {"creature", "world.creatures", []},
     {"events", "stream.debug", [{["status"], "stream.view"}]}
   ]

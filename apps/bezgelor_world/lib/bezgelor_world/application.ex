@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Application do
     BezgelorWorld.GmGuard.enforce!()
     # Nor production with default roles that make every account a tester or staff.
     BezgelorWorld.InstanceGuard.enforce!()
+    # Nor a test world (Arboria) as live or on live's database.
+    BezgelorWorld.TestWorldGuard.enforce!()
     # The testing server's joke store section: say whether it is on (production refuses it).
     BezgelorWorld.Storefront.Jokes.announce()
     # The live events (holidays) that are on.
@@ -57,6 +59,8 @@ defmodule BezgelorWorld.Application do
       BezgelorWorld.WorldManager,
       # Registry for zone instance processes
       {Registry, keys: :unique, name: BezgelorWorld.ZoneRegistry},
+      # Every authenticated world connection by account id, in the world or not, for kicks
+      {Registry, keys: :duplicate, name: BezgelorWorld.AccountConnections},
       # One supervisor per running world (Zone.WorldSupervisor), by world id
       {Registry, keys: :unique, name: BezgelorWorld.WorldRegistry},
       # Dynamic supervisor for the world supervisors and their zone instances (5s shutdown)
@@ -97,6 +101,12 @@ defmodule BezgelorWorld.Application do
       BezgelorWorld.Social.Supervisor
     ]
 
+    # The dates of the live events: turns holidays on and off (docs/design/live-events.md).
+    base_children =
+      if BezgelorWorld.LiveEvents.Calendar.enabled?(),
+        do: base_children ++ [BezgelorWorld.LiveEvents.Calendar],
+        else: base_children
+
     # Player-to-player trades: a registry by character id and a supervisor for the
     # per-pair trade processes (BezgelorWorld.Trade).
     base_children = base_children ++ BezgelorWorld.Trade.children()
@@ -107,15 +117,14 @@ defmodule BezgelorWorld.Application do
         port = Application.get_env(:bezgelor_world, :port, 24000)
         Logger.info("Starting World Server on #{host}:#{port}")
 
-        [
-          # Start the TCP listener for world connections
-          {BezgelorProtocol.TcpListener,
-           host: host,
-           port: port,
-           handler: BezgelorProtocol.Connection,
-           handler_opts: [connection_type: :world],
-           name: :world_listener}
-        ]
+        # Start the TCP listener for world connections
+        world_listener_children(
+          host: host,
+          port: port,
+          handler: BezgelorProtocol.Connection,
+          handler_opts: [connection_type: :world],
+          name: :world_listener
+        )
       else
         Logger.info("World Server disabled (start_server: false)")
         []
@@ -151,8 +160,18 @@ defmodule BezgelorWorld.Application do
     # the first quest packet (scanning Creature2 takes ~0.5 s), and the pass-through
     # units the zones index at load.
     Task.start(fn ->
+      # Behind the zones: they start at the same time, and their first ticks must not wait for
+      # these tables (at the 07:37 start six zones' first ticks were 0.7 to 3.9 s late).
+      Process.flag(:priority, :low)
       BezgelorWorld.Quest.Relations.warm()
       BezgelorWorld.Quest.ObjectiveRules.pass_through_units()
+      # Every quest's info, kept (about 20 MB).
+      BezgelorWorld.Quest.Info.warm()
+      # A world's spawns are large; read the Holo-Crypts before a revive in a zone has to.
+      BezgelorWorld.HoloCrypt.warm()
+      # The other lookup tables that are otherwise built by a zone's first message (a first
+      # enter, quest accept or class pet cast after a start took 0.3 to 3 s for them).
+      if Application.get_env(:bezgelor_world, :warmup, true), do: BezgelorWorld.Warmup.run()
     end)
 
     # Initialize zones after supervisor is running
@@ -172,6 +191,26 @@ defmodule BezgelorWorld.Application do
     end
 
     result
+  end
+
+  @doc """
+  The world listener's place in the tree. A test world that takes live's players
+  (`BezgelorProtocol.Handoff.client?/0`, docs/design/test-world.md) leaves it to the handoff
+  gate, which opens it only while live speaks this build's contract; every other server starts
+  it directly, as it always has.
+  """
+  @spec world_listener_children(keyword()) :: [{module(), keyword()}]
+  def world_listener_children(listener) do
+    if BezgelorProtocol.Handoff.client?() do
+      BezgelorProtocol.Handoff.Entry.init_tickets()
+
+      [
+        {DynamicSupervisor, name: BezgelorWorld.Handoff.ListenerSupervisor, strategy: :one_for_one},
+        {BezgelorWorld.Handoff.Gate, listener: listener, supervisor: BezgelorWorld.Handoff.ListenerSupervisor}
+      ]
+    else
+      [{BezgelorProtocol.TcpListener, listener}]
+    end
   end
 
   @impl true

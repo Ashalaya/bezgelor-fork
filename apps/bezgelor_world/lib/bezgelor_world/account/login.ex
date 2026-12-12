@@ -42,6 +42,7 @@ defmodule BezgelorWorld.Account.Login do
 
     [pet_customisation_list(character)] ++
       Currencies.initial_packets(character.account_id) ++
+      BezgelorWorld.Account.OmniBits.weekly_packets(character.account_id) ++
       [Rewards.packet(Tier.of(character.account_id), Entitlements.counts(ctx))] ++
       Items.initial_packets(character.account_id) ++
       BezgelorWorld.Rewards.Login.packets(character) ++

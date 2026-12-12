@@ -37,6 +37,12 @@ defmodule BezgelorDb.Authorization.Rules do
       rule: %{"include" => ["tester.tools"]}
     },
     %{
+      name: "PTR Tester",
+      description:
+        "May enter the test world (Arboria, the PTR) from live; nothing else, and nothing on live itself",
+      rule: %{"include" => ["testing.enter"]}
+    },
+    %{
       name: "Moderator",
       description:
         "Looks at everything; handles chat, mutes, kicks, bans and player reports (the social domain)",
@@ -51,8 +57,11 @@ defmodule BezgelorDb.Authorization.Rules do
     %{
       name: "Senior GM",
       description:
-        "A Game Master who can also create value (currency, items, the store) and change the world",
-      rule: %{"tiers" => ["read", "assist", "character", "economy", "world"]}
+        "A Game Master who can also create value (currency, items, the store), change the world and erase a player's chat log",
+      rule: %{
+        "tiers" => ["read", "assist", "character", "economy", "world"],
+        "include" => ["chat.delete_logs"]
+      }
     },
     %{
       name: "Admin",

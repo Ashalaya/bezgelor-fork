@@ -78,7 +78,11 @@ defmodule BezgelorWorld.Handler.InstanceHandler do
     @impl true
     def handle(payload, state) do
       InstanceHandler.read(:client_reset_instances, payload, state, fn _message ->
-        InstanceHandler.reply(BezgelorWorld.Instances.reset(state, :all), state)
+        # No reply: ServerInstanceResetResult/Failed raise OnInstanceResetResult,
+        # which the stock InstanceSettings addon handles only after its dialog
+        # has been opened (`self.wndMain` is nil before that, line 173).
+        _packets = BezgelorWorld.Instances.reset(state, :all)
+        {:ok, state}
       end)
     end
   end

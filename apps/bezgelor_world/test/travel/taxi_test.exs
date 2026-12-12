@@ -517,6 +517,29 @@ defmodule BezgelorWorld.Travel.TaxiTest do
     assert_in_delta character.location_z, wz, 0.01
   end
 
+  test "logging out after a flight that landed keeps the destination", ctx do
+    state = open_map(ctx.state, ctx.markus)
+    {:reply_multi_world_encrypted, _, state} = TaxiHandler.handle(purchase([@to_tremor_ridge]), state)
+
+    # Hold, climb, spline, descent, landing: the flight's own timers, with a position tick
+    # in the air before the last leg, as the flight sends while it is up.
+    {[], state} = leg_end(state)
+    {[], state} = leg_end(state)
+    %{ref: ref} = state.session_data.taxi_flight
+    {[], state} = TaxiFlight.handle({:taxi_flight, ref, :tick}, state)
+    {[], state} = leg_end(state)
+    {[], state} = leg_end(state)
+    refute Map.has_key?(state.session_data, :taxi_flight)
+
+    # The player stands on the pad after the landing: a logout writes the destination,
+    # not the place it was in the air.
+    state = Connection.leave_world(state)
+    character = Characters.get_character(ctx.state.session_data.account_id, ctx.character.id)
+    {wx, _, wz} = @tremor_ridge_wl
+    assert_in_delta character.location_x, wx, 0.01
+    assert_in_delta character.location_z, wz, 0.01
+  end
+
   test "with taxi_flight: :teleport the purchase teleports to the destination", ctx do
     Application.put_env(:bezgelor_world, :taxi_flight, :teleport)
     on_exit(fn -> Application.delete_env(:bezgelor_world, :taxi_flight) end)

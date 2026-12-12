@@ -48,12 +48,36 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
   # target. Keyed by world id and Creature2 id: no other world, and no other creature, changes.
   @entity_type_workarounds %{3460 => %{73_494 => 0}}
 
+  # Switched (docs/design/designed-values.md, "A Frosty Request: the snow mound is a selectable
+  # unit"): Avanti's Snow Mound (Creature2 25165 "Lumpy Snow", world 51), the target of A Frosty
+  # Request's "Build a Snowlopp" (objective 8393, unit-target Spell4 30858), is captured as a Simple
+  # entity (EntityType 10), which the client does not let a player select, so the spell never leaves
+  # the client (#954). Sent as entity type 0. `config :bezgelor_world, snow_mound_target: false`
+  # keeps the capture.
+  @switched_entity_types %{snow_mound_target: %{51 => %{25_165 => 0}}}
+
+  @doc """
+  The creatures of world `world_id` sent with another entity type than their spawn's,
+  `%{creature_id => entity_type}`: the workarounds, and the switched ones whose switch is on.
+  """
+  @spec entity_types(non_neg_integer()) :: %{non_neg_integer() => non_neg_integer()}
+  def entity_types(world_id) do
+    switched =
+      for {switch, worlds} <- @switched_entity_types,
+          Application.get_env(:bezgelor_world, switch, true) != false,
+          {creature_id, type} <- Map.get(worlds, world_id, %{}),
+          into: %{},
+          do: {creature_id, type}
+
+    Map.merge(Map.get(@entity_type_workarounds, world_id, %{}), switched)
+  end
+
   @doc "Load the zone's creatures: the open world's, or the instance's."
   @spec load_spawns(map()) :: {non_neg_integer(), Creatures.t()}
   def load_spawns(state) do
     case instance(state) do
       nil ->
-        Creatures.load_spawns(state.zone_creatures, entity_types: Map.get(@entity_type_workarounds, state.zone_id, %{}))
+        Creatures.load_spawns(state.zone_creatures, entity_types: entity_types(state.zone_id))
 
       instance ->
         doc = Data.for_world(state.zone_id)
@@ -66,7 +90,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
             [exclude: exclude]
           end
 
-        opts = Keyword.put(opts, :entity_types, Map.get(@entity_type_workarounds, state.zone_id, %{}))
+        opts = Keyword.put(opts, :entity_types, entity_types(state.zone_id))
 
         {count, creatures} = Creatures.load_spawns(state.zone_creatures, opts)
 
@@ -120,7 +144,9 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
       # Instanced content doesn't come back once cleared (designed: retail
       # dungeon trash stayed dead for the run; docs/design/designed-values.md).
       respawn_time_ms: 0,
-      stat_overrides: if(lvl = Map.get(s, :level) || level, do: [%{stat_id: 10, value: lvl}], else: [])
+      stat_overrides:
+        if(lvl = Map.get(s, :level) || level, do: [%{stat_id: 10, value: lvl}], else: []) ++
+          if(stand = Map.get(s, :stand_state), do: [%{stat_id: 12, value: stand}], else: [])
     }
     # A door bound to the map's own door prop (its ActivePropId): the client keeps that prop shut
     # until a unit of the door says open (`Zone.Creatures`), so a door the instance never closes

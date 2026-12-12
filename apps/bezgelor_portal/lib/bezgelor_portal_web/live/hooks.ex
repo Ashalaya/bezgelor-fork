@@ -21,7 +21,8 @@ defmodule BezgelorPortalWeb.Live.Hooks do
   - `:require_verified` - `:require_auth`, and a verified email address
   - `:require_admin` - Requires authentication AND at least one admin permission AND TOTP enabled
   - `:require_admin_page` - `:require_admin`, and the key the page declares in
-    `BezgelorPortalWeb.AdminPages` (every admin LiveView route uses it)
+    `BezgelorPortalWeb.AdminPages` (every admin LiveView route uses it); then each event the page
+    receives needs the key `BezgelorPortalWeb.AdminEvents` names for it
   - `{:require_permission, key}` - `:require_admin`, and the permission `key` (Phoenix LiveDashboard
     uses `"server.view_metrics"`)
   """
@@ -31,7 +32,7 @@ defmodule BezgelorPortalWeb.Live.Hooks do
 
   alias BezgelorDb.{Accounts, Authorization}
   alias BezgelorPortal.TOTP
-  alias BezgelorPortalWeb.AdminPages
+  alias BezgelorPortalWeb.{AdminEvents, AdminPages}
 
   @session_key :current_account_id
 
@@ -55,6 +56,7 @@ defmodule BezgelorPortalWeb.Live.Hooks do
     if socket.assigns.current_account do
       socket =
         socket
+        |> watch_session(session)
         |> assign(:has_admin_access, has_admin_access?(socket.assigns.current_account))
         |> assign_server_status()
         |> maybe_schedule_status_refresh()
@@ -122,7 +124,7 @@ defmodule BezgelorPortalWeb.Live.Hooks do
         {:halt, socket}
 
       true ->
-        {:cont, socket}
+        {:cont, watch_session(socket, session)}
     end
   end
 
@@ -135,7 +137,7 @@ defmodule BezgelorPortalWeb.Live.Hooks do
           |> Enum.map(& &1.key)
 
         if AdminPages.allowed?(socket.view, keys) do
-          {:cont, socket}
+          {:cont, guard_events(socket)}
         else
           requirement = describe(AdminPages.requirement(socket.view))
 
@@ -171,6 +173,35 @@ defmodule BezgelorPortalWeb.Live.Hooks do
     end
   end
 
+  # A page left open outlives the check at mount: each event asks again, so a password reset or
+  # change, a closed, banned or suspended account, or the session's maximum age ends it even when
+  # the socket was never disconnected.
+  defp watch_session(socket, session) do
+    # Some pages run the mount check twice (live_session and the module's own on_mount)
+    socket
+    |> detach_hook(:session_open, :handle_event)
+    |> attach_hook(:session_open, :handle_event, fn _event, _params, socket ->
+      id = socket.assigns.current_account.id
+
+      if BezgelorPortal.Auth.open_account(id, session["session_epoch"], session["signed_in_at"]),
+        do: {:cont, socket},
+        else: {:halt, redirect(socket, to: "/login")}
+    end)
+  end
+
+  # The page opened; each action on it is checked again on the server (BezgelorPortalWeb.AdminEvents):
+  # a hidden button is not a check, an event can be pushed by hand. Runs after :session_open.
+  defp guard_events(socket) do
+    socket
+    |> detach_hook(:admin_event_permission, :handle_event)
+    |> attach_hook(:admin_event_permission, :handle_event, fn event, _params, socket ->
+      case AdminEvents.check(socket.view, event, socket.assigns.current_account) do
+        :ok -> {:cont, socket}
+        {:error, message} -> {:halt, put_flash(socket, :error, message)}
+      end
+    end)
+  end
+
   defp describe(nil), do: "page's"
   defp describe(:staff), do: "admin"
   defp describe(keys), do: keys |> List.wrap() |> Enum.join(" or ")
@@ -181,7 +212,7 @@ defmodule BezgelorPortalWeb.Live.Hooks do
         assign(socket, :current_account, nil)
 
       account_id ->
-        account = BezgelorPortal.Auth.open_account(account_id)
+        account = BezgelorPortal.Auth.open_account(account_id, session["session_epoch"], session["signed_in_at"])
         assign(socket, :current_account, account)
     end
   end

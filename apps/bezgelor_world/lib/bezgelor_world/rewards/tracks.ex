@@ -64,15 +64,19 @@ defmodule BezgelorWorld.Rewards.Tracks do
   """
   @spec login_packet(ctx()) :: struct()
   def login_packet(ctx) do
-    %World.ServerRewardTracksReload{tracks: Enum.map(shown_tracks(ctx), &view(ctx, &1, snapshot(ctx)))}
+    # The stored rows, the points and the character are read once for the whole list: every
+    # map entry sends it, with about 30 tracks.
+    snap = snapshot(ctx)
+    ctx = Map.put(ctx, :character, ctx[:character] || character_of(ctx) || %{})
+
+    %World.ServerRewardTracksReload{tracks: Enum.map(shown_tracks(snap), &view(ctx, &1, snap))}
   end
 
   # ContractPvP 0, ContractPvE 1, Challenge 3 (RewardTrack.rewardTrackTypeEnum)
   @contract_types [0, 1]
   @challenge_type 3
 
-  defp shown_tracks(ctx) do
-    states = Map.new(RewardTracks.list(ctx.account_id, ctx.character_id), &{&1.track_id, &1})
+  defp shown_tracks(%{rows: states}) do
     always = [TrackRules.loyalty_type(), @challenge_type | @contract_types]
 
     TrackRules.tracks()

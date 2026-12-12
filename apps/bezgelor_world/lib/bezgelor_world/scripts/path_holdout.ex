@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   participant (`{:path_mission, guid, mission_id, :complete}`).
 
   Args: `%{mission_id, plan, participants: [guid], position, beacon}`.
-  Signals: `{:join, guid}` (another Soldier activated the beacon),
+  Signals: `{:join, guid}` (a Soldier activated the beacon: another joins, one in it gets the status again),
   `:cancel` (GM / portal).
   """
   use BezgelorWorld.Script, name: "PathHoldout"
@@ -119,16 +119,47 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_signal({:join, guid}, _data, ctx) do
     s = state(ctx)
 
-    if s.done or MapSet.member?(s.participants, guid) do
-      :ok
-    else
-      s = %{s | participants: MapSet.put(s.participants, guid)}
-      {[{:packet, guid, status_packet(s, ctx)}], s}
+    cond do
+      s.done ->
+        :ok
+
+      # Already in it (the beacon pressed again, say after a reload): the status again, or nothing answers
+      # (Algoroc 256: the second press of beacon 14050 got no ServerPathSoldierHoldoutStatus).
+      MapSet.member?(s.participants, guid) ->
+        [{:packet, guid, status_packet(s, ctx)}]
+
+      true ->
+        s = %{s | participants: MapSet.put(s.participants, guid)}
+        {[{:packet, guid, status_packet(s, ctx)}], s}
     end
   end
 
   def on_signal(:cancel, _data, ctx), do: finish(state(ctx), :script_cancel, ctx)
   def on_signal(_name, _data, _ctx), do: :ok
+
+  # A Soldier who leaves the zone (released to a Holo-Crypt, teleported, logged out) leaves the holdout now,
+  # while the zone can still reach their client: the area check would only find them gone, and say nothing,
+  # so their client kept the holdout open. The others go on; with nobody left it ends (FailLeaveArea).
+  @impl true
+  def on_remove_from_map(%{type: :player, guid: guid}, ctx) do
+    s = state(ctx)
+
+    if MapSet.member?(s.participants, guid) and not s.done do
+      s = %{s | participants: MapSet.delete(s.participants, guid)}
+      left = {:packet, guid, ending(s, :fail_leave_area)}
+
+      if MapSet.size(s.participants) == 0 do
+        {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
+        {[left | actions], s}
+      else
+        {[left], s}
+      end
+    else
+      :ok
+    end
+  end
+
+  def on_remove_from_map(_entity, _ctx), do: :ok
 
   @impl true
   def on_unit_death(%{type: :player, guid: guid}, _killer, ctx) do
@@ -190,23 +221,6 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         :ok
     end
   end
-
-  @impl true
-  def on_remove_from_map(%{type: :player, guid: guid}, ctx) do
-    s = state(ctx)
-
-    if MapSet.member?(s.participants, guid) and not s.done do
-      s = %{s | participants: MapSet.delete(s.participants, guid)}
-
-      if MapSet.size(s.participants) == 0,
-        do: finish(s, :fail_no_participants, ctx, notify: false),
-        else: {[], s}
-    else
-      :ok
-    end
-  end
-
-  def on_remove_from_map(_entity, _ctx), do: :ok
 
   # -- running -----------------------------------------------------------------------
 

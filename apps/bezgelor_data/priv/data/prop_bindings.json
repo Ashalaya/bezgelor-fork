@@ -270,6 +270,88 @@
    "yaw": -3.1416,
    "provenance": "derived",
    "basis": "Designed spawn of 36247 (quest 7540 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 40355), after quest 6302); the unit is drawn as the whole tree and the map prop 1616496 (Cine_EverstarGrove_ElderrootAwakened_EXPORT_elderoot.m3), 49.7 m away, is that tree: it is bound to it and moved onto it, so the client draws one tree, the unit"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20787,
+   "position": [
+    4266.375,
+    -814.483,
+    -2448.359
+   ],
+   "active_prop_id": 960343,
+   "prop": 960343,
+   "prop_model": "PRP_SanctuaryCommon_Desk_000.m3",
+   "move_to": [
+    4265.59,
+    -814.805,
+    -2446.712
+   ],
+   "yaw": 1.0312,
+   "provenance": "derived",
+   "basis": "Exile Express delivery point (objective 7509 marker WorldLocation2 15421 (activate of 1)); moved onto the furniture at the delivery location, prop 960343 (PRP_SanctuaryCommon_Desk_000.m3) in Eastern.3b48.area, so the client draws one piece of furniture"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20788,
+   "position": [
+    4245.328,
+    -803.462,
+    -2339.222
+   ],
+   "active_prop_id": 954373,
+   "prop": 954373,
+   "prop_model": "PRP_Container_Defiance_000.m3",
+   "move_to": [
+    4247.06,
+    -803.462,
+    -2338.76
+   ],
+   "yaw": -0.7642,
+   "provenance": "derived",
+   "basis": "Exile Express delivery point (objective 7510 marker WorldLocation2 15420 (activate of 1)); moved onto the furniture at the delivery location, prop 954373 (PRP_Container_Defiance_000.m3) in Eastern.3b48.area, so the client draws one piece of furniture; display 23438 matches this prop instead of drawing a Pell bench",
+   "display_info": 23438
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20789,
+   "position": [
+    4216.799,
+    -810.962,
+    -2160.366
+   ],
+   "active_prop_id": 954166,
+   "prop": 954166,
+   "prop_model": "PRP_Table_PicnicBoardsFold_Brown_003.m3",
+   "move_to": [
+    4215.157,
+    -810.962,
+    -2161.186
+   ],
+   "yaw": 2.7288,
+   "provenance": "derived",
+   "basis": "Exile Express delivery point (objective 7512 marker WorldLocation2 15418 (activate of 1)); moved onto the furniture at the delivery location, prop 954166 (PRP_Table_PicnicBoardsFold_Brown_003.m3) in Eastern.3b48.area, so the client draws one piece of furniture"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20790,
+   "position": [
+    4189.614,
+    -810.962,
+    -2232.98
+   ],
+   "active_prop_id": 957819,
+   "prop": 957819,
+   "prop_model": "PRP_Crate_SmugglerWeapon_Brown_000.m3",
+   "move_to": [
+    4188.76,
+    -810.962,
+    -2233.92
+   ],
+   "yaw": -1.6626,
+   "provenance": "derived",
+   "basis": "Exile Express delivery point (objective 7511 marker WorldLocation2 15419 (activate of 1)); moved onto the furniture at the delivery location, prop 957819 (PRP_Crate_SmugglerWeapon_Brown_000.m3) in Eastern.3b48.area, so the client draws one piece of furniture; display 22594 matches this prop instead of drawing a Pell bench",
+   "display_info": 22594
   }
  ],
  "designed_units": [
@@ -440,6 +522,144 @@
    "prop_model": "PRP_DestinationScreen_Dominion_000.m3",
    "provenance": "guess",
    "basis": "Designed: the capture has no unit in the Destiny docking bay, whose screens are dark (test reports bez-2mpm, bez-r6kx). Prop 8324 (PRP_DestinationScreen_Dominion_000.m3) of dressing 1 of STR_Layout_DominionArkship_DockingBay_001_STR_Layout_DominionArkship_DockingBay_001.dgn, placed at the layout's PROp record (word 0x006cc0fc); the unit is the Exile bay's wall screen, Creature2 74908 \"NPEU - Screen - Flavor - State3\", which stands on such props there"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 40836,
+   "entity_type": 12,
+   "display_info": 24683,
+   "faction1": null,
+   "faction2": null,
+   "position": [
+    5786.832,
+    -983.617,
+    -865.567
+   ],
+   "rotation": [
+    2.5602,
+    0.0,
+    0.0
+   ],
+   "active_prop_id": 981248,
+   "prop": 981248,
+   "prop_model": "PRP_Mailbox_FishWoodPost_Green_000.m3",
+   "provenance": "guess",
+   "basis": "Designed: the capture has no mailbox unit on the map prop 981248 (PRP_Mailbox_FishWoodPost_Green_000.m3), so the client drew the prop alone and it could not be used (#1005). The unit is the one the capture puts on most mailbox props, Creature2 40836, bound to the prop and standing on it"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 40836,
+   "entity_type": 12,
+   "display_info": 24683,
+   "faction1": null,
+   "faction2": null,
+   "position": [
+    5189.919,
+    -886.222,
+    -2340.458
+   ],
+   "rotation": [
+    1.5112,
+    0.0,
+    0.0
+   ],
+   "active_prop_id": 5729888,
+   "prop": 5729888,
+   "prop_model": "PRP_Mailbox_Defiance_000.m3",
+   "provenance": "guess",
+   "basis": "Designed: the capture has no mailbox unit on the map prop 5729888 (PRP_Mailbox_Defiance_000.m3), so the client drew the prop alone and it could not be used (#1005). The unit is the one the capture puts on most mailbox props, Creature2 40836, bound to the prop and standing on it"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 40836,
+   "entity_type": 12,
+   "display_info": 24683,
+   "faction1": null,
+   "faction2": null,
+   "position": [
+    5800.867,
+    -878.733,
+    -2550.12
+   ],
+   "rotation": [
+    -2.0262,
+    0.0,
+    0.0
+   ],
+   "active_prop_id": 5729895,
+   "prop": 5729895,
+   "prop_model": "PRP_Mailbox_Defiance_000.m3",
+   "provenance": "guess",
+   "basis": "Designed: the capture has no mailbox unit on the map prop 5729895 (PRP_Mailbox_Defiance_000.m3), so the client drew the prop alone and it could not be used (#1005). The unit is the one the capture puts on most mailbox props, Creature2 40836, bound to the prop and standing on it"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 40836,
+   "entity_type": 12,
+   "display_info": 24683,
+   "faction1": null,
+   "faction2": null,
+   "position": [
+    5634.531,
+    -1011.411,
+    -2440.67
+   ],
+   "rotation": [
+    1.9755,
+    0.0,
+    0.0
+   ],
+   "active_prop_id": 5729899,
+   "prop": 5729899,
+   "prop_model": "PRP_Mailbox_Defiance_000.m3",
+   "provenance": "guess",
+   "basis": "Designed: the capture has no mailbox unit on the map prop 5729899 (PRP_Mailbox_Defiance_000.m3), so the client drew the prop alone and it could not be used (#1005). The unit is the one the capture puts on most mailbox props, Creature2 40836, bound to the prop and standing on it"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 40836,
+   "entity_type": 12,
+   "display_info": 24683,
+   "faction1": null,
+   "faction2": null,
+   "position": [
+    5104.417,
+    -874.854,
+    -2875.588
+   ],
+   "rotation": [
+    2.2615,
+    0.0,
+    0.0
+   ],
+   "active_prop_id": 5729912,
+   "prop": 5729912,
+   "prop_model": "PRP_Mailbox_Defiance_000.m3",
+   "provenance": "guess",
+   "basis": "Designed: the capture has no mailbox unit on the map prop 5729912 (PRP_Mailbox_Defiance_000.m3), so the client drew the prop alone and it could not be used (#1005). The unit is the one the capture puts on most mailbox props, Creature2 40836, bound to the prop and standing on it"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40836,
+   "entity_type": 12,
+   "display_info": 24683,
+   "faction1": null,
+   "faction2": null,
+   "position": [
+    2312.473,
+    -750.96,
+    2144.317
+   ],
+   "rotation": [
+    -1.4548,
+    0.0,
+    0.0
+   ],
+   "active_prop_id": 6725656,
+   "prop": 6725656,
+   "prop_model": "PRP_Mailbox_Defiance_000.m3",
+   "provenance": "guess",
+   "basis": "Designed: the capture has no mailbox unit on the map prop 6725656 (PRP_Mailbox_Defiance_000.m3), so the client drew the prop alone and it could not be used (#1005). The unit is the one the capture puts on most mailbox props, Creature2 40836, bound to the prop and standing on it"
   }
  ]
 }

@@ -27,9 +27,10 @@ defmodule BezgelorDb.Accounts do
   """
 
   import Ecto.Query
+  require Logger
 
   alias BezgelorDb.Repo
-  alias BezgelorDb.Schema.{Account, AccountSuspension, Character}
+  alias BezgelorDb.Schema.{Account, AccountSuspension, AccountTrustedIp, Character}
 
   # Maximum limit for list queries to prevent abuse
   @max_query_limit 500
@@ -260,7 +261,7 @@ defmodule BezgelorDb.Accounts do
   Validate a session key with expiration checking.
 
   Used by the World Server to validate session keys issued by the Realm Server.
-  Rejects sessions that are older than the configured TTL (default: 1 hour).
+  Rejects sessions older than `@session_ttl_seconds` (1800 seconds, 30 minutes).
 
   ## Parameters
 
@@ -370,6 +371,146 @@ defmodule BezgelorDb.Accounts do
     |> Repo.update()
   end
 
+  # The game login values a sign-in leaves behind: the game token (realm server, 2 minutes) and
+  # the session key (world server, 30 minutes).
+  @login_values [game_token: nil, game_token_issued_at: nil, session_key: nil, session_key_created_at: nil]
+
+  @doc """
+  End the game login values issued to an account (game token and session key), so the next game
+  login starts at the login server again. Used on a ban, a kick and a password change; a password
+  reset, a change of address and closing the account clear them in their own update.
+  """
+  @spec clear_login_values(non_neg_integer()) :: :ok
+  def clear_login_values(account_id) when is_integer(account_id) do
+    Repo.update_all(from(a in Account, where: a.id == ^account_id), set: @login_values)
+    :ok
+  end
+
+  # --- Realm handoff (docs/design/test-world.md) ----------------------------------------------
+
+  # The salt and verifier of an account copied from live onto a test world. Not hex, so no SRP
+  # proof (STS) and no website password check can ever use them: the test world has no login.
+  @handoff_credential "handoff:no-password"
+
+  @doc """
+  Live: spends a session key for a switch to a test world, in one `UPDATE`. The key must match
+  the email (any case) and the account id, and be younger than the session lifetime (30
+  minutes), as for `validate_session_key_with_account/3`. It is cleared, so the same key can be
+  redeemed once and can no longer enter live's own world.
+
+  Returns the account (with the key already cleared) or `{:error, :not_found}` for any mismatch,
+  without saying which part did not match.
+  """
+  @spec redeem_session_key(String.t(), String.t(), integer()) :: {:ok, Account.t()} | {:error, :not_found}
+  def redeem_session_key(email, session_key, account_id)
+      when is_binary(email) and is_binary(session_key) and is_integer(account_id) do
+    cutoff = DateTime.utc_now() |> DateTime.add(-@session_ttl_seconds, :second) |> DateTime.truncate(:second)
+
+    query =
+      from a in Account,
+        where:
+          a.id == ^account_id and a.email == ^String.downcase(email) and a.session_key == ^session_key and
+            a.session_key_created_at >= ^cutoff,
+        select: a
+
+    case Repo.update_all(query, set: [session_key: nil, session_key_created_at: nil]) do
+      {1, [account]} -> {:ok, account}
+      {0, _} -> {:error, :not_found}
+    end
+  end
+
+  @doc """
+  Test world: the local copy of a live account, with live's `id` and `email`, made or brought up
+  to date at each entry. Its salt and verifier can never pass a login (#{inspect(@handoff_credential)}).
+  A new copy gets the default Player role, as a new account does on live.
+
+  A different local account holding the same email (an account made here, or live's account
+  whose email moved) gives it up first: its email is replaced by a placeholder, its id and rows
+  are kept.
+  """
+  @spec upsert_handoff_account(%{id: pos_integer(), email: String.t(), email_verified: boolean()}) ::
+          {:ok, Account.t()} | {:error, term()}
+  def upsert_handoff_account(%{id: id, email: email, email_verified: verified?})
+      when is_integer(id) and id > 0 and is_binary(email) do
+    email = String.downcase(email)
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    Repo.transaction(fn ->
+      from(a in Account,
+        where: a.email == ^email and a.id != ^id,
+        update: [set: [email: fragment("'superseded-' || ? || '@handoff.invalid'", a.id), updated_at: ^now]]
+      )
+      |> Repo.update_all([])
+
+      case Repo.get(Account, id) do
+        nil ->
+          account =
+            Repo.insert!(%Account{
+              id: id,
+              email: email,
+              salt: @handoff_credential,
+              verifier: @handoff_credential,
+              email_verified_at: if(verified?, do: now)
+            })
+
+          # Keep the id sequence past copied ids, so an account made here never takes one.
+          Repo.query!(
+            "SELECT setval(pg_get_serial_sequence('accounts', 'id'), GREATEST((SELECT max(id) FROM accounts), 1))"
+          )
+
+          assign_default_role(account)
+          account
+
+        # An account made here, not by a crossing (registered on this world's website before
+        # registration was closed, or made from a shell): adopting it would let its own password
+        # open a live player's account here. Refused; an operator resolves it.
+        %Account{salt: salt} when salt != @handoff_credential ->
+          Logger.warning(
+            "[Handoff] account #{id} exists here and was not made by a crossing: entry refused " <>
+              "(local_account_conflict)"
+          )
+
+          Repo.rollback(:local_account_conflict)
+
+        existing ->
+          existing
+          |> Ecto.Changeset.change(
+            email: email,
+            email_verified_at: if(verified?, do: existing.email_verified_at || now),
+            deleted_at: nil
+          )
+          |> Repo.update!()
+      end
+    end)
+  rescue
+    error in [Ecto.InvalidChangesetError, Postgrex.Error, Ecto.ConstraintError] ->
+      {:error, Exception.message(error)}
+  end
+
+  @doc """
+  Live: the standing of each of `account_ids` (at most #{@max_query_limit}), as the test world's
+  sweep reads it: `"ok"`, `"banned"`, `"suspended"`, `"deleted"` or `"unknown"`.
+  """
+  @spec standing([integer()]) :: %{integer() => String.t()}
+  def standing(account_ids) when is_list(account_ids) and length(account_ids) <= @max_query_limit do
+    found =
+      from(a in Account, where: a.id in ^account_ids, preload: :suspensions)
+      |> Repo.all()
+      |> Map.new(fn account -> {account.id, standing_of(account)} end)
+
+    Map.new(account_ids, fn id -> {id, Map.get(found, id, "unknown")} end)
+  end
+
+  defp standing_of(%Account{deleted_at: deleted}) when not is_nil(deleted), do: "deleted"
+
+  defp standing_of(account) do
+    case check_suspension(account) do
+      :ok -> "ok"
+      {:error, :account_banned} -> "banned"
+      {:error, {:account_suspended, _}} -> "suspended"
+    end
+  end
+
   @doc """
   Refresh the session timestamp for sliding window expiration.
 
@@ -398,6 +539,16 @@ defmodule BezgelorDb.Accounts do
   @spec get_by_id(integer()) :: Account.t() | nil
   def get_by_id(id) when is_integer(id) do
     Repo.get(Account, id)
+  end
+
+  @doc "The email address of each of these accounts, by id, in one query."
+  @spec emails([integer()]) :: %{integer() => String.t()}
+  def emails([]), do: %{}
+
+  def emails(account_ids) do
+    from(a in Account, where: a.id in ^account_ids, select: {a.id, a.email})
+    |> Repo.all()
+    |> Map.new()
   end
 
   @doc """
@@ -473,11 +624,18 @@ defmodule BezgelorDb.Accounts do
       {:ok, account} = Accounts.register_account("player@example.com", "secret123")
       # account.email_verified_at is nil
   """
-  @spec register_account(String.t(), String.t()) :: {:ok, Account.t()} | {:error, Ecto.Changeset.t()}
+  @spec register_account(String.t(), String.t()) ::
+          {:ok, Account.t()} | {:error, Ecto.Changeset.t() | :registration_closed}
   def register_account(email, password) do
-    with :ok <- check_password_length(password, :insert) do
+    # A disposable test world (Arboria) takes its accounts from live at the crossing only.
+    with :ok <- registration_open(),
+         :ok <- check_password_length(password, :insert) do
       do_register_account(email, password)
     end
+  end
+
+  defp registration_open do
+    if BezgelorCore.Realm.disposable?(), do: {:error, :registration_closed}, else: :ok
   end
 
   defp do_register_account(email, password) do
@@ -633,8 +791,17 @@ defmodule BezgelorDb.Accounts do
       end_time: end_time
     })
     |> Repo.insert()
+    |> tap(&end_login_values/1)
     |> tap(&announce_suspension/1)
   end
+
+  # A suspension in force ends the game login values already issued: the world server would
+  # otherwise take a session key from before the ban for up to 30 minutes.
+  defp end_login_values({:ok, %AccountSuspension{} = suspension}) do
+    if AccountSuspension.active?(suspension), do: clear_login_values(suspension.account_id)
+  end
+
+  defp end_login_values(_error), do: :ok
 
   # The one place a suspension (ban) comes into being, so the one place that tells the
   # world: `[:bezgelor, :account, :suspended]`, which each world server turns into a kick
@@ -692,7 +859,12 @@ defmodule BezgelorDb.Accounts do
   @doc """
   Update an account's password.
 
-  Generates new SRP6 salt and verifier from the new password.
+  Generates new SRP6 salt and verifier from the new password. The game login values already
+  issued (game token, session key) end in the same update, and
+  `[:bezgelor, :account, :password_changed]` disconnects the account's game sessions
+  (`BezgelorWorld.SuspensionKick`): whoever played with the old password signs in again. The
+  account's website sessions end too (`web_sessions_revoked_at`); the page that changed the
+  password signs its own browser in again.
 
   ## Parameters
 
@@ -714,8 +886,83 @@ defmodule BezgelorDb.Accounts do
       {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(account.email, new_password)
 
       account
-      |> Ecto.Changeset.change(%{salt: salt, verifier: verifier})
+      |> Ecto.Changeset.change(
+        Map.merge(
+          %{salt: salt, verifier: verifier, web_sessions_revoked_at: DateTime.utc_now()},
+          Map.new(@login_values)
+        )
+      )
       |> Repo.update()
+      |> announce(:password_changed)
+    end
+  end
+
+  @doc """
+  Whether a password reset is offered to an account: only to one that could sign in with the
+  new password. A closed, banned, suspended or unverified account is refused, so a reset is
+  never a way around any of those.
+  """
+  @spec password_reset_eligibility(Account.t()) ::
+          :ok | {:error, :account_closed | :account_banned | :account_suspended | :email_not_verified}
+  # A test world's copy of a live account (upsert_handoff_account/1) never gets a password of its own.
+  def password_reset_eligibility(%Account{salt: @handoff_credential}), do: {:error, :account_closed}
+
+  def password_reset_eligibility(%Account{} = account) do
+    with false <- deleted?(account),
+         # Read the suspensions again, whatever the struct already holds
+         :ok <- check_suspension(Repo.preload(account, :suspensions, force: true)),
+         :ok <- check_email_verified(account) do
+      :ok
+    else
+      true -> {:error, :account_closed}
+      {:error, {:account_suspended, _days}} -> {:error, :account_suspended}
+      {:error, _} = error -> error
+    end
+  end
+
+  @doc """
+  Set a new password for someone who proved control of the account's mailbox.
+
+  `account` is the account as it was when that proof was checked: the update happens only if its
+  address, salt and verifier are still the stored ones, so one proof sets one password, also
+  when two requests arrive together, and none after the password changed by other means
+  (`{:error, :stale}`). The account must still be eligible (`password_reset_eligibility/1`).
+
+  With the new salt and verifier (made from the stored address, as sign-up and the game login
+  expect) the same transaction ends the account's website sessions (`web_sessions_revoked_at`),
+  clears the game token and session key and forgets the trusted addresses of 2-Step
+  Verification. 2-Step Verification itself is not touched. Emits
+  `[:bezgelor, :account, :password_reset]`, which disconnects the account's game sessions.
+  """
+  @spec reset_password(Account.t(), String.t()) ::
+          {:ok, Account.t()}
+          | {:error, :stale | {:ineligible, atom()} | Ecto.Changeset.t()}
+  def reset_password(%Account{} = proven, new_password) do
+    with :ok <- check_password_length(new_password, :update),
+         {:ok, current} <- unchanged_since(proven),
+         :ok <- eligible_for_reset(current) do
+      {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(current.email, new_password)
+
+      current
+      |> replace_credentials(%{salt: salt, verifier: verifier})
+      |> announce(:password_reset)
+    end
+  end
+
+  defp unchanged_since(%Account{id: id} = proven) do
+    case get_by_id(id) do
+      %Account{} = current ->
+        if same_credentials?(current, proven), do: {:ok, current}, else: {:error, :stale}
+
+      nil ->
+        {:error, :stale}
+    end
+  end
+
+  defp eligible_for_reset(account) do
+    case password_reset_eligibility(account) do
+      :ok -> :ok
+      {:error, reason} -> {:error, {:ineligible, reason}}
     end
   end
 
@@ -749,39 +996,90 @@ defmodule BezgelorDb.Accounts do
   end
 
   @doc """
-  Update an account's email address.
+  Change an account's email address.
 
-  The only caller applies a change the player confirmed by clicking the link sent
-  to the new address (`BezgelorPortalWeb.EmailChangeController`), so the new address
-  is verified by that click and `email_verified_at` is set to now. Leaving it unset
-  would lock the player out, since signing in requires a verified email.
+  The SRP6 salt and verifier are made from the address and the password, and only they are
+  stored, so the password is needed: it is checked against the current ones, and both are
+  remade for the new address in the same update. The password is not kept.
 
-  ## Parameters
+  The caller has seen the new address confirmed (the link sent to it,
+  `BezgelorPortalWeb.EmailChangeController`), so it is marked verified. `proven` is the account
+  as it was when that link was checked, as for `reset_password/2`, and the account must be one
+  that could sign in (`password_reset_eligibility/1`). Sessions end as after a reset; emits
+  `[:bezgelor, :account, :email_changed]`.
 
-  - `account` - The account to update
-  - `new_email` - The new email address
-
-  ## Returns
-
-  - `{:ok, account}` on success
-  - `{:error, changeset}` on failure
+  A password older than the length limits is kept as it is.
   """
-  @spec update_email(Account.t(), String.t()) :: {:ok, Account.t()} | {:error, Ecto.Changeset.t()}
-  def update_email(account, new_email) do
-    # Update email and regenerate SRP6 credentials (email is part of the salt derivation)
-    # Note: This means the user will need to use the new email to log in
-    # We need to keep the same password, but we don't have it stored
-    # For now, just update the email - the user will need to reset their password
-    # after changing email if we want to be strict about SRP6
+  @spec change_email(Account.t(), String.t(), String.t()) ::
+          {:ok, Account.t()}
+          | {:error, :wrong_password | :stale | {:ineligible, atom()} | Ecto.Changeset.t()}
+  def change_email(%Account{} = proven, new_email, password)
+      when is_binary(new_email) and is_binary(password) do
+    with {:ok, current} <- unchanged_since(proven),
+         :ok <- eligible_for_reset(current),
+         :ok <- check_current_password(current, password) do
+      new_email = String.downcase(new_email)
+      {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(new_email, password)
 
-    account
-    |> Ecto.Changeset.change(%{
-      email: String.downcase(new_email),
-      email_verified_at: now_utc_second()
-    })
-    |> Ecto.Changeset.unique_constraint(:email)
-    |> Repo.update()
+      changes = %{email: new_email, salt: salt, verifier: verifier, email_verified_at: now_utc_second()}
+
+      current
+      |> replace_credentials(changes)
+      |> announce(:email_changed)
+    end
   end
+
+  defp check_current_password(account, password) do
+    if BezgelorCrypto.Password.verify_password(account.email, password, account.salt, account.verifier),
+      do: :ok,
+      else: {:error, :wrong_password}
+  end
+
+  # New sign-in credentials: in one transaction, and only while the old ones are still stored
+  # (the row is locked, so of two requests one wins). Website sessions, game login values and
+  # trusted addresses end with them.
+  defp replace_credentials(%Account{id: id} = proven, changes) do
+    Repo.transaction(fn ->
+      current = Repo.one(from(a in Account, where: a.id == ^id, lock: "FOR UPDATE"))
+
+      unless current && is_nil(current.deleted_at) && same_credentials?(current, proven),
+        do: Repo.rollback(:stale)
+
+      changes =
+        Map.merge(changes, %{
+          web_sessions_revoked_at: DateTime.utc_now(),
+          game_token: nil,
+          game_token_issued_at: nil,
+          session_key: nil,
+          session_key_created_at: nil
+        })
+
+      current
+      |> Ecto.Changeset.change(changes)
+      |> Ecto.Changeset.validate_format(:email, ~r/^[^\s]+@[^\s]+\.[^\s]+$/, message: "has invalid format")
+      |> Ecto.Changeset.unique_constraint(:email)
+      |> Repo.update()
+      |> case do
+        {:ok, account} ->
+          Repo.delete_all(from(t in AccountTrustedIp, where: t.account_id == ^id))
+          account
+
+        {:error, changeset} ->
+          Repo.rollback(changeset)
+      end
+    end)
+  end
+
+  defp same_credentials?(a, b), do: {a.email, a.salt, a.verifier} == {b.email, b.salt, b.verifier}
+
+  # The database layer cannot call the world: it says so by telemetry, and the world
+  # disconnects the account's game sessions (BezgelorWorld.SuspensionKick).
+  defp announce({:ok, %Account{id: id}} = result, event) do
+    :telemetry.execute([:bezgelor, :account, event], %{count: 1}, %{account_id: id})
+    result
+  end
+
+  defp announce(error, _event), do: error
 
   @doc """
   Soft delete an account.

@@ -28,6 +28,7 @@ defmodule BezgelorData.AchievementIndex do
   @defs_key {__MODULE__, :defs}
   @guild_key {__MODULE__, :guild_index}
   @guild_defs_key {__MODULE__, :guild_defs}
+  @checklists_key {__MODULE__, :checklists}
 
   @type definition :: map()
   @type entry :: %{def: definition(), row: map() | nil}
@@ -55,6 +56,7 @@ defmodule BezgelorData.AchievementIndex do
       end)
       |> Map.new(fn {key, entries} -> {key, Enum.reverse(entries)} end)
 
+    :persistent_term.put(@checklists_key, checklists)
     :persistent_term.put(@key, index)
     :persistent_term.put(@defs_key, Map.new(defs, &{&1.id, &1}))
     Logger.debug("[Achievements] indexed #{length(defs)} achievements under #{map_size(index)} keys")
@@ -139,9 +141,9 @@ defmodule BezgelorData.AchievementIndex do
   defp index, do: :persistent_term.get(@key, %{})
   defp defs, do: :persistent_term.get(@defs_key, %{})
 
-  defp checklist_rows(achievement_id) do
-    Store.list(:achievement_checklists) |> Enum.filter(&(&1.achievementId == achievement_id))
-  end
+  # The rows by achievement, kept by `build_index/0`.
+  defp checklist_rows(achievement_id),
+    do: Map.get(:persistent_term.get(@checklists_key, %{}), achievement_id, [])
 
   defp definition(a, type, checklist) do
     %{

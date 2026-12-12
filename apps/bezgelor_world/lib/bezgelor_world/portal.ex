@@ -64,12 +64,26 @@ defmodule BezgelorWorld.Portal do
     |> Enum.frequencies_by(& &1.zone_id)
   end
 
-  @doc "Disconnect a player by account id (the connection's logout path runs)."
+  @doc """
+  Disconnect an account's game connections: the player in the world and any signed-in connection
+  at character select (the connection's logout path runs).
+  """
   @spec kick_player(non_neg_integer(), String.t()) :: :ok | {:error, :not_online}
   def kick_player(account_id, reason \\ "Kicked by administrator") do
-    case WorldManager.get_session(account_id) do
-      nil -> {:error, :not_online}
-      session -> kick(session, reason, account_id: account_id)
+    in_world =
+      case WorldManager.get_session(account_id) do
+        nil -> []
+        session -> [session.connection_pid]
+      end
+
+    connected =
+      if Process.whereis(BezgelorWorld.AccountConnections),
+        do: for({pid, _} <- Registry.lookup(BezgelorWorld.AccountConnections, account_id), do: pid),
+        else: []
+
+    case Enum.uniq(in_world ++ connected) do
+      [] -> {:error, :not_online}
+      pids -> Enum.each(pids, &kick(%{connection_pid: &1}, reason, account_id: account_id))
     end
   end
 
@@ -83,6 +97,12 @@ defmodule BezgelorWorld.Portal do
   end
 
   defp kick(session, reason, who) do
+    # A kicked account signs in again at the login server: the session key and game token issued
+    # before would let the client straight back into the world (BezgelorDb.Accounts.clear_login_values/1).
+    # A kick by character (a GM changing the character's tutorial) is not a sanction and keeps them.
+    with account_id when is_integer(account_id) <- who[:account_id],
+         do: BezgelorDb.Accounts.clear_login_values(account_id)
+
     send(session.connection_pid, {:disconnect, reason})
     Logger.info("[Portal] Kicked #{inspect(who)}: #{reason}")
     :telemetry.execute([:bezgelor, :portal, :kick], %{count: 1}, Map.new(who))
@@ -227,12 +247,15 @@ defmodule BezgelorWorld.Portal do
     |> Enum.sort_by(&{&1.zone_id, &1.instance_id})
   end
 
-  @doc "Players per zone, with the zone's name, busiest first."
-  @spec zone_player_counts() :: [
+  @doc """
+  Players per zone, with the zone's name, busiest first. A caller that already has
+  `list_zone_instances/0`'s answer passes it, so the zones are not asked again.
+  """
+  @spec zone_player_counts([map()]) :: [
           %{zone_id: integer(), zone_name: String.t(), player_count: integer()}
         ]
-  def zone_player_counts do
-    names = Map.new(list_zone_instances(), &{&1.zone_id, &1.zone_name})
+  def zone_player_counts(instances \\ list_zone_instances()) do
+    names = Map.new(instances, &{&1.zone_id, &1.zone_name})
 
     players_by_zone()
     |> Enum.map(fn {zone_id, count} ->

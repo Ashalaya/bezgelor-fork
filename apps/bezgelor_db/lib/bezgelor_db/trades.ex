@@ -114,6 +114,9 @@ defmodule BezgelorDb.Trades do
           if conflict?(e), do: {:error, :conflict}, else: reraise(e, __STACKTRACE__)
       end
 
+    # The items changed owner and slot behind the session caches (BezgelorDb.WriteBehind).
+    Inventory.items_changed([a.character_id, b.character_id])
+
     case result do
       {:ok, summaries} -> {:ok, summaries}
       {:error, reason} -> {:error, reason}

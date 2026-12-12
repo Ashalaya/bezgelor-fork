@@ -16,7 +16,13 @@ defmodule BezgelorWorld.EquipmentRefresh do
   """
 
   alias BezgelorProtocol.{Connection, PacketWriter}
-  alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerEntityVisualUpdate}
+
+  alias BezgelorProtocol.Packets.World.{
+    ServerEntityBoneUpdate,
+    ServerEntityCreate,
+    ServerEntityVisualUpdate
+  }
+
   alias BezgelorWorld.Spell.{DefaultAttack, PlayerProperties}
 
   require Logger
@@ -30,6 +36,7 @@ defmodule BezgelorWorld.EquipmentRefresh do
 
       info ->
         character = info.character
+        BezgelorDb.WornCache.invalidate(Map.get(character, :id))
         equipped = PlayerProperties.equipped_items(character)
 
         info = %{
@@ -75,14 +82,50 @@ defmodule BezgelorWorld.EquipmentRefresh do
 
   @doc """
   Show a player's complete visuals to the zone again (a costume was saved, worn
-  or taken off: the worn costume is read from the database by
-  `ServerEntityCreate.player_visuals/2`). Returns the state unchanged.
+  or taken off: what `BezgelorDb.WornCache` holds is dropped and read again).
+  Returns the state unchanged.
   """
   @spec refresh_visuals(map(), non_neg_integer()) :: map()
   def refresh_visuals(state, guid) do
     case Map.get(state.player_info, guid) do
-      nil -> state
-      info -> tap(state, &broadcast_visuals(&1, guid, info.character))
+      nil ->
+        state
+
+      info ->
+        BezgelorDb.WornCache.invalidate(Map.get(info.character, :id))
+        tap(state, &broadcast_visuals(&1, guid, info.character))
+    end
+  end
+
+  @doc """
+  A player's new look from a stylist (`BezgelorWorld.Appearance.Stylist`): its player info
+  takes the stored character's race, sex and appearance, and everyone in the zone, the
+  player included, is sent its visuals (ServerEntityVisualUpdate, with race and sex) and
+  bones (ServerEntityBoneUpdate). Returns the new state.
+  """
+  @spec appearance_changed(map(), non_neg_integer(), map()) :: map()
+  def appearance_changed(state, guid, stored) do
+    case Map.get(state.player_info, guid) do
+      nil ->
+        state
+
+      info ->
+        character =
+          Map.merge(info.character, %{
+            race: stored.race,
+            sex: stored.sex,
+            appearance: stored.appearance
+          })
+
+        state = put_in(state.player_info[guid], %{info | character: character})
+        broadcast_visuals(state, guid, character)
+        broadcast_bones(state, guid, stored.appearance.bones || [])
+        # The who list and friends list (Presence) and the group (on its next zone change) read
+        # race and sex from the online record.
+        if is_integer(Map.get(stored, :id)),
+          do: BezgelorWorld.Social.Presence.update(stored.id, race: stored.race, sex: stored.sex)
+
+        state
     end
   end
 
@@ -97,9 +140,41 @@ defmodule BezgelorWorld.EquipmentRefresh do
     }
   end
 
+  defp broadcast_bones(state, guid, bones) do
+    {:ok, writer} =
+      ServerEntityBoneUpdate.write(
+        %ServerEntityBoneUpdate{unit_id: guid, bones: bones},
+        PacketWriter.new()
+      )
+
+    payload = PacketWriter.to_binary(writer)
+
+    Enum.each(state.player_info, fn {_guid, other} ->
+      Connection.send_packet(other.connection, :server_entity_bone_update, payload)
+    end)
+  rescue
+    error ->
+      Logger.warning("Could not send bone update for #{guid}: #{Exception.message(error)}")
+  end
+
+  @doc """
+  `visual_update/2` for the player as the zone has it: a rider's hoverboard is the pilot's item visual in
+  ItemSlot.Mount (`Zone.Mounts.pilot_visual/1`), part of the complete visual set while it rides, so a
+  refresh (a gear change, a costume, a new look) does not take the board away.
+  """
+  @spec visual_update(map(), non_neg_integer(), map()) :: ServerEntityVisualUpdate.t()
+  def visual_update(state, guid, character) do
+    update = visual_update(guid, character)
+
+    case BezgelorWorld.Zone.Mounts.pilot_visual(get_in(state, [:player_info, guid, :mount])) do
+      nil -> update
+      visual -> %{update | item_visuals: update.item_visuals ++ [visual]}
+    end
+  end
+
   defp broadcast_visuals(state, guid, character) do
     {:ok, writer} =
-      ServerEntityVisualUpdate.write(visual_update(guid, character), PacketWriter.new())
+      ServerEntityVisualUpdate.write(visual_update(state, guid, character), PacketWriter.new())
 
     payload = PacketWriter.to_binary(writer)
 

@@ -65,7 +65,7 @@ for k, (cid, p) in enumerate(zip([49220, 49221, 49222], ring(ALLEY, 12.0, 3, 30.
     b.add(0, cid, p, facing(p, ALLEY), basis='Objective 1951 "Save Gauntlet Contestants from the Darkspur" (3, optional, at WorldLocation2 39287 r34) (derived); Creature2 %d "Gauntlet Contestant" (faction 1132, level 42 to 50: derived); three in Brawling Alley is a guess' % cid)
 pack(0, ALLEY, [49212, 49214, 49213, 49209, 49399, 49209], 20.0, 'Objective 1951: the Darkspur who attack the contestants: Creature2 49212 Enforcer / 49214 Heavy / 49213 Commando / 49209 Bandit / 49399 Chompacabra (faction 218, level 42: derived); six round the alley is a guess', start=45.0)
 
-# Phase 1 (succeeded:1821): the Proving Ground (the group is taken there): the Bash Brothers.
+# Phase 1 (succeeded:1818, everyone in the shuttle's airlock): the Proving Ground (the group is taken there): the Bash Brothers.
 pack(1, PG, [48454, 48458], 10.0, 'Objective 1822 "Kill the Bash Brothers" (2) (derived); Creature2 48454 Exile Battlebot / 48458 Dominion Battlebot "Bash Brother" (faction 218, level 42: derived); two in the Proving Ground is a guess')
 # Phase 2 (active:1837): the electrified room's door locks.
 for k, (cid, a) in enumerate(zip([48682, 48683, 48684], [38911, 38913, 38914])):
@@ -91,7 +91,10 @@ b.add(8, 48558, off(MAIN, 8.0, -12.0), facing(off(MAIN, 8.0, -12.0), MAIN), basi
 b.add(9, 48554, off(MAIN, 0.0, -14.0), facing(off(MAIN, 0.0, -14.0), MAIN), basis='Objective 1874 "Defeat the Shock King" (TargetGroup 6867 = Creature2 48554, difficulty 5, level 42) in the Main Event (derived)', prov='derived', role='boss', encounter='shock_king')
 
 # -- the event ------------------------------------------------------------------------------------------------------------------
-SEQ = [[1818], [1821], [1819], [1822], [1837], [1834], [1842], [1854], [1977], [1857], [1835], [1858], [1869], [1871], [1874], [1914, 1915]]
+# 1821 (talk to Pilot Taboro) comes first and 1818 (everyone into the shuttle's airlock, WorldLocation2 38909) second: 1821 carries the
+# client's start flag (PublicEventObjective flags 0x1, which the first objective of most events carries and BezgelorWorld.PublicEvent
+# opens at the start), 1818 does not (derived flags; that the airlock follows the talk is inferred).
+SEQ = [[1821], [1818], [1819], [1822], [1837], [1834], [1842], [1854], [1977], [1857], [1835], [1858], [1869], [1871], [1874], [1914, 1915]]
 CREDIT = {
     1822: {'kill': [48454, 48458, 69280, 69281]},
     1834: {'kill': [48516, 48518, 48519, 69302, 69303, 69304]},
@@ -102,13 +105,13 @@ CREDIT = {
     1914: {'interact': [48945]},
     1915: {'interact': [48950]},
 }
-PHASE_ON = [{'phase': 1, 'on': 'succeeded:1821'}, {'phase': 2, 'on': 'active:1837'}, {'phase': 3, 'on': 'active:1834'}, {'phase': 4, 'on': 'active:1854'},
+PHASE_ON = [{'phase': 1, 'on': 'succeeded:1818'}, {'phase': 2, 'on': 'active:1837'}, {'phase': 3, 'on': 'active:1834'}, {'phase': 4, 'on': 'active:1854'},
             {'phase': 5, 'on': 'active:1977'}, {'phase': 6, 'on': 'active:1835'}, {'phase': 7, 'on': 'active:1869'}, {'phase': 8, 'on': 'active:1871'}, {'phase': 9, 'on': 'active:1874'}]
 b.definition = definition(
     EV, 'The Gauntlet (shiphand, world 2183)',
     'designed. The 35 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the retail run chose among arenas and fights (the tables hold the Rockstar Yeti, the Championator, the Voodoo Kin, the houndmasters, Pyro and Maniac, Showtime, '
     'the Charnel Chamber, Brick Braggor\'s final fight, the Splorg trial, the dance-off, the score tokens and the penalty boxes), a run here is the Proving Ground, the Swarm Pit, the Chamber of Choices, Faction Friction and the Main Event with three rounds (Goon Squad, Slice and Dice, the Shock King), '
-    'then the Safe Zone (guess). 1914 and 1915 carry the completes-the-event flag; "Brick" Braggor (an announcer in the normal rows, the final boss of the veteran fight 4671) is not built. The gold medal needs the rescued contestants, the ten golden skulls, an endorsement and the 20 minute timer 4707',
+    'then the Safe Zone (guess). The run opens with 1821 (talk to Pilot Taboro, the client\'s start flag 0x1) and then 1818 (everyone into the shuttle\'s airlock), whose success takes the group to the Proving Ground (derived flags; the order inferred). 1914 and 1915 carry the completes-the-event flag; "Brick" Braggor (an announcer in the normal rows, the final boss of the veteran fight 4671) is not built. The gold medal needs the rescued contestants, the ten golden skulls, an endorsement and the 20 minute timer 4707',
     SEQ, CREDIT, PHASE_ON, bonus=[1951, 1957, 2001, 4707], hold=[],
     enter=[1819], counts={1821: 1, 1819: 1, 1822: 2, 1834: 3, 1854: 3, 1835: 3, 1869: 3, 1871: 2, 1874: 1, 1951: 3, 1957: 10, 1914: 1, 1915: 1},
     extra={})
@@ -127,7 +130,7 @@ b.trash = [K.trash('t_%d' % cid, cname(cid), ids(cid), slug, level=42) for cid, 
 
 b.notes = [
     'The Gauntlet is a shiphand (renamed expedition by the 2015 Reloaded patch). Matching maps 78 (normal), 85 (veteran), 121 (Prime); entered through the group finder, the Nightflare Ladder door of the Malgrave quest, or !instance enter 2183.',
-    'The shuttle (x 537, z -506) and the Proving Ground (x -1007, z 1184) are far apart: the group is taken to the Proving Ground when Pilot Taboro has been spoken to (designed; the retail flight is a cinematic).',
+    'The shuttle (x 537, z -506) and the Proving Ground (x -1007, z 1184) are far apart: the group is taken to the Proving Ground once Pilot Taboro has been spoken to and everyone stands in the shuttle\'s airlock (objective 1818, WorldLocation2 38909) (designed; the retail flight is a cinematic).',
     'Not built: the penalty boxes, the dance-off (Spell4 48026, 48042, 48052, 48535), the Splorg trial (1967), the score tokens (1974, 4670), the electric beams and hazards, the cameras and poses, the Charnel Chamber, the other Main Event fights, Brick Braggor and his pet Splorg (veteran), the opposing-faction choice.',
 ]
 
@@ -135,7 +138,7 @@ b.extra['shiphand'] = {
     'teleports': {'1': 38910},
     'provenance': 'guess',
     'basis': ('The Suspicious Shuttle (x 537, z -506) and the Proving Ground (x -1007, z 1184) are far apart in the map (derived: WorldLocation2 38838 and 38910); the 2014-07-31 patch notes say "Players are now teleported to the start of the gauntlet, instead being pushed there" (reference: '
-              'http://web.archive.org/web/20150325043451/http://dulfy.net/2014/07/31/wildstar-drop-2-sabotage-patch-notes): speaking to Pilot Taboro takes the group to WorldLocation2 38910 (phase 1)'),
+              'http://web.archive.org/web/20150325043451/http://dulfy.net/2014/07/31/wildstar-drop-2-sabotage-patch-notes): speaking to Pilot Taboro (1821) and then gathering in the shuttle\'s airlock (1818) takes the group to WorldLocation2 38910 (phase 1)'),
 }
 
 

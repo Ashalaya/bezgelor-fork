@@ -84,6 +84,7 @@ defmodule BezgelorApi.HealthTest do
     assert body["zones"]["count"] >= 1
     assert is_number(body["zones"]["tick_p95_ms"])
     assert is_number(body["zones"]["tick_lag_ms"])
+    assert is_number(body["zones"]["lateness_p95_ms"])
     assert body["zones"]["stalled"] == []
   end
 
@@ -119,6 +120,72 @@ defmodule BezgelorApi.HealthTest do
       assert Health.status(@ok_listeners, @up, %{stalled: ["1/1"]}, []) == "degraded"
       assert Health.status(@ok_listeners, @up, @quiet, []) == "ok"
       assert Health.http_status(%{status: "degraded"}) == 200
+    end
+  end
+
+  describe "warming up" do
+    @zones %{count: 3, warming: 2, stalled: []}
+
+    test "starting inside the window while a zone has not ticked; nil once all have or past the cap" do
+      assert %{zones: 3, warming: 2, uptime_seconds: 30, window_seconds: 90} = Health.warmup(@zones, 30, 90)
+      assert Health.warmup(%{@zones | warming: 0}, 30, 90) == nil
+      # The cap: 90 s is the end of the window whatever the zones have done.
+      assert Health.warmup(@zones, 89, 90) != nil
+      assert Health.warmup(@zones, 90, 90) == nil
+      assert Health.warmup(@zones, 500, 90) == nil
+    end
+
+    test "no running zone yet counts as warming, until the cap" do
+      assert %{zones: 0, warming: 1} = Health.warmup(%{count: 0, warming: 0, stalled: []}, 5, 90)
+      assert Health.warmup(%{count: 0, warming: 0, stalled: []}, 95, 90) == nil
+    end
+
+    test "a window of 0 turns it off" do
+      assert Health.warmup(@zones, 0, 0) == nil
+    end
+
+    test "the status is starting only when nothing is wrong; a fault shows as ever" do
+      up = %{status: "up"}
+      listeners = %{world: %{status: "up"}, auth: %{status: "disabled"}}
+      quiet = %{stalled: []}
+
+      assert Health.status(listeners, up, quiet, [], true) == "starting"
+      assert Health.status(listeners, up, quiet, [], false) == "ok"
+      assert Health.status(listeners, %{status: "down"}, quiet, [], true) == "down"
+      assert Health.status(%{world: %{status: "down"}}, up, quiet, [], true) == "down"
+      assert Health.status(listeners, up, %{stalled: ["1/1"]}, [], true) == "degraded"
+      assert Health.status(listeners, up, quiet, [%{rule: :write_behind_lag}], true) == "degraded"
+    end
+
+    test "the report says starting with the warm-up block, and keeps the old keys" do
+      Application.put_env(:bezgelor_api, :health_warmup, window_s: 3_600)
+      on_exit(fn -> Application.put_env(:bezgelor_api, :health_warmup, window_s: 0) end)
+
+      {conn, body} = get_health()
+      assert conn.status == 200
+      assert body["status"] == "starting"
+      assert %{"zones" => 0, "warming" => 1, "window_seconds" => 3_600} = body["warmup"]
+      assert body["warmup_alerts"] == []
+      # What a reader of the report already had.
+      for key <- ~w(realm build uptime_seconds listeners database zones write_behind alerts) do
+        assert Map.has_key?(body, key), key
+      end
+    end
+
+    test "the zone alerts of a warm-up are listed apart; every other alert stays" do
+      alerts = [
+        %{rule: :zone_tick_missed, severity: :warning, message: "zone 1/1: a tick started 900 ms late"},
+        %{rule: :zone_tick_lateness, severity: :warning, message: "zone 2/1: lateness"},
+        %{rule: :zone_tick_p95, severity: :warning, message: "zone 3/1: tick p95"},
+        %{rule: :zone_queue, severity: :warning, message: "zone 4/1: queue"},
+        %{rule: :zone_stalled, severity: :critical, message: "zone 5/1: no tick for 9 s"},
+        %{rule: :write_behind_lag, severity: :warning, message: "saving lags"},
+        %{rule: :script_errors, severity: :warning, message: "script errors"}
+      ]
+
+      {apart, kept} = Health.split_warmup(alerts)
+      assert Enum.map(apart, & &1.rule) == [:zone_tick_missed, :zone_tick_lateness, :zone_tick_p95, :zone_queue]
+      assert Enum.map(kept, & &1.rule) == [:zone_stalled, :write_behind_lag, :script_errors]
     end
   end
 

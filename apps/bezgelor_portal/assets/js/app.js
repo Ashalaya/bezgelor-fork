@@ -24,13 +24,14 @@ import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/bezgelor_portal"
 import topbar from "../vendor/topbar"
+import {ToastDismiss} from "./toast"
 import {Holotable, HolotableDraft, HolotableFile, HolotableCopy, HolotableDrafts, HolotableVideo} from "./holotable"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, Holotable, HolotableDraft, HolotableFile, HolotableCopy, HolotableDrafts, HolotableVideo},
+  hooks: {...colocatedHooks, ToastDismiss, Holotable, HolotableDraft, HolotableFile, HolotableCopy, HolotableDrafts, HolotableVideo},
 })
 
 // Show progress bar on live navigation and form submits
@@ -294,25 +295,45 @@ const copyText = async (text) => {
   return copied
 }
 
+const wireCopyButton = (button, text) => {
+  button.hidden = false
+  const feedback = button.querySelector('[data-copy-feedback]')
+  let timer = null
+  button.addEventListener('click', async () => {
+    const ok = await copyText(text())
+    if (feedback) feedback.textContent = ok ? 'Copied' : 'Copy failed'
+    button.dataset.copied = ok ? 'true' : 'false'
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      if (feedback) feedback.textContent = ''
+      delete button.dataset.copied
+    }, 2000)
+  })
+}
+
+// <button data-copy-target="#id"> copies that element's text; <button data-copy-link="#id"> copies this
+// page's full address with that anchor (the release notes' link beside each version).
 const initCopyButtons = () => {
   document.querySelectorAll('[data-copy-target]').forEach((button) => {
     const source = document.querySelector(button.dataset.copyTarget)
-    if (!source) return
-    button.hidden = false
-    const feedback = button.querySelector('[data-copy-feedback]')
-    let timer = null
-    button.addEventListener('click', async () => {
-      const ok = await copyText(source.textContent.trim())
-      if (feedback) feedback.textContent = ok ? 'Copied' : 'Copy failed'
-      button.dataset.copied = ok ? 'true' : 'false'
-      clearTimeout(timer)
-      timer = setTimeout(() => {
-        if (feedback) feedback.textContent = ''
-        delete button.dataset.copied
-      }, 2000)
-    })
+    if (source) wireCopyButton(button, () => source.textContent.trim())
+  })
+  document.querySelectorAll('[data-copy-link]').forEach((button) => {
+    wireCopyButton(button, () => new URL(button.dataset.copyLink, window.location.href).href)
   })
 }
+
+// A link to a release kept inside the closed "Earlier releases" block opens the block and goes there.
+const openLinkedRelease = () => {
+  if (!window.location.hash.startsWith('#release-')) return
+  const target = document.getElementById(window.location.hash.slice(1))
+  const closed = target && target.closest('details:not([open])')
+  if (closed) {
+    closed.open = true
+    target.scrollIntoView({ block: 'start' })
+  }
+}
+window.addEventListener('hashchange', openLinkedRelease)
 
 // Test cases page (/qa, testing server only). Ticks, the result and the notes of each test case are
 // kept in localStorage; "Copy my results" builds a plain-text report of every test case. The case
@@ -445,6 +466,7 @@ const initQa = () => {
 document.addEventListener('DOMContentLoaded', () => {
   initPlatformPicker()
   initCopyButtons()
+  openLinkedRelease()
   initQa()
   initSmoothScroll()
   initCounterAnimation()

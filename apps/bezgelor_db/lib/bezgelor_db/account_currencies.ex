@@ -134,6 +134,51 @@ defmodule BezgelorDb.AccountCurrencies do
     |> Repo.all()
   end
 
+  @doc "What an account gained of a currency for one `reason` since `since` (the sum of those transactions' deltas)."
+  @spec gained_since(integer(), integer(), String.t(), DateTime.t()) :: non_neg_integer()
+  def gained_since(account_id, currency_id, reason, since) do
+    since = DateTime.truncate(since, :second)
+
+    AccountCurrencyTransaction
+    |> where(
+      [t],
+      t.account_id == ^account_id and t.currency_id == ^currency_id and t.reason == ^reason and
+        t.inserted_at >= ^since
+    )
+    |> select([t], type(coalesce(sum(t.delta), 0), :integer))
+    |> Repo.one()
+    |> Kernel.||(0)
+    |> max(0)
+  end
+
+  @doc """
+  In one query: what an account gained of a currency for one `reason` since `since` (as `gained_since/4`),
+  and how many of those gains were made since `recent` (a rate limit's window; it may start before
+  `since`). Served by the `(account_id, inserted_at)` index.
+  """
+  @spec gained_since_and_recent(integer(), integer(), String.t(), DateTime.t(), DateTime.t()) ::
+          {non_neg_integer(), non_neg_integer()}
+  def gained_since_and_recent(account_id, currency_id, reason, since, recent) do
+    since = DateTime.truncate(since, :second)
+    recent = DateTime.truncate(recent, :second)
+    from = if DateTime.compare(recent, since) == :lt, do: recent, else: since
+
+    {gained, count} =
+      AccountCurrencyTransaction
+      |> where(
+        [t],
+        t.account_id == ^account_id and t.currency_id == ^currency_id and t.reason == ^reason and
+          t.inserted_at >= ^from
+      )
+      |> select([t], {
+        type(coalesce(filter(sum(t.delta), t.inserted_at >= ^since), 0), :integer),
+        type(filter(count(t.id), t.inserted_at >= ^recent and t.delta > 0), :integer)
+      })
+      |> Repo.one()
+
+    {max(gained || 0, 0), count || 0}
+  end
+
   # The row exists and is locked for this transaction (the lock serialises changes
   # of one balance; different currencies and accounts don't wait for each other).
   defp lock_balance(account_id, currency_id) do

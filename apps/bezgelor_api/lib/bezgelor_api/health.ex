@@ -23,8 +23,16 @@ defmodule BezgelorApi.Health do
     `"unknown"`, or the value of `BEZGELOR_BUILD`; a hot deploy sets it to the commit it loaded.
 
   Status: `"down"` when the database or an enabled listener is down (HTTP 503),
-  `"degraded"` when an alert is active or a zone is stalled (HTTP 200), else
-  `"ok"` (HTTP 200).
+  `"degraded"` when an alert is active or a zone is stalled (HTTP 200), `"starting"` while the
+  server is warming up (below), else `"ok"` (HTTP 200).
+
+  **Warming up.** For the first `window_s` seconds after the start (default 90, the cap;
+  `config :bezgelor_api, :health_warmup, window_s: ...`, 0 turns it off) the report is `"starting"`
+  until every zone has ticked once, and carries `warmup: %{zones: n, warming: n, uptime_seconds: s,
+  window_seconds: w}`. In that time the zone alerts (tick time, lateness, whole tick missed, queue)
+  are listed under `warmup_alerts`, not `alerts`, so a restart does not read as a fault; a database
+  or listener that is down, a stalled zone and every other alert show as ever. After the window,
+  or once all zones have ticked, the normal rules apply: a zone that is still late then alerts.
   """
 
   alias BezgelorWorld.Telemetry.{Alerts, Store}
@@ -37,6 +45,9 @@ defmodule BezgelorApi.Health do
 
   @tick_ms 250
   @db_timeout 1_500
+  @window_s 90
+  # The alert rules that a zone's first moments can raise.
+  @warmup_rules [:zone_tick_p95, :zone_tick_lateness, :zone_tick_missed, :zone_queue]
 
   @type report :: %{status: String.t(), http_status: 200 | 503}
 
@@ -55,21 +66,77 @@ defmodule BezgelorApi.Health do
     database = database()
     zones = zones()
     write_behind = write_behind()
-    alerts = alerts()
+    uptime = div(elem(:erlang.statistics(:wall_clock), 0), 1000)
+    warmup = warmup(zones, uptime)
+    {warmup_alerts, alerts} = if warmup, do: split_warmup(alerts()), else: {[], alerts()}
 
-    status = status(listeners, database, zones, alerts)
+    status = status(listeners, database, zones, alerts, warmup != nil)
 
     %{
       status: status,
       realm: realm(),
       build: BezgelorCore.Build.id(),
-      uptime_seconds: div(elem(:erlang.statistics(:wall_clock), 0), 1000),
+      uptime_seconds: uptime,
       listeners: listeners,
       database: database,
       zones: zones,
       write_behind: write_behind,
       alerts: alerts
     }
+    |> Map.merge(if warmup, do: %{warmup: warmup, warmup_alerts: warmup_alerts}, else: %{})
+    |> Map.merge(handoff())
+  end
+
+  @doc """
+  The warm-up state (pure): `zones` is `zones/0`, `uptime` the seconds since the start. `nil` when
+  the server is warm: past the window (`config :bezgelor_api, :health_warmup, window_s:`, default
+  #{@window_s}), or every running zone has ticked once. Otherwise
+  `%{zones: running, warming: not yet ticked, uptime_seconds: s, window_seconds: w}`; no running zone
+  yet counts as warming.
+  """
+  @spec warmup(map(), non_neg_integer(), non_neg_integer() | nil) :: map() | nil
+  def warmup(zones, uptime, window_s \\ nil) do
+    window = window_s || Keyword.get(Application.get_env(:bezgelor_api, :health_warmup, []), :window_s, @window_s)
+    warming = Map.get(zones, :warming, 0)
+
+    if uptime < window and (zones.count == 0 or warming > 0) do
+      %{
+        zones: zones.count,
+        warming: if(zones.count == 0, do: 1, else: warming),
+        uptime_seconds: uptime,
+        window_seconds: window
+      }
+    end
+  end
+
+  @doc "The zone alerts a warm-up can raise go apart (`{apart, kept}`); every other alert stays."
+  @spec split_warmup([map()]) :: {[map()], [map()]}
+  def split_warmup(alerts), do: Enum.split_with(alerts, &(&1.rule in @warmup_rules))
+
+  @doc """
+  The realm handoff (docs/design/test-world.md), only on a server that has it configured: on
+  live `%{handoff: %{role: "live", realms: [2]}}`; on a test world the gate's state,
+  `%{handoff: %{role: "test", status: "open" | "starting" | "incompatible" | "unavailable"}}`
+  (the world port is closed unless "open").
+  """
+  @spec handoff() :: map()
+  def handoff do
+    cond do
+      BezgelorProtocol.Handoff.client?() -> %{handoff: Map.put(gate_status(), :role, "test")}
+      BezgelorProtocol.Handoff.serving?() -> %{handoff: %{role: "live", realms: BezgelorProtocol.Handoff.trusted_realms()}}
+      true -> %{}
+    end
+  end
+
+  defp gate_status do
+    case BezgelorWorld.Handoff.Gate.status() do
+      :open -> %{status: "open"}
+      :starting -> %{status: "starting"}
+      {:closed, {:unavailable, reason}} -> %{status: "unavailable", detail: inspect(reason, limit: 5)}
+      {:closed, reason} -> %{status: "incompatible", detail: inspect(reason, limit: 5)}
+    end
+  catch
+    :exit, _ -> %{status: "down"}
   end
 
   @doc "HTTP status for a report."
@@ -78,11 +145,12 @@ defmodule BezgelorApi.Health do
   def http_status(_report), do: 200
 
   @doc false
-  def status(listeners, database, zones, alerts) do
+  def status(listeners, database, zones, alerts, warming? \\ false) do
     cond do
       database.status != "up" -> "down"
       Enum.any?(listeners, fn {_name, l} -> l.status == "down" end) -> "down"
       alerts != [] or zones.stalled != [] -> "degraded"
+      warming? -> "starting"
       true -> "ok"
     end
   end
@@ -140,7 +208,7 @@ defmodule BezgelorApi.Health do
       fn -> BezgelorDb.Repo.query("SELECT 1", [], timeout: @db_timeout) end
   end
 
-  @doc "Zone instances: count, players, slowest tick p95 and worst tick lag, stalled instances."
+  @doc "Zone instances: count, players, slowest tick p95, worst tick lag and lateness p95, stalled instances."
   @spec zones() :: map()
   def zones do
     stats = Enum.filter(Store.zone_stats(), &Store.zone_running?/1)
@@ -154,6 +222,9 @@ defmodule BezgelorApi.Health do
         stats
         |> Enum.map(&max(&1.age_ms - @tick_ms, 0))
         |> Enum.max(fn -> 0 end),
+      lateness_p95_ms: stats |> Enum.map(& &1.lateness_p95_ms) |> Enum.max(fn -> 0.0 end) |> Float.round(2),
+      # Running zones that have not ticked yet (the warm-up's count).
+      warming: max(running_count() - Enum.count(stats, &(&1.ticks > 0)), 0),
       stalled:
         for(z <- stats, z.age_ms > stalled_after, do: "#{z.zone_id}/#{z.instance_id}")
     }

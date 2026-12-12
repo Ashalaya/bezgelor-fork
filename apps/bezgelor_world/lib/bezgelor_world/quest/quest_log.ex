@@ -325,7 +325,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   defp check_repeatable(%{state: @completed} = quest, info, now) do
     cond do
-      Info.repeat_period(info) == 0 -> {:error, :already_completed}
+      not Info.take_again?(info) -> {:error, :already_completed}
       quest.reset != nil and DateTime.compare(now, quest.reset) == :lt -> {:error, :not_reset}
       true -> :ok
     end
@@ -772,7 +772,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
     # Reverse index order, so that sequential steps aren't completed by the same action.
     matching =
       objectives
-      |> Enum.filter(fn {o, _i} -> match?.(o) end)
+      |> Enum.filter(fn {o, _i} ->
+        match?.(o) and not Info.checklist_follower?(o, info.objectives)
+      end)
       |> Enum.sort_by(fn {_o, i} -> i end, :desc)
 
     {quest, events} =
@@ -849,9 +851,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   # When every required objective is done, the optional ones are completed too,
-  # and so are hidden objectives nothing can drive (see `Info.undriven?/1`).
+  # and so are hidden objectives nothing can drive (see `Info.undriven?/1`) and the visible
+  # face of a hidden checklist (`Info.checklist_follower?/2`).
   defp complete_optional_objectives(quest, info, events) do
-    follows? = fn o -> Info.optional?(o) or Info.undriven?(o) end
+    follows? = fn o ->
+      Info.optional?(o) or Info.undriven?(o) or Info.checklist_follower?(o, info.objectives)
+    end
 
     required_done? =
       info.objectives
@@ -885,7 +890,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # to cure prisoners", The New Plague 5618; `ObjectiveRules.follow_up_stand_in?/1`,
   # our design, not retail evidence; bez-83i0), once its sequential wait is over,
   # and the hidden step of Capture the Mercenary 5607 after the fight
-  # (`ObjectiveRules.hidden_follow_up?/1`, also our design).
+  # (`ObjectiveRules.hidden_follow_up?/1`, also our design), and the hidden tallies
+  # of Sylvan Test of Heart 7025 (`ObjectiveRules.delivery_tally?/1`, ours too) and the Augmentor
+  # tally of Into the Wild 5633 (`ObjectiveRules.scouting_tally?/1`), the message of the hacked relay
+  # of Cracking the Code 6269 (`ObjectiveRules.communique_step?/1`), and the reunion that follows the
+  # lure of An All-Consuming Passion 8806 and 8818 (`ObjectiveRules.lure_reunion?/1`).
   defp complete_paired_events(quest, info, events) do
     info.objectives
     |> Enum.with_index()
@@ -894,7 +903,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
         i > 0 and complete?(Enum.at(info.objectives, i - 1), Enum.at(quest.objectives, i - 1))
 
       follows? =
-        ObjectiveRules.paired_event?(o) or
+        ObjectiveRules.paired_event?(o) or ObjectiveRules.delivery_tally?(o) or
+          ObjectiveRules.scouting_tally?(o) or ObjectiveRules.communique_step?(o) or
+          ObjectiveRules.lure_reunion?(o) or
           ((ObjectiveRules.follow_up_stand_in?(o) or ObjectiveRules.hidden_follow_up?(o)) and
              can_update?(quest, info, o, i))
 
@@ -1119,6 +1130,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
     case Map.get(log.quests, info.id) do
       %{state: state} = quest when state in @active_states ->
         {:ok, log, quest, []}
+
+      # A turn-in is not a take: a Completed quest that may be taken again (flag 0x20) is not
+      # accepted again by its own turn-in (vm1, 2026-12-10 19:50: quest_history count 1, 2, 3).
+      %{state: @completed} ->
+        {:error, :already_completed}
 
       _ ->
         # Auto-complete quests can be completed without being accepted first.

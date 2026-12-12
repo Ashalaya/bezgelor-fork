@@ -19,8 +19,8 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   What a character's sets give it while it plays is a set of spells that must
   be on it: the augment spell of each AMP of the active set
   (`EldanAugmentation.spell4IdAugment`) and the passive of the chosen stance
-  (`Class.spell4IdInnateAbilityPassive0N`), and for a Warrior, Engineer or Medic
-  the class's "On Start" passive (`class_start_passive?/1`). A change is reconciled by removing
+  (`Class.spell4IdInnateAbilityPassive0N`), and for a Warrior, Engineer, Medic or
+  Spellslinger the class's "On Start" passive (`class_start_passive?/1`). A change is reconciled by removing
   the spells that left the set and casting the ones that joined it (as the
   player, not user initiated) through a `{:spec_auras, ...}` message to the
   zone, which runs them with its own aura and caster code.
@@ -69,7 +69,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
 
   @doc """
   The spell4 ids that should be lasting on a player of this state: the class's
-  "On Start" passive (Warrior, Engineer and Medic, `class_start_passive?/1`), the active
+  "On Start" passive (Warrior, Engineer, Medic and Spellslinger, `class_start_passive?/1`), the active
   set's AMP augment spells and the chosen stance's passive.
   """
   @spec aura_spells(map(), BezgelorDb.ActionSets.state(), pos_integer()) :: [non_neg_integer()]
@@ -91,9 +91,19 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   # on the ability being on the action set; their other rows do not fire (`Spell.Procs`): some
   # would hand out tier and AMP effects to every character (Gamma Rays' tier-8 actuator, 52081's
   # trigger-12 row, names only its spells and no condition on the holder, so a tier-1 Gamma Rays
-  # would get it). Esper 75261, Stalker 70634 and Spellslinger 69704 have no row on 251.
+  # would get it). The Spellslinger's 69704 is cast for its crit row (175756): it gives Flame
+  # Burst's Crit Fluff 69706 on a critical while Flame Burst is on the action set, which the
+  # ability's cast prerequisite (29143) asks for (reports 1354, 1469, 1588, 1635); its rows on
+  # trigger 214 do not fire (`Spell.Procs`). `config :bezgelor_world, :spellslinger_on_start,
+  # false` leaves it out. Esper 75261 and Stalker 70634 are not cast.
   # Designed values: "Class On Start passives".
-  @class_start %{1 => 46_707, 2 => 58_450, 4 => 52_081}
+  @class_start %{1 => 46_707, 2 => 58_450, 4 => 52_081, 7 => 69_704}
+
+  defp class_start(7) do
+    if Application.get_env(:bezgelor_world, :spellslinger_on_start, true),
+      do: [Map.fetch!(@class_start, 7)],
+      else: []
+  end
 
   defp class_start(class) do
     case Map.get(@class_start, class) do
@@ -731,7 +741,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   defp charge(info, price) do
     case Wallet.charge(info.character.id, price) do
       {:ok, structs} -> {:ok, structs}
-      {:error, :insufficient} -> {:error, :insufficient}
+      {:error, reason} -> {:error, reason}
     end
   end
 

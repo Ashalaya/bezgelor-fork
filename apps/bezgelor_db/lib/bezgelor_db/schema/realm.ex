@@ -16,6 +16,9 @@ defmodule BezgelorDb.Schema.Realm do
   - `flags` - Realm flags bitfield
   - `online` - Whether the realm is currently online
   - `note_text_id` - Server message text ID
+  - `required_permission` - A permission key an account must hold for this realm to select or
+    enter it (`BezgelorDb.Realms.entry_allowed?/2`); the row is still listed for everyone. Nil
+    (the default) admits everyone
 
   ## Example
 
@@ -42,6 +45,7 @@ defmodule BezgelorDb.Schema.Realm do
           flags: integer(),
           online: boolean(),
           note_text_id: integer(),
+          required_permission: String.t() | nil,
           inserted_at: DateTime.t() | nil,
           updated_at: DateTime.t() | nil
         }
@@ -54,6 +58,7 @@ defmodule BezgelorDb.Schema.Realm do
     field :flags, :integer, default: 0
     field :online, :boolean, default: false
     field :note_text_id, :integer, default: 0
+    field :required_permission, :string
 
     timestamps(type: :utc_datetime)
   end
@@ -71,9 +76,24 @@ defmodule BezgelorDb.Schema.Realm do
   @spec changeset(t(), map()) :: Ecto.Changeset.t()
   def changeset(realm, attrs) do
     realm
-    |> cast(attrs, [:name, :address, :port, :type, :flags, :online, :note_text_id])
+    |> cast(attrs, [
+      :name,
+      :address,
+      :port,
+      :type,
+      :flags,
+      :online,
+      :note_text_id,
+      :required_permission
+    ])
     |> validate_required([:name, :address, :port, :type])
     |> validate_number(:port, greater_than: 0, less_than: 65536)
+    # A typo here would lock everyone out of the realm, so only a declared key is taken.
+    |> validate_change(:required_permission, fn :required_permission, key ->
+      if BezgelorDb.Authorization.Registry.declared?(key),
+        do: [],
+        else: [required_permission: "is not a declared permission"]
+    end)
     |> unique_constraint(:name)
   end
 end

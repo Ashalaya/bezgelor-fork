@@ -78,6 +78,17 @@ defmodule BezgelorProtocol.RateLimit do
   end
 
   @doc """
+  Give a message to its handler through `guard/3`. A repeat the handler knows
+  (`BezgelorProtocol.Handler.repeat?/2`) is dropped first, so it is not counted.
+  """
+  @spec dispatch(map(), atom(), binary(), module()) :: term()
+  def dispatch(state, opcode, payload, handler) do
+    if function_exported?(handler, :repeat?, 2) and handler.repeat?(payload, state),
+      do: {:ok, state},
+      else: guard(state, opcode, &handler.handle(payload, &1))
+  end
+
+  @doc """
   Run `fun.(state)` (the message's handler) unless the message is over its
   family's limit in `:reject` mode; a dropped message answers `{:ok, state}`.
   """

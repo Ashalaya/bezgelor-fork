@@ -22,7 +22,12 @@ defmodule BezgelorDb.Release do
     load_app()
 
     for repo <- repos() do
-      {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :up, all: true))
+      {:ok, _, _} =
+        Ecto.Migrator.with_repo(repo, fn repo ->
+          # A test world on live's database stops before its first migration.
+          BezgelorDb.DisposableGuard.enforce!()
+          Ecto.Migrator.run(repo, :up, all: true)
+        end)
     end
 
     :ok
@@ -32,7 +37,13 @@ defmodule BezgelorDb.Release do
   @spec rollback(module(), integer()) :: :ok
   def rollback(repo, version) do
     load_app()
-    {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :down, to: version))
+
+    {:ok, _, _} =
+      Ecto.Migrator.with_repo(repo, fn repo ->
+        BezgelorDb.DisposableGuard.enforce!()
+        Ecto.Migrator.run(repo, :down, to: version)
+      end)
+
     :ok
   end
 
@@ -51,6 +62,7 @@ defmodule BezgelorDb.Release do
 
     {:ok, _, _} =
       Ecto.Migrator.with_repo(BezgelorDb.Repo, fn _repo ->
+        BezgelorDb.DisposableGuard.enforce!()
         seeds = Application.app_dir(@app, "priv/repo/seeds")
 
         for file <- ["permissions.exs", "roles.exs"] do
@@ -91,6 +103,110 @@ defmodule BezgelorDb.Release do
       end)
 
     IO.puts("grant_role #{email} #{role_name}: #{inspect(result)}")
+    result
+  end
+
+  @doc """
+  Add or change another server's row in this database's realm list, so the client's Change
+  Realm offers it: on live, the test world's row (docs/design/test-world.md). `attrs` holds
+  `name`, `address` (the IPv4 address clients reach that world on), `port`, and optionally
+  `type` (`:pve`), `flags` and `note_text_id`. The realm monitor marks it online while its port
+  answers.
+
+      bin/bezgelor eval 'BezgelorDb.Release.put_realm(2, %{name: "Bezgelor - Testing", address: "203.0.113.5", port: 24001})'
+  """
+  @spec put_realm(pos_integer(), map()) :: :ok | {:error, term()}
+  def put_realm(id, attrs) do
+    load_app()
+    attrs = Map.put_new(attrs, :type, :pve)
+
+    {:ok, result, _} =
+      Ecto.Migrator.with_repo(BezgelorDb.Repo, fn _repo -> BezgelorDb.Realms.upsert_realm(id, attrs) end)
+
+    case result do
+      {:ok, realm} ->
+        IO.puts("Realm #{realm.id} #{realm.name}: #{realm.address}:#{realm.port} (#{realm.type})")
+        :ok
+
+      {:error, changeset} ->
+        IO.puts("put_realm #{id}: #{inspect(changeset.errors)}")
+        {:error, changeset.errors}
+    end
+  end
+
+  @doc """
+  Marks this node's database as a disposable test world's (`BezgelorDb.DatabaseIdentity`), once,
+  right after the test world's own database is created, before its first migration (`migrate/0`
+  refuses on a disposable node until it is marked). Refuses a database that already has tables
+  (migrations or data: it may be live's, through an env file copied from live). Refuses unless this
+  node is configured as a disposable instance (`INSTANCE_DISPOSABLE=1`), so live's environment
+  cannot mark live's database.
+
+      INSTANCE_DISPOSABLE=1 bin/bezgelor eval 'BezgelorDb.Release.mark_disposable()'
+  """
+  @spec mark_disposable() :: :ok | {:error, :not_disposable | :not_new}
+  def mark_disposable do
+    load_app()
+    for app <- [:bezgelor_realm, :bezgelor_world], do: Application.load(app)
+
+    if BezgelorCore.Realm.disposable?() do
+      {:ok, result, _} =
+        Ecto.Migrator.with_repo(BezgelorDb.Repo, fn _repo ->
+          BezgelorDb.DatabaseIdentity.mark_disposable()
+        end)
+
+      case result do
+        :ok ->
+          IO.puts("This database is marked disposable (a test world's).")
+          :ok
+
+        {:error, :not_new} ->
+          IO.puts(
+            "mark_disposable: refused, this database already has tables (migrations or data), " <>
+              "so it may be live's: check DATABASE_URL. Only a database just created is marked. " <>
+              "For a test world, drop and create its own database and mark it before the first " <>
+              "migration: bezgelor-instance wipe <instance> does that (dropdb, createdb, " <>
+              "mark_disposable, migrate)."
+          )
+
+          {:error, :not_new}
+      end
+    else
+      IO.puts("mark_disposable: refused, this node is not INSTANCE_DISPOSABLE=1")
+      {:error, :not_disposable}
+    end
+  end
+
+  @doc """
+  Remove another server's row from this database's realm list (`put_realm/2` undone). Refuses
+  this server's own realm and a realm that still has characters here.
+  """
+  @spec remove_realm(pos_integer()) :: :ok | {:error, term()}
+  def remove_realm(id) do
+    load_app()
+    for app <- [:bezgelor_realm, :bezgelor_world], do: Application.load(app)
+
+    {:ok, result, _} =
+      Ecto.Migrator.with_repo(BezgelorDb.Repo, fn repo ->
+        import Ecto.Query
+
+        cond do
+          id == BezgelorCore.Realm.id() ->
+            {:error, :own_realm}
+
+          repo.exists?(from c in "characters", where: c.realm_id == ^id) ->
+            {:error, :has_characters}
+
+          realm = BezgelorDb.Realms.get_realm(id) ->
+            {:ok, _} = BezgelorDb.Realms.delete_realm(realm)
+            :ok
+
+          true ->
+            :ok
+        end
+      end)
+
+    IO.puts("remove_realm #{id}: #{inspect(result)}")
     result
   end
 

@@ -8,8 +8,9 @@ defmodule BezgelorWorld.LiveEvents do
 
   "Is event X on now?" is `active?/1`; everything of an event asks it. The answer has two layers:
 
-    * the **scheduled** set: `config :bezgelor_world, :live_events` (`LIVE_EVENTS` in a release),
-      none by default. A calendar of dates drives this layer with `schedule/1`; there is none yet.
+    * the **scheduled** set: the events the configuration names (`config :bezgelor_world,
+      :live_events`, `LIVE_EVENTS` in a release; none by default) and those the calendar of dates
+      has on (`BezgelorWorld.LiveEvents.Calendar`, through `schedule/1`).
     * a **GM override** (`override/2`, `/c holiday <id> on|off|auto`): on or off whatever is
       scheduled, until the server restarts.
 
@@ -69,9 +70,11 @@ defmodule BezgelorWorld.LiveEvents do
   @spec active() :: [id()]
   def active, do: for(%{id: id} <- definitions(), active?(id), do: id)
 
-  @doc "The scheduled set: configuration, or what a calendar last passed to `schedule/1`."
+  @doc "The scheduled set: what the configuration names and what the calendar has on."
   @spec scheduled() :: [id()]
-  def scheduled, do: Application.get_env(:bezgelor_world, :live_events, [])
+  def scheduled, do: Enum.uniq(env(:live_events) ++ env(:live_event_calendar_on))
+
+  defp env(key), do: Application.get_env(:bezgelor_world, key, [])
 
   @doc "The GM overrides in force, `%{id => :on | :off}`."
   @spec overrides() :: %{id() => :on | :off}
@@ -88,10 +91,10 @@ defmodule BezgelorWorld.LiveEvents do
 
   # -- changes --------------------------------------------------------------------------
 
-  @doc "Replace the scheduled set (what a calendar of dates would call)."
+  @doc "Replace the calendar's part of the scheduled set (what it has on now)."
   @spec schedule([id()]) :: :ok
   def schedule(ids) when is_list(ids) do
-    change(fn -> Application.put_env(:bezgelor_world, :live_events, ids) end)
+    change(fn -> Application.put_env(:bezgelor_world, :live_event_calendar_on, ids) end)
   end
 
   @doc "Force event `id` on or off, or give it back to the schedule (`:auto`)."

@@ -139,6 +139,43 @@ defmodule BezgelorWorld.Account.Unlocks do
         do: ramp_id
   end
 
+  @doc "Every dye entry whose ramp can be learnt (DyeColorRamp flag bit 1): what a dye box can give."
+  @spec learnable_entry_ids() :: [integer()]
+  def learnable_entry_ids do
+    for e <- Store.list(:generic_unlock_entries),
+        e.genericUnlockTypeEnum == @dye,
+        {:ok, %{flags: flags}} <- [Store.get_dye_color_ramp(e.unlockObject)],
+        (flags &&& @ramp_learnable) != 0,
+        do: e.id
+  end
+
+  @doc """
+  The weight of a dye entry in a dye box's roll: 1 / the ramp's `costMultiplier` (0.35 for the cheap ramps, up
+  to 1.0 for the full-price ones). The client has no rarity column for a dye; the price multiplier is the
+  nearest data (designed, see designed-values.md "Loot bags").
+  """
+  @spec dye_weight(integer()) :: float()
+  def dye_weight(entry_id) do
+    with {:ok, %{unlockObject: ramp_id}} <- Store.get_generic_unlock_entry(entry_id),
+         {:ok, %{costMultiplier: cost}} when is_number(cost) and cost > 0 <- Store.get_dye_color_ramp(ramp_id) do
+      1 / cost
+    else
+      _ -> 1.0
+    end
+  end
+
+  @doc "The name of a dye entry's ramp (the client's text), or \"a dye\"."
+  @spec dye_name(integer()) :: String.t()
+  def dye_name(entry_id) do
+    with {:ok, %{unlockObject: ramp_id}} <- Store.get_generic_unlock_entry(entry_id),
+         {:ok, %{localizedTextIdName: text_id}} <- Store.get_dye_color_ramp(ramp_id),
+         name when is_binary(name) <- BezgelorData.Names.text(text_id) do
+      name
+    else
+      _ -> "a dye"
+    end
+  end
+
   @doc "May the account use this dye ramp? (Ramp 0 is 'no dye'.)"
   @spec dye_unlocked?(integer(), integer()) :: boolean()
   def dye_unlocked?(_account_id, 0), do: true

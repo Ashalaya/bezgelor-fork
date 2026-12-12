@@ -7,9 +7,11 @@ defmodule BezgelorWorld.Quest.EscortTest do
   ends in the excavation site, its node events 1-5 each beside one of the five Strange Panels of the
   hidden checklist 12698) and the escort is done when he arrives (`BezgelorWorld.Scripts.Escorts`).
 
-  The world has three Calidors: his captured spawn at the route's start, and the designed receivers
-  at the hand-ins of 6880 and 6881, 329 and 344 m away (report 35's rule, `designed_spawns.json`),
-  out of view of the whole route. All three leave the escorting player's view while the copy walks.
+  The world has four Calidors: his captured spawn at the route's start, the designed receivers at the
+  hand-ins of 6880 and 6881, 329 and 344 m away (report 35's rule, `designed_spawns.json`), out of view
+  of the whole route, and the designed receiver at 6878's own hand-in inside the Recombination Complex
+  (WorldLocation2 25375, zone 1696, 103 m below the walk's end; reports 1014, 1235), where the walk does
+  not go. All four leave the escorting player's view while the copy walks.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -21,6 +23,8 @@ defmodule BezgelorWorld.Quest.EscortTest do
   @escort 12_598
   @calidor 32_509
   @calidor_at {-2927.675, -745.4135, -2599.531}
+  # 6878's receiver location (WorldLocation2 25375), inside the Recombination Complex.
+  @hand_in_6878 {-2943.994, -856.355, -2603.06}
   # The world's Calidors are within this of his captured spawn.
   @world_range 1_000.0
 
@@ -74,16 +78,22 @@ defmodule BezgelorWorld.Quest.EscortTest do
       refute ObjectiveRules.location_objective?(escort)
     end
 
-    test "the world's other Calidors, the receivers of 6880 and 6881, stand out of view of the route",
+    test "the world's other Calidors: the receivers of 6880 and 6881 stand out of view of the route, 6878's inside the complex",
          %{zone: zone, route: route, calidor: calidor} do
       others =
         for c <- creatures_of(zone, @calidor, @calidor_at, @world_range),
             c.entity.guid != calidor.entity.guid,
             do: c.entity.position
 
-      assert length(others) == 2
+      assert length(others) == 3
 
-      for p <- others,
+      # 6878's hand-in (WorldLocation2 25375), inside the complex, below the walk; the escorting player does not
+      # see him while the copy walks (the escort hides every world Calidor, "accept, follow, credit").
+      {inside, far} = Enum.split_with(others, &(distance(&1, @hand_in_6878) <= 1.0))
+      assert length(inside) == 1
+      assert distance(hd(inside), List.last(route.points)) > 50.0
+
+      for p <- far,
           point <- route.points,
           do: assert(distance(p, point) > CreatureView.view_range())
     end

@@ -13,17 +13,20 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
 
   require Logger
 
+  alias BezgelorAuth.LoginThrottle
   alias BezgelorAuth.Sts.{Packet, Session, TwoStep}
   alias BezgelorDb.Accounts
 
-  # STS error code 3320 at /Auth/LoginStart: the client's LoginStart callback
-  # (decompiled 0x1400b2f20) turns it into login event 0x22, whose handler
+  # STS error code 3320, answered at /Auth/KeyData once the password is right. The client's
+  # LoginStart callback (decompiled 0x1400b2f20) turns it into login event 0x22, whose handler
   # (0x140037220) shows text 758613, "The email address associated with this
   # NCSOFT account has not yet been verified. Please follow the directions in
   # the verification email sent to you at the time of account creation.", with
   # the same form reset as the 3002 refusal (docs/research/2026-10-11-game-2fa.md,
-  # the error-text table).
+  # the error-text table). Whether the client shows it from the KeyData callback too is not
+  # confirmed; if it does not, answer 3002 there.
   @error_email_not_verified 3320
+  @error_invalid_credentials 3002
 
   @doc """
   Handle /Auth/LoginStart
@@ -31,9 +34,11 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
   Request body contains email.
   Response contains salt and B as base64-encoded binary.
 
-  Refused before any SRP exchange: an unknown email (3002), a banned or
-  suspended account (3002), and an account whose email is not verified yet
-  (3320, the client's "email address ... has not yet been verified" text).
+  Refused here: an account or address locked out after too many refused passwords (3002,
+  BezgelorAuth.LoginThrottle), and nothing else. An account that is banned, suspended, closed or not yet verified gets the same salt and B as
+  any account, and is refused at KeyData once its password proof is right (3002, or 3320 for an
+  unverified email), so LoginStart does not tell which emails have such an account. An unknown
+  email gets a made-up salt and B and is refused at KeyData (3002).
   """
   @spec handle_login_start(Packet.t(), Session.t()) ::
           {:ok, binary(), Session.t()}
@@ -53,62 +58,82 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
       case parse_login_start_request(packet.body) do
         {:ok, email} ->
           Logger.debug("[STS] LoginStart for: #{email}")
-
-          case Accounts.get_by_email(email) do
-            nil ->
-              Logger.debug("[STS] Account not found: #{email}")
-              failed(session, :unknown_account, %{email_hash: Bezgelor.Events.Ip.hash_value(email)})
-              # 401 (not 400): Packet.error_response maps it to STS error code
-              # 3002, the only refusal LoginStart's error may carry (the client
-              # shows "Invalid account name or password"); 400 maps to no error
-              # code and the client shows "Unhandled NC Platform Error 15"
-              # (bez-k91).
-              {:error, 401, "Invalid credentials", session}
-
-            %{deleted_at: closed_at} = account when closed_at != nil ->
-              Logger.info("[STS] login refused: account closed", account_id: account.id)
-              failed(session, :closed, %{account_id: account.id})
-              # As a banned account: the client shows "Invalid account name or password".
-              {:error, 403, "Account closed", session}
-
-            account ->
-              # Check if account is banned or suspended
-              case Accounts.check_suspension(account) do
-                {:error, :account_banned} ->
-                  Logger.debug("[STS] Account is banned: #{email}")
-                  failed(session, :banned, %{account_id: account.id})
-                  {:error, 403, "Account banned", session}
-
-                {:error, {:account_suspended, days}} ->
-                  Logger.debug("[STS] Account is suspended: #{email} (#{days} days remaining)")
-                  failed(session, :suspended, %{account_id: account.id, days: days})
-                  {:error, 403, "Account suspended", session}
-
-                :ok ->
-                  case Accounts.check_email_verified(account) do
-                    :ok ->
-                      {:ok, new_session, salt, public_b} = Session.start_login(session, account)
-                      new_session = %{new_session | typed_email: email}
-                      response = build_login_start_response(salt, public_b)
-                      {:ok, response, new_session}
-
-                    {:error, :email_not_verified} ->
-                      # Refused here, before the password proof: no SRP exchange, no session
-                      # key and no game token, and the reply is the same whatever password
-                      # was typed, so it tells nothing about the password. The client shows
-                      # its own text for 3320 at LoginStart (text 758613: "The email address
-                      # associated with this NCSOFT account has not yet been verified...").
-                      Logger.info("[STS] login refused: email not verified", account_id: account.id)
-                      failed(session, :email_not_verified, %{account_id: account.id})
-                      {:error, 403, "Email not verified", @error_email_not_verified, session}
-                  end
-              end
-          end
+          login_start(email, session)
 
         {:error, reason} ->
           Logger.warning("[STS] Invalid LoginStart request: #{inspect(reason)}")
           {:error, 400, "Bad Request", session}
       end
+    end
+  end
+
+  # Too many refused passwords for this account or from this address (BezgelorAuth.LoginThrottle):
+  # refused before the account is looked up and before any SRP work, with the 3002 reply a wrong
+  # password gets (the client shows "Invalid account name or password").
+  defp login_start(email, session) do
+    case LoginThrottle.check(session.client_ip, email) do
+      :ok ->
+        start_for_account(email, session)
+
+      {:error, :throttled} ->
+        Logger.info("[STS] login refused: too many refused passwords (#{LoginThrottle.ip_key(session.client_ip)})")
+        failed(session, :throttled, %{email_hash: Bezgelor.Events.Ip.hash_value(email)})
+        {:error, 401, "Invalid credentials", session}
+    end
+  end
+
+  defp start_for_account(email, session) do
+    case Accounts.get_by_email(email) do
+      # No account: answered like a known email (a made-up salt and B,
+      # Session.start_decoy_login/2), so LoginStart does not tell which emails
+      # have accounts; KeyData then refuses it with 401, which
+      # Packet.error_response maps to STS error code 3002 (the client shows
+      # "Invalid account name or password"; bez-k91).
+      nil ->
+        Logger.debug("[STS] Account not found: #{email}")
+        failed(session, :unknown_account, %{email_hash: Bezgelor.Events.Ip.hash_value(email)})
+        {:ok, new_session, salt, public_b} = Session.start_decoy_login(session, email)
+        {:ok, build_login_start_response(salt, public_b), %{new_session | typed_email: email}}
+
+      account ->
+        {:ok, new_session, salt, public_b} = Session.start_login(session, account)
+        new_session = %{new_session | typed_email: email}
+        {:ok, build_login_start_response(salt, public_b), new_session}
+    end
+  end
+
+  # What an account's state allows once its password proof is right: `:ok`, or the refusal
+  # (status, text, STS code). A banned, suspended or closed account is refused as a wrong
+  # password is (the client shows "Invalid account name or password"); an account whose email is
+  # not verified yet gets the client's own text for 3320 ("The email address associated with this
+  # NCSOFT account has not yet been verified..."). Checked only after the proof, so the refusal
+  # tells nothing to someone who does not know the password.
+  defp account_refusal(%{deleted_at: closed_at} = account) when closed_at != nil do
+    Logger.info("[STS] login refused: account closed", account_id: account.id)
+    {:closed, %{account_id: account.id}, 403, "Account closed", @error_invalid_credentials}
+  end
+
+  defp account_refusal(account) do
+    case Accounts.check_suspension(account) do
+      {:error, :account_banned} ->
+        Logger.debug("[STS] Account is banned: #{account.email}")
+        {:banned, %{account_id: account.id}, 403, "Account banned", @error_invalid_credentials}
+
+      {:error, {:account_suspended, days}} ->
+        Logger.debug("[STS] Account is suspended: #{account.email} (#{days} days remaining)")
+        {:suspended, %{account_id: account.id, days: days}, 403, "Account suspended", @error_invalid_credentials}
+
+      :ok ->
+        case Accounts.check_email_verified(account) do
+          :ok ->
+            :ok
+
+          {:error, :email_not_verified} ->
+            Logger.info("[STS] login refused: email not verified", account_id: account.id)
+
+            {:email_not_verified, %{account_id: account.id}, 403, "Email not verified",
+             @error_email_not_verified}
+        end
     end
   end
 
@@ -122,29 +147,50 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
 
   Client sends A and M1, we verify and return M2.
   """
-  @spec handle_key_data(Packet.t(), Session.t()) :: {:ok_init_encryption, binary(), Session.t()} | {:error, integer(), String.t(), Session.t()}
+  @spec handle_key_data(Packet.t(), Session.t()) ::
+          {:ok_init_encryption, binary(), Session.t()}
+          | {:error, integer(), String.t(), Session.t()}
+          | {:error, integer(), String.t(), integer(), Session.t()}
   def handle_key_data(packet, session) do
     if session.state != :login_start do
       {:error, 400, "Bad Request", session}
     else
       case parse_key_data_request(packet.body) do
         {:ok, client_public_a, client_proof_m1} ->
-          case Session.key_exchange(session, client_public_a, client_proof_m1) do
+          case key_exchange(session, client_public_a, client_proof_m1) do
             {:ok, new_session, server_proof_m2} ->
-              response = build_key_data_response(server_proof_m2)
-              # Signal that encryption should be initialized after sending this response
-              {:ok_init_encryption, response, new_session}
+              case account_refusal(new_session.account) do
+                :ok ->
+                  LoginThrottle.succeeded(session.typed_email)
+                  response = build_key_data_response(server_proof_m2)
+                  # Signal that encryption should be initialized after sending this response
+                  {:ok_init_encryption, response, new_session}
 
+                {reason, attrs, status, text, code} ->
+                  # The password was right, so this is no password guess (not counted for
+                  # the lockout); the exchange ends with no session key and no reply to
+                  # encrypt (Session.refuse_proof/2).
+                  failed(session, reason, attrs)
+                  {:error, status, text, code, Session.refuse_proof(session, LoginThrottle.connection_failures())}
+              end
+
+            # A refused proof ends the exchange (Session.refuse_proof/2): one password per
+            # LoginStart, the refusal counted for the account and the address
+            # (BezgelorAuth.LoginThrottle), and the connection closed after a few.
+            # An unknown email's refusal was put on the event stream at LoginStart.
             {:error, :invalid_proof} ->
-              failed(session, :bad_password, %{account_id: session.account && session.account.id})
+              if session.account,
+                do: failed(session, :bad_password, %{account_id: session.account.id})
+
+              LoginThrottle.failed(session.client_ip, session.typed_email)
               Logger.warning("[STS] Invalid client proof M1 - SRP6 authentication failed")
               Logger.warning("[STS] Typed email versus the account's: " <> email_shape(session))
               Logger.warning("[STS] This usually means the password is wrong or the account was created with incompatible SRP6 credentials")
-              {:error, 401, "Invalid credentials", session}
+              {:error, 401, "Invalid credentials", Session.refuse_proof(session, LoginThrottle.connection_failures())}
 
             {:error, reason} ->
               Logger.warning("[STS] Key exchange error: #{inspect(reason)}")
-              {:error, 500, "Internal error", session}
+              {:error, 500, "Internal error", Session.refuse_proof(session, LoginThrottle.connection_failures())}
           end
 
         {:error, reason} ->
@@ -153,6 +199,18 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
       end
     end
   end
+
+  # The proof of a login without an account (Session.start_decoy_login/2) is worked out like any
+  # other, so it takes as long, and is always refused.
+  defp key_exchange(%{account: nil} = session, client_public_a, client_proof_m1) do
+    case Session.key_exchange(session, client_public_a, client_proof_m1) do
+      {:error, reason} when reason != :invalid_proof -> {:error, reason}
+      _ -> {:error, :invalid_proof}
+    end
+  end
+
+  defp key_exchange(session, client_public_a, client_proof_m1),
+    do: Session.key_exchange(session, client_public_a, client_proof_m1)
 
   @doc """
   Handle /Auth/LoginFinish
@@ -196,7 +254,7 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
   """
   @spec handle_request_game_token(Packet.t(), Session.t()) :: {:ok, binary(), Session.t()} | {:error, integer(), String.t(), Session.t()}
   def handle_request_game_token(_packet, session) do
-    if session.state != :authenticated do
+    if session.state != :authenticated or password_changed?(session.account) do
       {:error, 401, "Unauthorized", session}
     else
       # Get both token formats:
@@ -212,6 +270,15 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
       # Send the GUID string format to client
       response = build_game_token_response(game_token)
       {:ok, response, session}
+    end
+  end
+
+  # This connection proved a password that is no longer the account's (a reset, or a change on
+  # the website): no new game token for it. The client logs in again.
+  defp password_changed?(%{id: id, verifier: verifier}) do
+    case Accounts.get_by_id(id) do
+      %{verifier: ^verifier} -> false
+      _ -> true
     end
   end
 

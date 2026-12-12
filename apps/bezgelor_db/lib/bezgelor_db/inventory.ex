@@ -21,6 +21,7 @@ defmodule BezgelorDb.Inventory do
   import Ecto.Query
   alias BezgelorDb.{Repo, WriteBehind}
   alias BezgelorDb.Schema.{Bag, InventoryItem}
+  alias BezgelorDb.WornCache
 
   # NexusForever InventoryLocation capacities (Inventory 16, PlayerBank 32) and
   # the EquippedItem indexes that hold inventory bags (Bag0-3) and bank bags.
@@ -104,6 +105,53 @@ defmodule BezgelorDb.Inventory do
     |> Repo.all()
   end
 
+  @doc """
+  The items of an online character from its session cache
+  (`BezgelorDb.WriteBehind`, "The session cache"): `{:session, items, version}`,
+  with no flush and no query when the cache holds them, and read from the
+  database (flush, then query) and cached when it does not. `version` is what
+  `BezgelorDb.WriteBehind.session_put/4` needs to know the cache is unchanged
+  since. The order of `items` is not specified.
+
+  `:closed` when the character has no session, and inside a transaction (which
+  must see its own writes and must not show its uncommitted ones to anyone
+  else): the caller reads the database.
+  """
+  @spec load_items(integer()) :: {:session, [InventoryItem.t()], integer()} | :closed
+  def load_items(character_id) do
+    if Repo.transacting?() do
+      :closed
+    else
+      case WriteBehind.session_read(character_id, :inventory) do
+        {:hit, items, version} ->
+          {:session, items, version}
+
+        {:miss, version} ->
+          # The version was taken before the read: a write in between keeps this from landing.
+          items = get_items(character_id)
+          WriteBehind.session_fill(character_id, :inventory, version, items)
+          {:session, items, version}
+
+        :closed ->
+          :closed
+      end
+    end
+  end
+
+  @doc """
+  The character enters the world: open its session cache and read its items
+  (flushing what is queued first), which fills it. Returns the items.
+  """
+  @spec seed_session(integer()) :: [InventoryItem.t()]
+  def seed_session(character_id) do
+    WriteBehind.open_session(character_id)
+
+    case load_items(character_id) do
+      {:session, items, _version} -> items
+      :closed -> get_items(character_id)
+    end
+  end
+
   @doc "Get items in a specific container."
   @spec get_items(integer(), atom()) :: [InventoryItem.t()]
   def get_items(character_id, container_type) do
@@ -153,6 +201,7 @@ defmodule BezgelorDb.Inventory do
         []
       end
     end)
+    |> worn_changed(character_id, [container_type])
   end
 
   @doc "Remove quantity of an item from inventory."
@@ -173,6 +222,7 @@ defmodule BezgelorDb.Inventory do
       Repo.transaction(fn ->
         do_remove_quantity(items, quantity)
       end)
+      |> worn_changed(character_id, Enum.map(items, & &1.container_type))
     end
   end
 
@@ -182,7 +232,7 @@ defmodule BezgelorDb.Inventory do
   def remove_item_at(character_id, container_type, bag_index, slot) do
     case get_item_at(character_id, container_type, bag_index, slot) do
       nil -> {:error, :not_found}
-      item -> Repo.delete(item)
+      item -> item |> Repo.delete() |> worn_changed(character_id, [container_type])
     end
   end
 
@@ -200,6 +250,7 @@ defmodule BezgelorDb.Inventory do
           slot: slot
         })
         |> Repo.update()
+        |> worn_changed(item.character_id, [item.container_type, container_type])
 
       _existing ->
         {:error, :slot_occupied}
@@ -243,6 +294,7 @@ defmodule BezgelorDb.Inventory do
 
       {item1, item2}
     end)
+    |> worn_changed(item1.character_id, [item1.container_type, item2.container_type])
   end
 
   @doc "Stack items if possible."
@@ -280,6 +332,7 @@ defmodule BezgelorDb.Inventory do
             {source, target}
           end
         end)
+        |> worn_changed(target.character_id, [])
     end
   end
 
@@ -342,6 +395,7 @@ defmodule BezgelorDb.Inventory do
 
           {updated_source, new_item}
         end)
+        |> worn_changed(source_item.character_id, [source_item.container_type, dest_container])
     end
   end
 
@@ -433,58 +487,127 @@ defmodule BezgelorDb.Inventory do
   Placements may form cycles (swaps), so every placed item is first parked at
   a unique negative slot and the location index never sees a transient
   duplicate. Returns `{:ok, inserted_items}` in insert order.
+
+  The session cache of every character the changes touch is invalidated once
+  the transaction (this one, or the caller's) has ended. `session: :keep` leaves
+  it alone: for the write-behind job of a commit whose state the cache already
+  holds (`BezgelorWorld.Inventory.commit/2`).
   """
-  @spec apply_changes([tuple()]) :: {:ok, [InventoryItem.t()]} | {:error, term()}
-  def apply_changes(changes) do
-    Repo.transaction(fn ->
-      for {:place, item, _, _} <- changes do
-        set_location!(item.id, item.container_type, -item.id)
-      end
+  @spec apply_changes([tuple()], keyword()) :: {:ok, [InventoryItem.t()]} | {:error, term()}
+  def apply_changes(changes, opts \\ []) do
+    result =
+      Repo.transaction(fn ->
+        for {:place, item, _, _} <- changes do
+          set_location!(item.id, item.container_type, -item.id)
+        end
 
-      changes
-      |> Enum.reduce([], fn
-        {:place, item, container_type, slot}, acc ->
-          set_location!(item.id, container_type, slot)
-          acc
+        changes
+        |> Enum.reduce([], fn
+          {:place, item, container_type, slot}, acc ->
+            set_location!(item.id, container_type, slot)
+            acc
 
-        {:quantity, item, n}, acc ->
-          item = Repo.get!(InventoryItem, item.id)
+          {:quantity, item, n}, acc ->
+            item = Repo.get!(InventoryItem, item.id)
 
-          case item |> InventoryItem.stack_changeset(%{quantity: n}) |> Repo.update() do
-            {:ok, _} -> acc
-            {:error, reason} -> Repo.rollback(reason)
-          end
+            case item |> InventoryItem.stack_changeset(%{quantity: n}) |> Repo.update() do
+              {:ok, _} -> acc
+              {:error, reason} -> Repo.rollback(reason)
+            end
 
-        {:max_stack, item, n}, acc ->
-          {1, _} =
-            InventoryItem |> where([i], i.id == ^item.id) |> Repo.update_all(set: [max_stack: n])
+          {:max_stack, item, n}, acc ->
+            {1, _} =
+              InventoryItem
+              |> where([i], i.id == ^item.id)
+              |> Repo.update_all(set: [max_stack: n])
 
-          acc
+            acc
 
-        {:durability, item, n}, acc ->
-          {1, _} =
-            InventoryItem |> where([i], i.id == ^item.id) |> Repo.update_all(set: [durability: n])
+          {:durability, item, n}, acc ->
+            {1, _} =
+              InventoryItem
+              |> where([i], i.id == ^item.id)
+              |> Repo.update_all(set: [durability: n])
 
-          acc
+            acc
 
-        {:attrs, item, attrs}, acc ->
-          {1, _} = InventoryItem |> where([i], i.id == ^item.id) |> Repo.update_all(set: Map.to_list(attrs))
-          acc
+          {:attrs, item, attrs}, acc ->
+            {1, _} =
+              InventoryItem
+              |> where([i], i.id == ^item.id)
+              |> Repo.update_all(set: Map.to_list(attrs))
 
-        {:delete, item}, acc ->
-          {1, _} = InventoryItem |> where([i], i.id == ^item.id) |> Repo.delete_all()
-          acc
+            acc
 
-        # `id` when the caller reserved it (`reserve_item_ids/1`): the client already has it.
-        {:insert, attrs}, acc ->
-          case %InventoryItem{id: Map.get(attrs, :id)} |> InventoryItem.changeset(attrs) |> Repo.insert() do
-            {:ok, item} -> [item | acc]
-            {:error, reason} -> Repo.rollback(reason)
-          end
+          {:delete, item}, acc ->
+            {1, _} = InventoryItem |> where([i], i.id == ^item.id) |> Repo.delete_all()
+            acc
+
+          # `id` when the caller reserved it (`reserve_item_ids/1`): the client already has it.
+          {:insert, attrs}, acc ->
+            case %InventoryItem{id: Map.get(attrs, :id)}
+                 |> InventoryItem.changeset(attrs)
+                 |> Repo.insert() do
+              {:ok, item} -> [item | acc]
+              {:error, reason} -> Repo.rollback(reason)
+            end
+        end)
+        |> Enum.reverse()
       end)
-      |> Enum.reverse()
-    end)
+
+    for character_id <- changes |> Enum.map(&wearer/1) |> Enum.uniq(),
+        do: WornCache.invalidate(character_id, :equipped)
+
+    if Keyword.get(opts, :session) != :keep,
+      do: session_changed(changes |> Enum.map(&owner/1) |> Enum.uniq())
+
+    result
   end
+
+  # The character whose items a change of `apply_changes/1` touches, or nil.
+  defp owner({:insert, attrs}), do: Map.get(attrs, :character_id)
+
+  defp owner(change) when is_tuple(change) and tuple_size(change) > 1,
+    do: Map.get(elem(change, 1), :character_id)
+
+  defp owner(_change), do: nil
+
+  # The character whose worn items a change of `apply_changes/1` alters, or nil. A stack count,
+  # durability or runes leave the same items worn.
+  defp wearer({:place, %{container_type: from} = item, to, _})
+       when from == :equipped or to == :equipped,
+       do: item.character_id
+
+  defp wearer({:delete, %{container_type: :equipped} = item}), do: item.character_id
+  defp wearer({:insert, %{container_type: :equipped} = attrs}), do: attrs.character_id
+  defp wearer(_change), do: nil
+
+  # Passes `result` on, forgetting the cached equipment when one of `containers` is the equipment.
+  defp worn_changed(result, character_id, containers) do
+    if :equipped in containers, do: WornCache.invalidate(character_id, :equipped)
+    session_changed([character_id])
+    result
+  end
+
+  # The items of these characters changed behind the session cache's back: drop what it holds
+  # once the transaction has ended (the caller's, if the write is inside one). Passing a
+  # character without a session costs one ETS lookup.
+  defp session_changed(character_ids) do
+    ids = for id <- character_ids, is_integer(id), do: id
+
+    if ids != [],
+      do:
+        Repo.after_transaction(fn -> Enum.each(ids, &WriteBehind.invalidate(&1, :inventory)) end)
+
+    :ok
+  end
+
+  @doc """
+  The items of these characters were changed by a write outside this context
+  (`BezgelorDb.Trades`): drop their session caches once the transaction has ended.
+  """
+  @spec items_changed([integer()]) :: :ok
+  def items_changed(character_ids), do: session_changed(character_ids)
 
   @doc """
   Reserve `n` ids from `inventory_items`' sequence, for items whose guid the
@@ -511,13 +634,30 @@ defmodule BezgelorDb.Inventory do
   def set_durabilities(pairs) do
     pairs = Enum.map(pairs, fn {id, n} -> {id, n |> max(0) |> min(100)} end)
 
-    Repo.transaction(fn ->
-      for {id, n} <- pairs do
-        InventoryItem |> where([i], i.id == ^id) |> Repo.update_all(set: [durability: n])
-      end
+    result =
+      Repo.transaction(fn ->
+        for {id, n} <- pairs do
+          InventoryItem |> where([i], i.id == ^id) |> Repo.update_all(set: [durability: n])
+        end
 
-      pairs
-    end)
+        owners =
+          InventoryItem
+          |> where([i], i.id in ^Enum.map(pairs, &elem(&1, 0)))
+          |> select([i], i.character_id)
+          |> distinct(true)
+          |> Repo.all()
+
+        {pairs, owners}
+      end)
+
+    case result do
+      {:ok, {pairs, owners}} ->
+        session_changed(owners)
+        {:ok, pairs}
+
+      {:error, _} = error ->
+        error
+    end
   end
 
   defp set_location!(id, container_type, slot) do
@@ -692,21 +832,29 @@ defmodule BezgelorDb.Inventory do
   end
 
   @doc """
-  Get or create a character's currency record.
+  Get or create a character's currency record. Raises when there is none and it
+  cannot be made; a caller that must not raise uses `modify_currency/3` or
+  `add_currency_behind/3`.
   """
   @spec get_or_create_currency(integer()) :: CharacterCurrency.t()
   def get_or_create_currency(character_id) do
+    case fetch_or_create_currency(character_id) do
+      {:ok, currency} -> currency
+      {:error, reason} -> raise "no currency row for character #{character_id}: #{inspect(reason.errors)}"
+    end
+  end
+
+  defp fetch_or_create_currency(character_id) do
     case Repo.get_by(CharacterCurrency, character_id: character_id) do
       nil ->
-        {:ok, currency} =
-          %CharacterCurrency{}
-          |> CharacterCurrency.changeset(%{character_id: character_id})
-          |> Repo.insert()
+        changeset = CharacterCurrency.changeset(%CharacterCurrency{}, %{character_id: character_id})
 
-        currency
+        # Another process may make the row first: keep that one and read it.
+        with {:ok, _} <- Repo.insert(changeset, on_conflict: :nothing, conflict_target: :character_id),
+             do: {:ok, Repo.get_by!(CharacterCurrency, character_id: character_id)}
 
       currency ->
-        currency
+        {:ok, currency}
     end
   end
 
@@ -724,20 +872,19 @@ defmodule BezgelorDb.Inventory do
   - `{:ok, currency}` on success
   - `{:error, :insufficient_funds}` if trying to remove more than available
   - `{:error, :invalid_currency}` if currency type is invalid
+  - `{:error, changeset}` if the character's currency row cannot be made
   """
   @spec modify_currency(integer(), atom(), integer()) ::
-          {:ok, CharacterCurrency.t()} | {:error, atom()}
+          {:ok, CharacterCurrency.t()} | {:error, atom() | Ecto.Changeset.t()}
   def modify_currency(character_id, currency_type, amount) when is_atom(currency_type) do
     if currency_type in CharacterCurrency.currency_fields() do
       # Every earlier gain written first (`add_currency_behind/3`): the check and
       # the new total see them.
       WriteBehind.flush(character_id, [:currency])
-      currency = get_or_create_currency(character_id)
 
-      case CharacterCurrency.modify_changeset(currency, currency_type, amount) do
-        {:ok, changeset} -> Repo.update(changeset)
-        {:error, reason} -> {:error, reason}
-      end
+      with {:ok, currency} <- fetch_or_create_currency(character_id),
+           {:ok, changeset} <- CharacterCurrency.modify_changeset(currency, currency_type, amount),
+           do: Repo.update(changeset)
     else
       {:error, :invalid_currency}
     end
@@ -786,8 +933,14 @@ defmodule BezgelorDb.Inventory do
 
   The total is the last one told (the overlay, while a gain is queued) or the
   stored one, plus `amount`, capped as `modify_currency/3` caps it.
+
+  When the stored total cannot be read (the row cannot be made, the database
+  fails) the gain is queued all the same and `{:queued, reason}` is returned:
+  there is no total to tell. The writer retries it and logs an error if it has
+  to drop it. The queued path raises nothing: the caller may be a zone process.
   """
-  @spec add_currency_behind(integer(), atom(), pos_integer()) :: {:ok, non_neg_integer()} | {:error, atom()}
+  @spec add_currency_behind(integer(), atom(), pos_integer()) ::
+          {:ok, non_neg_integer()} | {:queued, term()} | {:error, term()}
   def add_currency_behind(character_id, currency_type, amount)
       when is_atom(currency_type) and is_integer(amount) and amount > 0 do
     cond do
@@ -799,28 +952,47 @@ defmodule BezgelorDb.Inventory do
              do: {:ok, Map.get(currency, currency_type, 0)}
 
       true ->
-        key = {:currency, currency_type}
+        case told_total(character_id, currency_type) do
+          {:ok, base} ->
+            key = {:currency, currency_type}
+            max = CharacterCurrency.currency_info(currency_type)[:max]
+            total = if max, do: min(base + amount, max), else: base + amount
+            token = WriteBehind.put_overlay(character_id, key, total)
 
-        base =
-          case WriteBehind.overlay(character_id, key) do
-            {:ok, total} -> total
-            :error -> Map.get(get_or_create_currency(character_id), currency_type, 0)
-          end
+            queue_gain(character_id, currency_type, amount,
+              after: fn _ -> WriteBehind.clear_overlay(character_id, key, token) end
+            )
 
-        max = CharacterCurrency.currency_info(currency_type)[:max]
-        total = if max, do: min(base + amount, max), else: base + amount
-        token = WriteBehind.put_overlay(character_id, key, total)
+            {:ok, total}
 
-        WriteBehind.enqueue(
-          character_id,
-          :currency,
-          fn -> modify_currency(character_id, currency_type, amount) end,
-          what: "#{currency_type} +#{amount}",
-          after: fn _ -> WriteBehind.clear_overlay(character_id, key, token) end
-        )
-
-        {:ok, total}
+          {:error, reason} ->
+            queue_gain(character_id, currency_type, amount, [])
+            {:queued, reason}
+        end
     end
+  end
+
+  # The total a gain is added to: the one told last, or the stored one.
+  defp told_total(character_id, currency_type) do
+    case WriteBehind.overlay(character_id, {:currency, currency_type}) do
+      {:ok, total} ->
+        {:ok, total}
+
+      :error ->
+        with {:ok, currency} <- fetch_or_create_currency(character_id),
+             do: {:ok, Map.get(currency, currency_type, 0)}
+    end
+  rescue
+    error -> {:error, Exception.message(error)}
+  end
+
+  defp queue_gain(character_id, currency_type, amount, opts) do
+    WriteBehind.enqueue(
+      character_id,
+      :currency,
+      fn -> modify_currency(character_id, currency_type, amount) end,
+      [what: "#{currency_type} +#{amount}"] ++ opts
+    )
   end
 
   @doc "Save how many of inventory item `item_id`'s imbuements are done."
@@ -828,7 +1000,11 @@ defmodule BezgelorDb.Inventory do
   def set_imbuement_progress(item_id, progress) do
     case Repo.get(InventoryItem, item_id) do
       nil -> {:error, :not_found}
-      item -> item |> Ecto.Changeset.change(imbuement_progress: progress) |> Repo.update()
+      item ->
+        item
+        |> Ecto.Changeset.change(imbuement_progress: progress)
+        |> Repo.update()
+        |> worn_changed(item.character_id, [])
     end
   end
 end

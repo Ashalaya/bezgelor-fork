@@ -17,6 +17,57 @@ defmodule BezgelorPortalWeb.ContentHTML do
   defp section_class(:fixed), do: "rel-fixed"
   defp section_class(:known_issues), do: "rel-known"
 
+  defp link_label(%{version: nil, date: date}), do: "Copy a link to the update of #{date}"
+  defp link_label(%{version: version}), do: "Copy a link to release #{version}"
+
+  # A symbol for a group heading on the release notes page: one simple outline per class and one for
+  # "Everyone", drawn for this site (24 x 24, one stroke, the heading's colour). Other groups (an
+  # area such as Quests or World) have none. The in-game News tab and `/c news` show the group's name only.
+  @group_icons %{
+    "Everyone" => "M12 2l8.5 5v10L12 22l-8.5-5V7L12 2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+    "Warrior" => "M12 2l2.5 3.5V15h-5V5.5L12 2zM6.5 15h11M12 15v7",
+    "Spellslinger" => "M13 2L5 14h6l-1 8 8-12h-6l1-8z",
+    "Stalker" => "M5 4l6 16M10 4l6 16M15 4l6 16",
+    "Engineer" =>
+      "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1",
+    "Esper" =>
+      "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+    "Medic" => "M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z"
+  }
+
+  attr :group, :string, required: true
+
+  defp group_icon(assigns) do
+    assigns = assign(assigns, :path, Map.get(@group_icons, assigns.group))
+
+    ~H"""
+    <svg
+      :if={@path}
+      class="rel-group-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d={@path} />
+    </svg>
+    """
+  end
+
+  @doc """
+  A section's items as runs of the same group: `[{group | nil, [item]}]`, in order. An item names its group
+  in the release notes file ("All classes", a class, an area); a section without groups is one run with no
+  heading.
+  """
+  def grouped_items(items) do
+    items
+    |> Enum.chunk_by(& &1.group)
+    |> Enum.map(fn [first | _] = run -> {first.group, run} end)
+  end
+
   attr :entry, :map, required: true
 
   # One release: its version and date on a plate at the left (on a phone, above), then its sections.
@@ -25,11 +76,26 @@ defmodule BezgelorPortalWeb.ContentHTML do
     ~H"""
     <article id={"release-#{@entry.date}"} class="release">
       <div class="rel-plate">
-        <%= if @entry.version do %>
-          <span class="rel-ver">{@entry.version}</span>
-        <% else %>
-          <span class="rel-ver patch hud">Update</span>
-        <% end %>
+        <div class="rel-name">
+          <%= if @entry.version do %>
+            <span class="rel-ver">{@entry.version}</span>
+          <% else %>
+            <span class="rel-ver patch hud">Update</span>
+          <% end %>
+          <%!-- Hidden without JavaScript (assets/js/app.js, initCopyButtons). --%>
+          <button
+            type="button"
+            hidden
+            class="rel-link"
+            data-copy-link={"#release-#{@entry.date}"}
+            aria-label={link_label(@entry)}
+            title={link_label(@entry)}
+          >
+            <.icon name="hero-link" class="size-4 rel-link-chain" />
+            <.icon name="hero-check" class="size-4 rel-link-check" />
+            <span data-copy-feedback aria-live="polite" class="sr-only"></span>
+          </button>
+        </div>
         <time datetime={@entry.date} class="hud rel-date">
           {SiteComponents.release_date(@entry.date)}
         </time>
@@ -42,15 +108,20 @@ defmodule BezgelorPortalWeb.ContentHTML do
             <.icon name={section_icon(section.key)} class="size-5 shrink-0" />
             {section.label}
           </h3>
-          <ul>
-            <li :for={item <- section.items}>
-              <span :if={item.field_kit} class="kit">Field Kit {item.field_kit}</span>
-              {item.text}
-              <%!-- The text sits right against the tag's edges: a space inside the tag lets the line break
-                   after its left border and leave a sliver of the tag at the end of the line. --%>
-              <span :if={item.credit} class="credit">{item.credit}</span>
-            </li>
-          </ul>
+          <%= for {group, items} <- grouped_items(section.items) do %>
+            <h4 :if={group} class="rel-group hud">
+              <.group_icon group={group} />{group}
+            </h4>
+            <ul>
+              <li :for={item <- items}>
+                <span :if={item.field_kit} class="kit">Field Kit {item.field_kit}</span>
+                {item.text}
+                <%!-- The text sits right against the tag's edges: a space inside the tag lets the line break
+                     after its left border and leave a sliver of the tag at the end of the line. --%>
+                <span :if={item.credit} class="credit">{item.credit}</span>
+              </li>
+            </ul>
+          <% end %>
         </section>
       </div>
     </article>

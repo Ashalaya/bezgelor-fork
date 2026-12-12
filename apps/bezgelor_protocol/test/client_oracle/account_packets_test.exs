@@ -22,6 +22,7 @@ defmodule BezgelorProtocol.ClientOracle.AccountPacketsTest do
     ServerEntitlement,
     ServerGenericUnlockAccount,
     ServerGenericUnlockResult,
+    ServerOmnibitsWeeklyBonus,
     ServerPendingAccountItemAdd,
     ServerPendingAccountItemGroupRemove,
     ServerPendingAccountItemRemove,
@@ -121,6 +122,11 @@ defmodule BezgelorProtocol.ClientOracle.AccountPacketsTest do
     })
 
     check(:server_pending_account_items_clear, ServerPendingAccountItemsClear, %ServerPendingAccountItemsClear{})
+  end
+
+  test "ServerOmnibitsWeeklyBonus: one uint32" do
+    payload = check(:server_omnibits_weekly_bonus, ServerOmnibitsWeeklyBonus, %ServerOmnibitsWeeklyBonus{earned: 99_881})
+    assert payload == <<99_881::little-32>>
   end
 
   test "account item cooldowns" do

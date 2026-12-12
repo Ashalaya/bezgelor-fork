@@ -18,6 +18,12 @@
 #                                                          print its reasons and stop (exit 3) for
 #                                                          a deploy in the maintenance window
 #                                                          (docs/deploy/hot-deploy.md)
+#   deploy/deploy.sh --host HOST [--instance NAME] build [REF]
+#                                                          build REF and install it for the
+#                                                          instance without activating it; prints
+#                                                          the release id (activate it later, or
+#                                                          start a new test world with it:
+#                                                          bezgelor-instance wipe NAME --release ID)
 #   deploy/deploy.sh --host HOST [--instance NAME] rollback   switch back to the previous release
 #   deploy/deploy.sh --host HOST [--instance NAME] status     releases, service state and /health
 #   deploy/deploy.sh --host HOST add-instance NAME [bezgelor-instance add options]
@@ -51,7 +57,7 @@ local_build=0
 dry_run=0
 
 usage() {
-  sed -n '2,41p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^set -euo pipefail/{/^set -euo pipefail/d;p;}' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -205,6 +211,10 @@ deploy() {
       remote "$release_tool receive-source $id"
       remote "$release_tool build $id"
     fi
+    if [ "$mode" = build ]; then
+      echo "[dry-run] built and installed $id for $instance, not activated"
+      return 0
+    fi
     remote "$release_tool $mode $id"
     remote "$release_tool prune"
     return 0
@@ -227,6 +237,12 @@ deploy() {
     remote "$release_tool build $id"
   fi
 
+  if [ "$mode" = build ]; then
+    # Nothing is pruned: the release just built is not current yet.
+    echo "==> built and installed $id for $instance, not activated"
+    echo "$id"
+    return 0
+  fi
   if [ "$mode" = hot ]; then
     echo "==> loading $id into the running instance"
   else
@@ -242,6 +258,7 @@ case "$command" in
   add-instance) add_instance "$@" ;;
   deploy) deploy "${1:-HEAD}" activate ;;
   hot) deploy "${1:-HEAD}" hot ;;
+  build) deploy "${1:-HEAD}" build ;;
   rollback) remote "$release_tool rollback" ;;
   status) remote "$release_tool status" ;;
   *) usage ;;

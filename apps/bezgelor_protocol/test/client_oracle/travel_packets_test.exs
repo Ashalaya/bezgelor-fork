@@ -53,7 +53,12 @@ defmodule BezgelorProtocol.ClientOracle.TravelPacketsTest do
         })
 
       assert packet.yaw == 1.25
-      assert :ok = ClientOracle.accepts?(:server_change_world, ClientOracle.encode(ServerWorldEnter, packet))
+
+      assert :ok =
+               ClientOracle.accepts?(
+                 :server_change_world,
+                 ClientOracle.encode(ServerWorldEnter, packet)
+               )
     end
   end
 
@@ -61,12 +66,31 @@ defmodule BezgelorProtocol.ClientOracle.TravelPacketsTest do
     payload =
       BezgelorProtocol.CreatureMovement.encode(
         0x2000_1234,
-        BezgelorProtocol.Teleport.relocate_commands({5774.64, -866.81, -2559.21}, {2.46, 0.0, 0.0})
+        BezgelorProtocol.Teleport.relocate_commands(
+          {5774.64, -866.81, -2559.21},
+          {2.46, 0.0, 0.0}
+        )
       )
 
     assert {:ok, %{consumed_bits: bits}} = ClientOracle.unpack(:server_entity_command, payload)
     assert bits > 0
     assert {:error, _} = ClientOracle.accepts?(:server_entity_command, cut(payload))
+  end
+
+  test "in-world teleport: the player's unit leaves any platform first, so the position is the world's" do
+    commands =
+      BezgelorProtocol.Teleport.relocate_commands({-185.0, -1150.0, -3210.0}, {0.0, 0.0, 0.0})
+
+    assert hd(commands) == %{type: :set_platform, unit_id: 0}
+
+    assert List.last(commands) == %{
+             type: :set_position,
+             position: {-185.0, -1150.0, -3210.0},
+             blend: false
+           }
+
+    payload = BezgelorProtocol.CreatureMovement.encode(0x2000_1234, commands)
+    assert :ok = ClientOracle.accepts?(:server_entity_command, payload)
   end
 
   test "ServerLoadingScreen (0x083C) has no fields" do
@@ -78,7 +102,9 @@ defmodule BezgelorProtocol.ClientOracle.TravelPacketsTest do
   test "ServerMovementControlRemove (0x0639) has no fields" do
     payload = ClientOracle.encode(ServerMovementControlRemove, %ServerMovementControlRemove{})
     assert payload == <<>>
-    assert {:ok, %{consumed_bits: 0}} = ClientOracle.unpack(:server_movement_control_remove, payload)
+
+    assert {:ok, %{consumed_bits: 0}} =
+             ClientOracle.unpack(:server_movement_control_remove, payload)
   end
 
   test "ServerGenericError (0x0106) InstanceTransferPending" do
@@ -105,7 +131,10 @@ defmodule BezgelorProtocol.ClientOracle.TravelPacketsTest do
   describe "ServerChat (0x01C8)" do
     test "a System-channel command reply" do
       payload =
-        ClientOracle.encode(ServerChat, ServerChat.system("Teleporting to world 51 (1.0, 2.0, 3.0)."))
+        ClientOracle.encode(
+          ServerChat,
+          ServerChat.system("Teleporting to world 51 (1.0, 2.0, 3.0).")
+        )
 
       assert :ok = ClientOracle.accepts?(:server_chat, payload)
       assert {:error, _} = ClientOracle.accepts?(:server_chat, cut(payload))

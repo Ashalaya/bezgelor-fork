@@ -19,9 +19,48 @@ defmodule BezgelorWorld.DesignedSpawns do
   @file_name "designed_spawns.json"
   @scenery_file "designed_scenery.json"
 
-  @doc "Spawn definitions of the designed spawns in `world_id`."
+  # Switches a hand-written entry may name (`"switch"`): the entry is left out while
+  # `config :bezgelor_world, <switch>: false`. On by default. docs/design/designed-values.md.
+  #   * museum_spawns: the New Imperial Museum of Illium's Artemis Zin and Leg Bone of Shala-Boog
+  #     Display, placed by design on the relic quests' own museum markers; the museum has no
+  #     captured spawns (reports 1671, 713, 1068, 1173, 1721). The museum's way out (62465) is not
+  #     switched, so the switch never strands a player inside.
+  #   * mixing_mayhem_drink: the Festive Mystery Drink (63439) of "Mixing Mayhem" (9586), placed
+  #     by the tool at the taste-test step's marker (WorldLocation2 46903), where retail's own
+  #     spot is not in any table (#1058). `config :bezgelor_world, mixing_mayhem_drink: false` takes the drink away again.
+  #   * mixing_mayhem_dominion: the Dominion twin "Mixing Mayhem" (9587): Bloodshaman Zaari (63141), the gather
+  #     targets 63430, 63745, 63746 and the Festive Mystery Drink in Auroria (world 22), at the step markers
+  #     47243, 47221-47224, 47239-47241, 46893 and 46901, where the capture has none. `config :bezgelor_world,
+  #     mixing_mayhem_dominion: false` takes them away again.
+  #   * museum_displays: the "Relic Quest End" display of each relic (#1544, 16 units), stood in place on its
+  #     pedestal, shown by its own quest gate once the relic is handed in. The position is unconfirmed (no capture
+  #     or table places it). `config :bezgelor_world, museum_displays: false` takes the displays out; the pedestals stay.
+  #   * fezar_units: the Dominion units of "An All-Consuming Passion" (8818), stood at the quest's own markers
+  #     (Fezar's, and the kill marker) where the rules had found the creatures already placed beside the Exile twin
+  #     8806 (#969). Off in config/config.exs: the Loving Mutation is a hostile level 25 boss with no visibility
+  #     gate and would stand 2.5 m from Fezar for every player. `config :bezgelor_world, fezar_units: true` adds them.
+  #     The quest ability and the reunion step of both quests are `lure_recording` (`Quest.ZoneAbilities`).
+  @switches %{
+    "fezar_units" => :fezar_units,
+    "museum_spawns" => :museum_spawns,
+    "mixing_mayhem_drink" => :mixing_mayhem_drink,
+    "mixing_mayhem_dominion" => :mixing_mayhem_dominion,
+    "museum_displays" => :museum_displays
+  }
+
+  @doc """
+  Spawn definitions of the designed spawns in `world_id`, without the entries whose switch is
+  off (`switched_on?/1`).
+  """
   @spec for_world(non_neg_integer()) :: [map()]
-  def for_world(world_id), do: Map.get(all(), world_id, [])
+  def for_world(world_id), do: all() |> Map.get(world_id, []) |> Enum.filter(&switched_on?/1)
+
+  @doc "Is the switch a spawn definition names (if any) on? `config :bezgelor_world, <switch>: false` turns it off."
+  @spec switched_on?(map()) :: boolean()
+  def switched_on?(%{switch: switch}) when is_atom(switch),
+    do: Application.get_env(:bezgelor_world, switch, true) != false
+
+  def switched_on?(_spawn_def), do: true
 
   @doc "Every world's designed spawns: `%{world_id => [spawn_def]}`."
   @spec all() :: %{non_neg_integer() => [map()]}
@@ -62,12 +101,12 @@ defmodule BezgelorWorld.DesignedSpawns do
       rotation: Enum.map(e["rotation"] || [0.0, 0.0, 0.0], &(&1 * 1.0)),
       area_id: e["area_id"] || 0,
       display_info: e["display_info"] || 0,
-      outfit_info: 0,
+      outfit_info: e["outfit_info"] || 0,
       faction1: e["faction1"],
       faction2: e["faction2"],
       respawn_time_ms: e["respawn_time_ms"] || 0,
       patrol_path_id: nil,
-      stat_overrides: [%{stat_id: 10, value: (e["level"] || 1) * 1.0}],
+      stat_overrides: [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ stand_state(e["stand_state"]),
       designed: true,
       quest_id: e["quest_id"],
       label: e["basis"],
@@ -78,7 +117,38 @@ defmodule BezgelorWorld.DesignedSpawns do
       stand_in: e["role"] == "kill" and e["provenance"] == "guess" and e["stand_in"] != false
     }
     |> put_active_prop(e["active_prop_id"])
+    |> put_keep_height(e["role"])
+    |> put_switch(e["switch"])
   end
+
+  # A museum's relic display (`role` "display", a Simple object the generator places on its pedestal's
+  # spot, `tools/designed_spawns/generate.py`) is sent at the height it was given: created with the client's
+  # default movement state, the client lowers a unit onto the terrain under it, which under a museum
+  # floor is below the floor, and the displayed relic stood out of sight (the Blue Horizon and Illium
+  # museums, release 1.2.1 client test). Designed, docs/design/designed-values.md, "The relic displays of
+  # the museums".
+  defp put_keep_height(spawn_def, "display"), do: Map.put(spawn_def, :keep_height, true)
+  defp put_keep_height(spawn_def, _role), do: spawn_def
+
+  defp put_switch(spawn_def, name) when is_binary(name) do
+    case Map.fetch(@switches, name) do
+      {:ok, switch} ->
+        Map.put(spawn_def, :switch, switch)
+
+      :error ->
+        Logger.warning(
+          "[Spawns] unknown switch #{inspect(name)} on Creature2 #{spawn_def.creature_id}"
+        )
+
+        spawn_def
+    end
+  end
+
+  defp put_switch(spawn_def, _name), do: spawn_def
+  # An entry may give the StandState (Stat 12) the unit is created in, as a captured spawn's
+  # entity stats do: a corpse lying on the ground (StandState 9).
+  defp stand_state(state) when is_integer(state), do: [%{stat_id: 12, value: state}]
+  defp stand_state(_state), do: []
 
   # An entry may stand on a world prop of the client's map (`active_prop_id`, the prop's id): the
   # client draws the unit in place of that prop (`BezgelorWorld.PropBindings`), so a prop the

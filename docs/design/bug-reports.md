@@ -408,7 +408,11 @@ Triaging one group:
   the whole context. **Opening a report is audited** (`bugs.view_report`). A "Sync with tracker
   now" button needs `bugs.manage` and is audited (`bugs.sync`).
 * **Players**: the dashboard (`/dashboard`) has a "My bug reports" list: date, what it was about,
-  their words and where it stands, with staff's reply note. Nothing of the captured context.
+  their words and where it stands, with staff's reply note. Nothing of the captured context. It
+  shows the ten newest and links "See all N reports" to `/dashboard/bug-reports`
+  (`MyBugReportsLive`): every report of the signed-in account, newest first, 50 a page, with the
+  whole text and the date a fix was closed. Only the session's account is read (no parameter
+  names an account or a report), whatever its role; add-on errors are left out as on the dashboard.
 
 ## Privacy
 
@@ -426,5 +430,5 @@ Triaging one group:
 | `apps/bezgelor_world/lib/bezgelor_world/bug_report/` | `Conversation`, `Chat`, `Context`, `Reports`, `Activity`, `LogBuffer`, `Br`, `Bead`, `Status`, `Sync`, `Syncer`, `Replies`, `Triage`, `Categories`, `Supervisor`, `KnownIssues`, `Retest`, `Deploy` |
 | `apps/bezgelor_world/lib/bezgelor_world/handler/bug_report_handler.ex` | the two client windows |
 | `apps/bezgelor_world/lib/mix/tasks/` | `bezgelor.bugs.sync`, `bezgelor.bugs.triage` |
-| `apps/bezgelor_portal` | `Admin.BugReportsLive`, the dashboard list |
-| tests | `bug_report/*_test.exs` (with `retest_test.exs`; the sync against a real `br` in `sync_test.exs`), `why/quest_chat_test.exs`, `notices_test.exs`, `e2e/bug_report_session_test.exs` (world); `bug_reports_test.exs` (db); `report_windows_test.exs` (protocol); `bug_reports_live_test.exs` (portal) |
+| `apps/bezgelor_portal` | `Admin.BugReportsLive`, the dashboard list, `MyBugReportsLive` (the whole list) |
+| tests | `bug_report/*_test.exs` (with `retest_test.exs`; the sync against a real `br` in `sync_test.exs`), `why/quest_chat_test.exs`, `notices_test.exs`, `e2e/bug_report_session_test.exs` (world); `bug_reports_test.exs` (db); `report_windows_test.exs` (protocol); `bug_reports_live_test.exs`, `my_bug_reports_live_test.exs` (portal) |

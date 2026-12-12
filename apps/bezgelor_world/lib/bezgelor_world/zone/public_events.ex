@@ -189,6 +189,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   def script_op(state, :fail, id, objective_id, effect),
     do: with_event(state, id, effect, &PublicEvent.fail(&1, objective_id, &2))
 
+  # An objective succeeds whatever it counts (`BezgelorWorld.Instances.BossStart`: a tester's start at a boss).
+  def script_op(state, :succeed, id, objective_id, effect),
+    do: with_event(state, id, effect, &PublicEvent.succeed(&1, objective_id, &2))
+
   def script_op(state, :complete, id, result, effect),
     do: with_event(state, id, effect, &PublicEvent.finish(&1, if(result == :failure, do: :failure, else: :success), &2))
 
@@ -366,6 +370,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # Members within an objective's WorldLocation2 radius (ParticipantsInTriggerVolume).
   defp presence(state, event) do
     enter = Map.get(event.definition, :enter, [])
+    radii = Map.get(event.definition, :radii, %{})
+    enter_zones = enter_zones(event.definition)
+    zones = get(state).zones
 
     for {oid, %{status: :active, def: %{type: type, location: loc}}} <- event.objectives,
         type == :participants_in_trigger_volume or oid in enter,
@@ -373,16 +380,30 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         {:ok, wl} <- [BezgelorData.get_world_location(loc)],
         into: %{} do
       center = {wl.position0, wl.position1, wl.position2}
-      r = max(wl.radius || 0.0, 5.0)
+      # (the definition's radius where it gives one, `radii`)
+      r = radii[oid] || max(wl.radius || 0.0, 5.0)
+      # An `enter` objective of `enter_zones` is also done by a member inside that WorldZone (as its client last reported it).
+      zone = if oid in enter, do: enter_zones[oid]
 
       {oid,
        Enum.count(event.members, fn {guid, _} ->
-         case state.entities[guid] do
-           %Entity{position: p} -> distance(p, center) <= r
-           _ -> false
-         end
+         inside? = zone != nil and zone in zone_and_parents(zones[guid])
+
+         inside? or
+           case state.entities[guid] do
+             %Entity{position: p} -> distance(p, center) <= r
+             _ -> false
+           end
        end)}
     end
+  end
+
+  # `enter_zones` (designed reading of the client data, docs/design/designed-values.md, Public events):
+  # `config :bezgelor_world, event_enter_zones: false` leaves every `enter` objective to its place alone.
+  defp enter_zones(definition) do
+    if Application.get_env(:bezgelor_world, :event_enter_zones, true),
+      do: Map.get(definition, :enter_zones, %{}),
+      else: %{}
   end
 
   defp idle_check(state, id, now, effect) do
@@ -483,6 +504,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
       player ->
         event = get(state).events[id]
+        player = Map.put(player, :rookie, rookie?(event, player.character_id))
         {event, out} = PublicEvent.join(event, player, now())
         vote = PublicEvent.vote_packet(event, guid, now())
         out = if vote, do: out ++ [{:send, guid, vote}], else: out
@@ -504,6 +526,25 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         state |> put_event(id, event) |> apply_out(id, out, effect)
     end
   end
+
+  # A member who has never finished the event successfully (the rookie challenge,
+  # `PublicEvent.rookie_objective?/1`); only asked of events that have one. Without the
+  # database, nobody is a rookie.
+  defp rookie?(%PublicEvent{} = event, character_id) when is_integer(character_id) do
+    if Enum.any?(Map.values(event.objectives), &PublicEvent.rookie_objective?(&1.def)) do
+      try do
+        not BezgelorDb.PublicEvents.succeeded?(character_id, event.id)
+      rescue
+        _ -> false
+      catch
+        :exit, _ -> false
+      end
+    else
+      false
+    end
+  end
+
+  defp rookie?(_event, _character_id), do: false
 
   defp leave(state, id, guid, reason, effect) do
     case get(state).events[id] do

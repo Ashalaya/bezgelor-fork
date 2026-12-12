@@ -55,7 +55,7 @@ defmodule BezgelorProtocol.Handler.PackedWorldHandler do
             # Log with same format as Connection - shows the actual opcode being handled
             Logger.debug("[World] Recv: #{Opcode.name(inner_opcode)} (#{byte_size(inner_payload)} bytes)")
 
-            BezgelorProtocol.RateLimit.guard(state, inner_opcode, &handler.handle(inner_payload, &1))
+            BezgelorProtocol.RateLimit.dispatch(state, inner_opcode, inner_payload, handler)
 
           {:error, reason} ->
             {:error, reason}

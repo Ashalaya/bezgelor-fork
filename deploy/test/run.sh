@@ -75,10 +75,32 @@ case "$*" in
   *) printf '' ;;
 esac
 EOF
+# psql logs its arguments and input. It keeps the databases bezgelor-instance asks about in files:
+# $FAKE_DIR/pg_db_<name> holds "<tables> <comment>" (no file: no such database). CREATE DATABASE
+# makes an empty one, DROP DATABASE removes it.
 cat >"$T/bin/psql" <<'EOF'
 #!/bin/sh
 echo "psql $*" >>"$FAKE_LOG"
-cat >>"$FAKE_LOG"
+input="$(cat)"
+printf '%s\n' "$input" >>"$FAKE_LOG"
+db=""
+target=""
+prev=""
+for a in "$@"; do
+  [ "$prev" = -d ] && target="$a"
+  case "$a" in db=*) db="${a#db=}" ;; esac
+  prev="$a"
+done
+case "$input" in
+  *"'exists:'"*)
+    f="$FAKE_DIR/pg_db_$db"
+    if [ -f "$f" ]; then printf 'exists:%s\n' "$(sed 's/^[0-9]* \{0,1\}//' "$f")"; fi
+    ;;
+  *pg_namespace*) sed 's/ .*//' "$FAKE_DIR/pg_db_$target" ;;
+  *"DROP DATABASE"*) rm -f "$FAKE_DIR/pg_db_$db" ;;
+  *"CREATE DATABASE"*) [ -f "$FAKE_DIR/pg_db_$db" ] || echo "0 " >"$FAKE_DIR/pg_db_$db" ;;
+esac
+exit 0
 EOF
 cat >"$T/bin/ufw" <<'EOF'
 #!/bin/sh
@@ -233,6 +255,32 @@ assert_contains "no earlier release" "$out" "no earlier release to go back to"
 assert_eq "instances are separate" 20260101T000000Z-v1 "$(link current)"
 sed -i 's/^RESEND_API_KEY=.*/RESEND_API_KEY=REPLACE_ME/' "$CONF_DIR/beta.env"
 assert_fails "a REPLACE_ME setting stops activate" "$REL" --instance beta activate 20260103T000000Z-bad3
+
+# mark-disposable: only a disposable instance, with the release named (or the current one); a
+# refusal by the release fails the command.
+assert_fails "mark-disposable refuses an instance that is not disposable" "$REL" --instance alpha mark-disposable 20260101T000000Z-v1
+mkdir -p "$APP_HOME_BASE/delta"
+sed 's/alpha/delta/g' "$CONF_DIR/alpha.env" >"$CONF_DIR/delta.env"
+printf 'INSTANCE_DISPOSABLE=1\nREALM_HANDOFF_SECRET=REPLACE_ME\n' >>"$CONF_DIR/delta.env"
+"$REL" --instance delta receive-tarball 20260101T000000Z-v1 <"$T/tb/20260101T000000Z-v1.tar.gz" >/dev/null
+assert_fails "mark-disposable without a current release needs the id" "$REL" --instance delta mark-disposable
+: >"$FAKE_LOG"
+out="$("$REL" --instance delta mark-disposable 20260101T000000Z-v1 2>&1)" && ok || fail "mark-disposable: $out"
+assert_contains "mark-disposable runs mark_disposable in the release" "$(cat "$FAKE_LOG")" \
+  "20260101T000000Z-v1 eval case BezgelorDb.Release.mark_disposable() do :ok -> :ok; _refused -> System.halt(1) end"
+out="$("$REL" --instance delta --dry-run mark-disposable 20260101T000000Z-v1 2>&1)"
+assert_contains "mark-disposable dry run prints the eval" "$out" "[dry-run] run_release $INSTALL_ROOT/delta/releases/20260101T000000Z-v1 eval"
+refuse_id=20260107T000000Z-refuse
+d="$T/tb/$refuse_id"
+mkdir -p "$d/bin" "$d/releases/0.1.0"
+printf '#!/bin/sh\necho "refused: this database already has tables"\nexit 1\n' >"$d/bin/bezgelor"
+chmod +x "$d/bin/bezgelor"
+tar -czf "$T/tb/$refuse_id.tar.gz" -C "$d" .
+"$REL" --instance delta receive-tarball "$refuse_id" <"$T/tb/$refuse_id.tar.gz" >/dev/null
+assert_fails "mark-disposable fails when the release refuses" "$REL" --instance delta mark-disposable "$refuse_id"
+out="$("$REL" --instance delta activate 20260101T000000Z-v1 2>&1)"
+assert_contains "a REPLACE_ME handoff secret stops activate" "$out" "REALM_HANDOFF_SECRET in $CONF_DIR/delta.env is still REPLACE_ME"
+assert_eq "refused activate: no current release" "" "$(basename "$(readlink "$INSTALL_ROOT/delta/current" 2>/dev/null)" 2>/dev/null)"
 
 # A release's files are readable by the service's user whatever mode the tarball gives them: a
 # release_info.json at 0600 (the mode mktemp gives) would leave the server without its build id.
@@ -550,6 +598,165 @@ before="$(cat "$P")"
 "$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 >/dev/null 2>&1 && ok || fail "add again"
 assert_eq "an existing env file is kept" "$before" "$(cat "$P")"
 assert_contains "list shows both" "$("$INST" list 2>&1)" "testing"
+
+# A disposable test world (Arboria): its settings, its units, no backups.
+section "bezgelor-instance: a disposable test world"
+assert_fails "--disposable with --auth" "$INST" add bad --host b.example --disposable --auth --auth-port 6601 --realm-port 23116 --public-address 192.0.2.10
+assert_fails "--disposable named production" "$INST" add production --host p.example --disposable --public-address 192.0.2.10
+: >"$FAKE_LOG"
+out="$("$INST" add arboria --host arboria.example --public-address 192.0.2.10 --realm-name Arboria --disposable --no-website --memory-max 3G --cpu-weight 50 --dry-run 2>&1)"
+assert_contains "disposable dry run: the handoff settings" "$out" "INSTANCE_DISPOSABLE=1 REALM_HANDOFF_SECRET=REPLACE_ME"
+assert_contains "disposable dry run: the drop-in" "$out" "disposable.conf (OOMScoreAdjust=800"
+assert_contains "disposable dry run: no website" "$out" "PHX_SERVER off"
+assert_eq "disposable dry run creates nothing" "" "$(ls "$CONF_DIR/arboria.env" "$SYSTEMD_DIR/bezgelor@arboria.service.d" 2>/dev/null)"
+out="$("$INST" add arboria --host arboria.example --public-address 192.0.2.10 --realm-name Arboria --disposable --no-website --memory-max 3G --cpu-weight 50 2>&1)" && ok || fail "add arboria: $out"
+A="$CONF_DIR/arboria.env"
+for line in INSTANCE_NAME=arboria INSTANCE_DISPOSABLE=1 REALM_HANDOFF_SECRET=REPLACE_ME HANDOFF_URL=http://127.0.0.1:4003 \
+  START_AUTH=off START_REALM=off REALM_ID=3 WORLD_PORT=24002 'REALM_NAME="Arboria"' RELEASE_NODE=bezgelor_arboria; do
+  assert_contains "arboria env: $line" "$(cat "$A")" "$line"
+done
+assert_eq "no website: no PHX_SERVER line" 0 "$(grep -c '^PHX_SERVER=' "$A")"
+assert_eq "no website: no Caddy site" "" "$(ls "$T/caddy/arboria.caddy" 2>/dev/null)"
+assert_contains "arboria: OOM victim first" "$(cat "$SYSTEMD_DIR/bezgelor@arboria.service.d/disposable.conf")" "OOMScoreAdjust=800"
+assert_contains "arboria: memory cap" "$(cat "$SYSTEMD_DIR/bezgelor@arboria.service.d/limits.conf")" "MemoryMax=3G"
+assert_contains "arboria: health timer" "$(cat "$FAKE_LOG")" "enable --now bezgelor-health@arboria.timer"
+assert_not_contains "arboria: no backup timers" "$(cat "$FAKE_LOG")" "bezgelor-backup@arboria.timer"
+assert_eq "arboria: a new, empty database" "0 " "$(cat "$FAKE_DIR/pg_db_bezgelor_arboria")"
+
+# wipe: refusals, each before anything changes.
+section "bezgelor-instance wipe"
+cat >"$T/bin/fake-release" <<'EOF'
+#!/bin/sh
+# bezgelor-release: mark-disposable marks the database $FAKE_MARK_DB (unset: marks nothing, as
+# when mark_disposable refuses).
+echo "release $*" >>"$FAKE_LOG"
+case "$*" in
+  *mark-disposable*)
+    [ -z "${FAKE_MARK_FAIL:-}" ] || exit 1
+    if [ -n "${FAKE_MARK_DB:-}" ]; then echo "0 bezgelor:disposable" >"$FAKE_DIR/pg_db_$FAKE_MARK_DB"; fi
+    ;;
+esac
+EOF
+chmod +x "$T/bin/fake-release"
+export RELEASE_CMD="$T/bin/fake-release"
+unchanged() { # name: nothing was stopped, dropped, created, marked or activated
+  local log_text
+  log_text="$(cat "$FAKE_LOG")"
+  assert_not_contains "$1: nothing stopped" "$log_text" "systemctl stop"
+  assert_not_contains "$1: nothing dropped" "$log_text" "DROP DATABASE"
+  assert_not_contains "$1: nothing created" "$log_text" "CREATE DATABASE"
+  assert_not_contains "$1: no release run" "$log_text" "release --instance"
+}
+mkdir -p "$INSTALL_ROOT/arboria/releases/r1/bin"
+printf '#!/bin/sh\nexit 0\n' >"$INSTALL_ROOT/arboria/releases/r1/bin/bezgelor"
+chmod +x "$INSTALL_ROOT/arboria/releases/r1/bin/bezgelor"
+
+: >"$FAKE_LOG"
+out="$("$INST" wipe testing --release r1 --yes 2>&1)"
+assert_contains "wipe refuses an instance not marked disposable" "$out" "testing is not disposable"
+echo INSTANCE_DISPOSABLE=1 >>"$P"
+out="$("$INST" wipe production --release r1 --yes 2>&1)"
+assert_contains "wipe refuses the instance with the login servers" "$out" "runs the login servers"
+sed -i '/^INSTANCE_DISPOSABLE=1$/d' "$P"
+out="$("$INST" wipe arboria --release r1 --yes 2>&1)"
+assert_contains "wipe refuses a REPLACE_ME setting" "$out" "RESEND_API_KEY in $A is still REPLACE_ME"
+sed -i 's/^RESEND_API_KEY=.*/RESEND_API_KEY=re_unused/' "$A"
+out="$("$INST" wipe arboria --release r1 --yes 2>&1)"
+assert_contains "wipe refuses a REPLACE_ME secret" "$out" "REALM_HANDOFF_SECRET in $A is still REPLACE_ME"
+sed -i "s/^REALM_HANDOFF_SECRET=.*/REALM_HANDOFF_SECRET=$(printf 'x%.0s' $(seq 32))/" "$A" # a stand-in, 32 characters
+out="$("$INST" wipe arboria --yes 2>&1)"
+assert_contains "wipe without a current release wants --release" "$out" "has no current release"
+assert_fails "wipe wants --yes" "$INST" wipe arboria --release r1
+assert_fails "wipe refuses a release that is not installed" "$INST" wipe arboria --release r9 --yes
+# The review's R1 case: a settings file copied from live names live's database.
+cp "$A" "$A.bak"
+live_url="$(grep '^DATABASE_URL=' "$P")"
+sed -i "s|^DATABASE_URL=.*|$live_url|" "$A"
+echo "250 " >"$FAKE_DIR/pg_db_bezgelor_production"
+out="$("$INST" wipe arboria --release r1 --yes 2>&1)"
+assert_contains "wipe refuses live's database named in the test world's settings" "$out" "also named by $P"
+mv "$A.bak" "$A"
+cp "$A" "$A.bak"
+sed -i 's|@127.0.0.1:5432/|@db.example:5432/|' "$A"
+out="$("$INST" wipe arboria --release r1 --yes 2>&1)"
+assert_contains "wipe refuses a database on another host" "$out" "names the database host db.example"
+mv "$A.bak" "$A"
+# A database in use that is not marked (live's, under another name, or one restored by hand).
+echo "42 " >"$FAKE_DIR/pg_db_bezgelor_arboria"
+out="$("$INST" wipe arboria --release r1 --yes 2>&1)"
+assert_contains "wipe refuses a database with tables and no marker" "$out" "has 42 tables and no disposable marker"
+unchanged "refusals"
+assert_eq "the refused database is still there" "42 " "$(cat "$FAKE_DIR/pg_db_bezgelor_arboria")"
+assert_eq "live's database is still there" "250 " "$(cat "$FAKE_DIR/pg_db_bezgelor_production")"
+
+# The first start of a new test world: the empty database add made, an installed release.
+echo "0 " >"$FAKE_DIR/pg_db_bezgelor_arboria"
+: >"$FAKE_LOG"
+out="$("$INST" --dry-run wipe arboria --release r1 2>&1)" && ok || fail "wipe dry run: $out"
+assert_contains "wipe dry run: drop" "$out" "[dry-run] drop database bezgelor_arboria"
+assert_contains "wipe dry run: create" "$out" "[dry-run] create database bezgelor_arboria (owner bezgelor_arboria)"
+assert_contains "wipe dry run: mark" "$out" "[dry-run] $RELEASE_CMD --instance arboria mark-disposable r1"
+assert_contains "wipe dry run: activate" "$out" "[dry-run] $RELEASE_CMD --instance arboria activate r1"
+unchanged "wipe dry run"
+
+: >"$FAKE_LOG"
+out="$(FAKE_MARK_DB=bezgelor_arboria "$INST" wipe arboria --release r1 --yes 2>&1)" && ok || fail "wipe first start: $out"
+line_of() { grep -n -F -- "$1" "$FAKE_LOG" | head -n1 | cut -d: -f1; }
+l_stop="$(line_of "systemctl stop bezgelor@arboria.service")"
+l_drop="$(line_of "DROP DATABASE IF EXISTS %I WITH (FORCE)")"
+l_create="$(line_of "CREATE DATABASE %I OWNER %I")"
+l_mark="$(line_of "release --instance arboria mark-disposable r1")"
+l_activate="$(line_of "release --instance arboria activate r1")"
+if [ -n "$l_stop" ] && [ -n "$l_activate" ] && [ "$l_stop" -lt "$l_drop" ] && [ "$l_drop" -lt "$l_create" ] &&
+  [ "$l_create" -lt "$l_mark" ] && [ "$l_mark" -lt "$l_activate" ]; then ok; else
+  fail "wipe order: stop $l_stop, drop $l_drop, create $l_create, mark $l_mark, activate (migrate) $l_activate"
+fi
+assert_eq "wipe: the new database is marked" "0 bezgelor:disposable" "$(cat "$FAKE_DIR/pg_db_bezgelor_arboria")"
+assert_not_contains "wipe leaves the other instances alone" "$(cat "$FAKE_LOG")" "production"
+
+# mark_disposable refused (nothing marked): no migration on the unmarked database.
+: >"$FAKE_LOG"
+out="$("$INST" wipe arboria --release r1 --yes 2>&1)"
+assert_contains "wipe stops when the database is not marked" "$out" "is not marked disposable after mark-disposable"
+assert_not_contains "no activate on an unmarked database" "$(cat "$FAKE_LOG")" "activate r1"
+: >"$FAKE_LOG"
+out="$(FAKE_MARK_FAIL=1 "$INST" wipe arboria --release r1 --yes 2>&1)"
+assert_contains "wipe stops when mark-disposable refuses" "$out" "mark-disposable refused (above)"
+assert_not_contains "no activate after a refused mark" "$(cat "$FAKE_LOG")" "activate r1"
+
+# A wipe of a running test world: its marked database in use, the current release.
+echo "120 bezgelor:disposable" >"$FAKE_DIR/pg_db_bezgelor_arboria"
+ln -sfn releases/r1 "$INSTALL_ROOT/arboria/current"
+: >"$FAKE_LOG"
+out="$(FAKE_MARK_DB=bezgelor_arboria "$INST" wipe arboria --yes 2>&1)" && ok || fail "wipe a running test world: $out"
+assert_contains "wipe: the current release again" "$(cat "$FAKE_LOG")" "release --instance arboria activate r1"
+assert_eq "wipe: an empty marked database" "0 bezgelor:disposable" "$(cat "$FAKE_DIR/pg_db_bezgelor_arboria")"
+
+# remove: the same refusals; then everything of the instance goes, nothing else.
+section "bezgelor-instance remove"
+: >"$FAKE_LOG"
+assert_fails "remove refuses an instance not marked disposable" "$INST" remove testing --yes
+assert_fails "remove wants --yes" "$INST" remove arboria
+out="$("$INST" remove arboria --dry-run 2>&1)" && ok || fail "remove dry run: $out"
+assert_contains "remove dry run: drop" "$out" "drop database bezgelor_arboria and role bezgelor_arboria"
+assert_eq "remove dry run keeps the settings" 1 "$([ -f "$A" ] && echo 1)"
+assert_not_contains "remove dry run drops nothing" "$(cat "$FAKE_LOG")" "DROP"
+out="$("$INST" remove arboria --yes 2>&1)" && ok || fail "remove: $out"
+log_text="$(cat "$FAKE_LOG")"
+assert_contains "remove stops and disables the unit" "$log_text" "disable --now bezgelor@arboria.service bezgelor-health@arboria.timer"
+assert_contains "remove drops the role" "$log_text" "DROP ROLE IF EXISTS %I"
+assert_contains "remove closes the world port" "$log_text" "ufw delete allow 24002/tcp"
+assert_eq "remove deletes the settings, releases and drop-ins" "" \
+  "$(ls "$A" "$INSTALL_ROOT/arboria" "$SYSTEMD_DIR/bezgelor@arboria.service.d" 2>/dev/null)"
+assert_not_contains "remove leaves the other instances alone" "$log_text" "production"
+assert_eq "remove leaves live's database" "250 " "$(cat "$FAKE_DIR/pg_db_bezgelor_production")"
+unset RELEASE_CMD
+
+# The marker the shell checks is the one the server writes.
+section "the disposable marker"
+m_shell="$(sed -n 's/^DISPOSABLE_MARKER="\(.*\)"$/\1/p' "$INST")"
+m_elixir="$(sed -n 's/^  @marker "\(.*\)"$/\1/p' "$repo/apps/bezgelor_db/lib/bezgelor_db/database_identity.ex")"
+assert_eq "bezgelor-instance and BezgelorDb.DatabaseIdentity agree on the marker" "$m_elixir" "$m_shell"
 
 # --- bezgelor-backup -------------------------------------------------------------------------
 
@@ -895,6 +1102,13 @@ assert_contains "provision dry run installs the notifier" "$out" "/usr/local/sbi
 assert_contains "provision dry run previews the instance" "$out" "ufw allow 23115/tcp"
 assert_not_contains "provision dry run changes nothing" "$out" "provision: run as root"
 assert_fails "provision rejects unknown arguments" bash "$repo/deploy/provision.sh" --bogus
+
+section "deploy.sh build --dry-run"
+out="$("$repo/deploy/deploy.sh" --host server.example --instance arboria --dry-run build HEAD 2>&1)" && ok || fail "deploy.sh build dry run: $out"
+assert_contains "build: builds on the server" "$out" "bezgelor-release --instance arboria build "
+assert_contains "build: says it is not activated" "$out" "not activated"
+assert_not_contains "build: no activate" "$out" "--instance arboria activate"
+assert_not_contains "build: no prune" "$out" "--instance arboria prune"
 
 section "build-release.sh compiles the game data before mix release"
 # The release ships priv/compiled only when the compile step runs before mix copies priv/ into it.

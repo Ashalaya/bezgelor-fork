@@ -100,7 +100,7 @@ defmodule BezgelorWorld.Handler.FieldKitHandlerTest do
   end
 
   test "other channels, and other channel types, are refused with BadName", %{state: state} do
-    for {name, type} <- [{"SomeRaidAddon", 1}, {"BezgelorFieldKit", 2}] do
+    for {name, type} <- [{"SomeRaidAddon", 1}, {"BezgelorFieldKit", 3}] do
       {:reply_world_encrypted, :server_ic_comm_channel_join_result, payload, state} =
         FieldKitHandler.join(join_payload(name, type), state)
 

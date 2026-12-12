@@ -39,6 +39,7 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
   @resource_node 25_492
   @depot 18_717
   @hub_mission 650
+  @display_point {4253.0, -742.0, -5661.0}
 
   defp start(path) do
     {_account, character} = account_with_character(%{world_id: 426, world_zone_id: 35})
@@ -130,10 +131,16 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     assert %{completed: false, flags: 1} = mission_update(@hub_mission)
     assert Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 5
 
+    # The Medical Station stands while the improvement does: the test's depot stands far from
+    # Settler's Reach, so at the groups' display point (WorldLocation2 17552, the real depot's place).
+    assert [_] = eventually(fn -> creatures_of(zone, 16_579, @display_point, 10.0) end, 3_000)
+
     # A second group, then not enough parts for a third build.
     Instance.path_mission(zone, guid, {:build_tier, 12, 0})
     assert build_result() == {0, 12}
     assert %{flags: 2} = mission_update(@hub_mission)
+    # Its display spell 31503 activates the Basic Shield Charging Booster (25873).
+    assert [_] = eventually(fn -> creatures_of(zone, 25_873, @display_point, 10.0) end, 3_000)
     Instance.path_mission(zone, guid, {:build_tier, 13, 0})
     assert build_result() == {1, 13}
     assert Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 0

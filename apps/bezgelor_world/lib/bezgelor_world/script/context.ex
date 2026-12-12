@@ -82,6 +82,25 @@ defmodule BezgelorWorld.Script.Context do
     with %{} = info <- z.player_info[guid], %Entity{} = e <- z.entities[guid], do: player_view(e, info)
   end
 
+  @doc """
+Whether a script took `unit_id` out of the player's view (`{:hide_from, ...}`). A script whose
+unit the player already used (a taken flag) checks this before acting on the player again.
+"""
+  def hidden_from?(%__MODULE__{z: z}, player_guid, unit_id) do
+    case z.player_info[player_guid] do
+      %{script_hidden: %MapSet{} = hidden} -> MapSet.member?(hidden, unit_id)
+      _ -> false
+    end
+  end
+
+  @doc "Is an aura of Spell4 `spell4_id` on player `guid`?"
+  def has_aura?(%__MODULE__{z: z}, guid, spell4_id) do
+    z.player_info
+    |> get_in([guid, :auras])
+    |> Kernel.||(%{})
+    |> Enum.any?(fn {_, aura} -> Map.get(aura, :spell4_id) == spell4_id end)
+  end
+
   @doc "Live players within `range` of `position`."
   def players_in_range(ctx, position, range),
     do: for(p <- players(ctx), p.alive?, distance(p.position, position) <= range, do: p)
@@ -174,7 +193,9 @@ defmodule BezgelorWorld.Script.Context do
       health: e.health,
       max_health: e.max_health,
       health_pct: pct(e.health, e.max_health),
-      alive?: (e.health || 0) > 0 and Map.get(info, :ghost) == nil
+      alive?: (e.health || 0) > 0 and Map.get(info, :ghost) == nil,
+      # (the crowd-control states on the player: 20 Tether, 24 Subdue, ...)
+      cc_states: for({_, %{cc_state: cc}} when is_integer(cc) <- Map.get(info, :auras) || %{}, uniq: true, do: cc)
     }
   end
 

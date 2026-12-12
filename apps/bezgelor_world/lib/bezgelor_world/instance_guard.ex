@@ -28,7 +28,7 @@ defmodule BezgelorWorld.InstanceGuard do
   def enforce! do
     env = Application.get_env(:bezgelor_world, :config_env, :prod)
 
-    case check(env, Realm.label(), Realm.default_roles(), &role_keys/1) do
+    case check(env, Realm.label(), Realm.default_roles(), &role_keys/1, Realm.disposable?()) do
       :ok -> :ok
       {:info, msg} -> Logger.info(msg)
       {:error, msg} -> raise msg
@@ -41,10 +41,10 @@ defmodule BezgelorWorld.InstanceGuard do
   Decides what the boot does for an environment, the instance label, the default roles and a
   function giving a role's permission keys (`:unknown` when it cannot be read).
   """
-  @spec check(atom(), String.t() | nil, [String.t()], (String.t() -> [String.t()] | :unknown)) ::
+  @spec check(atom(), String.t() | nil, [String.t()], (String.t() -> [String.t()] | :unknown), boolean()) ::
           :ok | {:info, String.t()} | {:error, String.t()}
-  def check(env, label, roles, keys) do
-    case DefaultRoles.check(env, label, roles, keys) do
+  def check(env, label, roles, keys, disposable \\ false) do
+    case DefaultRoles.check(env, label, roles, keys, disposable) do
       {:error, msg} ->
         {:error,
          "refusing to start: #{msg} Remove them from INSTANCE_DEFAULT_ROLES (config :bezgelor_world, " <>

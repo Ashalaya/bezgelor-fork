@@ -19,7 +19,11 @@ defmodule BezgelorWorld.E2E.MailSessionTest do
 
   # The mailbox of Northern Wilds (world 426) is at (4324.9, -751.5, -5674.7).
   @position {4320.0, -751.5, -5672.0}
-  @stackable 12_886
+  # Neither is bind-on-pickup in the client tables (Item2 bind_flags 0): mail refuses soulbound items.
+  @stackable 1_889
+  @sword 3_795
+  # The Ammo Box binds on pickup (Item2 bind_flags 0x08): mail refuses it, MailCannotTransferItem (0x5B).
+  @bind_on_pickup 12_886
   @unchecked [:server_entity_create, :server_entity_command, :server_item_add]
 
   setup_all do
@@ -213,8 +217,9 @@ defmodule BezgelorWorld.E2E.MailSessionTest do
     alpha = ctx.alpha
     beta = ctx.beta
     {:ok, [herbs]} = DbInventory.add_item(alpha.character.id, @stackable, 4, %{max_stack: 6})
-    {:ok, [sword]} = DbInventory.add_item(alpha.character.id, 1, 1, %{max_stack: 1})
+    {:ok, [sword]} = DbInventory.add_item(alpha.character.id, @sword, 1, %{max_stack: 1})
     {:ok, [wand]} = DbInventory.add_item(alpha.character.id, 3815, 1, %{max_stack: 1})
+    {:ok, [ammo]} = DbInventory.add_item(alpha.character.id, @bind_on_pickup, 1, %{max_stack: 6})
     credits_at_start = total_credits([alpha, beta])
 
     a = enter(ctx.port, alpha)
@@ -229,6 +234,13 @@ defmodule BezgelorWorld.E2E.MailSessionTest do
     assert {false, []} = decode_available(payload)
     a = TestClient.clear(a)
     b = TestClient.clear(b)
+
+    # 0. Bind-on-pickup gear is refused: the client hears why, and the item stays in the bags.
+    a = mail_send(a, beta.character.name, unit: unit, items: [ammo.id])
+    {a, refused} = TestClient.expect(a, :server_mail_result)
+    assert {1, _, 0x5B} = result(refused)
+    assert Enum.any?(DbInventory.get_items(alpha.character.id, :bag), &(&1.id == ammo.id))
+    a = TestClient.clear(a)
 
     # 1. Alpha mails Beta herbs and a sword with 2 000 credits.
     a = mail_send(a, beta.character.name, unit: unit, credits: 2_000, items: [herbs.id, sword.id])
@@ -247,7 +259,7 @@ defmodule BezgelorWorld.E2E.MailSessionTest do
     assert mail.sender_type == 0
     assert mail.credits == 2_000
     assert mail.cod == 0
-    assert mail.attachments == [{@stackable, 4}, {1, 1}]
+    assert mail.attachments == [{@stackable, 4}, {@sword, 1}]
     assert mail.days > 29.9 and mail.days <= 30.0
 
     # the sender's name is asked for by identity
@@ -279,20 +291,24 @@ defmodule BezgelorWorld.E2E.MailSessionTest do
     assert {id, 0, 0} = taken(took)
     assert id == mail.id
 
-    b = mail_op(b, :client_mail_take_attachment, mail.id, unit, 1)
+    # the client's list closes the gap, so the second item is at place 0 now (#1738)
+    b = mail_op(b, :client_mail_take_attachment, mail.id, unit, 0)
     {b, _add} = TestClient.expect(b, :server_item_add)
     {b, took} = TestClient.expect(b, :server_mail_take_attachment)
-    assert {_, 0, 1} = taken(took)
+    assert {_, 0, 0} = taken(took)
 
-    # the same attachment again: nothing to take
-    b = mail_op(b, :client_mail_take_attachment, mail.id, unit, 1)
+    # nothing is left to take
+    b = mail_op(b, :client_mail_take_attachment, mail.id, unit, 0)
     {b, again} = TestClient.expect(b, :server_mail_take_attachment)
-    assert {_, 0x42, 1} = taken(again)
+    assert {_, 0x42, 0} = taken(again)
 
-    assert [%{item_id: @stackable, quantity: 4}, %{item_id: 1}] =
+    assert [%{item_id: @stackable, quantity: 4}, %{item_id: @sword}] =
              DbInventory.get_items(beta.character.id, :bag) |> Enum.sort_by(& &1.slot)
 
-    assert DbInventory.get_items(alpha.character.id, :bag) |> Enum.map(& &1.item_id) == [3815]
+    # (the refused Ammo Box is still there)
+    assert DbInventory.get_items(alpha.character.id, :bag)
+           |> Enum.map(& &1.item_id)
+           |> Enum.sort() == [3815, @bind_on_pickup]
 
     # Beta may now delete the empty mail.
     b = ids_packet(b, :client_mail_delete, [mail.id])

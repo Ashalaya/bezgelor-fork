@@ -287,7 +287,8 @@
         </Control>
     </Form>
 
-    <!-- Our part of a stock-style right-click menu (Tracker.lua, MenuAddRows), below its own rows: the
+    <!-- Our part of a stock-style right-click menu (Tracker.lua, MenuAddRows; in the tracker's menu
+         TrackerExtendMenu moves it above the stock rows, clear of the Abandon confirmation), below its own rows: the
          tracker's quest menu, and the Field Kit's own quest menu (QuestMenu). Tracker.lua places it in the
          same column as the menu's own list (inset 30 px left, right and bottom) and grows the menu by
          exactly the height of its rows. -->

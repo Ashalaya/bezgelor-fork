@@ -13,6 +13,9 @@ defmodule BezgelorPortalWeb.SettingsLive do
   alias BezgelorDb.{Accounts, Authorization, TwoFactor}
   alias BezgelorCrypto.Password
   alias BezgelorPortal.{Notifier, RateLimiter, TOTP}
+  alias BezgelorPortalWeb.ClientIp
+
+  require Logger
 
   @min_password_length 8
   @max_password_length BezgelorDb.Accounts.max_password_length()
@@ -26,6 +29,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
     {:ok,
      assign(socket,
        page_title: "Account Settings",
+       client_ip: ClientIp.from_socket(socket),
        active_tab: "profile",
        # Profile tab
        email_form: to_form(%{"new_email" => ""}, as: :email_change),
@@ -40,6 +44,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
        password_error: nil,
        password_success: nil,
        password_strength: nil,
+       resign_token: nil,
        totp_enabled: account.totp_enabled_at != nil,
        backup_codes_left: TwoFactor.remaining_backup_codes(account),
        trusted_ips: TwoFactor.list_trusted_ips(account.id),
@@ -132,6 +137,18 @@ defmodule BezgelorPortalWeb.SettingsLive do
           <% end %>
         </div>
       </div>
+
+      <%!-- After a password change: this browser signs in again (the change ended its session). --%>
+      <.form
+        for={%{}}
+        id="resign-callback"
+        action={~p"/auth/callback"}
+        method="post"
+        phx-trigger-action={@resign_token != nil}
+        class="hidden"
+      >
+        <input :if={@resign_token} type="hidden" name="login_token" value={@resign_token} />
+      </.form>
     </div>
     """
   end
@@ -196,7 +213,8 @@ defmodule BezgelorPortalWeb.SettingsLive do
             </.button>
           </div>
           <p class="text-sm text-base-content/60">
-            A verification link will be sent to your new email address.
+            A confirmation link will be sent to your new email address. The page it opens asks for your
+            current password; the address does not change until you enter it.
           </p>
         </.form>
       </div>
@@ -594,26 +612,27 @@ defmodule BezgelorPortalWeb.SettingsLive do
       not valid_email?(new_email) ->
         {:noreply, assign(socket, email_error: "Please enter a valid email address.")}
 
-      Accounts.email_exists?(new_email) ->
-        {:noreply, assign(socket, email_error: "This email is already in use.")}
-
       true ->
-        # Check rate limit
-        case RateLimiter.check_verification_resend(account.email) do
-          :ok ->
-            # Generate email change token and send verification
-            Notifier.deliver_email_change_verification(account, new_email)
+        # The rate limit is counted before the new address is looked up, so the "in use" answer
+        # cannot be used to test many addresses for accounts.
+        with :ok <- RateLimiter.check_verification_resend(account.email),
+             false <- Accounts.email_exists?(new_email) do
+          # Generate email change token and send verification
+          Notifier.deliver_email_change_verification(account, new_email)
 
-            {:noreply,
-             socket
-             |> assign(
-               email_error: nil,
-               email_success: "Verification email sent to #{new_email}. Please check your inbox.",
-               email_form: to_form(%{"new_email" => ""}, as: :email_change)
-             )}
-
+          {:noreply,
+           socket
+           |> assign(
+             email_error: nil,
+             email_success: "Verification email sent to #{new_email}. Please check your inbox.",
+             email_form: to_form(%{"new_email" => ""}, as: :email_change)
+           )}
+        else
           {:error, :rate_limited} ->
             {:noreply, assign(socket, email_error: "Too many requests. Please try again later.")}
+
+          true ->
+            {:noreply, assign(socket, email_error: "This email is already in use.")}
         end
     end
   end
@@ -625,48 +644,22 @@ defmodule BezgelorPortalWeb.SettingsLive do
 
   def handle_event("change_password", %{"password_change" => params}, socket) do
     account = socket.assigns.current_account
-    current_password = params["current_password"]
-    new_password = params["new_password"]
-    confirmation = params["new_password_confirmation"]
 
-    cond do
-      not Password.verify_password(account.email, current_password, account.salt, account.verifier) ->
-        {:noreply, assign(socket, password_error: "Current password is incorrect.", password_success: nil)}
+    case RateLimiter.check_account_password(account.id, socket.assigns.client_ip) do
+      :ok ->
+        change_password(params, account, socket)
 
-      String.length(new_password) < @min_password_length ->
-        {:noreply, assign(socket, password_error: "New password must be at least #{@min_password_length} characters.", password_success: nil)}
+      {:error, :rate_limited} ->
+        Logger.warning(
+          "[PasswordCheck] change of password refused, too many attempts: account #{account.id}, " <>
+            "from #{socket.assigns.client_ip}"
+        )
 
-      String.length(new_password) > @max_password_length ->
-        {:noreply, assign(socket, password_error: "New password must be at most #{@max_password_length} characters (the game client takes no more).", password_success: nil)}
-
-      new_password != confirmation ->
-        {:noreply, assign(socket, password_error: "New passwords do not match.", password_success: nil)}
-
-      true ->
-        case Accounts.update_password(account, new_password) do
-          {:ok, _account} ->
-            {:noreply,
-             socket
-             |> assign(
-               password_error: nil,
-               password_success: "Password updated successfully.",
-               password_form: to_form(%{
-                 "current_password" => "",
-                 "new_password" => "",
-                 "new_password_confirmation" => ""
-               }, as: :password_change),
-               password_strength: nil
-             )}
-
-          {:error, %Ecto.Changeset{errors: errors}} ->
-            message =
-              case Keyword.get(errors, :password) do
-                {text, _opts} -> "New password " <> text <> "."
-                nil -> "Failed to update password. Please try again."
-              end
-
-            {:noreply, assign(socket, password_error: message, password_success: nil)}
-        end
+        {:noreply,
+         assign(socket,
+           password_error: "Too many wrong passwords. Wait 15 minutes, then try again.",
+           password_success: nil
+         )}
     end
   end
 
@@ -698,6 +691,64 @@ defmodule BezgelorPortalWeb.SettingsLive do
   end
 
   # Helpers
+
+  defp change_password(params, account, socket) do
+    current_password = params["current_password"]
+
+    if Password.verify_password(account.email, current_password, account.salt, account.verifier) do
+      RateLimiter.clear_account_password(account.id, socket.assigns.client_ip)
+      set_password(params, account, socket)
+    else
+      {:noreply, assign(socket, password_error: "Current password is incorrect.", password_success: nil)}
+    end
+  end
+
+  defp set_password(params, account, socket) do
+    new_password = params["new_password"]
+    confirmation = params["new_password_confirmation"]
+
+    cond do
+      String.length(new_password) < @min_password_length ->
+        {:noreply, assign(socket, password_error: "New password must be at least #{@min_password_length} characters.", password_success: nil)}
+
+      String.length(new_password) > @max_password_length ->
+        {:noreply, assign(socket, password_error: "New password must be at most #{@max_password_length} characters (the game client takes no more).", password_success: nil)}
+
+      new_password != confirmation ->
+        {:noreply, assign(socket, password_error: "New passwords do not match.", password_success: nil)}
+
+      true ->
+        case Accounts.update_password(account, new_password) do
+          {:ok, updated} ->
+            # The change ends every website session of the account, this one too: the page
+            # signs this browser in again with a short-lived token (the hidden form below,
+            # AuthController.callback/2). Other sessions stop at their next page or event. No
+            # disconnect broadcast: it would reach this page before its form is sent.
+            {:noreply,
+             socket
+             |> assign(
+               resign_token: BezgelorPortal.Auth.login_token(updated),
+               password_error: nil,
+               password_success: "Password updated successfully.",
+               password_form: to_form(%{
+                 "current_password" => "",
+                 "new_password" => "",
+                 "new_password_confirmation" => ""
+               }, as: :password_change),
+               password_strength: nil
+             )}
+
+          {:error, %Ecto.Changeset{errors: errors}} ->
+            message =
+              case Keyword.get(errors, :password) do
+                {text, _opts} -> "New password " <> text <> "."
+                nil -> "Failed to update password. Please try again."
+              end
+
+            {:noreply, assign(socket, password_error: message, password_success: nil)}
+        end
+    end
+  end
 
   defp valid_email?(email) do
     Regex.match?(~r/^[^\s]+@[^\s]+\.[^\s]+$/, email)

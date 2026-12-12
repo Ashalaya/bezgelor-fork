@@ -461,6 +461,10 @@
 .site .dispatch .tag:hover { background: var(--ink); }
 .site .dispatch p { min-width: 0; margin: 0; }
 .site .dispatch a:not(.tag) { color: var(--eldan); }
+/* The release's headline (its title in the release notes): wraps, and a long word never widens the box. */
+.site .dispatch .release-headline { font-size: 1.02rem; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.site .dispatch .release-headline a { color: var(--ink); text-decoration: none; }
+.site .dispatch .release-headline a:hover { color: var(--eldan); text-decoration: underline; }
 @media (max-width: 1099px) {
   .site .hero-inner { grid-template-columns: minmax(0, 1fr); }
   .site .site-hero .dispatch { grid-column: 1; grid-row: auto; }
@@ -500,6 +504,14 @@
     border-left: 0;
     border-top: 1px solid var(--rule);
     padding: 14px 0 0;
+  }
+  /* At most three lines of headline on a phone; the server already cuts a title over 140 characters. */
+  .site .dispatch .release-headline {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
   }
 }
 
@@ -639,6 +651,22 @@
 }
 .site .rel-ver { font-family: var(--f-display); font-size: 2.6rem; line-height: 1; color: var(--exile); font-variant-numeric: tabular-nums; }
 .site .rel-ver.patch { font-size: 1.2rem; color: var(--dust); letter-spacing: 0.04em; }
+/* The copy-link button beside a release's version, and its brief "Copied". */
+.site .rel-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.site .rel-link { display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: none; border: 1px solid transparent; color: var(--dust); cursor: pointer; }
+.site .rel-link[hidden] { display: none; }
+.site .rel-link:hover, .site .rel-link:focus-visible { color: var(--eldan); border-color: var(--rule); }
+.site .rel-link[data-copied="true"] { color: var(--eldan); }
+/* The chain turns into a check for a moment after a copy; the button keeps its size so nothing moves. */
+.site .rel-link .rel-link-check { display: none; }
+.site .rel-link[data-copied="true"] .rel-link-chain { display: none; }
+.site .rel-link[data-copied="true"] .rel-link-check { display: inline-block; }
+.site .release { scroll-margin-top: 80px; }
+/* A section's group heading (a class, All classes, an area) above its list. */
+.site .rel-sec .rel-group { margin: 14px 0 6px; font-size: 0.85rem; letter-spacing: 0.06em; color: var(--dust); }
+.site .rel-sec .rel-group:first-of-type { margin-top: 4px; }
+.site .rel-sec .rel-group { display: flex; align-items: center; gap: 8px; }
+.site .rel-sec .rel-group-icon { width: 1.15em; height: 1.15em; flex: none; }
 .site .rel-date { color: var(--dust); }
 .site .rel-body { padding: 26px 30px 30px; display: grid; gap: 22px; min-width: 0; }
 .site .rel-body h2 { font-family: var(--f-hud); font-weight: 700; font-size: 1.5rem; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink); margin: 0; }

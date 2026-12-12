@@ -1,0 +1,78 @@
+defmodule BezgelorWorld.Warmup do
+  @moduledoc """
+  Builds, at start-up and off the zones, the lookup tables that are otherwise built by the first
+  message that needs them.
+
+  Each of these reads a client table whole (the 66,000 Spell4 rows, the 273,000 Spell4Effect
+  rows, the creatures, the quests) or a data file (the 10 MB of loot tables) and keeps what it
+  makes in `:persistent_term`. Left lazy, the
+  first zone to need one pays for it inside its own process, and every message behind waits: a
+  zone's first enter, quest accept or class pet cast after a restart took 0.3 to 3 s
+  (production 2026-12-09, zone `[ZoneSlow]` lines of 534, 719, 946, 1,020 and 1,254 ms), against
+  a few tens of ms afterwards.
+
+  `run/0` is called from `BezgelorWorld.Application`'s start-up task, after the tables it needs
+  are loaded. A step that raises is logged and skipped (its table is then built lazily, as
+  before); it never stops the others.
+  """
+
+  require Logger
+
+  @steps [
+    {:pets, &BezgelorWorld.Zone.Pets.warm/0},
+    {:quest_abilities, &BezgelorWorld.Quest.Abilities.warm/0},
+    {:objective_rules, &BezgelorWorld.Quest.ObjectiveRules.warm/0},
+    {:checklist_index, &BezgelorWorld.Quest.ChecklistIndex.objective_keys/0},
+    {:designed_calls, &BezgelorWorld.Quest.DesignedCalls.all/0},
+    {:challenge, &BezgelorWorld.Challenge.warm/0},
+    {:faction, &BezgelorWorld.Faction.warm/0},
+    {:creature_combat, &BezgelorWorld.Zone.CreatureCombat.warm/0},
+    {:loot, &BezgelorData.Loot.families/0},
+    {:creature_abilities, &BezgelorData.CreatureAbilities.index/0},
+    {:creature_data, &__MODULE__.creature_data/0}
+  ]
+
+  @doc false
+  # The creature files read from JSON at the first use: ambient emotes, visual effects, respawn
+  # times, unit flags and the unit name groups.
+  def creature_data do
+    BezgelorData.AmbientEmotes.all()
+    BezgelorData.CreatureVisualEffects.all()
+    BezgelorData.CreatureRespawns.all()
+    BezgelorData.UnitFlags.all()
+    BezgelorData.UnitNameGroups.members()
+    :ok
+  end
+
+  @doc "The steps, in the order `run/0` takes them: `[{name, fun}]`."
+  @spec steps() :: [{atom(), (-> term())}]
+  def steps, do: @steps
+
+  @doc "Run every step; returns `[{name, milliseconds}]` and logs the total."
+  @spec run() :: [{atom(), non_neg_integer()}]
+  def run do
+    timings =
+      for {name, fun} <- @steps do
+        {us, _} =
+          :timer.tc(fn ->
+            try do
+              fun.()
+            rescue
+              error -> Logger.warning("[Warmup] #{name} failed: #{Exception.message(error)}")
+            catch
+              kind, reason ->
+                Logger.warning("[Warmup] #{name} failed: #{inspect({kind, reason})}")
+            end
+          end)
+
+        {name, div(us, 1_000)}
+      end
+
+    Logger.info(
+      "[Warmup] lookup tables built in #{timings |> Enum.map(&elem(&1, 1)) |> Enum.sum()} ms: " <>
+        Enum.map_join(timings, ", ", fn {name, ms} -> "#{name} #{ms}" end)
+    )
+
+    timings
+  end
+end

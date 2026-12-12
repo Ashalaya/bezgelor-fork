@@ -73,6 +73,17 @@ defmodule BezgelorProtocol.ClientOracle.WorldPacketsTest do
                )
     end
 
+    test "a chase leg bent over a hill (eleven points, the most Zone.ChaseTerrain sends)" do
+      points = for i <- 0..10, do: {4183.6 + i * 3.0, -710.5 + min(i, 10 - i) * 1.2, -5331.1}
+      payload = CreatureMovement.encode(0x4000_0001, CreatureMovement.path_commands(points, 10.0))
+
+      assert :ok = ClientOracle.accepts?(:server_entity_command, payload)
+
+      # The client reads the whole message: no bytes are left over or missing.
+      assert {:ok, %{consumed_bits: bits}} = ClientOracle.unpack(:server_entity_command, payload)
+      assert div(bits + 7, 8) == byte_size(payload)
+    end
+
     test "table spline patrol launch as sent by the creature AI" do
       nodes =
         for x <- [-5.0, 0.0, 10.0, 20.0, 25.0],

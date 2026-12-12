@@ -167,6 +167,16 @@
    "derived": "WorldLocation2 9306, the map marker of 5616's 'Use Access Code 5440 to enter the Poxbrew Enclave through the Wishing Well' (zone 1230), 4 m from the ladder (Creature2 24936). Its activate spell (Spell4 31722) is Activate only. No quest gate, so nobody is kept inside."
   },
   {
+   "creature": 33186,
+   "quest": null,
+   "label": "The Poxbrew Enclave, the way out of the cave: 'Black Hoods Sewer Exit' at the cave's far end (WorldZone 666, beside WorldLocation2 33019)",
+   "to": {
+    "world_location": 9306
+   },
+   "provenance": "derived",
+   "derived": "the Enclave's own way out: the unit's activate text (293748) is 'Exiting the Poxbrew Enclave', the same as the Enclave's exit unit 34097, and its activate spell is the same Activate-only Spell4 31722, so nothing moved the player and players were stuck in the cave (production reports 1495, 1508). No client table names where the sewer comes out; the standing rule for a way out with no recorded destination is to return the player where they left from, which for the Enclave is the Wishing Well they came in by (WorldLocation2 9306, the destination of 34097). No quest gate."
+  },
+  {
    "creature": 28137,
    "quest": null,
    "label": "The Ground Beneath Your Feet (6331): the mound 'Malignant Burrow' (Malignant Burrow Entrance) in the Noxious Glade",
@@ -515,6 +525,26 @@
    "derived": "the console's activate spell (Spell4 44419) is a yes/no with an Activate effect only, so nothing in the client data moves the player; the client offers it to Dominion characters (prerequisiteIdAnimState 18). Player reports 283, 1212: no way back to Crimson Isle. No quest gate."
   },
   {
+   "creature": 62464,
+   "quest": null,
+   "label": "Spaceport Alpha, the way into the New Imperial Museum of Illium: 'To the New Imperial Museum of Illium' (the relic quests 9092, 9129, 9138, 9139, 9141, 9143, 9144, 9146 are handed in there)",
+   "to": {
+    "world_location": 46311
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 46311 (world 22, zone 4380 The New Imperial Museum of Illium), 4 m from the zone's exit marker 46315 (WorldZone 4380 worldLocation2IdExit). The client's markers of this trip come in two pairs: at the spaceport the unit's own spot 46316 (where Creature2 62464 is captured, tilted as the capture is: yaw -1.56, pitch 0.43) and a level marker 6 m from it (46314); in the museum the exit marker 46315 (tilted the same way) and a level marker 4 m from it (46311). The level marker beside the far unit's spot is where a player arrives. The unit's activate spell (Spell4 72251 'To Artemis Zin's Museum - Illium - Yes/No CSI') has an Activate effect only, so nothing in the client data moves the player (player reports 1671, 1721: 'Popup for confirmation shows, but upon accepting, nothing happens'; 713, 1068, 1173). The directions of every relic quest (QuestDirection 2158-2166) send a player outside the museum to 46316, this unit."
+  },
+  {
+   "creature": 62465,
+   "quest": null,
+   "label": "The New Imperial Museum of Illium, the way out: 'To Spaceport Alpha (From Museum)' (a designed spawn on the museum's exit marker 46315, designed_scenery.json)",
+   "to": {
+    "world_location": 46314
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 46314 (world 22, zone 2193 Spaceport Alpha), the level marker 6 m from the spot of the way in (46316, Creature2 62464): the pair of 46311, where the way in lands. The unit's activate spell (Spell4 72252 'To Spaceport Alpha - Illium - Yes/No CSI') has an Activate effect only. The unit has no captured spawn; where it stands is a designed value (switch museum_spawns)."
+  },
+  {
    "objective": 8051,
    "quest": 5398,
    "label": "The Ascendant Champion: 'Use the Eldan Teleporter in the Truthbound Encampment to find Settler Cyros - Q5478 Flavor - Whitevale Tract 2.5 - BB1 and the Truthbound Harbinger'",
@@ -611,11 +641,13 @@
    "quest": 9068,
    "label": "Occasionally, Power Uncorrupts: 'Enter the Harmonious Portal to get to the Keeper's Sanctuary'",
    "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+   "creature": 59643,
+   "to": {
+    "world_location": 41564
+   },
+   "provenance": "derived",
+   "rule": "portal_link",
+   "derived": "the step's own text links WorldLocation2 41564 (Enter the Harmonious Portal to get to the Keeper's Sanctuary, world 1061, zone 4297): the portal the step names is Creature2 59643 (CreationTypeEnum 10, a prompt with no activate spell, named for quest 9068, in no capture); using it leads there (bez-933)."
   },
   {
    "objective": 16419,
@@ -695,15 +727,75 @@
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 46010 in zone 4368, WorldLocation2 46290 in zone 4235, WorldLocation2 46288 in zone 122."
   },
   {
-   "creature": 24827,
+   "creature": 19149,
    "quest": null,
-   "label": "Explorer door 25: Explorer Shiphand Hull Door - Whitevale - Tract 3 - Explorer path ENTER - KMS",
+   "label": "Explorer door 3: Hidden Grotto Entrance - Algoroc - Tract 1 - Explorer Door Entrance 1",
    "to": {
-    "world_location": 18454
+    "world_location": 13923
    },
    "provenance": "derived",
    "rule": "explorer_door",
-   "derived": "Activate only (no move effect). the surface entrance of PathExplorerDoorEntrance 42 (PathExplorerDoor 25, inside zone 1254) lands on WorldLocation2 18454, the marker of WorldZone 1254 (inside zone 1254) nearest it, 5.3 m from the inside unit Creature2 24834. No quest gate.",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 4 (PathExplorerDoor 3, inside zone 1083) lands on WorldLocation2 13923, the marker of WorldZone 2009 (inside zone 1083) nearest it, 0.1 m from the inside unit Creature2 19151. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 19151,
+   "quest": null,
+   "label": "Explorer door 3: Exit to Tremor Ridge - Algoroc - Tract 1 - Explorer Door Exit 1",
+   "to": {
+    "world_location": 13925
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 4 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 13925, 0.3 m from the surface entrance Creature2 19149. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 19150,
+   "quest": null,
+   "label": "Explorer door 3: Hidden Grotto Entrance - Algoroc - Tract 1  - Explorer Door Entrance 2",
+   "to": {
+    "world_location": 13924
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 5 (PathExplorerDoor 3, inside zone 1083) lands on WorldLocation2 13924, the marker of WorldZone 2010 (inside zone 1083) nearest it, 0.9 m from the inside unit Creature2 19152. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 19152,
+   "quest": null,
+   "label": "Explorer door 3: Exit to Coldwater Gulch - Algoroc - Tract 1 - Explorer Door Exit 2",
+   "to": {
+    "world_location": 13926
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 5 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 13926, 3.1 m from the surface entrance Creature2 19150. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 21134,
+   "quest": null,
+   "label": "Explorer door 12: Cellar Door Entrance - Galeras - Tract 1 - Explorer Door",
+   "to": {
+    "world_location": 15621
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 14 (PathExplorerDoor 12, inside zone 1123) lands on WorldLocation2 15621, the marker of WorldZone 1123 (inside zone 1123) nearest it, 4.8 m from the inside unit Creature2 21147. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 21147,
+   "quest": null,
+   "label": "Explorer door 12: Cellar Door - Galeras - T1 - m788 - Explorer Door (Micro Exit)",
+   "to": {
+    "world_location": 15620
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 14 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 15620, 3.8 m from the surface entrance Creature2 21134. No quest gate.",
    "generated": true
   },
   {
@@ -715,7 +807,7 @@
    },
    "provenance": "derived",
    "rule": "explorer_door",
-   "derived": "Activate only (no move effect). the inside unit of PathExplorerDoorEntrance 42 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 18870, 9.3 m from the surface entrance Creature2 24827. No quest gate.",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 42 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 18870, 9.3 m from the surface entrance Creature2 24827. No quest gate.",
    "generated": true
   },
   {
@@ -727,7 +819,7 @@
    },
    "provenance": "derived",
    "rule": "explorer_door",
-   "derived": "Activate only (no move effect). the surface entrance of PathExplorerDoorEntrance 43 (PathExplorerDoor 26, inside zone 1266) lands on WorldLocation2 18471, the marker of WorldZone 1266 (inside zone 1266) nearest it, 2.9 m from the inside unit Creature2 24926. No quest gate.",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 43 (PathExplorerDoor 26, inside zone 1266) lands on WorldLocation2 18471, the marker of WorldZone 1266 (inside zone 1266) nearest it, 2.9 m from the inside unit Creature2 24926. No quest gate.",
    "generated": true
   },
   {
@@ -739,7 +831,199 @@
    },
    "provenance": "derived",
    "rule": "explorer_door",
-   "derived": "Activate only (no move effect). the inside unit of PathExplorerDoorEntrance 43 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 18683, 1.9 m from the surface entrance Creature2 24923. No quest gate.",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 43 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 18683, 1.9 m from the surface entrance Creature2 24923. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 24980,
+   "quest": null,
+   "label": "Explorer door 28: Chua Hatch - Deradune - T2 - Explorer Micro  Entrance - WG",
+   "to": {
+    "world_location": 18487
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 45 (PathExplorerDoor 28, inside zone 1269) lands on WorldLocation2 18487, the marker of WorldZone 1269 (inside zone 1269) nearest it, 4.8 m from the inside unit Creature2 25037. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 25037,
+   "quest": null,
+   "label": "Explorer door 28: Deradune - T2 - Explorer Micro - Chua Exit to Feralplain Park - WG",
+   "to": {
+    "world_location": 33197
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 45 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 33197, 0.5 m from the surface entrance Creature2 24980. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 25042,
+   "quest": null,
+   "label": "Explorer door 28: Chua Secret Passage - Deradune - T2 - Explorer Micro Chua Entrance 2",
+   "to": {
+    "world_location": 25344
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 47 (PathExplorerDoor 28, inside zone 1269) lands on WorldLocation2 25344, the marker of WorldZone 1269 (inside zone 1269) nearest it, 11.1 m from the inside unit Creature2 25038. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 25038,
+   "quest": null,
+   "label": "Explorer door 28: Deradune - T2 - Explorer Micro - Chua Exit to Feraplain Collective - WG",
+   "to": {
+    "world_location": 33196
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 47 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 33196, 1.1 m from the surface entrance Creature2 25042. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 52937,
+   "quest": null,
+   "label": "Explorer door 35: Loose Vent - Auroria - T2 - m1335 - Surface - Secondary Entrance - WG",
+   "to": {
+    "world_location": 19996
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 57 (PathExplorerDoor 35, inside zone 1374) lands on WorldLocation2 19996, the marker of WorldZone 1374 (inside zone 1374) nearest it, 12.6 m from the inside unit Creature2 52936. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 52936,
+   "quest": null,
+   "label": "Explorer door 35: Loose Vent - Auroria - T2 - m1335 - Micro - Secondary Exit - WG",
+   "to": {
+    "world_location": 38993
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 57 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 38993, 0.4 m from the surface entrance Creature2 52937. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 26655,
+   "quest": null,
+   "label": "Explorer door 37: Auroria - T2 - Explorer Door Entrance - m1344 - WG",
+   "to": {
+    "world_location": 31963
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 58 (PathExplorerDoor 37, inside zone 1347) lands on WorldLocation2 31963, the marker of WorldZone 2136 (inside zone 1347) nearest it, 5.5 m from the inside unit Creature2 26672. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 26672,
+   "quest": null,
+   "label": "Explorer door 37: Auroria - T2 - Explorer Door - m1344 - Exit from Necrohive - WG",
+   "to": {
+    "world_location": 31587
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 58 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 31587, 0.7 m from the surface entrance Creature2 26655. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 33529,
+   "quest": null,
+   "label": "Explorer door 57: Locked Door - Celestion - T3 - M1848 - Explorer Door Entrance -  RR",
+   "to": {
+    "world_location": 25836
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 79 (PathExplorerDoor 57, inside zone 1744) lands on WorldLocation2 25836, the marker of WorldZone 2440 (inside zone 1744) nearest it, 3.2 m from the inside unit Creature2 33546. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 33546,
+   "quest": null,
+   "label": "Explorer door 57: Ladder to Surface - Celestion - 3 - M1848 - RR",
+   "to": {
+    "world_location": 29603
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 79 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 29603, 2.0 m from the surface entrance Creature2 33529. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 35319,
+   "quest": null,
+   "label": "Explorer door 60: Malgrave - T1 - m1955 - Exterior Basement Door",
+   "to": {
+    "world_location": 27741
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 82 (PathExplorerDoor 60, inside zone 1897) lands on WorldLocation2 27741, the marker of WorldZone 1897 (inside zone 1897) nearest it, 4.9 m from the inside unit Creature2 35318. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 35318,
+   "quest": null,
+   "label": "Explorer door 60: Malgrave - T1 - m1955 - Interior Basement Door",
+   "to": {
+    "world_location": 33697
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 82 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 33697, 1.1 m from the surface entrance Creature2 35319. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 24827,
+   "quest": null,
+   "label": "Explorer door 25: Explorer Shiphand Hull Door - Whitevale - Tract 3 - Explorer path ENTER - KMS",
+   "to": {
+    "world_location": 18454
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 42 (PathExplorerDoor 25, inside zone 1254) lands on WorldLocation2 18454, the marker of WorldZone 1254 (inside zone 1254) nearest it, 5.3 m from the inside unit Creature2 24834. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 24834,
+   "quest": null,
+   "label": "Explorer door 25: Explorer Shiphand Hull Door - Whitevale - Tract 3 - Explorer path EXIT - KMS",
+   "to": {
+    "world_location": 18870
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 42 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 18870, 9.3 m from the surface entrance Creature2 24827. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 24923,
+   "quest": null,
+   "label": "Explorer door 26: Whitevale - T3 - m1131 - Explorer Door Surface Entrance 1 - WG",
+   "to": {
+    "world_location": 18471
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the surface entrance of PathExplorerDoorEntrance 43 (PathExplorerDoor 26, inside zone 1266) lands on WorldLocation2 18471, the marker of WorldZone 1266 (inside zone 1266) nearest it, 2.9 m from the inside unit Creature2 24926. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 24926,
+   "quest": null,
+   "label": "Explorer door 26: Whitevale - T3 - m1131 - Explorer Door Surface Exit 1 - WG",
+   "to": {
+    "world_location": 18683
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 43 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 18683, 1.9 m from the surface entrance Creature2 24923. No quest gate.",
    "generated": true
   },
   {

@@ -4,7 +4,7 @@ defmodule BezgelorPortalWeb.Admin.AnalyticsLive do
 
   Features:
   - Player statistics (registered, online, by zone)
-  - BEAM/OTP metrics (memory, processes, schedulers)
+  - BEAM/OTP metrics (memory, processes, atoms, ETS)
   - Game metrics (zone instances, players, creatures)
   - System metrics (CPU, memory, uptime)
   - Auto-refreshing with configurable interval
@@ -15,7 +15,7 @@ defmodule BezgelorPortalWeb.Admin.AnalyticsLive do
 
   use BezgelorPortalWeb, :live_view
 
-  alias BezgelorDb.{Accounts, Characters}
+  alias BezgelorDb.Accounts
   alias BezgelorWorld.Portal
 
   @refresh_interval 5_000  # 5 seconds
@@ -146,16 +146,6 @@ defmodule BezgelorPortalWeb.Admin.AnalyticsLive do
               <.memory_item label="Binary" value={@beam_stats.binary_memory} total={@beam_stats.total_memory} />
               <.memory_item label="Code" value={@beam_stats.code_memory} total={@beam_stats.total_memory} />
               <.memory_item label="ETS" value={@beam_stats.ets_memory} total={@beam_stats.total_memory} />
-            </div>
-          </div>
-        </div>
-
-        <!-- Scheduler Utilization -->
-        <div class="card bg-base-100 shadow mt-4">
-          <div class="card-body">
-            <h3 class="card-title text-base">Scheduler Utilization</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2 mt-2">
-              <.scheduler_bar :for={{idx, util} <- @beam_stats.scheduler_util} index={idx} utilization={util} />
             </div>
           </div>
         </div>
@@ -292,31 +282,6 @@ defmodule BezgelorPortalWeb.Admin.AnalyticsLive do
     """
   end
 
-  attr :index, :integer, required: true
-  attr :utilization, :float, required: true
-
-  defp scheduler_bar(assigns) do
-    color = cond do
-      assigns.utilization > 80 -> "error"
-      assigns.utilization > 50 -> "warning"
-      true -> "success"
-    end
-    assigns = assign(assigns, :color, color)
-
-    ~H"""
-    <div class="text-center">
-      <div class="text-xs text-base-content/50 mb-1">S{@index}</div>
-      <div class="h-16 w-full bg-base-200 rounded relative">
-        <div
-          class={"absolute bottom-0 w-full rounded bg-#{@color}"}
-          style={"height: #{@utilization}%"}
-        />
-      </div>
-      <div class="text-xs font-mono mt-1">{round(@utilization)}%</div>
-    </div>
-    """
-  end
-
   attr :zone, :map, required: true
   attr :max, :integer, required: true
 
@@ -337,23 +302,26 @@ defmodule BezgelorPortalWeb.Admin.AnalyticsLive do
 
   # Data loading
 
+  # The zones are asked once per refresh: every card reads the same answers.
   defp load_all_metrics(socket) do
+    instances = Portal.list_zone_instances()
+    zone_counts = Portal.zone_player_counts(instances)
+
     socket
-    |> assign(:player_stats, load_player_stats())
+    |> assign(:player_stats, load_player_stats(zone_counts))
     |> assign(:beam_stats, load_beam_stats())
-    |> assign(:game_stats, load_game_stats())
+    |> assign(:game_stats, load_game_stats(instances))
     |> assign(:system_stats, load_system_stats())
-    |> assign(:top_zones, load_top_zones())
+    |> assign(:top_zones, top_zones(zone_counts))
   end
 
-  defp load_player_stats do
+  defp load_player_stats(zone_counts) do
     # Real counts from database
     total_accounts = Accounts.count_accounts()
-    total_characters = Characters.count_characters(nil) |> elem(1)
+    total_characters = Accounts.count_characters()
 
     # Get live stats from world server
     online_players = Portal.online_player_count()
-    zone_counts = Portal.zone_player_counts()
 
     %{
       total_accounts: total_accounts,
@@ -372,18 +340,6 @@ defmodule BezgelorPortalWeb.Admin.AnalyticsLive do
     process_limit = :erlang.system_info(:process_limit)
     atom_count = :erlang.system_info(:atom_count)
 
-    # Get scheduler utilization (sample)
-    scheduler_count = :erlang.system_info(:schedulers)
-    scheduler_util =
-      try do
-        # This requires scheduler wall time to be enabled
-        :scheduler.utilization(1)
-        |> Enum.with_index(1)
-        |> Enum.map(fn {{:normal, _, util, _}, idx} -> {idx, util * 100} end)
-      rescue
-        _ -> Enum.map(1..scheduler_count, fn i -> {i, 0.0} end)
-      end
-
     %{
       total_memory: memory[:total],
       process_memory: memory[:processes],
@@ -394,14 +350,11 @@ defmodule BezgelorPortalWeb.Admin.AnalyticsLive do
       process_count: process_info,
       process_limit: process_limit,
       atom_count: atom_count,
-      ets_count: length(:ets.all()),
-      scheduler_util: scheduler_util
+      ets_count: length(:ets.all())
     }
   end
 
-  defp load_game_stats do
-    zone_instances = Portal.list_zone_instances()
-
+  defp load_game_stats(zone_instances) do
     %{
       zone_instances: length(zone_instances),
       zone_players: Enum.sum(Enum.map(zone_instances, & &1.player_count)),
@@ -428,9 +381,8 @@ defmodule BezgelorPortalWeb.Admin.AnalyticsLive do
     }
   end
 
-  defp load_top_zones do
-    # Get zone player counts from world server
-    Portal.zone_player_counts()
+  defp top_zones(zone_counts) do
+    zone_counts
     |> Enum.map(fn zone ->
       %{
         name: zone.zone_name,

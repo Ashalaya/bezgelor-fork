@@ -10,7 +10,11 @@ defmodule BezgelorWorld.SuspensionKick do
   connected node (another world instance of the same cluster) in the background.
 
   `BezgelorDb.Accounts.soft_delete_account/1` emits `[:bezgelor, :account, :closed]`, handled
-  the same way.
+  the same way, and so is `[:bezgelor, :account, :password_reset]` (`Accounts.reset_password/2`):
+  whoever was playing with the old password is disconnected. A confirmed change of address
+  (`[:bezgelor, :account, :email_changed]`, `Accounts.change_email/3`) does the same, and so does
+  a password change on the website (`[:bezgelor, :account, :password_changed]`,
+  `Accounts.update_password/2`).
 
   An account that is not online is a no-op. Mutes are not suspensions and never reach
   here. Login is refused separately (STS, realm and portal check the suspension).
@@ -21,7 +25,13 @@ defmodule BezgelorWorld.SuspensionKick do
   require Logger
 
   @handler "bezgelor-suspension-kick"
-  @events [[:bezgelor, :account, :suspended], [:bezgelor, :account, :closed]]
+  @events [
+    [:bezgelor, :account, :suspended],
+    [:bezgelor, :account, :closed],
+    [:bezgelor, :account, :password_reset],
+    [:bezgelor, :account, :email_changed],
+    [:bezgelor, :account, :password_changed]
+  ]
   @remote_timeout 5_000
 
   @doc "Attach the handler (world application start). Idempotent."
@@ -66,6 +76,9 @@ defmodule BezgelorWorld.SuspensionKick do
   end
 
   defp reason(:closed, _meta), do: "Your account has been closed"
+  defp reason(:password_reset, _meta), do: "Your password has been reset"
+  defp reason(:email_changed, _meta), do: "Your email address has been changed"
+  defp reason(:password_changed, _meta), do: "Your password has been changed"
   defp reason(:suspended, %{permanent: true}), do: "Your account has been banned"
   defp reason(:suspended, _meta), do: "Your account has been suspended"
 end

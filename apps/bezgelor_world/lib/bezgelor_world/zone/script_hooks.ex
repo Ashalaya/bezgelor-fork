@@ -325,84 +325,157 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       {_, nil} ->
         state
 
-      {keys, %{ai: ai}} ->
-        threat = MapSet.new(Map.keys(ai.threat_table || %{}))
-        {old_state, old_threat} = Map.get(s.seen, guid, {:idle, MapSet.new()})
-        state = put(state, %{s | seen: Map.put(s.seen, guid, {ai.state, threat})})
-
-        hooks =
-          cond do
-            old_state not in [:combat, :dead] and ai.state == :combat ->
-              target = ai.target_guid || threat |> MapSet.to_list() |> List.first()
-              [{:on_enter_combat, [target]}]
-
-            old_state == :combat and ai.state == :evade ->
-              [{:on_evade, []}]
-
-            # Evaded and already home within one tick (it lost combat where it started).
-            old_state == :combat and ai.state not in [:combat, :evade, :dead] ->
-              [{:on_evade, []}, {:on_reset, []}]
-
-            old_state == :evade and ai.state not in [:evade, :combat, :dead] ->
-              [{:on_reset, []}]
-
-            true ->
-              []
-          end
-
-        threat_hooks =
-          if ai.state == :combat and old_state == :combat do
-            for(g <- MapSet.difference(threat, old_threat), do: {:on_threat_add, [g]}) ++
-              for g <- MapSet.difference(old_threat, threat), do: {:on_threat_remove, [g]}
-          else
-            []
-          end
-
+      {keys, %{ai: ai} = creature} ->
+        # A creature whose state and threat are what we recorded has no transition to fire and
+        # nothing to record: skip the rest without building its threat set. Exact, see `unchanged?/2`.
         state =
-          Enum.reduce(hooks ++ threat_hooks, state, fn {hook, args}, state ->
-            Enum.reduce(keys, state, &fire(&2, &1, hook, args, effect))
-          end)
+          if unchanged?(Map.get(s.seen, guid), ai),
+            do: state,
+            else: transitions(state, s, guid, keys, creature, ai, effect)
 
         range_check(state, guid, keys, now, effect)
     end
+  end
+
+  # True when the creature's AI state and the keys of its threat table equal the recorded `{state, threat}`.
+  # Then the transition code below would fire nothing (every hook it fires needs the state or the threat to
+  # differ from the record: enter combat needs `old_state not :combat` and `state :combat`, evade and reset need
+  # `old_state :combat` or `:evade` and a different state, threat add/remove need a changed threat set) and would
+  # write the same `{state, threat}` back. No record (nil) is not unchanged: the first look writes it.
+  defp unchanged?({old_state, old_threat}, %{state: old_state, threat_table: table}) do
+    table = table || %{}
+
+    map_size(table) == MapSet.size(old_threat) and
+      Enum.all?(table, fn {guid, _} -> MapSet.member?(old_threat, guid) end)
+  end
+
+  defp unchanged?(_seen, _ai), do: false
+
+  defp transitions(state, s, guid, keys, creature, ai, effect) do
+    threat = MapSet.new(Map.keys(ai.threat_table || %{}))
+    {old_state, old_threat} = Map.get(s.seen, guid, {:idle, MapSet.new()})
+    state = put(state, %{s | seen: Map.put(s.seen, guid, {ai.state, threat})})
+
+    hooks =
+      cond do
+        old_state not in [:combat, :dead] and ai.state == :combat ->
+          target = ai.target_guid || threat |> MapSet.to_list() |> List.first()
+          [{:on_enter_combat, [target]}]
+
+        old_state == :combat and ai.state == :evade ->
+          [{:on_evade, []}]
+
+        # Evaded and already home within one tick (it lost combat where it started).
+        old_state == :combat and ai.state not in [:combat, :evade, :dead] ->
+          [{:on_evade, []}, {:on_reset, []}]
+
+        old_state == :evade and ai.state not in [:evade, :combat, :dead] ->
+          [{:on_reset, []}]
+
+        true ->
+          []
+      end
+
+    threat_hooks =
+      if ai.state == :combat and old_state == :combat do
+        for(g <- MapSet.difference(threat, old_threat), do: {:on_threat_add, [g]}) ++
+          for g <- MapSet.difference(old_threat, threat), do: {:on_threat_remove, [g]}
+      else
+        []
+      end
+
+    state =
+      Enum.reduce(hooks ++ threat_hooks, state, fn {hook, args}, state ->
+        Enum.reduce(keys, state, &fire(&2, &1, hook, args, effect))
+      end)
+
+    # (the map hears of a reset too: an instance's script takes the boss away and opens its fight again)
+    if Enum.any?(hooks, &match?({:on_evade, _}, &1)),
+      do: fire_type(state, :map, :on_unit_evade, [Context.creature_view(creature)], effect),
+      else: state
   end
 
   defp range_check(state, guid, keys, now, effect) do
     Enum.reduce(keys, state, fn key, state ->
       case Scripts.get(scripts(state), key) do
         %{range: range, in_range: was} when is_number(range) ->
-          with %{entity: _} = c <- Creatures.get(state.zone_creatures, guid, now) do
-            position = c.entity.position
+          creature = state.zone_creatures.creatures[guid]
 
-            now_in =
-              for {pg, %{}} <- state.player_info,
-                  %Entity{position: pp, health: h} <- [state.entities[pg]],
-                  (h || 0) > 0,
-                  Context.distance(pp, position) <= range,
-                  into: MapSet.new(),
-                  do: pg
-
-            state = put(state, Scripts.update(scripts(state), key, &%{&1 | in_range: now_in}))
-
-            state =
-              Enum.reduce(MapSet.difference(now_in, was), state, fn pg, state ->
-                fire(state, key, :on_enter_range, [player_view(state, pg)], effect)
-              end)
-
-            Enum.reduce(MapSet.difference(was, now_in), state, fn pg, state ->
-              case player_view(state, pg) do
-                nil -> state
-                p -> fire(state, key, :on_exit_range, [p], effect)
-              end
-            end)
+          # No one was in range and no one can be now: the full check below would store an empty set
+          # (already stored) and fire nothing. Exact, see `nobody_near?/4`.
+          if creature != nil and MapSet.size(was) == 0 and
+               nobody_near?(state, CreatureCombat.current_position(creature, now), range) do
+            state
           else
-            _ -> state
+            range_check_full(state, guid, key, range, was, now, effect)
           end
 
         _ ->
           state
       end
     end)
+  end
+
+  # True only when no player can be within `range` of `position`: a player is rejected when one axis of
+  # its offset exceeds `range` by more than 1e-9 relative plus 1e-9 absolute (the distance is the root of the
+  # sum of squares, so it is at least that axis offset less a rounding error of about 1e-15 relative: far
+  # inside the margin, hence the exact test `distance <= range` is false too). Anything that is not a plain
+  # player with a coordinate triple is not rejected, and the caller then runs the full check. Dead players are
+  # not skipped here (the full check ignores them) so the bound stays a pure subset test.
+  defp nobody_near?(state, {x, y, z}, range)
+       when is_number(x) and is_number(y) and is_number(z) do
+    bound = range * (1.0 + 1.0e-9) + 1.0e-9
+
+    Enum.all?(state.player_info, fn
+      {pg, %{}} ->
+        case state.entities[pg] do
+          %Entity{position: {px, py, pz}}
+          when is_number(px) and is_number(py) and is_number(pz) ->
+            abs(px - x) > bound or abs(py - y) > bound or abs(pz - z) > bound
+
+          %Entity{} ->
+            false
+
+          # (not an entity: the full check skips it too)
+          _ ->
+            true
+        end
+
+      _ ->
+        true
+    end)
+  end
+
+  defp nobody_near?(_state, _position, _range), do: false
+
+  defp range_check_full(state, guid, key, range, was, now, effect) do
+    with %{entity: _} = c <- Creatures.get(state.zone_creatures, guid, now) do
+      position = c.entity.position
+
+      now_in =
+        for {pg, %{}} <- state.player_info,
+            %Entity{position: pp, health: h} <- [state.entities[pg]],
+            (h || 0) > 0,
+            Context.distance(pp, position) <= range,
+            into: MapSet.new(),
+            do: pg
+
+      state = put(state, Scripts.update(scripts(state), key, &%{&1 | in_range: now_in}))
+
+      state =
+        Enum.reduce(MapSet.difference(now_in, was), state, fn pg, state ->
+          fire(state, key, :on_enter_range, [player_view(state, pg)], effect)
+        end)
+
+      Enum.reduce(MapSet.difference(was, now_in), state, fn pg, state ->
+        case player_view(state, pg) do
+          nil -> state
+          p -> fire(state, key, :on_exit_range, [p], effect)
+        end
+      end)
+    else
+      _ -> state
+    end
   end
 
   defp forget_in_range(state, player_guid) do
@@ -876,21 +949,150 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       {:signal_maps, name, data} ->
         {:ok, fire_type(state, :map, :on_signal, [name, data], effect)}
 
+      # A tester starts the instance at boss `n`: its events count what comes before (`Instances.BossStart`).
+      # Its map scripts hear that each boss before it fell, in order; then the events count what is left.
+      {:boss_start, n} ->
+        difficulty =
+          BezgelorWorld.Instances.Rules.difficulty_name(
+            get_in(state, [:zone_data, :instance, :difficulty]) || 0
+          )
+
+        state =
+          Enum.reduce(
+            BezgelorWorld.Instances.BossStart.fallen(state.zone_id, n, difficulty),
+            state,
+            fn boss, state ->
+              fire_type(state, :map, :on_unit_death, [boss, nil], effect)
+            end
+          )
+
+        {count, state} = BezgelorWorld.Instances.BossStart.complete_before(state, n, effect)
+        {{:ok, count}, state}
+
       {:cinematic, guid, module} ->
         {:ok, play_cinematic(state, guid, module)}
 
+      # The real outcome: `{:ok, health_left, lost_pct}` (what was truly taken, as a share of the maximum),
+      # or `{:error, :no_target | :invulnerable | :evading | :creature_dead}` when the hit is refused
+      # (`Creatures.refusal/1`), so the GM's reply does not claim damage that was not dealt.
       {:damage_target, guid, pct} ->
         with target when is_integer(target) <- get_in(state.player_info, [guid, :target]),
-             %{entity: %{max_health: max}} when is_integer(max) <- creature(state, target) do
-          state = effect.(state, {:damage, target, max(round(max * pct / 100), 1), guid})
-          {{:ok, (creature(state, target) || %{entity: %{health: 0}}).entity.health}, state}
+             %{entity: %{max_health: max, health: before}} = c when is_integer(max) <-
+               creature(state, target) do
+          case Creatures.refusal(c) do
+            nil ->
+              state = effect.(state, {:damage, target, max(round(max * pct / 100), 1), guid})
+              left = (creature(state, target) || %{entity: %{health: 0}}).entity.health
+              {{:ok, left, Float.round(max((before || 0) - left, 0) * 100 / max, 1)}, state}
+
+            reason ->
+              {{:error, reason}, state}
+          end
         else
           _ -> {{:error, :no_target}, state}
         end
 
+      # `/c place near`: the zone's creatures within `radius` of the GM, nearest first (a unit the client cannot
+      # select, a ring or an invisible unit, is picked from this list).
+      {:place_near, guid, radius} ->
+        case state.entities[guid] do
+          %{position: {gx, gy, gz}} ->
+            near =
+              for {id, %{entity: %{position: {x, y, z}} = entity}} <-
+                    state.zone_creatures.creatures,
+                  d =
+                    :math.sqrt(:math.pow(x - gx, 2) + :math.pow(y - gy, 2) + :math.pow(z - gz, 2)),
+                  d <= radius,
+                  do: %{
+                    guid: id,
+                    creature_id: entity.creature_id,
+                    position: {x, y, z},
+                    distance: d
+                  }
+
+            {{:ok, near |> Enum.sort_by(& &1.distance) |> Enum.take(40)}, state}
+
+          _ ->
+            {{:error, :no_player}, state}
+        end
+
+      # `/c place`: the GM's target, or the unit they picked (`pick`), is put somewhere (`:show`, `{:to, position, yaw}`,
+      # `{:nudge, axis, by}`).
+      {:place_target, guid, op} ->
+        call(state, {:place_target, guid, op, nil}, effect)
+
+      {:place_target, guid, op, pick} ->
+        with target when is_integer(target) <- pick || get_in(state.player_info, [guid, :target]),
+             %{entity: %{position: {x, y, z}} = entity} <- creature(state, target) do
+          yaw = elem(entity.rotation || {0.0, 0.0, 0.0}, 0)
+
+          {position, yaw} =
+            case op do
+              {:to, position, to_yaw} -> {position, to_yaw || yaw}
+              {:nudge, :x, by} -> {{x + by, y, z}, yaw}
+              {:nudge, :y, by} -> {{x, y + by, z}, yaw}
+              {:nudge, :z, by} -> {{x, y, z + by}, yaw}
+              {:nudge, :yaw, by} -> {{x, y, z}, yaw + by}
+              _ -> {{x, y, z}, yaw}
+            end
+
+          {px, py, pz} = position
+          look = {px - :math.sin(yaw), py, pz - :math.cos(yaw)}
+
+          state =
+            if op == :show,
+              do: state,
+              else:
+                update_creatures(
+                  state,
+                  [target],
+                  &CreatureCombat.script_pose(&1, [{0, position, look}], now())
+                )
+
+          {{:ok, %{guid: target, creature_id: entity.creature_id, position: position, yaw: yaw}},
+           state}
+        else
+          _ -> {{:error, :no_target}, state}
+        end
+
+      # `/c script marks show`: a creature of `creature_id` (nil: the GM's target's) stands on each mark, facing as
+      # it was marked, in place of those shown before; `marks hide` takes them away.
+      {:marks_show, guid, creature_id, marks} ->
+        target = get_in(state.player_info, [guid, :target])
+
+        case creature_id || with(%{entity: %{creature_id: id}} <- creature(state, target), do: id) do
+          id when is_integer(id) ->
+            state = marks_hide(state, effect)
+            before = MapSet.new(Map.keys(state.zone_creatures.creatures))
+
+            state =
+              Enum.reduce(marks, state, fn {position, yaw}, state ->
+                spawn(state, :marks, id, position, %{yaw: yaw}, effect)
+              end)
+
+            shown =
+              for unit <- Map.keys(state.zone_creatures.creatures),
+                  not MapSet.member?(before, unit),
+                  do: unit
+
+            {{:ok, length(shown)}, Map.put(state, :mark_units, shown)}
+
+          _ ->
+            {{:error, :no_creature}, state}
+        end
+
+      :marks_hide ->
+        {{:ok, length(Map.get(state, :mark_units) || [])}, marks_hide(state, effect)}
+
       _ ->
         {{:error, :bad_request}, state}
     end
+  end
+
+  defp marks_hide(state, effect) do
+    (Map.get(state, :mark_units) || [])
+    |> Enum.reduce(state, &despawn(&2, &1, effect))
+    |> Map.put(:mark_units, [])
   end
 
   # -- loading and firing ----------------------------------------------------------------
@@ -1047,11 +1249,28 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:despawn, who}, effect),
     do: Enum.reduce(units(state, key, who), state, &despawn(&2, &1, effect))
 
-  defp apply_action(state, key, {:cast, who, spell4_id, target}, effect) do
+  defp apply_action(state, key, {:cast, who, spell4_id, target}, effect),
+    do: apply_action(state, key, {:cast, who, spell4_id, target, []}, effect)
+
+  defp apply_action(state, key, {:cast, who, spell4_id, target, opts}, effect) do
     target_guid = one(state, key, target)
 
+    extra =
+      Map.new(
+        Keyword.take(opts, [
+          :spared,
+          :flat,
+          :repeat_ms,
+          :quiet_repeats,
+          :hold_facing,
+          :target_visuals,
+          :draw_telegraphs,
+          :keep_aura_open
+        ])
+      )
+
     Enum.reduce(units(state, key, who), state, fn guid, state ->
-      creature_cast(state, guid, spell4_id, target_guid, effect)
+      creature_cast(state, guid, spell4_id, target_guid, effect, extra)
     end)
   end
 
@@ -1067,16 +1286,21 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
-  defp apply_action(state, key, {:apply_aura, who, spell4_id, caster}, effect) do
+  defp apply_action(state, key, {:apply_aura, who, spell4_id, caster}, effect),
+    do: apply_action(state, key, {:apply_aura, who, spell4_id, caster, []}, effect)
+
+  defp apply_action(state, key, {:apply_aura, who, spell4_id, caster, opts}, effect) do
     case one(state, key, caster) do
       nil ->
         state
 
       caster_guid ->
+        extra = aura_cast_extra(state, key, Map.new(opts))
+
         Enum.reduce(
           units(state, key, who),
           state,
-          &creature_cast(&2, caster_guid, spell4_id, &1, effect)
+          &creature_cast(&2, caster_guid, spell4_id, &1, effect, extra)
         )
     end
   end
@@ -1113,6 +1337,50 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  defp apply_action(state, key, {:face, who, {x, _, _} = at}, _e) when is_number(x),
+    do:
+      update_creatures(state, units(state, key, who), &CreatureCombat.script_face(&1, at, now()))
+
+  defp apply_action(state, key, {:face, who, {x, _, _} = at, ms}, _e)
+       when is_number(x) and is_integer(ms),
+       do:
+         update_creatures(
+           state,
+           units(state, key, who),
+           &CreatureCombat.script_face(&1, at, now(), ms)
+         )
+
+  defp apply_action(state, key, {:turn, who, radians, ms}, _e)
+       when is_number(radians) and is_integer(ms) and ms > 0,
+       do:
+         update_creatures(
+           state,
+           units(state, key, who),
+           &CreatureCombat.script_turn(&1, radians, ms)
+         )
+
+  defp apply_action(state, key, {:pose, who, [_ | _] = samples}, _e),
+    do:
+      update_creatures(
+        state,
+        units(state, key, who),
+        &CreatureCombat.script_pose(&1, samples, now())
+      )
+
+  defp apply_action(state, key, {:pose, who, [_ | _] = samples, :still}, _e),
+    do:
+      update_creatures(
+        state,
+        units(state, key, who),
+        &CreatureCombat.script_pose(&1, samples, now(), still: true)
+      )
+
+  defp apply_action(state, key, {:settle, who}, _e) do
+    guids = units(state, key, who)
+    state = update_creatures(state, guids, &CreatureCombat.script_settle(&1, now()))
+    Enum.reduce(guids, state, &aggro_spawn(&2, key, &1))
+  end
+
   defp apply_action(state, key, {:stop, who}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_stop(&1, now()))
 
@@ -1143,6 +1411,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:set_leash, who, range}, _e),
     do: update_creatures(state, units(state, key, who), &Map.put(&1, :leash_range, range / 1))
+
+  defp apply_action(state, key, {:set_run_speed, who, speed}, _e) when is_number(speed) and speed > 0,
+    do: update_creatures(state, units(state, key, who), &Map.put(&1, :run_speed, speed / 1))
 
   defp apply_action(state, key, {:auto_attack, who, setting}, _e),
     do: update_creatures(state, units(state, key, who), &Map.put(&1, :auto_attack, setting))
@@ -1181,7 +1452,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
       c
       |> Map.put(:interrupt_armor, value)
-      |> Map.put(:spawn_def, spawn_def |> Map.put(:stat_overrides, overrides) |> Map.put(:interrupt_armor_max, value))
+      |> Map.put(
+        :spawn_def,
+        spawn_def |> Map.put(:stat_overrides, overrides) |> Map.put(:interrupt_armor_max, value)
+      )
     end)
   end
 
@@ -1301,6 +1575,18 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  defp apply_action(state, key, {:stand_state, who, stand_state, emote_id}, _e) do
+    for guid <- units(state, key, who),
+        do:
+          to_viewers(guid, %World.ServerEntityStandState{
+            unit_id: guid,
+            stand_state: stand_state,
+            emote_id: emote_id
+          })
+
+    state
+  end
+
   defp apply_action(state, key, {:stand_state, who, stand_state}, _e) do
     for guid <- units(state, key, who),
         do:
@@ -1389,6 +1675,20 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         state,
         &effect.(&2, {:quest_objective, &1, type, data, amount})
       )
+
+  # Out of the instance to where the player came in from (an exit console): `{:leave_instance, player}`.
+  defp apply_action(state, key, {:leave_instance, player}, _e) do
+    for guid <- units(state, key, player), %{connection: c} <- [state.player_info[guid]] do
+      # (the connection answers the sender; nobody waits for it)
+      send(
+        c,
+        {:run, spawn(fn -> :ok end), make_ref(),
+         &BezgelorWorld.Instances.exit_instance(&1, :exit_console)}
+      )
+    end
+
+    state
+  end
 
   defp apply_action(state, key, {:teleport, player, location}, _e) do
     location =
@@ -1518,10 +1818,121 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
-  # Take an aura off players: `{:remove_aura, who, spell4_id}`.
-  defp apply_action(state, key, {:remove_aura, who, spell4_id}, effect) do
+  # A spell's visuals alone on players, each casting it on itself with no effect row run: `{:visual, who, spell4_id}`.
+  defp apply_action(state, key, {:visual, who, spell4_id}, effect) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       if Map.has_key?(state.player_info, guid),
+        do:
+          effect.(
+            state,
+            {:player_cast, guid,
+             %{spell4_id: spell4_id, target_id: guid, user_initiated: false, visual_only: true}}
+          ),
+        else: state
+    end)
+  end
+
+  # A VisualEffect row played on units or players with no spell: `{:visual_effect, who, visual_effect_id}`. It is a
+  # keyframe of a cinematic (ServerCinematicVisualEffectAdd), and the client plays keyframes only inside one, so each is
+  # sent as a cinematic of its own with nothing else in it (no camera, no bars), to everybody in the zone.
+  @visual_effect_ms 4_000
+  defp apply_action(state, key, {:visual_effect, who, visual_effect_id}, _effect) do
+    for guid <- units(state, key, who) do
+      packets = [
+        {:server_cinematic_notify, %World.ServerCinematicNotify{delay: @visual_effect_ms}},
+        {:server_cinematic_visual_effect_add,
+         %World.ServerCinematicVisualEffectAdd{
+           visual_effect_unique_id: visual_effect_key(guid, visual_effect_id),
+           visual_effect_id: visual_effect_id,
+           unit_id: guid
+         }},
+        {:server_cinematic_notify, %World.ServerCinematicNotify{delay: @visual_effect_ms}},
+        {:server_cinematic_complete, %World.ServerCinematicComplete{}}
+      ]
+
+      for {_pg, %{connection: conn}} <- state.player_info,
+          {opcode, packet} <- packets,
+          do: Connection.send_packet(conn, opcode, encode(packet))
+    end
+
+    state
+  end
+
+  # A player's screen fades to black, over the UI too, and stays black: `{:fade, who}`, until `{:fade_end, who}`.
+  # The client does it for ServerCinematicWhiteOut (it needs no cinematic, takes no control and hides nothing) and
+  # comes back for ServerCinematicEnd. Seen in the client; the length of the fade is the client's.
+  defp apply_action(state, key, {fade, who}, _effect) when fade in [:fade, :fade_end] do
+    {opcode, packet} =
+      if fade == :fade,
+        do: {:server_cinematic_white_out, %World.ServerCinematicWhiteOut{}},
+        else: {:server_cinematic_end, %World.ServerCinematicEnd{}}
+
+    for guid <- units(state, key, who),
+        %{connection: conn} <- [state.player_info[guid]],
+        do: Connection.send_packet(conn, opcode, encode(packet))
+
+    state
+  end
+
+  # A visual effect of `{:visual_effect, ...}` ended (one that lasts until it is: a sky, an attached model):
+  # `{:visual_effect_end, who, visual_effect_id}`.
+  defp apply_action(state, key, {:visual_effect_end, who, visual_effect_id}, _effect) do
+    for guid <- units(state, key, who) do
+      packets = [
+        {:server_cinematic_notify, %World.ServerCinematicNotify{delay: 100}},
+        {:server_cinematic_visual_effect_end,
+         %World.ServerCinematicVisualEffectEnd{
+           visual_effect_unique_id: visual_effect_key(guid, visual_effect_id)
+         }},
+        {:server_cinematic_notify, %World.ServerCinematicNotify{delay: 100}},
+        {:server_cinematic_complete, %World.ServerCinematicComplete{}}
+      ]
+
+      for {_pg, %{connection: conn}} <- state.player_info,
+          {opcode, packet} <- packets,
+          do: Connection.send_packet(conn, opcode, encode(packet))
+    end
+
+    state
+  end
+
+  # A FullScreenEffect row over a player's screen (the UI stays): `{:screen_effect, who, full_screen_effect_id}`, until
+  # `{:screen_effect_end, who, id}`. The client draws one for a spell's FullScreenEffect effect (95) while its aura
+  # lasts, so the player is given a spell that has that effect and nothing else: Spell4 56620 (row 2, the black
+  # shutter of Blind, 15 s), 79607 (row 19, the black vignette, 19 s), 44548 (row 7, the white shutter, 5 s).
+  @screen_effect_spells %{2 => 56_620, 19 => 79_607, 7 => 44_548}
+  defp apply_action(state, key, {:screen_effect, who, id}, effect) do
+    case @screen_effect_spells[id] do
+      nil ->
+        Logger.warning("[Script] No spell carries FullScreenEffect #{id}", zone_id: state.zone_id)
+        state
+
+      spell ->
+        Enum.reduce(units(state, key, who), state, fn guid, state ->
+          if Map.has_key?(state.player_info, guid),
+            do:
+              effect.(
+                state,
+                {:player_cast, guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
+              ),
+            else: state
+        end)
+    end
+  end
+
+  defp apply_action(state, key, {:screen_effect_end, who, id}, effect) do
+    case @screen_effect_spells[id] do
+      nil -> state
+      spell -> apply_action(state, key, {:remove_aura, who, spell}, effect)
+    end
+  end
+
+  # Take an aura off players: `{:remove_aura, who, spell4_id}`; off a creature only when its own
+  # script names itself (`:self`: a Channeler's barrier a strike broke, Blade-Wind's Static
+  # Field). Other creatures a script names keep their auras, as before.
+  defp apply_action(state, key, {:remove_aura, who, spell4_id}, effect) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      if who == :self or Map.has_key?(state.player_info, guid),
         do: effect.(state, {:remove_aura, guid, spell4_id}),
         else: state
     end)
@@ -1621,11 +2032,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     do: BezgelorWorld.Zone.PvpHooks.regroup(state, effect)
 
   # Move players to a position without a world change (an ejector panel throws
-  # enemies off their point): `{:push, who, {x, y, z}}`.
-  defp apply_action(state, key, {:push, who, position}, effect) do
+  # enemies off their point, a launcher carries a group to the next room):
+  # `{:push, who, {x, y, z}}`, with `loading_screen: true` for a far one.
+  defp apply_action(state, key, {:push, who, position}, effect),
+    do: apply_action(state, key, {:push, who, position, []}, effect)
+
+  defp apply_action(state, key, {:push, who, position, opts}, effect) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       if Map.has_key?(state.player_info, guid),
-        do: effect.(state, {:forced_move, guid, position}),
+        do: effect.(state, {:carry, guid, position, opts}),
         else: state
     end)
   end
@@ -1666,6 +2081,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   # -- action helpers ----------------------------------------------------------------------
+
+  # A line the client looks up itself (ServerStoryTextUnit): its voice-over and its visual are the client's.
+  defp talk(state, key, who, {:line, text_id}, _channel, range) when is_integer(text_id) do
+    for guid <- units(state, key, who), %{} = c <- [creature(state, guid)] do
+      position = CreatureCombat.current_position(c, now())
+
+      data =
+        encode(%World.ServerStoryTextUnit{
+          text_id: text_id,
+          unit_id: guid,
+          text_bubble_range: range
+        })
+
+      for {pg, %{connection: conn}} <- state.player_info,
+          %Entity{position: pp} <- [state.entities[pg]],
+          Context.distance(pp, position) <= range,
+          do: Connection.send_packet(conn, :server_story_text_unit, data)
+    end
+
+    state
+  end
 
   defp talk(state, key, who, text, channel, range) do
     text = text(text)
@@ -1729,10 +2165,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         )
         # A creature spawned as it stood in a capture (an expedition's rooms):
         # its entity type, display and outfit.
-        |> then(&Map.merge(&1, Map.take(opts, [:entity_type, :display_info, :outfit_info])))
-        # A door standing in for a prop of the client's map (its ActivePropId): the client draws the prop open
-        # or shut as the unit says; without it the prop keeps its own (shut) state.
-        |> then(&if(is_integer(opts[:active_prop_id]) and opts[:active_prop_id] > 0, do: Map.put(&1, :active_prop_id, opts[:active_prop_id]), else: &1))
+        # `active_prop_id`: the prop of the client's own map the unit stands for (a door's gate,
+        # ServerEntityCreate's WorldPlacement type 1); the client draws and animates that prop as the unit.
+        |> then(
+          &Map.merge(
+            &1,
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id])
+          )
+        )
+        # `only_for`: the player the unit is for, shown to no one else (`CreatureView.shown_to?/2`).
+        |> then(&if(opts[:only_for], do: Map.put(&1, :only_for, opts[:only_for]), else: &1))
         |> then(
           &if(
             l =
@@ -1821,18 +2263,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp spawn_positions(state, key, :self, count),
     do: spawn_positions(state, key, {:around, :self, 0.0}, count)
 
+  # A unit that cannot be found (no guid, or a guid with no position: an owner that left the map while its script
+  # still runs) spawns nothing.
   defp spawn_positions(state, key, {:around, who, radius}, count) do
-    case one(state, key, who) do
-      nil ->
-        []
-
-      guid ->
-        {cx, cy, cz} = unit_position(state, guid)
-
-        for i <- 0..(count - 1) do
-          angle = 2 * :math.pi() * i / max(count, 1)
-          {cx + radius * :math.cos(angle), cy, cz + radius * :math.sin(angle)}
-        end
+    with guid when guid != nil <- one(state, key, who),
+         {cx, cy, cz} <- unit_position(state, guid) do
+      for i <- 0..(count - 1) do
+        angle = 2 * :math.pi() * i / max(count, 1)
+        {cx + radius * :math.cos(angle), cy, cz + radius * :math.sin(angle)}
+      end
+    else
+      _ -> []
     end
   end
 
@@ -1886,7 +2327,36 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A creature casts: it faces the target (the telegraphs are placed facing
   # it) and stands for the cast time and channel.
-  defp creature_cast(state, guid, spell4_id, target_guid, effect) do
+  # What `{:apply_aura, who, spell, caster, opts}` adds to the cast: the spell it is a proxy of
+  # (`parent:`), the unit it comes from (`origin:`, `%{guid, position}`) and where a Subdue drops the
+  # weapon (`subdue_at:`).
+  defp aura_cast_extra(state, key, opts) do
+    parent =
+      case opts[:parent] do
+        id when is_integer(id) and id > 0 -> %{parent_spell4_id: id, root_spell4_id: id}
+        _ -> %{}
+      end
+
+    origin =
+      with ref when ref != nil <- opts[:origin],
+           guid when is_integer(guid) <- one(state, key, ref),
+           {_, _, _} = position <- unit_position(state, guid) do
+        %{origin_unit: %{guid: guid, position: position}}
+      else
+        _ -> %{}
+      end
+
+    # (`subdue_at:` where a Subdue the cast lands drops the weapon, Zone.SubdueHooks)
+    at =
+      case opts[:subdue_at] do
+        {_, _, _} = at -> %{subdue_at: at}
+        _ -> %{}
+      end
+
+    parent |> Map.merge(origin) |> Map.merge(at)
+  end
+
+  defp creature_cast(state, guid, spell4_id, target_guid, effect, extra \\ %{}) do
     case creature(state, guid) do
       %{ai: %{state: ai_state}} = c when ai_state != :dead ->
         now = now()
@@ -1898,12 +2368,20 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             _ -> elem(c.entity.rotation || {0.0, 0.0, 0.0}, 0)
           end
 
+        # A cast on itself turns nothing: the unit keeps the pitch a script gave it (`{:face, ...}`).
+        {pitch, roll} =
+          case {target_guid && target_guid != guid, c.entity.rotation} do
+            {false, {_, p, r}} -> {p, r}
+            {nil, {_, p, r}} -> {p, r}
+            _ -> {0.0, 0.0}
+          end
+
         busy = spell_busy_ms(spell4_id)
 
         state =
           update_creatures(state, [guid], fn c ->
             c
-            |> put_in([:entity, Access.key(:rotation)], {yaw / 1, 0.0, 0.0})
+            |> put_in([:entity, Access.key(:rotation)], {yaw / 1, pitch, roll})
             |> Map.put(:casting_until, now + busy)
           end)
 
@@ -1913,6 +2391,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
         request =
           %{spell4_id: spell4_id, target_id: target_guid || 0, user_initiated: false}
+          |> Map.merge(extra)
           |> then(
             &if(target_position, do: Map.put(&1, :target_position, target_position), else: &1)
           )
@@ -2297,6 +2776,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         Enum.each(viewers, &Connection.send_packet(&1, module.opcode(), data))
     end
   end
+
+  # The client's id of a visual effect played on a unit: the same for its start and its end.
+  defp visual_effect_key(guid, visual_effect_id),
+    do: :erlang.phash2({guid, visual_effect_id}, 0x7FFFFFFE) + 1
 
   defp encode(%module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())

@@ -253,7 +253,15 @@ defmodule BezgelorData.InstancesTest do
     assert %{instance_portal_id: 15} = Instances.portals()[23_765]
 
     # Every spawn has the faction of its Creature2 row (without one a creature stands neutral, faction 219).
-    for s <- Instances.spawns(m13, :normal), s.creature_id != 11_470, do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466], "#{s.id} #{s.creature_id}")
+    for s <- Instances.spawns(m13, :normal), s.creature_id != 11_470, s.entity_type != 4, do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466], "#{s.id} #{s.creature_id}")
+
+    # The bridge door (reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013, open, behind
+    # the switch m13_bridge_door, which is off unless configured on (review 9: the test server only). Spawned
+    # switched on: outpost_m13_bridge_door_test.
+    assert [%{"creature_id" => 23_591, "faction1" => 219, "active_prop_id" => 1_057_013, "open" => true, "phase" => 0, "switch" => "m13_bridge_door"}] =
+             Enum.filter(m13["spawns"], &(&1["entity_type"] == 4))
+
+    assert Enum.filter(Instances.spawns(m13, :normal), &(&1.entity_type == 4)) == []
   end
 
   test "validation names what is missing" do

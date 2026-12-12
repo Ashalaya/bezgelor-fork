@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Spell.ThresholdTest do
 
     for {_, opcode, payload} <- actions,
         is_binary(payload),
+        ClientOracle.available?(),
         do: assert({^opcode, :ok} = {opcode, ClientOracle.accepts?(opcode, payload)})
 
     # Run the cast (instant) so it's no longer pending.

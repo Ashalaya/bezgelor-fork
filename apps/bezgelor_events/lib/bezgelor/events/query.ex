@@ -54,8 +54,18 @@ defmodule Bezgelor.Events.Query do
   inside one transaction, for a streamed export. Returns `fun`'s result.
   """
   @spec stream_rows(map() | keyword(), (Enumerable.t() -> term())) :: {:ok, term()} | {:error, term()}
-  def stream_rows(filters, fun) do
-    query = filters |> base() |> order_by([e], desc: e.occurred_at, desc: e.id) |> limit(@max_export)
+  def stream_rows(filters, fun), do: stream_rows(filters, @max_export, fun)
+
+  @doc "As `stream_rows/2`, at most `max_rows` rows (never more than #{@max_export})."
+  @spec stream_rows(map() | keyword(), pos_integer(), (Enumerable.t() -> term())) ::
+          {:ok, term()} | {:error, term()}
+  def stream_rows(filters, max_rows, fun) when is_integer(max_rows) and max_rows > 0 do
+    query =
+      filters
+      |> base()
+      |> order_by([e], desc: e.occurred_at, desc: e.id)
+      |> limit(^min(max_rows, @max_export))
+
     Repo.transaction(fn -> query |> Repo.stream(max_rows: 1000) |> fun.() end, timeout: :infinity)
   end
 
@@ -371,7 +381,8 @@ defmodule Bezgelor.Events.Query do
       SELECT date_trunc('#{b}', minute) AS at, scope_key AS zone, field,
              sum(sum) / nullif(sum(count), 0) AS avg, max(max) AS max
       FROM event_rollups
-      WHERE type = 'zone.population' AND field IN ('tick_p95_ms', 'tick_max_ms', 'players')
+      WHERE type = 'zone.population'
+        AND field IN ('tick_p95_ms', 'tick_max_ms', 'lateness_p95_ms', 'lateness_max_ms', 'players')
         AND minute >= $1 AND minute < $2
       GROUP BY 1, 2, 3 ORDER BY 1, 2
       """,

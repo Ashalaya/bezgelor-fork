@@ -168,7 +168,7 @@ defmodule BezgelorWorld.Zone.Loot do
     state = put_loot(state, %{l | tags: Map.delete(l.tags, creature.guid)})
     state = %{state | zone_creatures: Creatures.update(state.zone_creatures, creature.guid, &Map.delete(&1, :tag))}
     config = Config.get()
-    profile = Profile.for_creature(creature_id, creature.level || 1, config)
+    profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state)
 
     if Profile.lootable?(profile) do
       parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature.position, config)
@@ -183,6 +183,38 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   def killed(state, _killer, _guids, _creature), do: state
+
+  # Designed: inside an instance, boss loot is its bosses'. A creature whose Creature2Difficulty is Prime for a
+  # group or a raid (the `:group_boss` / `:raid_boss` tiers) that the instance does not name as a boss (an
+  # encounter's boss, its `defeated_by`, or a spawn with `role` "boss" or "miniboss") is an add a script brought,
+  # and drops as the trash of its group size: Wrathbone's Flamelings (Creature2 67977, difficulty 12 like
+  # Wrathbone; the veteran's 71229 is a group Fodder, 7) each dropped a boss's guaranteed gear.
+  # docs/design/designed-values.md ("Loot").
+  @add_tiers %{group_boss: :group_trash, raid_boss: :raid_trash}
+
+  defp instance_add(%Profile{tier: tier, creature_id: id} = profile, state) when is_map_key(@add_tiers, tier) do
+    case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
+      %{"kind" => kind} = doc when kind != "world_boss" ->
+        bosses = instance_bosses(doc)
+        if bosses == MapSet.new() or MapSet.member?(bosses, id), do: profile, else: %{profile | tier: @add_tiers[tier]}
+
+      _ ->
+        profile
+    end
+  end
+
+  defp instance_add(profile, _state), do: profile
+
+  defp instance_bosses(doc) do
+    named =
+      for %{"role" => role, "creature_id" => c} <- doc["spawns"] || [],
+          role in ["boss", "miniboss"],
+          id <- if(is_map(c), do: Map.values(c), else: [c]),
+          is_integer(id),
+          do: id
+
+    doc |> BezgelorData.Instances.encounter_creatures() |> Map.keys() |> Enum.concat(named) |> MapSet.new()
+  end
 
   # The looting parties: `%{members: [guid], group_id, settings}`.
   defp parties(state, profile, tag, contributors, position, config) do
@@ -274,7 +306,20 @@ defmodule BezgelorWorld.Zone.Loot do
   def harvested(state, guid, %Entity{} = node, drops) do
     config = Config.get()
     {party, rule} = harvest_party(state, guid, node.position, config)
-    place_drops(state, party, drops, node, config, %{tier: :harvest, creature_id: node.creature_id, name: node.name, level: node.level}, rule)
+
+    # The node is destroyed before this function runs. Attach the loot
+    # notification to the living harvester, not the destroyed node.
+    loot_owner = %{node | guid: guid}
+
+    place_drops(
+      state,
+      party,
+      drops,
+      loot_owner,
+      config,
+      %{tier: :harvest, creature_id: node.creature_id, name: node.name, level: node.level},
+      rule
+    )
   end
 
   @doc """
@@ -710,9 +755,12 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp need_allowed?(_state, _guid, _entry), do: true
 
+  # A refused pickup is ordinary: the requests already on their way when the first one took the
+  # loot find it gone. It is counted (telemetry) and logged at debug; rolls and assigns warn.
   defp refuse(state, guid, what, reason) do
     cid = char_field(state, guid, :id)
-    Logger.warning("[Loot] #{what} by #{guid} refused: #{inspect(reason)}", character_id: cid, zone_id: state.zone_id)
+    level = if what == :loot_item, do: :debug, else: :warning
+    Logger.log(level, "[Loot] #{what} by #{guid} refused: #{inspect(reason)}", character_id: cid, zone_id: state.zone_id)
     :telemetry.execute([:bezgelor, :loot, :refused], %{count: 1}, %{what: what, reason: reason})
     state
   end
@@ -926,18 +974,17 @@ defmodule BezgelorWorld.Zone.Loot do
           BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, amount, gold, :loot)
           send_packet(conn, %ServerChannelUpdateLoot{currency_id: @currency_credits, amount: amount})
           send_packet(conn, ServerCombatReward.currency(@currency_credits, gold))
+          record_credits(state, character, amount, entry, how)
 
-          DropLog.record(%{
-            character_id: cid,
-            character_name: Map.get(character, :name),
-            item_id: nil,
-            count: 0,
-            quality: 0,
-            credits: amount,
-            creature_id: entry.creature_id,
-            zone_id: state.zone_id,
-            how: how
-          })
+        # Queued, but the total could not be read: the loot line without a new total.
+        {:queued, reason} ->
+          Logger.warning("[Loot] Credits +#{amount} queued, no total: #{inspect(reason, limit: 8)}",
+            character_id: cid
+          )
+
+          BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, amount, nil, :loot)
+          send_packet(conn, %ServerChannelUpdateLoot{currency_id: @currency_credits, amount: amount})
+          record_credits(state, character, amount, entry, how)
 
         error ->
           Logger.warning("[Loot] Credits for #{guid} not added: #{inspect(error)}", character_id: cid)
@@ -945,6 +992,20 @@ defmodule BezgelorWorld.Zone.Loot do
     end
 
     :ok
+  end
+
+  defp record_credits(state, character, amount, entry, how) do
+    DropLog.record(%{
+      character_id: character.id,
+      character_name: Map.get(character, :name),
+      item_id: nil,
+      count: 0,
+      quality: 0,
+      credits: amount,
+      creature_id: entry.creature_id,
+      zone_id: state.zone_id,
+      how: how
+    })
   end
 
   defp log_item(state, character, entry, how) do

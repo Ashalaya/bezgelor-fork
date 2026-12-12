@@ -10,7 +10,7 @@ appears in your own chat window as a System line.
 
 Many of these commands come from [NexusForever](https://github.com/NexusForever/NexusForever)'s command set and
 keep its names and forms; the sections below say which. The rest were added in Bezgelor for testing the systems
-built here. The commands every player can use (`/c bug`, `/c why`, `/c stuck`, `/c remember`,
+built here. The commands every player can use (`/c bug`, `/c idea`, `/c why`, `/c stuck`, `/c remember`,
 `/c progress`) are in the player guide, [Typing commands](../../players/typing-commands.md).
 
 ## Roles and permissions
@@ -35,14 +35,15 @@ housing, guilds, social, mail, accounts, server, portal) and to one of six **ris
 
 ### The roles
 
-The server comes with seven roles. Each is a rule over the tiers and domains, so a permission added in a later
+The server comes with eight roles. Each is a rule over the tiers and domains, so a permission added in a later
 version reaches the right roles by itself.
 
 | Role | Gets | In practice |
 |---|---|---|
 | **Player** | No staff permissions (only the Signature account features) | Every account has it |
 | **Tester** | The tester tools (`tester.tools`), on your own character only | Quest info, list, setup and the quest shortcuts, teleports to a quest, its next step or a creature, level, experience, revive and die, and killing the creature you target: the Field Kit's tester forms. Not staff: no admin pages and no other command. Every account on a testing instance has it ([Server instances](../../design/instances.md)) |
-| **Moderator** | `read` in every domain, and everything in the social domain | Looks at everything; mutes, kicks, bans, reads chat logs, sends announcements, handles bug reports. No commands but the ones that only show something |
+| **PTR Tester** | Entry to the test world (`testing.enter`), nothing else | Lets an account select the test world in Change Realm on the live server and enter it, when the test world's realm row requires that permission; everyone else sees it listed but cannot enter ([Test world](../../design/test-world.md)). Not staff: no admin pages and no command on live. Super Admin holds `testing.enter` too; the other staff roles do not, so give staff who test this role as well |
+| **Moderator** | `read` in every domain, and everything in the social domain | Looks at everything; mutes, kicks, bans, reads chat logs, sends announcements, handles bug reports and player ideas. No commands but the ones that only show something |
 | **Game Master** | `read`, `assist` and `character` everywhere | Teleports, revives, sets levels, runs quests, grants titles and reputation. Cannot create currency or items, or change the world |
 | **Senior GM** | The Game Master's tiers, and `economy` and `world` | Also grants currency, items and mounts, runs the store, starts events, uses the script and loot test aids |
 | **Admin** | Every tier | Everything, including bans, accounts and server settings, except managing roles |
@@ -192,6 +193,8 @@ From NexusForever's character commands.
 | `/c death revive` | `characters.revive` | Wake up where you lie, at full health, free |
 | `/c death cooldown` | `characters.revive` | End your Wake Here cooldown |
 | `/c death mode <gentle or retail>` | `world.death_rules` | Switch the whole server to the gentle or the retail death values, until it restarts |
+| `/c death fall` | `world.death_rules` | Fall damage's mode on this server: `on` (the default: falls take health, a long one kills, and each is written to the server log; a tester who dies of a fall comes back with `/c death revive`), `log` (each fall is written to the server log with what it would cost, nothing is taken) or `off` |
+| `/c death fall <off, log or on>` | `world.death_rules` | Switch fall damage on this server until it restarts; `FALL_DAMAGE=off`, `log` or `on` in the server's environment sets it at the start. A test world on its own node switches alone |
 
 ### Mounts
 
@@ -364,6 +367,7 @@ From NexusForever's path commands, with mission completion and the path mission 
 | `/c instance leave` | `instances.enter` | Out to your return location |
 | `/c instance reset [all or worldId]` | `instances.reset_lockouts` | Reset your instances (as leader, your group's) that nobody is in, as `/resetinstances` does |
 | `/c instance kill` | `instances.close` | Reset the instance you are in by force: everyone inside goes to their return location |
+| `/c instance boss <n> [worldId] [veteran]` | `instances.close` | A testing aid for any dungeon, adventure, expedition or raid: opens a new instance of the world you are in (or of `worldId`) at its boss `n`, counted in the order of the instance's encounters. The bosses before it are left out, the instance's scripts and event count them as defeated (doors, objectives, the next rooms), and you stand where the boss does, so a boss that is there from the start fights at once. The instance of that world you were in is reset, and anyone else inside goes to their return location. In Protogames Academy you stand a little short of the boss's ready circle, and `/c script signal goto <n>` does the same in an instance nobody has started |
 | `/c instance list` | `instances.view` | The running instances |
 | `/c instance info` | `instances.view` | Where you are and your lockouts |
 
@@ -487,7 +491,11 @@ From NexusForever's script commands (`reload`), with testing aids added.
 | `/c script signal <name> [boss]` | `world.scripts` | Send a signal to your zone's map scripts; world bosses answer `summon`, `spawn_now` and `despawn` (`boss` picks one where a world has several) |
 | `/c script cinematic <name>` | `world.scripts` | Play a cinematic to yourself: northern_wilds, everstar, crimson, levian or tutorial |
 | `/c script damage <percent>` | `world.scripts` | Your target loses that share of its maximum health, dealt by you |
+| `/c script mark [label]`, `marks`, `marks show [creature id]`, `marks hide`, `mark clear` | `world.scripts` | Note where you stand and how you face in a list for this world, written to a file for the instance data; `marks` shows the list and `mark clear` empties it; `marks show` stands a creature (the kind of your target, or the one named) on each mark, facing as marked, and `marks hide` removes them |
+| `/c place show`, `here`, `set <x> <y> <z> [yaw]`, `nudge <x or y or z or yaw> <by>`, `near [metres]`, `pick [unit]`, `list`, `forget` | `world.scripts` | Put your target (a console, a button, a prop) where you stand or at a position, turn it (yaw in degrees), and list what was placed in this world; `near` lists the creatures around you with their unit ids and `pick <unit>` places that unit instead of your target, for a unit that cannot be selected (`pick` alone returns to the target); placings last as long as the unit and are written to a file for the instance data |
+| `/c scene <words>` | `world.scripts` | Play, pause, wind and change a staged scene of your zone while you watch it (Protogames Academy's welcome): `play [ms]`, `pause`, `seek <ms>`, `step <ms>`, `rate <x>`, `stop`, `show`, `set <path> <value>`, `nudge <path> <delta>`, `shift <from> <to> <delta> [u1,p,end]`, `here <u1.key2> pos\|look`, `addkey <u1> <ms>`, `delkey <u1.key2>`, `addev <u1\|p> <ms> <spell4\|v<visual>>`, `delev <u1.ev0>`, `try <u1\|p> <spell4\|v<visual>>`, `clear [spell4]`, `reset`, `dump`. Paths: `u<N>.key<I>.at\|x\|y\|z\|lx\|ly\|lz`, `u<N>.ev<J>`, `p.ev<J>`, `...ev<J>.spell`, `end_ms` |
 | `/c creature attack <spell4Id>` | `world.creatures` | Your target attacks with this spell from now on; 0 gives it back its own |
+| `/c creature turn [sweep or snap]` | `world.creatures` | How creatures turn to the player they fight on this server, until it restarts: `snap` at once (the default), `sweep` through the headings between over half a second (`CREATURE_TURN` sets it at the start); with no word, shows it |
 | `/c loot pinata [copper]` | `loot.pinata` | A cash pinata (10 copper if not said) at your feet, for you alone, sent as a kill's drop |
 | `/c loot pinata <mode> [copper]` | `loot.pinata` | The same, narrowed down for a crash hunt: `nodisplay`, `unit`, `notify` or `faction` |
 | `/c loot pinata kill` | `loot.pinata` | Kill your target with GM damage, so it drops its loot as on any kill |

@@ -3,9 +3,11 @@ defmodule BezgelorDb.Authorization.DefaultRoles do
   The rule for an instance's default roles (docs/design/instances.md): the roles every account holds
   on this realm (`config :bezgelor_world, :instance, default_roles`, `INSTANCE_DEFAULT_ROLES`).
 
-  A default role may grant tester or staff permissions (the Tester role's `tester.tools`, or any key
-  of `BezgelorDb.Authorization.Registry.staff_keys/0`) only on an instance whose label is on an
-  allow-list, `testing` and `staging`. Any other label (`production`, none, or `prod`,
+  A default role may grant tester or staff permissions (the Tester role's `tester.tools`, entry to
+  the test world `testing.enter`, or any key of `BezgelorDb.Authorization.Registry.staff_keys/0`) only on an instance whose label is on an
+  allow-list, `testing` and `staging`, or on a disposable test world (`INSTANCE_DISPOSABLE=1`,
+  Arboria, whatever its name; `BezgelorWorld.TestWorldGuard` refuses such a node when it looks like
+  live). Any other label (`production`, none, or `prod`,
   `live`, a typo) is treated as production. The check is made twice:
 
     * at boot, by `BezgelorWorld.InstanceGuard`, which refuses to start;
@@ -35,10 +37,19 @@ defmodule BezgelorDb.Authorization.DefaultRoles do
   """
   @spec check(atom(), String.t() | nil, [String.t()], (String.t() -> [String.t()] | :unknown)) ::
           :ok | {:info, String.t()} | {:error, String.t()}
-  def check(:test, _label, _roles, _keys), do: :ok
-  def check(_env, label, _roles, _keys) when label in @allowed_labels, do: :ok
+  def check(env, label, roles, keys), do: check(env, label, roles, keys, false)
 
-  def check(env, label, roles, keys) do
+  @doc """
+  `check/4` for an instance that may be disposable (`BezgelorCore.Realm.disposable?/0`): a
+  disposable test world may give default roles tester permissions whatever its name.
+  """
+  @spec check(atom(), String.t() | nil, [String.t()], (String.t() -> [String.t()] | :unknown), boolean()) ::
+          :ok | {:info, String.t()} | {:error, String.t()}
+  def check(:test, _label, _roles, _keys, _disposable), do: :ok
+  def check(_env, label, _roles, _keys, _disposable) when label in @allowed_labels, do: :ok
+  def check(_env, _label, _roles, _keys, true), do: :ok
+
+  def check(env, label, roles, keys, false) do
     case Enum.filter(roles, &privileged?(keys.(&1))) do
       [] ->
         :ok
@@ -66,7 +77,7 @@ defmodule BezgelorDb.Authorization.DefaultRoles do
     defaults = Enum.map(Realm.default_roles(), &String.downcase/1)
 
     if String.downcase(name) in defaults,
-      do: check(env(), Realm.label(), [name], fn _ -> keys end),
+      do: check(env(), Realm.label(), [name], fn _ -> keys end, Realm.disposable?()),
       else: :ok
   end
 
@@ -77,7 +88,11 @@ defmodule BezgelorDb.Authorization.DefaultRoles do
   def privileged?(:unknown), do: true
 
   def privileged?(keys) do
-    privileged = MapSet.new([Registry.get("tester.tools").key | Registry.staff_keys()])
+    privileged =
+      MapSet.new([
+        Registry.get("tester.tools").key,
+        Registry.get("testing.enter").key | Registry.staff_keys()
+      ])
     Enum.any?(keys, &MapSet.member?(privileged, &1))
   end
 

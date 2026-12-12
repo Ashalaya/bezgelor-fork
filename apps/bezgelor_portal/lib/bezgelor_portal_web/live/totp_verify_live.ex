@@ -7,6 +7,7 @@ defmodule BezgelorPortalWeb.TotpVerifyLive do
   """
   use BezgelorPortalWeb, :live_view
 
+  alias BezgelorPortal.Auth
   alias BezgelorDb.Accounts
   alias BezgelorPortal.TOTP
 
@@ -18,7 +19,7 @@ defmodule BezgelorPortalWeb.TotpVerifyLive do
     pending_token = params["pending"]
 
     case verify_pending_token(pending_token) do
-      {:ok, {account_id, timestamp}} ->
+      {:ok, {account_id, timestamp, epoch}} ->
         if session_expired?(timestamp) do
           {:ok,
            socket
@@ -27,13 +28,14 @@ defmodule BezgelorPortalWeb.TotpVerifyLive do
         else
           account = Accounts.get_by_id(account_id)
 
-          if account && TOTP.enabled?(account) do
+          if account && TOTP.enabled?(account) && Auth.session_epoch(account) == epoch do
             remaining_codes = TOTP.remaining_backup_codes(account)
 
             {:ok,
              assign(socket,
                page_title: "Two-Factor Authentication",
                account_id: account_id,
+               epoch: epoch,
                form: to_form(%{"code" => ""}, as: :totp),
                error: nil,
                show_backup: false,
@@ -62,8 +64,9 @@ defmodule BezgelorPortalWeb.TotpVerifyLive do
     case Phoenix.Token.verify(BezgelorPortalWeb.Endpoint, "totp_pending", token,
            max_age: @session_timeout_seconds
          ) do
-      {:ok, {account_id, timestamp}} -> {:ok, {account_id, timestamp}}
-      {:error, reason} -> {:error, reason}
+      {:ok, {account_id, timestamp}} -> {:ok, {account_id, timestamp, nil}}
+      {:ok, {account_id, timestamp, epoch}} -> {:ok, {account_id, timestamp, epoch}}
+      other -> other
     end
   end
 
@@ -150,11 +153,13 @@ defmodule BezgelorPortalWeb.TotpVerifyLive do
     account_id = socket.assigns.account_id
     account = Accounts.get_by_id(account_id)
 
-    if account do
+    # A password reset since the password was checked ends this sign-in
+    if account && Auth.session_epoch(account) == socket.assigns.epoch do
       case TOTP.verify_login_code(account, code) do
         {:ok, _type} ->
           # Verification successful - finish the sign-in with a POST of the token (never a URL)
-          {:noreply, assign(socket, callback_token: generate_login_token(account))}
+          {:noreply,
+           assign(socket, callback_token: Auth.totp_login_token(account.id, socket.assigns.epoch))}
 
         {:error, reason} when reason in [:invalid_code, :locked] ->
           {:noreply, assign(socket, error: TOTP.error_message(reason))}
@@ -168,7 +173,7 @@ defmodule BezgelorPortalWeb.TotpVerifyLive do
     else
       {:noreply,
        socket
-       |> put_flash(:error, "Account not found.")
+       |> put_flash(:error, "Invalid session. Please log in again.")
        |> push_navigate(to: ~p"/login")}
     end
   end
@@ -181,8 +186,4 @@ defmodule BezgelorPortalWeb.TotpVerifyLive do
   end
 
   defp session_expired?(_), do: true
-
-  defp generate_login_token(account) do
-    Phoenix.Token.sign(BezgelorPortalWeb.Endpoint, "totp_verified_login", account.id)
-  end
 end

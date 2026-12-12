@@ -336,7 +336,7 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
   end
 
   describe "nothing else starts counting" do
-    test "the client-tied stand-ins reach 50 objectives through 57 units, all ActivateEntity or VirtualCollect" do
+    test "the client-tied stand-ins reach 54 objectives through 61 units, all ActivateEntity or VirtualCollect" do
       stand_ins = ObjectiveRules.anim_stand_ins()
 
       pairs =
@@ -344,8 +344,19 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
             objective <- objectives,
             do: {creature, objective}
 
-      assert length(pairs) == 57
-      assert pairs |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length() == 50
+      assert length(pairs) == 61
+      assert pairs |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length() == 54
+
+      # 1.1.6 (reports 409, 737, 1845): Burn the Vermin Out's (5360) Turret Locations Alpha to Delta do its hidden
+      # steps 7876-7879 (`anim_unit_steps/0`). Client data: each has questAnimStateId 5360 and
+      # questAnimObjectiveIndex 1-4, is shown only while that step is active (Prerequisite 7735-7738, type 43), and
+      # is a unit of TargetGroup 7608 of "Place Incendiary Turrets" (7848). The other 57 pairs, over 50 objectives,
+      # are 1.1.5's, unchanged.
+      turrets = [{22_696, 7876}, {22_697, 7877}, {22_698, 7878}, {22_699, 7879}]
+      assert turrets -- pairs == []
+      before = pairs -- turrets
+      assert length(before) == 57
+      assert before |> Enum.map(&elem(&1, 1)) |> Enum.uniq() |> length() == 50
 
       rows =
         for {creature, objective_id} <- pairs do
@@ -359,7 +370,11 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
     end
 
     test "killing a stand-in or a designed unit does not make anything else a kill target" do
-      assert ObjectiveRules.designed_kill_units() == MapSet.new([32_512])
+      # The Webwood Cocoon (12584), the Icemaw yetis (Yeti Extermination 6176) and the Toxic Fraz and
+      # Frizlets (Toxin Feeders 7898, Neurotoxin Samples 7911).
+      assert ObjectiveRules.designed_kill_units() ==
+               MapSet.new([32_512, 16_630, 16_631, 16_632, 23_301, 23_302])
+
       refute Faction.kill_target?(51_747)
       refute Faction.kill_target?(48_396)
     end

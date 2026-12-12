@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
   alias BezgelorCore.Telegraph
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.{ServerCombatLog, ServerSpellGo}
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Spell.Caster
 
   # Warrior Kick (Spell4Base 38017 -> Spell4 58591): telegraph 168 (7-unit cone),
@@ -162,7 +163,9 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
                 spell4_effect_id: 140_383,
                 effect_unique_id: 2,
                 delay_time: 166,
-                time_remaining: -1,
+                # An instant hit carries its target's longest time, the Knockdown's (an entry of 0
+                # would end at once and take the buff with it).
+                time_remaining: 3000,
                 damage: damage
               }
             ]
@@ -176,31 +179,11 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
 
     assert payload(actions, :server_spell_go) == [expected_go]
 
-    assert payload(actions, :server_combat_log) == [
-             encode(%ServerCombatLog{
-               entry:
-                 {:damage,
-                  %{
-                    mitigated_damage: @kick_damage,
-                    raw_damage: @kick_damage,
-                    shield: 0,
-                    absorption: 0,
-                    overkill: 0,
-                    glance: 0,
-                    killed: false,
-                    damage_type: 1,
-                    effect_type: 8,
-                    cast_data: %{
-                      caster_id: @player.guid,
-                      target_id: mob.guid,
-                      spell4_id: 58591,
-                      combat_result: 2
-                    }
-                  }}
-             })
-           ]
+    # The client logs the hit from the Go's result (CombatLogDamage with Kick's spell); a combat log
+    # entry for it too made a second, spell-less CombatLogDamage (seen in the client, 2026-12-07).
+    assert payload(actions, :server_combat_log) == []
 
-    # Knockdown aura, then the damage (combat log, health) held for Kick's 166 ms delay, then
+    # Knockdown aura, then the damage (health, threat) held for Kick's 166 ms delay, then
     # SpellGo, then the cast's quest SpellSuccess report. When the Go waited for the delay, the
     # combat log and damage came before it (NexusForever order).
     assert Enum.map(actions, &elem(&1, 0)) == [
@@ -213,7 +196,7 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
              :schedule_finish
            ]
 
-    assert [{:impact, 166, _, [{:to_all, :server_combat_log, _}, {:damage, _, _, _}], _}] =
+    assert [{:impact, 166, _, [{:damage, _, _, _} | _], _}] =
              for({:impact, _, _, _, _} = impact <- actions, do: impact)
 
     assert {:apply_aura, _, %{cc_state: 8, duration: 3000, cast_id: ^cast_id}} =
@@ -256,30 +239,12 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
     {_caster, actions} = execute(@kick, [mob])
 
     assert damage_actions(actions) == [{mob.guid, 10}]
-    [log] = payload(actions, :server_combat_log)
-
-    assert log ==
-             encode(%ServerCombatLog{
-               entry:
-                 {:damage,
-                  %{
-                    mitigated_damage: @kick_damage,
-                    raw_damage: @kick_damage,
-                    shield: 0,
-                    absorption: 0,
-                    overkill: @kick_damage - 10,
-                    glance: 0,
-                    killed: true,
-                    damage_type: 1,
-                    effect_type: 8,
-                    cast_data: %{
-                      caster_id: @player.guid,
-                      target_id: mob.guid,
-                      spell4_id: 58591,
-                      combat_result: 2
-                    }
-                  }}
-             })
+    # The Go's result says it (the client logs the hit from there): the overkill and the kill.
+    assert payload(actions, :server_combat_log) == []
+    [go] = payload(actions, :server_spell_go)
+    [%{effects: [_knockdown, %{damage: d}]}] = SpellPacketDecode.go(go).targets
+    assert %{adjusted: @kick_damage, killed: true} = d
+    assert d.overkill == @kick_damage - 10
   end
 
   test "a deflect deals no damage, logs a deflect and leaves the target out of SpellGo" do

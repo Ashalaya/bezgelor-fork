@@ -9,12 +9,52 @@ defmodule BezgelorWorld.TeleportersTest do
 
   defp all, do: Teleporters.all() |> Map.values() |> List.flatten()
 
+  # Ways out that land beside the pad of the way in, not on it, and why (hand-written records only).
+  @lands_off_pad %{
+    "squirg-cave:out" =>
+      "the way into the Squirg Cave is the floor of a 44 m funnel no player can climb out of: the way out lands on the rim"
+  }
+
   # Exo-Lab 79 ("Terminite Mound containing Exo-Lab 79"): the door in the hillside and the pad inside.
   @lab_79_door {-5040.0, -1006.0, -2044.0}
   @lab_79_pad {-5026.0, -1197.0, -1998.0}
   # The door's map marker (WorldLocation2 18545), where the way out lands: the invisible unit (the trigger) stands
   # 17 units from it, too far to be under the pad the marker is on.
   @lab_79_door_marker {-5038.3, -1003.1, -2026.6}
+
+  describe "the designed arrival of Exo-Lab 83" do
+    # The captured interior floor of Exo-Lab 83 (zone 1017): the captured creatures inside the lab stand at
+    # y -835.7 (Creature2 19333, 57 m from the arrival; 56803, 36849). The captured arrival (WorldLocation2 20386,
+    # y -840.25) sits 4.5 m under it: a player who lands there falls through (reports 2011, 2155).
+    @lab_83_floor -835.7
+
+    test "the Eldan Teleporter into Exo-Lab 83 lands on the floor, not under it" do
+      t = Teleporters.get("wl16051-wl20386:in")
+      {_x, y, _z} = Teleporters.destination(t).position
+
+      assert y - @lab_83_floor > 0.0,
+             "the arrival #{y} is under the lab floor #{@lab_83_floor}"
+
+      assert y - @lab_83_floor <= 1.0,
+             "the arrival #{y} is more than 1 m above the lab floor #{@lab_83_floor}"
+    end
+
+    test "with the switch off, the captured arrival stands" do
+      Application.put_env(:bezgelor_world, :teleporter_designed_arrivals, false)
+
+      try do
+        json =
+          Path.join(:code.priv_dir(:bezgelor_data), "data/eldan_teleporters.json")
+          |> File.read!()
+          |> Jason.decode!()
+
+        [t] = Teleporters.parse(json)[51] |> Enum.filter(&(&1.id == "wl16051-wl20386:in"))
+        assert {_, -840.25, _} = t.to.position
+      after
+        Application.delete_env(:bezgelor_world, :teleporter_designed_arrivals)
+      end
+    end
+  end
 
   describe "the data" do
     test "every teleporter has a reverse that leads back to where it starts, or says why it has none" do
@@ -113,7 +153,11 @@ defmodule BezgelorWorld.TeleportersTest do
     end
 
     test "every teleporter lands on top of its destination pad: never below the pad, and on it" do
-      for t <- all(), t.rule != "captured" do
+      # A designed arrival lands on the floor it stands on, not on the pad (the Exo-Lab 83 test above checks it).
+      for t <- all(),
+          t.rule != "captured",
+          not Map.has_key?(@lands_off_pad, t.id),
+          t.id != "wl16051-wl20386:in" do
         # The pad is the reverse's trigger, or the trigger on its map marker where the unit stands off the marker
         # (a unit that far from the marker is not under the marker's pad).
         back_triggers =
@@ -301,6 +345,65 @@ defmodule BezgelorWorld.TeleportersTest do
       {nil, state} = Teleporters.step(pads, door.to.position, nil)
       {nil, state} = Teleporters.step(pads, offset(door.to.position, 10.0), state)
       assert {%{id: "wl25080-wl25081:out"}, _} = Teleporters.step(pads, door.to.position, state)
+    end
+
+    # Reports 1342 ("Language of the Gods", 6885: "Teleporter to the 4th Console is not working") and 1086 ("An Eerie
+    # Eldan Glow", 6881): inside the complex, the pad on Level One (under WorldLocation2 25082) did nothing, so nobody
+    # could reach Level Two. The client's directions to the Level Two consoles send a player on Level One to 25082,
+    # and the directions to the Level One consoles send a player on Level Two to 25083: the two pads are a pair.
+    test "the pad on Level One of the Bio-Mech AH47 Complex carries a player to Level Two and back" do
+      pads = Teleporters.for_world(22)
+      door = Teleporters.get("wl25082-wl25083:in")
+      assert door, "no pad from WorldLocation2 25082 (Level One) to 25083 (Level Two)"
+      assert door.rule == "mutual_directions" and door.provenance == "derived"
+      assert 6885 in door.quests and 6881 in door.quests
+
+      assert 407 in zone_chain(door.to.world_zone),
+             "the arrival is not on Level Two (WorldZone 407)"
+
+      {:ok, level_one} = BezgelorProtocol.Teleport.world_location(25_082)
+      {:ok, level_two} = BezgelorProtocol.Teleport.world_location(25_083)
+      assert close?(door.to.position, level_two.position, 0.01)
+
+      # where the player stood when filing report 1342, 22 m from the pad, then onto the pad's marker
+      {nil, state} = Teleporters.step(pads, {-2959.0, -854.4, -2317.9}, nil)
+      assert {%{id: "wl25082-wl25083:in"}, _} = Teleporters.step(pads, level_one.position, state)
+
+      # the pad on Level Two leads back down, once the player has walked off the arrival spot
+      back = Teleporters.get(door.reverse)
+      assert back.to_marker == 25_082
+      {nil, state} = Teleporters.step(pads, door.to.position, nil)
+      {nil, state} = Teleporters.step(pads, offset(door.to.position, 10.0), state)
+      assert {%{id: "wl25082-wl25083:out"}, _} = Teleporters.step(pads, door.to.position, state)
+    end
+
+    # Report 130: the Eldan Teleporter in Scarhide Camp (Crimson Isle, Creature2 25886 "Crimson Isle - ACT II - Eldan
+    # Teleporter - Surface", under WorldLocation2 19281) did nothing. The client's directions to places in Exo-Lab 22
+    # (2401, 2402) send a player on Crimson Isle to 19281; the lab's exit marker 20393 is 54 units below. The lab is a
+    # child zone of the isle, which the rule for lab doors left out.
+    test "the Eldan Teleporter in Scarhide Camp carries a player into Exo-Lab 22 and back" do
+      pads = Teleporters.for_world(870)
+      door = Teleporters.get("wl19281-wl20393:in")
+      assert door, "no pad from WorldLocation2 19281 (Scarhide Camp) to 20393 (Exo-Lab 22)"
+      assert door.rule == "lab_in_zone" and door.provenance == "derived"
+
+      assert 1244 in zone_chain(door.to.world_zone),
+             "the arrival is not in Exo-Lab 22 (WorldZone 1244)"
+
+      {:ok, inside} = BezgelorProtocol.Teleport.world_location(20_393)
+      assert close?(door.to.position, inside.position, 0.01)
+
+      # walking onto the pad, to where the player stood when filing report 130
+      {nil, state} = Teleporters.step(pads, {-7038.9, -992.5, -1022.4}, nil)
+
+      assert {%{id: "wl19281-wl20393:in"}, _} =
+               Teleporters.step(pads, {-7048.9, -992.5, -1022.4}, state)
+
+      back = Teleporters.get(door.reverse)
+      assert back.to_marker == 19_281
+      {nil, state} = Teleporters.step(pads, door.to.position, nil)
+      {nil, state} = Teleporters.step(pads, offset(door.to.position, 12.0), state)
+      assert {%{id: "wl19281-wl20393:out"}, _} = Teleporters.step(pads, door.to.position, state)
     end
 
     test "a quest names its doors" do

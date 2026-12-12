@@ -411,6 +411,11 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       ["bug" | args] ->
         bug_report(Enum.join(args, " "), state)
 
+      # Suggestions, apart from bug reports (everyone; BezgelorWorld.Ideas.Chat).
+      ["idea" | args] ->
+        lines = BezgelorWorld.Ideas.Chat.run(Enum.join(args, " "), state.session_data)
+        {Enum.flat_map(lines, &system/1), state}
+
       # More commands for everyone (BezgelorWorld.PlayerCommands, docs/design/player-commands.md).
       ["remember" | args] ->
         remember(Enum.join(args, " "), state)
@@ -420,6 +425,10 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
            BezgelorWorld.Stuck.Chat.run(Enum.join(args, " "), state.session_data),
            &system/1
          ), state}
+
+      # Your exact position, to paste (BezgelorWorld.Where): the height checks of designed units.
+      ["where" | _] ->
+        {system(BezgelorWorld.Where.line(state.session_data)), state}
 
       # Out of the instance you are in, at once (BezgelorWorld.Instances.Leave).
       ["leave" | args] ->
@@ -527,6 +536,18 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       ["creature", "attack", id] ->
         creature_attack(id, state)
 
+      # The spatial index behind in_range/5: on or off, and a 1-in-n check (BezgelorWorld.Zone.CreatureIndex).
+      ["creature", "index" | args] ->
+        reply(state, BezgelorWorld.Zone.CreatureIndex.run(args))
+
+      # How creatures turn to their target on this server: sweep or snap (BezgelorWorld.Zone.CreatureTurn).
+      ["creature", "turn" | args] ->
+        {Enum.flat_map(BezgelorWorld.Zone.CreatureTurn.run(args, state.session_data), &system/1), state}
+
+      # Whether a creature's tether places its anchor object (BezgelorWorld.Zone.TetherAnchors).
+      ["creature", "tether" | args] ->
+        {Enum.flat_map(BezgelorWorld.Zone.TetherAnchors.run(args, state.session_data), &system/1), state}
+
       ["path" | args] ->
         path(args, state)
 
@@ -543,6 +564,22 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       # Live events (holidays) on and off (BezgelorWorld.LiveEvents.Commands).
       ["holiday" | args] ->
         reply(state, BezgelorWorld.LiveEvents.Commands.run(args, state.session_data))
+
+      ["place" | args] ->
+        reply(
+          state,
+          BezgelorWorld.Script.Commands.place(args, zone(state), state.session_data[:entity_guid])
+        )
+
+      ["scene" | args] ->
+        case BezgelorWorld.Script.Commands.scene(
+               args,
+               zone(state),
+               state.session_data[:entity_guid]
+             ) do
+          nil -> {[], state}
+          text -> reply(state, text)
+        end
 
       ["event" | args] ->
         reply(
@@ -597,7 +634,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
         reply(
           state,
           server_line() <>
-            "For everyone (each answers help): /c bug | /c remember | /c stuck | /c leave | /c why | /c known | /c news | /c progress. " <>
+            "For everyone (each answers help): /c bug | /c idea | /c remember | /c stuck | /c where | /c leave | /c why | /c known | /c news | /c progress. " <>
             "Commands: /c teleport coordinates <x> <y> <z> [world] | /c teleport location <id> | " <>
             "/c teleport transmat <name> | /c tp npc <name or id> | /c tp quest <id or title> | /c tp next [id or title] | /c tp challenge <id or title> | " <>
             "/c quest add|prep|complete|finish|reset|info <id or title> | /c quest step <id or title> <step> | /c quest list | /c quest setup <id or title> [reset] [level [n]] [prep|add] [go|next] | " <>
@@ -630,7 +667,8 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
             "/c tradeskill [info]|learn <id> [dropId]|xp <id> <xp>|schematic <id>|satchel <itemId> <count>|" <>
             "points <id> <n>|cooldown|vouchers <n>|salvage <itemId> | " <>
             "/c events debug on|off [hours]|debug <name> on|off [hours]|debug global on|off|status | " <>
-            "/c creature attack <spell4Id> (0 restores it)"
+            "/c creature attack <spell4Id> (0 restores it) | /c creature turn [sweep|snap] | " <>
+            "/c creature index on|off|check <n>|check off|status"
         )
 
       [] ->

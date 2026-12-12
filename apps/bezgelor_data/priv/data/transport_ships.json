@@ -1,5 +1,5 @@
 {
- "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, Transport ships; BezgelorWorld.TransportShips). `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `world_change: true` moves the player by the full world change even within the same world. `trigger_radius` (metres, walk-in portals only) is the size of the trigger round the portal's centre where the portal drawn is wider than half its unit's hit radius (designed). Ids and numbers only: no client text. `portals` are InstancePortal units a player walks into (no click), with the same fields. `held_back` lists ships whose destination is known but which are not offered yet; the server does not read it.",
+ "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, Transport ships; BezgelorWorld.TransportShips). `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `world_change: true` moves the player by the full world change even within the same world. `trigger_radius` (metres, walk-in portals only) is the size of the trigger round the portal's centre where the portal drawn is wider than half its unit's hit radius (designed); `wide_trigger_radius` is a wider designed trigger taken instead while config wide_portal_triggers is on (the default). Ids and numbers only: no client text. `portals` are InstancePortal units a player walks into (no click), with the same fields. `held_back` lists ships whose destination is known but which are not offered yet; the server does not read it.",
  "portals": [
   {
    "creature": 14032,
@@ -13,11 +13,12 @@
   {
    "creature": 17855,
    "trigger_radius": 1.5,
+   "wide_trigger_radius": 4.0,
    "to": {
     "world_location": 13038
    },
    "provenance": "guess",
-   "basis": "Morek Throg's Lair Out: no table names where it lands. WorldLocation2 13038 is a marker of the hidden chamber (zone Throg's Lair) 17 m from the way in (27102), towards Judge Kain."
+   "basis": "Morek Throg's Lair Out: no table names where it lands. WorldLocation2 13038 is a marker of the hidden chamber (zone Throg's Lair) 17 m from the way in (27102), towards Judge Kain. The 4.0 m trigger (designed, switch wide_portal_triggers; report 1809): on 1.1.4 three of six players at the way out walked through it 2.6-3.6 m from its centre and never used it (production near-miss log); the arrival 13038 is far from it, in the chamber above."
   }
  ],
  "ships": [

@@ -39,6 +39,20 @@ defmodule BezgelorDb.Realms do
   end
 
   @doc """
+  Whether an account may select and enter `realm`: always for a row without a
+  `required_permission`; otherwise only an account holding that permission for that realm
+  (`BezgelorDb.Authorization.has_permission_on_realm?/3`: the PTR Tester role, assigned for every
+  realm or for that one, or Super Admin). A nil account never passes a requirement. The row is
+  listed for everyone either way (`RealmListHandler` shows it locked).
+  """
+  @spec entry_allowed?(Realm.t(), integer() | nil) :: boolean()
+  def entry_allowed?(%Realm{required_permission: nil}, _account_id), do: true
+
+  def entry_allowed?(%Realm{id: id, required_permission: key}, account_id) do
+    BezgelorDb.Authorization.has_permission_on_realm?(account_id, key, id)
+  end
+
+  @doc """
   Get only online realms.
 
   ## Returns
@@ -150,6 +164,27 @@ defmodule BezgelorDb.Realms do
     realm
     |> Realm.changeset(attrs)
     |> Repo.update()
+  end
+
+  @doc """
+  Create or update the realm row with id `id` (a realm id is fixed: the server it names runs
+  with `REALM_ID` set to it). The id sequence is moved past it, so a realm created later never
+  collides. Used for another server's row in this database's realm list: live's row for its
+  test world (`BezgelorDb.Release.put_realm/2`) and the test world's row for live
+  (`BezgelorWorld.Handoff.Gate`).
+  """
+  @spec upsert_realm(pos_integer(), map()) :: {:ok, Realm.t()} | {:error, Ecto.Changeset.t()}
+  def upsert_realm(id, attrs) when is_integer(id) and id > 0 do
+    result =
+      (Repo.get(Realm, id) || %Realm{id: id})
+      |> Realm.changeset(attrs)
+      |> Repo.insert_or_update()
+
+    with {:ok, _} <- result do
+      Repo.query!("SELECT setval(pg_get_serial_sequence('realms', 'id'), GREATEST((SELECT max(id) FROM realms), 1))")
+    end
+
+    result
   end
 
   @doc """

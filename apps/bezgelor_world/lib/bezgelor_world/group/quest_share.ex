@@ -16,75 +16,181 @@ defmodule BezgelorWorld.Group.QuestShare do
       needs to be in sight (`:shared` in the accept checks). Prerequisites
       (level, faction, earlier quests) still apply.
 
+  The sharer is told how it went with ServerQuestShareResult (audience 1, the
+  sharer's table). The results and their texts are the client's (handler
+  0x140603610, the tables it fills at 0x14079f070); which result is sent when is
+  designed:
+
+    * 26 "$1n was offered the quest $2n.": for each player offered it.
+    * 23 "$1n is currently on this quest." / 24 "$1n has completed this quest.":
+      for a group member who has it active or has completed it.
+    * 20 "You must be in a group to share quests.": not grouped and no player
+      targeted.
+    * 25 "The quest $2n cannot be shared.": the quest is the sharer's but its
+      `questShareEnum` is 0.
+    * 28 "$1n accepts your quest." / 27 "$1n rejects your quest.": the answer,
+      28 only once the quest is in the recipient's log.
+
+  Not sent yet (each needs the accept checks run for the recipient at share time):
+  3 (level), 7/8/11/12 (prerequisites), 30 (quest log full), 19 (waiting to
+  accept another quest), 31 (too far away), nor anything to the recipient
+  (audience 2).
+
   Offers live in the zone state under `:quest_shares`
   (`%{recipient_guid => %{quest_id => {sharer_guid, expires_ms}}}`).
   """
 
   alias BezgelorCore.EntityId
-  alias BezgelorProtocol.Packets.World.ServerQuestShared
+  alias BezgelorProtocol.Packets.World.{ServerQuestShared, ServerQuestShareResult}
   alias BezgelorWorld.Group.Manager
   alias BezgelorWorld.Quest.{Info, QuestLog}
 
   @offer_ms 5 * 60 * 1000
 
+  # ServerQuestShareResult audience: the sharer's result table.
+  @sharer 1
+
+  # ServerQuestShareResult results (the client's ids, see the moduledoc).
+  @not_grouped 20
+  @on_quest 23
+  @completed 24
+  @cannot_share 25
+  @offered 26
+  @rejected 27
+  @accepted 28
+
+  @doc "The result ids sent, by name (tests and diagnostics)."
+  def results do
+    %{
+      not_grouped: @not_grouped,
+      on_quest: @on_quest,
+      completed: @completed,
+      cannot_share: @cannot_share,
+      offered: @offered,
+      rejected: @rejected,
+      accepted: @accepted
+    }
+  end
+
   @doc """
   A player shares `quest_id`. Returns the new zone state and the
-  `{recipient_guid, packet}` list to send.
+  `{player_guid, packet}` list to send (offers to the recipients, results to the sharer).
   """
   def share(state, guid, quest_id, now_ms) do
     with %{quests: %QuestLog{} = log} = info <- state.player_info[guid],
-         true <- can_share?(log, quest_id) do
-      recipients = recipients(state, guid, info) |> Enum.filter(&wants?(state, &1, quest_id))
-
-      shares =
-        Enum.reduce(recipients, Map.get(state, :quest_shares, %{}), fn recipient, shares ->
-          Map.update(
-            shares,
-            recipient,
-            %{quest_id => {guid, now_ms + @offer_ms}},
-            &Map.put(&1, quest_id, {guid, now_ms + @offer_ms})
-          )
-        end)
-
-      packet = %ServerQuestShared{sharer_unit_id: guid, quest_id: quest_id}
-      {Map.put(state, :quest_shares, shares), Enum.map(recipients, &{&1, packet})}
+         true <- QuestLog.quest_state(log, quest_id) in [1, 2, 3] do
+      if shareable?(quest_id) do
+        case recipients(state, guid, info) do
+          :not_grouped -> {state, [{guid, result(quest_id, @not_grouped, 0)}]}
+          players -> offer(state, guid, quest_id, players, now_ms)
+        end
+      else
+        {state, [{guid, result(quest_id, @cannot_share, 0)}]}
+      end
     else
       _ -> {state, []}
     end
   end
 
+  defp offer(state, guid, quest_id, players, now_ms) do
+    {recipients, skipped} =
+      Enum.split_with(players, &(holds(state, &1, quest_id) == :no))
+
+    shares =
+      Enum.reduce(recipients, Map.get(state, :quest_shares, %{}), fn recipient, shares ->
+        Map.update(
+          shares,
+          recipient,
+          %{quest_id => {guid, now_ms + @offer_ms}},
+          &Map.put(&1, quest_id, {guid, now_ms + @offer_ms})
+        )
+      end)
+
+    offers = %ServerQuestShared{sharer_unit_id: guid, quest_id: quest_id}
+
+    told =
+      for player <- skipped, held = holds(state, player, quest_id), held != :unknown do
+        {guid, result(quest_id, if(held == :active, do: @on_quest, else: @completed), player)}
+      end
+
+    out =
+      Enum.flat_map(recipients, &[{&1, offers}, {guid, result(quest_id, @offered, &1)}]) ++ told
+
+    {Map.put(state, :quest_shares, shares), out}
+  end
+
   @doc """
-  A player answered a share. `{:accept, state}` when it accepted a standing
-  offer (the zone then accepts the quest), otherwise `{:ignore, state}`.
+  A player answered a share. `{:accept, quest_id, sharer, state}` when it accepted a
+  standing offer (the zone then accepts that quest and calls `accepted/4`),
+  `{:reject, quest_id, sharer, state}` when it declined one, otherwise `{:ignore, state}`
+  (no offer, or it ran out).
+
+  The real client sends QuestId 0 in ClientQuestShareResult (captured
+  2026-12-06: accept `0080`, decline `0000`, after a ServerQuestShared for
+  quest 4847), so quest 0 answers the player's latest offer.
   """
   def answer(state, guid, quest_id, accept?, now_ms) do
     shares = Map.get(state, :quest_shares, %{})
+    offers = Map.get(shares, guid, %{})
 
-    case get_in(shares, [guid, quest_id]) do
-      {_sharer, expires} ->
-        offers = Map.delete(shares[guid], quest_id)
+    quest_id =
+      if quest_id == 0 and offers != %{},
+        do: offers |> Enum.max_by(fn {_id, {_sharer, expires}} -> expires end) |> elem(0),
+        else: quest_id
+
+    case offers[quest_id] do
+      {sharer, expires} ->
+        offers = Map.delete(offers, quest_id)
 
         shares =
           if offers == %{}, do: Map.delete(shares, guid), else: Map.put(shares, guid, offers)
 
         state = Map.put(state, :quest_shares, shares)
-        if accept? and expires > now_ms, do: {:accept, state}, else: {:ignore, state}
+
+        cond do
+          expires <= now_ms -> {:ignore, state}
+          accept? -> {:accept, quest_id, sharer, state}
+          true -> {:reject, quest_id, sharer, state}
+        end
 
       nil ->
         {:ignore, state}
     end
   end
 
+  @doc """
+  After an accepted share: what to tell the sharer. 28 once the quest is in the
+  recipient's log (a failed accept already told the recipient why), nothing otherwise.
+  """
+  def accepted(state, sharer, guid, quest_id) do
+    if holds(state, guid, quest_id) == :active,
+      do: [{sharer, result(quest_id, @accepted, guid)}],
+      else: []
+  end
+
+  @doc "After a declined share: 27 to the sharer."
+  def rejected(sharer, guid, quest_id), do: [{sharer, result(quest_id, @rejected, guid)}]
+
   @doc "Quest.CanShare: shareable quest (questShareEnum) the player has accepted, achieved or completed."
-  def can_share?(log, quest_id) do
-    with state when state in [1, 2, 3] <- QuestLog.quest_state(log, quest_id),
-         {:ok, info} <- Info.get(quest_id) do
-      Info.field(info, :questShareEnum) != 0
-    else
+  def can_share?(log, quest_id),
+    do: QuestLog.quest_state(log, quest_id) in [1, 2, 3] and shareable?(quest_id)
+
+  defp shareable?(quest_id) do
+    case Info.get(quest_id) do
+      {:ok, info} -> Info.field(info, :questShareEnum) != 0
       _ -> false
     end
   end
 
+  defp result(quest_id, result, unit_id),
+    do: %ServerQuestShareResult{
+      quest_id: quest_id,
+      audience: @sharer,
+      result: result,
+      unit_id: unit_id
+    }
+
+  # The group members in this zone instance; not grouped, the targeted player, or :not_grouped.
   defp recipients(state, guid, info) do
     case info.character do
       %{id: cid} when is_integer(cid) ->
@@ -94,7 +200,7 @@ defmodule BezgelorWorld.Group.QuestShare do
 
             if is_integer(target) and target != guid and Map.has_key?(state.player_info, target),
               do: [target],
-              else: []
+              else: :not_grouped
 
           members ->
             for member <- members,
@@ -109,11 +215,18 @@ defmodule BezgelorWorld.Group.QuestShare do
     end
   end
 
-  # Not for players who have it active or have completed it.
-  defp wants?(state, guid, quest_id) do
+  # Whether a player has the quest: :active, :completed, :no, or :unknown (no quest log).
+  defp holds(state, guid, quest_id) do
     case state.player_info[guid] do
-      %{quests: %QuestLog{} = log} -> QuestLog.quest_state(log, quest_id) not in [1, 2, 3]
-      _ -> false
+      %{quests: %QuestLog{} = log} ->
+        case QuestLog.quest_state(log, quest_id) do
+          quest_state when quest_state in [1, 2] -> :active
+          3 -> :completed
+          _ -> :no
+        end
+
+      _ ->
+        :unknown
     end
   end
 end

@@ -50,6 +50,7 @@ defmodule BezgelorDb.Schema.Account do
           discord_username: String.t() | nil,
           discord_linked_at: DateTime.t() | nil,
           deleted_at: DateTime.t() | nil,
+          web_sessions_revoked_at: DateTime.t() | nil,
           inserted_at: DateTime.t() | nil,
           updated_at: DateTime.t() | nil
         }
@@ -76,6 +77,8 @@ defmodule BezgelorDb.Schema.Account do
     field :discord_username, :string
     field :discord_linked_at, :utc_datetime
     field :deleted_at, :utc_datetime
+    # The last password reset from the website (BezgelorDb.Accounts.reset_password/2)
+    field :web_sessions_revoked_at, :utc_datetime_usec
 
     has_many :suspensions, BezgelorDb.Schema.AccountSuspension
     has_many :account_roles, BezgelorDb.Schema.AccountRole

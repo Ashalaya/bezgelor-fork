@@ -89,8 +89,9 @@ Each instance is a complete server (auth, realm, world, portal and API) with its
 characters, items, mail and the market are separate, and nothing earned on testing can reach production. A player
 registers on each instance's website and points the client at the instance they want (`/auth <address>`, see
 [Running your own](../community/self-hosting/README.md)); each instance's realm list shows its own realm, with its
-label. One login for both, and switching with the client's Change Realm button, need the accounts in a shared
-database: that is later work, not part of this layout.
+label. One login for both, and switching with the client's Change Realm button, is the [test world](test-world.md)
+layout instead: a disposable instance without login servers takes production's players through a small signed
+handoff, with no shared database.
 
 | | Production | Testing |
 |---|---|---|
@@ -107,11 +108,13 @@ database: that is later work, not part of this layout.
 | `PHX_HOST` | the production site | the testing site |
 | `RELEASE_NODE` | `bezgelor_production` | `bezgelor_testing` |
 | `STOREFRONT_JOKES` | unset (refused here anyway) | `1`: the joke "Play to Win" store section ([designed values](designed-values.md), "Joke store") |
-| `LIVE_EVENTS` | the holidays that are on, e.g. `winterfest` ([live events](live-events.md)); unset, none | the same, to try an event before its time |
+| `LIVE_EVENTS` | unset: the calendar turns holidays on by date ([live events](live-events.md)) | `winterfest`, to try an event before its time |
+| `LIVE_EVENT_CALENDAR` | unset (the shipped dates) | `off` to keep holidays to `LIVE_EVENTS` and `/c holiday` |
 
 The client is given only an address for the login server, so as far as we know it always uses port 6600 (not
 verified against the client): two instances on one host need two IPv4 addresses (`AUTH_HOST`, `REALM_HOST`,
 `WORLD_HOST` and `WORLD_PUBLIC_ADDRESS` set to each instance's own), or the testing instance runs on another host.
+A [test world](test-world.md) runs no login servers, so it needs only its own world port.
 Each instance has its own env file and service, and its own release directory, so production keeps its tagged
 release while testing follows `main`.
 

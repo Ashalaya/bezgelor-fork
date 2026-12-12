@@ -258,30 +258,31 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
     assert_receive {:connection_message, {:use_portal, ^portal}}, 3_000
   end
 
-  test "the two lair portals take a trigger as wide as the portal drawn, 1.5 m round its centre" do
+  # The way out is 4.0 m since report 1809 (morek_lair_out_test; switch wide_portal_triggers).
+  test "the lair portals' triggers: the way in 1.5 m round its centre, the way out 4.0 m" do
     assert PortalPads.radius_of(@lair_in) == 1.5
-    assert PortalPads.radius_of(@lair_out) == 1.5
+    assert PortalPads.radius_of(@lair_out) == 4.0
   end
 
   test "a step that passes near a walk-in portal without using it is logged with its distance", %{
     id: id
   } do
     {x, y, z} = @lair_out_at
-    {zone, guid} = mine(id, {x - 12.0, y, z + 2.5})
+    {zone, guid} = mine(id, {x - 12.0, y, z + 5.0})
     previous = Logger.level()
     Logger.configure(level: :info)
     on_exit(fn -> Logger.configure(level: previous) end)
 
     log =
       ExUnit.CaptureLog.capture_log(fn ->
-        Instance.player_moved(zone, guid, {x - 1.0, y, z + 2.5}, nil)
-        Instance.player_moved(zone, guid, {x + 1.0, y, z + 2.5}, nil)
+        Instance.player_moved(zone, guid, {x - 1.0, y, z + 5.0}, nil)
+        Instance.player_moved(zone, guid, {x + 1.0, y, z + 5.0}, nil)
         _ = Instance.info(zone)
       end)
 
     refute_receive {:connection_message, {:use_portal, _}}, 300
     assert log =~ "passes portal 17855"
-    assert log =~ "2.5 m from its centre (trigger 1.5 m)"
+    assert log =~ "5.0 m from its centre (trigger 4.0 m)"
   end
 
   test "walking past the way in, outside its trigger, does nothing", %{id: id} do

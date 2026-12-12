@@ -23,6 +23,9 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
   # Anu Ani Village, the two markers of objective 18571 (world 1068).
   @anu_ani_marker_a {-11829.0, -58.0, -4828.0}
   @graylight {-11853.366211, 58.500313, -3993.008789}
+  # Deepfreeze Containment (zone 1335, world 51): where report 2283 stood, 39 m from objective 13147's
+  # 1 m marker 27002 inside the restrictor dome (#1609).
+  @deepfreeze_report {1931.6, -971.2, 348.1}
 
   defp objective(quest_id, objective_id) do
     {:ok, info} = Info.get(quest_id)
@@ -52,7 +55,21 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       areas = DesignedAreas.all()
       # (6570, 6571: The Final Showdown's chamber and lair, in place of the quest's marker in the mine.)
       assert Enum.sort(Map.keys(areas)) ==
-               [6570, 6571, 8476, 10202, 13714, 14979, 15016, 15096, 18773, 18799, 18801]
+               [
+                 6570,
+                 6571,
+                 7536,
+                 8476,
+                 10202,
+                 13147,
+                 13714,
+                 14979,
+                 15016,
+                 15096,
+                 18773,
+                 18799,
+                 18801
+               ]
 
       for {id, a} <- areas do
         assert a.provenance in ["derived", "guess"], "objective #{id}"
@@ -129,6 +146,36 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       {info, out} = PlayerQuests.moved(info, 1068, @anu_ani_marker_a)
       assert [1, 1] = progress(info, 9690)
       assert length(checked(out)) >= 2
+    end
+
+    test "Meeting with Metal Maw Prime (5827): anywhere in Deepfreeze Containment, not only in the dome (#1609)" do
+      assert %{locations: [27002], zones: [1335]} = objective(5827, 13147)
+
+      # Augment Facility X426 (1315), the zone around it: not yet
+      info = quest_info(5827, [0, 0]) |> Map.put(:world_zone_id, 1315)
+      {info, out} = PlayerQuests.moved(info, 51, @deepfreeze_report)
+      assert out == []
+      assert progress(info, 5827) == [0, 0]
+
+      # where the report stood, in Deepfreeze Containment, 39 m from the marker
+      info = Map.put(info, :world_zone_id, 1335)
+      {info, out} = PlayerQuests.moved(info, 51, @deepfreeze_report)
+      assert [{:server_quest_objective_update, data} | _] = checked(out)
+      assert %{quest_id: 5827, index: 0, completed: 1} = decode_update(data)
+      assert [1, _] = progress(info, 5827)
+
+      # taking the elevator up into the zone
+      info = quest_info(5827, [0, 0])
+      {info, _} = PlayerQuests.zone_entered(info, 51, 1335)
+      assert [1, _] = progress(info, 5827)
+    end
+
+    test "the metal_maw_deepfreeze switch leaves the Deepfreeze Containment record out" do
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :metal_maw_deepfreeze) end)
+      assert %{zones: [1335], also: true} = DesignedAreas.get(13147)
+
+      Application.put_env(:bezgelor_world, :metal_maw_deepfreeze, false)
+      assert DesignedAreas.get(13147) == nil
     end
 
     test "a quest in another world does not complete them" do

@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Tradeskills.NodeHealthTest do
     }
 
     send(ctx.pid, {:harvest_respawn, spawn_def})
-    [node] = Instance.creatures_in_range(ctx.zone, @position, 5.0)
+    [node] = nodes_in_range(ctx.zone, @position, 5.0)
 
     assert %{health: 1540, max_health: 1540, level: 10} = node.entity
 
@@ -47,6 +47,36 @@ defmodule BezgelorWorld.Tradeskills.NodeHealthTest do
     assert Enum.any?(packet.stats, &match?({10, 0, level} when level == 10, &1))
     assert Enum.count(packet.stats) == 2
     assert packet.properties == [{7, 1540.0, 1540.0}]
+  end
+
+
+  # The nodes only: a node that comes back also brings the invisible unit that carries its "F" prompt.
+  defp nodes_in_range(zone, position, radius),
+    do: zone |> Instance.creatures_in_range(position, radius) |> Enum.filter(&(&1.entity.creature_id == @iron_node))
+
+  # Retest case A1 round 3 ("No target frame"): the log says whether the client selected the node
+  # (ClientEntitySelect reached the zone) or never did.
+  test "selecting a gathering node is logged; selecting anything else is not", ctx do
+    {x, y, z} = @position
+    spawn_def = %{entity_type: 5, creature_id: @iron_node, position: [x, y, z], display_info: 27_356}
+    send(ctx.pid, {:harvest_respawn, spawn_def})
+    [node] = nodes_in_range(ctx.zone, @position, 5.0)
+    guid = node.entity.guid
+
+    previous = Logger.level()
+    Logger.configure(level: :info)
+    on_exit(fn -> Logger.configure(level: previous) end)
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        Instance.set_target(ctx.zone, 77, guid)
+        Instance.set_target(ctx.zone, 77, 0)
+        Instance.set_target(ctx.zone, 77, guid + 999_999)
+        Instance.creatures_in_range(ctx.zone, @position, 5.0)
+      end)
+
+    assert log =~ "[Harvest] 77 selected node #{guid}"
+    assert length(Regex.scan(~r/selected node/, log)) == 1
   end
 
   # Retest case A1: the iron node by Algoroc's mine in world 22, spawned from the zone's own
@@ -66,7 +96,7 @@ defmodule BezgelorWorld.Tradeskills.NodeHealthTest do
 
     [x, y, z] = spawn_def.position
     send(ctx.pid, {:harvest_respawn, spawn_def})
-    [node] = Instance.creatures_in_range(ctx.zone, {x, y, z}, 1.0)
+    [node] = nodes_in_range(ctx.zone, {x, y, z}, 1.0)
 
     assert %{health: 2310, max_health: 2310, level: 10} = node.entity
 

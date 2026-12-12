@@ -497,6 +497,46 @@ defmodule BezgelorDb.Authorization do
   end
 
   @doc """
+  Whether an account holds `permission_key` for the realm `realm_id`, which may be another server's
+  realm (live deciding who may enter its test world). For this node's own realm it is
+  `has_permission?/2`. For another realm only the account's assignments count, those for every
+  realm and those for `realm_id`; this node's default roles describe this node only.
+  """
+  @spec has_permission_on_realm?(integer() | nil, String.t(), integer()) :: boolean()
+  def has_permission_on_realm?(nil, _permission_key, _realm_id), do: false
+
+  def has_permission_on_realm?(account_id, permission_key, realm_id) do
+    account_id in holders_on_realm([account_id], permission_key, realm_id)
+  end
+
+  @doc """
+  Of `account_ids`, those holding `permission_key` for the realm `realm_id`
+  (`has_permission_on_realm?/3`), in one query.
+  """
+  @spec holders_on_realm([integer()], String.t(), integer()) :: [integer()]
+  def holders_on_realm([], _permission_key, _realm_id), do: []
+
+  def holders_on_realm(account_ids, permission_key, realm_id)
+      when is_list(account_ids) and is_binary(permission_key) and is_integer(realm_id) do
+    if realm_id == BezgelorCore.Realm.id() do
+      Enum.filter(account_ids, &has_permission?(&1, permission_key))
+    else
+      from(ar in AccountRole,
+        join: rp in RolePermission,
+        on: rp.role_id == ar.role_id,
+        join: p in Permission,
+        on: p.id == rp.permission_id,
+        where:
+          ar.account_id in ^account_ids and p.key == ^permission_key and
+            (is_nil(ar.realm_id) or ar.realm_id == ^realm_id),
+        distinct: true,
+        select: ar.account_id
+      )
+      |> Repo.all()
+    end
+  end
+
+  @doc """
   The instance's default roles that exist in the database (`BezgelorCore.Realm.default_roles/0`,
   matched by name ignoring case): the roles every account holds on this realm.
   """
@@ -623,6 +663,40 @@ defmodule BezgelorDb.Authorization do
   end
 
   def log_gm_command(_account_id, _details), do: :skipped
+
+  @doc """
+  Record a refused entry to a gated realm (`realms.required_permission`, the test world's entry
+  gate) in the admin audit log: action `realm.entry_denied`, target the realm, `details` the
+  permission, the door (`"realm_select"` on live's Change Realm, `"redeem"` at the handoff) and the
+  outcome `"denied"`. Repeats by the same account within #{@denied_collapse_s} seconds add to one
+  row (`"count"`), as for refused commands. Never raises.
+  """
+  @spec log_realm_refusal(integer() | nil, integer(), String.t(), String.t()) ::
+          {:ok, AdminAuditLog.t()} | :skipped
+  def log_realm_refusal(account_id, realm_id, permission_key, door) when is_integer(account_id) do
+    details = %{
+      "permission" => permission_key,
+      "door" => door,
+      "outcome" => "denied",
+      "command" => door
+    }
+
+    if Repo.exists?(from(a in Account, where: a.id == ^account_id)) do
+      case add_refusal(account_id, "realm.entry_denied", details) ||
+             log_action(%{id: account_id}, "realm.entry_denied", "realm", realm_id, details) do
+        {:ok, entry} -> {:ok, entry}
+        {:error, _} -> :skipped
+      end
+    else
+      :skipped
+    end
+  rescue
+    _ -> :skipped
+  catch
+    :exit, _ -> :skipped
+  end
+
+  def log_realm_refusal(_account_id, _realm_id, _permission_key, _door), do: :skipped
 
   # The refusal row of `action` for this account written in the last @denied_collapse_s seconds on
   # this realm, its count raised by one: `{:ok, entry}`, or nil when there is none (bez-vxk1: every

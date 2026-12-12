@@ -32,7 +32,7 @@ defmodule BezgelorWorld.CreatureProperties do
   checked against retail and keep the default (#240).
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Derived, Store}
 
   @property_count 200
   @move_speed_multiplier 100
@@ -47,9 +47,31 @@ defmodule BezgelorWorld.CreatureProperties do
   # Creature2OverrideProperties columns honoured so far (see the moduledoc).
   @verified_overrides [@base_health, @stamina]
 
-  @doc "Every default property (`%{property_id => value}`) for a Creature2 id at a level."
+  @doc """
+  Every default property (`%{property_id => value}`) for a Creature2 id at a level.
+
+  Worked out once and kept until the data is loaded again or this module is (`BezgelorData.Derived`):
+  every creature unit asks for them, and working the 200 out takes 100 us or more. Creatures whose level,
+  archetype, difficulty, tier and own health and stamina are the same share one kept map.
+  """
   @spec properties(non_neg_integer(), non_neg_integer()) :: %{non_neg_integer() => float()}
   def properties(creature_id, level) do
+    version = __MODULE__.module_info(:md5)
+    profile = Derived.memo({__MODULE__, :profile, creature_id, level}, version, fn -> profile(creature_id, level) end)
+    Derived.memo({__MODULE__, :properties, profile}, version, fn -> compute(creature_id, level) end)
+  end
+
+  # What `compute/2` reads of a creature: two creatures with the same profile have the same properties.
+  defp profile(creature_id, level) do
+    creature = creature(creature_id)
+    own = Map.take(overrides(creature_id), @verified_overrides)
+
+    {level, creature[:archetype_id], creature[:difficulty_id], creature[:tier_id], own}
+  end
+
+  @doc false
+  # `properties/2` worked out afresh.
+  def compute(creature_id, level) do
     {row, multipliers} = sources(creature_id, level)
     last_row = level_row(last_level())
     overrides = overrides(creature_id)
@@ -134,12 +156,15 @@ defmodule BezgelorWorld.CreatureProperties do
   @spec max_health(non_neg_integer(), non_neg_integer()) :: non_neg_integer()
   def max_health(creature_id, level), do: trunc(property(creature_id, level, @base_health))
 
+  defp creature(creature_id) do
+    case Store.get(:creatures, creature_id) do
+      {:ok, c} -> c
+      :error -> %{}
+    end
+  end
+
   defp sources(creature_id, level) do
-    creature =
-      case Store.get(:creatures, creature_id) do
-        {:ok, c} -> c
-        :error -> %{}
-      end
+    creature = creature(creature_id)
 
     multipliers =
       [

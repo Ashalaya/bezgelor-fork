@@ -94,6 +94,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # the Footlocker of "So, Ye Wanna Be a Pirate" (10587: 21444, 21458; 10592: 21460, 21462).
   @looted_objectives MapSet.new([21_444, 21_458, 21_460, 21_462])
 
+  # Steps of `event_success_objectives/0` that keep their marker as well while their event has no success in
+  # production: Infestation's 19346 (10127). Event 95 has 6 production runs, all reset (2026-12-08), and the walk
+  # past its marker 16586 is the only route that ever completed the quest (review 8). Take it out once a run succeeds.
+  @event_success_keeps_marker [19_346]
+
   @doc """
   Is `objective` a VirtualCollect whose unit drops its virtual item as loot (the pick-up is the
   progress, `PlayerQuests.virtual_drops/2`) rather than counting the use?
@@ -146,7 +151,83 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         Map.get(creature, :ID) || Map.get(creature, :id) || 0
       ) != nil
 
+  # -- touch collectables ---------------------------------------------------------
+
+  @collectable_unit 8
+
+  @doc """
+  Is `creature_id` a quest collectable with nothing to press: a CollectableUnit (Creature2
+  CreationTypeEnum 8) with no activate spell, activation prompt or datacube, in the reward pane of a
+  VirtualCollect objective that holds only such units? "Collect Singed Pages" (The Burned Journal 7192, QuestObjective 13192,
+  TargetGroup 8632 = 34983) is the one such in the client tables (player reports 730, 1542, 1601).
+  It is collected by running into it, and by a press should the client send one. Designed
+  (docs/design/designed-values.md, Quests): `config :bezgelor_world, :touch_collectables, false`
+  counts neither.
+  """
+  @spec touch_collectable?(non_neg_integer()) :: boolean()
+  def touch_collectable?(creature_id),
+    do:
+      Application.get_env(:bezgelor_world, :touch_collectables, true) and
+        MapSet.member?(touch_collectables(), creature_id)
+
+  @doc "Every creature `touch_collectable?/1` names, built once from the client tables."
+  @spec touch_collectables() :: MapSet.t()
+  def touch_collectables do
+    case :persistent_term.get({__MODULE__, :touch_collectables}, nil) do
+      nil ->
+        objectives = Store.list(:quest_objectives)
+        units = build_touch_collectables(objectives)
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if objectives != [], do: :persistent_term.put({__MODULE__, :touch_collectables}, units)
+        units
+
+      units ->
+        units
+    end
+  end
+
+  # Only where the whole reward pane is such units: a pane that also holds a unit with something to
+  # press ("eldan relic fragment" 32819 beside its fellows) has its way already.
+  defp build_touch_collectables(objectives) do
+    for %{type: @virtual_collect} = row <- objectives,
+        group = Map.get(row, :targetGroupIdRewardPane, 0),
+        group != 0,
+        units = BezgelorData.Paths.target_group_creatures(group),
+        units != [],
+        Enum.all?(units, &bare_collectable?/1),
+        unit <- units,
+        into: MapSet.new(),
+        do: unit
+  end
+
+  defp bare_collectable?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} ->
+        Map.get(creature, :CreationTypeEnum) == @collectable_unit and no_activate_spell?(creature) and
+          not prompt?(creature) and not datacube?(creature)
+
+      _ ->
+        false
+    end
+  end
+
+  # Two Creature2 rows that read the same name ("Wrathbone" for 67944 and 71226): the form of a
+  # creature at another difficulty or tier. Without a resolvable name they are not the same.
+  defp same_name?(a, b) do
+    with {:ok, ca} <- Store.get_creature_full(a),
+         {:ok, cb} <- Store.get_creature_full(b),
+         name when is_binary(name) <- BezgelorData.Names.text(Map.get(ca, :localizedTextIdName)) do
+      name == BezgelorData.Names.text(Map.get(cb, :localizedTextIdName))
+    else
+      _ -> false
+    end
+  end
+
   defp creature?(id), do: match?({:ok, _}, Store.get_creature_full(id))
+
+  # Indigenous Mapping's release objectives use the subzone-gated Spell4 36553.
+  # The same ID names the Savage Coast Radar Dish in Creature2, not a credit unit for this quest.
+  @mapjabbit_steps [12_893, 12_863, 12_894, 12_895]
 
   @doc "Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective)."
   @spec matches?(map(), {atom(), non_neg_integer()}, [non_neg_integer()] | MapSet.t()) ::
@@ -154,6 +235,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def matches?(_objective, {kind, creature_id}, _groups)
       when kind in [:activate, :interact] and creature_id in @scripted_dummies,
       do: false
+
+  def matches?(%{id: id}, _event, _groups) when id in @mapjabbit_steps, do: false
 
   # An escort or a watch is done when its unit arrives, a ride when the vehicle sets its rider down
   # (BezgelorWorld.Escorts, bez-yvb): talking to Calidor, killing the siege tank or using one of the
@@ -207,25 +290,51 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # An objective with neither `data` nor a TargetGroup names its unit only in its text
   # ("Perform a /drink before the $(creature=65412) ...", 18573, a repeat of 18564 with the
   # group dropped): the creature in the text is the target.
-  defp text_names?(%{id: objective_id} = objective, creature_id) do
+  defp text_names?(%{id: _} = objective, creature_id) do
     Map.get(objective, :data, 0) in [0, nil] and Map.get(objective, :target_group, 0) in [0, nil] and
-      case Store.get_quest_objective(objective_id) do
-        {:ok, row} ->
-          Enum.any?([:localizedTextIdFull, :localizedTextIdShort], fn key ->
-            case BezgelorData.get_text(Map.get(row, key) || 0) do
-              {:ok, text} when is_binary(text) ->
-                Enum.any?(Regex.scan(~r/\$[mp]?\(creature=(\d+)\)/, text), fn [_, id] ->
-                  String.to_integer(id) == creature_id
-                end)
+      text_creature?(objective, creature_id, ~r/\$[mp]?\(creature=(\d+)\)/)
+  end
 
-              _ ->
-                false
-            end
-          end)
+  defp text_names?(_objective, _creature_id), do: false
 
-        _ ->
-          false
-      end
+  # A VirtualCollect (32) with no TargetGroup and no unit the client ties to it names where its
+  # virtual item comes from only in its text: "Jump through $m(creature=58900) to charge the
+  # $(creature=58867)" (Tresayne's Late Arrival 7759), "Collect $vitem=1173 by killing
+  # $(creature=27743)" (18496). `data` is the virtual item, not a unit. Using or killing the
+  # creature the text names counts, except where that unit drops the item as loot (`looted?/1`:
+  # the loot is the progress).
+  defp virtual_text_names?(objective, creature_id),
+    do: not looted?(objective) and creature_id in virtual_collect_text_units(objective)
+
+  @doc """
+  The creatures a VirtualCollect (32) objective with no TargetGroup names in its text, where its
+  virtual item comes from (`$(creature=N)`, `$m(creature=N)`, `$creature=N`); `[]` for any other
+  objective.
+  """
+  @spec virtual_collect_text_units(map()) :: [non_neg_integer()]
+  def virtual_collect_text_units(%{id: _, type: @virtual_collect} = objective) do
+    if Map.get(objective, :target_group, 0) in [0, nil],
+      do: text_units(objective, ~r/\$[mp]?\(?creature=(\d+)/),
+      else: []
+  end
+
+  def virtual_collect_text_units(_objective), do: []
+
+  defp text_creature?(objective, creature_id, pattern),
+    do: creature_id in text_units(objective, pattern)
+
+  defp text_units(%{id: objective_id}, pattern) do
+    case Store.get_quest_objective(objective_id) do
+      {:ok, row} ->
+        for key <- [:localizedTextIdFull, :localizedTextIdShort],
+            {:ok, text} when is_binary(text) <- [BezgelorData.get_text(Map.get(row, key) || 0)],
+            [_, id] <- Regex.scan(pattern, text),
+            uniq: true,
+            do: String.to_integer(id)
+
+      _ ->
+        []
+    end
   end
 
   @doc "Is `objective` one that an emote credits (its text names an emote, `emote_matches?/4`)?"
@@ -285,6 +394,21 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       end
 
     slashed ++ lead
+  end
+
+  @doc """
+  Build the lookup tables below now (each reads a client table whole), not in the zone that first
+  needs them: the touch collectables, the animation stand-ins, the inert steps, the expedition
+  success objectives and the emote commands.
+  """
+  @spec warm() :: :ok
+  def warm do
+    touch_collectables()
+    anim_unit_steps()
+    inert_steps()
+    event_success_objectives()
+    emote_ids(%{id: 0})
+    :ok
   end
 
   # Command word => the Emotes ids it plays, from the Emotes table.
@@ -365,17 +489,31 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc "Every `anim_stand_in?/2` pair, as creature id => objective ids, built once from the client tables."
   @spec anim_stand_ins() :: %{non_neg_integer() => MapSet.t()}
-  def anim_stand_ins do
+  def anim_stand_ins, do: anim_tables() |> elem(0)
+
+  @doc """
+  The hidden steps a tied unit does (`anim_stand_in?/2`) though they name no unit of their own: an ActivateEntity
+  with no `data` and no TargetGroup, hidden (flag 0x8), whose tied unit another step of the quest names. "Place a
+  turret at Location Alpha" (Burn the Vermin Out 5360, 7876; markers 16413-16416 for its four such steps): the
+  Turret Location Alpha 22696 (questAnimStateId 5360, questAnimObjectiveIndex 1, shown only while that step is
+  open) is one of the units of "Place Incendiary Turrets" (7848, TargetGroup 7608). Placing the turret there does
+  the hidden step; walking into its marker does not (`location_objective?/1`), or the unit is hidden before it is
+  used (reports 409, 737, 1845). Over the client data these are 5360's four steps.
+  """
+  @spec anim_unit_steps() :: MapSet.t()
+  def anim_unit_steps, do: anim_tables() |> elem(1)
+
+  defp anim_tables do
     case :persistent_term.get({__MODULE__, :anim_stand_ins}, nil) do
       nil ->
         creatures = Store.list(:creatures_full)
-        stand_ins = build_anim_stand_ins(creatures)
+        tables = build_anim_stand_ins(creatures)
         # Static data not loaded yet (a test without the Store): don't cache.
-        if creatures != [], do: :persistent_term.put({__MODULE__, :anim_stand_ins}, stand_ins)
-        stand_ins
+        if creatures != [], do: :persistent_term.put({__MODULE__, :anim_stand_ins}, tables)
+        tables
 
-      stand_ins ->
-        stand_ins
+      tables ->
+        tables
     end
   end
 
@@ -393,15 +531,33 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
           # A VirtualCollect with no TargetGroup names no unit at all (`data` is a virtual item): the
           # unit tied to it is the only one there is ("So, Ye Wanna Be a Pirate" 10587, 21444: the
           # Deadstar Clothesline 75495). An ActivateEntity with no units is left to the marker rules.
-          own != [] or type == @virtual_collect,
+          own != [] or type == @virtual_collect or named_hidden_step?(objective, id, info),
           id not in own,
           Enum.all?(own, &spell_less_unit?/1),
-          do: {id, objective.id}
+          do: {id, objective.id, own == [] and type == @activate_entity}
 
-    Enum.reduce(pairs, %{}, fn {creature_id, objective_id}, acc ->
-      Map.update(acc, creature_id, MapSet.new([objective_id]), &MapSet.put(&1, objective_id))
-    end)
+    stand_ins =
+      Enum.reduce(pairs, %{}, fn {creature_id, objective_id, _}, acc ->
+        Map.update(acc, creature_id, MapSet.new([objective_id]), &MapSet.put(&1, objective_id))
+      end)
+
+    {stand_ins, MapSet.new(for {_creature_id, objective_id, true} <- pairs, do: objective_id)}
   end
+
+  # A hidden ActivateEntity with no units of its own but a map marker, whose tied unit another step of the
+  # quest names (`anim_unit_steps/0`). (Without a marker nothing did it before either: quest 5374's optional
+  # "For vis-prereqing phelan", 14716, stays as it was.)
+  defp named_hidden_step?(
+         %{type: @activate_entity, id: objective_id} = objective,
+         creature_id,
+         info
+       ) do
+    Bitwise.band(Map.get(objective, :flags, 0), 0x08) != 0 and
+      Map.get(objective, :locations, []) != [] and
+      Enum.any?(info.objectives, &(&1.id != objective_id and creature_id in own_units(&1)))
+  end
+
+  defp named_hidden_step?(_objective, _creature_id, _info), do: false
 
   defp anim_objective_indexes(creature, quest_id) do
     case Map.get(creature, :questAnimObjectiveIndex) || 0 do
@@ -446,9 +602,18 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   # -- designed credit units --------------------------------------------------------------
 
-  # Units that count for an objective though nothing in the client data ties them to it: our choice, not
-  # retail evidence (docs/design/designed-values.md, Quests). Objective id => [{event kinds, creature id}].
+  @recover_meadow_point_data 10_588
+
+  # Units that count for an objective instead of its own data: our choice, not retail evidence
+  # (docs/design/designed-values.md, Quests). Objective id => [{event kinds, creature id}].
   @designed_credit_units %{
+    # Dropped and Gone (6776), "Recover the Stolen Data": the captured prop's Creature2 row
+    # ties its activation spell to this quest and objective index 1. Event 304 has no client row.
+    @recover_meadow_point_data => [{[:activate], 32_206}],
+
+    # Hunter and Gatherer (5067): 7250 names only Tundra Tuber 20192 in its reward pane,
+    # but asks for tubers from Frozen Plants. A successful Pull Plant on 20191 counts too.
+    7_250 => [{[:activate], 20_191}],
     # "Rescue Webwood Captives from Webwood Cocoons" (Out For Lunch 6887): `data` and TargetGroup 4306 name
     # the cocoon 32512, which has nothing to press (no activate spell, prompt or datacube) and which both
     # factions can fight; a kill of it counts. The shape (an ActivateEntity whose `data` is an inert unit of
@@ -479,18 +644,81 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # and A Repugnant Position (7597) never opened (levelling bot, 2026-12-03).
   @designed_credit_units Map.put(@designed_credit_units, 11_557, [{[:activate], 31_663}])
 
+  # "Kill Yeti in Icemaw Cavern" (Yeti Extermination 4536, 6176): `data` 1584 is a type 9 group of
+  # 16040-16042, three "Cave Entrance" discovery units, so the cavern's yetis counted for nothing (reports
+  # 1232 and 1598). The Icemaw yetis of TargetGroup 1894 count: Alpha, Mauler, Frostclaw. What the group
+  # names still counts. Switch: `config :bezgelor_world, icemaw_yeti_kills: false`.
+  @designed_credit_units Map.put(
+                           @designed_credit_units,
+                           6_176,
+                           Enum.map([16_630, 16_631, 16_632], &{[:kill], &1})
+                         )
+
+  # "Toxin Feeders" (5347 objective 7898) and "Neurotoxin Samples" (5348 objective 7911), Whitevale: both rows name
+  # the Blackfrost group (TargetGroup 2351 and 6209 = Blackfrost Security 22680, Blackfrost Analyst 22681), so the
+  # Toxic Fraz 23301 and Toxic Frizlet 23302 at the cave gave nothing (reports 2184, 2185, 2190, 2191). The texts
+  # name the Toxic Fraz and Frizlets ("Kill $m(creature=23301) and $m(creature=23302)"): a kill of either counts.
+  # Switch: `config :bezgelor_world, toxin_feeder_credit: false`.
+  @designed_credit_units Map.merge(@designed_credit_units, %{
+                           7_898 => [{[:kill], 23_301}, {[:kill], 23_302}],
+                           7_911 => [{[:kill], 23_301}, {[:kill], 23_302}]
+                         })
+
+  # "Activate the Genetic Analysis Probe" (7753 objective 14398, 8075 objective 14588, Wilderrun): CompleteEvent
+  # rows whose `data` 419 is the Hycrest Insurrection adventure (world 1149), which no step of these quests
+  # enters, so nothing did them (reports 670 and 1996). The objective text names the probe 39208, and the
+  # probe's Creature2 anim state names the two quests: using it counts. The adventure's success still counts.
+  # Switch: `config :bezgelor_world, genetic_probe_credit: false`.
+  @designed_credit_units Map.merge(@designed_credit_units, %{
+                           14_398 => [{[:activate], 39_208}],
+                           14_588 => [{[:activate], 39_208}]
+                         })
+
+  # "Survive Apprentice Laveka's demonstration" (A Meeting in Darkness 5925, 12905, sequential after the
+  # holdout 8924): an ActivateEntity whose TargetGroup 7875 is Laveka 25491, 216 m from the step's marker (the
+  # totem 33624, QuestDirection 2301, where the holdout starts). The client data holds no trigger for the
+  # demonstration (no spell, summon or event), so the step counts by coming up to Laveka (`approach_radius/1`);
+  # players followed the marker and waited at the totem for nothing (reports 1665, 1476, 1790, 1804, 1833).
+  # Standing at the totem now counts as well, while the step is open (`@stand_in_steps`). Switch:
+  # `config :bezgelor_world, laveka_totem_stand_in: false`.
+  #
+  # It is kept out of `@designed_credit_units`: an objective listed there counts as completed by another rule
+  # (`designed_credit_objective?/1`), which would switch the approach rule off for the step.
+  @tower_loftite_crystal 11_205
+  @extra_credit_units %{
+    12_905 => [{[:activate], 33_624}],
+    # Empowered Tower (4485) also says to jump into the crystals. Its target group names only the guardians.
+    4485 => [{[:activate], @tower_loftite_crystal}]
+  }
+
+  @designed_credit_switches %{
+    6_176 => :icemaw_yeti_kills,
+    12_905 => :laveka_totem_stand_in,
+    14_398 => :genetic_probe_credit,
+    14_588 => :genetic_probe_credit,
+    7_898 => :toxin_feeder_credit,
+    7_911 => :toxin_feeder_credit
+  }
+
   defp designed_credit?(objective_id, {kind, creature_id}) do
-    Enum.any?(Map.get(@designed_credit_units, objective_id, []), fn {kinds, id} ->
+    units = Map.get(@designed_credit_units, objective_id, []) ++ Map.get(@extra_credit_units, objective_id, [])
+
+    Enum.any?(units, fn {kinds, id} ->
       id == creature_id and kind in kinds
-    end)
+    end) and designed_credit_on?(Map.get(@designed_credit_switches, objective_id))
   end
 
   defp designed_credit?(_objective_id, _event), do: false
 
+  defp designed_credit_on?(nil), do: true
+  defp designed_credit_on?(switch), do: Application.get_env(:bezgelor_world, switch, true)
+
   @doc "The creatures a designed credit unit (see `@designed_credit_units`) lets the player use for `objective_id`."
   @spec designed_use_units(non_neg_integer()) :: [non_neg_integer()]
   def designed_use_units(objective_id) do
-    for {kinds, id} <- Map.get(@designed_credit_units, objective_id, []),
+    for {kinds, id} <-
+          Map.get(@designed_credit_units, objective_id, []) ++
+            Map.get(@extra_credit_units, objective_id, []),
         :activate in kinds,
         do: id
   end
@@ -613,6 +841,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     Bitwise.band(o.flags, @counts_elsewhere) != 0 or tool_named?(o.id, units) or
       pass_through_text?(o.id) or emote_objective?(o) or BezgelorWorld.Escorts.on_arrival?(o.id) or
       BezgelorWorld.Tutorial.unit_objective?(o.id) or designed_credit_objective?(o.id) or
+      BezgelorWorld.Quest.Abilities.spell_advanced?(o.id) or
       Enum.any?(units, &anim_stand_in?(o, &1))
   end
 
@@ -675,7 +904,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   How near the player must come to `creature_id` for its activation to count (`Zone.Instance`
   `inert_units_moved/4`, the column of `BezgelorWorld.Zone.PassThrough`), or nil when coming near
   it does nothing: a unit of an `inert_step?/1` that is not a `marker_step?/1`. The column's radius is
-  the unit's hit radius (`BezgelorWorld.Spell.Unit.hit_radius/1`) plus #{@approach_reach} m, its height
+  the unit's hit radius (`BezgelorWorld.Spell.Unit.hit_radius/1`) plus the approach reach
+  (`#{@approach_reach}` m, 12 m for the Horizon construction: `approach_reach/1`), its height
   `approach_height/1`.
 
   The first such step was designed by hand: "Break up the fighting at The Emperor's Blessing"
@@ -693,8 +923,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   @spec approach_radius(non_neg_integer()) :: float() | nil
   def approach_radius(creature_id) do
-    if MapSet.member?(inert_steps().approach, creature_id),
-      do: BezgelorWorld.Spell.Unit.hit_radius(creature_id) + @approach_reach
+    if approach_unit?(creature_id),
+      do: BezgelorWorld.Spell.Unit.hit_radius(creature_id) + approach_reach(creature_id)
   end
 
   @doc "How far above and below its spawn point an approach unit's column reaches: its hit radius, at least #{@approach_height} m."
@@ -704,7 +934,104 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc "Is `creature_id` a unit whose step is done by coming up to it (`approach_radius/1`)?"
   @spec approach_unit?(non_neg_integer()) :: boolean()
-  def approach_unit?(creature_id), do: MapSet.member?(inert_steps().approach, creature_id)
+  def approach_unit?(creature_id),
+    do:
+      MapSet.member?(inert_steps().approach, creature_id) or designed_approach_unit?(creature_id) or
+        listed_approach_unit?(creature_id)
+
+  # Steps above level 15 of the inert-step shape that players reported, listed one by one (objective id => unit):
+  # "Check on Research Assistant Jayna" (Taken Away 4508, 6159; reports 1059, 1457) and "Listen to Varonia
+  # Cazalon" (Trial of Courage 6339, 9737 and 14639; reports 934, 1836): ActivateEntity steps on units the client
+  # offers nothing on, so as it stands nobody can do them. Training the XAS (4621, 6342: demonstrate weapon
+  # skills, count 5) is not listed. Off unless `config :bezgelor_world, inert_steps_listed: true`: the owner's
+  # call (docs/design/designed-values.md, Quests).
+  @listed_approach_units %{6_159 => 16_595, 9_737 => 28_198, 14_639 => 28_198}
+
+  defp listed_approach_unit?(creature_id),
+    do:
+      creature_id in Map.values(@listed_approach_units) and
+        Application.get_env(:bezgelor_world, :inert_steps_listed, false)
+
+  # Units a step is done at by coming up to them though the client could do something with them, by
+  # objective: our choice, not retail evidence (docs/design/designed-values.md, Quests). "Find the wedding
+  # party caravan" (Where Have All the Groomsmen Gone? 5539, 8204): Lopp Groomsman 24218 alone, on the
+  # step's marker, with no activate spell or gossip; players can attack him, so he is not an
+  # `inert_step?/1` unit, and arriving gave nothing (reports 462 and 469). Off unless switched on: the
+  # quest is above level 15, and whether the approach rule goes that far is an open question.
+  @designed_approach_units %{8_204 => 24_218}
+
+  # "Wait as the Teleporter is constructed" (Horizon 6959, 13760): retail's wait was a server script.
+  # Its one unit, the invisible Building Teleporter 36601 beside the materials, gives the player nothing
+  # to press, so being at the construction does the step (reports 1151, 1844, 1935, 1983, 1995, 2113,
+  # 2131). Objective => {unit, reach in metres}. The reach is wider than the approach reach: the seven
+  # reports stood 0.8 to 10.8 m from the unit (1844 at 10.8 m, the furthest), and the reports say the
+  # construction fence stays in place. 12 m reaches every filed position with 1.2 m to spare. Our
+  # choice, not retail evidence (docs/design/designed-values.md, Quests). No other objective or spawn
+  # names 36601. On unless `construction_wait_steps: false`.
+  @construction_units %{13_760 => {36_601, 12.0}}
+
+  defp construction_entry(creature_id) do
+    Enum.find(@construction_units, fn {_objective, {unit, _reach}} -> unit == creature_id end)
+  end
+
+  defp approach_reach(creature_id) do
+    case construction_entry(creature_id) do
+      {_objective, {_unit, reach}} -> reach
+      nil -> @approach_reach
+    end
+  end
+
+  defp construction_unit?(creature_id), do: construction_entry(creature_id) != nil
+
+  defp designed_approach_unit?(creature_id),
+    do:
+      (creature_id in Map.values(@designed_approach_units) and
+         Application.get_env(:bezgelor_world, :designed_approach_steps, false)) or
+        (construction_unit?(creature_id) and
+           Application.get_env(:bezgelor_world, :construction_wait_steps, true))
+
+  # Steps done by standing in their unit, only while that step is the open one, by creature:
+  # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is
+  # sequential after lighting the same flames (40448), so moving into unlit flames must count nothing
+  # (reports 617, 936, 1839). Our choice (docs/design/designed-values.md, Quests); on unless
+  # `stand_in_steps: false`.
+  #
+  # "Return the Captive Honeysting Buzzbing to Mesmer Radu at his camp" (Show and Tell 4766, QuestObjective 7525, its
+  # fourth step): an ActivateEntity whose TargetGroup 6360 is Radu's personal unit 22274, the unit the first step
+  # spoke to. The captive (Creature2 18400) has no spawn or summon in our data, and no client sent an activation of
+  # Radu at that step: 13 characters stood at it on the live server and none got past it (GitHub #1585). Coming to
+  # Radu while that step is open counts. Switch: `config :bezgelor_world, show_and_tell_stand_in: false`.
+  @stand_in_steps %{40_448 => {6341, 2}, 33_624 => {5925, 3}, 22_274 => {4766, 3}}
+
+  # The Special Delivery supplies (TargetGroup 6286) check the Exile quest 5837 in the client
+  # before offering their activate spell. Dominion quest 9105 uses the same three units.
+  @special_delivery_step {9105, 0}
+  @stand_in_pickups %{
+    26_429 => @special_delivery_step,
+    26_667 => @special_delivery_step,
+    26_668 => @special_delivery_step
+  }
+  @all_stand_in_steps Map.merge(@stand_in_steps, @stand_in_pickups)
+
+  # A stand-in step that has a switch of its own, beside `stand_in_steps` for all of them (default on).
+  @stand_in_switches %{22_274 => :show_and_tell_stand_in}
+
+  @doc "The step `{quest_id, index}` done by standing in Creature2 `creature_id`, or nil."
+  @spec stand_in_step(non_neg_integer()) :: {non_neg_integer(), non_neg_integer()} | nil
+  def stand_in_step(creature_id), do: Map.get(@all_stand_in_steps, creature_id)
+
+  @doc "Is the stand-in step of Creature2 `creature_id` switched on (`@stand_in_switches`)?"
+  @spec stand_in_on?(non_neg_integer()) :: boolean()
+  def stand_in_on?(creature_id) do
+    case Map.get(@stand_in_switches, creature_id) do
+      nil -> true
+      switch -> Application.get_env(:bezgelor_world, switch, true)
+    end
+  end
+
+  @doc "Whether standing in the unit picks it up, using the unit up as a click would."
+  @spec stand_in_pickup?(non_neg_integer()) :: boolean()
+  def stand_in_pickup?(creature_id), do: Map.has_key?(@stand_in_pickups, creature_id)
 
   # The rule covers the steps of quests up to this level: the band the 2026-12-03 sweep read step by step.
   # Above it the same shape (28 steps) holds turret placements, a reputation threshold and steps done
@@ -769,6 +1096,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     end)
   end
 
+  defp hidden?(objective), do: Bitwise.band(Map.get(objective, :flags) || 0, 0x08) != 0
+
   defp unit_matches?(objective, {kind, creature_id}, groups) do
     data = objective.data
     tg = Map.get(objective, :target_group, 0)
@@ -789,8 +1118,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       names_creature? or in_group?.(tg) or (in_group?.(data) and not creature?(data))
 
     case {kind, objective.type} do
+      # KillCreature names one Creature2 by `data`. Its reward-pane TargetGroup may list that creature with
+      # its other forms (Wrathbone 67944 and his Veteran 71226, TargetGroup 12310, objective 18742 of
+      # "Academy Award"): a member of the group that carries the same name as `data` counts. A member with
+      # another name (Tekli in 13952, a Cage Override Console in 15316) is a different unit and does not.
       {:kill, t} when t in [@kill_creature, @kill_creature2] ->
-        data == creature_id
+        data == creature_id or (data != 0 and in_group?.(tg) and same_name?(data, creature_id))
 
       # data can also be a FactionIdGroup (6577 "Unfortunate Force": 3513 = faction 1018).
       {:kill, t} when t in [@kill_target_group, @kill_target_groups] ->
@@ -801,7 +1134,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         data == creature_id or in_group?.(data) or in_group?.(tg)
 
       {:kill, @virtual_collect} ->
-        in_group?.(tg)
+        in_group?.(tg) or virtual_text_names?(objective, creature_id)
 
       # data 0 + TargetGroup: escort/kill/talk targets as often as objects. A step that says to
       # defeat its own unit counts that unit's kill (`defeat_step?/1`).
@@ -829,7 +1162,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
       # (A looted objective's unit drops the item instead: the loot counts, not the use.)
       {:activate, @virtual_collect} ->
-        in_group?.(tg) or (anim_stand_in?(objective, creature_id) and not looted?(objective))
+        in_group?.(tg) or (anim_stand_in?(objective, creature_id) and not looted?(objective)) or
+          virtual_text_names?(objective, creature_id)
 
       {:activate, @gather_resource} ->
         data == creature_id
@@ -840,6 +1174,14 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
       {:interact, @csi_objective} ->
         false
+
+      # The hidden VirtualCollect behind a talk step ("Something Old, New, Eldan, and Blue" 5546, 8340: virtual
+      # item 287, the Old Lopp Map, TargetGroup 4134 = Treasure Hunter Ram, the unit of the TalkTo 8211 before it)
+      # hands over its item when the player interacts with the unit; nothing else can do it, the unit has no spell
+      # or prompt (report 2264, GitHub 1599). Only a single item: a hidden count of several (4156, 6705, 7081, ...)
+      # is done by uses, which an interaction must not count a second time.
+      {:interact, @virtual_collect} ->
+        hidden?(objective) and Map.get(objective, :count, 1) <= 1 and in_group?.(tg)
 
       # NexusForever ClientEntityInteractionHandler: ActivateEntity, TalkTo, TalkToTargetGroup.
       {:interact, @activate_entity} ->
@@ -858,6 +1200,15 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   # -- purchases -------------------------------------------------------------------
 
+  # Quest 9448, objective 18069 (type 5): the client text names Item2 54409 and Creature2 47172.
+  # Its WorldLocation2 marks the shop, not the action that earns credit.
+  @scripted_purchases %{18_069 => {47_172, 54_409}}
+
+  @doc "The {vendor creature, Item2} required by a scripted purchase objective, or nil."
+  @spec scripted_purchase(map()) :: {non_neg_integer(), non_neg_integer()} | nil
+  def scripted_purchase(%{type: @activate_entity, id: id}), do: Map.get(@scripted_purchases, id)
+  def scripted_purchase(_objective), do: nil
+
   @doc """
   Whether buying Item2 `item_id` from a vendor in `groups` (its TargetGroups) advances `objective`: a
   VirtualCollect (32) whose TargetGroup holds the vendor, for the item that is the virtual item's twin
@@ -868,14 +1219,30 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   rows. They are a pair when they share the Item2Type (170, the quest item type) and the name; two
   objectives are like this (the other is "Something Old, New, Eldan, and Blue", 8319, virtual item 288
   New Lopp Energy Rod, Item2 21416). A designed reading (docs/design/designed-values.md, Quests).
+
+  Scripted purchases instead match the exact vendor creature and item the client text names.
   """
-  @spec purchase_matches?(map(), non_neg_integer(), [non_neg_integer()] | MapSet.t()) :: boolean()
-  def purchase_matches?(%{type: @virtual_collect, data: virtual_id} = objective, item_id, groups) do
+  @spec purchase_matches?(
+          map(),
+          non_neg_integer(),
+          [non_neg_integer()] | MapSet.t(),
+          non_neg_integer() | nil
+        ) ::
+          boolean()
+  def purchase_matches?(objective, item_id, groups, vendor_creature_id \\ nil)
+
+  def purchase_matches?(
+        %{type: @virtual_collect, data: virtual_id} = objective,
+        item_id,
+        groups,
+        _vendor
+      ) do
     tg = Map.get(objective, :target_group, 0)
     tg != 0 and tg in groups and virtual_twin?(virtual_id, item_id)
   end
 
-  def purchase_matches?(_objective, _item_id, _groups), do: false
+  def purchase_matches?(objective, item_id, _groups, vendor_creature_id),
+    do: scripted_purchase(objective) == {vendor_creature_id, item_id}
 
   defp virtual_twin?(virtual_id, item_id) do
     with {:ok, virtual} <- Store.get(:virtual_items, virtual_id),
@@ -924,15 +1291,32 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   WorldLocation2 50307 on the teleporter in Deradune, `data` WorldZone 4820, the
   room in world 3406).
 
+  Nor is an ActivateEntity that a quest ability advances: the four steps of "Indigenous Mapping" (6963,
+  QuestObjective 12893, 12863, 12894 and 12895, "Release a mapjabbit in ...") are done by casting Spell4
+  36553 "Release Mapjabbit" in their place (QuestAdvanceObjective, objective indexes 0 to 3, each behind an
+  InSubZone prerequisite), so the marker only shows where. The first three name the spell in `data`, which
+  reads as a unit (Creature2 36553, the Savage Coast Radar Dish) and made them `marker_step?/1` places; the
+  fourth has no `data` and was a place as any data-less ActivateEntity with a marker is
+  (`BezgelorWorld.Quest.Abilities.spell_advanced?/1`).
+
   Neither is a step a tutorial credits from a unit (`BezgelorWorld.Tutorial.unit_objective?/1`: the
-  NPE's Bigger Explosive Sim-Mine, 21340, a data-less ActivateEntity whose marker is the mine).
+  NPE's Bigger Explosive Sim-Mine, 21340, a data-less ActivateEntity whose marker is the mine), nor a hidden
+  step its tied unit does (`anim_unit_steps/0`: Burn the Vermin Out's turret locations).
   """
   def location_objective?(objective) do
     # An escort ("Follow the Spatial Anomaly", 6165: no data, no TargetGroup, a 40 m marker where
     # it goes) is done when its unit arrives, not when the player is there (BezgelorWorld.Escorts).
+    # An EnterArea that a ride also does ("Travel to Sylvan Glade", 16393: the Caravan Kurg) stays a
+    # place: getting there some other way is travelling there (reports 1660, 1936, 1977).
     Map.get(objective, :locations, []) != [] and
-      not BezgelorWorld.Escorts.on_arrival?(Map.get(objective, :id)) and
+      (objective.type == @enter_area or
+         not BezgelorWorld.Escorts.on_arrival?(Map.get(objective, :id))) and
+      not (Map.has_key?(event_success_objectives(), Map.get(objective, :id)) and
+             Map.get(objective, :id) not in @event_success_keeps_marker) and
       not BezgelorWorld.Tutorial.unit_objective?(Map.get(objective, :id)) and
+      is_nil(scripted_purchase(objective)) and
+      not MapSet.member?(anim_unit_steps(), Map.get(objective, :id)) and
+      not BezgelorWorld.Quest.Abilities.spell_advanced?(Map.get(objective, :id)) and
       (objective.type == @enter_area or
          (objective.type == @enter_zone and destination_zone(objective) == nil) or
          (objective.type == @activate_entity and
@@ -1072,6 +1456,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def defeat_step?(_objective_id), do: false
 
+  @doc "Whether the creature is a Loftite Crystal outside Exo-Lab 729."
+  @spec tower_loftite_crystal?(non_neg_integer()) :: boolean()
+  def tower_loftite_crystal?(creature_id), do: creature_id == @tower_loftite_crystal
+
   # -- passing through ------------------------------------------------------------
 
   # An objective text that has the player move through its target: "Jump through stasis
@@ -1132,7 +1520,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     case :persistent_term.get({__MODULE__, :pass_through_units}, nil) do
       nil ->
         objectives = Store.list(:quest_objectives)
-        units = build_pass_through_units(objectives)
+        units = objectives |> build_pass_through_units() |> MapSet.put(@tower_loftite_crystal)
         # Static data not loaded yet (a test without the Store): don't cache.
         if objectives != [], do: :persistent_term.put({__MODULE__, :pass_through_units}, units)
         units
@@ -1216,8 +1604,86 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and
+      event_use_units(objective) == [] and
+      not BezgelorWorld.Scripts.HostileNegotiations.handles?(Map.get(objective, :id)) and
       (not event_defined?(objective.data) or unserved?(objective))
   end
+
+  @doc "Units that must actually be activated for an audited CompleteEvent objective instead of its fallback."
+  @spec event_use_units(map()) :: [non_neg_integer()]
+  def event_use_units(%{type: @complete_event, id: @recover_meadow_point_data}),
+    do: designed_use_units(@recover_meadow_point_data)
+
+  def event_use_units(_objective), do: []
+
+  @expedition_quest_type 11
+  @expedition_event_type 19
+
+
+  @doc """
+  The in-instance expedition quests' steps that the expedition's public event does when it succeeds:
+  `%{objective id => PublicEvent id}`. A quest of type 11 whose WorldZone is the WorldZone of exactly
+  one public event of type 19 (the expeditions' events), and its ActivateEntity objectives with no
+  `data`, no TargetGroup and no marker in that event's world. "Expedition: They Came from Fragment
+  Zero!" (10126, WorldZone 4618 = event 680's): its step 19344 "Find out what happened to Lola's crew"
+  has only the marker 49362 in Deradune (world 22, the transport "Lost in the Ring" sends players to),
+  which did the step for a player walking past it and never for one who finished the run (reports 1511,
+  1513, 1543, 756). The instance's Lola (71762) gives and receives the quest, and its completed summary
+  tells the whole run. The same shape: Infestation 10127 (event 95), Space Madness 10128 (event 390).
+  Deep Space Exploration's steps (10130, 10131) have markers in the instance and stay places. That the
+  event's success is what did the step is a reading (designed-values.md, Quests); such a step is not a
+  place (`location_objective?/1`), and `PlayerQuests.objective/4` credits it with the event's
+  CompleteEvent. Switch: `config :bezgelor_world, expedition_quest_on_event: false`.
+  """
+  @spec event_success_objectives() :: %{non_neg_integer() => non_neg_integer()}
+  def event_success_objectives do
+    if Application.get_env(:bezgelor_world, :expedition_quest_on_event, true),
+      do: event_success_table(),
+      else: %{}
+  end
+
+  defp event_success_table do
+    case :persistent_term.get({__MODULE__, :event_success_objectives}, nil) do
+      nil ->
+        quests = Store.list(:quests)
+        table = build_event_success_objectives(quests, Store.list(:public_events))
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if quests != [], do: :persistent_term.put({__MODULE__, :event_success_objectives}, table)
+        table
+
+      table ->
+        table
+    end
+  end
+
+  defp build_event_success_objectives(quests, events) do
+    by_zone =
+      events
+      |> Enum.filter(&(Map.get(&1, :publicEventTypeEnum) == @expedition_event_type and (Map.get(&1, :worldZoneId) || 0) > 0))
+      |> Enum.group_by(& &1.worldZoneId)
+
+    for quest <- quests,
+        Map.get(quest, :type) == @expedition_quest_type,
+        [event] <- [Map.get(by_zone, Map.get(quest, :worldZoneId) || 0, [])],
+        key <- @quest_objective_keys,
+        (oid = Map.get(quest, key) || 0) != 0,
+        {:ok, row} <- [Store.get_quest_objective(oid)],
+        Map.get(row, :type) == @activate_entity,
+        (Map.get(row, :data) || 0) == 0,
+        (Map.get(row, :targetGroupIdRewardPane) || 0) == 0,
+        not Enum.any?(@indicator_keys, &(marker_world(Map.get(row, &1)) == event.worldId)),
+        into: %{},
+        do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
+  end
+
+  defp marker_world(id) when is_integer(id) and id > 0 do
+    case Store.get_world_location(id) do
+      {:ok, %{worldId: world}} -> world
+      _ -> nil
+    end
+  end
+
+  defp marker_world(_id), do: nil
 
   @doc """
   CompleteEvent (25) objective that has neither an event the server runs for
@@ -1234,7 +1700,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   def paired_event?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) == [] and
-      not event_runs_for_quest?(objective)
+      event_use_units(objective) == [] and not event_runs_for_quest?(objective)
   end
 
   @doc """
@@ -1263,7 +1729,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # evidence (To the Lofty Outlet 9829, 9830); at every level the shape holds 129 rows, among them "Use the
   # Content Finder to complete a Prime Expedition", which the step before must not complete. Re-evaluate:
   # bez-83i0.
-  @follow_up_stand_ins [13_062]
+  #
+  # Further audited rows of the class, each a scene retail played after the step before it (2026-12-06; our design,
+  # not retail evidence): "Wait for Sergeant Kara's arrival in Stormwing Fortress" (Secure Landing 4676, objective 6459,
+  # after "Move to a safe spot"), "Escape from the Terraformer in the Blasted Fields" (Mutually Assured Destruction
+  # 5727, 13692, after decrypting the Terraformer's data) and "Behold the Thought Forge activation in Shiverskull
+  # Tower" (Forging Ahead 10425 and 10431, 21183 and 21182, after accessing the Thought Forge).
+  @follow_up_stand_ins [13_062, 6459, 13_692, 21_182, 21_183]
 
   # Nothing to use: an ActivateEntity with no `data`, no TargetGroup, no place (marker or direction) and no
   # reputation threshold.
@@ -1328,6 +1800,70 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   def hidden_follow_up?(_objective), do: false
+
+  # "Sylvan Test of Heart" (7025): 12833 and 12834, hidden and required, no text, 5 each, at the two root
+  # markers of the delivery before them (12891, 10). Their `data` 3975 and 3976, read as TargetGroups, are
+  # Junction Zeta units some 600 m away, so the quest never completed (reports 1952 and 1953). Read as the
+  # delivery's two root tallies: done with it. Designed (docs/design/designed-values.md, Quests); switch
+  # `config :bezgelor_world, sylvan_heart_tallies: false`.
+  @delivery_tallies [12_833, 12_834]
+
+  @doc "A hidden tally that completes with the delivery step before it (see `@delivery_tallies`)."
+  @spec delivery_tally?(map()) :: boolean()
+  def delivery_tally?(%{id: id}),
+    do: id in @delivery_tallies and Application.get_env(:bezgelor_world, :sylvan_heart_tallies, true)
+
+  def delivery_tally?(_objective), do: false
+
+  # "An All-Consuming Passion" (Exile 8806, Dominion 8818; GitHub #969): "Observe Varill Goldwood's / Fezar's reunion
+  # with the Dazed Mutation" (15813 / 15826) is an ActivateEntity step on the Loving Mutation (TargetGroup 6456: the
+  # Dazed Mutation and a Tunneling Mutation effect unit) that nothing can use or press: retail's script played the
+  # reunion once the recording had lured the Dazed Mutation (the lure step before it). Read as that scene: done with
+  # the lure. Designed (docs/design/designed-values.md, Quests); switch `config :bezgelor_world, lure_recording: false`.
+  @lure_reunions [15_813, 15_826]
+
+  @doc "The reunion step that completes with the lure before it (see `@lure_reunions`)."
+  @spec lure_reunion?(map()) :: boolean()
+  def lure_reunion?(%{id: id}),
+    do:
+      id in @lure_reunions and
+        Application.get_env(:bezgelor_world, :lure_recording, true) != false
+
+  def lure_reunion?(_objective), do: false
+
+  # "Into the Wild" (5633): after "Scout Wildwood Grove" (8329) comes 8565, hidden, required, without text
+  # (ActivateEntity, `data` 2815 = TargetGroup of the A37 Augmentors 26194 and 26325, 3 of them; 8566 after it
+  # has nothing to use and follows). The only Augmentors in the spawn data stand some 1200 m from the grove
+  # (4 of 26194, Leviathan's Rest), so scouting left a blank step (GitHub #959; production: 17 of 21 holders at
+  # 1/0/0). Read as the tally of the scouting: done with it. Designed (docs/design/designed-values.md, Quests);
+  # switch `config :bezgelor_world, into_the_wild_tally: false`.
+  @scouting_tallies [8_565]
+
+  @doc "A hidden tally that completes with the scouting step before it (see `@scouting_tallies`)."
+  @spec scouting_tally?(map()) :: boolean()
+  def scouting_tally?(%{id: id}),
+    do: id in @scouting_tallies and Application.get_env(:bezgelor_world, :into_the_wild_tally, true)
+
+  def scouting_tally?(_objective), do: false
+
+  # "Cracking the Code" (6269): 9570 "Hack the Communications Relay" is a SucceedCSI on the relay 27996 (activate
+  # spell 32662, the quest's own), and 9998 "Listen to the Exile communique" after it is an ActivateEntity with
+  # `data` 0 and TargetGroup 8873 = the same relay alone. The relay has no second activate spell and an
+  # ActivateEntity step gives the client no prompt (`BezgelorWorld.Quest.ClientActivation`), so the step stayed
+  # at 0/1 for every player (GitHub #972; production: the one character holding the quest after 1.2.0 had 9570
+  # done and 9998 at 0). Retail's server script played the message; read as the message the hacked relay
+  # plays: done with the hack. Designed (docs/design/designed-values.md, Quests); switch
+  # `config :bezgelor_world, exile_communique_heard: false`.
+  @communique_steps [9_998]
+
+  @doc "A visible step that hears the message of the relay hacked before it (see `@communique_steps`)."
+  @spec communique_step?(map()) :: boolean()
+  def communique_step?(%{id: id}),
+    do:
+      id in @communique_steps and
+        Application.get_env(:bezgelor_world, :exile_communique_heard, true)
+
+  def communique_step?(_objective), do: false
 
   @doc """
   A designed stand-in of class `store`: an objective with nothing to use whose text sends the player to the

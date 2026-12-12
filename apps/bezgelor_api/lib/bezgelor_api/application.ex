@@ -48,7 +48,30 @@ defmodule BezgelorApi.Application do
         []
       end
 
+    children = children ++ handoff_children()
+
     opts = [strategy: :one_for_one, name: BezgelorApi.Supervisor]
     Supervisor.start_link(children, opts)
+  end
+
+  @doc """
+  Live's private handoff listener (`BezgelorApi.Handoff.Router`, docs/design/test-world.md):
+  none unless `BezgelorProtocol.Handoff.serving?/0`, so a server without the handoff settings
+  starts exactly what it started before.
+  """
+  @spec handoff_children() :: [module() | {module(), keyword()}]
+  def handoff_children do
+    if BezgelorProtocol.Handoff.serving?() do
+      {ip, port} = Keyword.get(BezgelorProtocol.Handoff.config(), :listen, {{127, 0, 0, 1}, 4003})
+      Logger.info("Starting the realm handoff listener on #{:inet.ntoa(ip)}:#{port}")
+
+      [
+        BezgelorApi.Handoff.Replay,
+        {Plug.Cowboy,
+         scheme: :http, plug: BezgelorApi.Handoff.Router, ref: BezgelorApi.Handoff.Listener, options: [ip: ip, port: port]}
+      ]
+    else
+      []
+    end
   end
 end

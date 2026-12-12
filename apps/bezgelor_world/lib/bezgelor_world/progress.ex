@@ -23,10 +23,12 @@ defmodule BezgelorWorld.Progress do
       {:path_changed, path}
       {:currency, currency_type, amount}      earned (loot, quests), never spent
       {:loot, item_id, count, quality}        an item looted (picked up, won, assigned, mailed)
+      {:item_acquired, item_id}               an item entered the inventory, from any source
       {:taxi_node, taxi_node_id}
       {:group_joined}
       {:emote, creature_id, emote_id}         an emote aimed at a creature
       {:title_grant, title_id}                quest, path, spell or achievement reward
+      {:achievement_advance, id, amount}      a spell's AchievementAdvance effect hit the player
       {:reputation_gain, faction_id, amount, source}
       {:public_event, event_id, reward_tier}  a public event completed (tier 0-3)
       {:challenge, challenge_id, tiers, first_gold?}  a challenge completed

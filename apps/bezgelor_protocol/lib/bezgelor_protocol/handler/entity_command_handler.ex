@@ -85,6 +85,15 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
           )
         end
 
+        # Keyframed movement (a fall's packets ran 95-334 bytes on vm1): which commands came,
+        # and whether a SetPosition was among them (the fall detector reads only SetPosition).
+        if Enum.any?(packet.commands, &match?({:other, id} when id in [3, 9, 12, 15, 25], &1)) do
+          Logger.debug(
+            "[EntityCommand] keyframed: #{inspect(Enum.map(packet.commands, fn {:other, id} -> id; {tag, _} -> tag end))} " <>
+              "position #{inspect(ClientEntityCommand.position(packet))}"
+          )
+        end
+
         # On a lift the client's positions are relative to it: the server works with the
         # zone's (the others are sent what the client sent).
         {state, packet, ridden?} = on_platform(packet, state)
@@ -229,7 +238,14 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   defp apply_position(packet, state) do
     position = ClientEntityCommand.position(packet)
     facing = ClientEntityCommand.facing(packet)
-    rotation = with {:rotation, r} <- facing, do: r
+    # Only a SetRotation is a rotation. A facing on a unit or a point is not: a `with` without an
+    # `else` would return it unchanged, and the connection's entity would hold `{:face_unit, guid}`
+    # as its rotation (the periodic save then crashed on it, 1.2.0 journal, 2026-12-09).
+    rotation =
+      case facing do
+        {:rotation, r} -> r
+        _ -> nil
+      end
 
     # The zone instance owns the authoritative position; the connection keeps
     # its own copy for trigger volumes, its creature view and periodic saves.

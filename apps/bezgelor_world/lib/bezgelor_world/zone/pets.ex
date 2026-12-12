@@ -21,7 +21,8 @@ defmodule BezgelorWorld.Zone.Pets do
       the next ones alternately to one side and the other of it (designed:
       1.5 m apart, 2.5 m for the bots). A pet arrives facing its owner's way.
     * **AI** (`Zone.CreatureCombat.pet_tick/4`, every creature tick): attack
-      the owner's target when it is a living creature hostile to the owner,
+      the owner's target when it is a living unit the owner's own spells could
+      hurt (designed, the owner's rule C4: not an object the player uses),
       with the pet's auto-attack (`pet_attack/1`, else its model's, as
       creatures), with its owner's power (`with_owner_power/2`), turned to
       face its target; the pets of one cast take turns to swing
@@ -102,6 +103,8 @@ defmodule BezgelorWorld.Zone.Pets do
   @stances [@aggressive, @assist, @defensive, @passive, @stay]
   @defend_range 30.0
   @aggro_range 15.0
+  # Catch-up distance (designed, report 1344): about 13 s of running at 3 m/s slower, inside view range.
+  @catch_up_distance 40.0
   @behind 2.0
   # Designed: the pets of one cast stand this far apart, side by side; the bots, which are
   # bigger and may be two of different spells, further.
@@ -149,7 +152,15 @@ defmodule BezgelorWorld.Zone.Pets do
         place: free_place(info)
       }
 
-      position = behind(entity, pet)
+      # A marker (False Retreat's, Spell.DesignedLinks.marker?/1) is dropped at its owner's
+      # feet and stays there: it holds that spot, attacks nothing and takes no place beside
+      # the owner (place -1, which `free_place/1` never hands out).
+      marker? = BezgelorWorld.Spell.DesignedLinks.marker?(creature_id)
+
+      {pet, position} =
+        if marker?,
+          do: {%{pet | passive: true, place: -1} |> Map.put(:spot, entity.position), entity.position},
+          else: {pet, behind(entity, pet)}
 
       # A bot's Dismiss bar: the first slot no other bot holds.
       pet =
@@ -211,6 +222,16 @@ defmodule BezgelorWorld.Zone.Pets do
     end
   end
 
+  @doc "Forget what the lookups have kept (tests, after reloading static data)."
+  @spec reset() :: :ok
+  def reset do
+    for key <- :persistent_term.get() |> Enum.map(&elem(&1, 0)),
+        is_tuple(key) and tuple_size(key) > 1 and elem(key, 0) == __MODULE__,
+        do: :persistent_term.erase(key)
+
+    :ok
+  end
+
   @doc """
   The auto-attack of the pet a summoning spell makes, when its creature's model
   attack is not the pet's. No table joins them (designed links, by the spells'
@@ -250,12 +271,16 @@ defmodule BezgelorWorld.Zone.Pets do
       cond do
         match = Regex.run(~r/Pet Summon - (.+?) - /, description) ->
           prefix = "Engineer - Pet - #{Enum.at(match, 1)} - "
-          find_spell(&(String.starts_with?(&1, prefix) and String.ends_with?(&1, "Auto Attack - Tier 1")))
+
+          find_attack(fn description, _spaced ->
+            String.starts_with?(description, prefix) and
+              String.ends_with?(description, "Auto Attack - Tier 1")
+          end)
 
         match = Regex.run(~r/^Esper - (.+) - Summon Pet - Tier (\d+)$/, spaced(description)) ->
           [_, name, tier] = match
           wanted = "Esper - #{name} - Auto Attack #1 - Tier #{tier}"
-          find_spell(&(spaced(&1) == wanted))
+          find_attack(fn _description, spaced -> spaced == wanted end)
 
         true ->
           nil
@@ -282,33 +307,83 @@ defmodule BezgelorWorld.Zone.Pets do
 
   @proxy 26
 
-  # The most Proxy rows one spell has that cast `summon_spell4_id`, at least 1; cached.
-  defp per_cast(summon_spell4_id) do
-    key = {__MODULE__, :per_cast, summon_spell4_id}
+  # The most Proxy rows one spell has that cast `summon_spell4_id`, at least 1.
+  defp per_cast(summon_spell4_id), do: Map.get(proxy_counts(), summon_spell4_id, 1)
+
+  # Summon spell => the most Proxy rows one spell has that cast it, from the Spell4Effect table
+  # (273,000 rows, read once, not once for each summon spell).
+  defp proxy_counts do
+    cached(:proxy_counts, fn ->
+      BezgelorData.Store.list(:spell4_effects)
+      |> Enum.reduce(%{}, fn effect, counts ->
+        if Map.get(effect, :effectType) == @proxy,
+          do:
+            Map.update(
+              counts,
+              {Map.get(effect, :dataBits00), Map.get(effect, :spellId)},
+              1,
+              &(&1 + 1)
+            ),
+          else: counts
+      end)
+      |> Enum.reduce(%{}, fn {{summon, _spell}, n}, by_summon ->
+        Map.update(by_summon, summon, n, &max(&1, n))
+      end)
+    end)
+  end
+
+  # The first spell, in the table's order, whose description (and its spaced form) `fun` accepts.
+  defp find_attack(fun) do
+    Enum.find_value(attack_descriptions(), fn {description, spaced, id} ->
+      if fun.(description, spaced), do: id
+    end)
+  end
+
+  # The descriptions a pet attack can be found by, in the Spell4 table's order, with the Esper's
+  # spaced form: the Engineer's bots' ("Engineer - Pet - <Bot> - ... Auto Attack - Tier 1") and the
+  # Esper's ("Esper - <Pet> - Auto Attack #1 - Tier N"). The other 66,000 spells are left out, so a
+  # summon spell's first cast looks at a few hundred rows, and the table is read once.
+  defp attack_descriptions do
+    cached(:attack_descriptions, fn ->
+      for spell <- BezgelorData.Store.list(:spells),
+          {description, spaced} <- [attack_entry(Map.get(spell, :description))],
+          do: {description, spaced, spell.id}
+    end)
+  end
+
+  defp attack_entry(description) when is_binary(description) do
+    engineer? = String.starts_with?(description, "Engineer - Pet - ")
+    esper? = String.contains?(description, "Esper")
+    if engineer? or esper?, do: {description, if(esper?, do: spaced(description))}
+  end
+
+  defp attack_entry(_description), do: nil
+
+  @doc """
+  Read the tables the summon spells look their pets' attacks up in, now: called once at start
+  (`BezgelorWorld.Application`), so that no zone's first cast of a summon spell does it.
+  """
+  @spec warm() :: :ok
+  def warm do
+    attack_descriptions()
+    proxy_counts()
+    :ok
+  end
+
+  # Kept in `:persistent_term` (a read copies nothing); an empty answer is the static data not
+  # loaded yet, and is not kept.
+  defp cached(name, build) do
+    key = {__MODULE__, name}
 
     case :persistent_term.get(key, :unset) do
       :unset ->
-        n =
-          BezgelorData.Store.list(:spell4_effects)
-          |> Enum.filter(
-            &(Map.get(&1, :effectType) == @proxy and Map.get(&1, :dataBits00) == summon_spell4_id)
-          )
-          |> Enum.frequencies_by(&Map.get(&1, :spellId))
-          |> Map.values()
-          |> Enum.max(fn -> 1 end)
+        value = build.()
+        if value not in [[], %{}], do: :persistent_term.put(key, value)
+        value
 
-        :persistent_term.put(key, n)
-        n
-
-      n ->
-        n
+      value ->
+        value
     end
-  end
-
-  defp find_spell(fun) do
-    Enum.find_value(BezgelorData.Store.list(:spells), fn spell ->
-      if fun.(Map.get(spell, :description) || ""), do: spell.id
-    end)
   end
 
   # A description with its dashes and spaces evened out ("Spectral  Swarm- Summon").
@@ -533,12 +608,22 @@ defmodule BezgelorWorld.Zone.Pets do
       {target, pet} = plan(state, info, owner, pet, c, now)
       # It follows its own place beside the owner: two pets on one point would walk one path.
       follow = Map.get(pet, :spot) || aside(owner_position, yaw(entity), side(pet))
-      {c, casts} = CreatureCombat.pet_tick(c, follow, target, now)
-      zone_creatures = %{state.zone_creatures | creatures: Map.put(state.zone_creatures.creatures, guid, c)}
+      {c, casts} = CreatureCombat.pet_tick(c, follow, target, now, catch_up(owner_position, pet))
+      zone_creatures = Creatures.update(state.zone_creatures, guid, fn _ -> c end)
       state = put_in(state.player_info[owner].pets[guid], pet)
       {%{state | zone_creatures: zone_creatures}, casts}
     else
       _ -> {state, []}
+    end
+  end
+
+  # Catch-up (report 1344, designed): a bot that its owner leaves more than `combat_pet_catch_up_distance`
+  # behind, out of combat, is placed beside the owner (CreatureCombat.pet_tick/5). A pet with a held spot
+  # (a stay stance, a marker) keeps it: its follow point is the spot, not the owner's side. nil when the
+  # switch is off or the pet holds a spot.
+  defp catch_up(owner_position, pet) do
+    if Map.get(pet, :spot) == nil and Application.get_env(:bezgelor_world, :combat_pet_catch_up, true) do
+      {owner_position, Application.get_env(:bezgelor_world, :combat_pet_catch_up_distance, @catch_up_distance)}
     end
   end
 
@@ -626,14 +711,26 @@ defmodule BezgelorWorld.Zone.Pets do
     with guid when is_integer(guid) <- guid,
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
-         unit = BezgelorWorld.Spell.Unit.from_creature(c),
+         # Not the whole unit: a pet asks this of the creatures around it four times a second.
+         unit = BezgelorWorld.Spell.Unit.target_fields(c),
          # A pet leaves gathering nodes alone (Zone.Harvest), whatever its order or stance.
          false <- gathering_node?(unit),
-         true <- Faction.units_hostile?(owner_unit(info), unit) do
+         true <- owner_may_hurt?(owner_unit(info), unit) do
       %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
     else
       _ -> nil
     end
+  end
+
+  # A pet attacks only what its owner's own spells could hurt (`Spell.Caster.damageable?/2`: an
+  # attackable unit, `Spell.Unit.attackable?/1`, that the faction rules let the owner fight), the
+  # owner's rule C4 (designed): not the crates, terminals, mailboxes and other objects the player
+  # clicks to use (reports 1510, 1711). Switch: `config :bezgelor_world,
+  # pets_attack_only_damageable: false` goes back to the faction rule alone.
+  defp owner_may_hurt?(owner, unit) do
+    if Application.get_env(:bezgelor_world, :pets_attack_only_damageable, true),
+      do: BezgelorWorld.Spell.Caster.damageable?(unit, owner),
+      else: Faction.units_hostile?(owner, unit)
   end
 
   @doc "The owner of `guid` when it is a pet, else nil."

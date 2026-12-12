@@ -109,12 +109,12 @@ defmodule BezgelorProtocol.Appearance do
   end
 
   @doc """
-  The worn costume of a character (database read), or nil. Never raises: a
+  The worn costume of a character (`BezgelorDb.WornCache`), or nil. Never raises: a
   database hiccup shows the plain gear.
   """
   @spec worn_costume(integer() | nil) :: map() | nil
   def worn_costume(character_id) when is_integer(character_id) do
-    BezgelorDb.Costumes.active(character_id)
+    BezgelorDb.WornCache.costume(character_id)
   rescue
     _ -> nil
   catch

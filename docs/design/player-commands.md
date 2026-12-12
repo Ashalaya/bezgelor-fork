@@ -9,6 +9,7 @@ for everyone").
 
 | Command | What it does | Module |
 |---|---|---|
+| `/c idea <text>` | Stores a suggestion, apart from bug reports | `BezgelorWorld.Ideas` |
 | `!remember <text>` | Records how something worked in the original game, with where the player stood | `BezgelorWorld.Memory.*` |
 | `!stuck` | After 10 s standing still, moves the player to a safe place | `BezgelorWorld.Stuck`, `Zone.CommandHooks` |
 | `/c leave` | Out of the dungeon, adventure or expedition the player is in, at once, to where they entered | `BezgelorWorld.Instances.Leave` |
@@ -44,6 +45,25 @@ Events (the stream, `Bezgelor.Events`): `memory.recorded`, `memory.refused`, `st
 `stuck.cancelled`, `stuck.refused`, `player.unstuck`, `why.asked`, `guess.asked`. None carries
 what the player typed: `memory.recorded` has the text's length, `why.asked` what it was about
 (quest, target, ability, item) and how it was answered.
+
+## `/c idea`: suggestions
+
+Suggestions are kept apart from bug reports: their own table (`player_ideas`), staff page
+(`/admin/ideas`) and permissions (`ideas.view`, `ideas.review`).
+
+* `/c idea <words>` stores them at once and answers with one thank-you line. There are no questions.
+* `/c idea` or `/c idea help` explains the command. `/c idea list` shows the account's five newest.
+  Only the exact words `help`, `?` and `list` are commands; a longer line starting with them is an idea.
+* Up to 500 characters. A longer line is refused with its length, never cut. Control characters
+  become spaces.
+* Stored: account, character id and name, world, zone, server instance (realm), server build, the
+  words, a status and the time. No logs, events or position. Nothing is filed in the tracker,
+  mailed, posted or put on the event stream.
+* Status (`new`, `considering`, `planned`, `done`, `declined`) is for staff; players are not shown it.
+* The player's own ideas are also on the website: the ten newest on the dashboard, all of them at
+  `/dashboard/ideas`.
+* Limits per account: see [designed-values.md](designed-values.md) ("Player ideas").
+* A closed (soft-deleted) account's ideas are kept, as its bug reports are.
 
 ## `!remember`: what veterans recall
 

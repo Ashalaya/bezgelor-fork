@@ -130,6 +130,25 @@ sprint costs nothing (Sprint - Tier 2, 80529; text 410773 "Outside of combat, yo
 sprint, without tiring"), so Endurance stays full. Retail looked the same. Details:
 `docs/research/2026-10-14-teleport-arrival-and-welcome.md` section 3.
 
+## Hoverboard sprint and trail (2026-12-08)
+
+The server shows the trail only (`hoverboard_trail`, on by default): it casts 82298 itself and
+neither sprint, so a board's speed (the permanent Mount Sprint 80530) and Endurance are unchanged.
+
+* The client takes column 1 of GameFormula 415 / 1227 when the ridden UnitVehicle's `vehicleTypeEnum`
+  is 4 (0x1403982a0, 0x14047be40; 16 rows). The packet is the same as on foot.
+* 56621 Hoverboard Sprint - Tier 1: MountSpeedMultiplier x1.5, 25 Endurance every 250 ms, no
+  Endurance regeneration, ends below 25 Endurance. No Daze proc. 80531 Tier 2: x1.5, free.
+* The trail is VisualEffect 18533 (`PRP_FX_HoverBoard_Trail_000.m3`) through Spell4VisualGroup 7708,
+  on 56621 and on 82298 "Hoverboard Sprint Visual". 80531 casts 82298 by a proc on trigger 11 and
+  82299 (which removes it) by one on trigger 214; 82298 lasts while prerequisite 9185 (type 87) holds.
+* Type 87: case 0x57 of the client's condition switch (0x1404a2100) reads bit 2 of the unit's dword
+  at +0x1070, comparison 1 set and 2 clear; its failure text is "Moving requirement not met".
+* Read from names only: triggers 11 and 214 are "started moving" and "stopped moving" (the Snowman
+  toy's Stationary / Moving spells swap on them); neither is fired.
+* 82298 has one cosmetic effect (Fluff), no cost, and a stack group that leaves 80530 alone.
+* Not checked: the trail's colour; that the client draws 82298 cast by itself.
+
 ## Designed values
 
 Listed in `docs/design/designed-values.md`, "Movement: sprint and dash": start full, the per-second

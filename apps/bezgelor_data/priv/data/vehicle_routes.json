@@ -312,6 +312,30 @@
    "ground": true,
    "provenance": "derived",
    "basis": "Spline2 22115, which nothing else uses, starts 1.0 m from the vehicle and ends 10.5 m from a marker of objective 18949 of 9905 (after 9904) (WorldLocation2 49602), 2034 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 1913 runLand 16 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
+  },
+  {
+   "creature_id": 69943,
+   "world_id": 22,
+   "quest_id": 9905,
+   "objective_id": 18949,
+   "at": [
+    -2807.195,
+    -921.716,
+    -1401.17
+   ],
+   "spline_ids": [
+    22144
+   ],
+   "destination": [
+    -2546.34,
+    -875.135,
+    -1868.756
+   ],
+   "destination_yaw": -0.5355,
+   "speed": 16.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "Spline2 22144, which nothing else uses, starts 0.6 m from the vehicle and ends 4.0 m from the receiver of 9905 (WorldLocation2 26352), 697 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 1913 runLand 16 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
   }
  ]
 }

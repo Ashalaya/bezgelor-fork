@@ -7,8 +7,10 @@ defmodule BezgelorWorld.E2E.MissileHitTimingSessionTest do
   The client draws the bird (Spell4ClientMissile 3966) and holds the hit's number until it lands
   (0x140543460: clientDelay 99 + birthDuration 500 + distance / 175 m/s; 0x1405d77a0), so the
   server holds the hit as long (`BezgelorWorld.Spell.Missile`). Timed where the client reads them
-  off the socket: the ServerSpellGo listing the yeti comes at the cast; the yeti's
-  ServerEntityHealthUpdate and the hit's ServerCombatLog come together, the flight time after it.
+  off the socket: the ServerSpellGo listing the yeti, with the hit's number, comes at the cast (the
+  client holds the number and makes its combat log line when the bird lands, and the server sends no
+  ServerCombatLog entry for the hit); the yeti's ServerEntityHealthUpdate comes the flight time
+  after it.
   """
   use BezgelorDb.DataCase
 
@@ -16,6 +18,7 @@ defmodule BezgelorWorld.E2E.MissileHitTimingSessionTest do
   alias BezgelorDb.{Accounts, Characters, Realms}
   alias BezgelorProtocol.{AbilityPackets, PacketWriter, TcpListener}
   alias BezgelorWorld.{CreatureManager, TestClient}
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 300_000
@@ -28,7 +31,6 @@ defmodule BezgelorWorld.E2E.MissileHitTimingSessionTest do
   @mind_burst 19019
   # How far the hit may come from the flight time, either side (ms): the zone's timer and the socket.
   @slack_ms 100
-  @together_ms 50
 
   setup_all do
     {:ok, _} =
@@ -77,7 +79,7 @@ defmodule BezgelorWorld.E2E.MissileHitTimingSessionTest do
     {:ok, account: account, email: email, session_key: session_key, character: character}
   end
 
-  test "Mind Burst's damage arrives when the bird lands, its flight time after the Go", ctx do
+  test "Mind Burst's number is in the Go and its health arrives when the bird lands, its flight time after the Go", ctx do
     client = enter_world(ctx)
     guid = EntityId.player(ctx.character.id)
     bag_index = Enum.find_index(AbilityPackets.abilities(ctx.character), &(&1 == @mind_burst))
@@ -104,19 +106,31 @@ defmodule BezgelorWorld.E2E.MissileHitTimingSessionTest do
 
     # The cast's own ServerSpellGo: the first after the ServerSpellConfirmCast, which only the
     # caster gets (the yeti, not yet in combat, swings only once it is hit).
-    go =
+    {go_data, go} =
       timeline
       |> Enum.drop_while(&(not match?({:server_spell_confirm_cast, _, _}, &1)))
       |> Enum.find_value(fn
-        {:server_spell_go, _data, at} -> at
+        {:server_spell_go, data, at} -> {data, at}
         _ -> nil
       end)
 
     assert go,
            "no ServerSpellGo of Mind Burst: #{inspect(Enum.frequencies(Enum.map(arrivals, &elem(&1, 0))))}"
 
+    # Its number rides in the Go, once, for the yeti; the client logs it from there when the bird lands.
+    amounts =
+      for t <- SpellPacketDecode.go(go_data).targets,
+          t.unit_id == yeti,
+          %{damage: d} <- t.effects,
+          do: d.adjusted + d.absorbed + d.shield
+
+    assert [amount] = amounts, "the Go does not list one hit on the yeti: #{inspect(amounts)}"
+    assert amount > 0
+
     after_go = Enum.filter(timeline, fn {_, _, at} -> at >= go end)
-    {_, _, log} = Enum.find(after_go, &match?({:server_combat_log, _, _}, &1))
+
+    refute Enum.any?(after_go, &match?({:server_combat_log, _, _}, &1)),
+           "a ServerCombatLog entry for a hit the Go lists, a second event"
 
     {_, _, health} =
       Enum.find(after_go, fn
@@ -125,7 +139,6 @@ defmodule BezgelorWorld.E2E.MissileHitTimingSessionTest do
       end)
 
     flight = 99 + 500 + trunc(distance / 175 * 1000)
-    assert abs(health - log) <= @together_ms, "health #{health - log} ms off its combat log"
 
     assert abs(health - go - flight) <= @slack_ms,
            "the yeti's health came #{health - go} ms after the Go; the bird lands at #{flight} ms"

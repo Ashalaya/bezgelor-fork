@@ -188,6 +188,105 @@ page and `tools/Bezgelor Launcher.bat` do the same for a client in its default f
 needs anything from the `/patcher` host is open (production-go-live.md, section 11, item 1): test it with a real
 client before announcing.
 
+## 10. PostgreSQL settings and statement timing
+
+Memory and planner settings sized for the host, per-statement timing (`pg_stat_statements`), a slow-statement
+log and plans of slow statements (`auto_explain`). They are in one file,
+[postgresql-bezgelor.conf](../postgresql-bezgelor.conf), each setting with its basis; the chosen values are
+recorded in [designed-values.md](../../docs/design/designed-values.md#postgres-settings-and-statement-timing).
+`shared_buffers` and `shared_preload_libraries` need a restart of Postgres, so this is applied once, in a
+maintenance window, with the game servers stopped: it adds to the release's stop only the dump of the database
+(about 15 s) and the restart of Postgres.
+
+[postgres-tune.sh](postgres-tune.sh) does it. It is safe to run twice (a second run changes nothing and takes no
+dump) and `--dry-run` shows what it would do after doing every read-only check. In order it:
+
+1. refuses to start when another file sets `shared_preload_libraries`, when `ALTER SYSTEM` already sets one of
+   the settings, when a preloaded library is not installed, or when PostgreSQL rejects the file in a staged copy
+   of the configuration (`postgres -C`); nothing is changed in those cases;
+2. takes a fresh dump of every instance that is not disposable (`bezgelor-backup dump`) and stops if that fails;
+3. installs the file as `conf.d/bezgelor.conf` (and switches `include_dir 'conf.d'` on in `postgresql.conf` if it
+   is off), checks it again and reloads; any error puts the old files back;
+4. restarts Postgres only when a restart-only setting changes, and never while a game server is running; if
+   Postgres does not come back it puts the old files back and restarts it again;
+5. creates `pg_stat_statements` in each instance's database on the cluster;
+6. reads every setting back, checks the extension and `auto_explain`, waits for `/health` of any running instance
+   and prints a summary.
+
+On the workstation, in the checkout of the release:
+
+```bash
+scp deploy/production/postgres-tune.sh deploy/postgresql-bezgelor.conf OPERATOR@SERVER:/tmp/
+```
+
+Before the window, on the server, read only (it names what it would do, including whether Postgres restarts):
+
+```bash
+sudo bash /tmp/postgres-tune.sh --dry-run --conf /tmp/postgresql-bezgelor.conf
+```
+
+In the window, with the players warned. The game servers are stopped cleanly (a clean stop saves queued progress):
+
+```bash
+sudo systemctl stop bezgelor@production bezgelor@arboria          # the instances that run; arboria may not
+sudo bash /tmp/postgres-tune.sh --conf /tmp/postgresql-bezgelor.conf --skip-offsite-copy
+```
+
+`--skip-offsite-copy` leaves the off-server copy of the dump out of the window (it took 5 minutes with it on
+2026-12-10); copy the dump afterwards with the command the summary prints (`bezgelor-offsite put FILE`). Exit
+status 0 means done; 1, 2 or 3 mean the old settings are in place and Postgres is running (the message says
+what happened), so go on with the release and report it. Then start the game servers with the release's own step
+(`bezgelor-release --instance production activate ID`, section 2 or the release procedure) and start Arboria if it
+was running (`sudo systemctl start bezgelor@arboria`).
+
+Check afterwards:
+
+```bash
+sudo -u postgres psql -Atc "SHOW shared_buffers" -c "SHOW shared_preload_libraries" -c "SHOW log_min_duration_statement"
+curl -s http://127.0.0.1:4002/health
+```
+
+Reading the statistics, after a day of play:
+
+```bash
+sudo -u postgres psql -d bezgelor_production -c "
+  SELECT s.calls, round(s.total_exec_time::numeric) AS total_ms, round(s.mean_exec_time::numeric, 2) AS mean_ms,
+         round(s.max_exec_time::numeric) AS max_ms, s.rows, left(regexp_replace(s.query, '\s+', ' ', 'g'), 160) AS query
+  FROM pg_stat_statements s JOIN pg_database d ON d.oid = s.dbid
+  WHERE d.datname = 'bezgelor_production' ORDER BY s.total_exec_time DESC LIMIT 25"
+sudo -u postgres psql -d bezgelor_production -Atc "SELECT round(100.0 * blks_hit / nullif(blks_hit + blks_read, 0), 2) FROM pg_stat_database WHERE datname = 'bezgelor_production'"
+grep -E "duration:|temporary file|still waiting for|automatic vacuum" /var/log/postgresql/postgresql-16-main.log | tail -50
+```
+
+The cache hit rate (the last query) was 95.3% before the change; raise `shared_buffers` to 2 GB only if it stays
+under 99% after a few days. Start a new measuring period with `SELECT pg_stat_statements_reset()`. The wait for a
+connection of the application's pool is on the admin Insights page (card "Database") and raises the alert
+`db_pool_wait` over 50 ms ([observability.md](../../docs/observability.md#alerts)).
+
+Roll back, with the game servers stopped (or remove the file and restart by hand, as below):
+
+```bash
+sudo bash /tmp/postgres-tune.sh --rollback
+# by hand:
+sudo rm /etc/postgresql/16/main/conf.d/bezgelor.conf && sudo systemctl restart postgresql@16-main
+# optional, in each database: DROP EXTENSION pg_stat_statements;
+```
+
+Notes:
+
+* The slow-statement log (250 ms) applies to every role and database, and `auto_explain` writes the plan of a
+  statement of 500 ms or longer. Parameter values are not logged beside a statement, but a plan shows the values
+  that were bound, and a statement typed by hand is logged with its values. The database log is kept about 11
+  weeks (`/etc/logrotate.d/postgresql-common`: weekly, 10 files); the privacy page states this.
+* A statement that **fails** is logged with its error whether or not these settings are installed, and an error's
+  `DETAIL` line can name a value (a duplicate key, for example). `log_error_verbosity = terse` would drop those
+  lines, and with them the detail of deadlocks; it is not set here.
+* The extension is created in the instances' own databases, so a dump carries `CREATE EXTENSION pg_stat_statements`:
+  restoring it needs the same Postgres packages (`bezgelor-backup verify` runs as the `postgres` user and does).
+* This has been tested on a scratch PostgreSQL 16 cluster on Debian 12 (apply, run twice, dry run, rollback, a
+  restart that fails, a failed backup, missing `include_dir`, a running server); it has not been run on the
+  production host.
+
 ## Hardening SSH
 
 A new server only has root and the operator's key. Once `provision.sh` has run, create the operator's own

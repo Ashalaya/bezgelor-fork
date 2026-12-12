@@ -92,7 +92,6 @@ defmodule BezgelorWorld.Spell.ZoneDamageTest do
 
     assert_receive {:sent, :server_spell_start}
     assert_receive {:sent, :server_spell_cooldown_start}
-    assert_receive {:sent, :server_combat_log}
     assert_receive {:sent, :server_entity_health_update}
     assert_receive {:sent, :server_spell_go}
 
@@ -114,7 +113,6 @@ defmodule BezgelorWorld.Spell.ZoneDamageTest do
     Instance.default_attack(zone, EntityId.player(77))
 
     assert_receive {:sent, :server_spell_start}
-    assert_receive {:sent, :server_combat_log}
     assert_receive {:sent, :server_entity_health_update}
     assert_receive {:sent, :server_spell_go}
     assert CreatureManager.get_creature(guid).entity.health < 250

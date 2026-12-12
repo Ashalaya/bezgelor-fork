@@ -8,7 +8,10 @@ defmodule BezgelorProtocol.Handler.RealmListHandler do
   ## Response
 
   Sends ServerRealmList with:
-  - All realms from database with current status
+  - All realms from database with current status. A row with a `required_permission` the
+    account does not hold (Arboria, the test world, on live) is still listed, so everyone sees it,
+    but shows Standby instead of Up (`ServerRealmList.status/1`; the client has no "locked" flag)
+    and selecting it is refused (`RealmSelectHandler`)
   - Per-realm character counts for the account
   - Last played character info per realm
   """
@@ -30,17 +33,7 @@ defmodule BezgelorProtocol.Handler.RealmListHandler do
 
   defp send_realm_list(state) do
     account_id = get_in(state.session_data, [:account_id])
-    current_realm_id = BezgelorCore.Realm.id()
-
-    # Get all realms from database
-    realms = Realms.list_realms()
-
-    # Build realm list from database with per-realm character counts
-    realm_list =
-      ServerRealmList.from_realms(realms, account_id, current_realm_id,
-        get_character_count: &get_character_count/2,
-        get_last_played: &get_last_played/2
-      )
+    realm_list = realm_list(account_id)
 
     Logger.debug(
       "Sending realm list: #{length(realm_list.realms)} realm(s) for account #{account_id}"
@@ -52,6 +45,19 @@ defmodule BezgelorProtocol.Handler.RealmListHandler do
     data = PacketWriter.to_binary(writer)
 
     {:reply_world_encrypted, :server_realm_list, data, state}
+  end
+
+  @doc """
+  The realm list for an account: every row of `realms`, with per-realm character counts, a gated
+  row the account may not enter marked locked (`BezgelorDb.Realms.entry_allowed?/2`).
+  """
+  @spec realm_list(integer() | nil) :: ServerRealmList.t()
+  def realm_list(account_id) do
+    ServerRealmList.from_realms(Realms.list_realms(), account_id, BezgelorCore.Realm.id(),
+      get_character_count: &get_character_count/2,
+      get_last_played: &get_last_played/2,
+      locked?: &(not Realms.entry_allowed?(&1, account_id))
+    )
   end
 
   # Get character count for an account on a specific realm

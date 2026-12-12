@@ -99,6 +99,16 @@ defmodule BezgelorWorld.Teleporters do
   def carry_delay_ms,
     do: Application.get_env(:bezgelor_world, :teleporter_carry_delay_ms, @carry_delay_ms)
 
+  @doc """
+  Is a record's designed arrival used in place of its captured one? `config :bezgelor_world,
+  :teleporter_designed_arrivals, false` keeps the captured arrivals. Read when the data loads (`all/0` is cached),
+  so a change takes effect on the next start. Default on: a record's `designed_arrival` (tools/teleporters/generate.py,
+  `DESIGNED_ARRIVALS`) is where the player lands. Designed (docs/design/designed-values.md, "Teleporters").
+  """
+  @spec designed_arrivals?() :: boolean()
+  def designed_arrivals?,
+    do: Application.get_env(:bezgelor_world, :teleporter_designed_arrivals, true)
+
   @doc "Is the whole feature on? `config :bezgelor_world, :teleporters, false` turns it off."
   @spec enabled?() :: boolean()
   def enabled?, do: Application.get_env(:bezgelor_world, :teleporters, true)
@@ -111,8 +121,30 @@ defmodule BezgelorWorld.Teleporters do
   @spec for_world(non_neg_integer()) :: [t()]
   def for_world(world_id) do
     if enabled?(),
-      do: Map.get(all(), world_id, []) ++ Map.get(marker_triggers(), world_id, []),
+      do:
+        Enum.reject(
+          Map.get(all(), world_id, []) ++ Map.get(marker_triggers(), world_id, []),
+          &switched_off?/1
+        ),
       else: []
+  end
+
+  # Pads off unless configured: a hand-written pad whose landing is a guess with no owner answer yet.
+  # `cr25652-nest:down`, the whirlwind down from Bride Vultura's nest: its landing (WorldLocation2 17720)
+  # stands 18.5 m above the terrain and no data shows a floor there (docs/design/designed-values.md).
+  @default_off ["cr25652-nest:down"]
+
+  @doc """
+  Is this teleporter switched off on its own? `config :bezgelor_world, :teleporters_off, [id]` lists
+  the ids of the pads to leave out; a door's marker trigger (`<id>@marker`) goes with it. Default:
+  #{inspect(@default_off)} (the whirlwind down from Bride Vultura's nest); `[]` turns every pad on.
+  """
+  @spec switched_off?(t()) :: boolean()
+  def switched_off?(%{id: id}) do
+    case Application.get_env(:bezgelor_world, :teleporters_off, @default_off) do
+      [] -> false
+      off -> String.replace_suffix(id, "@marker", "") in off
+    end
   end
 
   # The trigger of a door found by a quest direction is the captured invisible unit within 30 m of
@@ -165,6 +197,23 @@ defmodule BezgelorWorld.Teleporters do
 
   defp horizontal({x1, _, z1}, {x2, _, z2}),
     do: :math.sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2))
+
+  @doc """
+  Is this pad held off? A record the data marks `default_off` (a hand-written pad whose landing waits for the
+  owner: the Squirg Cave pair, whose landing stands 50 m above the cave floor) is off unless
+  `config :bezgelor_world, :teleporters_on, [id]` names it; a door's marker trigger (`<id>@marker`) goes with it.
+  Every other pad is never held off here. The switch reads only `teleporters_on`, so turning these on changes no
+  other pad.
+  """
+  @spec held_off?(t()) :: boolean()
+  def held_off?(%{default_off: true, id: id}),
+    do: String.replace_suffix(id, "@marker", "") not in Application.get_env(:bezgelor_world, :teleporters_on, [])
+
+  def held_off?(_teleporter), do: false
+
+  @doc "The triggers of `world_id` that can fire: `for_world/1` without the pads held off (`held_off?/1`)."
+  @spec live(non_neg_integer()) :: [t()]
+  def live(world_id), do: world_id |> for_world() |> Enum.reject(&held_off?/1)
 
   @doc "Every teleporter: `%{world_id => [t]}`."
   @spec all() :: %{non_neg_integer() => [t()]}
@@ -304,7 +353,7 @@ defmodule BezgelorWorld.Teleporters do
       provenance: e["provenance"],
       world_id: from["world_id"],
       position: to_position(from["position"]),
-      to: location(to),
+      to: designed_arrival(location(to), e["designed_arrival"]),
       to_pad: to_position(to["position"]),
       reverse: e["reverse"],
       one_way: e["one_way"],
@@ -314,7 +363,9 @@ defmodule BezgelorWorld.Teleporters do
       basis: e["basis"],
       # A pad that names its own size (`tools/teleporters/generate.py`: the Water Temple's, from its display);
       # nil takes `radius/0`.
-      radius: e["radius"]
+      radius: e["radius"],
+      # A hand-written pad held off until the operator names it (`held_off?/1`).
+      default_off: e["default_off"] == true
     }
   end
 
@@ -335,6 +386,16 @@ defmodule BezgelorWorld.Teleporters do
       _ -> base
     end
   end
+
+  # A captured arrival under the floor a player stands on is replaced by the record's designed one (generate.py
+  # `DESIGNED_ARRIVALS`), while `designed_arrivals?/0` is on.
+  defp designed_arrival(loc, %{"position" => [x, y, z]}) do
+    if designed_arrivals?(),
+      do: %{loc | position: {x * 1.0, y * 1.0, z * 1.0}},
+      else: loc
+  end
+
+  defp designed_arrival(loc, _), do: loc
 
   defp to_position([x, y, z]), do: {x * 1.0, y * 1.0, z * 1.0}
   defp to_rotation([x, y, z]), do: {x * 1.0, y * 1.0, z * 1.0}

@@ -68,7 +68,7 @@ defmodule BezgelorWorld.Handler.NpcHandler do
           end
         else
           handle_interact(self(), packet, state.session_data)
-          {:ok, state |> remember_taxi_vendor(packet) |> remember_bank(packet) |> remember_guild_bank(packet) |> remember_market(packet)}
+          {:ok, state |> remember_taxi_vendor(packet) |> remember_bank(packet) |> remember_guild_bank(packet) |> remember_market(packet) |> remember_stylist(packet)}
         end
 
       {:error, reason} ->
@@ -97,7 +97,7 @@ defmodule BezgelorWorld.Handler.NpcHandler do
         send(connection_pid, {:send_packet, %ServerDialogStart{dialog_unit_id: packet.unit_id}})
 
       packet.type == ClientEntityInteract.vendor() ->
-        handle_vendor(connection_pid, packet.unit_id)
+        handle_vendor(connection_pid, packet.unit_id, player_zone(session_data))
 
       packet.type == ClientEntityInteract.mail() ->
         # The client opens the mailbox window itself; send any mail it hasn't had.
@@ -121,6 +121,11 @@ defmodule BezgelorWorld.Handler.NpcHandler do
     end
 
     :ok
+  end
+
+  # The zone instance the player is in, or nil before world entry.
+  defp player_zone(session_data) do
+    if session_data[:world_id], do: {session_data[:world_id], session_data[:instance_id] || 1}
   end
 
   # The guild bank whose window is open (GuildBank, 0x48): the guild bank
@@ -168,6 +173,29 @@ defmodule BezgelorWorld.Handler.NpcHandler do
     end
   end
 
+  # The stylist the player used last (`BezgelorWorld.Appearance.Stylist`): an interaction of any
+  # type with a stylist unit records it, one with another unit clears it. The client's close
+  # (unit 0) keeps it, as the order of the window's close and its save is not known.
+  defp remember_stylist(state, %ClientEntityInteract{unit_id: 0}), do: state
+
+  # The everyday interactions (talk, vendor, mail, bank, guild bank, taxi, markets) are never a
+  # stylist's: no zone lookup for them.
+  defp remember_stylist(state, %ClientEntityInteract{type: type})
+       when type in [0x25, 0x31, 0x44, 0x42, 0x48, 0x2E, 0x2F, 0x30, 0x4B, 0x4C],
+       do: update_in(state.session_data, &Map.delete(&1, :stylist_unit))
+
+  defp remember_stylist(state, %ClientEntityInteract{unit_id: unit_id}) do
+    case BezgelorWorld.Interaction.unit(state.session_data, unit_id) do
+      {:ok, %{creature_id: creature_id}} when is_integer(creature_id) ->
+        if BezgelorWorld.Vendor.stylist?(creature_id),
+          do: put_in(state.session_data[:stylist_unit], unit_id),
+          else: update_in(state.session_data, &Map.delete(&1, :stylist_unit))
+
+      _ ->
+        update_in(state.session_data, &Map.delete(&1, :stylist_unit))
+    end
+  end
+
   # The taxi vendor whose map is open (cleared by any other interaction).
   defp remember_taxi_vendor(state, %ClientEntityInteract{type: type, unit_id: unit_id}) do
     if Taxi.interaction?(type) and unit_id != 0,
@@ -179,11 +207,12 @@ defmodule BezgelorWorld.Handler.NpcHandler do
   Open a vendor (NexusForever `ClientEntityInteractionHandler.HandleVendor`):
   ServerVendorItemsUpdated from the creature's NexusForever vendor data, see
   `BezgelorWorld.Vendor`, then ServerBuybackItems (`BezgelorWorld.Vendor.buyback_list/1`).
+  `zone` is the player's zone instance, where the unit is looked for first.
   """
-  @spec handle_vendor(pid(), non_neg_integer()) :: :ok
-  def handle_vendor(connection_pid, npc_guid) do
+  @spec handle_vendor(pid(), non_neg_integer(), {non_neg_integer(), non_neg_integer()} | nil) :: :ok
+  def handle_vendor(connection_pid, npc_guid, zone \\ nil) do
     creature_id =
-      case BezgelorWorld.CreatureManager.get_creature(npc_guid) do
+      case vendor_unit(npc_guid, zone) do
         %{entity: %{creature_id: id}} when is_integer(id) -> id
         _ -> nil
       end
@@ -199,5 +228,12 @@ defmodule BezgelorWorld.Handler.NpcHandler do
     end
 
     :ok
+  end
+
+  # The vendor's unit: from the player's own zone, so the player does not wait behind the mailboxes of the others;
+  # only a unit that zone does not have is searched for in every instance.
+  @doc false
+  def vendor_unit(npc_guid, zone) do
+    (zone && ZoneInstance.get_creature(zone, npc_guid)) || BezgelorWorld.CreatureManager.get_creature(npc_guid)
   end
 end

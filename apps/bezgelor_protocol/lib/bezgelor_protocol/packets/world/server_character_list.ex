@@ -64,6 +64,13 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
 
   alias BezgelorProtocol.PacketWriter
 
+  require Logger
+
+  @max_look_pairs 15
+
+  @doc "The appearance pairs the character list can carry for one character."
+  def max_look_pairs, do: @max_look_pairs
+
   defstruct server_time: 0,
             characters: [],
             enabled_character_creation_ids: [],
@@ -236,6 +243,24 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
 
   # Write a single character entry (bit-packed)
   # All writes use bit-stream functions to maintain continuous bit stream
+  # The client reads the pair count in 4 bits and then that many labels and values (its per-character
+  # reader, struct 0x010f). A longer list would be counted modulo 16 and the rest of the message read
+  # out of step, so the first 15 pairs are sent.
+  defp sendable_look(char) do
+    labels = char.labels || []
+    values = char.values || []
+    pairs = Enum.zip(labels, values)
+
+    if length(pairs) > @max_look_pairs do
+      Logger.warning(
+        "[CharacterList] character #{char.id}: #{length(pairs)} appearance pairs, " <>
+          "the list carries #{@max_look_pairs}; the rest are not sent"
+      )
+    end
+
+    pairs |> Enum.take(@max_look_pairs) |> Enum.unzip()
+  end
+
   defp write_character(char, writer) do
     # ID (uint64) - use bits version to maintain continuous stream
     writer = PacketWriter.write_uint64_bits(writer, char.id)
@@ -284,9 +309,8 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
     # GearMask (uint32)
     writer = PacketWriter.write_bits(writer, char.gear_mask || 0, 32)
 
-    # Labels/Values (count is 4 bits)
-    labels = char.labels || []
-    values = char.values || []
+    # Labels/Values (one 4-bit count for both: see `sendable_look/1`)
+    {labels, values} = sendable_look(char)
     writer = PacketWriter.write_bits(writer, length(labels), 4)
 
     writer =

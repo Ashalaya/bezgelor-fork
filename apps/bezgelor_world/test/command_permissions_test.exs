@@ -225,6 +225,7 @@ defmodule BezgelorWorld.CommandPermissionsTest do
             "durability",
             "bindpoint",
             "stuck",
+            "where",
             "why",
             "bug",
             "help"

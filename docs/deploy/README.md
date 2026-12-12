@@ -113,6 +113,15 @@ Caddy site, the unit and timers, and opens the world port in the firewall. Then:
 --instance testing deploy <tag or branch head>`. `bezgelor-instance list` shows what exists; `--help` lists the options
 (`--realm-name`, `--public-address`, `--world-port` and so on).
 
+A disposable test world that players reach from live's login (docs/design/test-world.md) is added with
+`--disposable` (and usually `--no-website`): `INSTANCE_DISPOSABLE=1` and the handoff settings to fill in, no backup
+timers, and a drop-in that makes the kernel kill it before live when the host runs out of memory. Its first start is
+`deploy/deploy.sh --host <server> --instance NAME build <ref>` then `bezgelor-instance wipe NAME --release <id> --yes`
+(drop, create and mark its database, then migrate, seed and start). `bezgelor-instance wipe NAME --yes` empties it
+later; `bezgelor-instance remove NAME --yes` takes it off the server. Both refuse an instance that is not disposable,
+one that runs the login servers, and a database that another instance names or that has tables but no disposable
+marker.
+
 Things to know about several instances on one host:
 
 * **One instance runs the login servers.** The auth (6600) and realm (23115) servers are on for the instance created

@@ -85,7 +85,8 @@ class RealData(unittest.TestCase):
 
     def test_every_1_15_quest_vehicle_has_its_spline(self):
         expected = {20169: 5470, 30875: 9066, 31734: 9447, 34026: 10208, 34027: 10209,
-                    69653: 22053, 69654: 22091, 69655: 22092, 69791: 22113, 69795: 22114, 69796: 22115}
+                    69653: 22053, 69654: 22091, 69655: 22092, 69791: 22113, 69795: 22114, 69796: 22115,
+                    69943: 22144}
         self.assertEqual({c: r['spline_ids'] for c, r in self.routes.items()},
                          {c: [s] for c, s in expected.items()})
         for r in self.routes.values():

@@ -71,7 +71,8 @@ defmodule BezgelorWorld.TransportShips do
           {creature,
            %{creature: creature, to: with_world_change(to, e["world_change"])}
            |> with_faction(e["faction"])
-           |> with_trigger_radius(e["trigger_radius"])}
+           |> with_trigger_radius(e["trigger_radius"])
+           |> with_wide_trigger_radius(e["wide_trigger_radius"])}
   end
 
   def parse(_), do: %{}
@@ -94,6 +95,14 @@ defmodule BezgelorWorld.TransportShips do
     do: Map.put(entry, :trigger_radius, r / 1)
 
   defp with_trigger_radius(entry, _), do: entry
+
+  # An optional `wide_trigger_radius` (metres): a designed trigger taken instead of `trigger_radius` while
+  # `config :bezgelor_world, :wide_portal_triggers` is on (the default): Morek Throg's Lair Out (17855, report
+  # 1809), where players walked through 2.6-3.6 m from the centre (`PortalPads.radius_of/1`).
+  defp with_wide_trigger_radius(entry, r) when is_number(r) and r > 0,
+    do: Map.put(entry, :wide_trigger_radius, r / 1)
+
+  defp with_wide_trigger_radius(entry, _), do: entry
 
   @doc "True when a player of `faction_id` may use `entry` (an entry without a faction is for everyone)."
   @spec allowed?(map(), term()) :: boolean()

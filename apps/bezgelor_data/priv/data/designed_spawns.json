@@ -6343,7 +6343,7 @@
    "entity_type": 10,
    "position": [
     -3591.688,
-    -766.049,
+    -745.599,
     -3262.998
    ],
    "rotation": [
@@ -6418,7 +6418,7 @@
    "entity_type": 10,
    "position": [
     -3579.688,
-    -766.049,
+    -733.353,
     -3283.783
    ],
    "rotation": [
@@ -6443,7 +6443,7 @@
    "entity_type": 10,
    "position": [
     -3573.688,
-    -766.049,
+    -757.325,
     -3273.391
    ],
    "rotation": [
@@ -6493,7 +6493,7 @@
    "entity_type": 10,
    "position": [
     -3597.688,
-    -766.049,
+    -739.065,
     -3273.391
    ],
    "rotation": [
@@ -6543,7 +6543,7 @@
    "entity_type": 10,
    "position": [
     -3579.688,
-    -766.049,
+    -757.683,
     -3262.998
    ],
    "rotation": [
@@ -6593,7 +6593,7 @@
    "entity_type": 10,
    "position": [
     -3591.688,
-    -766.049,
+    -737.494,
     -3283.783
    ],
    "rotation": [
@@ -8035,6 +8035,31 @@
    "quest_id": 6810,
    "role": "activate",
    "basis": "objective 11572 marker WorldLocation2 24587 (activate of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 32509,
+   "entity_type": 0,
+   "position": [
+    -2943.994,
+    -856.355,
+    -2603.06
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1696,
+   "display_info": 24762,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "quest_id": 6878,
+   "role": "receiver",
+   "basis": "quest 6878 receiver location (WorldLocation2 25375): no receiver of the quest within 50 m of it",
    "provenance": "derived"
   },
   {
@@ -10367,9 +10392,9 @@
    "creature_id": 53610,
    "entity_type": 32,
    "position": [
-    -2220.83,
-    -728.15,
-    -2998.15
+    -3372.154,
+    -1033.205,
+    -1673.113
    ],
    "rotation": [
     0.0,
@@ -10384,7 +10409,33 @@
    "respawn_time_ms": 60000,
    "quest_id": 9092,
    "role": "activate",
-   "basis": "objective 16485 has no marker: around the quest giver 53366: guess",
+   "basis": "objective 16485 has no marker: around the quest giver 53366: guess; corrected by hand: stands on the Stormseeker Tech-Tome objective 16485's QuestDirection 2164 entry, WorldLocation2 42140 in the museum (zone 4380), on the museum floor; the rule put it beside the giver 53366 (reports 2103, 2119; Jabbithole sightings at (-3372, -1032, -1673))",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 53612,
+   "entity_type": 10,
+   "position": [
+    -3372.154,
+    -1033.205,
+    -1673.113
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 24324,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9092,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9092, shown once it is handed in (prerequisiteIdVisibility 23772): stands in place on its pedestal 53610 (objective of 9092, designed position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
    "provenance": "guess"
   },
   {
@@ -10414,27 +10465,28 @@
   },
   {
    "world_id": 22,
-   "creature_id": 53703,
-   "entity_type": 32,
+   "creature_id": 53704,
+   "entity_type": 10,
    "position": [
-    -4222.69,
-    -913.481,
-    -755.382
+    -3372.123,
+    -1032.306,
+    -1698.38
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
-   "display_info": 21375,
+   "area_id": 4380,
+   "display_info": 30277,
    "faction1": 219,
    "faction2": 219,
    "level": 1,
    "respawn_time_ms": 60000,
    "quest_id": 9129,
-   "role": "activate",
-   "basis": "objective 16488 has no marker: around the quest giver 53681: guess",
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9129, shown once it is handed in (prerequisiteIdVisibility 23814): stands in place on its pedestal 53703 (objective of 9129, designed_scenery.json position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
    "provenance": "guess"
   },
   {
@@ -10464,6 +10516,83 @@
   },
   {
    "world_id": 22,
+   "creature_id": 53824,
+   "entity_type": 10,
+   "position": [
+    -3389.0,
+    -1033.0,
+    -1663.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28931,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9138,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9138, shown once it is handed in (prerequisiteIdVisibility 23881): stands in place on its pedestal 53803 (objective of 9138, designed position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 53813,
+   "entity_type": 32,
+   "position": [
+    -3390.033,
+    -1033.205,
+    -1673.228
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 21375,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9139,
+   "role": "activate",
+   "basis": "objective 16493 has no marker: around the quest giver 53812: guess; corrected by hand: stands on the Chip objective 16493's QuestDirection 2159 entry, WorldLocation2 42307 in the museum (zone 4380, world 22), on the museum floor; the rule put it in world 51 beside the giver 53812 (report 2145; Jabbithole sightings at (-3390, -1032, -1673))",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 53814,
+   "entity_type": 10,
+   "position": [
+    -3390.033,
+    -1033.205,
+    -1673.228
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 24322,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9139,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9139, shown once it is handed in (prerequisiteIdVisibility 23889): stands in place on its pedestal 53813 (objective of 9139, designed position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
    "creature_id": 53836,
    "entity_type": 32,
    "position": [
@@ -10489,12 +10618,38 @@
   },
   {
    "world_id": 22,
+   "creature_id": 53843,
+   "entity_type": 10,
+   "position": [
+    -3390.102,
+    -1032.306,
+    -1698.539
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4380,
+   "display_info": 24324,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9141,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9141, shown once it is handed in (prerequisiteIdVisibility 23923): stands in place on its pedestal 53836 (objective of 9141, designed position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
    "creature_id": 53834,
    "entity_type": 32,
    "position": [
-    -1835.066,
-    -1265.898,
-    -611.656
+    -3372.087,
+    -1033.205,
+    -1685.699
    ],
    "rotation": [
     0.0,
@@ -10509,7 +10664,59 @@
    "respawn_time_ms": 60000,
    "quest_id": 9143,
    "role": "activate",
-   "basis": "objective 16499 has no marker: around the quest giver 53840: guess",
+   "basis": "objective 16499 has no marker: around the quest giver 53840: guess; corrected by hand: stands on the Warhammer objective 16499's QuestDirection 2163 entry, WorldLocation2 42356 in the museum (zone 4380), on the museum floor; the rule put it beside the giver 53840, 1.7 km away (reports 2103, 2119, 2144; Jabbithole sightings at (-3372, -1032, -1685))",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 53841,
+   "entity_type": 10,
+   "position": [
+    -3372.087,
+    -1033.205,
+    -1685.699
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 26770,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9143,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9143, shown once it is handed in (prerequisiteIdVisibility 23925): stands in place on its pedestal 53834 (objective of 9143, designed position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 53835,
+   "entity_type": 10,
+   "position": [
+    -3381.0,
+    -1032.0,
+    -1653.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28700,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9144,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9144, shown once it is handed in (prerequisiteIdVisibility 23906): stands in place on its pedestal 53837 (objective of 9144, designed position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
    "provenance": "guess"
   },
   {
@@ -10561,6 +10768,32 @@
    "role": "activate",
    "basis": "objective 16504 has no marker: QuestDirection 2160 entry 3427, WorldLocation2 42353 (activate of 1)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 53857,
+   "entity_type": 10,
+   "position": [
+    -3389.938,
+    -1032.306,
+    -1685.809
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4380,
+   "display_info": 24322,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9146,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9146, shown once it is handed in (prerequisiteIdVisibility 23919): stands in place on its pedestal 53856 (objective of 9146, designed position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
   },
   {
    "world_id": 22,
@@ -10861,6 +11094,396 @@
    "role": "receiver",
    "basis": "quest 9470 receiver location (WorldLocation2 32535)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63141,
+   "entity_type": 0,
+   "position": [
+    -3494.656,
+    -884.964,
+    -988.156
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2196,
+   "display_info": 35127,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 15,
+   "respawn_time_ms": 0,
+   "quest_id": 9587,
+   "role": "receiver",
+   "basis": "quest 9587 receiver location (WorldLocation2 46893)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63430,
+   "entity_type": 8,
+   "position": [
+    -3424.295,
+    -884.754,
+    -861.263
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2193,
+   "display_info": 26268,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18317 marker WorldLocation2 47243 (activate of 1)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63439,
+   "entity_type": 8,
+   "position": [
+    -3491.227,
+    -885.0,
+    -984.469
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2196,
+   "display_info": 26379,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18320 marker WorldLocation2 46901 (activate of 1)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63745,
+   "entity_type": 8,
+   "position": [
+    -3226.675,
+    -896.25,
+    -1111.266
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2192,
+   "display_info": 36543,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18318 marker WorldLocation2 47224 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63745,
+   "entity_type": 8,
+   "position": [
+    -3138.902,
+    -891.875,
+    -1182.713
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2192,
+   "display_info": 36543,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18318 marker WorldLocation2 47221 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63745,
+   "entity_type": 8,
+   "position": [
+    -3122.463,
+    -895.965,
+    -989.194
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2192,
+   "display_info": 36543,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18318 marker WorldLocation2 47223 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63745,
+   "entity_type": 8,
+   "position": [
+    -3114.902,
+    -891.875,
+    -1182.713
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2192,
+   "display_info": 36543,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18318 marker WorldLocation2 47221 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63745,
+   "entity_type": 8,
+   "position": [
+    -2991.135,
+    -896.25,
+    -1043.924
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2192,
+   "display_info": 36543,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18318 marker WorldLocation2 47222 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63745,
+   "entity_type": 8,
+   "position": [
+    -2967.135,
+    -896.25,
+    -1043.924
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2192,
+   "display_info": 36543,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18318 marker WorldLocation2 47222 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63746,
+   "entity_type": 8,
+   "position": [
+    -3611.352,
+    -878.125,
+    -754.292
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2193,
+   "display_info": 36541,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18319 marker WorldLocation2 47240 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63746,
+   "entity_type": 8,
+   "position": [
+    -3587.352,
+    -881.813,
+    -754.292
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2193,
+   "display_info": 36541,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18319 marker WorldLocation2 47240 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63746,
+   "entity_type": 8,
+   "position": [
+    -3508.45,
+    -890.625,
+    -766.179
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2193,
+   "display_info": 36541,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18319 marker WorldLocation2 47241 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63746,
+   "entity_type": 8,
+   "position": [
+    -3489.25,
+    -885.0,
+    -567.569
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2193,
+   "display_info": 36541,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18319 marker WorldLocation2 47239 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63746,
+   "entity_type": 8,
+   "position": [
+    -3484.45,
+    -890.625,
+    -766.179
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2193,
+   "display_info": 36541,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18319 marker WorldLocation2 47241 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 63746,
+   "entity_type": 8,
+   "position": [
+    -3465.25,
+    -885.0,
+    -567.569
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2193,
+   "display_info": 36541,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9587,
+   "role": "activate",
+   "basis": "objective 18319 marker WorldLocation2 47239 (activate of 6)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_dominion"
   },
   {
    "world_id": 22,
@@ -18318,7 +18941,7 @@
    "entity_type": 0,
    "position": [
     5783.258,
-    -878.59,
+    -868.079,
     -2549.356
    ],
    "rotation": [
@@ -18343,7 +18966,7 @@
    "entity_type": 0,
    "position": [
     5783.258,
-    -878.59,
+    -869.144,
     -2570.14
    ],
    "rotation": [
@@ -18368,7 +18991,7 @@
    "entity_type": 0,
    "position": [
     5789.258,
-    -878.59,
+    -869.786,
     -2559.748
    ],
    "rotation": [
@@ -18393,7 +19016,7 @@
    "entity_type": 0,
    "position": [
     5771.258,
-    -878.59,
+    -868.0,
     -2549.356
    ],
    "rotation": [
@@ -18418,7 +19041,7 @@
    "entity_type": 0,
    "position": [
     5765.258,
-    -878.59,
+    -868.046,
     -2559.748
    ],
    "rotation": [
@@ -18443,7 +19066,7 @@
    "entity_type": 0,
    "position": [
     5771.258,
-    -878.59,
+    -868.692,
     -2570.14
    ],
    "rotation": [
@@ -18885,31 +19508,6 @@
    "quest_id": 4762,
    "role": "giver",
    "basis": "quest 4762 giver at the first objective marker (WorldLocation2 12990)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 19387,
-   "entity_type": 0,
-   "position": [
-    4650.155,
-    -800.971,
-    -2665.216
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1002,
-   "display_info": 23943,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 14,
-   "respawn_time_ms": 60000,
-   "quest_id": 4762,
-   "role": "activate",
-   "basis": "objective 7116 marker WorldLocation2 12991 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -20267,9 +20865,9 @@
    "creature_id": 18761,
    "entity_type": 0,
    "position": [
-    5248.396,
-    -882.082,
-    -2349.491
+    5245.442,
+    -882.4587,
+    -2349.449
    ],
    "rotation": [
     0.0,
@@ -20284,7 +20882,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4926,
    "role": "talk",
-   "basis": "objective 6960 marker WorldLocation2 13559 (talk of 1)",
+   "basis": "objective 6960 marker WorldLocation2 13559 (talk of 1); corrected by hand: stood where the capture saw Technician Nanci - Objective (18617), retail's Nanci, 0.06 m from the marker; the ring place beside it was inside the rock (production reports 1004, 1818)",
    "provenance": "derived"
   },
   {
@@ -24343,7 +24941,7 @@
    "entity_type": 10,
    "position": [
     2260.486,
-    -993.91,
+    -991.281,
     -290.613
    ],
    "rotation": [
@@ -24368,7 +24966,7 @@
    "entity_type": 10,
    "position": [
     2248.486,
-    -993.91,
+    -988.569,
     -302.613
    ],
    "rotation": [
@@ -24393,7 +24991,7 @@
    "entity_type": 10,
    "position": [
     2272.486,
-    -993.91,
+    -996.397,
     -302.613
    ],
    "rotation": [
@@ -24418,7 +25016,7 @@
    "entity_type": 10,
    "position": [
     2260.486,
-    -993.91,
+    -995.134,
     -314.613
    ],
    "rotation": [
@@ -26817,9 +27415,9 @@
    "creature_id": 25413,
    "entity_type": 0,
    "position": [
-    4141.981,
-    -993.745,
-    -195.574
+    3966.749,
+    -1191.766,
+    -140.5911
    ],
    "rotation": [
     0.0,
@@ -26834,7 +27432,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5578,
    "role": "activate",
-   "basis": "objective 8685 marker WorldLocation2 17980 (activate of 1)",
+   "basis": "objective 8685 marker WorldLocation2 17980 (activate of 1); corrected by hand: stood on the captured Wooden Stake (25412) in the room inside the Fortune's Fool where QuestDirection 214 leads (WorldLocation2 17981); the marker is the hull door outside, 200 m above (production reports 708, 1703)",
    "provenance": "derived"
   },
   {
@@ -28286,56 +28884,6 @@
    "role": "activate",
    "basis": "objective 12557 marker WorldLocation2 24914 (activate of 1)",
    "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 32326,
-   "entity_type": 0,
-   "position": [
-    3602.641,
-    -945.33,
-    653.344
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 24783,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 28,
-   "respawn_time_ms": 60000,
-   "quest_id": 6837,
-   "role": "activate",
-   "basis": "objective 12547 has no marker: around the quest giver 32230: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 69099,
-   "entity_type": 0,
-   "position": [
-    3582.641,
-    -944.459,
-    653.344
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 24783,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 50,
-   "respawn_time_ms": 60000,
-   "quest_id": 6837,
-   "role": "activate",
-   "basis": "objective 12547 has no marker: around the quest giver 32230: guess",
-   "provenance": "guess"
   },
   {
    "world_id": 51,
@@ -38664,6 +39212,84 @@
   },
   {
    "world_id": 51,
+   "creature_id": 46429,
+   "entity_type": 0,
+   "position": [
+    3631.017,
+    -987.742,
+    379.05
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1242,
+   "display_info": 29169,
+   "faction1": 847,
+   "faction2": 847,
+   "level": 25,
+   "respawn_time_ms": 60000,
+   "quest_id": 8818,
+   "role": "activate",
+   "basis": "objective 15825 marker WorldLocation2 37974 (activate of 1)",
+   "provenance": "derived",
+   "switch": "fezar_units"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46525,
+   "entity_type": 0,
+   "position": [
+    3625.804,
+    -986.704,
+    381.076
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1242,
+   "display_info": 21683,
+   "faction1": 379,
+   "faction2": 379,
+   "level": 25,
+   "respawn_time_ms": 60000,
+   "quest_id": 8818,
+   "role": "activate",
+   "basis": "objective 15826 marker WorldLocation2 37974 (activate of 2)",
+   "provenance": "derived",
+   "switch": "fezar_units"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 56504,
+   "entity_type": 0,
+   "position": [
+    3625.017,
+    -986.869,
+    379.05
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1242,
+   "display_info": 30577,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 25,
+   "respawn_time_ms": 60000,
+   "quest_id": 8818,
+   "role": "activate",
+   "basis": "objective 15826 marker WorldLocation2 37974 (activate of 2)",
+   "provenance": "derived",
+   "switch": "fezar_units"
+  },
+  {
+   "world_id": 51,
    "creature_id": 53464,
    "entity_type": 0,
    "position": [
@@ -38939,6 +39565,84 @@
   },
   {
    "world_id": 51,
+   "creature_id": 53570,
+   "entity_type": 10,
+   "position": [
+    4297.036,
+    -664.388,
+    -1644.322
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 28700,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9093,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9093, shown once it is handed in (prerequisiteIdVisibility 23722): stands in place on its pedestal 53434 (objective of 9093, captured position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53740,
+   "entity_type": 10,
+   "position": [
+    4253.442,
+    -664.388,
+    -1661.673
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 30283,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9136,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9136, shown once it is handed in (prerequisiteIdVisibility 23854): stands in place on its pedestal 53739 (objective of 9136, captured position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53757,
+   "entity_type": 10,
+   "position": [
+    4262.248,
+    -664.388,
+    -1658.131
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9137,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9137, shown once it is handed in (prerequisiteIdVisibility 23855): stands in place on its pedestal 53756 (objective of 9137, captured position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
    "creature_id": 53616,
    "entity_type": 10,
    "position": [
@@ -38964,27 +39668,132 @@
   },
   {
    "world_id": 51,
-   "creature_id": 53813,
-   "entity_type": 32,
+   "creature_id": 53817,
+   "entity_type": 10,
    "position": [
-    3463.417,
-    -897.261,
-    -989.541
+    4281.301,
+    -664.388,
+    -1661.142
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
-   "display_info": 21375,
+   "area_id": 2549,
+   "display_info": 24323,
    "faction1": 219,
    "faction2": 219,
    "level": 1,
    "respawn_time_ms": 60000,
-   "quest_id": 9139,
-   "role": "activate",
-   "basis": "objective 16493 has no marker: around the quest giver 53812: guess",
+   "quest_id": 9140,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9140, shown once it is handed in (prerequisiteIdVisibility 23891): stands in place on its pedestal 53816 (objective of 9140, captured position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53847,
+   "entity_type": 10,
+   "position": [
+    4291.163,
+    -664.388,
+    -1657.184
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 30284,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9142,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9142, shown once it is handed in (prerequisiteIdVisibility 23916): stands in place on its pedestal 53838 (objective of 9142, captured position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53853,
+   "entity_type": 10,
+   "position": [
+    4277.57,
+    -664.388,
+    -1652.095
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 29052,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9145,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9145, shown once it is handed in (prerequisiteIdVisibility 23937): stands in place on its pedestal 53877 (objective of 9145, captured position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53850,
+   "entity_type": 10,
+   "position": [
+    4287.465,
+    -664.388,
+    -1648.146
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 28700,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9147,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9147, shown once it is handed in (prerequisiteIdVisibility 23936): stands in place on its pedestal 53848 (objective of 9147, captured position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53860,
+   "entity_type": 10,
+   "position": [
+    4265.973,
+    -664.388,
+    -1667.188
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 24323,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9148,
+   "role": "display",
+   "switch": "museum_displays",
+   "basis": "relic display of quest 9148, shown once it is handed in (prerequisiteIdVisibility 23921): stands in place on its pedestal 53859 (objective of 9148, captured position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
    "provenance": "guess"
   },
   {
@@ -39164,6 +39973,57 @@
   },
   {
    "world_id": 51,
+   "creature_id": 63439,
+   "entity_type": 8,
+   "position": [
+    3703.38,
+    -838.419,
+    -1648.089
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4408,
+   "display_info": 26379,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9586,
+   "role": "activate",
+   "basis": "objective 18316 marker WorldLocation2 46903 (activate of 1)",
+   "provenance": "derived",
+   "switch": "mixing_mayhem_drink"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 65383,
+   "entity_type": 0,
+   "position": [
+    3895.359,
+    -858.589,
+    -1635.103
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 25671,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9645,
+   "role": "receiver",
+   "basis": "quest 9645 receiver location (WorldLocation2 47258)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 54689,
    "entity_type": 0,
    "position": [
@@ -39261,31 +40121,6 @@
    "role": "receiver",
    "basis": "quest 9744 receiver location (WorldLocation2 49856)",
    "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 67944,
-   "entity_type": 0,
-   "position": [
-    4173.674,
-    -1051.706,
-    -4062.469
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 26004,
-   "faction1": 1322,
-   "faction2": 1322,
-   "level": 10,
-   "respawn_time_ms": 60000,
-   "quest_id": 9798,
-   "role": "kill",
-   "basis": "objective 18782 has no marker: around the quest giver 68467: guess",
-   "provenance": "guess"
   },
   {
    "world_id": 51,
@@ -39810,31 +40645,6 @@
    "quest_id": 8944,
    "role": "receiver",
    "basis": "quest 8944 receiver location (WorldLocation2 43070)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 426,
-   "creature_id": 53909,
-   "entity_type": 10,
-   "position": [
-    4540.508,
-    -732.166,
-    -5722.377
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 597,
-   "display_info": 30294,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 3,
-   "respawn_time_ms": 0,
-   "quest_id": 9153,
-   "role": "receiver",
-   "basis": "quest 9153 receiver location (WorldLocation2 40430): no receiver of the quest within 50 m of it",
    "provenance": "derived"
   },
   {
@@ -47143,7 +47953,7 @@
    "entity_type": 10,
    "position": [
     1381.138,
-    -966.842,
+    -966.875,
     332.508
    ],
    "rotation": [
@@ -47168,7 +47978,7 @@
    "entity_type": 10,
    "position": [
     1381.617,
-    -966.842,
+    -966.875,
     330.721
    ],
    "rotation": [
@@ -50739,6 +51549,31 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 59643,
+   "entity_type": 10,
+   "position": [
+    3158.046,
+    -962.059,
+    -6221.222
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4308,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9068,
+   "role": "exit",
+   "basis": "quest 9068 step 16347 (\"Enter the Harmonious Portal to get to the Keeper's Sanctuary\") says to use the portal, Creature2 59643 (CreationTypeEnum 10, a prompt with no activate spell), which no capture has; it stands on the step's marker WorldLocation2 41563",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 53238,
    "entity_type": 0,
    "position": [
@@ -52043,7 +52878,7 @@
    "entity_type": 10,
    "position": [
     5040.263,
-    -829.66,
+    -827.987,
     -3933.441
    ],
    "rotation": [
@@ -52118,7 +52953,7 @@
    "entity_type": 10,
    "position": [
     5035.051,
-    -829.66,
+    -830.607,
     -3931.414
    ],
    "rotation": [
@@ -56903,6 +57738,12 @@
    "reason": "no receiver location in Quest2, and no other source row"
   },
   {
+   "creature_id": 32326,
+   "role": "activate",
+   "quest_id": 6837,
+   "reason": "objective 12547 has no map marker in a world the server spawns"
+  },
+  {
    "creature_id": 34506,
    "role": "giver",
    "quest_id": 6528,
@@ -61601,12 +62442,6 @@
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
-   "creature_id": 67944,
-   "role": "kill",
-   "quest_id": 9798,
-   "reason": "objective 18782 has no map marker in a world the server spawns"
-  },
-  {
    "creature_id": 68171,
    "role": "activate",
    "quest_id": 6479,
@@ -61713,6 +62548,12 @@
    "role": "entrance",
    "quest_id": 0,
    "reason": "no quest direction in world 51 leads to this instance entrance"
+  },
+  {
+   "creature_id": 69099,
+   "role": "activate",
+   "quest_id": 6837,
+   "reason": "objective 12547 has no map marker in a world the server spawns"
   },
   {
    "creature_id": 70218,

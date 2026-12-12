@@ -32,6 +32,10 @@ defmodule BezgelorWorld.Quest.Relations do
   @spec receivers(non_neg_integer()) :: [non_neg_integer()]
   def receivers(quest_id), do: Map.get(quest_relations().receivers, quest_id, [])
 
+  @doc "Does `creature_id` give or receive a quest, or have a vendor?"
+  @spec service_creature?(non_neg_integer()) :: boolean()
+  def service_creature?(creature_id), do: MapSet.member?(service_creatures(), creature_id)
+
   @doc "TargetGroup ids (type CreatureIdGroup) that contain `creature_id`."
   @spec target_groups(non_neg_integer()) :: [non_neg_integer()]
   def target_groups(creature_id), do: Map.get(creature_target_groups(), creature_id, [])
@@ -75,6 +79,7 @@ defmodule BezgelorWorld.Quest.Relations do
   def warm do
     quest_relations()
     creature_target_groups()
+    service_creatures()
     :ok
   end
 
@@ -84,6 +89,7 @@ defmodule BezgelorWorld.Quest.Relations do
     :persistent_term.erase({__MODULE__, :target_groups})
     :persistent_term.erase({__MODULE__, :faction_groups})
     :persistent_term.erase({__MODULE__, :faction_group_creatures})
+    :persistent_term.erase({__MODULE__, :service_creatures})
     BezgelorData.UnitNameGroups.reset()
     :ok
   end
@@ -113,6 +119,25 @@ defmodule BezgelorWorld.Quest.Relations do
         end)
 
       %{givers: sort_values(givers), receivers: sort_values(receivers)}
+    end)
+  end
+
+  # The quest givers and receivers, and the creatures of the NPC vendors.
+  defp service_creatures do
+    cached(:service_creatures, fn ->
+      relations = quest_relations()
+
+      vendors =
+        for vendor <- Store.list(:npc_vendors),
+            id = Map.get(vendor, :creature_id),
+            id != nil,
+            do: id
+
+      [relations.givers, relations.receivers]
+      |> Enum.flat_map(&Map.values/1)
+      |> Enum.concat()
+      |> Enum.concat(vendors)
+      |> MapSet.new()
     end)
   end
 
@@ -249,7 +274,7 @@ defmodule BezgelorWorld.Quest.Relations do
       nil ->
         value = build.()
         # Static data not loaded yet (e.g. a test without the Store): don't cache.
-        if value != %{} and value != %{givers: %{}, receivers: %{}},
+        if value not in [%{}, %{givers: %{}, receivers: %{}}, MapSet.new()],
           do: :persistent_term.put({__MODULE__, key}, value)
 
         value

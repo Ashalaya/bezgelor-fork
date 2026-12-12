@@ -3,16 +3,24 @@ defmodule BezgelorProtocol.Packets.World.ServerVendorItemsUpdated do
   ServerVendorItemsUpdated (0x090B): opens a vendor window with its stock
   (NexusForever `VendorInfo.Build`, sent on ClientEntityInteract Vendor).
 
-  NexusForever layout:
+  Layout (NexusForever's, with the multipliers in the client's order):
   ```
   Guid u32, Categories count u32, Category[] {Index u32, LocalisedTextId u32},
   Items count u32, Item[] {Index u32, Unknown1 4, ItemId u32, Unknown3 u32,
     Unknown4 u32, Unknown5 17, Unknown6 u32, CategoryIndex u32, Unknown8 u32,
     Unknown9 u64, UnknownA u32,
     ExtraCost1/2 {ExtraCostType 3, Quantity u32, ItemOrCurrencyId u32}},
-  SellPriceMultiplier f32, BuyPriceMultiplier f32, Unknown2 bool,
+  BuyPriceMultiplier f32, SellPriceMultiplier f32, Unknown2 bool,
   Unknown3 bool, Unknown4 bool
   ```
+
+  The two multipliers go buy first, then sell (NexusForever names them the other way round).
+  The client's unpack (WildStar64 0x140097ca0) stores the first at struct +0x20 and the
+  second at +0x24; its handler (0x1403db9a0) copies them to the vendor at +0x36dc and +0x36e0.
+  The vendor list it builds for each item (0x14047aba0) and `Item:GetBuyPrice` (0x14041bf80)
+  multiply the item's credit price by +0x36dc; `Item:GetSellPrice` (0x14041bcc0) and
+  0x140675763 multiply the item's sell value by +0x36e0. Read from the disassembly (the method
+  names from the client's Lua tables); The Genesis Prime's schema (Jim Daily) has the same order.
 
   Items are `%{index, item_id, category_index}` with optional `:extra_cost1`
   and `:extra_cost2` (`%{type, quantity, item_or_currency_id}`); the unknown
@@ -52,8 +60,8 @@ defmodule BezgelorProtocol.Packets.World.ServerVendorItemsUpdated do
 
     writer =
       writer
-      |> PacketWriter.write_float32(p.sell_price_multiplier / 1)
       |> PacketWriter.write_float32(p.buy_price_multiplier / 1)
+      |> PacketWriter.write_float32(p.sell_price_multiplier / 1)
       |> PacketWriter.write_bits(bit(p.unknown2), 1)
       |> PacketWriter.write_bits(bit(p.unknown3), 1)
       |> PacketWriter.write_bits(bit(p.unknown4), 1)

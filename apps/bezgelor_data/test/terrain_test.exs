@@ -14,8 +14,9 @@ defmodule BezgelorData.TerrainTest do
   @tmp Path.join(System.tmp_dir!(), "bezgelor_terrain_test_#{System.unique_integer([:positive])}")
 
   # A one-area map: grid (gx, gz), cell (0, 0) with heights from `fun.(vx, vz)`
-  # (vertex 0..16 of the cell), every other cell absent.
-  def write_map(dir, map, gx, gz, fun) do
+  # (vertex 0..16 of the cell), every other cell absent. The vertices in `flagged`
+  # carry the client's flag bit (0x8000) on their raw value.
+  def write_map(dir, map, gx, gz, fun, flagged \\ []) do
     File.mkdir_p!(dir)
     grid_at = 8 + 128 * 128 * 4
     cell_at = grid_at + 256 * 4
@@ -29,7 +30,8 @@ defmodule BezgelorData.TerrainTest do
 
     heights =
       for vz <- 0..16, vx <- 0..16, into: <<>> do
-        <<round((fun.(vx, vz) + 2048) * 8)::little-16>>
+        flag = if {vx, vz} in flagged, do: 0x8000, else: 0
+        <<bor(round((fun.(vx, vz) + 2048) * 8), flag)::little-16>>
       end
 
     File.write!(Path.join(dir, map <> ".bzt"), [
@@ -80,6 +82,22 @@ defmodule BezgelorData.TerrainTest do
     assert_in_delta Terrain.height("Slope", 4097.0, -2560.0), -799.5, 0.001
     # Upper triangle (sx + sz >= 1): still planar on a plane.
     assert_in_delta Terrain.height("Slope", 4097.5, -2558.5), -800.0 + 0.75 + 0.375, 0.001
+  end
+
+  # Eastern at {4126, -5730} (Northern Wilds): raw 43397 is 0x8000 + 10629, the ground at -719.375 m beside
+  # neighbours at -713 to -723 m. Without the mask it reads 3376.625 m.
+  test "the top bit of a raw height is a flag, not 4096 m of height" do
+    write_map(@tmp, "Flagged", 72, 59, fn _, _ -> -719.375 end, [{2, 3}, {3, 3}])
+
+    assert_in_delta Terrain.height("Flagged", 4096.0 + 4, -2560.0 + 6), -719.375, 0.001
+    # Between a flagged and an unflagged vertex, and through heights/2 (line of sight's reader).
+    assert_in_delta Terrain.height("Flagged", 4101.0, -2554.0), -719.375, 0.001
+    assert [h] = Terrain.heights("Flagged", [{4102.5, -2553.5}])
+    assert_in_delta h, -719.375, 0.001
+
+    # At 100 m the raw value is 17184 (0x4320): bit 14 is height, so only the top bit may be masked.
+    write_map(@tmp, "FlaggedHigh", 72, 59, fn _, _ -> 100.0 end, [{0, 0}])
+    assert_in_delta Terrain.height("FlaggedHigh", 4096.0, -2560.0), 100.0, 0.001
   end
 
   test "heights/2 reads several points with one open, nil where there is no terrain" do

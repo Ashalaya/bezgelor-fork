@@ -47,11 +47,14 @@ defmodule BezgelorPortalWeb.Admin.ServerLive do
   @impl true
   def handle_info(:refresh, socket), do: {:noreply, refresh(socket)}
 
+  # The zones are asked once per refresh.
   defp refresh(socket) do
+    instances = Portal.list_zone_instances()
+
     assign(socket,
-      connected_players: load_online_players(),
-      zones: Portal.zone_player_counts(),
-      zone_instance_count: length(Portal.list_zone_instances())
+      connected_players: load_online_players(instances),
+      zones: Portal.zone_player_counts(instances),
+      zone_instance_count: length(instances)
     )
   end
 
@@ -355,28 +358,25 @@ defmodule BezgelorPortalWeb.Admin.ServerLive do
     end
   end
 
-  defp load_online_players do
-    zone_names = Map.new(Portal.list_zone_instances(), &{&1.zone_id, &1.zone_name})
+  # Levels and addresses are read for all players at once: two queries however many are online.
+  defp load_online_players(instances) do
+    zone_names = Map.new(instances, &{&1.zone_id, &1.zone_name})
+    players = Portal.list_online_players()
+    levels = players |> Enum.map(& &1.character_id) |> Enum.reject(&is_nil/1) |> BezgelorDb.Characters.levels()
+    emails = players |> Enum.map(& &1.account_id) |> BezgelorDb.Accounts.emails()
 
-    Portal.list_online_players()
+    players
     |> Enum.map(fn player ->
-      character = player.character_id && BezgelorDb.Characters.get_character(player.character_id)
-      account = BezgelorDb.Accounts.get_by_id(player.account_id)
-
       %{
         account_id: player.account_id,
         character_name: player.character_name,
-        account_email: (account && account.email) || "Unknown",
+        account_email: emails[player.account_id] || "Unknown",
         zone: Map.get(zone_names, player.zone_id) || "World #{inspect(player.zone_id)}",
-        level: level(character)
+        level: levels[player.character_id] || "?"
       }
     end)
     |> Enum.sort_by(& &1.character_name)
   end
-
-  defp level(%{level: level}), do: level
-  defp level({:ok, %{level: level}}), do: level
-  defp level(_), do: "?"
 
   defp get_server_start_time do
     {total_ms, _since_last} = :erlang.statistics(:wall_clock)

@@ -47,7 +47,8 @@ defmodule BezgelorWorld.Account.Currencies do
 
   @doc """
   Add `amount` of a currency. `opts`: `:actor` (who: "gm", "admin portal: name"),
-  `:details` (a map stored with the transaction).
+  `:details` (a map stored with the transaction), `:signature_bonus` (the part of `amount` the
+  Signature tier added, shown apart on the client's notice).
   """
   @spec grant(integer(), integer(), pos_integer(), String.t(), keyword()) ::
           {:ok, non_neg_integer(), [struct()]} | {:error, :unknown_currency | :invalid_amount | :overflow}
@@ -55,7 +56,8 @@ defmodule BezgelorWorld.Account.Currencies do
     with :ok <- known(currency_id),
          {:ok, balance} <- Db.add(account_id, currency_id, amount, reason, opts) do
       changed(account_id, currency_id, amount, balance, reason)
-      {:ok, balance, [grant_packet(currency_id, balance)]}
+      packet = %{grant_packet(currency_id, balance) | signature_bonus: Keyword.get(opts, :signature_bonus, 0)}
+      {:ok, balance, [packet]}
     end
   end
 

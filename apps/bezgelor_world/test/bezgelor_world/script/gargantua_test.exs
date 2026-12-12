@@ -126,13 +126,15 @@ defmodule BezgelorWorld.Script.GargantuaTest do
     {zone, boss, guid, [inside, outside]} = fight([{0.0, -20.0}, {0.0, -90.0}])
     before = {health(zone, inside), health(zone, outside)}
 
+    # His swings reach 10 m, so he first closes on the player 20 m off and stands (PR 865's reach).
     Process.sleep(300)
+    assert eventually(fn -> Map.get(Instance.get_creature(zone, guid), :move) == nil end, 2_000)
+    {bx, _, bz} = Instance.get_creature(zone, guid).entity.position
     fire(zone, guid, {:ability, index_of(boss, 82_916)})
     assert_action(zone, {:cast, :self, 82_916, _})
 
     s = encounter_state(zone, guid)
     assert %{centre: {cx, _cy, cz}} = s.bubble
-    {bx, _, bz} = boss.position
     # 30 m from him, toward the player
     assert_in_delta :math.sqrt((cx - bx) * (cx - bx) + (cz - bz) * (cz - bz)), 30.0, 0.5
     assert [%{kind: :bubble, shapes: [15_490], tick_ms: 2_000}] = Map.values(s.zones)

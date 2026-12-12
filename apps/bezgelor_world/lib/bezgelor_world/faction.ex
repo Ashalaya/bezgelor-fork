@@ -78,8 +78,8 @@ defmodule BezgelorWorld.Faction do
   """
   @spec disposition(non_neg_integer(), non_neg_integer()) :: disposition()
   def disposition(own, target) do
-    with :error <- friendship_up(target, own),
-         :error <- friendship_up(own, target) do
+    with :error <- friendship_up(target, line(own)),
+         :error <- friendship_up(own, line(target)) do
       if own == target, do: :friendly, else: :neutral
     else
       {:ok, level} -> level_disposition(level)
@@ -150,7 +150,8 @@ defmodule BezgelorWorld.Faction do
   # keeps NexusForever's rule), so what they cast is scripted on purpose (the New Player
   # Experience's mines, the environmental traps and hazards). Designed (2026-10-22).
   defp player_may_fight?(player_faction, reputation, creature, attacker) do
-    if protected_defender?(creature),
+    # An escort's protection is against the player's damage only: its own spells still reach.
+    if protected_defender?(creature) or (attacker == :player and protected_escort?(creature)),
       do: false,
       else: disposition_may_fight?(player_faction, reputation, creature, attacker)
   end
@@ -158,6 +159,15 @@ defmodule BezgelorWorld.Faction do
   # "Generic Soldier Faction - Aggressive": Farside holdout 2248's Tanglevine Hag is listed
   # with the units to defend but is a foe.
   @soldier_aggressive 1084
+
+  @doc "Build the creature sets the checks below read, now, not in the first zone to ask."
+  @spec warm() :: :ok
+  def warm do
+    holdout_defenders()
+    escort_walkers()
+    kill_targets()
+    :ok
+  end
 
   # The units a Soldier holdout asks the player to protect: a player can't hurt them and
   # they never turn on a player. Their faction ("Generic Soldier Faction - Friendly" 1086)
@@ -178,6 +188,38 @@ defmodule BezgelorWorld.Faction do
       nil ->
         set = BezgelorData.Paths.holdout_defenders()
         if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :holdout_defenders}, set)
+        set
+
+      set ->
+        set
+    end
+  end
+
+  # A Friendly To All unit that an escort walks (escort_routes.json): the player escorting it
+  # could kill it, since nothing makes it a service NPC or a local faction ("Fair Trade" 6588,
+  # the Stormseeker Arcanist 31223; reports 1111, 1233, 1823). A player can't hurt it. No quest
+  # objective counts the kill of such a walker (`kill_target?/1` still names 31223 and 19720: its
+  # reading of the objective rows leaves out that an escort is done on arrival), so that is not
+  # asked. Walkers of other factions keep their faction's answer. Designed: `config :bezgelor_world, :escorts_protected, false` turns it off.
+  @doc false
+  def protected_escort?(creature) do
+    creature_id = Map.get(creature, :creature_id)
+
+    is_integer(creature_id) and Application.get_env(:bezgelor_world, :escorts_protected, true) and
+      friendly_to_all?(creature) and MapSet.member?(escort_walkers(), creature_id)
+  end
+
+  defp escort_walkers do
+    case :persistent_term.get({__MODULE__, :escort_walkers}, nil) do
+      nil ->
+        set =
+          for %{kind: kind, creature_id: id} = route <- Store.escort_routes(),
+              to_string(kind) == "escort",
+              walker <- [id | Map.get(route, :copies) || []],
+              into: MapSet.new(),
+              do: walker
+
+        if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :escort_walkers}, set)
         set
 
       set ->
@@ -264,6 +306,7 @@ defmodule BezgelorWorld.Faction do
           |> MapSet.union(challenge_kill_targets())
           |> MapSet.union(event_kill_targets())
           |> MapSet.union(BezgelorData.Paths.holdout_attackers())
+          |> MapSet.union(BezgelorData.Paths.soldier_kill_targets())
 
         if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :kill_targets}, set)
         set
@@ -354,10 +397,8 @@ defmodule BezgelorWorld.Faction do
   @spec service_npc?(map()) :: boolean()
   def service_npc?(%{vendor?: true}), do: true
 
-  def service_npc?(%{creature_id: id}) when is_integer(id) and id > 0 do
-    Store.get_quests_for_creature_giver(id) != [] or Store.get_quests_for_creature_receiver(id) != [] or
-      match?({:ok, _}, Store.get_vendor_by_creature(id))
-  end
+  def service_npc?(%{creature_id: id}) when is_integer(id) and id > 0,
+    do: BezgelorWorld.Quest.Relations.service_creature?(id)
 
   def service_npc?(_unit), do: false
 
@@ -403,13 +444,14 @@ defmodule BezgelorWorld.Faction do
   def level_disposition(level) when level >= @level_disliked, do: :neutral
   def level_disposition(_level), do: :hostile
 
-  # GetDispositionFromFactionFriendship: this node, then its ancestors.
-  defp friendship_up(faction_id, towards) do
+  # GetDispositionFromFactionFriendship: this node, then its ancestors. `line` is the faction
+  # looked for and everything above it (`line/2`).
+  defp friendship_up(faction_id, line) do
     case Store.get_faction2(faction_id) do
       {:ok, node} ->
-        case friendship_level(faction_id, towards) do
+        case friendship_level(faction_id, line) do
           {:ok, level} -> {:ok, level}
-          :error -> friendship_up(Map.get(node, :faction2IdParent, 0), towards)
+          :error -> friendship_up(Map.get(node, :faction2IdParent, 0), line)
         end
 
       :error ->
@@ -418,21 +460,26 @@ defmodule BezgelorWorld.Faction do
   end
 
   # FactionNode.GetFriendshipFactionLevel: the first relationship (per related
-  # faction, in table order) whose faction is `towards` or one of its ancestors.
-  defp friendship_level(faction_id, towards) do
+  # faction, in table order) whose faction is the one looked for or one of its ancestors.
+  defp friendship_level(faction_id, line) do
     faction_id
     |> Store.get_faction2_relationships()
     |> Enum.uniq_by(& &1.factionId1)
     |> Enum.find_value(:error, fn rel ->
-      related = rel.factionId1
-
-      if related == towards or descendant?(related, towards),
-        do: {:ok, Map.get(rel, :factionLevel, 0)}
+      if rel.factionId1 in line, do: {:ok, Map.get(rel, :factionLevel, 0)}
     end)
   end
 
-  defp descendant?(ancestor, faction_id) do
-    Store.get_faction2_children(ancestor)
-    |> Enum.any?(fn child -> child.id == faction_id or descendant?(child.id, faction_id) end)
+  # A faction and the parents above it, 0 included: a faction is under `related` exactly when
+  # `related` is in this list, so no faction's children are searched.
+  defp line(faction_id, acc \\ []) do
+    if faction_id == nil or faction_id in acc do
+      acc
+    else
+      case Store.get_faction2(faction_id) do
+        {:ok, node} -> line(Map.get(node, :faction2IdParent), [faction_id | acc])
+        :error -> [faction_id | acc]
+      end
+    end
   end
 end

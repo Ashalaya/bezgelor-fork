@@ -27476,10 +27476,17 @@
      {
       "id": 2952,
       "category": "optional",
-      "kind": "unbuilt",
+      "kind": "lifetime",
       "text": "Accelerated Eradication: do not allow any Marauder to live longer than 25 s",
       "points": 500,
-      "basis": "derived (objective) / guess (not built); client objective 2952: Accelerated Eradication: do not allow any Marauder to live longer than 25 s. Not built: the age of a marauder is not tracked. It is failed when the room begins, so that no points are given for it (leftover issue)",
+      "basis": "derived (objective, its time) / guess (the age counted from its wave's arrival); client objective 2952: a marauder of a wave still alive 25 s after the wave arrived fails it",
+      "creatures": [
+       61822,
+       62266,
+       62267,
+       62270
+      ],
+      "ms": 25000,
       "timed": false,
       "provenance": "guess"
      },

@@ -17,11 +17,26 @@ row: it is a bank of LocalizedText lines (656103-656110, "Oh! Another one for th
 holo-crypt!") that no client table references, so the server sent it; it is played
 here with ServerStoryTextCommunicator and the announcer's portrait.
 
-Usage: python3 -I tools/talking_heads/build.py [--out DIR]
+Some rows do say when: their prerequisite holds only while a public event objective is
+active (PrerequisiteType 118 PublicEventObjective, Equal, value 1 Active), as Redmoon
+Terror's Ish'amel lines do (row 8108, "If ye've seen one trash compactor...", needs
+objective 4549, "Defeat the Robomination", active). Those are placed by a rule
+(objective_lines below) rather than by hand: a row plays when our event definition
+(public_event_*.json) activates the objective that makes its prerequisite true. A row
+whose prerequisite is already true when the event starts (our definitions open bonus
+objectives at the start, where retail opened them room by room), names an objective our
+definition never activates, or belongs to an event we have not built, is left out and
+listed by --report. Only the head of a chain (CommunicatorMessagesIdNext) is sent; the
+client plays the rest.
 
-The client tables are read from apps/bezgelor_data/priv/data (CommunicatorMessages.json,
-texts.json); --out changes only where talking_heads.json is written (default: the
-same directory).
+Usage: python3 -I tools/talking_heads/build.py [--out DIR] [--check] [--report]
+
+The client tables (CommunicatorMessages.json, texts.json, prerequisites.json,
+public_events.json, public_event_objectives.json) are read from
+apps/bezgelor_data/priv/data, else from $BEZGELOR_DATA_DIR (where the extractors write
+them, BezgelorData.DataDir); the event definitions and instance documents from
+apps/bezgelor_data/priv/data. --out changes only where talking_heads.json is written
+(default: priv/data). --check exits 1 when the committed file would change.
 """
 import argparse
 import json
@@ -30,6 +45,16 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'data')
+
+# PrerequisiteType 118 (PublicEventObjective): the objective's status compared with the
+# value (PublicEventStatus 1 Active). Comparison 1 is Equal. Prerequisite flags bit 0: OR.
+PREREQ_OBJECTIVE = 118
+CMP_EQUAL = 1
+STATUS_ACTIVE = 1
+
+# Our public event definitions, by kind (BezgelorData reads the same files).
+DEFINITION_FILES = ['public_event_dungeons.json', 'public_event_expeditions.json', 'public_event_definitions.json',
+                    'public_event_open_world.json', 'public_event_pvp.json']
 
 # Phineas A. Rotostar, the Ultimate Protogames announcer (Creature2 65788, the speaker
 # of its CommunicatorMessages rows 7327-7371).
@@ -51,14 +76,16 @@ CURATED = [
      "Iruki Boldbeard's assessment begins: interrupts and red telegraphs again ('know the drill by now')."),
     (3173, 'protogames-academy', {'on': 'unit_death', 'creature_ids': [67663, 71538]}, {'messages': [7442]}, 'guess',
      'Iruki is down; the line is also in the Ultimate Protogames "positive outcome" bank (656137).'),
-    (3173, 'protogames-academy', {'on': 'objective', 'objective_id': 4497, 'status': 'active'}, {'messages': [7444]}, 'guess',
-     "Seek-N-Slaughter's assessment begins: moving (the filling circle on a player) while managing threat."),
     (3173, 'protogames-academy', {'on': 'unit_death', 'creature_ids': [67668, 71203]}, {'messages': [7443]}, 'guess',
      'Seek-N-Slaughter is down: "additional enemies" are its Bomb-O-Tron adds.'),
+    (3173, 'protogames-academy', {'on': 'objective', 'objective_id': 4498, 'status': 'active'}, {'messages': [7444]}, 'guess',
+     "Icebox Mk. 2's assessment begins: managing threat while the Frost Machine moves the group around (a tester's "
+     "review of reference videos, 2026-12-09; it was played as Seek-N-Slaughter's objective opened)."),
+    (3173, 'protogames-academy', {'on': 'unit_death', 'creature_ids': [67757, 71205]}, {'messages': [7446]}, 'guess',
+     'Icebox Mk. 2 is down: "will they finally meet their match with this one foe?" introduces Super-Invulnotron, the next '
+     'assessment (a tester\'s review of reference videos, 2026-12-05; it was played as Wrathbone\'s objective opened).'),
     (3173, 'protogames-academy', {'on': 'unit_death', 'creature_ids': [68096, 71209]}, {'messages': [7447]}, 'guess',
      'Super-Invulnotron, the last test of the Intermediate Survival Seminar, is down.'),
-    (3173, 'protogames-academy', {'on': 'objective', 'objective_id': 4346, 'status': 'active'}, {'messages': [7446]}, 'derived',
-     "Wrathbone's final review begins (\"will they finally meet their match with this next foe?\")."),
     (3173, 'protogames-academy', {'on': 'unit_death', 'creature_ids': [67944, 71226]}, {'messages': [7448]}, 'derived',
      'Wrathbone is down: "You passed your final review" (the Mandatory Review Zone).'),
 
@@ -187,19 +214,131 @@ CURATED = [
 ]
 
 
+def data_path(name):
+    """A client table from priv/data, else from $BEZGELOR_DATA_DIR (as the server reads them)."""
+    path = os.path.join(DATA, name)
+    env = os.environ.get('BEZGELOR_DATA_DIR')
+    if not os.path.exists(path) and env and os.path.exists(os.path.join(env, name)):
+        path = os.path.join(env, name)
+    if not os.path.exists(path):
+        print('%s not found in priv/data or $BEZGELOR_DATA_DIR: extract the client tables (tools/extract/README.md)'
+              % name, file=sys.stderr)
+        sys.exit(2)
+    return path
+
+
 def load(name, key):
-    with open(os.path.join(DATA, name)) as f:
+    with open(data_path(name)) as f:
         return json.load(f)[key]
 
 
-def main(out_dir):
+def activation_steps(definition, objectives):
+    """When our event definition activates each objective: 0 at the start (the client's
+    initial flag 0x1, the first sequence step and the bonus objectives, as
+    BezgelorWorld.PublicEvent.start does), n for the n-th later step of `sequence`."""
+    steps = {}
+    sequence = definition.get('sequence', [])
+    for oid in definition.get('bonus', []) + (sequence[0] if sequence else []):
+        steps[oid] = 0
+    for oid, o in objectives.items():
+        if o.get('publicEventId') == definition['id'] and o.get('publicEventObjectiveFlags', 0) & 1:
+            steps[oid] = 0
+    for n, step in enumerate(sequence[1:], 1):
+        for oid in step:
+            steps.setdefault(oid, n)
+    return steps
+
+
+def objective_lines(rows, prerequisites, objectives, events, definitions, slugs, curated_ids, text):
+    """The rule for rows whose prerequisite names an active objective (see the module doc).
+    Returns (triggers, unplaced): triggers as CURATED tuples, unplaced as (row, reason)."""
+    chained = {r['communicatorMessagesIdNext'] for r in rows.values() if r.get('communicatorMessagesIdNext')}
+    placed = {}
+    unplaced = []
+    for mid, r in sorted(rows.items()):
+        p = prerequisites.get(r.get('prerequisiteId', 0))
+        if not p or not (r.get('flags', 0) & 1) or mid in chained or mid in curated_ids:
+            continue
+        conds = [(p['prerequisiteTypeId%d' % k], p['prerequisiteComparisonId%d' % k], p['objectId%d' % k],
+                  p['value%d' % k]) for k in range(3) if p['prerequisiteTypeId%d' % k]]
+        active = [o for (t, c, o, v) in conds if t == PREREQ_OBJECTIVE and c == CMP_EQUAL and v == STATUS_ACTIVE]
+        if not active:
+            continue
+        event_ids = {objectives[o]['publicEventId'] for o in active if o in objectives}
+        if len(event_ids) != 1:
+            unplaced.append((mid, 'its objectives %s name no single event' % active))
+            continue
+        event_id = event_ids.pop()
+        definition = definitions.get(event_id)
+        if definition is None:
+            unplaced.append((mid, 'event %d has no definition of ours' % event_id))
+            continue
+        steps = activation_steps(definition, objectives)
+        known = [(steps[o], o) for o in active if o in steps]
+        if p.get('flags', 0) & 1:
+            # OR: true from the first of them to be activated.
+            moment = min(known) if known else None
+        else:
+            # AND: true once the last of them is activated.
+            moment = max(known) if len(known) == len(active) else None
+        if moment is None:
+            unplaced.append((mid, 'our definition of event %d never activates %s' % (event_id, active)))
+        elif moment[0] == 0:
+            unplaced.append((mid, 'true from the start of event %d (objectives %s)' % (event_id, active)))
+        else:
+            world_id = events[event_id]['worldId']
+            placed.setdefault((world_id, moment[1], moment[0]), []).append(mid)
+
+    out = []
+    for (world_id, oid, step), mids in sorted(placed.items(), key=lambda kv: (kv[0][0], kv[0][2], kv[0][1])):
+        why = ('Objective %d ("%s") becomes active (step %d of our event\'s sequence, counting from 1): these rows\' '
+               'prerequisites hold only while it is active (PrerequisiteType 118), and the client checks them as they '
+               'arrive.' % (oid, text(objectives[oid].get('localizedTextId'))[:60], step + 1))
+        out.append((world_id, slugs.get(world_id, 'world-%d' % world_id),
+                    {'on': 'objective', 'objective_id': oid, 'status': 'active'}, {'messages': mids}, 'derived', why))
+    return out, unplaced
+
+
+def definitions_by_event():
+    defs = {}
+    for name in DEFINITION_FILES:
+        path = os.path.join(DATA, name)
+        if os.path.exists(path):
+            with open(path) as f:
+                for e in json.load(f)['events']:
+                    defs.setdefault(e['id'], e)
+    return defs
+
+
+def instance_slugs():
+    slugs = {}
+    folder = os.path.join(DATA, 'instances')
+    for name in sorted(os.listdir(folder)):
+        with open(os.path.join(folder, name)) as f:
+            doc = json.load(f)
+        if isinstance(doc.get('world_id'), int) and doc.get('slug'):
+            slugs.setdefault(doc['world_id'], doc['slug'])
+    return slugs
+
+
+def main(out_dir, check=False, report=False):
     rows = {r['ID']: r for r in load('CommunicatorMessages.json', 'communicatormessages')}
     texts = load('texts.json', 'texts')
     text = lambda i: (texts.get(str(i)) or '').strip()
+    prerequisites = {r['ID']: r for r in load('prerequisites.json', 'prerequisite')}
+    events = {r['ID']: r for r in load('public_events.json', 'publicevent')}
+    objectives = {r['ID']: r for r in load('public_event_objectives.json', 'publiceventobjective')}
+
+    curated_ids = {m for (_w, _s, _t, play, _p, _y) in CURATED for m in play.get('messages', [])}
+    ruled, unplaced = objective_lines(rows, prerequisites, objectives, events, definitions_by_event(),
+                                      instance_slugs(), curated_ids, text)
+    if report:
+        for mid, why in unplaced:
+            print('unplaced %d: %s "%s"' % (mid, why, text(rows[mid].get('localizedTextIdMessage'))[:60]))
 
     triggers = []
     problems = []
-    for n, (world_id, slug, trig, play, provenance, why) in enumerate(CURATED, 1):
+    for n, (world_id, slug, trig, play, provenance, why) in enumerate(CURATED + ruled, 1):
         lines = []
         for mid in play.get('messages', []):
             r = rows.get(mid)
@@ -228,14 +367,24 @@ def main(out_dir):
         'triggers': triggers,
     }
     path = os.path.join(out_dir, 'talking_heads.json')
+    body = json.dumps(doc, indent=1, ensure_ascii=False) + '\n'
+    if check:
+        with open(path) as f:
+            current = f.read()
+        if current != body:
+            print('%s is stale: run python3 -I tools/talking_heads/build.py' % os.path.relpath(path, ROOT), file=sys.stderr)
+            sys.exit(1)
+        print('%s is up to date (%d triggers)' % (os.path.relpath(path, ROOT), len(triggers)))
+        return
     with open(path, 'w') as f:
-        json.dump(doc, f, indent=1, ensure_ascii=False)
-        f.write('\n')
+        f.write(body)
     print('wrote %d triggers to %s' % (len(triggers), os.path.relpath(path, ROOT)))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--out', default=DATA, help='output directory (default: apps/bezgelor_data/priv/data)')
+    parser.add_argument('--check', action='store_true', help='exit 1 when the committed file would change')
+    parser.add_argument('--report', action='store_true', help='list the objective-keyed rows the rule leaves out')
     args = parser.parse_args()
-    main(os.path.abspath(args.out))
+    main(os.path.abspath(args.out), check=args.check, report=args.report)

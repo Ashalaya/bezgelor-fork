@@ -31,10 +31,16 @@ defmodule BezgelorWorld.Zone.Mobility do
       the client raises SprintStateUpdated for that spell only in Run mode,
       which fits: in Sprint mode its indicator already shows the sprint.
       Entering combat stops it (text 687255, "In combat, however, you will stop
-      sprinting"); leaving combat in Sprint mode starts it again.
+      sprinting"); leaving combat in Sprint mode starts it again, and so does
+      a sprint key still held from before the fight (the client sends nothing
+      new then, so the server remembers the key: `state.key`).
 
-  Mounted players already have the mount sprint (Zone.Mounts' riding spells),
-  so sprint requests while riding are ignored. The Walatiki Temple carrier
+  A ground mount's sprint follows the mode like the foot sprint (`ctx.mount_sprint?`, switch
+  `mount_sprint_follows_mode`, #1560): the client's mount sprint is column 3 of the same
+  GameFormula rows (Mount Sprint 56476, Mount Sprint - Tier 2 80530), so Sprint mode out of
+  combat and the key in Run mode cast it, and Run mode alone leaves the mount at its normal
+  speed. A hoverboard has the mount sprint with its riding spells (its tests pin that), and
+  sprint requests on one cast nothing; its key is remembered for its flame trail (Zone.BoardTrail). The Walatiki Temple carrier
   spells disable both: their Dash maximum modifier (-200) leaves no dash
   (`PlayerResources.clamp/2`) and they are immune to Sprint 1316.
 
@@ -63,6 +69,8 @@ defmodule BezgelorWorld.Zone.Mobility do
   # Fallbacks if GameFormula isn't loaded (the rows' dataint0 values).
   @fallback_dash %{421 => 25_295, 422 => 25_296, 419 => 25_293, 420 => 25_294}
   @fallback_sprint %{415 => 1316, 1227 => 80_529}
+  # Column 3 (a mount): Mount Sprint 56476 in combat, Mount Sprint - Tier 2 80530 out of it.
+  @fallback_mount_sprint %{415 => 56_476, 1227 => 80_530}
 
   @type mode :: 0..2
   @type action :: {:cast, non_neg_integer()} | {:remove, [non_neg_integer()]}
@@ -87,6 +95,12 @@ defmodule BezgelorWorld.Zone.Mobility do
   @doc "Sprint - Tier 2 80529: out of combat, free."
   def free_sprint_spell, do: formula_spell(@free_sprint_formula, @fallback_sprint)
 
+  @doc "Mount Sprint (GameFormula 415, column 3): in combat, costs Endurance."
+  def mount_combat_sprint_spell, do: formula_spell(@combat_sprint_formula, @fallback_mount_sprint, :dataint03)
+
+  @doc "Mount Sprint - Tier 2 (GameFormula 1227, column 3): out of combat, free."
+  def mount_free_sprint_spell, do: formula_spell(@free_sprint_formula, @fallback_mount_sprint, :dataint03)
+
   @doc """
   The sprint spells on foot (both rows' `dataint0`). The rows' other columns
   (hoverboard, spaceship, mount: Mount Sprint - Tier 2 80530 is a riding
@@ -94,6 +108,14 @@ defmodule BezgelorWorld.Zone.Mobility do
   """
   @spec sprint_spells() :: [non_neg_integer()]
   def sprint_spells, do: [combat_sprint_spell(), free_sprint_spell()]
+
+  # The sprint spells a ground mount follows the movement mode with (`ctx.mount_sprint?`, #1560).
+  defp mount_sprint_spells, do: [mount_combat_sprint_spell(), mount_free_sprint_spell()]
+  defp all_sprint_spells, do: sprint_spells() ++ mount_sprint_spells()
+  defp ride?(ctx), do: ctx[:mounted?] == true and ctx[:mount_sprint?] == true
+  defp sprints_for(ctx), do: if(ride?(ctx), do: mount_sprint_spells(), else: sprint_spells())
+  defp free_for(ctx), do: if(ride?(ctx), do: mount_free_sprint_spell(), else: free_sprint_spell())
+  defp combat_for(ctx), do: if(ride?(ctx), do: mount_combat_sprint_spell(), else: combat_sprint_spell())
 
   @doc """
   Vitals whose regeneration an aura switches off: a UnitPropertyModifier on a
@@ -123,7 +145,7 @@ defmodule BezgelorWorld.Zone.Mobility do
   dead?}`, and `now` for a knockdown break): `{info, actions}`. Requests:
   `{:dash, direction}`, `{:knockdown_break, direction}`, `{:sprint,
   pressed?}`, `{:stop_cast, cast_id}`, `{:move_speed, mode}`, `{:combat,
-  in_combat?}`.
+  in_combat?}`, `{:mount, false}` (the ride ended), `{:mount, true}` (it began).
   """
   @spec request(map(), map(), term()) :: {map(), [action()]}
   def request(info, ctx, request) do
@@ -134,7 +156,7 @@ defmodule BezgelorWorld.Zone.Mobility do
 
   @doc "A player's mobility state (`%{mode, held}`): its movement mode and the sprint spell it holds."
   @spec mobility(map()) :: map()
-  def mobility(info), do: Map.get(info, :mobility) || %{mode: nil, held: nil}
+  def mobility(info), do: Map.get(info, :mobility) || %{mode: nil, held: nil, key: false}
 
   # -- dash --------------------------------------------------------------------
 
@@ -203,32 +225,41 @@ defmodule BezgelorWorld.Zone.Mobility do
 
   # -- sprint ------------------------------------------------------------------
 
+  # A hoverboard's sprint key casts nothing, so its speed and Endurance stay as
+  # they are: the key is remembered for the flame trail (Zone.BoardTrail).
+  defp decide(state, _info, %{board?: true, dead?: false} = ctx, {:sprint, true}),
+    do: {Map.put(state, :board_key, if(ctx[:in_combat?], do: :combat, else: :free)), []}
+
   defp decide(state, info, ctx, {:sprint, true}) do
     cond do
       ctx[:dead?] ->
         refuse(state, info, "sprint", :dead)
 
-      ctx[:mounted?] ->
+      ctx[:mounted?] and not ride?(ctx) ->
         refuse(state, info, "sprint", :mounted)
 
       true ->
-        spell4_id = if ctx[:in_combat?], do: combat_sprint_spell(), else: free_sprint_spell()
+        spell4_id = if ctx[:in_combat?], do: combat_for(ctx), else: free_for(ctx)
         Logger.debug("[Mobility] #{guid(info)} sprints (spell #{spell4_id}, in combat: #{ctx[:in_combat?] == true})")
         :telemetry.execute([:bezgelor, :mobility, :sprint], %{count: 1}, %{in_combat: ctx[:in_combat?] == true})
-        {%{state | held: spell4_id}, [{:cast, spell4_id}]}
+        {state |> Map.put(:held, spell4_id) |> Map.put(:key, true), [{:cast, spell4_id}]}
     end
   end
 
   defp decide(state, info, ctx, {:sprint, false}), do: let_go(state, info, ctx)
 
   # The client stops a sprint it knows of by cancelling its cast; other casts
-  # are the caster's business.
+  # are the caster's business. A cancel that names no sprint aura (the sprint
+  # expired, say, from empty Endurance while the key was held) still means the
+  # key is up: the cast id does not say which spell it was, so any unmatched
+  # cancel clears the key (a cancel of another cast while Shift is held costs
+  # only the resume after combat).
   defp decide(state, info, ctx, {:stop_cast, cast_id}) do
-    sprint = MapSet.new(sprint_spells())
+    sprint = MapSet.new(all_sprint_spells())
 
     if Enum.any?(Map.values(Map.get(info, :auras, %{})), &(&1[:cast_id] == cast_id and &1.spell4_id in sprint)),
       do: let_go(state, info, ctx),
-      else: {state, []}
+      else: {Map.put(state, :key, false), []}
   end
 
   # -- movement mode -------------------------------------------------------------
@@ -241,13 +272,33 @@ defmodule BezgelorWorld.Zone.Mobility do
 
   defp decide(state, info, _ctx, {:move_speed, mode}), do: refuse(state, info, "movement mode", {:mode, mode})
 
+  # -- mount ---------------------------------------------------------------------
+
+  # The ride ended (Zone.Instance's dismount): the movement mode's sprint decision runs again, as
+  # it does when the mode changes. Sprint mode out of combat sprints again; a sprint already on
+  # is left alone (mode_actions checks for it). While mounted nothing is cast (mode_actions).
+  # A mount sprint still on (Mount Sprint 56476, cast on the key in combat, is not one of the riding
+  # spells the dismount removes) goes with the ride.
+  defp decide(state, info, ctx, {:mount, false}) do
+    ride = if has_any?(info, mount_sprint_spells()), do: [{:remove, mount_sprint_spells()}], else: []
+    {drop_held(state, mount_sprint_spells()), ride ++ mode_actions(state, info, ctx)}
+  end
+
+  # The ride began (#1560): a ground mount sprints as the mode says, and the foot sprint ends.
+  defp decide(state, info, ctx, {:mount, true}) do
+    foot = if ride?(ctx) and has_any?(info, sprint_spells()), do: [{:remove, sprint_spells()}], else: []
+    state = if ride?(ctx), do: drop_held(state, sprint_spells()), else: state
+    {state, foot ++ mode_actions(state, info, ctx)}
+  end
+
   # -- combat --------------------------------------------------------------------
 
   # Entering combat stops the free sprint (held or from Sprint mode); a held
   # combat sprint carries on.
-  defp decide(state, info, _ctx, {:combat, true}) do
-    free = [free_sprint_spell()]
-    held = if state.held in free, do: nil, else: state.held
+  defp decide(state, info, ctx, {:combat, true}) do
+    free = [free_for(ctx)]
+    held = if state.held in [free_sprint_spell(), mount_free_sprint_spell()], do: nil, else: state.held
+    state = if state[:board_key] == :free, do: Map.delete(state, :board_key), else: state
 
     if has_any?(info, free) do
       Logger.debug("[Mobility] #{guid(info)} entered combat: sprint stops")
@@ -264,9 +315,14 @@ defmodule BezgelorWorld.Zone.Mobility do
   # Let go of the sprint key: the held sprint ends; Sprint mode's own sprint
   # stays out of combat.
   defp let_go(state, info, ctx) do
-    keep = if mode_sprint?(state, ctx), do: [free_sprint_spell()], else: []
-    remove = sprint_spells() -- keep
-    state = %{state | held: nil}
+    keep = if mode_sprint?(state, ctx), do: [free_for(ctx)], else: []
+    remove = sprints_for(ctx) -- keep
+
+    state =
+      state
+      |> Map.put(:held, nil)
+      |> Map.put(:key, false)
+      |> Map.delete(:board_key)
 
     cond do
       has_any?(info, remove) -> {state, [{:remove, remove}] ++ mode_actions(state, info, ctx)}
@@ -274,17 +330,18 @@ defmodule BezgelorWorld.Zone.Mobility do
     end
   end
 
-  # Out of combat in Sprint mode: the free sprint on (unless a sprint is
-  # already on). Otherwise the free sprint off unless the key holds it.
+  # Out of combat in Sprint mode, or with the sprint key still down (it was
+  # held through a fight): the free sprint on (unless a sprint is already on).
+  # Otherwise the free sprint off unless the key holds it.
   defp mode_actions(state, info, ctx) do
-    free = free_sprint_spell()
+    free = free_for(ctx)
 
     cond do
-      ctx[:dead?] or ctx[:mounted?] ->
+      ctx[:dead?] or (ctx[:mounted?] and not ride?(ctx)) ->
         []
 
-      mode_sprint?(state, ctx) ->
-        if has_any?(info, sprint_spells()), do: [], else: [{:cast, free}]
+      mode_sprint?(state, ctx) or key_down_out_of_combat?(state, ctx) ->
+        if has_any?(info, sprints_for(ctx)), do: [], else: [{:cast, free}]
 
       state.held == free ->
         []
@@ -297,7 +354,24 @@ defmodule BezgelorWorld.Zone.Mobility do
     end
   end
 
-  defp mode_sprint?(state, ctx), do: state.mode == @sprint and not (ctx[:in_combat?] == true)
+  # A ground mount in a session that has not sent its mode yet counts as Sprint mode (the client's
+  # default for every slot, 0x14093de2e).
+  defp mode_sprint?(state, ctx) do
+    (state.mode == @sprint or (state.mode == nil and ride?(ctx))) and not (ctx[:in_combat?] == true)
+  end
+
+  # The sprint key was held through a fight and is still down, in Run or Sprint mode (not Walk:
+  # the client sends nothing for a key press there). Behind `sprint_resume_after_combat`.
+  defp key_down_out_of_combat?(state, ctx) do
+    Application.get_env(:bezgelor_world, :sprint_resume_after_combat, true) == true and
+      Map.get(state, :key, false) == true and state.mode in [@run, @sprint] and
+      not (ctx[:in_combat?] == true)
+  end
+
+  @doc "The player's sprint key is no longer down (focus lost, options, riding, death)."
+  def release_key(info), do: Map.put(info, :mobility, Map.put(mobility(info), :key, false))
+
+  defp drop_held(state, spells), do: if(state.held in spells, do: %{state | held: nil}, else: state)
 
   defp has_any?(info, spells) do
     spells = MapSet.new(spells)
@@ -333,9 +407,9 @@ defmodule BezgelorWorld.Zone.Mobility do
     end
   end
 
-  defp formula_spell(formula, fallback) do
+  defp formula_spell(formula, fallback, column \\ :dataint0) do
     case Store.get_game_formula(formula) do
-      {:ok, %{dataint0: id}} when is_integer(id) and id > 0 -> id
+      {:ok, %{^column => id}} when is_integer(id) and id > 0 -> id
       _ -> Map.fetch!(fallback, formula)
     end
   rescue

@@ -16,6 +16,8 @@ defmodule BezgelorProtocol.TrustChecks do
   log violations, change nothing: the default while the limits are tuned against
   real clients, and what the day-one bot needs) and `:reject` (refuse what fails:
   a position is snapped back, a message dropped, a sustained flood disconnected).
+  A production release sets the rate limit to `:reject` (config/runtime.exs,
+  `RATE_LIMIT_MODE`); the movement check stays `:log`.
   The zone's `source` is `:server` (the map decides, the client's report is only
   compared) or `:client` (the client's report, as before).
 
@@ -71,6 +73,9 @@ defmodule BezgelorProtocol.TrustChecks do
       interaction: {15, 40},
       other: {30, 100}
     },
+    # A pickup of the same loot repeated within this is dropped before the zone and not
+    # counted, whatever the mode (the client sends one a frame until its grant arrives). 0: off.
+    loot_repeat_ms: 1_000,
     # :reject: this many messages dropped within the window disconnect.
     flood_drops: 200,
     flood_window_ms: 10_000,

@@ -46,7 +46,9 @@ defmodule BezgelorWorld.Quest.QuestSetupEscortTest do
       {:ok, route} = Escorts.route(12_598)
       zone = zone(22, escorts: true)
       world = for c <- creatures_of(zone, @calidor, hd(route.points), 1_000.0), do: c.entity.guid
-      assert length(world) == 3
+      # His captured spawn, the designed receivers of 6880 and 6881, and 6878's own hand-in inside the
+      # Recombination Complex (reports 1014, 1235); `go` still lands at the one his escort starts from.
+      assert length(world) == 4
 
       guid =
         enter(zone, connection(),

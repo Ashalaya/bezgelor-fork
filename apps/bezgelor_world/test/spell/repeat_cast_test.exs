@@ -1,0 +1,166 @@
+defmodule BezgelorWorld.Spell.RepeatCastTest do
+  @moduledoc """
+  A cast with `repeat_ms` (a script's) runs its last execution again every `repeat_ms` and is never finished
+  while it lasts: one ServerSpellStart, a ServerSpellGo with its hits each time, no ServerSpellFinish. A still
+  Fire Totem of Gromka's holds its Flamethrower (Spell4 76209: a 22 m cone, damage every 0.5 s, an endless
+  spell) on so; cast again each tick, the client drew the cone afresh each time, a flicker.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorCore.Telegraph
+  alias BezgelorWorld.Spell.Caster
+
+  @flamethrower 76_209
+  @pos {0.0, 0.0, 0.0}
+  @totem %{
+    guid: 0x4000_0100,
+    type: :creature,
+    entity_type: 0,
+    position: @pos,
+    rotation: {0.0, 0.0, 0.0},
+    hit_radius: 1.0,
+    faction: 1322,
+    difficulty: 0,
+    level: 10,
+    health: 40_000,
+    max_health: 40_000,
+    shield: 0,
+    max_shield: 0,
+    properties: %{35 => 1_000.0, 36 => 1_000.0},
+    alive?: true,
+    abilities: [],
+    action_set: [],
+    vitals: %{},
+    auras: [],
+    class: nil
+  }
+
+  defp player(guid, position) do
+    %{
+      guid: guid,
+      type: :player,
+      entity_type: 20,
+      position: position,
+      rotation: {0.0, 0.0, 0.0},
+      hit_radius: 1.0,
+      faction: 167,
+      level: 10,
+      health: 50_000,
+      max_health: 50_000,
+      shield: 0,
+      max_shield: 0,
+      properties: %{},
+      alive?: true
+    }
+  end
+
+  defp world(units) do
+    %{
+      units_near: fn _position, _radius -> units end,
+      unit: fn guid -> Enum.find(units, &(&1.guid == guid)) end,
+      random: fn
+        95, 103 -> 100
+        1, 10_000 -> 9_999
+      end
+    }
+  end
+
+  defp kinds(actions, kind), do: for({:to_all, ^kind, _} <- actions, do: kind)
+
+  test "a repeating cast hits every repeat_ms in the one cast and is never finished" do
+    inside = player(0x2000_0001, Telegraph.point_for_telegraph(@pos, :math.pi() / 2, 8.0))
+    world = world([@totem, inside])
+
+    {caster, started} = Caster.cast(Caster.new(), %{spell4_id: @flamethrower, target_id: 0, user_initiated: false, repeat_ms: 500}, @totem, 0)
+    assert length(kinds(started, :server_spell_start)) == 1
+    [id] = for {:schedule, _, id} <- started, do: id
+
+    {caster, runs} =
+      Enum.reduce(1..4, {caster, []}, fn n, {caster, runs} ->
+        {caster, actions} = Caster.execute(caster, id, @totem, n * 500, world)
+        {caster, runs ++ [actions]}
+      end)
+
+    for actions <- runs do
+      assert kinds(actions, :server_spell_go) == [:server_spell_go]
+      assert kinds(actions, :server_spell_finish) == []
+      assert kinds(actions, :server_spell_start) == []
+      assert {:schedule, 500, id} in actions
+      assert Enum.any?(actions, &match?({:damage, 0x2000_0001, _, _}, &1)), "no hit: #{inspect(actions, limit: 5)}"
+      # (each execution reports its hits: the challenges a hit loses, Gromka's Dodge This)
+      assert {:spell_success, @flamethrower, [0x2000_0001]} in actions
+    end
+
+    assert Map.has_key?(caster.pending, id)
+  end
+
+  test "a repeating cast's cone is placed where its caster faces at each execution" do
+    ahead = player(0x2000_0001, Telegraph.point_for_telegraph(@pos, :math.pi() / 2, 8.0))
+    behind = player(0x2000_0002, Telegraph.point_for_telegraph(@pos, -:math.pi() / 2, 8.0))
+    world = world([@totem, ahead, behind])
+
+    {caster, started} = Caster.cast(Caster.new(), %{spell4_id: @flamethrower, target_id: 0, user_initiated: false, repeat_ms: 500}, @totem, 0)
+    [id] = for {:schedule, _, id} <- started, do: id
+    {caster, first} = Caster.execute(caster, id, @totem, 500, world)
+    assert Enum.any?(first, &match?({:damage, 0x2000_0001, _, _}, &1))
+    refute Enum.any?(first, &match?({:damage, 0x2000_0002, _, _}, &1))
+
+    # (turned half round meanwhile, as a Fire Totem does in a stage it spins)
+    {_caster, second} = Caster.execute(caster, id, %{@totem | rotation: {:math.pi(), 0.0, 0.0}}, 1_000, world)
+    assert Enum.any?(second, &match?({:damage, 0x2000_0002, _, _}, &1))
+    refute Enum.any?(second, &match?({:damage, 0x2000_0001, _, _}, &1))
+  end
+
+  # (`hold_facing: true`, a script's: Gromka's Shield and Destroy, 76201, a cast on herself with no telegraph, holds
+  # the facing she has instead of turning after the players; a tester on the client, 2026-12-07)
+  test "a cast with hold_facing holds its caster's facing though it has no telegraph" do
+    unit = %{@totem | rotation: {1.25, 0.0, 0.0}}
+    request = %{spell4_id: 76_201, target_id: unit.guid, user_initiated: false}
+    {_caster, plain} = Caster.cast(Caster.new(), request, unit, 0)
+    refute Enum.any?(plain, &match?({:hold_facing, _}, &1))
+
+    {_caster, held} = Caster.cast(Caster.new(), Map.put(request, :hold_facing, true), unit, 0)
+    assert {:hold_facing, 1.25} in held
+
+    # (a point: it turns to look at it, Gromka at the middle of her room wherever her Teleport left her)
+    {_caster, toward} = Caster.cast(Caster.new(), Map.put(request, :hold_facing, {10.0, 0.0, 0.0}), unit, 0)
+    assert [{:hold_facing, yaw}] = for({:hold_facing, _} = a <- toward, do: a)
+    assert_in_delta yaw, Telegraph.angle_to(@pos, {10.0, 0.0, 0.0}), 0.0001
+    refute_in_delta yaw, 1.25, 0.1
+  end
+
+  # (`quiet_repeats: true`, a script's: a Botherbot holds Smashy on every 250 ms as it runs; each Go is a new execution
+  # on the client, which started the spell's visuals on it again: a tester, 2026-12-10)
+  test "with quiet_repeats a repeat that strikes nobody sends no Go; the first execution and a repeat that strikes do" do
+    inside = player(0x2000_0001, Telegraph.point_for_telegraph(@pos, :math.pi() / 2, 8.0))
+    request = %{spell4_id: @flamethrower, target_id: 0, user_initiated: false, repeat_ms: 500, quiet_repeats: true}
+    {caster, started} = Caster.cast(Caster.new(), request, @totem, 0)
+    [id] = for {:schedule, _, id} <- started, do: id
+
+    {caster, first} = Caster.execute(caster, id, @totem, 500, world([@totem]))
+    assert kinds(first, :server_spell_go) == [:server_spell_go], "the first execution sends its Go"
+
+    {caster, empty} = Caster.execute(caster, id, @totem, 1_000, world([@totem]))
+    assert kinds(empty, :server_spell_go) == []
+    assert {:schedule, 500, id} in empty
+
+    {_caster, struck} = Caster.execute(caster, id, @totem, 1_500, world([@totem, inside]))
+    assert kinds(struck, :server_spell_go) == [:server_spell_go]
+    assert Enum.any?(struck, &match?({:damage, 0x2000_0001, _, _}, &1))
+
+    # (without it, every repeat sends its Go)
+    {caster, started} = Caster.cast(Caster.new(), Map.delete(request, :quiet_repeats), @totem, 0)
+    [id] = for {:schedule, _, id} <- started, do: id
+    {caster, _} = Caster.execute(caster, id, @totem, 500, world([@totem]))
+    {_caster, loud} = Caster.execute(caster, id, @totem, 1_000, world([@totem]))
+    assert kinds(loud, :server_spell_go) == [:server_spell_go]
+  end
+
+  test "without repeat_ms the cast runs once" do
+    {caster, started} = Caster.cast(Caster.new(), %{spell4_id: @flamethrower, target_id: 0, user_initiated: false}, @totem, 0)
+    [id] = for {:schedule, _, id} <- started, do: id
+    {caster, actions} = Caster.execute(caster, id, @totem, 0, world([@totem]))
+    refute Enum.any?(actions, &match?({:schedule, _, ^id}, &1))
+    refute Map.has_key?(caster.pending, id)
+  end
+end

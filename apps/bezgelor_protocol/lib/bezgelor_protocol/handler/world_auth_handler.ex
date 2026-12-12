@@ -12,6 +12,10 @@ defmodule BezgelorProtocol.Handler.WorldAuthHandler do
   3. Update encryption to use session-key-derived key
   4. Wait for client to send ClientCharacterList (handled separately)
 
+  On a test world (`BezgelorProtocol.Handoff.client?/0`) a key this world does not know is
+  offered to live instead (`BezgelorProtocol.Handoff.Entry.redeem/1`): the player chose this
+  realm on live's Change Realm. Everywhere else nothing changes.
+
   Note: Character list is NOT sent here. The client will request it
   via ClientCharacterList packet, which is handled by CharacterListHandler.
   """
@@ -22,6 +26,7 @@ defmodule BezgelorProtocol.Handler.WorldAuthHandler do
   alias BezgelorProtocol.PacketReader
   alias BezgelorCrypto.PacketCrypt
   alias BezgelorDb.Accounts
+  alias BezgelorProtocol.Handoff
 
   require Logger
 
@@ -41,9 +46,14 @@ defmodule BezgelorProtocol.Handler.WorldAuthHandler do
   end
 
   defp process_auth(packet, state) do
-    with {:ok, account} <- validate_session(packet) do
+    with {:ok, account} <- validate_session(packet, state),
+         :ok <- check_suspension(account) do
       # Store account in session
       state = put_in(state.session_data[:account_id], account.id)
+
+      # So a ban, closure or password reset finds this connection at character select too
+      if Process.whereis(BezgelorWorld.AccountConnections),
+        do: Registry.register(BezgelorWorld.AccountConnections, account.id, nil)
 
       # CRITICAL: Update encryption key to use session key
       # This matches NexusForever's SetEncryptionKey(helloRealm.SessionKey)
@@ -78,7 +88,17 @@ defmodule BezgelorProtocol.Handler.WorldAuthHandler do
     end
   end
 
-  defp validate_session(packet) do
+  # A ban or suspension refuses the world too, not only the login and realm servers: a session key
+  # issued before the suspension (or on another node) must not let the account in.
+  defp check_suspension(account) do
+    case Accounts.check_suspension(account) do
+      :ok -> :ok
+      {:error, :account_banned} -> {:error, :account_banned}
+      {:error, {:account_suspended, _days}} -> {:error, :account_suspended}
+    end
+  end
+
+  defp validate_session(packet, state) do
     # The client sends raw bytes; the database holds the stored (hex) form.
     session_key_hex = Accounts.encode_session_key(packet.session_key)
 
@@ -86,8 +106,13 @@ defmodule BezgelorProtocol.Handler.WorldAuthHandler do
     # to prevent race conditions between session lookup and account ID verification
     case Accounts.validate_session_key_with_account(packet.email, session_key_hex, packet.account_id) do
       {:error, :session_not_found} ->
-        Logger.debug("Invalid session for email: #{packet.email}")
-        {:error, :invalid_session}
+        if Handoff.client?() do
+          # A test world: a key it does not know may be one live issued for the switch here.
+          Handoff.Entry.redeem(packet, state.session_data[:client_ip])
+        else
+          Logger.debug("Invalid session for email: #{packet.email}")
+          {:error, :invalid_session}
+        end
 
       {:error, :session_expired} ->
         Logger.info("Session expired for email: #{packet.email}")

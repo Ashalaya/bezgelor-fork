@@ -3171,16 +3171,16 @@
       "id": 166,
       "name": "The Sanctuary Defiled (Sanctuary of the Swordmaiden, world 1271)",
       "provenance": "guess",
-      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived). The flow: the Approach and Shallaos, then the three wings in any order (Ondu, Skash, Rayna: objectives 480, 483, 486; the three relics 481 are collected from their bosses, a fourth is spare), the relics are placed (482), the Spiritual Revival ritual (event 202, hidden objective 655) and Selene (492) follow the wings (https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden, reference; https://wildstar.fandom.com/wiki/Patch_09/29/2015 left one wing out: not built, GitHub issue). Medals by points like the other dungeons (medal \"points\"): the bosses are 5 x 400 = 2000, the 18 optional objectives we build 18 x 300 = 5400, the timer bonus 2200, the nine challenges we build, eight of which carry 300 points (1506 Deathless in the Dungeon has none in the table): 8 x 300 = 2400 (1503 and 5346 are not built; 628 and 5180 have no points). Thresholds (guess, from the launch rule of https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden: bronze = optionals, silver = in time, gold = challenges): bronze 7400 = every boss and every optional; silver 9600 = bronze + the timer bonus (60 min); gold 12000 = silver + the eight challenges with points (and no deaths). Challenges hold unless a script fails them; 1504 is started by Skash's engagement (its 1200 s limit is the objective's own). Kill credit of the cluster objectives names its creatures (the cluster target groups, types 9 and 11, have no creature list we can read).",
+      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived). The flow: the Approach and Shallaos, then the three wings in any order (Ondu, Skash, Rayna: objectives 480, 483, 486; the three relics 481 are collected from their bosses, a fourth is spare), the relics are placed (482), the Spiritual Revival ritual (event 202, hidden objective 655) and Selene (492) follow the wings (https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden, reference; https://wildstar.fandom.com/wiki/Patch_09/29/2015 left one wing out: not built, GitHub issue). Medals by points like the other dungeons (medal \"points\"): the bosses are 5 x 400 = 2000, the 18 optional objectives we build 18 x 300 = 5400, the timer bonus 2200, the ten challenges we build, nine of which carry 300 points (1506 Deathless in the Dungeon has none in the table): 9 x 300 = 2700 (1503, Rayna without being burned by a Totem of Flame, fails when the totems' Righteous Fire 43610 hits a player before Rayna is down; 628 and 5180 have no points), and Kill Enemies (5346, 2000 points: 20 kills of trash-pack creatures, designed as in Stormtalon's Lair and Skullcano). Thresholds (guess, from the launch rule of https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden: bronze = optionals, silver = in time, gold = challenges): bronze 9400 = every boss, every optional and Kill Enemies; silver 11600 = bronze + the timer bonus (60 min); gold 14300 = silver + the nine challenges with points (and no deaths). Challenges hold unless a script fails them; 1504 is started by Skash's engagement (its 1200 s limit is the objective's own). Kill credit of the cluster objectives names its creatures (the cluster target groups, types 9 and 11, have no creature list we can read).",
       "start": {
         "kind": "script"
       },
       "scope": "instance",
       "medal": "points",
       "thresholds": [
-        7400,
-        9600,
-        12000
+        9400,
+        11600,
+        14300
       ],
       "sequence": [
         [
@@ -3232,7 +3232,8 @@
         2384,
         2385,
         2386,
-        2387
+        2387,
+        1503
       ],
       "hold_unless_failed": [
         1506,
@@ -3242,7 +3243,8 @@
         2384,
         2385,
         2386,
-        2387
+        2387,
+        1503
       ],
       "enter": [
         613,
@@ -5939,7 +5941,8 @@
         "2954": 250,
         "2955": 250,
         "2956": 250,
-        "2922": 250
+        "2922": 250,
+        "2952": 500
       },
       "counts": {
         "2680": 1,
@@ -6023,6 +6026,24 @@
         "kind": "script"
       },
       "scope": "instance",
+      "script_activates": [
+        4490,
+        4493,
+        4492,
+        4491,
+        4494,
+        4343,
+        4345
+      ],
+      "radii": {
+        "4490": 8.5,
+        "4493": 8.5,
+        "4492": 8.5,
+        "4491": 8.5,
+        "4494": 8.5,
+        "4343": 8.5,
+        "4345": 8.5
+      },
       "medal": "points",
       "thresholds": [
         4000,
@@ -6034,22 +6055,43 @@
           4341
         ],
         [
+          4490
+        ],
+        [
           4342
+        ],
+        [
+          4493
         ],
         [
           4496
         ],
         [
+          4492
+        ],
+        [
           4495
+        ],
+        [
+          4491
         ],
         [
           4497
         ],
         [
+          4494
+        ],
+        [
           4498
         ],
         [
+          4343
+        ],
+        [
           4499
+        ],
+        [
+          4345
         ],
         [
           4346
@@ -6100,7 +6142,7 @@
         "4499": 1
       },
       "provenance": "guess",
-      "basis": "designed. Objectives, texts, counts, medal points and target groups are the client tables (derived); the order (Invulnotron, Gromka, Iruki, then Seek-N-Slaughter, Icebox Mk. 2 and Super-Invulnotron in the Seminar, Wrathbone) is the order of the objectives and anchors (https://wildstar.fandom.com/wiki/Protogames_Academy, https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). Medal points: bosses 500 + 500 + 750 + 500 + 500 + 750 + 500 = 4000; Immortal (4436) 3500; the timer bonus 4960 2500 (23 minutes); the seven veteran-only challenges 4930-4936 500 each. Thresholds (guess: no source gives them; the launch rule of Skullcano: bronze = all objectives, silver = within the time limit, gold = silver plus the challenges): bronze 4000 (every boss), silver 6500 (+ the 23-minute bonus), gold 10000 (+ no deaths). On normal the veteran-only challenges are failed at the start, and on veteran the ones that need a mechanic we have not built (4930, 4931, 4932, 4933) are, so that no medal points are given for them."
+      "basis": "designed. Objectives, texts, counts, medal points and target groups are the client tables (derived); the order (Invulnotron, Gromka, Iruki, then Seek-N-Slaughter, Icebox Mk. 2 and Super-Invulnotron in the Seminar, Wrathbone) is the order of the objectives and anchors (https://wildstar.fandom.com/wiki/Protogames_Academy, https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). Medal points: bosses 500 + 500 + 750 + 500 + 500 + 750 + 500 = 4000; Immortal (4436) 3500; the timer bonus 4960 2500 (23 minutes); the seven veteran-only challenges 4930-4936 500 each. Thresholds (guess: no source gives them; the launch rule of Skullcano: bronze = all objectives, silver = within the time limit, gold = silver plus the challenges): bronze 4000 (every boss), silver 6500 (+ the 23-minute bonus), gold 10000 (+ no deaths). On normal the veteran-only challenges are failed at the start, and on veteran the ones that need a mechanic we have not built (4930, 4931, 4932, 4933) are, so that no medal points are given for them. A gather objective stands before every boss (every member inside its 15 m volume: 4490 before Invulnotron, 4493 Gromka, 4492 Iruki, 4491, 4494 and 4343 the three bosses of the Seminar, 4345 Wrathbone), and the boss's own objective opens when it is done (a player's recollection of the live dungeon: the group readies in a blue circle before each fight; guess: which of the Seminar's three gather objectives is whose). None of them activates by itself: the map script activates each when the group is where it is (`script_activates`), the first when the group has been carried to the first room. The gather volumes are counted within 8.5 m, not the 15 m of their WorldLocation2 (`radii`): the ring that marks them (Creature2 70003, model scale 0.5) is smaller than 15 m as the client draws it, and a player beside the ring was counted as inside (a tester on the client). 8.5 m is the radius of the location under the same model at the same scale in Evil from the Ether (Creature2 71003 \"Gather Ring (.5 scale)\" at WL50278, radius 8.557: NexusForever world capture); guess, to check against the ring on the client."
     },
     {
       "id": 672,

@@ -600,10 +600,10 @@
       },
       "sequence": [
         [
-          1818
+          1821
         ],
         [
-          1821
+          1818
         ],
         [
           1819
@@ -720,7 +720,7 @@
       "phase_on": [
         {
           "phase": 1,
-          "on": "succeeded:1821"
+          "on": "succeeded:1818"
         },
         {
           "phase": 2,
@@ -756,7 +756,7 @@
         }
       ],
       "provenance": "guess",
-      "basis": "designed. The 35 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the retail run chose among arenas and fights (the tables hold the Rockstar Yeti, the Championator, the Voodoo Kin, the houndmasters, Pyro and Maniac, Showtime, the Charnel Chamber, Brick Braggor's final fight, the Splorg trial, the dance-off, the score tokens and the penalty boxes), a run here is the Proving Ground, the Swarm Pit, the Chamber of Choices, Faction Friction and the Main Event with three rounds (Goon Squad, Slice and Dice, the Shock King), then the Safe Zone (guess). 1914 and 1915 carry the completes-the-event flag; \"Brick\" Braggor (an announcer in the normal rows, the final boss of the veteran fight 4671) is not built. The gold medal needs the rescued contestants, the ten golden skulls, an endorsement and the 20 minute timer 4707"
+      "basis": "designed. The 35 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the retail run chose among arenas and fights (the tables hold the Rockstar Yeti, the Championator, the Voodoo Kin, the houndmasters, Pyro and Maniac, Showtime, the Charnel Chamber, Brick Braggor's final fight, the Splorg trial, the dance-off, the score tokens and the penalty boxes), a run here is the Proving Ground, the Swarm Pit, the Chamber of Choices, Faction Friction and the Main Event with three rounds (Goon Squad, Slice and Dice, the Shock King), then the Safe Zone (guess). The run opens with 1821 (talk to Pilot Taboro, the client's start flag 0x1) and then 1818 (everyone into the shuttle's airlock), whose success takes the group to the Proving Ground (derived flags; the order inferred). 1914 and 1915 carry the completes-the-event flag; \"Brick\" Braggor (an announcer in the normal rows, the final boss of the veteran fight 4671) is not built. The gold medal needs the rescued contestants, the ten golden skulls, an endorsement and the 20 minute timer 4707"
     },
     {
       "id": 447,
@@ -1130,11 +1130,24 @@
         {
           "phase": 7,
           "on": "active:4447"
+        },
+        {
+          "phase": 8,
+          "on": "active:4417"
         }
       ],
       "locations": {
         "4447": 48683
       },
+      "enter_zones": {
+        "4421": 4625
+      },
+      "early_kills": [
+        4423,
+        4449,
+        4450,
+        4417
+      ],
       "provenance": "guess",
       "basis": "designed. The 38 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order of the steps follows the quest direction ids, the zone ids (Incubation Complex 4625, Biomatics Chamber 4627-4631, Creche 4633-4635) and the objective texts (\"continue the search\", then \"search for Captain Hugo\": the last wing is the Creche) (guess); the order of the two optional wings is ours. The creature that completes each activation, talk or kill objective is read from the target groups (derived) or named in credit (guess). The gold medal needs every optional objective and the 30 minute timer 4690 (the veteran-only objectives 4584-4586, 4684, 4686 and 4693 are not built: the notes of the instance document)"
     },

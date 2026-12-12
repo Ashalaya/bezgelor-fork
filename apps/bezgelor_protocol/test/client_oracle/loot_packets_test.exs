@@ -143,6 +143,19 @@ defmodule BezgelorProtocol.ClientOracle.LootPacketsTest do
     assert String.starts_with?(struct, h32(@corpse) <> h32(0) <> h32(1) <> h32(0))
   end
 
+  test "ServerLootNotify: the OmniBits burst (owned by the player, three AccountCurrency bits, explosion set)" do
+    bit = %LootItem{type: :account_currency, item_id: 6, amount: 1, can_loot: true, explosion: true}
+
+    {_payload, struct} =
+      check(:server_loot_notify, ServerLootNotify, %ServerLootNotify{
+        owner_unit_id: @player,
+        explosion: true,
+        items: [bit, bit, bit]
+      })
+
+    assert String.starts_with?(struct, h32(@player) <> h32(0) <> h32(1) <> h32(3))
+  end
+
   test "ServerLootGrant: owner, looter and the LootItem as the client decodes it" do
     i = item()
 

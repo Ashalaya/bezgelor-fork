@@ -60,6 +60,8 @@ DATA = os.path.join(ROOT, 'apps/bezgelor_data/priv/data/')
 sys.path.insert(0, os.path.join(ROOT, 'tools/tbl_extractor'))
 
 # The coverage test uses the same reading (keep the two in step).
+# A step's own text that links the place the portal leads to (`Link="Location:N"`), the destination of rule portal_link.
+PORTAL_LINK = re.compile(r'Link="Location:(\d+)"')
 STEP = re.compile(r"\b(use|take|enter|go through|step onto|step on|ride|launch|activate)\b[^.]{0,40}?"
                   r"\b(teleporters?|transporter|portal|teleport pad|transport ship)\b", re.I)
 CREATURE_LINK = re.compile(r'\$m?\(creature=(\d+)\)')
@@ -156,6 +158,14 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
     def has_spell(cid):
         return any((creatures.get(cid) or {}).get('spell4IdActivate%02d' % i) for i in range(4))
 
+    def pressable(cid):
+        """A unit the client offers a click on: an activate spell, or no spell and an activation prompt (the
+        prompt's text, localizedTextIdActivateSpellText). The server runs an exit unit on the second kind's
+        ClientActivateUnit press (Zone.Instance.plain_exit_unit/4, ObjectiveRules.spell_less?/1), as for the
+        Prosperity Caverns 'Tunnel' (45987), which has the same shape as the Explorer door entrance 26655."""
+        c = creatures.get(cid) or {}
+        return has_spell(cid) or bool(c.get('localizedTextIdActivateSpellText'))
+
     entries, lines = [], []
     for row in load('PathExplorerDoorEntrance.json'):
         s, m, rid = row['creature2IdSurface'], row['creature2IdMicro'], row['ID']
@@ -196,16 +206,16 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
             lines.append((0, 0, rid, 'explorer door row %d: hand-written, the rule %s (%s)'
                           % (rid, 'agrees' if same else 'DIFFERS', '; '.join(agree))))
             continue
-        if not (has_spell(s) and has_spell(m)):
-            skip('no activate spell on %s: the client offers no click by our reading, and pressing it runs no exit unit'
-                 % ' and '.join(str(u) for u in (s, m) if not has_spell(u)))
+        if not (pressable(s) and pressable(m)):
+            skip('no activate spell or prompt on %s: the client offers no click by our reading, and pressing it runs no exit unit'
+                 % ' and '.join(str(u) for u in (s, m) if not pressable(u)))
             continue
         for unit, to, why in pair:
             name = (creatures.get(unit) or {}).get('description') or ''
             entries.append({'creature': unit, 'quest': None,
                             'label': 'Explorer door %d: %s' % (row['pathExplorerDoorId'], name),
                             'to': {'world_location': to}, 'provenance': 'derived', 'rule': 'explorer_door',
-                            'derived': 'Activate only (no move effect). ' + why + '. No quest gate.', 'generated': True})
+                            'derived': 'Activate only, or a prompt with no activate spell (no move effect). ' + why + '. No quest gate.', 'generated': True})
         lines.append((0, 0, rid, 'explorer door row %d: written (%d -> %d, %d -> %d)' % (rid, s, landing, m, surface)))
     return entries, lines
 
@@ -397,6 +407,16 @@ def main():
         return [objectives[q[k]] for k in ('objective0', 'objective01', 'objective02', 'objective03', 'objective04',
                                            'objective05') if q.get(k) in objectives]
 
+    def portal_of(quest_id):
+        """The Simple-kind portal (CreationTypeEnum 10, its description says Portal and names quest `quest_id`) that
+        no capture has, or None (rule `portal_link`; the generator places it, tools/designed_spawns/generate.py)."""
+        captured = {cid for ps in units.values() for cid, _ in ps}
+        found = [cid for cid, c in sorted(creatures.items())
+                 if c.get('CreationTypeEnum') == 10 and cid not in captured
+                 and re.search(r'portal', c.get('description') or '', re.I)
+                 and re.search(r'\bQ%d\b' % quest_id, c.get('description') or '')]
+        return found[0] if len(found) == 1 else None
+
     def derive(q, o):
         """A generated entry for an uncovered step (with `to` null when nothing derives one)."""
         title = text(q['localizedTextIdTitle'])
@@ -445,6 +465,17 @@ def main():
                                            math.dist(pos(wl[near['worldLocation2Id']]), p), after['ID'],
                                            objective_text(after).strip(), zone, nxt['worldZoneId'], m['ID'],
                                            m['worldZoneId'], nxt['worldZoneId']))
+        link = PORTAL_LINK.search(text(o['localizedTextIdFull']))
+        portal = portal_of(q['ID'])
+        if link and portal and int(link.group(1)) in wl:
+            m = wl[int(link.group(1))]
+            return dict(base, creature=portal, quest=q['ID'], to={'world_location': m['ID']}, provenance='derived',
+                        rule='portal_link',
+                        derived="the step's own text links WorldLocation2 %d (%s, world %d, zone %d): the portal the step "
+                                "names is Creature2 %d (CreationTypeEnum 10, a prompt with no activate spell, named for quest "
+                                "%d, in no capture); using it leads there (bez-933)."
+                                % (m['ID'], objective_text(o).strip(), m['worldId'],
+                                   m['worldZoneId'], portal, q['ID']))
         return dict(base, to=None, provenance='guess', rule='unknown',
                     basis='no rule derives the destination (see unknown); to is null, so the server skips the step',
                     unknown='no rule derives the destination: no EnterZone objective follows with a map marker%s, and the '

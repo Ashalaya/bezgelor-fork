@@ -42,7 +42,8 @@ defmodule BezgelorWorld.Script.Encounter do
 
   An ability with a `hazard` (see `EncounterSpec`) is cast by a creature
   spawned on the chosen player's position, tagged `{:"hazard_<index>", n}` (its own timer `{:hazard, tag}` despawns it),
-  because a spell's telegraph is placed where its caster stands.
+  because a spell's telegraph is placed where its caster stands; with
+  `cast_at: "player"` the creature casts at that player instead.
 
   ## Game events (F12)
 
@@ -151,10 +152,14 @@ defmodule BezgelorWorld.Script.Encounter do
   defp setup_actions(spec), do: setup_actions(spec, setup_flags(spec))
 
   defp setup_flags(spec) do
-    %{stationary: spec.stationary}
+    # (`difficulty`: 0 normal, 1 veteran, for the Difficulty prerequisite of its own spells' rows: Spell.Prerequisite)
+    %{stationary: spec.stationary, difficulty: if(Map.get(spec, :difficulty) == "veteran", do: 1, else: 0)}
     |> then(&if(spec.aggro_range, do: Map.put(&1, :aggro_range, spec.aggro_range), else: &1))
     |> then(&if(Map.get(spec, :aggressive), do: Map.put(&1, :aggressive, true), else: &1))
+    |> then(&if(Map.get(spec, :fixed_facing), do: Map.put(&1, :fixed_facing, true), else: &1))
+    |> then(&if(Map.get(spec, :interrupt_armor_recharge) == false, do: Map.put(&1, :armor_recharge, false), else: &1))
     |> then(&if((range = EncounterSpec.cast_range(spec)) > 0, do: Map.put(&1, :cast_range, range), else: &1))
+    |> then(&if(range = EncounterSpec.engage_range(spec), do: Map.put(&1, :engage_range, range), else: &1))
   end
 
   # Its passives: spells it casts on itself (an immunity it is meant to carry).
@@ -166,6 +171,7 @@ defmodule BezgelorWorld.Script.Encounter do
       {:set_leash, :self, spec.leash_range},
       {:auto_attack, :self, spec.auto_attack}
     ] ++
+      if(Map.get(spec, :run_speed), do: [{:set_run_speed, :self, spec.run_speed}], else: []) ++
       if(spec.interrupt_armor, do: [{:set_interrupt_armor, :self, spec.interrupt_armor}], else: []) ++
       if(spec.moo_spell, do: [{:set_flags, :self, %{moo_spell: spec.moo_spell}}], else: [])
   end
@@ -363,20 +369,31 @@ defmodule BezgelorWorld.Script.Encounter do
   # come with it, a fixate on the player it was aimed at).
   # (an ability with no spell only does its actions: cages that come back, a wave of adds)
   defp cast_actions(%{hazard: nil, spell4_id: nil} = ability, ctx),
-    do: extra(ability, resolve_target(ability.target, ctx), ctx)
+    do: extra(ability, resolve_target(ability.target, ctx, pick_range(ability)), ctx)
 
   defp cast_actions(%{hazard: nil} = ability, ctx) do
-    target = resolve_target(ability.target, ctx)
+    target = resolve_target(ability.target, ctx, pick_range(ability))
     # A spell with a veteran row of its own (Thunder Cross 38786 / 63231).
     spell = if ability[:veteran_spell4_id] && difficulty(ctx) == "veteran", do: ability.veteran_spell4_id, else: ability.spell4_id
-    [{:cast, :self, spell, if(is_list(target), do: :target, else: target)}] ++ extra(ability, target, ctx)
+    cast_target = if is_list(target), do: :target, else: target
+
+    cast =
+      if Map.get(ability, :draw_telegraphs, true),
+        do: {:cast, :self, spell, cast_target},
+        else: {:cast, :self, spell, cast_target, draw_telegraphs: false}
+
+    [cast] ++ extra(ability, target, ctx)
   end
 
   defp cast_actions(%{hazard: hazard} = ability, ctx) do
-    targets = ability.target |> resolve_target(ctx) |> List.wrap()
+    targets = ability.target |> resolve_target(ctx, pick_range(ability)) |> List.wrap()
 
-    positions =
-      for guid <- targets, is_integer(guid), %{position: position} <- [Context.player(ctx, guid)], do: position
+    aimed =
+      for guid <- targets, is_integer(guid), %{position: position} <- [Context.player(ctx, guid)], do: {guid, position}
+
+    # (a hazard that casts at its player: one, the first picked)
+    aimed = if Map.get(hazard, :cast_at) == :player, do: Enum.take(aimed, 1), else: aimed
+    positions = for {_guid, position} <- aimed, do: position
 
     opts =
       if(hazard.level, do: [level: hazard.level], else: []) ++
@@ -389,6 +406,9 @@ defmodule BezgelorWorld.Script.Encounter do
       Enum.flat_map(positions, fn position ->
         tag = {hazard_tag(ability), System.unique_integer([:positive])}
 
+        # (on itself, or at its player: a telegraph the client places on the cast's primary target goes with them)
+        at = if Map.get(hazard, :cast_at) == :player, do: elem(hd(aimed), 0), else: {:spawned, tag}
+
         [
           {:spawn, hazard.creature, position, [tag: tag, count: 1] ++ opts},
           # A portal explodes; it does not fight (no aggro, no swings, nothing to kill).
@@ -397,7 +417,7 @@ defmodule BezgelorWorld.Script.Encounter do
         ] ++
           hazard_scale(hazard, tag) ++
           [
-            {:cast, {:spawned, tag}, ability.spell4_id, {:spawned, tag}},
+            {:cast, {:spawned, tag}, ability.spell4_id, at},
             # (its `linger_ms` outlasts the spell's landing: a unit despawned first hit nothing; Homing Barrage and
             # Snap Trap stayed only as long as their spell and never landed)
             {:timer, {:hazard, tag}, hazard.linger_ms}
@@ -486,27 +506,42 @@ defmodule BezgelorWorld.Script.Encounter do
     end
   end
 
+  # How far from the boss a player may stand to be the ability's random (or nearest, farthest) pick: the default, or
+  # with `target_range: :spell` its Spell4's own maxRange (Seek-N-Slaughter's Homing Missile, 60 m), or a number.
+  defp pick_range(%{target_range: :spell, spell4_id: id}) when is_integer(id) do
+    case BezgelorData.Store.get(:spells, id) do
+      {:ok, %{max_range: r}} when is_number(r) and r > 0 -> r / 1
+      _ -> EncounterSpec.random_player_range()
+    end
+  end
+
+  defp pick_range(%{target_range: r}) when is_number(r), do: r / 1
+  defp pick_range(_ability), do: EncounterSpec.random_player_range()
+
   defp delay(ms, 0), do: max(ms, 0)
   defp delay(ms, jitter) when is_integer(jitter) and jitter > 0, do: max(ms - jitter + :rand.uniform(2 * jitter + 1) - 1, 0)
   defp delay(ms, _), do: max(ms, 0)
 
-  def resolve_target(:self, _ctx), do: :self
-  def resolve_target(:target, _ctx), do: :target
+  def resolve_target(kind, ctx), do: resolve_target(kind, ctx, EncounterSpec.random_player_range())
 
-  def resolve_target(:all_players, ctx) do
+  def resolve_target(:self, _ctx, _range), do: :self
+  def resolve_target(:target, _ctx, _range), do: :target
+
+  # (`range`: how far from the owner a player may stand to be picked)
+  def resolve_target(:all_players, ctx, range) do
     case owner(ctx) do
       %{position: position} ->
-        for p <- Context.players_in_range(ctx, position, EncounterSpec.random_player_range()), do: p.guid
+        for p <- Context.players_in_range(ctx, position, range), do: p.guid
 
       nil ->
         []
     end
   end
 
-  def resolve_target(kind, ctx) when kind in [:random_player, :random_other, :nearest, :farthest] do
+  def resolve_target(kind, ctx, range) when kind in [:random_player, :random_other, :nearest, :farthest] do
     case owner(ctx) do
       %{position: position} = me ->
-        players = Context.players_in_range(ctx, position, EncounterSpec.random_player_range())
+        players = Context.players_in_range(ctx, position, range)
 
         pick =
           case {kind, players} do

@@ -137,8 +137,12 @@ so, or skip.
   settle what). A bug fix names the file and line or the way to reproduce it, and ships with the test that
   failed before. See [docs/community/on-fidelity.md](docs/community/on-fidelity.md) for why we hold this line.
 * **Release notes.** Any player-visible change (a quest, combat, travel, items, a chat command, a Field Kit
-  screen) adds a line to `apps/bezgelor_world/priv/release_notes.json` in the same commit, or in the merge that
-  ships it. Entries are newest first, one per release or deploy day: `{ "date", "title", "version", "new": [...],
+  screen) carries its line in the pull request description, not in the notes file: a `## Release note` section
+  with the fields `Section:` (new, improved, fixed), `Group:` (Everyone, a class, Quests, World, Website),
+  `Text:` and optionally `Credit:`; a change players do not see says `None` there. The release step collects the
+  sections of the milestone's merged pull requests with `python3 -I tools/release_notes_from_prs.py --milestone
+  <version> --title "<headline>" --write`, so no pull request edits `apps/bezgelor_world/priv/release_notes.json`
+  and a release of a hundred pull requests does not conflict on it. The file's format: entries are newest first, one per release or deploy day: `{ "date", "title", "version", "new": [...],
   "improved": [...], "fixed": [...], "field_kit": { "version", "new", "improved", "fixed" } }`; `version`, any
   section and `field_kit` are optional, and an item may be `{ "text", "credit" }` to say where it came from (name a
   reporter only if they agreed). Write what changed for the player, in
@@ -155,7 +159,9 @@ so, or skip.
 * **Test reports are published** under `docs/community/test-reports` as JSON plus Markdown with the command that
   reproduces them. They come from synthetic runs (test characters on a test server).
 * **Code.** `mix format`; no new compiler warnings. Pure logic goes in `bezgelor_core`; processes in
-  `bezgelor_world`. Use `Req` for HTTP, not `:httpoison`, `:tesla` or `:httpc`.
+  `bezgelor_world`. Use `Req` for HTTP, not `:httpoison`, `:tesla` or `:httpc`. An app calls only the apps it
+  depends on (`in_umbrella` in its `mix.exs`); `mix run --no-start scripts/layering.exs --check` fails on a new
+  call that does not, and the calls that already do are listed in `scripts/layering_baseline.txt`.
 * **Portal (Phoenix 1.8).** Wrap LiveView templates in `<Layouts.app flash={@flash} ...>`; use the `<.input>` and
   `<.icon>` components from `core_components.ex`; run `mix precommit` in `apps/bezgelor_portal` before you finish.
 * **Secrets.** Never commit credentials or personal data. The development and test keys in `config/` are

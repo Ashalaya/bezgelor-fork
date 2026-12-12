@@ -26,11 +26,10 @@ defmodule BezgelorPortalWeb.AuthController do
   def callback(conn, %{"login_token" => token}) when is_binary(token) do
     case Phoenix.Token.verify(BezgelorPortalWeb.Endpoint, "login_token", token, max_age: 60) do
       {:ok, {account_id, email}} ->
-        # Double-check the account exists and still has the address it signed in with
-        case Auth.open_account(account_id) do
-          %{email: ^email} = account -> sign_in(conn, account)
-          _ -> refuse(conn, "Invalid login attempt.")
-        end
+        finish_password(conn, account_id, email, nil)
+
+      {:ok, {account_id, email, epoch}} ->
+        finish_password(conn, account_id, email, epoch)
 
       _ ->
         refuse(conn, "Login session expired. Please try again.")
@@ -42,10 +41,10 @@ defmodule BezgelorPortalWeb.AuthController do
            max_age: 60
          ) do
       {:ok, account_id} when is_integer(account_id) ->
-        case Auth.open_account(account_id) do
-          nil -> refuse(conn, "Account not found.")
-          account -> sign_in(conn, account)
-        end
+        finish_totp(conn, account_id, nil)
+
+      {:ok, {account_id, epoch}} when is_integer(account_id) ->
+        finish_totp(conn, account_id, epoch)
 
       _ ->
         refuse(conn, "Login session expired. Please try again.")
@@ -53,6 +52,22 @@ defmodule BezgelorPortalWeb.AuthController do
   end
 
   def callback(conn, _params), do: refuse(conn, "Invalid login attempt.")
+
+  # The account exists, is open, has had no password reset since the check, and still has the
+  # address it signed in with.
+  defp finish_password(conn, account_id, email, epoch) do
+    case Auth.open_account(account_id, epoch) do
+      %{email: ^email} = account -> sign_in(conn, account)
+      _ -> refuse(conn, "Invalid login attempt.")
+    end
+  end
+
+  defp finish_totp(conn, account_id, epoch) do
+    case Auth.open_account(account_id, epoch) do
+      nil -> refuse(conn, "Account not found.")
+      account -> sign_in(conn, account)
+    end
+  end
 
   defp sign_in(conn, account) do
     conn

@@ -20,6 +20,7 @@ defmodule BezgelorPortalWeb.Admin.EconomyLive do
      assign(socket,
        page_title: "Economy Management",
        active_tab: :overview,
+       can_gift?: Authorization.has_permission?(socket.assigns.current_account, "economy.grant_currency"),
        # Gift form state
        gift_form: %{
          "recipient_type" => "character",
@@ -64,7 +65,7 @@ defmodule BezgelorPortalWeb.Admin.EconomyLive do
         <% :transactions -> %>
           <.transactions_tab />
         <% :gifts -> %>
-          <.gifts_tab form={@gift_form} result={@gift_result} />
+          <.gifts_tab form={@gift_form} result={@gift_result} can_gift?={@can_gift?} />
       <% end %>
     </div>
     """
@@ -192,6 +193,7 @@ defmodule BezgelorPortalWeb.Admin.EconomyLive do
 
   attr :form, :map, required: true
   attr :result, :map
+  attr :can_gift?, :boolean, default: false
 
   defp gifts_tab(assigns) do
     ~H"""
@@ -207,7 +209,11 @@ defmodule BezgelorPortalWeb.Admin.EconomyLive do
             All grants are logged to the audit log.
           </p>
 
-          <form method="post" phx-submit="send_gift" class="space-y-4">
+          <p :if={!@can_gift?} class="text-sm text-base-content/70">
+            Sending a gift needs the economy.grant_currency permission.
+          </p>
+
+          <form :if={@can_gift?} method="post" phx-submit="send_gift" class="space-y-4">
             <!-- Recipient -->
             <div class="form-control">
               <label class="label">

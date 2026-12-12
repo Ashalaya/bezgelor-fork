@@ -31,6 +31,7 @@ local ktStock = {
 	QuestTracker = "QuestTracker",
 	ContextMenu = "ContextMenuPlayer",
 	ButtonList = "ButtonList",
+	RightClickList = "RightClickList",
 }
 local kstrMenuKey = "BezgelorFieldKitWhy"
 local kstrSectionSort = "004BezgelorFieldKitKnown"
@@ -151,7 +152,18 @@ function FieldKit:TrackerExtendMenu(trackerSelf, queQuest)
 		return
 	end
 	local tEntries = self:TrackerMenuEntries(queQuest)
-	self:MenuAddRows(wndMenu, tEntries, trackerSelf)
+	local nExtra, wndExtra = self:MenuAddRows(wndMenu, tEntries, trackerSelf)
+	-- In the tracker's menu our rows go above the stock ones, which move down by their height. Its Abandon
+	-- row opens the Yes / No confirmation (QuestTracker.xml: AbandonConfirmWindow, a child of
+	-- RightClickAbandonBtn, 25 to 115 px below its top, drawn past the list) over whatever lies below the
+	-- stock rows: our rows there took its Yes, so Abandon opened the Field Kit and the quest stayed (bez-5c1r).
+	local wndList = wndMenu:FindChild(ktStock.RightClickList)
+	if wndExtra and wndList and nExtra > 0 then
+		local nLeft, nTop, nRight, nBottom = wndList:GetAnchorOffsets()
+		wndList:SetAnchorOffsets(nLeft, nTop + nExtra, nRight, nBottom)
+		wndExtra:SetAnchorPoints(0, 0, 1, 0)
+		wndExtra:SetAnchorOffsets(knMenuInset, nTop, -knMenuInset, nTop + nExtra)
+	end
 end
 
 -- Our rows at the bottom of a stock-style menu (the tracker's, or our own on the Quests page): the
@@ -174,7 +186,7 @@ function FieldKit:MenuAddRows(wndMenu, tEntries, trackerSelf)
 		wndItem:SetData(tEntry)
 	end
 	wndList:ArrangeChildrenVert(0)
-	return nExtra
+	return nExtra, wndExtra
 end
 
 function FieldKit:OnTrackerMenuItem(wndHandler, wndControl)

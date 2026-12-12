@@ -50,6 +50,11 @@ defmodule BezgelorDb.MixProject do
       # Seeds: roles, permissions and the realm list (idempotent).
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
+      # A test world (INSTANCE_DISPOSABLE=1) on a database that is not its own stops before these
+      # change anything (BezgelorDb.DisposableGuard); for every other node the guard is a no-op.
+      "ecto.migrate": ["bezgelor.disposable_guard", "ecto.migrate"],
+      "ecto.rollback": ["bezgelor.disposable_guard", "ecto.rollback"],
+      "ecto.drop": ["bezgelor.disposable_guard", "ecto.drop"],
       # Create and migrate this checkout's test database first.
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
     ]

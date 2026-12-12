@@ -23,7 +23,8 @@ defmodule BezgelorDb.Authorization.Registry do
     * `:entitlement`: not a staff power but an account feature (`account.signature`)
     * `:tester`: not a staff power: the tester tools on your own character (`tester.tools`), held
       through the Tester role (given to every account on the testing realm by its configuration,
-      `BezgelorCore.Realm.default_roles/0`)
+      `BezgelorCore.Realm.default_roles/0`), and entry to the test world (`testing.enter`), held
+      through the PTR Tester role
 
   Chat commands name their key in `BezgelorWorld.CommandPermissions`, admin pages in
   `BezgelorPortalWeb.AdminPages`; both are checked against this list by their tests.
@@ -176,6 +177,10 @@ defmodule BezgelorDb.Authorization.Registry do
     {"chat.mute", "social", "character",
      "Silence and unsilence characters, close custom chat channels"},
     {"chat.whisper", "social", "assist", "Whisper to a player as a GM"},
+    {"chat.delete_logs", "social", "admin",
+     "Erase every logged chat line a character sent or received (audited)"},
+    {"characters.manage_duels", "social", "assist",
+     "End a duel in progress; turn a character's \"ignore duel requests\" setting on or off"},
     {"server.kick_players", "social", "assist", "Force disconnect players"},
     {"users.ban", "social", "admin", "Ban or suspend accounts"},
     {"users.unban", "social", "admin", "Lift bans and suspensions"},
@@ -188,6 +193,8 @@ defmodule BezgelorDb.Authorization.Registry do
      "View player bug reports with the context the game captured (opening one is audited)"},
     {"bugs.manage", "social", "assist",
      "Run the bug report sync with the issue tracker now (audited)"},
+    {"ideas.view", "social", "read", "View the suggestions players sent with /c idea"},
+    {"ideas.review", "social", "assist", "Change the status of a player's suggestion (audited)"},
     {"memories.view", "social", "read",
      "View the memories players recorded with !remember and the context the game captured (opening one is audited)"},
     {"memories.review", "social", "assist",
@@ -205,6 +212,9 @@ defmodule BezgelorDb.Authorization.Registry do
      "Delete a character's mail, and restore what expired or was deleted"},
 
     # -- server ----------------------------------------------------------------
+    {"testing.enter", "server", "read",
+     "Enter the test world (Arboria, the PTR) from live: select it in Change Realm and be admitted. Required by the test world's realm row (realms.required_permission); held through the PTR Tester role and by Super Admin; no staff tier grants it",
+     :tester},
     {"server.view_logs", "server", "read",
      "View the server operations pages: recent errors, zone instances, scripts, public events, the group finder"},
     {"server.view_metrics", "server", "read",

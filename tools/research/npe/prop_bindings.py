@@ -380,19 +380,115 @@ def prop_unit_bindings(index_path):
     return out
 
 
+# -- mailboxes the capture has no unit for ---------------------------------------------------------
+#
+# A mailbox is a unit (entity type 12) on a mailbox prop of the client's map: the client draws the unit
+# in place of the prop (ActivePropId = the prop's id) and the mail window opens on using the unit.
+# The NexusForever capture lacks the unit of some mailbox props (Galeras' Tempest Chronicle House, XAS
+# Forward Camp, Skywatch and two more props of Galeras, one of Malgrave), so the client drew the prop alone: nothing to
+# highlight or use (#1005). Each such prop of an open world's map gets the unit the capture puts on
+# most mailbox props, Creature2 40836 "Mailbox - Neutral - Generic Global Mailbox", display 24683
+# (a designed unit, provenance guess; the prop and its position are derived).
+# map prefix -> the open worlds drawn on it; a prop belongs to the world whose captured units are
+# nearest, within MAILBOX_REACH of one (a prop far from every captured unit is not known to be in the world:
+# the layouts' own props sit near the origin, and five Auroria props 300 to 1450 m from the nearest unit are left out).
+
+MAILBOX_UNIT = 40836
+MAILBOX_DISPLAY = 24683
+MAILBOX_TYPE = 12
+MAILBOX_REACH = 100.0
+MAILBOX_MAPS = {'eastern': (51, 426, 990), 'western': (22, 870, 1387), 'newcentral': (1061,)}
+MAILBOX_UNIT_NEAR = 2.0  # a captured mailbox unit this close to the prop is the prop's unit
+
+
+def designed_mailboxes(index_path, zones):
+    """zones: {world id: the world's captured spawn block}."""
+    index = unpack.Index(index_path)
+    archive = unpack.ArchiveData(unpack.archive_path_for(index_path))
+    out = []
+    for name, worlds in sorted(MAILBOX_MAPS.items()):
+        prefix = 'map/%s/%s.' % (name, name)
+        names = {e.path.lower() for e in index.entries
+                 if e.path.lower().startswith(prefix) and e.path.lower().endswith('.area')}
+        records = area_records(index, archive, names)
+        units = {w: zones[w]['creature_spawns'] + zones[w].get('object_spawns', []) for w in worlds}
+        for pid, (pos, model, _dressing, y, _q) in sorted(records.items()):
+            if 'mailbox' not in model.lower():
+                continue
+            reach, world = sorted((min([math.dist(pos, s['position']) for s in units[w]] or [1e9]), w)
+                                  for w in worlds)[0]
+            if reach > MAILBOX_REACH:
+                continue
+            if any(s['entity_type'] == MAILBOX_TYPE
+                   and (s.get('active_prop_id') == pid or math.dist(pos, s['position']) <= MAILBOX_UNIT_NEAR)
+                   for s in units[world]):
+                continue
+            out.append({
+                'world_id': world, 'creature_id': MAILBOX_UNIT, 'entity_type': MAILBOX_TYPE,
+                'display_info': MAILBOX_DISPLAY, 'faction1': None, 'faction2': None, 'position': [round(v, 3) for v in pos], 'rotation': [y, 0.0, 0.0],
+                'active_prop_id': pid, 'prop': pid, 'prop_model': model, 'provenance': 'guess',
+                'basis': 'Designed: the capture has no mailbox unit on the map prop %d (%s), so the client drew '
+                         'the prop alone and it could not be used (#1005). The unit is the one the capture puts '
+                         'on most mailbox props, Creature2 %d, bound to the prop and standing on it'
+                         % (pid, model, MAILBOX_UNIT),
+            })
+    return out
+
+
+# Exile Express (5181): four units stood unbound at objective markers and drew extra
+# furniture. The client's Eastern.3b48.area places these props beside the markers,
+# in the delivery locations named by the quest. Two markers have no nearby Pell
+# bench: use the existing container and weapons crate with their matching displays.
+EXILE_EXPRESS_PROPS = {
+    20787: (960343, 'PRP_SanctuaryCommon_Desk_000.m3', None),
+    20788: (954373, 'PRP_Container_Defiance_000.m3', 23438),
+    20789: (954166, 'PRP_Table_PicnicBoardsFold_Brown_003.m3', None),
+    20790: (957819, 'PRP_Crate_SmugglerWeapon_Brown_000.m3', 22594),
+}
+
+
+def exile_express_bindings(index_path):
+    index = unpack.Index(index_path)
+    archive = unpack.ArchiveData(unpack.archive_path_for(index_path))
+    records = area_records(index, archive, {'map/eastern/eastern.3b48.area'})
+    spawns = [s for s in json.load(open(DESIGNED))['spawns']
+              if s['world_id'] == 51 and s.get('quest_id') == 5181 and s['creature_id'] in EXILE_EXPRESS_PROPS]
+    out = []
+    for cid, (pid, model, display) in EXILE_EXPRESS_PROPS.items():
+        target = [s for s in spawns if s['creature_id'] == cid]
+        if len(target) != 1 or pid not in records or records[pid][1] != model:
+            sys.exit('Exile Express delivery %d: expected one designed spawn and map prop %d (%s)'
+                     % (cid, pid, model))
+        s = target[0]
+        pos, _, _, y, _ = records[pid]
+        b = {'world_id': 51, 'creature_id': cid, 'position': s['position'],
+             'active_prop_id': pid, 'prop': pid, 'prop_model': model,
+             'move_to': [round(v, 3) for v in pos], 'yaw': y, 'provenance': 'derived',
+             'basis': 'Exile Express delivery point (%s); moved onto the furniture at the delivery location, '
+                      'prop %d (%s) in Eastern.3b48.area, so the client draws one piece of furniture'
+                      % (s['basis'], pid, model)}
+        if display is not None:
+            b['display_info'] = display
+            b['basis'] += '; display %d matches this prop instead of drawing a Pell bench' % display
+        out.append(b)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--index', default=os.path.join(os.environ.get('XDG_DATA_HOME', os.path.expanduser('~/.local/share')),
                                                     'bezgelor/client/Patch/ClientData.index'))
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
-    zones = {z['world_id']: z['creature_spawns'] for z in json.load(open(SPAWNS))['zone_spawns']}
+    zones_all = {z['world_id']: z for z in json.load(open(SPAWNS))['zone_spawns']}
+    zones = {w: z['creature_spawns'] for w, z in zones_all.items()}
     spawns = zones[WORLD]
     area = read_area_props(a.index)
     found = (bindings(read_layout(a.index, LAYOUT), spawns, placement(area, LAYOUT)) + area_bindings(area, spawns)
-             + pad_bindings(a.index) + arrival_bindings(a.index, zones) + prop_unit_bindings(a.index))
+             + pad_bindings(a.index) + arrival_bindings(a.index, zones) + prop_unit_bindings(a.index)
+             + exile_express_bindings(a.index))
     doc = {'generated_by': 'tools/research/npe/prop_bindings.py', 'bindings': found,
-           'designed_units': designed_screens(a.index, area)}
+           'designed_units': designed_screens(a.index, area) + designed_mailboxes(a.index, zones_all)}
     text = json.dumps(doc, indent=1) + '\n'
     if a.check:
         same = os.path.exists(OUT) and open(OUT).read() == text

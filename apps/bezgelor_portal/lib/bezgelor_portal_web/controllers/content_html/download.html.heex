@@ -247,8 +247,11 @@
                     It starts <code class="text-[var(--gaming-cyan)]">WildStar64.exe</code>
                     through PowerShell, with
                     <code class="text-[var(--gaming-cyan)]">-ExecutionPolicy Bypass</code>
-                    for that one command, and points the client at the Bezgelor servers. Open it in a text editor to
-                    see exactly what it does.
+                    for that one command, and points the client at the Bezgelor servers. Before the game starts it
+                    sets back the file times in the client's
+                    <code class="text-[var(--gaming-cyan)]">Patch</code>
+                    folder that a copy through a zip changes, which would otherwise make the client open the old
+                    NCSOFT patcher. Open it in a text editor to see exactly what it does.
                   </p>
                   <p class="text-white/70 mb-2">
                     If the client is in another folder, change the
@@ -670,7 +673,9 @@ WILDSTAR_CLIENT_DIR="$HOME/bezgelor/client" tools/linux/wildstar-proton.sh bezge
           <div class="card-gaming p-6">
             <h3 class="text-lg font-bold text-white mb-2">I forgot my password.</h3>
             <p class="text-white/70">
-              There is no self-service reset yet. For now, ask via
+              <a href="/forgot-password" class="text-[var(--gaming-cyan)] underline">Reset it by email</a>: the link
+              sent to your account's address works once, for 1 hour. The new password works here and in the game. If
+              you no longer have that address, ask via
               <SiteComponents.contact_links
                 class="text-[var(--gaming-cyan)] underline"
                 bug={false}

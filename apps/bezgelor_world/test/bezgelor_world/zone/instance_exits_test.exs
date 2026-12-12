@@ -4,7 +4,8 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
   instance data names (`instances/*.json`, `exit_portal`) stands in its instance where the data puts it, is a
   portal the server takes a player out through (walked into, with a trigger no smaller than the unit's drawn
   size; or clicked), and leads out to the instance's entrance in the open world. And every dungeon, adventure
-  and raid has a way out that stands from the start, before the first pull.
+  and raid has a way out that stands from the start, before the first pull (the Protogames Academy's is not a
+  portal: below).
 
   Stormtalon's Lair (the owner on vm1, 2026-12-06: "In STL I couldn't leave via the portal"): the client draws a
   portal by the start (map props 154857 Instance_Portal_GRY and 154856 Instance_Vortex_BLU), whose unit is the
@@ -105,10 +106,16 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     assert astray == [], "exits that do not lead to their entrance: #{inspect(astray)}"
   end
 
+  # The Protogames Academy stands no exit portal before its end (#893, 2026-12-08): the way out at the start is the Exit
+  # Panel of the saucer, which its map script answers (protogames_academy_test), and anywhere else `/c leave`, leaving the
+  # group, or the group finder's own leave.
+  @no_standing_portal ["protogames-academy"]
+
   test "every dungeon, adventure and raid has a way out that stands from the start" do
     none =
       for i <- instances(),
           i["kind"] in @from_the_start,
+          i["slug"] not in @no_standing_portal,
           ids = MapSet.new(exits(i), & &1["creature_id"]),
           not Enum.any?(BezgelorData.Instances.spawns(i, :normal), &(MapSet.member?(ids, &1.creature_id) and &1.phase == 0)),
           do: label(i)

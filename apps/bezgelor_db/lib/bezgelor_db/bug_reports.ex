@@ -38,6 +38,39 @@ defmodule BezgelorDb.BugReports do
     |> Repo.all()
   end
 
+  # The most reports one page of a player's own list holds (the portal's `/dashboard/bug-reports`).
+  @per_page_max 50
+
+  @doc "The most reports `page_for_account/3` returns at once."
+  def per_page_max, do: @per_page_max
+
+  @doc """
+  One page of an account's own reports, newest first: page 1 is the newest `per_page` (at most
+  #{@per_page_max}; a larger ask gets #{@per_page_max}).
+  """
+  @spec page_for_account(integer(), pos_integer(), pos_integer()) :: [BugReport.t()]
+  def page_for_account(account_id, page, per_page \\ @per_page_max)
+      when is_integer(account_id) and is_integer(page) and is_integer(per_page) do
+    per_page = per_page |> max(1) |> min(@per_page_max)
+    offset = (max(page, 1) - 1) * per_page
+
+    BugReport
+    |> where([r], r.account_id == ^account_id and r.source not in @not_by_player)
+    |> order_by(desc: :inserted_at, desc: :id)
+    |> limit(^per_page)
+    |> offset(^offset)
+    |> Repo.all()
+  end
+
+  @doc "How many reports an account wrote (its own list's length, `list_for_account/2`)."
+  @spec count_for_account(integer()) :: non_neg_integer()
+  def count_for_account(account_id) when is_integer(account_id) do
+    Repo.aggregate(
+      from(r in BugReport, where: r.account_id == ^account_id and r.source not in @not_by_player),
+      :count
+    )
+  end
+
   @doc """
   Reports for staff, newest first. Filters: `:status`, `:area`, `:source`, `:quest_id`,
   `:character_id`, `:before` (a report id: keyset paging), `:limit` (default 50).

@@ -172,6 +172,24 @@ defmodule BezgelorWorld.Progress.Engine do
     end
   end
 
+  # A spell's AchievementAdvance effect hit the player (Spell4Effects type 0x5C: dataBits00 the
+  # achievement, dataBits01 the progress): "Snow Smash" (3504) from the Northern Wilds
+  # avalanche, "Spines of Doom" (4217, value 15), the emotes at capital NPCs (4778-4791). The
+  # stored count goes up by the progress and completes the achievement at its `value` (at one
+  # when it has none).
+  defp core_event(state, {:achievement_advance, id, amount}, now) do
+    if Achievements.completed?(state.achievements, id) do
+      {state, [], []}
+    else
+      count = get_in(state.achievements.rows, [id, :data0]) || 0
+
+      case Achievements.set_progress(state.achievements, id, count + amount, now) do
+        {_, {:error, _reason}} -> {state, [], []}
+        {achievements, change} -> achieved(%{state | achievements: achievements}, [change])
+      end
+    end
+  end
+
   defp core_event(state, {:title_grant, title_id}, _now), do: grant_title(state, title_id)
 
   # The zone asks for the standing with a faction (a quest with a reputation
@@ -378,6 +396,7 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:map_complete, map_zone_id}), do: [{:map_complete, map_zone_id, 0, 1}]
   # tradeskills: items crafted (objectId = Item2), a TradeskillTier reached
   def probes({:craft, item_id, count}), do: [{:craft_item, item_id, 0, count}]
+  def probes({:item_acquired, item_id}), do: [{:item_acquired, item_id, 0, 1}]
   def probes({:tradeskill_tier, tier_id}), do: [{:tradeskill_tier, tier_id, 0, 1}]
   def probes({:schematic_learned, schematic_id}), do: [{:schematic_learned, schematic_id, 0, 1}]
 

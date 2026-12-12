@@ -270,6 +270,17 @@ defmodule BezgelorProtocol.Packets.World.ServerRealmList do
   end
 
   @doc """
+  The status number the client reads (`PreGameLib.CodeEnumRealmStatus`: Unknown, Offline, Down,
+  Standby, Up). `:locked` is Standby: the client's realm list has no flag for a realm the account
+  may not enter (its entries carry id, name, population, status, PvP type, character count and last
+  played; client UI script `PreGame/RealmSelect`), so a gated realm that is up shows Standby to an
+  account without its permission (a designed value, docs/design/designed-values.md).
+  """
+  @spec status(:unknown | :offline | :down | :standby | :up | :locked) :: 0..4
+  def status(:locked), do: @realm_status_standby
+  def status(name), do: realm_status_to_int(name)
+
+  @doc """
   Build a realm list from database realm records.
 
   ## Parameters
@@ -282,21 +293,26 @@ defmodule BezgelorProtocol.Packets.World.ServerRealmList do
 
   - `:get_character_count` - Function to get character count (arity 2: account_id, realm_id)
   - `:get_last_played` - Function to get last played info (arity 2: account_id, realm_id)
+  - `:locked?` - Function (arity 1: the realm) telling whether the account may not enter it; an
+    online locked realm is sent as Standby (`status/1`). Default: none is locked
   """
   @spec from_realms([map()], integer(), integer(), keyword()) :: t()
   def from_realms(realms, account_id, current_realm_id, opts \\ []) do
     get_character_count = Keyword.get(opts, :get_character_count, fn _a, _r -> 0 end)
     get_last_played = Keyword.get(opts, :get_last_played, fn _a, _r -> {"", 0} end)
+    locked? = Keyword.get(opts, :locked?, fn _realm -> false end)
 
     realm_infos =
       Enum.map(realms, fn realm ->
         char_count = get_character_count.(account_id, realm.id)
         {last_char, last_time} = get_last_played.(account_id, realm.id)
 
-        # Current realm is always "Up", others depend on online status
+        # Current realm is always "Up", others depend on online status; an online realm the
+        # account may not enter (its entry gate) is Standby
         status =
           cond do
             realm.id == current_realm_id -> @realm_status_up
+            realm.online and locked?.(realm) -> @realm_status_standby
             realm.online -> @realm_status_up
             true -> @realm_status_offline
           end

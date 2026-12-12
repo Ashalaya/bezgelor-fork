@@ -6,6 +6,8 @@
 #
 #   bezgelor-instance [--dry-run] add NAME --host HOST [options]
 #   bezgelor-instance list
+#   bezgelor-instance [--dry-run] wipe NAME [--release ID] --yes
+#   bezgelor-instance [--dry-run] remove NAME --yes
 #
 # add: lay out and wire up instance NAME. Safe to run again: an existing settings file and
 # database are kept, the rest is brought up to date. It creates
@@ -35,7 +37,27 @@
 #   --memory-max SIZE      MemoryMax= for the unit (for example 3G), a drop-in file
 #   --no-caddy             do not write a Caddy site (a host name served some other way)
 #   --no-firewall          do not touch ufw
+#   --no-website           no website: PHX_SERVER is left off and no Caddy site is written (a
+#                          test world, whose accounts have no password to sign in with)
+#   --disposable           a disposable test world (docs/design/test-world.md): INSTANCE_DISPOSABLE=1,
+#                          the handoff client settings to fill in (REALM_HANDOFF_SECRET), no backup
+#                          timers, and a drop-in that makes the kernel kill it before any other
+#                          instance when the host runs out of memory. Not with --auth
 #   --dry-run, -n          print what would be done and change nothing
+#
+# wipe: empty a disposable instance's database and start it again (a test world): stop
+# bezgelor@NAME, drop and create its database, mark the new database disposable with the release
+# (BezgelorDb.Release.mark_disposable/0, through `bezgelor-release mark-disposable`), then
+# `bezgelor-release --instance NAME activate ID` (migrate, seed the roles and its realm row, start,
+# wait for /health), in that order. ID is the current release, or --release ID (an installed
+# release: the first deploy of a new test world, or a test build whose migrations need a fresh
+# database). Refuses, before changing anything: an instance without INSTANCE_DISPOSABLE=1, one
+# that runs the login servers, a database another instance's settings name, and a database that
+# has tables but no disposable marker (it may be live's). --yes is required.
+#
+# remove: take a disposable instance off this server: stop and disable its units and timers, drop
+# its database and role, delete its settings, releases, home, Caddy site, drop-ins and firewall
+# rule. The same refusals as wipe. Live's realm row for it is removed on live (see the runbook).
 #
 # Where things go can be moved with the variables below, which is how the tests run it.
 set -euo pipefail
@@ -50,6 +72,10 @@ CADDY_SITES_DIR="${CADDY_SITES_DIR:-/etc/caddy/sites}"
 SYSTEMD_DIR="${SYSTEMD_DIR:-/etc/systemd/system}"
 SYSTEMCTL="${SYSTEMCTL:-systemctl}"
 SET_OWNERS="${SET_OWNERS:-1}" # 0: do not chown (tests run as an ordinary user)
+RELEASE_CMD="${RELEASE_CMD:-$(dirname "$0")/bezgelor-release}"
+# The comment a disposable database carries (BezgelorDb.DatabaseIdentity.marker/0; deploy/test/run.sh
+# checks the two agree). Live's database never carries it.
+DISPOSABLE_MARKER="bezgelor:disposable"
 
 die() {
   echo "bezgelor-instance: $*" >&2
@@ -58,7 +84,7 @@ die() {
 log() { printf '==> %s\n' "$*"; }
 
 usage() {
-  sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^# Where things go/{/^# Where things go/d;p;}' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -147,7 +173,7 @@ cmd_add() {
   valid_instance "$name"
   local host="" www=0 public_address="" realm_name="" realm_id="" portal_port="" api_port="" \
     world_port="" auth=0 auth_port=6600 realm_port=23115 db_name="" cpu_weight="" memory_max="" \
-    caddy=1 firewall=1
+    caddy=1 firewall=1 website=1 disposable=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --host) host="${2:-}"; shift 2 ;;
@@ -166,6 +192,8 @@ cmd_add() {
       --memory-max) memory_max="${2:-}"; shift 2 ;;
       --no-caddy) caddy=0; shift ;;
       --no-firewall) firewall=0; shift ;;
+      --no-website) website=0; caddy=0; shift ;;
+      --disposable) disposable=1; shift ;;
       --dry-run | -n) DRY_RUN=1; shift ;;
       *) die "unknown option: $1" ;;
     esac
@@ -173,6 +201,11 @@ cmd_add() {
 
   ENV_FILE="$CONF_DIR/$name.env"
   local app_home="$APP_HOME_BASE/$name"
+  if [ "$disposable" = 1 ]; then
+    # The node's own guard (BezgelorDb.DisposableGuard) refuses these too; say so before anything is made.
+    [ "$auth" = 0 ] || die "--disposable with --auth: a test world runs no login servers (live holds the accounts)"
+    [ "$name" != production ] || die "--disposable on an instance named production"
+  fi
   [[ "$host" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] || die "--host needs a host name (got: ${host:-nothing})"
   [ -n "$realm_name" ] || realm_name="$([ "$name" = production ] && echo Bezgelor || echo "Bezgelor $name")"
   [[ "$realm_name" =~ ^[A-Za-z0-9][A-Za-z0-9\ ._-]*$ ]] || die "--realm-name may hold letters, digits, space, . _ - only"
@@ -235,6 +268,10 @@ cmd_add() {
       printf '[dry-run]   RELEASE_NODE=bezgelor_%s START_AUTH/START_REALM=%s WORLD_PUBLIC_ADDRESS=%s\n' \
         "${name//-/_}" "$([ "$auth" = 1 ] && echo on || echo off)" "$public_address"
       printf '[dry-run]   DATABASE_URL=ecto://%s:<generated>@127.0.0.1:5432/%s SECRET_KEY_BASE, CLOAK_KEY <generated>\n' "$db_user" "$db_name"
+      if [ "$website" = 0 ]; then printf '[dry-run]   PHX_SERVER off (no website)\n'; fi
+      if [ "$disposable" = 1 ]; then
+        printf '[dry-run]   INSTANCE_DISPOSABLE=1 REALM_HANDOFF_SECRET=REPLACE_ME HANDOFF_URL=http://127.0.0.1:4003\n'
+      fi
     else
       db_password="$(random_hex 24)"
       local on_off="off"
@@ -259,6 +296,24 @@ cmd_add() {
         -e "s|@START_LOGIN@|$on_off|g" \
         -e "s|@APP_HOME@|$app_home|g" \
         "$TEMPLATE_DIR/env.example" >"$ENV_FILE.new"
+      if [ "$website" = 0 ]; then
+        # Any value, even an empty one, starts the website (config/runtime.exs): the line goes.
+        sed -i 's|^PHX_SERVER=.*|# PHX_SERVER=true  (off: bezgelor-instance add --no-website)|' "$ENV_FILE.new"
+      fi
+      if [ "$disposable" = 1 ]; then
+        cat >>"$ENV_FILE.new" <<'EOF'
+
+# --- A disposable test world (bezgelor-instance add --disposable) ---------------------------
+# docs/design/test-world.md. Its database is wiped at will (bezgelor-instance wipe), every account
+# holds Tester here, and the node refuses to start on a database without the disposable marker.
+# REALM_HANDOFF_SECRET is live's (the same value in both files, at least 32 characters:
+# openssl rand -hex 32); bezgelor-release refuses to activate while it says REPLACE_ME.
+# HANDOFF_URL is live's private handoff listener (live's HANDOFF_LISTEN, loopback on one host).
+INSTANCE_DISPOSABLE=1
+REALM_HANDOFF_SECRET=REPLACE_ME
+HANDOFF_URL=http://127.0.0.1:4003
+EOF
+      fi
       umask 022
       if [ "$SET_OWNERS" = 1 ]; then chown root:"$APP_USER" "$ENV_FILE.new"; fi
       chmod 0640 "$ENV_FILE.new"
@@ -314,11 +369,33 @@ SQL
       } >"$dropin/limits.conf"
     fi
   fi
+  if [ "$disposable" = 1 ]; then
+    local ddir="$SYSTEMD_DIR/bezgelor@$name.service.d"
+    if [ "$DRY_RUN" = 1 ]; then
+      printf '[dry-run] write %s/disposable.conf (OOMScoreAdjust=800 MemorySwapMax=2G)\n' "$ddir"
+    else
+      install -d -m 0755 "$ddir"
+      cat >"$ddir/disposable.conf" <<'EOF'
+# A disposable test world (bezgelor-instance add --disposable). When the host runs out of memory
+# the kernel kills this instance first, never live; and it may not fill the host's swap, which
+# live shares. MemoryMax and CPUWeight, when given, are in limits.conf.
+[Service]
+OOMScoreAdjust=800
+MemorySwapMax=2G
+EOF
+    fi
+  fi
   act "$SYSTEMCTL" daemon-reload
   # The instance starts on its first deploy (bezgelor-release activate); enabled here so it comes
   # back after a reboot.
   act "$SYSTEMCTL" enable "bezgelor@$name.service"
-  act "$SYSTEMCTL" enable --now "bezgelor-backup@$name.timer" "bezgelor-health@$name.timer" "bezgelor-backup-verify@$name.timer"
+  if [ "$disposable" = 1 ]; then
+    # A database wiped at will has nothing worth a nightly dump or a weekly restore test.
+    log "no backup timers for a disposable instance"
+    act "$SYSTEMCTL" enable --now "bezgelor-health@$name.timer"
+  else
+    act "$SYSTEMCTL" enable --now "bezgelor-backup@$name.timer" "bezgelor-health@$name.timer" "bezgelor-backup-verify@$name.timer"
+  fi
 
   # Firewall.
   if [ "$firewall" = 1 ]; then
@@ -330,13 +407,23 @@ SQL
     fi
   fi
 
-  cat <<EOF
+  if [ "$disposable" = 1 ]; then
+    cat <<EOF
+
+Disposable instance $name is set up (its database is not marked yet and nothing is started). Next:
+  1. Edit $ENV_FILE: REALM_HANDOFF_SECRET (live's), RESEND_API_KEY, check WORLD_PUBLIC_ADDRESS ($public_address).
+  2. Build a release for it without activating: deploy/deploy.sh --host <server> --instance $name build <ref>
+  3. First start (drop, create, mark, migrate, seed, start): bezgelor-instance wipe $name --release <id> --yes
+EOF
+  else
+    cat <<EOF
 
 Instance $name is set up. Next:
   1. Edit $ENV_FILE: set RESEND_API_KEY, check WORLD_PUBLIC_ADDRESS ($public_address).
   2. DNS: $host (A, and AAAA if the server has IPv6) must point at this server$([ "$www" = 1 ] && echo "; so must www.$host").
   3. Deploy a release: deploy/deploy.sh --host <server> --instance $name deploy <tag>
 EOF
+  fi
 }
 
 # The Caddy site for an instance from the template: the www block only with --www.
@@ -345,6 +432,186 @@ render_caddy() { # name host port www
   if [ "$www" = 1 ]; then keep='/^# \(BEGIN\|END\) www$/d'; fi
   sed -e "$keep" -e "s|@INSTANCE@|$name|g" -e "s|@HOST@|$host|g" -e "s|@PORTAL_PORT@|$port|g" \
     "$TEMPLATE_DIR/caddy-site.tmpl"
+}
+
+# --- wipe and remove: disposable instances only ----------------------------------------------
+
+# The database name and role in a settings file's DATABASE_URL, as "name role" (nothing when it
+# cannot be read).
+db_of() { # env-file
+  local url
+  url="$(sed -n 's/^DATABASE_URL=//p' "$1" | tail -n1 | tr -d '"'"'")"
+  printf '%s %s\n' "$(printf '%s' "$url" | sed -n 's|^ecto://[^/]*/\([A-Za-z0-9_]*\).*|\1|p')" \
+    "$(printf '%s' "$url" | sed -n 's|^ecto://\([^:@/]*\)[:@].*|\1|p')"
+}
+
+is_disposable() { # env-file: INSTANCE_DISPOSABLE (its last assignment) is on, as runtime.exs reads it
+  local v
+  v="$(sed -n 's/^INSTANCE_DISPOSABLE=//p' "$1" | tail -n1 | tr -d '"'"' " | tr '[:upper:]' '[:lower:]')"
+  case "$v" in 1 | true | on | yes) return 0 ;; *) return 1 ;; esac
+}
+
+# What Postgres says about database DB, one line: "absent", or "<tables> <comment>" (the number of
+# tables outside PostgreSQL's own schemas, as BezgelorDb.DatabaseIdentity counts them, and the
+# database's comment, empty when it has none). Read-only.
+db_state() { # db
+  local db="$1" out comment tables
+  out="$(run_psql -X -q -tA -v ON_ERROR_STOP=1 -v db="$db" <<'SQL'
+SELECT 'exists:' || coalesce(shobj_description(oid, 'pg_database'), '') FROM pg_database WHERE datname = :'db';
+SQL
+  )" || die "cannot ask Postgres about database $db"
+  if ! printf '%s\n' "$out" | grep -q '^exists:'; then
+    echo absent
+    return 0
+  fi
+  comment="$(printf '%s\n' "$out" | sed -n 's/^exists://p' | head -n1)"
+  tables="$(run_psql -X -q -tA -v ON_ERROR_STOP=1 -d "$db" <<'SQL'
+SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+AND n.nspname NOT LIKE 'pg_toast%' AND n.nspname NOT LIKE 'pg_temp%';
+SQL
+  )" || die "cannot count the tables of database $db"
+  tables="$(printf '%s' "$tables" | tr -dc '0-9')"
+  [ -n "$tables" ] || die "Postgres gave no table count for database $db"
+  printf '%s %s\n' "$tables" "$comment"
+}
+
+# The refusals shared by wipe and remove, made before anything changes. Sets ENV_FILE, DB_NAME and
+# DB_USER for the instance.
+check_disposable() { # name action
+  local name="$1" action="$2" f other_db state tables comment
+  ENV_FILE="$CONF_DIR/$name.env"
+  [ -f "$ENV_FILE" ] || die "no instance $name ($ENV_FILE does not exist)"
+  is_disposable "$ENV_FILE" ||
+    die "$name is not disposable: only an instance whose $ENV_FILE says INSTANCE_DISPOSABLE=1 can be ${action}d. Nothing was changed"
+  if grep -qx 'START_AUTH=on' "$ENV_FILE" || grep -qx 'START_REALM=on' "$ENV_FILE"; then
+    die "$name runs the login servers; an instance that holds the accounts is never ${action}d. Nothing was changed"
+  fi
+  read -r DB_NAME DB_USER < <(db_of "$ENV_FILE")
+  [ -n "${DB_NAME:-}" ] && [ -n "${DB_USER:-}" ] ||
+    die "cannot read the database name and role from DATABASE_URL in $ENV_FILE"
+  [[ "$DB_NAME" =~ ^[a-z][a-z0-9_]{0,40}$ ]] || die "unexpected database name in $ENV_FILE: $DB_NAME"
+  # The checks and the drop below are made on this host's Postgres: a database elsewhere is not ours to drop.
+  local db_host
+  db_host="$(sed -n 's|^DATABASE_URL=["'"'"']\{0,1\}ecto://[^@/]*@\([^:/]*\).*|\1|p' "$ENV_FILE" | tail -n1)"
+  case "$db_host" in
+    127.0.0.1 | localhost) ;;
+    *) die "DATABASE_URL in $ENV_FILE names the database host ${db_host:-?}; only a database on this host (127.0.0.1) is ${action}d. Nothing was changed" ;;
+  esac
+  # A settings file copied from live names live's database: never drop a database another
+  # instance on this server uses.
+  for f in "$CONF_DIR"/*.env; do
+    [ -f "$f" ] || continue
+    [ "$f" = "$ENV_FILE" ] && continue
+    read -r other_db _ < <(db_of "$f")
+    [ "$other_db" != "$DB_NAME" ] ||
+      die "database $DB_NAME is also named by $f: it may be live's. Point $ENV_FILE at the test world's own database. Nothing was changed"
+  done
+  state="$(db_state "$DB_NAME")"
+  if [ "$state" != absent ]; then
+    tables="${state%% *}"
+    comment="${state#* }"
+    if [ "$comment" != "$DISPOSABLE_MARKER" ] && [ "$tables" != 0 ]; then
+      die "database $DB_NAME has $tables tables and no disposable marker: it may be live's (check DATABASE_URL in $ENV_FILE). Only a marked or empty database is ${action}d. Nothing was changed"
+    fi
+  fi
+}
+
+cmd_wipe() {
+  local name="${1:-}" yes=0 release=""
+  [ -n "$name" ] || usage
+  shift
+  valid_instance "$name"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --yes) yes=1; shift ;;
+      --release) release="${2:-}"; shift 2 ;;
+      --dry-run | -n) DRY_RUN=1; shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  check_disposable "$name" wipe
+  if [ -z "$release" ] && [ -L "$INSTALL_ROOT/$name/current" ]; then
+    release="$(basename "$(readlink "$INSTALL_ROOT/$name/current")")"
+  fi
+  [ -n "$release" ] || die "$name has no current release; give the one to start with: --release ID (deploy/deploy.sh ... build)"
+  [[ "$release" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]] || die "invalid release id: $release"
+  [ -x "$INSTALL_ROOT/$name/releases/$release/bin/bezgelor" ] || [ "$DRY_RUN" = 1 ] ||
+    die "release $release is not installed for $name"
+  local placeholder
+  placeholder="$(sed -n 's/^\([A-Z_][A-Z0-9_]*\)=.*REPLACE_ME.*/\1/p' "$ENV_FILE" | head -n1)"
+  [ -z "$placeholder" ] || die "$placeholder in $ENV_FILE is still REPLACE_ME; edit it first. Nothing was changed"
+  [ "$yes" = 1 ] || [ "$DRY_RUN" = 1 ] ||
+    die "this deletes every character and account copy of $name (database $DB_NAME); run again with --yes"
+
+  log "wiping instance $name: database $DB_NAME, then release $release"
+  act "$SYSTEMCTL" stop "bezgelor@$name.service"
+  if [ "$DRY_RUN" = 1 ]; then
+    printf '[dry-run] drop database %s (as the postgres user)\n' "$DB_NAME"
+    printf '[dry-run] create database %s (owner %s) (as the postgres user)\n' "$DB_NAME" "$DB_USER"
+  else
+    run_psql -X -v ON_ERROR_STOP=1 -q -v db="$DB_NAME" <<'SQL'
+SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', :'db') \gexec
+SQL
+    run_psql -X -v ON_ERROR_STOP=1 -q -v role="$DB_USER" -v db="$DB_NAME" <<'SQL'
+SELECT format('CREATE DATABASE %I OWNER %I ENCODING ''UTF8'' TEMPLATE template0', :'db', :'role') \gexec
+SQL
+  fi
+  # Marked by the release itself, before its first migration (migrate refuses an unmarked one).
+  act "$RELEASE_CMD" --instance "$name" mark-disposable "$release" ||
+    die "mark-disposable refused (above); $name stays stopped on an empty, unmarked database"
+  if [ "$DRY_RUN" != 1 ]; then
+    local state
+    state="$(db_state "$DB_NAME")"
+    [ "${state#* }" = "$DISPOSABLE_MARKER" ] ||
+      die "database $DB_NAME is not marked disposable after mark-disposable ($state); $name stays stopped"
+  fi
+  act "$RELEASE_CMD" --instance "$name" activate "$release"
+  log "$name is empty and running $release; accounts come back as players enter from live"
+}
+
+cmd_remove() {
+  local name="${1:-}" yes=0
+  [ -n "$name" ] || usage
+  shift
+  valid_instance "$name"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --yes) yes=1; shift ;;
+      --dry-run | -n) DRY_RUN=1; shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  check_disposable "$name" remove
+  [ "$yes" = 1 ] || [ "$DRY_RUN" = 1 ] ||
+    die "this deletes instance $name: its database $DB_NAME, settings, releases and home; run again with --yes"
+  local world_port
+  world_port="$(sed -n 's/^WORLD_PORT=//p' "$ENV_FILE" | tail -n1)"
+
+  log "removing instance $name"
+  act "$SYSTEMCTL" disable --now "bezgelor@$name.service" "bezgelor-health@$name.timer"
+  # Timers an earlier, non-disposable setup may have enabled.
+  act "$SYSTEMCTL" disable --now "bezgelor-backup@$name.timer" "bezgelor-backup-verify@$name.timer" 2>/dev/null || true
+  if [ "$DRY_RUN" = 1 ]; then
+    printf '[dry-run] drop database %s and role %s (as the postgres user)\n' "$DB_NAME" "$DB_USER"
+  else
+    run_psql -X -v ON_ERROR_STOP=1 -q -v db="$DB_NAME" -v role="$DB_USER" <<'SQL'
+SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', :'db') \gexec
+SELECT format('DROP ROLE IF EXISTS %I', :'role') \gexec
+SQL
+  fi
+  act rm -rf "${SYSTEMD_DIR:?}/bezgelor@$name.service.d"
+  act rm -f "$CADDY_SITES_DIR/$name.caddy"
+  if [ "$DRY_RUN" != 1 ] && command -v caddy >/dev/null 2>&1 && [ -f /etc/caddy/Caddyfile ]; then
+    "$SYSTEMCTL" reload-or-restart caddy || true
+  fi
+  act "$SYSTEMCTL" daemon-reload
+  if [[ "${world_port:-}" =~ ^[0-9]+$ ]] && command -v ufw >/dev/null 2>&1; then
+    act ufw delete allow "$world_port/tcp" || true
+  fi
+  act rm -rf "${INSTALL_ROOT:?}/$name" "${APP_HOME_BASE:?}/$name"
+  act rm -f "$ENV_FILE"
+  log "$name removed. On live: BezgelorDb.Release.remove_realm(<its realm id>) takes it off the realm list"
 }
 
 # --- list -----------------------------------------------------------------------------------
@@ -384,5 +651,7 @@ shift || true
 case "$command" in
   add) cmd_add "$@" ;;
   list) cmd_list ;;
+  wipe) cmd_wipe "$@" ;;
+  remove) cmd_remove "$@" ;;
   *) usage ;;
 esac
