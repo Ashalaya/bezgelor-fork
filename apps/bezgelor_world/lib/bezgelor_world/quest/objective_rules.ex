@@ -229,25 +229,33 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # The same ID names the Savage Coast Radar Dish in Creature2, not a credit unit for this quest.
   @mapjabbit_steps [12_893, 12_863, 12_894, 12_895]
 
-  @doc "Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective)."
+  @doc """
+  Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective). An objective a script
+  does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is advanced by no event here.
+  """
   @spec matches?(map(), {atom(), non_neg_integer()}, [non_neg_integer()] | MapSet.t()) ::
           boolean()
-  def matches?(_objective, {kind, creature_id}, _groups)
-      when kind in [:activate, :interact] and creature_id in @scripted_dummies,
-      do: false
+  def matches?(objective, event, groups) do
+    not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
+      event_matches?(objective, event, groups)
+  end
 
-  def matches?(%{id: id}, _event, _groups) when id in @mapjabbit_steps, do: false
+  defp event_matches?(_objective, {kind, creature_id}, _groups)
+       when kind in [:activate, :interact] and creature_id in @scripted_dummies,
+       do: false
+
+  defp event_matches?(%{id: id}, _event, _groups) when id in @mapjabbit_steps, do: false
 
   # An escort or a watch is done when its unit arrives, a ride when the vehicle sets its rider down
   # (BezgelorWorld.Escorts, bez-yvb): talking to Calidor, killing the siege tank or using one of the
   # tour's sights does not count it.
-  def matches?(%{id: objective_id} = objective, event, groups) do
+  defp event_matches?(%{id: objective_id} = objective, event, groups) do
     not BezgelorWorld.Escorts.on_arrival?(objective_id) and
       (unit_matches?(objective, event, groups) or boards?(objective_id, event) or
          designed_credit?(objective_id, event))
   end
 
-  def matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
+  defp event_matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
 
   # -- emotes -----------------------------------------------------------------------
 
@@ -994,14 +1002,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is
   # sequential after lighting the same flames (40448), so moving into unlit flames must count nothing
   # (reports 617, 936, 1839). Our choice (docs/design/designed-values.md, Quests); on unless
-  # `stand_in_steps: false`.
-  #
-  # "Return the Captive Honeysting Buzzbing to Mesmer Radu at his camp" (Show and Tell 4766, QuestObjective 7525, its
-  # fourth step): an ActivateEntity whose TargetGroup 6360 is Radu's personal unit 22274, the unit the first step
-  # spoke to. The captive (Creature2 18400) has no spawn or summon in our data, and no client sent an activation of
-  # Radu at that step: 13 characters stood at it on the live server and none got past it (GitHub #1585). Coming to
-  # Radu while that step is open counts. Switch: `config :bezgelor_world, show_and_tell_stand_in: false`.
-  @stand_in_steps %{40_448 => {6341, 2}, 33_624 => {5925, 3}, 22_274 => {4766, 3}}
+  # `stand_in_steps: false`. (Show and Tell's return to Mesmer Radu, 4766's 7525, is done by its script,
+  # `BezgelorWorld.Scripts.ShowAndTell`, as retail's was.)
+  @stand_in_steps %{40_448 => {6341, 2}, 33_624 => {5925, 3}}
 
   # The Special Delivery supplies (TargetGroup 6286) check the Exile quest 5837 in the client
   # before offering their activate spell. Dominion quest 9105 uses the same three units.
@@ -1014,7 +1017,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @all_stand_in_steps Map.merge(@stand_in_steps, @stand_in_pickups)
 
   # A stand-in step that has a switch of its own, beside `stand_in_steps` for all of them (default on).
-  @stand_in_switches %{22_274 => :show_and_tell_stand_in}
+  @stand_in_switches %{}
 
   @doc "The step `{quest_id, index}` done by standing in Creature2 `creature_id`, or nil."
   @spec stand_in_step(non_neg_integer()) :: {non_neg_integer(), non_neg_integer()} | nil
@@ -1309,6 +1312,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # An EnterArea that a ride also does ("Travel to Sylvan Glade", 16393: the Caravan Kurg) stays a
     # place: getting there some other way is travelling there (reports 1660, 1936, 1977).
     Map.get(objective, :locations, []) != [] and
+      not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
       (objective.type == @enter_area or
          not BezgelorWorld.Escorts.on_arrival?(Map.get(objective, :id))) and
       not (Map.has_key?(event_success_objectives(), Map.get(objective, :id)) and

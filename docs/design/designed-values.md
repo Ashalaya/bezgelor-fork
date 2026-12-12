@@ -3325,14 +3325,34 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   nothing. The holdout (8924) is itself a stand-in at the totem, so a player who arrives before it is done gets it, then the step. Coming up to Laveka counts as before. Switch
   `laveka_totem_stand_in: false`. Where: `Quest.ObjectiveRules` (`@designed_credit_units`, `@stand_in_steps`),
   `Zone.Instance`. Status: designed, not checked in a client.
-- **Coming to Radu returns the captive of Show and Tell** (2026-12-10, GitHub #1585): while "Return the Captive
-  Honeysting Buzzbing to Mesmer Radu at his camp" (Show and Tell 4766, QuestObjective 7525, the fourth step) is the
-  open step, a movement into the column of Radu's personal unit 22274 counts it. The step is an ActivateEntity whose
-  TargetGroup 6360 is that unit; the captive (Creature2 18400) has no spawn or summon in our data, and on the live
-  server 13 characters stood at the step with none past it and no activation of Radu logged. Before the step is open,
-  coming to Radu counts nothing. Switch `show_and_tell_stand_in: false` (and `stand_in_steps: false` for all). Where:
-  `Quest.ObjectiveRules` (`@stand_in_steps`, `@stand_in_switches`), `Zone.Instance`. Status: designed, not checked in
-  a client.
+- **Show and Tell runs as the retail recording shows** (2026-12-12, issue #925, GitHub #1585; it replaces the stand-in
+  of 2026-12-10, a move into Radu's column, which players stopping at a talking distance never reached: report 2413
+  on the 1.2.2 candidate). A recording of the quest on the retail servers ([Wildstar Show And Tell,
+  2016](https://www.youtube.com/watch?v=4kMmRQpkbQc)) gives the order, the lines and the times; the chat log's lines
+  were read at half a second. `Scripts.ShowAndTell` owns three of the steps (`use BezgelorWorld.Script, objectives:`;
+  the general rules leave them alone, `Script.Registry.owned_objective?/1`):
+  - Talking to Radu (6637) gives the bar of Spell4 26722 "Project Fears" (ActionBarSet 138: the four threats 26718
+    to 26721, C-F1 to C-F4 in the recording) and his lines 158487 and, 4 s later, 158145.
+  - A threat near the airman (20 m, designed) brings five phantoms of its creature (17645, 17646, 17648, 17647) about
+    him for 6 s (their number and ring are designed: the recording shows several); 3 s after the cast he answers
+    (158161, 158162, 158176, 158177) and 7 s after it Radu judges (158186; for the buzzbing 158185, which does "Use
+    Radu's illusions", 6583). He laughs at the three (Emotes 29) and cowers 5.5 s after the buzzbing (239), as
+    animations without a chat line (ServerEmote's silent bit). The buzzbing takes the bar away at once. Using the
+    airman does nothing (retail: only the threats).
+  - The capture (the zone ability 26751) uses the caught buzzbing (6606), takes it from the player's view and puts the
+    Captive Honeysting Buzzbing 18400 in its place, on the leash beam 26753, following the player as a vanity pet does
+    (every 0.5 s, to 3 m once 5 m away).
+  - Within 8 m of the airman (designed: in the recording the step counted 6 to 8 m in front of him) the return
+    (7525) is done; he confesses 3 s later (158431, cowering), Radu answers at 8 s (158432; the captive goes) and 12 s
+    (177403), and "Listen to Radu" (7551) is done at 14.5 s, not by its marker.
+  A player who comes back into the zone holding the return gets a captive at their side again; holding the last step
+  with its lines not under way (after a restart), hears them again. Lines go as NPC Say chat (the recording's chat
+  shows them as [NPC Say]). Checked in the game client by an automated run against the recording: the lines, the
+  bar, the phantoms, the laugh and the cower, the captive on its leash and the times (7.0 s from the buzzbing to the
+  step, 14.5 s from the return to the last one, on a server without load). Not reproduced: the cyan glow on the
+  airman during a threat (no spell or creature in the data names it). Where: `Scripts.ShowAndTell`,
+  `Script.Registry`, `Quest.ObjectiveRules`. Status: reference (the order, the lines, the times); designed (the ranges,
+  the phantoms' number and ring, the captive's following, the return of a player who comes back).
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant
   Jayna" (Taken Away 4508, QuestObjective 6159) and "Listen to Varonia Cazalon" (Trial of Courage 6339, 9737 and 14639)
   are ActivateEntity steps on units the client offers nothing on (no activate spell, prompt or gossip), the shape the

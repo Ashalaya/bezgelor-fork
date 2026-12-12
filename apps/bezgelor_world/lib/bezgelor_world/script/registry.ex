@@ -55,6 +55,13 @@ defmodule BezgelorWorld.Script.Registry do
   @doc "Ids bound for `type` (a MapSet)."
   def ids(type), do: Map.get(index().ids, type, MapSet.new())
 
+  @doc """
+  Is QuestObjective `objective_id` one a script does itself (its `use` option `objectives:`)? The
+  general rules then leave it alone (`BezgelorWorld.Quest.ObjectiveRules`).
+  """
+  @spec owned_objective?(term()) :: boolean()
+  def owned_objective?(objective_id), do: MapSet.member?(index().owned_objectives, objective_id)
+
   @doc "Every binding, for the portal."
   @spec all() :: [binding()]
   def all, do: index().all
@@ -94,12 +101,19 @@ defmodule BezgelorWorld.Script.Registry do
     {data_bindings, world_bosses} = data_bindings()
     all = module_bindings ++ data_bindings
 
+    owned_objectives =
+      for module <- script_modules(),
+          id <- Map.get(module.__script__(), :objectives, []),
+          into: MapSet.new(),
+          do: id
+
     %{
       all: all,
       by_key: Enum.group_by(all, &{&1.type, &1.id}),
       types: MapSet.new(all, & &1.type),
       ids: all |> Enum.group_by(& &1.type, & &1.id) |> Map.new(fn {t, ids} -> {t, MapSet.new(ids)} end),
-      world_bosses: world_bosses
+      world_bosses: world_bosses,
+      owned_objectives: owned_objectives
     }
   end
 

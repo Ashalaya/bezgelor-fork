@@ -1240,6 +1240,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # `{:emote, who, emote_id, :silent}`: the emote's animation without its line in the chat (ServerEmote's
+  # silent bit), as a scripted reaction plays it.
+  defp apply_action(state, key, {:emote, who, emote_id, :silent}, _e) do
+    for guid <- units(state, key, who),
+        do: to_viewers(guid, %World.ServerEmote{emotes_id: emote_id, source_unit_id: guid, silent: true})
+
+    state
+  end
+
   defp apply_action(state, key, {:spawn, creature_id, where, opts}, effect),
     do: spawn(state, key, creature_id, where, Map.new(opts), effect)
 

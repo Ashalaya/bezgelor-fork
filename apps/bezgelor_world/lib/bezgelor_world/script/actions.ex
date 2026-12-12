@@ -33,6 +33,7 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:yell, who, text}` - NPCYell (21) to players within 310 units (NF `NpcYell`)
     * `{:whisper, who, player, text}` - NPCWhisper (22) to one player
     * `{:emote, who, emote_id}` - an animated emote (ServerEmote, Emotes.tbl id)
+    * `{:emote, who, emote_id, :silent}` - the same animation without the emote's line in the chat
 
   ## Creatures
 
