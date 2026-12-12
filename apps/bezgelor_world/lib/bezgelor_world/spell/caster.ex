@@ -2271,10 +2271,17 @@ defmodule BezgelorWorld.Spell.Caster do
   # window still open waits for the client's answer, which fails it when the player strays.
   defp interrupted_by_movement?(cast, motion) do
     cond do
-      Map.get(cast, :csi) == :waiting -> false
-      not CastMethod.moving_interrupted?(cast.spell4) -> false
-      Map.get(cast, :kind, :single) == :single -> cast.spell4.cast_time > 0 and in_cast_time?(cast, motion)
-      true -> true
+      Map.get(cast, :csi) == :waiting ->
+        false
+
+      not CastMethod.moving_interrupted?(cast.spell4) ->
+        false
+
+      Map.get(cast, :kind, :single) == :single ->
+        cast.spell4.cast_time > 0 and in_cast_time?(cast, motion)
+
+      true ->
+        true
     end
   end
 
