@@ -5240,6 +5240,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   generator's own activation placement for that marker. Where: `designed_scenery.json`. Status: derived (the place);
   how retail made the run-overs count ("Run over Squirg Zombies", 8537: spell 38731 "Road Kill", which no table
   grants) is not derived and not changed.
+- **A rider is unseated before their vehicle goes** (2026-12-12, report 2423, Road Kill). A world vehicle's rider
+  leaves the seat (`Zone.Instance.release_riders/2`, `leave_vehicle/2`: ServerVehiclePassengerRemove, movement
+  control back) before the vehicle dies, despawns, respawns, is gated or script-hidden from them, and the view
+  sync no longer reports the vehicle a player sits in as leaving. Basis (reference, WildStar64.exe 1.7.8.16042):
+  the client clears a rider's seat only on ServerVehiclePassengerRemove (handler 0x1403ed5f9, which calls
+  0x14047bac0 to zero the seat id); destroying the vehicle entity (0x1403d98f0, 0x1403d9590) does not, and
+  ClientVehicleDisembark is built only by 0x14039e400, which needs the vehicle in the client's entity table. A
+  rider whose vehicle went from the client's view therefore stayed attached with no way out (the riding pose in
+  combat, no held attack). Status: reference. Not covered: why the Road Kill bike left the rider's view in the
+  report is not shown by the log; the run-over step (8537, spell 38731) is still not built.
 - **Survey Says: the visible objective is done with the hidden checklist** (2026-12-10, reports 629, 1501, 1729).
   Quest 5970 has 9039 "Search for survey data on fallen surveyors" (SucceedCSI, count 1, TargetGroup 2901) and a hidden
   checklist 9038 (count 5, `data` 2901, no text) on the same five Fallen Surveyors (Creature2 26656 to 26658). The first
