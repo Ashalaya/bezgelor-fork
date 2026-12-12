@@ -545,6 +545,14 @@ Within each area the most gameplay-relevant entries come first.
   cooldown spent; the game leans towards the fight, so no refusal and no
   stop-start. Where: `stationary_cast_grace_ms` and `stationary_cast_drift_m`
   (config, `spell/caster.ex` `moved/3`). Status: designed, to tune.
+- **Movement ends its power over a cast when the cast bar ends:** a single Stationary
+  cast with a cast time is cancelled by movement only until `cast_time` ms after it started;
+  the wait that follows for its effect rows' delayTime is not a cast bar. The Livingroot Menders
+  of Mender Bender (6306; spell 44740, a 2 s bar and an Activate row 2 s later) counted nothing
+  when the player walked off during the wake-up animation. Basis: the rule above ("the wait for an
+  instant's effect delay is not a cast bar"), which the code applied only to instant casts; the
+  retail timing is in the Mender Bender footage cited on the issue. Where: `spell/caster.ex`
+  `interrupted_by_movement?/2`. Status: derived.
 - **Another ability ends a running channel:** when a player presses an ability
   and its cast starts, every Channeled (castMethod 1) cast of theirs still
   pending ends with ServerSpellInterrupted1 SpellCancelled (report 995:
