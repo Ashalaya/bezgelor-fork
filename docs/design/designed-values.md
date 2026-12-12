@@ -6040,6 +6040,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   descriptions (derived). It shuts 10 minutes after the last use (our choice). Where:
   `scripts/nanite_repository_door.ex`.
 
+- **The Botcave Door** (2026-12-12, player report 2482). Whitevale's Botcave Door (Creature2 20359, captured on map
+  prop 968395), the way up to Equalizer Zyrio in The Dominion Did It (5045), is spawned shut, and either Door
+  Control Panel (20366 on the entrance side, 20365 on Zyrio's side; activation text "Opening Botcave Door") opens
+  it: read from the unit descriptions and the panels' text (derived). It shuts 60 seconds after the last use, the
+  time the owner chose for the Explorer Door (our choice; retail's delay is not known). Nothing holds it open while
+  a player stands in the doorway. Where: `scripts/botcave_door.ex`. Status: derived (the pairing) / designed (the
+  time).
+
 - **Moving platforms** (2026-12-05, player reports 1000, 1015, 1188, 1288, 1290). Every captured Platform unit
   with a captured spline (`entity_splines.json`: 93 units of 23 kinds in worlds 22, 51 and 1061) is spawned and
   moves all the time (our choice; whether retail started some of them on use or on an event is not in the data).
