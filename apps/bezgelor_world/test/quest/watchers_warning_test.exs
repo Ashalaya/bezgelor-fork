@@ -1,0 +1,90 @@
+defmodule BezgelorWorld.Quest.WatchersWarningTest do
+  use BezgelorDb.DataCase
+
+  import BezgelorWorld.CombatCase, only: [spawn_creature: 3]
+
+  import BezgelorWorld.ScriptCase,
+    only: [start_zone: 0, connection: 0, enter: 3, await_packet: 2]
+
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.DayOne.Wire
+  alias BezgelorWorld.Handler.QuestHandler
+  alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog}
+  alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
+  alias BezgelorWorld.Zone.{Instance, PlayerQuests}
+
+  @quest 6629
+  @awaken 10_304
+  @horn 34_573
+  @jabbit 31_562
+  @dawngrazer 31_561
+
+  test "accept and world entry offer the horn until the fifth animal wakes" do
+    info = %{
+      character: %{id: nil, level: 7, race: 1, class: 3, faction_id: 167},
+      quests:
+        QuestLog.new([
+          %{id: 6628, state: QuestLog.state(:completed)},
+          %{id: @quest, state: QuestLog.state(:mentioned)}
+        ])
+    }
+
+    {info, out} = PlayerQuests.accept(info, @quest, PlayerQuests.no_item(), %{})
+    assert QuestLog.quest_state(info.quests, @quest) == QuestLog.state(:accepted)
+    assert [{:server_quest_spell_shortcut, data}] = Abilities.entry_packets(info.quests)
+    assert {:player, :server_quest_spell_shortcut, data} in out
+    assert_shortcut(data, 1)
+
+    {info, out} = PlayerQuests.objective_advanced(info, @quest, 0, 5)
+
+    assert {:player, :server_quest_spell_shortcut, removal} =
+             List.keyfind(out, :server_quest_spell_shortcut, 1)
+
+    assert_shortcut(removal, 0)
+    refute PlayerQuests.quest_ability?(info, @horn)
+  end
+
+  test "killing or talking to animals does not awaken them, and Dazeroot kills still count" do
+    info = %{
+      character: %{id: nil, level: 7, race: 1, class: 3, faction_id: 167},
+      quests: QuestLog.new([%{id: @quest, state: 1}])
+    }
+
+    {info, _} = PlayerQuests.creature_killed(info, @jabbit)
+    {info, _} = PlayerQuests.interacted(info, @dawngrazer)
+    {info, _} = PlayerQuests.creature_killed(info, 30_322)
+    assert info.quests.quests[@quest].objectives == [0, div(1000, 7)]
+  end
+
+  test "the full horn channel counts each nearby animal once and leaves distant animals alone" do
+    id = 94_900 + System.unique_integer([:positive])
+    on_exit(fn -> MemoryStore.reset(id) end)
+    MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: [0, 0], reset: nil})
+
+    {world, instance} = zone = start_zone()
+    jabbit = spawn_creature(world, {4.0, 0.0, 0.0}, creature_id: @jabbit, faction: 219)
+    grazer = spawn_creature(world, {0.0, 0.0, 11.0}, creature_id: @dawngrazer, faction: 219)
+    spawn_creature(world, {0.0, 0.0, 13.0}, creature_id: @jabbit, faction: 219)
+    guid = enter(zone, connection(), id: id, character: [level: 7, class: 3])
+    state = %{session_data: %{world_id: world, instance_id: instance, entity_guid: guid}}
+
+    payload = Wire.cast_objective_ability(7, @horn, 0)
+    assert {:ok, ^state} = QuestHandler.CastObjectiveAbility.handle(payload, state)
+
+    assert %{client_cast_id: 7, server_unique_id: cast_id} =
+             Decode.confirm(await_packet(:server_spell_confirm_cast, 10_000))
+
+    assert_receive {:sent, :server_spell_finish, <<^cast_id::little-32>>, :ok}, 10_000
+    assert_receive {:connection_message, {:hide_creature, ^jabbit}}
+    assert_receive {:connection_message, {:hide_creature, ^grazer}}
+    assert MemoryStore.dump(id).quests[@quest].objectives == [2, 0]
+    Instance.leave(zone, guid)
+  end
+
+  defp assert_shortcut(data, add) do
+    {:ok, @horn, reader} = PacketReader.read_bits(PacketReader.new(data), 18)
+    {:ok, 2, reader} = PacketReader.read_bits(reader, 3)
+    {:ok, @awaken, reader} = PacketReader.read_uint32(reader)
+    assert {:ok, ^add, _} = PacketReader.read_bits(reader, 1)
+  end
+end

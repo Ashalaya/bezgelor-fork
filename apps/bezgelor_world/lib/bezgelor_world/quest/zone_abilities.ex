@@ -69,9 +69,13 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # at him is the one that counts, and the three other illusions are only cast. The spell has no range of its own
   # (min and max range 0), so the reach is ours: the 20 m the illusions' bar is shown within (`Zone.StepBars`).
   # The airman is not used up (`@aimed`).
+  #
+  # Watcher's Warning (6629) supplies the horn as VirtualItem 836. Spell4 34573 has a 12 m
+  # reach and proxies 35377, whose QuestAdvanceObjective row names the awakening step.
   @designed %{
     6_583 => {26_720, 20.0},
     9_447 => {32_541, 5.0},
+    10_304 => {34_573, 12.0},
     15_812 => {45_251, 25.0},
     15_825 => {45_342, 25.0},
     6_619 => {26_731, 10.0},
@@ -88,7 +92,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
 
   # `{quest id, objective index}` of the linked steps whose spell also advances them itself (72901 casts
   # Spell4 76765/76771, a QuestAdvanceObjective row each): the unit the cast was for counts, once.
-  @counted_by_unit [{9588, 0}, {9589, 0}]
+  @counted_by_unit [{6629, 0}, {9588, 0}, {9589, 0}]
 
   @doc "Is a spell's own QuestAdvanceObjective for step `index` of `quest_id` left to the unit's count?"
   @spec counted_by_unit?(non_neg_integer(), non_neg_integer()) :: boolean()

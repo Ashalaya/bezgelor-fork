@@ -4398,6 +4398,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/zone_abilities.ex`); a cast within 10 m (our reach, the spell's is 35 m) counts the nearest citizen, who
   then goes from that player's view. Burning buildings are not modelled. Switch: `config :bezgelor_world,
   fire_extinguisher: false`. Status: designed, client check pending.
+- **Watcher's Warning (6629), Horn of Heralding.** Quest2 supplies VirtualItem 836.
+  The tracker offers Spell4 34573 while objective 10304 is open. Its range and
+  Spell4AoeTargetConstraints 476 both give 12 m. Each channel pulse wakes the nearest
+  unused animal in TargetGroup 3670 within reach and removes it from that player's view.
+  The animal counts once. Proxy 35377 also advances this step (Spell4Effects 70896),
+  so `ZoneAbilities` suppresses that extra credit. Kills and conversations do not wake
+  animals. The tracker link and per-pulse selection are designed, pending a client check.
 - **Designed link: You Can Run... (5257), Gambler's Glue.** Ric Longchanks (Creature2 21646)
   has no activate spell or prompt for the glue step (QuestObjective 7722). Spell4 29062
   is named Gambler's Glue, has a player tooltip and 32 m targetMaxRange, and no table
