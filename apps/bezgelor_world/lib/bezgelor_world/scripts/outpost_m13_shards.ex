@@ -72,7 +72,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
   @impl true
   def on_public_event_objective(@event, @kill_objective, :active, _count, ctx) do
-    s = state(ctx)
+    s = current(ctx)
 
     if s.active,
       do: :ok,
@@ -80,13 +80,13 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   end
 
   def on_public_event_objective(@event, @kill_objective, :succeeded, _count, ctx),
-    do: {[{:cancel_timer, :wave}], %{state(ctx) | active: false}}
+    do: {[{:cancel_timer, :wave}], %{current(ctx) | active: false}}
 
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
 
   @impl true
   def on_timer(:wave, _data, ctx) do
-    s = state(ctx)
+    s = current(ctx)
     live = live_thieves(ctx)
     free = free_shards(ctx, s)
 
@@ -108,7 +108,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   end
 
   def on_timer(:tick, _data, ctx) do
-    s = state(ctx)
+    s = current(ctx)
     live = live_thieves(ctx)
 
     # Thieves this script spawned that it has not sent anywhere yet.
@@ -128,7 +128,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
   # The theft's cast ran its course: the shard is the thief's.
   def on_timer({:stolen, guid}, shard, ctx) do
-    s = state(ctx)
+    s = current(ctx)
 
     case s.thieves[guid] do
       %{state: :stealing} = t ->
@@ -149,7 +149,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
   @impl true
   def on_unit_death(%{type: :creature, guid: guid} = unit, _killer, ctx) do
-    s = state(ctx)
+    s = current(ctx)
 
     case s.thieves[guid] do
       %{state: :carrying} ->
@@ -233,7 +233,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
   # -- queries ---------------------------------------------------------------------------
 
-  defp state(ctx), do: Context.state(ctx) || initial()
+  defp current(ctx), do: Context.state(ctx) || initial()
 
   defp live_thieves(ctx) do
     mine = MapSet.new(Context.spawned(ctx, :thieves))
