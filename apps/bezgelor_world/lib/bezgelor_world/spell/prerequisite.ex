@@ -452,6 +452,67 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   @doc """
+  Three-valued `met?/2`: `true`, `false`, or `:unknown` when a condition the evaluator cannot
+  decide (`:unhandled`, see `trace/2`) leaves the result open. A nested prerequisite (type 11,
+  also NotEqual) carries its own `:unknown` outward, with Kleene logic for AND and OR: one false
+  settles an AND, one true an OR. `met?/2` itself is unchanged (it reads `:unknown` as false).
+  Used to keep a Creature2 activate slot whose prerequisite is undecided
+  (`Zone.ClientSideInteractions.slot_passes?/2`).
+  """
+  @spec decide(non_neg_integer() | nil, map()) :: boolean() | :unknown
+  def decide(id, _unit) when id in [0, nil], do: true
+
+  def decide(id, unit) do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        results =
+          for i <- 0..2,
+              type = Map.get(entry, :"prerequisiteTypeId#{i}", 0),
+              type != 0,
+              do:
+                decide_condition(
+                  {checked_type(id, type), Map.get(entry, :"prerequisiteComparisonId#{i}", 0),
+                   Map.get(entry, :"objectId#{i}", 0), Map.get(entry, :"value#{i}", 0)},
+                  unit
+                )
+
+        case Bitwise.band(Map.get(entry, :flags, 0), 1) do
+          @eval_and -> kleene(results, false, true)
+          @eval_or -> kleene(results, true, false)
+        end
+
+      :error ->
+        false
+    end
+  end
+
+  # `settles` is the value that decides the whole at once (false for AND, true for OR).
+  defp kleene(results, settles, otherwise) do
+    cond do
+      settles in results -> settles
+      :unknown in results -> :unknown
+      true -> otherwise
+    end
+  end
+
+  defp decide_condition({@type_other_prerequisite, comparison, id, _value}, unit) do
+    nested = if id in [0, nil], do: false, else: decide(id, unit)
+
+    cond do
+      nested == :unknown -> :unknown
+      comparison == @not_equal -> not nested
+      true -> nested
+    end
+  end
+
+  defp decide_condition(condition, unit) do
+    case condition_met?(condition, unit) do
+      result when is_boolean(result) -> result
+      _ -> :unknown
+    end
+  end
+
+  @doc """
   The conditions of entry `id` with what each evaluates to for `unit`: `true`,
   `false`, or `:unhandled` (a type or comparison this module has no rule for,
   or a handled type whose data the unit doesn't carry). `met?/2` reads

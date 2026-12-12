@@ -130,7 +130,7 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
     with true <- enabled?(),
          %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <- zone_creatures.creatures[unit_id],
          {:ok, creature} <- Store.get_creature_full(creature_id),
-         id when is_integer(id) <- first_csi(activate_spells(creature, unit)),
+         id when is_integer(id) <- first_csi(creature, activate_spells(creature, unit)),
          true <- csi_spell?(id) do
       id
     else
@@ -175,11 +175,17 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
     Enum.map(if(allowed == [], do: slots, else: allowed), &elem(&1, 0))
   end
 
-  # The client takes the first passing slot whatever its cast method; with the switch off the
-  # first CSI spell of any slot is taken, as before.
-  defp first_csi(spells) do
-    if slot_prerequisites?(), do: List.first(spells), else: Enum.find(spells, &csi_spell?/1)
+  # The client takes the first passing slot whatever its cast method. A creature with no gated
+  # slot, or the switch off, keeps the old choice: the first CSI spell of any slot (the Exile
+  # Arkship's Bombs 32394 are 54703 plain, 47042 CSI, ungated: the window stays).
+  defp first_csi(creature, spells) do
+    if slot_prerequisites?() and gated_creature?(creature),
+      do: List.first(spells),
+      else: Enum.find(spells, &csi_spell?/1)
   end
+
+  defp gated_creature?(creature),
+    do: Enum.any?(0..3, &((Map.get(creature, String.to_atom("prerequisiteIdActivateSpell0#{&1}")) || 0) > 0))
 
   @doc "Does the unit's creature have an activate slot behind a prerequisite (and are they read)?"
   @spec gated?(Creatures.t(), non_neg_integer()) :: boolean()
@@ -187,7 +193,7 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
     with true <- slot_prerequisites?(),
          %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <- zone_creatures.creatures[unit_id],
          {:ok, creature} <- Store.get_creature_full(creature_id) do
-      Enum.any?(0..3, &((Map.get(creature, String.to_atom("prerequisiteIdActivateSpell0#{&1}")) || 0) > 0))
+      gated_creature?(creature)
     else
       _ -> false
     end
@@ -200,22 +206,12 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   """
   def slot_prerequisites?, do: Application.get_env(:bezgelor_world, :activate_slot_prerequisites, true)
 
-  # A prerequisite that is decided false fails its slot. One with an undecided condition (a type
-  # or comparison the evaluator has no rule for, which `met?/2` would read as false) keeps the
-  # slot: the client may well pass it and we cannot tell.
+  # A prerequisite that is decided false fails its slot. One left open by a condition the
+  # evaluator cannot decide (`Prerequisite.decide/2` gives `:unknown`, also through nested
+  # prerequisites; `met?/2` would read it as false) keeps the slot: the client may well pass it and
+  # we cannot tell.
   @doc false
-  def slot_passes?(prerequisite, unit) when prerequisite in [0, nil], do: Prerequisite.met?(prerequisite, unit)
-
-  def slot_passes?(prerequisite, unit) do
-    case Prerequisite.trace(prerequisite, unit) do
-      {:ok, _flags, conditions} ->
-        Enum.any?(conditions, fn {_condition, result} -> result == :unhandled end) or
-          Prerequisite.met?(prerequisite, unit)
-
-      :error ->
-        true
-    end
-  end
+  def slot_passes?(prerequisite, unit), do: Prerequisite.decide(prerequisite, unit) != false
 
   defp csi_spell?(spell4_id) do
     case Store.get(:spells, spell4_id) do

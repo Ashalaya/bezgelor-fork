@@ -94,4 +94,33 @@ defmodule BezgelorWorld.Zone.ClientSideInteractionsTest do
       assert ClientSideInteractions.activate_spells(creature, %{aura_stacks: %{}, auras: []}) == [37_176]
     end
   end
+
+  test "an ungated creature keeps the first CSI spell, not slot 00 (Arkship Bombs 32394)" do
+    {:ok, creature} = Store.get_creature_full(32_394)
+    assert [54_703, 47_042] = ClientSideInteractions.activate_spells(creature, %{aura_stacks: %{}, auras: []})
+    zone_creatures = %{creatures: %{1 => %{entity: %{creature_id: 32_394}}}}
+
+    assert ClientSideInteractions.spell(zone_creatures, 1, %{aura_stacks: %{}, auras: []}) == 47_042
+    assert ClientSideInteractions.spell(zone_creatures, 1) == 47_042
+    refute ClientSideInteractions.gated?(zone_creatures, 1)
+  end
+
+  describe "an undecided condition inside a nested prerequisite" do
+    # 43128 Grimvault External Interface Terminal: slot 01 is 22957 = OR(nested 22459, nested
+    # 22960); each is AND(type 22 >= 2, type 94 != 0), and type 94 is unhandled for a player.
+    test "keeps the slot instead of reading the nested conditions as false" do
+      unit = %{aura_stacks: %{}, auras: []}
+      assert BezgelorWorld.Spell.Prerequisite.decide(22_957, unit) == :unknown
+      refute BezgelorWorld.Spell.Prerequisite.met?(22_957, unit)
+
+      {:ok, creature} = Store.get_creature_full(43_128)
+      assert 52_998 in ClientSideInteractions.activate_spells(creature, unit)
+    end
+
+    test "decide/2 settles an AND on one false and an OR on one true" do
+      # Prerequisite 12972: type 59 >= 2 of aura 38432, decided on any unit.
+      assert BezgelorWorld.Spell.Prerequisite.decide(12_972, %{aura_stacks: %{}, auras: []}) == false
+      assert BezgelorWorld.Spell.Prerequisite.decide(12_972, %{aura_stacks: %{38_432 => 2}, auras: [38_432]}) == true
+    end
+  end
 end
