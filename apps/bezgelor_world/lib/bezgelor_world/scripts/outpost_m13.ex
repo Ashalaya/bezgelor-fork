@@ -40,6 +40,8 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   @dead_miners [29_512, 29_578, 29_579, 29_581, 29_582, 29_583, 29_585, 29_586, 29_587]
   @embryo %{normal: 29_703, veteran: 69_085}
   @hive_faction 513
+  @door_controls 41_221
+  @barracks_gate 41_224
 
   @impl true
   def on_activate(_player, %{creature_id: cid, guid: guid} = miner, _kind, ctx) when cid in @dead_miners do
@@ -51,6 +53,12 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
       true -> {embryos(miner, ctx), Map.put(s, :searched, MapSet.put(searched, guid))}
     end
   end
+
+  # The Door Controls by the barracks (41221, phase 8: they appear when "search the mine", 1439, opens)
+  # open the barracks gate (41224, on map prop 2502137), which stands closed until then (retail, a
+  # community tester). It stays open: nothing in the run closes it again (designed).
+  def on_activate(_player, %{creature_id: @door_controls}, _kind, _ctx),
+    do: [{:door, {:creature_id, @barracks_gate}, :open}]
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 

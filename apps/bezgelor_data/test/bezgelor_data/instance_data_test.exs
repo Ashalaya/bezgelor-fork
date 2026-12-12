@@ -244,7 +244,7 @@ defmodule BezgelorData.InstancesTest do
     assert Instances.for_world(1319) == m13
     assert Instances.validate(m13) == []
     assert %{world_location_id: 16_970} = Instances.start(m13)
-    assert Instances.phases(m13) == [0, 1, 2, 3, 4, 5, 6, 7]
+    assert Instances.phases(m13) == [0, 1, 2, 3, 4, 5, 6, 7, 8]
     assert Instances.encounter_creatures(m13) == %{23_455 => "rorgh", 23_513 => "hive_queen", 69_078 => "hive_queen"}
 
     # Four open-world doors (Creature2 "Transport to Steady Traveler", InstancePortal 15 and 29).
@@ -254,8 +254,8 @@ defmodule BezgelorData.InstancesTest do
 
     # Every spawn has the faction of its Creature2 row (without one a creature stands neutral, faction 219).
     # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt;
-    # the Exit Panel, 23470, is a console.)
-    for s <- Instances.spawns(m13, :normal), s.creature_id not in [11_470, 23_451, 23_470], s.entity_type != 4,
+    # the Exit Panel, 23470, and the Door Controls, 41221, are consoles.)
+    for s <- Instances.spawns(m13, :normal), s.creature_id not in [11_470, 23_451, 23_470, 41_221], s.entity_type != 4,
         do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466, 858, 859, 843], "#{s.id} #{s.creature_id}")
 
     # The cargo hold (retail): 17 shards on the floor, no marauders waiting (they come in at the exits,
@@ -271,10 +271,19 @@ defmodule BezgelorData.InstancesTest do
     # The bridge door (reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013, open, behind
     # the switch m13_bridge_door, which is off unless configured on (review 9: the test server only). Spawned
     # switched on: outpost_m13_bridge_door_test.
-    assert [%{"creature_id" => 23_591, "faction1" => 219, "active_prop_id" => 1_057_013, "open" => true, "phase" => 0, "switch" => "m13_bridge_door"}] =
-             Enum.filter(m13["spawns"], &(&1["entity_type"] == 4))
+    # The barracks gate on the surface (map prop 2502137) stands closed from the start; its Door Controls
+    # (41221) appear with phase 8, when "search the mine" (1439) opens, and open it (Scripts.OutpostM13).
+    assert [
+             %{"creature_id" => 23_591, "faction1" => 219, "active_prop_id" => 1_057_013, "open" => true, "phase" => 0, "switch" => "m13_bridge_door"},
+             %{"creature_id" => 41_224, "faction1" => 219, "active_prop_id" => 2_502_137, "phase" => 0} = gate
+           ] = Enum.filter(m13["spawns"], &(&1["entity_type"] == 4))
 
-    assert Enum.filter(Instances.spawns(m13, :normal), &(&1.entity_type == 4)) == []
+    refute Map.has_key?(gate, "open")
+    assert [%{creature_id: 41_224}] = Enum.filter(Instances.spawns(m13, :normal), &(&1.entity_type == 4))
+    assert [%{"phase" => 8, "position" => [-335.29, -503.54, 152.06], "yaw" => -47.69}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 41_221))
+
+    # The Steady Traveler Mercenaries are left out for now (seen at the dead miners; their step is not yet known).
+    refute Enum.any?(m13["spawns"], &(&1["creature_id"] in [23_560, 23_511]))
   end
 
   test "validation names what is missing" do

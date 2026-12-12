@@ -243,6 +243,25 @@
    "keep_height": true
   },
   {
+   "id": "p0-7",
+   "creature_id": 41224,
+   "name": "Barracks Door",
+   "position": [
+    -332.26,
+    -503.97,
+    156.84
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24764,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 2502137,
+   "basis": "The barracks' gate on the surface, the way to the mine: Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 2502137 here, 5.7 m from the Door Controls measured in the client. Creature2 41224 'W1319 - Barracks Door (Controller Unit)' (CreationTypeEnum 4, display group 27351 = display 24764, the bridge door's model) is bound to it by ActivePropId (an area prop's own id) (derived). Closed until the Door Controls (41221) are used (Scripts.OutpostM13; retail, a community tester); the facing as the bridge door's (guess)",
+   "provenance": "derived"
+  },
+  {
    "id": "p1-1",
    "creature_id": 23451,
    "name": "Accelerite Fragment",
@@ -1348,326 +1367,6 @@
   },
   {
    "id": "p2-54",
-   "creature_id": 23560,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -233.0,
-    -503.0,
-    122.0
-   ],
-   "yaw": -180.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-55",
-   "creature_id": 23511,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -259.0,
-    -505.5,
-    108.8
-   ],
-   "yaw": -42.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-56",
-   "creature_id": 23560,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -266.0,
-    -506.0,
-    105.0
-   ],
-   "yaw": 95.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-57",
-   "creature_id": 23511,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -214.0,
-    -501.0,
-    106.0
-   ],
-   "yaw": -127.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-58",
-   "creature_id": 23560,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -327.5,
-    -503.0,
-    149.5
-   ],
-   "yaw": 10.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-59",
-   "creature_id": 23511,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -219.0,
-    -498.0,
-    73.0
-   ],
-   "yaw": 147.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-60",
-   "creature_id": 23560,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -326.0,
-    -502.5,
-    156.0
-   ],
-   "yaw": -75.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-61",
-   "creature_id": 23511,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -257.0,
-    -505.0,
-    110.0
-   ],
-   "yaw": 62.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-62",
-   "creature_id": 23560,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -205.0,
-    -498.0,
-    82.0
-   ],
-   "yaw": -160.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-63",
-   "creature_id": 23511,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -238.0,
-    -498.0,
-    66.0
-   ],
-   "yaw": -22.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-64",
-   "creature_id": 23560,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -336.0,
-    -502.0,
-    152.0
-   ],
-   "yaw": 115.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-65",
-   "creature_id": 23511,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -206.0,
-    -499.0,
-    -26.0
-   ],
-   "yaw": -107.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-66",
-   "creature_id": 23560,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -304.0,
-    -506.0,
-    118.0
-   ],
-   "yaw": 30.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-67",
-   "creature_id": 23511,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -278.0,
-    -506.0,
-    104.0
-   ],
-   "yaw": 167.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-68",
-   "creature_id": 23560,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -200.0,
-    -499.0,
-    -23.0
-   ],
-   "yaw": -55.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-69",
-   "creature_id": 23511,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -244.6,
-    -503.0,
-    117.0
-   ],
-   "yaw": 82.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-70",
-   "creature_id": 23560,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -248.0,
-    -498.0,
-    54.0
-   ],
-   "yaw": -140.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-71",
-   "creature_id": 23511,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -227.0,
-    -503.0,
-    120.0
-   ],
-   "yaw": -2.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-72",
-   "creature_id": 23560,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -320.0,
-    -503.0,
-    138.0
-   ],
-   "yaw": 135.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-73",
-   "creature_id": 23511,
-   "name": "Steady Traveler Mercenary",
-   "position": [
-    -208.0,
-    -498.0,
-    79.0
-   ],
-   "yaw": -87.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 843,
-   "faction2": 843,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-74",
    "creature_id": 29471,
    "name": "M-13 Security Guard",
    "position": [
@@ -1683,7 +1382,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-75",
+   "id": "p2-55",
    "creature_id": 29477,
    "name": "M-13 Security Guard",
    "position": [
@@ -1699,7 +1398,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-76",
+   "id": "p2-56",
    "creature_id": 29471,
    "name": "M-13 Security Guard",
    "position": [
@@ -1715,7 +1414,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-77",
+   "id": "p2-57",
    "creature_id": 29469,
    "name": "M-13 Miner",
    "position": [
@@ -1731,23 +1430,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-78",
-   "creature_id": 29470,
-   "name": "M-13 Miner",
-   "position": [
-    -194.0,
-    -498.0,
-    17.0
-   ],
-   "yaw": -42.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 466,
-   "faction2": 466,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-79",
+   "id": "p2-58",
    "creature_id": 29469,
    "name": "M-13 Miner",
    "position": [
@@ -1763,7 +1446,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-80",
+   "id": "p2-59",
    "creature_id": 29470,
    "name": "M-13 Miner",
    "position": [
@@ -1779,7 +1462,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-81",
+   "id": "p2-60",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1795,7 +1478,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-82",
+   "id": "p2-61",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1811,7 +1494,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-83",
+   "id": "p2-62",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1827,7 +1510,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-84",
+   "id": "p2-63",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1843,7 +1526,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-85",
+   "id": "p2-64",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1859,7 +1542,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-86",
+   "id": "p2-65",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1875,7 +1558,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-87",
+   "id": "p2-66",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1891,7 +1574,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-88",
+   "id": "p2-67",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1907,7 +1590,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-89",
+   "id": "p2-68",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1923,7 +1606,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-90",
+   "id": "p2-69",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1939,7 +1622,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-91",
+   "id": "p2-70",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1955,7 +1638,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-92",
+   "id": "p2-71",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1971,7 +1654,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-93",
+   "id": "p2-72",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1987,7 +1670,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-94",
+   "id": "p2-73",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2003,7 +1686,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-95",
+   "id": "p2-74",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2019,7 +1702,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-96",
+   "id": "p2-75",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2035,7 +1718,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-97",
+   "id": "p2-76",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2051,7 +1734,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-98",
+   "id": "p2-77",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2067,7 +1750,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-99",
+   "id": "p2-78",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2083,7 +1766,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-100",
+   "id": "p2-79",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2099,7 +1782,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-101",
+   "id": "p2-80",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2115,7 +1798,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-102",
+   "id": "p2-81",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2131,7 +1814,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-103",
+   "id": "p2-82",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2147,7 +1830,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-104",
+   "id": "p2-83",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2163,7 +1846,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-105",
+   "id": "p2-84",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2179,23 +1862,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-106",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -334.0,
-    -503.0,
-    152.0
-   ],
-   "yaw": 17.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-107",
+   "id": "p2-85",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -2211,7 +1878,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-108",
+   "id": "p2-86",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2227,7 +1894,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-109",
+   "id": "p2-87",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2243,7 +1910,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-110",
+   "id": "p2-88",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2259,7 +1926,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-111",
+   "id": "p2-89",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2275,7 +1942,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-112",
+   "id": "p2-90",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2291,7 +1958,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-113",
+   "id": "p2-91",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2307,7 +1974,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-114",
+   "id": "p2-92",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2323,7 +1990,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-115",
+   "id": "p2-93",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2339,7 +2006,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-116",
+   "id": "p2-94",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2355,7 +2022,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-117",
+   "id": "p2-95",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2371,7 +2038,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-118",
+   "id": "p2-96",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2387,7 +2054,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-119",
+   "id": "p2-97",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2403,7 +2070,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-120",
+   "id": "p2-98",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2419,7 +2086,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-121",
+   "id": "p2-99",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2435,7 +2102,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-122",
+   "id": "p2-100",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2451,7 +2118,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-123",
+   "id": "p2-101",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2467,7 +2134,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-124",
+   "id": "p2-102",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2483,7 +2150,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-125",
+   "id": "p2-103",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2499,7 +2166,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-126",
+   "id": "p2-104",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2515,7 +2182,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-127",
+   "id": "p2-105",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2531,7 +2198,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-128",
+   "id": "p2-106",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2547,7 +2214,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-129",
+   "id": "p2-107",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2563,7 +2230,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-130",
+   "id": "p2-108",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2579,7 +2246,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-131",
+   "id": "p2-109",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2595,7 +2262,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-132",
+   "id": "p2-110",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2611,7 +2278,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-133",
+   "id": "p2-111",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2627,7 +2294,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-134",
+   "id": "p2-112",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2643,7 +2310,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-135",
+   "id": "p2-113",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2659,7 +2326,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-136",
+   "id": "p2-114",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -3349,6 +3016,22 @@
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
+  },
+  {
+   "id": "p8-1",
+   "creature_id": 41221,
+   "name": "Door Controls",
+   "position": [
+    -335.29,
+    -503.54,
+    152.06
+   ],
+   "yaw": -47.69,
+   "phase": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "basis": "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in and 'search the mine' (1439) is open (a community tester): it appears with phase 8 ('active:1439') and opens the barracks gate (41224, Scripts.OutpostM13)",
+   "provenance": "reference"
   }
  ],
  "encounters": [
@@ -3602,14 +3285,15 @@
   "event_id": 108,
   "basis": "Designed rooms (expedition_definitions.py): see public_event_definitions.json phase_on",
   "counts": {
-   "0": 6,
+   "0": 7,
    "1": 17,
-   "2": 136,
+   "2": 114,
    "3": 9,
    "4": 30,
    "5": 1,
    "6": 2,
-   "7": 1
+   "7": 1,
+   "8": 1
   }
  },
  "notes": [

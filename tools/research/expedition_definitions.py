@@ -169,7 +169,8 @@ M13 = {
         {"phase": 4, "on": "active:256"},
         {"phase": 5, "on": "active:257"},
         {"phase": 6, "on": "active:5134"},
-        {"phase": 7, "on": "succeeded:253"}
+        {"phase": 7, "on": "succeeded:253"},
+        {"phase": 8, "on": "active:1439"}
     ]
 }
 
@@ -183,14 +184,16 @@ M13_FACTIONS = {29612: 513, 29703: 513, 23626: 858, 23539: 859, 23560: 843, 2351
                 23453: 448, 23454: 395, 23455: 383, 23500: 513, 23514: 514, 23536: 513, 23513: 245, 11470: 219, 23470: 219}
 # The surface's own folk (Jabbithole archive, retail sightings in Outpost M-13 at level 13, merged within 4 m; the
 # hive's young within 7 m, without the embryos seen within 6 m of a dead miner: those hatched from it):
-# name -> (Creature2 ids, faction, Jabbithole creature, [x, y, z]).
+# name -> (Creature2 ids, faction, Jabbithole creature, [x, y, z]). Left out for now: the Steady Traveler
+# Mercenaries (Jabbithole 11697, Creature2 23560/23511), which the captures saw at the dead miners and the
+# larvae (a later step of the run, not yet known), the one miner seen on a dead miner's spot and the larva
+# seen on the Door Controls' spot.
 M13_SURFACE = {
     'Space Fraz': ([23626], 858, 12022, [[-206.5, -499.0, -24.0], [-231.5, -498.0, 10.5], [-202.0, -523.0, -89.0], [-218.0, -498.0, 4.0], [-223.5, -498.0, 3.0], [-207.3, -498.0, -15.3], [-228.0, -498.0, 8.0], [-212.0, -498.0, -10.5], [-247.0, -498.0, 6.0], [-216.0, -498.0, 22.5], [-186.0, -523.0, -101.0], [-207.0, -499.0, -31.0], [-196.0, -523.0, -82.0], [-234.0, -498.0, 16.0], [-206.0, -500.0, -36.0], [-232.0, -508.0, -56.0], [-212.0, -498.0, -6.0], [-230.0, -498.0, 22.0], [-174.0, -522.0, -104.0], [-220.0, -507.0, -50.0], [-198.0, -523.0, -93.0], [-218.0, -512.0, -57.0], [-146.0, -450.0, -11.0], [-141.0, -460.0, -31.0], [-225.0, -498.0, 17.0], [-214.0, -498.0, 19.0], [-139.0, -498.0, -78.0]]),
     'Space Frizlet': ([23539], 859, 11872, [[-352.0, -511.7, 196.0], [-353.0, -511.0, 191.0], [-356.0, -513.0, 197.0], [-196.0, -523.0, -79.0], [-199.0, -523.0, -89.0], [-192.0, -523.0, -91.0], [-198.0, -523.0, -99.0], [-378.0, -517.0, 208.0], [-384.0, -517.0, 209.0]]),
-    'Steady Traveler Mercenary': ([23560, 23511], 843, 11697, [[-233.0, -503.0, 122.0], [-259.0, -505.5, 108.8], [-266.0, -506.0, 105.0], [-214.0, -501.0, 106.0], [-327.5, -503.0, 149.5], [-219.0, -498.0, 73.0], [-326.0, -502.5, 156.0], [-257.0, -505.0, 110.0], [-205.0, -498.0, 82.0], [-238.0, -498.0, 66.0], [-336.0, -502.0, 152.0], [-206.0, -499.0, -26.0], [-304.0, -506.0, 118.0], [-278.0, -506.0, 104.0], [-200.0, -499.0, -23.0], [-244.6, -503.0, 117.0], [-248.0, -498.0, 54.0], [-227.0, -503.0, 120.0], [-320.0, -503.0, 138.0], [-208.0, -498.0, 79.0]]),
     'M-13 Security Guard': ([29471, 29477], 466, 5739, [[-228.0, -498.0, 33.0], [-201.0, -498.0, 36.0], [-234.0, -498.0, 27.0]]),
-    'M-13 Miner': ([29469, 29470], 466, 6106, [[-251.5, -498.0, -3.0], [-194.0, -498.0, 17.0], [-241.0, -498.0, 16.0], [-197.0, -497.0, 34.0]]),
-    'Larval Infector': ([29612], 513, 4415, [[-328.8, -503.0, 147.8], [-321.2, -503.4, 138.6], [-284.5, -506.0, 113.7], [-239.2, -503.0, 112.3], [-273.5, -506.0, 113.6], [-297.8, -506.0, 95.5], [-263.1, -506.0, 131.5], [-299.0, -506.0, 111.3], [-252.5, -503.6, 110.3], [-264.0, -505.5, 123.5], [-286.0, -506.0, 127.0], [-271.4, -506.0, 105.3], [-293.2, -506.0, 133.5], [-292.0, -506.0, 101.0], [-305.3, -506.0, 95.0], [-247.5, -503.0, 129.5], [-281.0, -506.0, 107.0], [-227.5, -503.0, 123.5], [-245.0, -503.0, 116.0], [-281.0, -506.0, 97.0], [-263.0, -506.0, 109.0], [-316.0, -504.0, 139.0], [-235.0, -503.0, 102.0], [-282.0, -506.0, 133.0], [-223.0, -503.0, 135.0], [-334.0, -503.0, 152.0], [-232.0, -503.0, 120.0]]),
+    'M-13 Miner': ([29469, 29470], 466, 6106, [[-251.5, -498.0, -3.0], [-241.0, -498.0, 16.0], [-197.0, -497.0, 34.0]]),
+    'Larval Infector': ([29612], 513, 4415, [[-328.8, -503.0, 147.8], [-321.2, -503.4, 138.6], [-284.5, -506.0, 113.7], [-239.2, -503.0, 112.3], [-273.5, -506.0, 113.6], [-297.8, -506.0, 95.5], [-263.1, -506.0, 131.5], [-299.0, -506.0, 111.3], [-252.5, -503.6, 110.3], [-264.0, -505.5, 123.5], [-286.0, -506.0, 127.0], [-271.4, -506.0, 105.3], [-293.2, -506.0, 133.5], [-292.0, -506.0, 101.0], [-305.3, -506.0, 95.0], [-247.5, -503.0, 129.5], [-281.0, -506.0, 107.0], [-227.5, -503.0, 123.5], [-245.0, -503.0, 116.0], [-281.0, -506.0, 97.0], [-263.0, -506.0, 109.0], [-316.0, -504.0, 139.0], [-235.0, -503.0, 102.0], [-282.0, -506.0, 133.0], [-223.0, -503.0, 135.0], [-232.0, -503.0, 120.0]]),
     'Infector Embryo': ([29703], 513, 4437, [[-289.8, -506.0, 113.9], [-299.0, -506.0, 94.7], [-279.2, -506.0, 114.3], [-326.0, -503.0, 145.0], [-286.2, -506.0, 129.0], [-256.0, -495.0, 76.0], [-222.5, -498.0, 60.0], [-266.0, -506.0, 105.0], [-213.0, -502.0, 107.5], [-243.1, -503.0, 113.7], [-268.0, -506.0, 126.0], [-248.3, -498.0, 55.0], [-314.0, -506.0, 129.0], [-290.0, -506.0, 108.0], [-237.5, -503.0, 118.0], [-200.5, -498.0, 79.8], [-257.0, -506.0, 130.2], [-294.0, -506.0, 91.0], [-238.8, -498.0, 67.2], [-299.2, -506.0, 114.2], [-218.5, -503.0, 124.5], [-224.0, -503.0, 116.0], [-254.0, -504.0, 112.0], [-264.0, -505.5, 119.0], [-209.0, -498.0, 78.0], [-229.0, -498.0, 28.0], [-221.0, -498.0, 70.0], [-211.0, -498.0, 23.0], [-252.0, -497.0, 69.0]]),
 }
 
@@ -208,6 +211,10 @@ M13_LOWER_EXIT_YAW = -89.53
 # 9687 -926 5035, agrees), facing as measured.
 M13_EXIT_PANEL = [9687.39, -926.88, 5035.08]
 M13_EXIT_PANEL_YAW = 168.24
+# The barracks gate (area prop 2502137) and its Door Controls (measured in the client).
+M13_BARRACKS_GATE = [-332.26, -503.97, 156.84]
+M13_DOOR_CONTROLS = [-335.29, -503.54, 152.06]
+M13_DOOR_CONTROLS_YAW = -47.69
 
 
 # The 17 shards of the hold, read off a retail screenshot whose perspective was fitted to three points
@@ -262,6 +269,15 @@ def m13_spawns():
     # down to WorldLocation2 33042. No capture of the map places it; Jabbithole saw it once, in the ship.
     add(0, 23470, 'Exit Panel', M13_EXIT_PANEL, M13_EXIT_PANEL_YAW,
         'Objective 262 "Go to the asteroid surface" (credit: activate Creature2 23470 "Exit Panel"); the place measured in the client by a community tester (9687.39 -928.88 5036.08 standing before it; seen in the client: 2 m higher and a metre further north, kept at that height on the wall), the Jabbithole archive\'s one retail sighting agrees (9687 -926 5035); the facing as measured', 'reference')
+
+    # The barracks gate on the surface (map prop 2502137, closed) and its Door Controls, which appear when
+    # "search the mine" (1439) opens (phase 8) and open it (Scripts.OutpostM13).
+    add(0, 41224, 'Barracks Door', M13_BARRACKS_GATE, -180.0,
+        "The barracks' gate on the surface, the way to the mine: Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 2502137 here, 5.7 m from the Door Controls measured in the client. Creature2 41224 'W1319 - Barracks Door (Controller Unit)' (CreationTypeEnum 4, display group 27351 = display 24764, the bridge door's model) is bound to it by ActivePropId (an area prop's own id) (derived). Closed until the Door Controls (41221) are used (Scripts.OutpostM13; retail, a community tester); the facing as the bridge door's (guess)", 'derived')
+    spawns[-1].update({'entity_type': 4, 'display_info': 24764, 'faction1': 219, 'faction2': 219, 'active_prop_id': 2502137})
+    add(8, 41221, 'Door Controls', M13_DOOR_CONTROLS, M13_DOOR_CONTROLS_YAW,
+        "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in and 'search the mine' (1439) is open (a community tester): it appears with phase 8 ('active:1439') and opens the barracks gate (41224, Scripts.OutpostM13)", 'reference')
+    spawns[-1].update({'faction1': 219, 'faction2': 219})
 
     # The cargo hold: the Accelerite Shards lie on the floor and the marauders come for them
     # (BezgelorWorld.Scripts.OutpostM13Shards spawns the thieves at the exits); Rorgh comes in

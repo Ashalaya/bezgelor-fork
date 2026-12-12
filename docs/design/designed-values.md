@@ -11230,7 +11230,7 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   (-121.55 -520.33 -158.35, measured in the client), not on Foreman Krause's marker
   (WorldLocation2 33042); every player then wears the mission's flashlight helmet
   (Spell4 34077, a DisguiseOutfit 9286) and the asteroid's low gravity (30398). The
-  Space Fraz (23626), Space Frizlets (23539), Steady Traveler Mercenaries (23560/23511),
+  Space Fraz (23626), Space Frizlets (23539),
   M-13 Security Guards and Miners stand at the Jabbithole archive's retail sightings in
   Outpost M-13 (level 13, merged within 4 m), and the 16 dead miners at its sightings of
   "Dead M-13 Miner" (10 datachrons are needed). Asteroids fall: every 6 to 12 s, 2 to
@@ -11243,7 +11243,16 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   Infector Embryos stand in groups at the archive's sightings (merged within 7 m; embryos
   seen within 6 m of a dead miner are left out, they hatched from it). Where: `Scripts.OutpostM13.Event`,
   `Scripts.OutpostM13Asteroids`, `outpost-m-13.json` phase 2, `expedition_definitions.py`.
+  The Steady Traveler Mercenaries (23560/23511) are left out for now: the archive saw them
+  at the dead miners and the larvae, and the step of the run they belong to is not known.
   Status: designed.
+- **Outpost M-13's barracks gate.** The way from the barracks to the mine is the map's door prop
+  2502137 (PRP_Shiphand_Door_000), held shut by a door unit bound to it (Creature2 41224
+  "W1319 - Barracks Door (Controller Unit)"). The Door Controls (41221, measured in the client at
+  -335.29 -503.54 152.06, yaw -47.69; the archive's sighting agrees) appear when "search the mine"
+  (1439) opens, after the ten datachrons (phase 8, retail per a community tester), and open the gate;
+  it stays open (ours). Where: `Scripts.OutpostM13`, `outpost-m-13.json` p0-7 and p8-1, event 108
+  `phase_on`. Status: designed.
 - **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at
   the place measured in the client (9687.39 -926.88 5035.08, on the wall: `keep_height`, new for instance spawns; the Jabbithole
   archive's one retail sighting, 9687 -926 5035, agrees); using it completes 262 "Go to the asteroid surface" and the
