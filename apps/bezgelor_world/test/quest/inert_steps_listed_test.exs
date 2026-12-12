@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Quest.InertStepsListedTest do
   Reports 1059, 1457 (Taken Away 4508, "Check on Research Assistant Jayna", 6159) and 934, 1836 (Trial of
   Courage 6339, "Listen to Varonia Cazalon", 9737 and 14639): ActivateEntity steps on units the client offers
   nothing on, above level 15, where the inert-step rule (coming up to the unit counts) is not applied. The
-  three steps are a listed exception, behind `config :bezgelor_world, inert_steps_listed: true` (off by default:
+  listed steps are an exception, behind `config :bezgelor_world, inert_steps_listed: true` (off by default:
   the owner's call, v116 `backlog-b4-notes.md`). Training the XAS (4621, "demonstrate weapon skills", count
   5) is left out of the list.
 
@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Quest.InertStepsListedTest do
     on_exit(fn -> Application.delete_env(:bezgelor_world, :inert_steps_listed) end)
   end
 
-  test "off by default: the units of the three steps are not approach units" do
+  test "off by default: the units of the listed steps are not approach units" do
     refute ObjectiveRules.approach_unit?(@jayna)
     refute ObjectiveRules.approach_unit?(@cazalon)
     assert ObjectiveRules.approach_radius(@jayna) == nil
