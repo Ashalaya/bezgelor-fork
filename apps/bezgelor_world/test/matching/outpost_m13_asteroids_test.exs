@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
         ]
       )
 
-  defp trigger(zone, hook, args, module \\ OutpostM13Asteroids) do
+  defp fire(zone, hook, args, module \\ OutpostM13Asteroids) do
     %{id: id} = Enum.find(script_list(zone), &(&1.module == module))
     Instance.scripts(zone, {:trigger, id, hook, args})
   end
@@ -32,9 +32,10 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
     {x, _y, z} = arrival = OutpostM13.Event.outpost_arrival().position
     _player = enter(zone, connection(), position: arrival, id: 7_801, health: 100_000_000)
 
-    :ok = trigger(zone, :on_public_event_objective, [108, 262, :succeeded, 1])
+    :ok = fire(zone, :on_public_event_objective, [108, 262, :succeeded, 1])
 
-    assert_action(zone, {:spawn, @hazard, {ax, _, az}, _}, 8_000)
+    assert_action(zone, {:spawn, @hazard, _, _}, 8_000)
+    {ax, _, az} = Enum.find_value(actions(zone), fn {_, {:spawn, @hazard, at, _}} -> at; _ -> nil end)
     assert :math.sqrt((ax - x) ** 2 + (az - z) ** 2) <= 10.5
     assert_action(zone, {:cast, _, @strike, :self}, 2_000)
   end
@@ -47,12 +48,12 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
     embryos = fn -> length(creatures_of(zone, 29_703, at, 50.0)) end
     miner = %{creature_id: 29_512, guid: 900_001, position: at}
 
-    :ok = trigger(zone, :on_activate, [player, miner, :activate], OutpostM13)
+    :ok = fire(zone, :on_activate, [player, miner, :activate], OutpostM13)
     assert eventually(fn -> embryos.() in 1..3 end, 5_000)
     woken = embryos.()
 
     # The same miner searched again wakes nothing more.
-    :ok = trigger(zone, :on_activate, [player, miner, :activate], OutpostM13)
+    :ok = fire(zone, :on_activate, [player, miner, :activate], OutpostM13)
     Process.sleep(200)
     assert embryos.() == woken
   end

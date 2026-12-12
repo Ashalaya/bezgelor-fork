@@ -27,7 +27,7 @@ defmodule BezgelorWorld.Matching.OutpostM13BarracksGateTest do
     )
   end
 
-  defp trigger(zone, hook, args) do
+  defp fire(zone, hook, args) do
     %{id: id} = Enum.find(script_list(zone), &(&1.module == OutpostM13))
     Instance.scripts(zone, {:trigger, id, hook, args})
   end
@@ -59,7 +59,7 @@ defmodule BezgelorWorld.Matching.OutpostM13BarracksGateTest do
     player = %{guid: player_guid(7_901)}
     controls = %{creature_id: @controls, guid: 900_101, position: @controls_at}
 
-    :ok = trigger(zone, :on_activate, [player, controls, :activate])
+    :ok = fire(zone, :on_activate, [player, controls, :activate])
 
     assert eventually(
              fn ->
