@@ -71,19 +71,28 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     end
   end
 
-  test "marauders come in at the west or east exit, never more than four" do
+  test "two marauders come in at each of the west and east exits when the hold opens" do
     zone = m13_zone()
     to_the_hold(zone)
 
-    assert eventually(fn -> thieves(zone) != [] end, 12_000), "no marauder came in"
-    [first | _] = thieves(zone)
-    entries = OutpostM13Shards.entries()
+    assert eventually(fn -> length(thieves(zone)) == 4 end, 3_000), "not four marauders at the opening: #{length(thieves(zone))}"
+    [west, east] = OutpostM13Shards.entries()
+    near = fn at -> Enum.count(thieves(zone), &(BezgelorWorld.Script.Context.distance(&1.entity.position, at) < 10.0)) end
+    assert near.(west) == 2 and near.(east) == 2
+    # (the first pair after 16 to 24 s; nobody at the lower exit, Rorgh's door)
+    Process.sleep(2_000)
+    assert length(thieves(zone)) == 4
+  end
 
-    assert Enum.any?(entries, &(BezgelorWorld.Script.Context.distance(&1, first.entity.position) < 15.0)),
-           "the first marauder is not at an exit: #{inspect(first.entity.position)}"
+  test "the twelfth kill sends the marauders away and brings Rorgh up into the hold" do
+    zone = m13_zone()
+    to_the_hold(zone)
+    assert eventually(fn -> length(thieves(zone)) == 4 end, 3_000)
 
-    Process.sleep(1_000)
-    assert length(thieves(zone)) <= 4
+    assert :ok = activity(zone, {:advance, 108, 253, 12})
+    assert eventually(fn -> Enum.all?(thieves(zone), &(&1.entity.health == 0)) or thieves(zone) == [] end, 3_000)
+    assert eventually(fn -> creatures_of(zone, 23_455, {0.0, 0.0, 0.0}, 100_000.0) != [] end, 5_000), "Rorgh did not come in"
+    assert_action(zone, {:move_to, {:creature_id, 23_455}, {9782.11, -939.79, 5106.71}, _}, 3_000)
   end
 
   test "a marauder takes a shard and carries it off; killed, it drops the shard where it fell" do

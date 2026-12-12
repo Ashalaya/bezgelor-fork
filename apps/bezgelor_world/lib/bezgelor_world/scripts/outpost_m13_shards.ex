@@ -20,8 +20,17 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   is the instance document's phase 1 spawns; the exits are positions measured
   in the client (designed).
 
-  Designed (guess): a new thief every 6 to 10 s at the west or east exit while
-  fewer than 4 are about; a thief is passive on its way (it only fights back);
+  The waves follow retail footage (https://youtu.be/UXxj9Q5NgyA?t=115, timed
+  by a community tester): two thieves at each of the west and east exits when
+  the hold opens; then two at a time, 1 to 5 s apart, alternately on one side
+  and the other (east first), the pairs 6 to 12 s apart (20, 31, 40, 46, 58 and
+  67 s in the footage). Only Rorgh comes in at the lower exit. When the twelfth
+  marauder is dead the others go (a thief carrying a shard leaves it on the
+  floor) and Rorgh walks up into the hold.
+
+  Designed (guess): the first pair after 16 to 24 s, the gaps drawn at random in
+  the footage's range, at most 8 thieves about; a thief is passive on its way
+  (it only fights back);
   when no shard is left on the floor the newcomers attack the group instead,
   so the twelve kills can always be made. The shards cannot be hurt. The
   optional objective fails when the last shard has left the hold (the tracker
@@ -50,8 +59,15 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   @exits [@west, @east, @south]
 
   @tick_ms 500
-  @max_thieves 4
-  @wave_ms {6_000, 10_000}
+  @max_thieves 8
+  # (footage: the first pair at 20 s, then a pair every 6 to 12 s, its two 1 to 5 s apart)
+  @first_pair_ms {16_000, 24_000}
+  @pair_ms {6_000, 12_000}
+  @second_ms {1_000, 5_000}
+  # Where Rorgh walks to once he is in: the middle of the hold (WorldLocation2 23113, objective 253's anchor).
+  @hold {9782.11, -939.79, 5106.71}
+  @rorgh 23_455
+  @rorgh_speed 5.0
   @run_speed 7.0
   # Spell4 30191's UnitPropertyModifier: the thief carries at 0.6 of its pace.
   @carry_speed @run_speed * 0.6
@@ -84,38 +100,53 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   def on_public_event_objective(@event, @kill_objective, :active, _count, ctx) do
     s = current(ctx)
 
-    if s.active,
-      do: :ok,
-      else: {[{:timer, :wave, 1_000}, {:timer, :tick, @tick_ms}, remaining(s)] ++ guard_shards(), %{s | active: true}}
+    if s.active do
+      :ok
+    else
+      # Two at each side when the hold opens, then the pairs (east first).
+      s = %{s | active: true}
+      {opening, s} = Enum.reduce([@west, @west, @east, @east], {[], s}, fn at, {acc, s} -> spawn_thief(at, ctx, s, acc) end)
+      {opening ++ [{:timer, {:wave, @east}, between(@first_pair_ms)}, {:timer, :tick, @tick_ms}, remaining(s)] ++ guard_shards(), s}
+    end
   end
 
-  def on_public_event_objective(@event, @kill_objective, :succeeded, _count, ctx),
-    do: {[{:cancel_timer, :wave}], %{current(ctx) | active: false}}
+  # The twelfth kill: the others go (a carried shard stays in the hold), Rorgh walks up.
+  def on_public_event_objective(@event, @kill_objective, :succeeded, _count, ctx) do
+    s = current(ctx)
+    live = live_thieves(ctx)
+    drops =
+      for {guid, %{state: :carrying}} <- s.thieves, Map.has_key?(live, guid),
+          do: {:spawn, @shard, live[guid].position, %{tag: :dropped}}
+
+    stop = for at <- @entries, name <- [:wave, :second], do: {:cancel_timer, {name, at}}
+
+    {stop ++ [{:despawn, {:spawned, :thieves}}] ++
+       drops ++ [{:timer, :guard, 100}, {:timer, :rorgh, 1_000}], %{s | active: false, thieves: %{}}}
+  end
 
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
 
   @impl true
-  def on_timer(:wave, _data, ctx) do
+  # A pair's first thief; its second follows 1 to 5 s later, the next pair comes in on the other side.
+  def on_timer({:wave, at}, _data, ctx) do
     s = current(ctx)
-    live = live_thieves(ctx)
-    free = free_shards(ctx, s)
 
-    spawn =
-      if s.active and map_size(live) < @max_thieves do
-        kind = Enum.at(@thieves, rem(s.next_kind, 2))
-        at = Enum.random(@entries)
-        # Nothing left to steal: it comes for the group.
-        opts = %{tag: :thieves, level: @level, faction: faction(kind)}
-        opts = if free == [], do: Map.put(opts, :aggro, true), else: opts
-        [{:spawn, kind, at, opts}]
-      else
-        []
-      end
-
-    {lo, hi} = @wave_ms
-    next = if s.active, do: [{:timer, :wave, lo + :rand.uniform(hi - lo)}], else: []
-    {spawn ++ next ++ guard_shards(), %{s | next_kind: s.next_kind + length(spawn)}}
+    if s.active do
+      {spawn, s} = spawn_thief(at, ctx, s, [])
+      other = if at == @east, do: @west, else: @east
+      {spawn ++ [{:timer, {:second, at}, between(@second_ms)}, {:timer, {:wave, other}, between(@pair_ms)}] ++ guard_shards(), s}
+    else
+      :ok
+    end
   end
+
+  def on_timer({:second, at}, _data, ctx) do
+    s = current(ctx)
+    if s.active, do: spawn_thief(at, ctx, s, []), else: :ok
+  end
+
+  # Rorgh came in at the lower exit (the event's phase 7): up into the hold.
+  def on_timer(:rorgh, _data, _ctx), do: [{:move_to, {:creature_id, @rorgh}, @hold, @rorgh_speed}]
 
   def on_timer(:tick, _data, ctx) do
     s = current(ctx)
@@ -179,6 +210,23 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   def on_unit_death(_unit, _killer, _ctx), do: :ok
 
   # -- the steps -------------------------------------------------------------------------
+
+  # One marauder at an exit (Corsair and Plunderer by turns), unless 8 are about already.
+  defp spawn_thief(at, ctx, s, acc) do
+    if map_size(live_thieves(ctx)) + pending(acc) < @max_thieves do
+      kind = Enum.at(@thieves, rem(s.next_kind, 2))
+      opts = %{tag: :thieves, level: @level, faction: faction(kind)}
+      # Nothing left to steal: it comes for the group.
+      opts = if free_shards(ctx, s) == [], do: Map.put(opts, :aggro, true), else: opts
+      {acc ++ [{:spawn, kind, at, opts}], %{s | next_kind: s.next_kind + 1}}
+    else
+      {acc, s}
+    end
+  end
+
+  defp pending(acc), do: Enum.count(acc, &match?({:spawn, _, _, _}, &1))
+
+  defp between({lo, hi}), do: lo + :rand.uniform(hi - lo + 1) - 1
 
   defp send_for_shard(guid, %{in_combat?: true}, s, _ctx, acc),
     do: {acc, %{s | thieves: Map.put(s.thieves, guid, %{state: :fighting, shard: nil, exit: nil, at: nil})}}
