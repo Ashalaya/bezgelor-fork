@@ -152,6 +152,10 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchZoneTest do
   # Watch the zone's calls of `Caster.cast/4` (the pad's cast, as it returns) and of
   # `SupportEffects.apply/9` (the rows each cast lists).
   defp trace_spells(via) do
+    # A trace pattern on a module not yet loaded matches nothing (the code is loaded on its first call).
+    # In a fresh VM the first test to run would then see no SupportEffects.apply rows at all.
+    {:module, _} = Code.ensure_loaded(Caster)
+    {:module, _} = Code.ensure_loaded(SupportEffects)
     pid = GenServer.whereis(via)
     :erlang.trace_pattern({Caster, :cast, 4}, [{:_, [], [{:return_trace}]}], [])
     :erlang.trace_pattern({SupportEffects, :apply, 9}, [{:_, [], [{:return_trace}]}], [])
