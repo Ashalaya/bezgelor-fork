@@ -4394,6 +4394,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   16630, Mauler 16631 or Frostclaw 16632 (TargetGroup 1894) counts too; what counted before still counts. Code:
   `quest/objective_rules.ex` `@designed_credit_units`. Switch: `config :bezgelor_world, icemaw_yeti_kills: false`.
   Status: designed, not checked in a client.
+- **Walking on Eggshells (5536 objective 8282, and 5723 objective 8538): a squash of the Squirg Egg counts** (2026-12-12).
+  Both objectives are ActivateEntity rows with no `data` and no TargetGroup. The text says "Squash $m(creature=24352)
+  in the Squirg Cave". The Squirg Egg 24352 (Creature2, Faction2 372, tier 1, difficulty 2, level 29) has no activate
+  spell, prompt or datacube, so nothing credits the step, and players stop at it. Our reading of "squash": a kill of
+  the egg. The egg is made a kill target (`Faction.kill_target?/1`, from `designed_kill_units/0`), so the player can
+  fight it. Retail's exact credit is not in the client tables. Code: `quest/objective_rules.ex` `@designed_credit_units`
+  and `@designed_credit_switches`. Switch: `config :bezgelor_world, squirg_egg_credit: false` (default on: the step
+  is otherwise impossible, and the text asks for the squash). Status: designed, not checked in a client. Open for the
+  owner: whether the egg should also be credited by a use, if the client has one.
 - **Hunter and Gatherer (5067): a successful Frozen Plant pull counts as one Tundra Tuber.** Objective 7250
   asks for tubers from Frozen Plants, but its TargetGroup 7549 holds only Tundra Tuber 20192. Frozen Plant
   20191 is tied to the same quest and objective index in Creature2 and its Pull Plant spell (28672) runs a
