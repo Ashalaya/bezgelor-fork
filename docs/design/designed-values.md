@@ -13685,7 +13685,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     the bystander case in `waterspout_launch_test.exs` and by the second-player case in `waterspout_launch_zone_test.exs`.
   - **Switch.** `config :bezgelor_world, :waterspout_launches`, default on. It indexes the two records. Off: nothing is
     indexed, nothing launches and nothing is credited. The switch changes no other spell's rule.
-  - **Status.** The zone test runs a zone instance with the real speed-pad index: the crossing fires the pad, the spell's
+  - **Not covered.** The Auger Enhancements geysers (6978) and the Pools of Vitara geysers named in #951 are other units
+    and are not launched by this rule.
+  - **Status: designed; to tune (the 82554 arc).** The zone test runs a zone instance with the real speed-pad index: the crossing fires the pad, the spell's
     row lifts the rider, and step 13659 is credited once, with a second crossing inside the cooldown neither launching nor
     counting. It does not run the client. Open, to check in a client: that the client makes the jump from a self-cast pad
     row, as it does for the hoverboard pads, and the 50 m arc of 82554. In-game check: on 7028, stand within 5 m of the Big
