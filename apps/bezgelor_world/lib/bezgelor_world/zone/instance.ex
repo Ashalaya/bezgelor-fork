@@ -63,6 +63,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Inventory
   alias BezgelorWorld.{KillExperience, ObjectiveTeleports, Progress, VehicleRoutes, WorldManager}
   alias BezgelorWorld.Zone.{Harvest, Loot}
+  alias BezgelorWorld.Zone.StepBars
   alias BezgelorWorld.Zone.HealThreat
   alias BezgelorWorld.Group.ZoneHooks, as: GroupHooks
   alias BezgelorWorld.Social.ZoneHooks, as: SocialHooks
@@ -2057,6 +2058,7 @@ defmodule BezgelorWorld.Zone.Instance do
                 Caster.moved(caster, guid, motion)
               end)
               |> quest_event(guid, {:moved, position})
+              |> step_bars(guid)
               |> duel_hook(&DuelHooks.moved(&1, guid, position))
               |> board_rider_moved(guid)
               |> PathHooks.moved(guid, position, &script_effect/2)
@@ -7838,6 +7840,29 @@ defmodule BezgelorWorld.Zone.Instance do
   # Movement is by far the most frequent quest event and almost never changes anything: what a quest
   # change runs (`update_quests/3`) is run only when this step counted something, or when something
   # that chain reads has changed since it last ran (`settled?/4`).
+  # The action bar a quest step shows its player near the step's unit (Zone.StepBars): planned on each
+  # move and after each cast, and sent only when it changes.
+  defp step_bars(state, guid) do
+    with %{} = info <- Map.get(state.player_info, guid),
+         %Entity{position: position} <- Map.get(state.entities, guid) do
+      t = now()
+
+      near? = fn creature_id, reach ->
+        state.zone_creatures
+        |> Creatures.in_range(position, reach, false, t)
+        |> Enum.any?(&(&1.entity.creature_id == creature_id))
+      end
+
+      {bar, outbound} = StepBars.plan(guid, info, near?)
+      deliver(state, guid, outbound)
+      if bar == Map.get(info, :step_bar),
+        do: state,
+        else: update_player_info(state, guid, &Map.put(&1, :step_bar, bar))
+    else
+      _ -> state
+    end
+  end
+
   defp quest_event(state, guid, {:moved, position}) do
     with %{} = info <- Map.get(state.player_info, guid),
          %Entity{} = entity <- Map.get(state.entities, guid) do
@@ -8662,6 +8687,12 @@ defmodule BezgelorWorld.Zone.Instance do
   # Rowsdower at Stake 7000) used the unit it hit through that effect (`{:unit_activated, ...}`, applied
   # before this): that is the cast's unit, and no other is used for it.
   defp spell_cast_hooks(state, guid, spell4_id, hit) do
+    state
+    |> spell_cast_hook(guid, spell4_id, hit)
+    |> step_bars(guid)
+  end
+
+  defp spell_cast_hook(state, guid, spell4_id, hit) do
     unit =
       if activated_own_unit?(state, guid, spell4_id, hit),
         do: nil,

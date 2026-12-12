@@ -63,7 +63,14 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # "Use Gambler's Glue to slow Ric Longchanks" (You Can Run... 5257, 7722) has no unit activation.
   # Its spell (29062) is granted by no table. Both the objective and the spell's cast group name
   # only Ric (21646). Reach is the spell's targetMaxRange. The cast does not use Ric up.
+  # "Use Radu's illusions on the Captured Crimson Airman" (Show and Tell 4766, QuestObjective 6583: ActivateEntity,
+  # data 0, TargetGroup 6361 = the airman 17621, no activate spell). The step is learning his greatest fear, so the
+  # buzzbing's threat (Spell4 26720 "Threaten With Buzzbing - Q4766") at him does it; the other threats (26718,
+  # 26719, 26721) are cast and count nothing. The threat has no range of its own (its min and max range are 0), so
+  # the reach is ours: the 20 m the illusions' action bar shows at (`BezgelorWorld.Zone.StepBars`). The airman is
+  # not used up (`@aimed`): the next step captures a buzzbing in the same camp. Switch `show_and_tell_illusions`.
   @designed %{
+    6_583 => {26_720, 20.0},
     9_447 => {32_541, 5.0},
     15_812 => {45_251, 25.0},
     15_825 => {45_342, 25.0},
@@ -73,7 +80,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     18_322 => {72_901, 20.0},
     18_324 => {72_901, 20.0}
   }
-  @aimed [40_662, 29_062]
+  @aimed [40_662, 29_062, 26_720]
 
   # The Shade's Eve effigy quests (9588 Exile, 9589 Dominion: 18322, 18324) are ActivateEntity with
   # `data` Spell4 72901 "Q9588/9589 Throw Torch" on the Sinister Effigy 63228 (TargetGroup 10889), 15 of
@@ -170,6 +177,12 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
       if Application.get_env(:bezgelor_world, :lure_recording, true) == false,
         do: off ++ [15_812, 15_825],
         else: off
+
+    # `config :bezgelor_world, show_and_tell_illusions: false` takes the airman's fear link (6583) out.
+    off =
+      if Application.get_env(:bezgelor_world, :show_and_tell_illusions, true) == true,
+        do: off,
+        else: off ++ [6_583]
 
     # `config :bezgelor_world, :effigy_torch, true` turns on the Shade's Eve torch (18322, 18324). Off by
     # default: a designed ability the client has not been seen to use (docs/design/designed-values.md).
