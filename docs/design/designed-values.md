@@ -3340,6 +3340,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   28198) get it above that level, by id. Training the XAS (4621, 6342, count 5, "demonstrate weapon skills") is not
   listed. Behind `config :bezgelor_world, inert_steps_listed: true` (off by default: the owner's call). Where:
   `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
+- **"Meet with Avra Darkos" listed** (2026-12-12, no reports; 10 characters on production stopped at objective index 3):
+  The Emissary (5263, level 23), QuestObjective 7655, is an ActivateEntity whose TargetGroup 7593 is Avra Darkos 21678,
+  with no activate spell, gossip or quest link, and Beloved to the Exile (Faction2Relationship 771: 167 -> 171 level
+  10). Her activation prompt text 185728 is a blank string; `prompt?/1` still counts it as a prompt, so the unit is not
+  an `inert_step?/1` by that rule, and she is listed the same way as the three above. It is the fourth entry of the
+  list, behind the same switch (`inert_steps_listed: true` turns on all four). Coming up to her (the approach reach,
+  4 m past her hit radius) does the step. Not settled: how a player reaches her. Her marker (WorldLocation2 15949) is in
+  WorldZone 1117 (Avra's Lair, `zones.json`, parent 138) about 265 m below the ground at (4401, -1067, -1184), and no
+  objective, teleporter or designed spawn in the data takes a player into that zone; the nearest surface WorldLocation2
+  rows (15669 and 44920, 30 m, at (4371, -802, -1156)) are used by no objective. Status: designed, not checked in a
+  client, and not a walkable route as far as the data shows.
 - **The torch of the Shade's Eve effigy quests** (2026-12-08, reports 293, 1299, 1920, 1964, 1969): Spell4 72901
   "Throw Torch", the `data` of QuestObjectives 18322 (9588) and 18324 (9589), is their quest ability, though no client
   table grants it. As for the other designed zone abilities, a press needs an unused Sinister Effigy (63228) within
