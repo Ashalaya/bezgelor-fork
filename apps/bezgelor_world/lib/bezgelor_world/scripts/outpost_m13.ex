@@ -34,13 +34,11 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   @doc "The expedition's public event."
   def public_event, do: @public_event
 
-  # Searching a dead miner for its datachron (656) sometimes wakes what grew in it: three Infector
-  # Embryos crawl out (retail, a community tester: "sometimes"; Creature2 29703 "Infector Embryo -
-  # Fodder - Horde", 69085 on veteran, the hive's faction 513). How often is ours: one miner in three,
-  # each miner once (designed).
+  # Searching a dead miner for its datachron (656) wakes what grew in it: one to three Infector Embryos
+  # crawl out (retail, a community tester; Creature2 29703 "Infector Embryo - Fodder - Horde", 69085 on
+  # veteran, the hive's faction 513), each miner once. How many of the three is chance (designed).
   @dead_miners [29_512, 29_578, 29_579, 29_581, 29_582, 29_583, 29_585, 29_586, 29_587]
   @embryo %{normal: 29_703, veteran: 69_085}
-  @embryo_chance 3
   @hive_faction 513
 
   @impl true
@@ -50,8 +48,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
 
     cond do
       MapSet.member?(searched, guid) -> :ok
-      :rand.uniform(@embryo_chance) == 1 -> {embryos(miner, ctx), Map.put(s, :searched, MapSet.put(searched, guid))}
-      true -> {[], Map.put(s, :searched, MapSet.put(searched, guid))}
+      true -> {embryos(miner, ctx), Map.put(s, :searched, MapSet.put(searched, guid))}
     end
   end
 
@@ -61,8 +58,10 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   def embryos(%{position: {x, y, z}}, ctx) do
     {cid, level} = if veteran?(ctx), do: {@embryo.veteran, 50}, else: {@embryo.normal, 14}
 
-    for i <- 0..2 do
-      angle = i * 2 * :math.pi() / 3
+    n = :rand.uniform(3)
+
+    for i <- 1..n do
+      angle = i * 2 * :math.pi() / n
       {:spawn, cid, {x + 1.5 * :math.cos(angle), y, z + 1.5 * :math.sin(angle)},
        %{tag: :embryos, level: level, faction: @hive_faction, aggro: true}}
     end

@@ -11238,8 +11238,10 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   casts Spell4 34578 and goes 6 s later. Basis: the client tables (34077, 30398, 30936,
   34578), the Jabbithole sightings, retail play by a community tester. The facings, the
   strike's timing and distance and the mine's edge are ours. Searching a dead miner
-  sometimes wakes three Infector Embryos (29703, 69085 on veteran) around it (retail, a
-  community tester); one miner in three, each once, is ours. Where: `Scripts.OutpostM13.Event`,
+  wakes one to three Infector Embryos (29703, 69085 on veteran) around it, each miner once
+  (retail, a community tester); the number is chance (ours). Larval Infectors (29612) and
+  Infector Embryos stand in groups at the archive's sightings (merged within 7 m; embryos
+  seen within 6 m of a dead miner are left out, they hatched from it). Where: `Scripts.OutpostM13.Event`,
   `Scripts.OutpostM13Asteroids`, `outpost-m-13.json` phase 2, `expedition_definitions.py`.
   Status: designed.
 - **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at

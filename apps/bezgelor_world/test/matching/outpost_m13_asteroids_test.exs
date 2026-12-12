@@ -39,24 +39,22 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
     assert_action(zone, {:cast, _, @strike, :self}, 2_000)
   end
 
-  test "searching dead miners sometimes wakes three Infector Embryos, each miner once" do
+  test "a searched dead miner wakes one to three Infector Embryos, once" do
     zone = m13_zone()
-    _player = enter(zone, connection(), position: {-230.0, -503.0, 121.0}, id: 7_802, health: 100_000_000)
+    at = {-230.0, -503.0, 121.0}
+    _player = enter(zone, connection(), position: at, id: 7_802, health: 100_000_000)
     player = %{guid: player_guid(7_802)}
+    embryos = fn -> length(creatures_of(zone, 29_703, at, 50.0)) end
+    miner = %{creature_id: 29_512, guid: 900_001, position: at}
 
-    # One miner in three (designed): 40 different miners wake some; the embryos come three at a time.
-    for n <- 1..40 do
-      :ok = trigger(zone, :on_activate, [player, %{creature_id: 29_512, guid: 900_000 + n, position: {-230.0, -503.0, 121.0}}, :activate], OutpostM13)
-    end
-
-    assert eventually(fn -> length(creatures_of(zone, 29_703, {-230.0, -503.0, 121.0}, 50.0)) > 0 end, 5_000)
-    woken = length(creatures_of(zone, 29_703, {-230.0, -503.0, 121.0}, 50.0))
-    assert rem(woken, 3) == 0 and woken < 120
+    :ok = trigger(zone, :on_activate, [player, miner, :activate], OutpostM13)
+    assert eventually(fn -> embryos.() in 1..3 end, 5_000)
+    woken = embryos.()
 
     # The same miner searched again wakes nothing more.
-    :ok = trigger(zone, :on_activate, [player, %{creature_id: 29_512, guid: 900_001, position: {-230.0, -503.0, 121.0}}, :activate], OutpostM13)
+    :ok = trigger(zone, :on_activate, [player, miner, :activate], OutpostM13)
     Process.sleep(200)
-    assert length(creatures_of(zone, 29_703, {-230.0, -503.0, 121.0}, 50.0)) == woken
+    assert embryos.() == woken
   end
 
   test "the mine is spared" do
