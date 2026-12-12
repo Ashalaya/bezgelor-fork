@@ -92,7 +92,16 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     assert :ok = activity(zone, {:advance, 108, 253, 12})
     assert eventually(fn -> Enum.all?(thieves(zone), &(&1.entity.health == 0)) or thieves(zone) == [] end, 3_000)
     assert eventually(fn -> creatures_of(zone, 23_455, {0.0, 0.0, 0.0}, 100_000.0) != [] end, 5_000), "Rorgh did not come in"
-    assert_action(zone, {:move_to, {:creature_id, 23_455}, {9782.11, -939.79, 5106.71}, _}, 3_000)
+    # Up the lower corridor first (its first bend), not straight through the air.
+    assert_action(zone, {:move_to, {:creature_id, 23_455}, {9783.0, -945.0, 5160.0}, _}, 3_000)
+  end
+
+  test "every way runs from its exit to the hold's floor" do
+    for {exit, [first | _] = route} <- OutpostM13Shards.routes() do
+      assert first == exit
+      {_, y, _} = List.last(route)
+      assert_in_delta y, -942.0, 0.6
+    end
   end
 
   test "a marauder takes a shard and carries it off; killed, it drops the shard where it fell" do

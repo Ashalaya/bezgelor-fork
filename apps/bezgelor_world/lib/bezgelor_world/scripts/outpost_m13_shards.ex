@@ -58,6 +58,24 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   @entries [@west, @east]
   @exits [@west, @east, @south]
 
+  # The ways between each exit and the hold's floor, exit first: the exits lie higher or lower than the
+  # floor (west 10 m up, east 3 m up, the lower exit 2.5 m down) and a straight walk would cross the air.
+  # The bends are where the retail captures saw the marauders and Rorgh change height (Jabbithole
+  # sightings of Creature2 23453/23454/23455 in world 1319, rounded to the metre): west along z 5107
+  # (-938 at x 9721, -939 to x 9735, the floor -942 from x 9740), east along z 5107 (-939 from x 9828,
+  # the floor from x 9817), the lower corridor at x 9782-9786 (-945 to z 5138, a ramp to -942 at z 5128).
+  @routes %{
+    @west => [@west, {9721.0, -938.0, 5109.0}, {9734.0, -939.0, 5107.0}, {9741.0, -942.0, 5107.0}],
+    @east => [@east, {9829.0, -939.0, 5107.5}, {9817.0, -942.0, 5107.5}],
+    @south => [@south, {9783.0, -945.0, 5160.0}, {9785.0, -945.0, 5139.0}, {9783.0, -942.0, 5127.0}]
+  }
+  # A route point counts as reached within this, and a unit within @on_route of one is on that route.
+  @leg_reach 2.0
+  @on_route 8.0
+
+  @doc "The way from each exit down (or up) to the hold's floor, exit first."
+  def routes, do: @routes
+
   @tick_ms 500
   @max_thieves 8
   # (footage: the first pair at 20 s, then a pair every 6 to 12 s, its two 1 to 5 s apart)
@@ -148,8 +166,25 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
     if s.active, do: spawn_thief(at, ctx, s, []), else: :ok
   end
 
-  # Rorgh came in at the lower exit (the event's phase 7): up into the hold.
-  def on_timer(:rorgh, _data, _ctx), do: [{:move_to, {:creature_id, @rorgh}, @hold, @rorgh_speed}]
+  # Rorgh came in at the lower exit (the event's phase 7): up the lower corridor and its ramp into the hold.
+  def on_timer(:rorgh, _data, _ctx) do
+    legs = tl(@routes[@south]) ++ [@hold]
+    [{:move_to, {:creature_id, @rorgh}, hd(legs), @rorgh_speed}, {:timer, :rorgh_walk, @tick_ms, legs}]
+  end
+
+  def on_timer(:rorgh_walk, legs, ctx) do
+    case Context.creatures(ctx, @rorgh) do
+      [%{in_combat?: false} = rorgh | _] ->
+        case next_leg(rorgh.position, legs) do
+          {:next, rest} -> [{:move_to, {:creature_id, @rorgh}, hd(rest), @rorgh_speed}, {:timer, :rorgh_walk, @tick_ms, rest}]
+          :same -> if Context.distance(rorgh.position, List.last(legs)) <= @leg_reach, do: :ok, else: [{:timer, :rorgh_walk, @tick_ms, legs}]
+        end
+
+      # (in a fight, or dead: his own AI has him)
+      _ ->
+        :ok
+    end
+  end
 
   def on_timer(:tick, _data, ctx) do
     s = current(ctx)
@@ -176,10 +211,10 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
     case s.thieves[guid] do
       %{state: :stealing} = t ->
-        exit = nearest(t.at || @west, @exits)
-        thief = %{t | state: :carrying, exit: exit}
+        {exit, legs} = way_out(t.at || @west)
+        thief = %{t | state: :carrying, exit: exit, legs: legs}
 
-        {[{:despawn, shard}, {:set_flags, guid, %{passive: true}}, {:move_to, guid, exit, @carry_speed}],
+        {[{:despawn, shard}, {:set_flags, guid, %{passive: true}}, {:move_to, guid, hd(legs), @carry_speed}],
          %{s | thieves: Map.put(s.thieves, guid, thief)}}
 
       _ ->
@@ -231,7 +266,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   defp between({lo, hi}), do: lo + :rand.uniform(hi - lo + 1) - 1
 
   defp send_for_shard(guid, %{in_combat?: true}, s, _ctx, acc),
-    do: {acc, %{s | thieves: Map.put(s.thieves, guid, %{state: :fighting, shard: nil, exit: nil, at: nil})}}
+    do: {acc, %{s | thieves: Map.put(s.thieves, guid, %{state: :fighting, shard: nil, exit: nil, at: nil, legs: []})}}
 
   defp send_for_shard(guid, view, s, ctx, acc) do
     case nearest_free(view.position, free_shards(ctx, s)) do
@@ -239,9 +274,10 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
         {acc, s}
 
       {shard, pos} ->
-        thief = %{state: :to_shard, shard: shard, shard_pos: pos, exit: nil, at: view.position}
+        legs = inward(view.position) ++ [pos]
+        thief = %{state: :to_shard, shard: shard, shard_pos: pos, exit: nil, at: view.position, legs: legs}
 
-        {acc ++ [{:set_flags, guid, %{passive: true}}, {:move_to, guid, pos, @run_speed}],
+        {acc ++ [{:set_flags, guid, %{passive: true}}, {:move_to, guid, hd(legs), @run_speed}],
          %{s | thieves: Map.put(s.thieves, guid, thief)}}
     end
   end
@@ -261,7 +297,11 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
          %{s | thieves: Map.put(s.thieves, guid, %{t | state: :stealing, at: view.position})}}
 
       true ->
-        {acc, s}
+        # A bend of its way reached: on to the next.
+        case next_leg(view.position, t.legs) do
+          {:next, legs} -> {acc ++ [{:move_to, guid, hd(legs), @run_speed}], %{s | thieves: Map.put(s.thieves, guid, %{t | legs: legs})}}
+          :same -> {acc, s}
+        end
     end
   end
 
@@ -280,8 +320,14 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
         {acc, s}
 
       true ->
-        # (out of a fight, or stopped: on to the exit again)
-        {acc ++ [{:move_to, guid, t.exit, @carry_speed}], s}
+        # On along its way out (a bend reached: the next one; out of a fight or stopped: again).
+        legs =
+          case next_leg(view.position, t.legs) do
+            {:next, legs} -> legs
+            :same -> t.legs
+          end
+
+        {acc ++ [{:move_to, guid, hd(legs), @carry_speed}], %{s | thieves: Map.put(s.thieves, guid, %{t | legs: legs})}}
     end
   end
 
@@ -316,7 +362,39 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   defp nearest_free(_from, []), do: nil
   defp nearest_free(from, shards), do: Enum.min_by(shards, fn {_, pos} -> Context.distance(from, pos) end)
 
-  defp nearest(from, points), do: Enum.min_by(points, &Context.distance(from, &1))
+  # The rest of a way once its first point is reached (`:same` until then, and at its last point).
+  defp next_leg(pos, [point | [_ | _] = rest]) do
+    if Context.distance(pos, point) <= @leg_reach, do: {:next, rest}, else: :same
+  end
+
+  defp next_leg(_pos, _legs), do: :same
+
+  # From where a unit stands to the hold's floor: the rest of the route it is on (none on the floor).
+  defp inward(from) do
+    Enum.find_value(@routes, [], fn {_exit, route} ->
+      case closest_on(route, from) do
+        {i, d} when d <= @on_route -> Enum.drop(route, i + 1)
+        _ -> nil
+      end
+    end)
+  end
+
+  # From the floor (or a route) to the nearest exit: the exit and the way there, its route backwards.
+  defp way_out(from) do
+    {exit, route} = Enum.min_by(@routes, fn {_exit, route} -> Context.distance(from, List.last(route)) end)
+
+    legs =
+      case closest_on(route, from) do
+        {i, d} when d <= @on_route -> route |> Enum.take(i) |> Enum.reverse()
+        _ -> Enum.reverse(route)
+      end
+
+    {exit, if(legs == [], do: [exit], else: legs)}
+  end
+
+  defp closest_on(route, from) do
+    route |> Enum.with_index() |> Enum.map(fn {p, i} -> {i, Context.distance(from, p)} end) |> Enum.min_by(&elem(&1, 1))
+  end
 
   # The shards are quest objects: only a thief's theft takes them, no blow.
   defp guard_shards, do: [{:set_flags, {:creature_id, @shard}, %{invulnerable: true}}]

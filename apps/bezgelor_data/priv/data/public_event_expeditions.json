@@ -121,9 +121,7 @@
       },
       "scope": "instance",
       "medal": "bonus",
-      "bonus": [
-        4702
-      ],
+      "bonus": [],
       "hold_unless_failed": [
         252
       ],

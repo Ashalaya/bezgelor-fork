@@ -291,14 +291,15 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
 
       assert eventually(fn -> event(zone, 108) end, 3_000)
       assert %{status: :active} = objective(zone, 108, 1441)
-      assert %{status: :active} = objective(zone, 108, 4702)
-      # (252, the shards, opens with the cargo hold: Scripts.OutpostM13Shards, not loaded here)
-      assert %{status: :inactive} = objective(zone, 108, 252)
+      # The gold medal's timer (4702) and the shards (252: Scripts.OutpostM13Shards, not loaded here)
+      # open with the cargo hold, not on the bridge.
+      for id <- [4702, 252], do: assert(%{status: :inactive} = objective(zone, 108, id))
 
       advance(zone, 108, 1441)
       await_status(zone, 108, 1442, :active)
       move(zone, player, wl(33_115))
       await_status(zone, 108, 1442, :succeeded)
+      await_status(zone, 108, 4702, :active)
 
       # The cargo hold (phase 1): the shards on the floor; the marauders come in at the exits
       # (Scripts.OutpostM13Shards, not loaded here). Rorgh only after the twelfth kill (phase 7).

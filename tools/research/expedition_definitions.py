@@ -141,7 +141,9 @@ M13 = {
     "medal": "bonus",
     # 252 "Defend the Accelerite Shards" opens with the cargo hold (Scripts.OutpostM13Shards activates it with 253:
     # the retail tracker showed it beside "Kill Novaburn Marauders", not from the start).
-    "bonus": [4702],
+    # and the gold medal's 20 minutes (4702) run from the cargo hold on, not from the bridge (Scripts.OutpostM13:
+    # the retail tracker showed no timer before it). So no objective is active from the start.
+    "bonus": [],
     "hold_unless_failed": [252],
     "enter": [1439],
     "counts": {"1441": 1, "1440": 1, "4697": 8},

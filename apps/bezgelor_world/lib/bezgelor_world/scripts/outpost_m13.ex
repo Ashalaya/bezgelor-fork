@@ -46,7 +46,15 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok
 
+  # The gold medal's 20 minutes (4702) run from the cargo hold on: they open when "go to the cargo
+  # hold" (1442) is done (the retail tracker showed no timer on the bridge; a community tester).
+  @gold_timer 4702
+  @cargo_hold 1442
+
   @impl true
+  def on_public_event_objective(@public_event, @cargo_hold, :succeeded, _count, _ctx),
+    do: [{:public_event, :activate, @public_event, @gold_timer}]
+
   def on_public_event_objective(@public_event, objective, :active, _count, ctx) when objective in @veteran_only do
     if veteran?(ctx), do: :ok, else: [{:public_event, :succeed, @public_event, objective}]
   end

@@ -11207,13 +11207,16 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   in at each of the west and east exits when the hold opens, then pairs (1 to
   5 s apart) alternately east and west, the first after 16 to 24 s, then every
   6 to 12 s (retail footage https://youtu.be/UXxj9Q5NgyA?t=115: 20, 31, 40,
-  46, 58, 67 s), at most 8 about; each (7 m/s) to the nearest free shard, casts Stealing Accelerite (30191),
+  46, 58, 67 s), at most 8 about; between an exit and the floor they (and
+  Rorgh) walk by the bends where the Jabbithole captures saw them change
+  height; each (7 m/s) to the nearest free shard, casts Stealing Accelerite (30191),
   and carries the shard at 0.6 of its pace (the spell's own modifier) to the
   nearest of three exits, where it vanishes; a thief killed with a shard drops
   it where it died; with no shard left on the floor the newcomers attack the
   group; the shards cannot be hurt; "Defend the Accelerite Shards" (252) fails
   when the last shard has left, and its tracker count shows the shards left;
-  Rorgh comes in at the lower exit when 253 succeeds (phase 7) and walks up to
+  the gold medal's 20 minutes (4702) open when the group reaches the hold (1442),
+  not on the bridge; Rorgh comes in at the lower exit when 253 succeeds (phase 7) and walks up to
   the middle of the hold, the other marauders go, and 254 opens only then.** Basis: retail screenshots and
   footage (17 and 15 shards, thieves carrying them to the exits, Rorgh at the
   lower exit after the kills, 8 % per kill), the client tables (23451, 30191,
