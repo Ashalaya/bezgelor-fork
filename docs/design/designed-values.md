@@ -3333,6 +3333,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   coming to Radu counts nothing. Switch `show_and_tell_stand_in: false` (and `stand_in_steps: false` for all). Where:
   `Quest.ObjectiveRules` (`@stand_in_steps`, `@stand_in_switches`), `Zone.Instance`. Status: designed, not checked in
   a client.
+- **The illusions of Show and Tell: the bar and the airman's fear** (2026-12-12, GitHub #925): "Use Radu's illusions on
+  the Captured Crimson Airman" (Show and Tell 4766, QuestObjective 6583, ActivateEntity, data 0, TargetGroup 6361 = the
+  Captured Crimson Airman 17621, no activate spell). No client table grants the illusions' action bar, ActionBarShortcutSet
+  138 (threats 26718 to 26721), so no step could show it. Our rule: while 6583 is the open step, a player within 20 m of a
+  live 17621 is shown bar 138 in slot 0 (ServerShowActionBar, as an ActionBarSet aura sends it); the bar is hidden on leaving
+  that reach, when the step is done, or when the quest is dropped. Threaten With Buzzbing (26720) cast at the airman does
+  the step, through the zone-ability links (`Quest.ZoneAbilities`, reach 20 m); the other three threats are cast and give no
+  credit. Spell 26720 has no range of its own (min and max range 0), so the reach is ours, the same 20 m as the bar. The
+  airman is not used up (`aimed`). The 20 m is our choice (reports 2251 and 2270 stood 2 m and 15 m from him). Where: `Zone.StepBars` (bar), `Quest.ZoneAbilities`
+  (`@designed` link, switch), `Zone.Instance` (`step_bars/2`). Switch `show_and_tell_illusions: false` takes both away.
+  Status: designed, not checked in a client. Client check: that the illusion buttons appear on slot 0 as shown, and that a
+  threat at the airman (not Gronyx or Jabbits) is what the client sends for step 1.
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant
   Jayna" (Taken Away 4508, QuestObjective 6159) and "Listen to Varonia Cazalon" (Trial of Courage 6339, 9737 and 14639)
   are ActivateEntity steps on units the client offers nothing on (no activate spell, prompt or gossip), the shape the
