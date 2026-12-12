@@ -569,13 +569,6 @@ case config_env() != :test && String.trim(System.get_env("GATHERING_TOOL_DAMAGE_
     end
 end
 
-# The joke "Play to Win" store section for the testing server: STOREFRONT_JOKES=1 shows it. It
-# never shows on production (INSTANCE_NAME=production, or a release without one), whatever this
-# says (BezgelorWorld.Storefront.Jokes).
-if System.get_env("STOREFRONT_JOKES") in ~w(1 true on yes) do
-  config :bezgelor_world, storefront_jokes: true
-end
-
 # Live events (holidays) that are on (docs/design/live-events.md): LIVE_EVENTS, comma separated ids
 # of apps/bezgelor_data/priv/data/designed_live_events.json (`winterfest`). Unset, none. These are on
 # whatever the calendar says. LIVE_EVENT_CALENDAR is a calendar file of your own, or `off`; unset, the

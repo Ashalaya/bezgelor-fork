@@ -10417,8 +10417,7 @@ rules**; everything below is ours.
   `BezgelorDb.AccountCurrencies.add_first/5`. Status: designed (owner decision pending).
 - **Featured Items (category 76, the client's home page): one cheapest active offer of each
   of ten kinds** (mount, pet, dye bag, costume kit, toy, title, mount flair, boost, costume
-  piece, dye, in that page order; the lowest premium price, then the lowest id), plus on the
-  testing server the two lowest-id joke offers while the joke switch is on. At most twelve.
+  piece, dye, in that page order; the lowest premium price, then the lowest id). At most ten.
   The client reads the page with `GetOfferGroupsForCategory(76, {}, 0)`, so the category is
   sent in the categories message (the client attaches a group to a category only when the
   category is there) and each page offer names `{76, position}` next to its own category.
@@ -10487,43 +10486,13 @@ rules**; everything below is ours.
   GM `!store ...` commands and the portal write them and the audit log. Status: designed.
 - **The price check compares the float32 the client saw.** Prices travel as float32
   (`ServerStoreOffers`), so above 2^24 (16,777,216) the client sends back a rounded
-  number; the check accepts the price as sent or as float32. Only the joke offers'
-  Omnibit prices are that large. Where: `Storefront.purchase/2`. Status: designed.
+  number; the check accepts the price as sent or as float32. Where: `Storefront.purchase/2`.
+  Status: designed.
 
-**Joke store (testing only)**
+**Tester tools (testing only)**
 
-- **A top-level category "Play to Win" of 12 joke offers**, shown only when
-  `config :bezgelor_world, :storefront_jokes` is true (env `STOREFRONT_JOKES=1`;
-  default off) **and** the node is not production (instance label `production`, or no
-  label in a release build: the switch is refused with one warning). Names and flavour
-  text are ours and obviously jokes (Unfair Advantage, Never Die, Raid as One, Pay to
-  Skip, Bigger Numbers, Loot Magnet, Instant Gratification, Whale Pass, Win Button,
-  Cooldown Remover, Premium Oxygen, Skill Issue Fix); the client shows the names as we
-  send them (literal wide strings in `ServerStoreCategories` and `ServerStoreOffers`,
-  Storefront.lua shows `strName` and `strVariantDescription` as received). Where:
-  `Storefront.Jokes`. Status: joke, testing only.
-- **Each grants one real, harmless AccountItem through the normal purchase**: a dye bag,
-  three titles, two toys, a rename token, a boost token, a banking terminal, service
-  tokens or Fortune Coins. Every description ends "Includes: <the real item's name>."
-  No new game effect. Not giftable; no Cosmic Reward Points (2 per coin of a joke price
-  would fill every Cosmic Rewards tier). Status: joke, testing only.
-- **Prices 4,999 to 99,999 premium coins**, at most five digits so they fit the store's text
-  area (Unfair Advantage 14,999; Never Die 29,999; Raid as One 39,999; Pay to Skip 4,999;
-  Bigger Numbers 9,999; Loot Magnet 7,499; Instant Gratification 49,999; Whale Pass 99,999;
-  Win Button 77,777; Cooldown Remover 25,000; Premium Oxygen 12,345; Skill Issue Fix 6,666).
-  **Omnibits 10 times the premium price** (`Pricing.joke_alternative/1`; the real offers keep
-  100 times), so the largest is 999,990 (six digits). Same mechanism as the designed prices
-  (`Pricing.joke/1`): staff can override them on the portal, and free mode shows them as 0.
-  All below 2^24, exact in float32. Where: `Storefront.Pricing` (`@joke`). Status: joke, testing
-  only.
-- **`/c store coins` default** (10,000,000 Protobucks when no amount is given; the limit is
-  unchanged) buys the dearest joke, Whale Pass at 99,999, 100 times over. The Omnibit prices are
-  not topped up by this command. Status: designed, testing only.
-- **Ids**: offers 900,001 to 900,999 are reserved for jokes (real offers carry their
-  AccountItem id, at most 32,767); the category is 900 (a purchase sends its category in
-  14 bits). Where: `Storefront.Jokes`. Status: designed.
 - **`/c store coins [amount]`** adds the store's first premium currency (Protobucks) to
-  the caller's own account, 10,000,000 at most per call (the default; see the joke prices above); a tester form
+  the caller's own account, 10,000,000 at most per call (also the default); a tester form
   (`tester.tools`), audited like the others, also the Field Kit op `store.coins`. It
   answers only on a node that is not production. Where: `Storefront.Commands`. Status:
   designed, testing only.

@@ -162,10 +162,6 @@ config :bezgelor_world,
   # as 0 and purchases are granted). Override per environment, or with STOREFRONT_MODE=free
   # (config/runtime.exs).
   storefront_mode: :paid,
-  # The joke "Play to Win" store section (docs/design/designed-values.md, "Joke store"): off by
-  # default; STOREFRONT_JOKES=1 turns it on (config/runtime.exs). It stays off on production
-  # whatever this says (BezgelorWorld.Storefront.Jokes).
-  storefront_jokes: false,
   # A player's own ability casts are answered with ServerSpellConfirmCast, which binds the
   # spell object the client made when it sent the cast (docs/research/2026-10-14-spell-lifecycle.md).
   # false: ServerSpellStart, as NexusForever (the client then keeps its own object unbound).
