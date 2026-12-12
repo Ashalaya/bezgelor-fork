@@ -4895,6 +4895,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   of its own. The cage remains the cure target. The prisoner identity, level and faction come from
   the client table. The count and placement are inferred from the three cages and are a guess
   until checked in a client. Where: `designed_scenery.json`.
+- **Medical stations at Inception's Stand** (Critical Condition, 5725). Objective 15716 requires two
+  activations of TargetGroup 6275, whose only member is Medical Station 45547. The three captured
+  stations stand at Raxen's Holdout for the Exile quest 5705. Inside the Dominion marker (WorldLocation2
+  37359), Eastern map props 1624941 and 1624943 match display 21386 and support the station's
+  animation sequences 1118 and 1120. Prop 1625105 uses the static variant and stays scenery.
+  The two bindings in `designed_scenery.json` are derived from the map props' positions and
+  rotations and follow the captured stations' five-minute respawn.
 - **Making Contact attackers** (2026-12-03, quest 6969, objective 12713, the attackers in the chamber). Nothing
   spawned the step's N22 Extractor (Creature2 33184, the only unit of the objective's TargetGroup 3979; in no capture
   and no spawn file), so the Exile story stopped at level 10. Evidence: 12713 is ActivateEntity of the Avatar (data

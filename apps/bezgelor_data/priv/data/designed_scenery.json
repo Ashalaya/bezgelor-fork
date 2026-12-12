@@ -2509,6 +2509,58 @@
    "role": "scenery",
    "basis": "The small green Caretaker hologram over Exo-Lab 14's second console of Last One In (4853): Creature2 23585 'The Caretaker - SMALL_HoldoutTWO_GREEN' (display group 27692 -> Creature2DisplayInfo 25105, scale 0.5), visibility prerequisite 7839 (QuestObjective 4853 objective 4 done). It replaces the red hologram 23583 (prerequisite 7837, the same objective not done), which the capture places at this spot and facing; no capture places the green one. Retail (a community tester): each small hologram turns green once its console's holdout is won.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 45547,
+   "entity_type": 10,
+   "position": [
+    3504.0425,
+    -961.8445,
+    220.9566
+   ],
+   "rotation": [
+    -1.4068,
+    0.0,
+    0.0
+   ],
+   "area_id": 1249,
+   "display_info": 21386,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 5725,
+   "active_prop_id": 1624941,
+   "role": "activate",
+   "basis": "Critical Condition (objective 15716). Medical Station 45547 at the position and facing of Eastern map prop 1624941, one of the two PRP_MedicalStation_ImperiumMilitary_White_000 props inside marker 37359. Display 21386 matches the prop. Binding and respawn follow the captured stations for quest 5705.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 45547,
+   "entity_type": 10,
+   "position": [
+    3507.9297,
+    -961.9668,
+    222.4606
+   ],
+   "rotation": [
+    -1.0718,
+    0.0,
+    0.0
+   ],
+   "area_id": 1249,
+   "display_info": 21386,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 5725,
+   "active_prop_id": 1624943,
+   "role": "activate",
+   "basis": "Critical Condition (objective 15716). Medical Station 45547 at the position and facing of Eastern map prop 1624943, one of the two PRP_MedicalStation_ImperiumMilitary_White_000 props inside marker 37359. Display 21386 matches the prop. Binding and respawn follow the captured stations for quest 5705.",
+   "provenance": "derived"
   }
  ]
 }
