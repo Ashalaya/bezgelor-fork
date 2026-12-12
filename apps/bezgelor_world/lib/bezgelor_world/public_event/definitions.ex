@@ -35,7 +35,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
       An objective the client flags initial that is listed here does not open with the event either.
     * `credit` - `%{objective_id => %{kill: [ids], activate: [ids],
-      interact: [ids], collect: [item ids]}}`: what else counts.
+      interact: [ids], collect: [item ids], amount: n, amounts: %{creature_id => n}}}`: what else counts;
+      `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
+      whose creatures weigh differently).
     * `may_fail` - Main objectives whose failure doesn't fail the event.
     * `not_required` - Main objectives that do not hold up an event with no completes-flag objective (the engine ends
       it when every Main objective without the table's NotRequired flag succeeded): a countdown that runs beside the
@@ -179,7 +181,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
             activate: c["activate"] || [],
             interact: c["interact"] || [],
             collect: c["collect"] || [],
-            amount: c["amount"] || 1
+            amount: c["amount"] || 1,
+            amounts: int_map(c["amounts"], & &1)
           }
         end),
       may_fail: e["may_fail"] || [],

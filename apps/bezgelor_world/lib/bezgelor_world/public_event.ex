@@ -413,7 +413,7 @@ defmodule BezgelorWorld.PublicEvent do
 
     matches =
       for {id, o} <- e.objectives, o.status == :active, kill_matches?(e, o, unit, creature_id, group_set) do
-        if creature_id in definition_credit(e, id, :kill), do: {id, credit_multiplier(e, id)}, else: {id, 1}
+        {id, kill_amount(e, id, creature_id)}
       end
 
     e =
@@ -501,6 +501,20 @@ defmodule BezgelorWorld.PublicEvent do
 
   defp credit_multiplier(e, objective_id),
     do: e.definition |> Map.get(:credit, %{}) |> Map.get(objective_id, %{}) |> Map.get(:amount, 1)
+
+  # What a kill of `creature_id` adds to the objective: its own amount where the definition weighs the
+  # objective's creatures (`credit: %{id => %{amounts: %{creature_id => n}}}`: Outpost M-13's hive, where a
+  # Hive Pod is 10 % and a Hive Infector 17 % of the 30), else the objective's `amount` for the extra kills
+  # it names, else 1.
+  defp kill_amount(e, objective_id, creature_id) do
+    amounts = e.definition |> Map.get(:credit, %{}) |> Map.get(objective_id, %{}) |> Map.get(:amounts, %{})
+
+    cond do
+      is_integer(amounts[creature_id]) -> amounts[creature_id]
+      creature_id in definition_credit(e, objective_id, :kill) -> credit_multiplier(e, objective_id)
+      true -> 1
+    end
+  end
 
   @doc """
   A member did something that may count: `{:activate, creature_id, groups}`

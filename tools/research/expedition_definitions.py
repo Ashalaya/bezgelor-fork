@@ -159,7 +159,10 @@ M13 = {
         "656": {"activate": [29512, 29578, 29579, 29581, 29582, 29583, 29585, 29586, 29587]},
         "4697": {"kill": [23453]},
         "4700": {"kill": [23454]},
-        "256": {"kill": [23536, 23514, 23500]},
+        # The hive's 30 weigh by creature (retail, a community tester): a Hive Pod is 10 % (3), a Hive Infector 17 %
+        # (5), an Infected Miner 1 (four of them about 13 %); the veteran rows count the same.
+        "256": {"kill": [23536, 23514, 23500, 69080, 69079, 69077],
+                "amounts": {"23536": 5, "69080": 5, "23514": 3, "69079": 3, "23500": 1, "69077": 1}},
         "257": {"kill": [23513, 69078]}
     },
     "phase_on": [
@@ -200,6 +203,9 @@ M13_SURFACE = {
     'Larval Infector': ([29612], 513, 4415, [[-328.8, -503.0, 147.8], [-321.2, -503.4, 138.6], [-284.5, -506.0, 113.7], [-239.2, -503.0, 112.3], [-273.5, -506.0, 113.6], [-297.8, -506.0, 95.5], [-263.1, -506.0, 131.5], [-299.0, -506.0, 111.3], [-252.5, -503.6, 110.3], [-264.0, -505.5, 123.5], [-286.0, -506.0, 127.0], [-271.4, -506.0, 105.3], [-293.2, -506.0, 133.5], [-292.0, -506.0, 101.0], [-305.3, -506.0, 95.0], [-247.5, -503.0, 129.5], [-281.0, -506.0, 107.0], [-227.5, -503.0, 123.5], [-245.0, -503.0, 116.0], [-281.0, -506.0, 97.0], [-263.0, -506.0, 109.0], [-316.0, -504.0, 139.0], [-235.0, -503.0, 102.0], [-282.0, -506.0, 133.0], [-223.0, -503.0, 135.0], [-232.0, -503.0, 120.0]]),
     'Infector Embryo': ([29703], 513, 4437, [[-289.8, -506.0, 113.9], [-299.0, -506.0, 94.7], [-279.2, -506.0, 114.3], [-286.2, -506.0, 129.0], [-266.0, -506.0, 105.0], [-268.0, -506.0, 126.0], [-290.0, -506.0, 108.0], [-294.0, -506.0, 91.0], [-299.2, -506.0, 114.2], [-254.0, -504.0, 112.0], [-264.0, -505.5, 119.0]]),
 }
+
+# The hive in the Abandoned Space Mine (Jabbithole archive, normal rows; see m13_spawns): x, y, z.
+M13_HIVE = {'miner': [[-354.4, -540.0, 345.6], [-358.2, -540.0, 336.0], [-350.4, -540.0, 411.6], [-352.0, -540.0, 341.0], [-359.4, -540.0, 373.9], [-347.6, -540.0, 371.0], [-362.6, -540.0, 385.3], [-338.0, -541.0, 386.7], [-336.6, -541.0, 399.3], [-346.8, -541.0, 396.7], [-350.0, -540.0, 354.5], [-331.0, -541.0, 402.0]], 'pod': [[-364.0, -540.0, 383.0], [-361.0, -540.0, 430.0], [-369.0, -540.0, 393.0], [-371.0, -540.0, 409.0], [-361.0, -540.0, 374.0], [-370.0, -540.0, 430.0], [-325.0, -541.0, 401.0], [-333.0, -538.0, 359.0], [-371.0, -540.0, 386.0], [-368.0, -540.0, 398.0], [-366.0, -540.0, 438.0], [-338.0, -540.0, 445.0], [-348.0, -540.0, 443.0], [-329.0, -540.0, 411.0], [-377.0, -539.0, 418.0], [-327.0, -541.0, 386.0], [-329.0, -540.0, 423.0]], 'infector': [[-337.6, -540.0, 360.4], [-359.9, -540.0, 427.4], [-323.8, -540.0, 456.7], [-367.1, -540.0, 420.9], [-382.0, -540.0, 430.4], [-358.4, -540.0, 410.2], [-409.5, -539.0, 441.0], [-368.0, -540.0, 431.5], [-363.7, -540.0, 406.0], [-347.7, -539.0, 350.0], [-362.0, -540.0, 391.7]]}
 
 CAMP_POINTS = [17257, 17258, 17259, 17260, 17313, 17314, 17315, 17316]
 MINER_POINTS = [17261, 17262, 17263, 17264, 17265, 17266, 17267, 17268, 17129, 49828]
@@ -322,13 +328,16 @@ def m13_spawns():
         'Objective 4700 "Kill the Novaburn Leader" at WorldLocation2 49537 (derived); there is no leader creature, a Plunderer stands in (guess)', 'guess', role='elite', encounter='novaburn_leader')
 
     a, b = wl(17282), wl(17235)
-    kinds = [(23500, 'Infected Miner')] * 12 + [(23514, 'Hive Pod')] * 10 + [(23536, 'Hive Infector')] * 8
-    for i, (cid, nm) in enumerate(kinds):
-        t = (i + 1) / (len(kinds) + 1)
-        side = 3.0 if i % 2 == 0 else -3.0
-        pos = [a[0] + (b[0] - a[0]) * t + side, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
-        add(4, cid, nm, pos, deg_facing(pos, a),
-            'Objective 256 "Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine" (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)')
+    # The hive where the retail captures saw it (Jabbithole, normal rows): Infected Miners (4429, 101 sightings)
+    # and Hive Infectors (4438, 92) merged within 8 m (they move in a fight; an infector spot seen once is left
+    # out), the Hive Pods (4432, 17) where each was seen (they don't move).
+    for cid, nm, jh, points in [(23500, 'Infected Miner', '4429 "Infected Miner", merged within 8 m', M13_HIVE['miner']),
+                                (23514, 'Hive Pod', '4432 "Hive Pod", each where it was seen', M13_HIVE['pod']),
+                                (23536, 'Hive Infector', '4438 "Hive Infector", merged within 8 m, spots seen once left out', M13_HIVE['infector'])]:
+        for i, pos in enumerate(points):
+            add(4, cid, nm, pos, round((i * 137.5) % 360 - 180, 1),
+                'Objective 256 "Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature %s in Outpost M-13 (reference); the facing is a guess' % jh,
+                'reference')
     add(5, 23513, 'Hive Queen', [b[0], b[1], b[2] - 4.0], 180.0,
         'Objective 257 "Kill the $(creature=23513) in the Abandoned Space Mine" at WorldLocation2 17235 (derived); TargetGroup 5318 = Creature2 23455/23513/69078 (derived); at the end of the mine (guess)', 'guess', role='boss', encounter='hive_queen')
 

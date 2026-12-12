@@ -40,6 +40,16 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
     assert_action(zone, {:cast, _, @strike, :self}, 2_000)
   end
 
+  test "a broken Hive Pod lets out a Rescued Miner where it stood" do
+    zone = m13_zone()
+    at = {-364.0, -540.0, 383.0}
+    _player = enter(zone, connection(), position: at, id: 7_803, health: 100_000_000)
+    pod = %{type: :creature, creature_id: 23_514, guid: 900_002, position: at}
+
+    :ok = fire(zone, :on_unit_death, [pod, nil], OutpostM13)
+    assert eventually(fn -> length(creatures_of(zone, 23_571, at, 1.0)) == 1 end, 5_000)
+  end
+
   test "a searched dead miner wakes one to three Infector Embryos, once" do
     zone = m13_zone()
     at = {-230.0, -503.0, 121.0}

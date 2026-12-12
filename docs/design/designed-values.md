@@ -11257,6 +11257,15 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   (1439) opens, after the ten datachrons (phase 8, retail per a community tester), and open the gate;
   it stays open (ours). Where: `Scripts.OutpostM13`, `outpost-m-13.json` p0-7 and p8-1, event 108
   `phase_on`. Status: designed.
+- **Outpost M-13's hive.** The Abandoned Space Mine's Infected Miners (23500), Hive Pods (23514) and Hive
+  Infectors (23536) stand where the Jabbithole archive's retail captures saw them (normal rows 4429, 4432,
+  4438): 12 miners and 11 infectors (sightings merged within 8 m, infector spots seen once left out), the 17
+  pods where each was seen. Objective 256's 30 weigh by creature (retail, a community tester): a Hive Pod
+  counts 3 (10 %), a Hive Infector 5 (17 %), an Infected Miner 1 (four about 13 %); the veteran rows the same
+  (event credit `amounts`, new). A broken pod lets out a Rescued Miner (23571, 69126 on veteran, faction 219)
+  where it stood (retail); that he stays there is ours. Where: `outpost-m-13.json` phase 4,
+  `public_event_expeditions.json` event 108 credit 256, `Scripts.OutpostM13`, `expedition_definitions.py`.
+  Status: reference (places, weights), designed (the rescued miner staying).
 - **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at
   the place measured in the client (9687.39 -926.88 5035.08, on the wall: `keep_height`, new for instance spawns; the Jabbithole
   archive's one retail sighting, 9687 -926 5035, agrees); using it completes 262 "Go to the asteroid surface" and the

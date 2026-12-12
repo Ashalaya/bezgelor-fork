@@ -77,6 +77,27 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
 
   def embryos(_miner, _ctx), do: []
 
+  # A Hive Pod that breaks lets out the miner cocooned in it (retail, a community tester): Creature2 23571
+  # "Rescued Miner- Fodder - Unarmed - W1319" (69126 on veteran, Friendly To All 219) stands up where the
+  # pod was. That he stays there is ours (designed).
+  @hive_pods [23_514, 69_079]
+  @rescued_miner %{normal: 23_571, veteran: 69_126}
+  @friendly 219
+
+  @impl true
+  def on_unit_death(%{type: :creature, creature_id: cid} = pod, _killer, ctx) when cid in @hive_pods,
+    do: rescued_miner(pod, ctx)
+
+  def on_unit_death(_unit, _killer, _ctx), do: :ok
+
+  @doc false
+  def rescued_miner(%{position: {_, _, _} = at}, ctx) do
+    {cid, level} = if veteran?(ctx), do: {@rescued_miner.veteran, 50}, else: {@rescued_miner.normal, 14}
+    [{:spawn, cid, at, %{tag: :rescued_miners, level: level, faction: @friendly, yaw: :rand.uniform() * 2 * :math.pi()}}]
+  end
+
+  def rescued_miner(_pod, _ctx), do: []
+
   @impl true
   def on_load(ctx) do
     instance = Context.instance(ctx)
