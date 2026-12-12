@@ -2785,6 +2785,15 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert_receive {:encounter_event, :mechanic, %{mechanic: "ground_and_pound", outcome: "interrupted"}}, 2_000
     end
 
+    # (a tester's review of the reference videos, 2026-12-12: 5 s; the generic dungeon one of that length, Ignore CC)
+    test "an interrupt through Ground and Pound's armor gives a 5 s Moment of Opportunity (54211)" do
+      assert spec_for(@wrathbone).moo_spell == 54_211
+      rows = BezgelorData.Store.get_spell4_effects(54_211)
+      assert Enum.any?(rows, &(&1.effectType == 4 and &1.dataBits00 == 9 and &1.durationTime == 5_000)), "no 5 s Vulnerability"
+      {zone, _player, guid} = wrathbone_fight()
+      assert Instance.get_creature(zone, guid).script_flags.moo_spell == 54_211
+    end
+
     test "Ground and Pound: every slam hurts the whole party, and a slam does not kill" do
       _ = capture_creature_spells()
       {zone, player, _guid} = wrathbone_fight(abilities: ["Ground and Pound"], health: 2_000)

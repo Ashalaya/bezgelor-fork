@@ -14548,6 +14548,12 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   through his Moment of Opportunity. Basis: a tester's review of reference videos (2026-12-11: only the Moment of
   Opportunity's standing pose is seen, and no state); guess (that he is immune to all crowd control, not only to those
   seen). Where: `encounters[].cc_immune`, `Spell.AuraEffects`, `Spell.SupportEffects`. Status: guess.
+- **Wrathbone's Moment of Opportunity lasts 5 s (2026-12-12).** An interrupt that gets through Ground and Pound's armor
+  gives him the client's generic dungeon Moment of Opportunity of that length, "[Dungeon] MoO - 5s - Ignore CC" (Spell4
+  54211: Vulnerability and its visual for 5 s), in place of the 4 s default (30334). The client has no Moment of
+  Opportunity spell of his own (none among the "e4346 - Room 3" rows), so the spell is our choice. His ability cadence
+  was fitted with 4 s and was not refitted. Basis: a tester's review of the reference videos (5 s); designed (the
+  spell). Where: `encounters[].script.encounter.moo_spell`. Status: designed.
 - **A leap to a unit a script made untargetable lands on it (2026-12-12).** A ForcedMove that takes the caster to its
   primary target (kinds 8, 9, 10 and 13) stops 1.5 m short of it, so as not to end inside its body. A unit a script made
   untargetable (Wrathbone's Leap Target, 68009: a place to land, with no model) is landed on. Before, Wrathbone stood
