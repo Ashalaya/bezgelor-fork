@@ -196,11 +196,13 @@ M13_EXIT_PANEL_YAW = 168.24
 
 
 # The 17 shards of the hold, read off a retail screenshot whose perspective was fitted to three points
-# measured in the client (the middle floor plate and the two shards on the front walkway): x, z.
-M13_SHARDS = [(9751.25, 5105.7), (9752.56, 5092.72), (9766.89, 5083.93), (9766.0, 5090.32), (9768.55, 5102.56),
-              (9777.33, 5091.94), (9789.18, 5100.24), (9803.45, 5086.81), (9799.09, 5105.7), (9807.66, 5097.72),
-              (9766.31, 5122.38), (9786.21, 5121.45), (9797.27, 5119.97), (9771.78, 5131.39), (9793.11, 5130.09),
-              (9781.27, 5108.5), (9782.31, 5118.35)]
+# measured in the client (the middle floor plate and the two shards on the front walkway), then pressed
+# north-south between the southern walkway shard and the hold's northern edge of shards, measured in the
+# client at z 5102.47 (no shard lies further north; 1.5 m kept for the random spread): x, z.
+M13_SHARDS = [(9751.25, 5116.56), (9752.56, 5109.07), (9766.89, 5104.0), (9766.0, 5107.69), (9768.55, 5114.75),
+              (9777.33, 5108.62), (9789.18, 5113.41), (9803.45, 5105.66), (9799.09, 5116.56), (9807.66, 5111.96),
+              (9766.31, 5126.19), (9786.21, 5125.65), (9797.27, 5124.8), (9771.78, 5131.39), (9793.11, 5130.64),
+              (9781.27, 5118.18), (9782.31, 5123.86)]
 M13_SHARD_FLOOR = -942.9
 
 
