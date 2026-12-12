@@ -4121,6 +4121,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   22293), about 10 m west of it where Jabbithole saw them fight, 10 s apart; the step is done for the players on it
   within 30 m when the second wave is dead. Basis: a client test and a retail recording (the waves and their units);
   the pause, the room and the spots are designed.
+  Over each console a small green Caretaker hologram (23584, 23585; visibility prerequisites 7838, 7839: objective 2
+  or 4 done) stands at the place and facing of the captured red one (23582, 23583; 7836, 7837), so each turns green
+  once its console's defence is won (retail, as a community tester describes it; `designed_scenery.json`).
 - **Hostile Negotiations (5511)** requires clearing two waves after sounding the horn at Bloodtalon Perch.
   Basis: QuestObjective 8175's full text (202014) calls for defeating waves of Falkrin, and TargetGroup 7900 lists
   the combatants. Event 153 has no client event or objective rows. Where: `Scripts.HostileNegotiations` starts the

@@ -47,7 +47,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           {:ok, defs, _designed} <- [Creatures.world_spawn_defs(world)],
           {a, b} <- overlaps_within(defs, 1.0),
           Map.get(a, :designed, false) or Map.get(b, :designed, false),
-          not poxbrew_cage_pair?(world, a, b) do
+          not poxbrew_cage_pair?(world, a, b),
+          not exo_lab_hologram_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
          Map.get(b, :designed, false), Float.round(distance(a.position, b.position), 3)}
       end
@@ -73,6 +74,21 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     do: poxbrew_cage_pair?(world, cage, prisoner)
 
   defp poxbrew_cage_pair?(_world, _a, _b), do: false
+
+  # Exo-Lab 14's small Caretaker holograms come in quest-state copies at one place (Last One In, 4853): over each
+  # console's hologram base (23580, 23581) the red small hologram (23582, 23583) and its green copy (23584, 23585).
+  # Their gates exclude each other.
+  @exo_lab_holograms [
+    MapSet.new([23_580, 23_582, 23_584]),
+    MapSet.new([23_581, 23_583, 23_585])
+  ]
+
+  defp exo_lab_hologram_pair?(51, %{creature_id: a}, %{creature_id: b}),
+    do:
+      a != b and
+        Enum.any?(@exo_lab_holograms, &(MapSet.member?(&1, a) and MapSet.member?(&1, b)))
+
+  defp exo_lab_hologram_pair?(_world, _a, _b), do: false
 
   defp overlaps_within(defs, radius) do
     defs

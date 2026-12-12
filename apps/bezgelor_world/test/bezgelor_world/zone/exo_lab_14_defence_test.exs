@@ -77,4 +77,25 @@ defmodule BezgelorWorld.Zone.ExoLab14DefenceTest do
            ),
            "the defence step was not done"
   end
+
+  test "each console's small Caretaker hologram has a green copy at its place, shown once its defence is won" do
+    {:ok, defs, _designed} = BezgelorWorld.Zone.Creatures.world_spawn_defs(51)
+    gate = &BezgelorWorld.Zone.VisibilityGates.gate/1
+
+    # {red, green, red's gate, green's gate}: objective 2 or 4 of Last One In not done / done.
+    for {red, green, red_gate, green_gate} <- [
+          {23_582, 23_584, 7836, 7838},
+          {23_583, 23_585, 7837, 7839}
+        ] do
+      assert [red_at] = for(d <- defs, d.creature_id == red, do: d)
+      assert [green_at] = for(d <- defs, d.creature_id == green, do: d)
+
+      assert red_at.position
+             |> Enum.zip(green_at.position)
+             |> Enum.all?(fn {a, b} -> abs(a - b) < 0.01 end)
+
+      assert gate.(red) == red_gate
+      assert gate.(green) == green_gate
+    end
+  end
 end
