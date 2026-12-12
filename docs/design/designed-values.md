@@ -6830,6 +6830,17 @@ stated.
   single published NF vendor, then from the archived retail list (next entries);
   the older generated `npc_vendors.json` only decides which creatures get the
   interaction flag. Where: `vendor.ex`, `entity_vendors.json`. Status: designed.
+- **A creature is a vendor by its Creature2 affiliation, so The Deradune Watch
+  (affiliation 548) is a reputation vendor type (`deradune_rep`).** Mika
+  (creature 10004, Deradune) has no other vendor flag: her client row names
+  her "Reputation Vendor" and her affiliation is the only thing that lists her
+  in `npc_vendors.json`, which decides the vendor activation (`Vendor.offered?/1`).
+  Basis: issue 1710 (her vendor did not open) and the other reputation
+  affiliations of the map, which take the same type name pattern. Her stock is a
+  `guess` list of the reputation type's rules, like the other reputation vendors
+  without a page. Where: `tools/npc_vendors.py` `AFFILIATION_VENDOR_TYPE`,
+  `npc_vendors.json`, `vendor_stock.json`. Status: designed. The other unmapped
+  reputation affiliations are not decided here.
 - **A vendor with an archived retail page sells exactly that list** (Jabbithole,
   2014-2017, with thanks; issue 213); the page's order
   is the window's order and its position the purchase index. Where:

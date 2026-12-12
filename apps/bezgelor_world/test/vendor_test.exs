@@ -413,7 +413,10 @@ defmodule BezgelorWorld.VendorTest do
       # Watch"). Her row is in the tables with no interaction flags of her own, so only her
       # affiliation makes her a vendor; without one the client gets no Vendor activation.
       mika = 10_004
-      assert {:ok, %{vendor_type: "deradune_rep"}} = BezgelorData.Store.get_vendor_by_creature(mika)
+
+      assert {:ok, %{vendor_type: "deradune_rep"}} =
+               BezgelorData.Store.get_vendor_by_creature(mika)
+
       assert Vendor.offered?(mika), "Mika (10004) is not offered as a vendor"
     end
 
