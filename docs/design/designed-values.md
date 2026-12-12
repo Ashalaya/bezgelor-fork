@@ -9494,8 +9494,8 @@ table for what an achievement type counts; these are read from the data
   with the Prerequisite's comparison, 4 = greater). The 23 objective
   prerequisites that use other types (136, 146, 11, 19) never match, so their
   achievements do not advance. Status: derived; the types 136 and 146 are open.
-- **Type 7 (a mixed checklist of schematics and quests) stays unreachable**:
-  its ids cannot be told apart. Status: open.
+- **Type 7** was listed here as unreachable (its ids read as a mix of schematics and quests). It is now read as a
+  checklist of Achievement ids: see "Type 7 is complete every achievement listed" under Achievements below.
 
 ## Marketplace: commodity exchange (CX) and auction house (AH)
 
@@ -10076,9 +10076,11 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
 - **Type 7 is "complete every achievement listed" and type 80 is "use each item
   listed".** Of the 233 type 7 achievements, 230 (the tech tree's "all Application
   achievements", the "all world schematics and all quests" pairs, raid and adventure
-  sets) have only checklist rows that are Achievement ids (the 230 include
-  the tech tree's, whose rows are in the parent's own category); a completed achievement sets the row that names it, and a
-  tracker start counts those already completed. The other 3 have a row of 0 or a
+  sets) have only checklist rows that are Achievement ids; a completed achievement sets the row that names it, and a
+  tracker start counts those already completed. That catch-up grants, at a character's first login with it, the
+  rewards of the ones already earned (titles; tradeskill talent points and schematics from
+  TradeskillAchievementReward). A row whose own prerequisite (a path, a faction) is not met at that login waits for a
+  later one. The other 3 have a row of 0 or a
   non-achievement id and stay unreachable. Type 80 (129 rows, NexusForever
   `ItemConsume`) sets the row of the Item2 an item use consumes (`ItemUse.consume`, once
   the cast has executed). Tradeskill types 35, 76 and 40 count crafts, not the items a
