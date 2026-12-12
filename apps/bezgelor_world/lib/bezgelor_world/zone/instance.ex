@@ -6573,7 +6573,13 @@ defmodule BezgelorWorld.Zone.Instance do
                 do: {state, health},
                 else: delay_death(state, guid, health, attacker)
 
-            state = dismount_player(state, guid, dismounted_by_damage: true)
+            # A hit takes an ordinary rider off its mount, not the pilot of a vehicle whose bar is
+            # how it acts (Mounts.damage_dismounts?/1, the rocket bike).
+            state =
+              if Mounts.damage_dismounts?(get_in(state.player_info, [guid, :mount])),
+                do: dismount_player(state, guid, dismounted_by_damage: true),
+                else: state
+
             state = put_in(state.entities[guid], %{entity | health: health})
             # A creature's hit (its swing, a boss's area attack) is an exchange with the player
             # it hit: the player stays on its threat list and in combat (the threat timeout,
