@@ -2749,6 +2749,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 
 ## Quests
 
+- **Tougher creatures advance kill objectives more** (2026-12-12). A kill objective whose progress is per mille
+  (`Info.dynamic?/1`: kill types 2, 8, 15, 16, 46 with a count above 1, about 500 objectives) adds, per kill,
+  `weight / (0.27 * count)` of the objective, where weight is the creature's
+  `Creature2Difficulty.clusterContributionValueDifficulty` (difficulty 1 = 0.2, 2 = 0.3, 3 = 0.5, 4 = 0.8, 5 = 1.25,
+  group difficulties more). Basis: a retail recording of "Choppin' Down Stumpkins" (4029, objective 5287, count 5;
+  https://youtu.be/a_QvfqBTmHo?t=1308) shows 22%, 59%, 81%, Completed, a Pinewrath Barktooth (difficulty 2) giving
+  22% and a Pinewrath Trunksplitter (difficulty 3) 37%. The ratio of the weights is the recording's (0.3 : 0.5 =
+  22 : 37); the factor 0.27 per count is fitted to that one quest, so a creature of weight 0.27 is worth one count.
+  Another reading fits it as well (the group's weakest weight times 0.9 per count); a second retail sample with a
+  different count settles it. A creature with no difficulty weight (difficulty 0) counts as `1/count`, as before.
+  Where: `BezgelorWorld.Quest.KillCredit`, `QuestLog.apply_progress/3`. Switch:
+  `config :bezgelor_world, :weighted_kill_credit, false`. Status: reference (ratio), designed (scale).
 - **Exile Status Report in Greyshore** (2026-12-11). Creature2 51022 says "Read" and its activate spell is gated
   on completing "Girrok Ate My Status Report" (8964, Prerequisite 20950). The cast now shows the authored Greyshore
   report (LocalizedText 464282) to the reader only. A default story panel tagged Paper for 10 seconds is our choice, based

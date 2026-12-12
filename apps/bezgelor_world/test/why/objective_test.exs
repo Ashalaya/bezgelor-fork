@@ -77,7 +77,16 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
       assert result.state == "in_progress"
       assert step.counts =~ "It counts when you defeat"
-      assert hd(step.waiting) == "Still to do: #{o.count - 1} more (1 of #{o.count} so far)."
+      expected =
+        if Info.dynamic?(o) do
+          # A dynamic step reads as a percentage (kills are weighted by difficulty).
+          done = div(one, 10)
+          "Still to do: #{100 - done}% more (#{done}% so far; tougher enemies count for more)."
+        else
+          "Still to do: #{o.count - 1} more (1 of #{o.count} so far)."
+        end
+
+      assert hd(step.waiting) == expected
       assert [%{status: "near", distance: 31.6, text: near}] = step.units
       assert near =~ "near you (the closest is 32 m away)"
       refute step.blocked

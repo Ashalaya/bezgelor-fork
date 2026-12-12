@@ -23,6 +23,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
     * Dynamic (per mille) kill objectives complete on the `count`-th kill.
       NexusForever adds `(uint)(1/count * 1000)` per kill, which never reaches
       1000 when 1000 isn't a multiple of `count` (3 kills: 333, 666, 999).
+      A kill of a creature with a difficulty weight adds that weight instead
+      (`BezgelorWorld.Quest.KillCredit`: tougher creatures advance the objective
+      more, as on retail).
     * A quest without objectives is Achieved as soon as it's accepted.
       NexusForever accepts it and achieves it on the player's next objective
       event of any kind.
@@ -42,7 +45,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, Relations}
+  alias BezgelorWorld.Quest.{Communicator, Info, KillCredit, ObjectiveRules, Relations}
   alias BezgelorData.Store
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -560,13 +563,20 @@ defmodule BezgelorWorld.Quest.QuestLog do
     )
   end
 
+  @typedoc """
+  What an update adds: a number of units, or `{:kill, creature_id}`, a kill, which is one unit
+  except on a dynamic kill objective, where the creature's difficulty sets its per mille
+  (`BezgelorWorld.Quest.KillCredit`).
+  """
+  @type progress :: integer() | {:kill, non_neg_integer()}
+
   @doc """
   Progress every active quest objective for which `match?.(quest_id, objective)`
   is true by `progress`, at most once per objective (NexusForever
   `ObjectiveUpdate(type, data)` generalised to the rules in
   `BezgelorWorld.Quest.ObjectiveRules`, and `ObjectiveUpdate(id, progress)`).
   """
-  @spec objective_update_matching(t(), (non_neg_integer(), map() -> boolean()), integer()) ::
+  @spec objective_update_matching(t(), (non_neg_integer(), map() -> boolean()), progress()) ::
           {:ok, t(), [event()]}
   def objective_update_matching(log, match?, progress) do
     update_active(log, fn quest, info ->
@@ -597,7 +607,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @spec objective_update_by_unit(
           t(),
           (non_neg_integer(), map() -> boolean()),
-          integer(),
+          progress(),
           term(),
           non_neg_integer() | nil
         ) :: {:ok, t(), [event()]}
@@ -926,6 +936,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   defp complete?(objective, progress), do: progress >= Info.max_progress(objective)
+
+  # A kill of `creature_id`: a dynamic objective adds the kill's weight in per mille
+  # (`KillCredit.permille/2`, tougher creatures more); otherwise it is one unit.
+  defp apply_progress(objective, current, {:kill, creature_id}) do
+    case Info.dynamic?(objective) and KillCredit.permille(objective, creature_id) do
+      permille when is_integer(permille) -> min(current + permille, 1000)
+      _ -> apply_progress(objective, current, 1)
+    end
+  end
 
   # Dynamic objectives are per mille of `count` (see the moduledoc deviation).
   defp apply_progress(objective, current, update) do

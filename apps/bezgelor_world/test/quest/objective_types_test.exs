@@ -431,8 +431,9 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
       info = info([%{id: 3797, state: 1, objectives: [0]}])
       {info, out} = PlayerQuests.creature_killed(info, 11945)
       assert sent_types(out) == [:server_quest_objective_update]
-      # Dynamic (per mille): 1 of 8.
-      assert [%{objectives: [125]}] = QuestLog.active(info.quests)
+      # Dynamic (per mille), weighted by difficulty (`BezgelorWorld.Quest.KillCredit`): the
+      # creature 11945 is difficulty 4 (weight 0.8): 0.8 / (0.27 * 8) = 370 per mille.
+      assert [%{objectives: [370]}] = QuestLog.active(info.quests)
     end
 
     test "TargetGroup type 9 lists creatures: Rescue Trapped Aurin (A Fiery Escape 6671, 11515)" do
