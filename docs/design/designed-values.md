@@ -13750,6 +13750,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   before their first use; no character holds 1730 and the Crimson Isle controls were never used. Status: derived (the
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
+  2026-12-12, Celestion (GitHub #1862): the Celestial Lily (Creature2 34558, "Celestial Lily - A2366", five captured
+  spawns in world 51) has no activate spell, a 2 s activation and an interact context; its visibility prerequisite 13029
+  is achievement 2366 ("Celestial Tender: Find and gather a Celestial Lily from the forests around Sylvan Glade", type
+  12, value 1) not completed. Nothing awarded 2366, so the lily was usable and did nothing. `Scripts.CelestialLily`
+  awards it on a use by either activation packet and takes that lily out of the player's view. Status: derived (the
+  achievement from the lily's description, visibility prerequisite and the achievement text); the activation's 2 s
+  cast bar is not played (the unit has no spell to cast).
 
 - **AchievementAdvance spell effect** (2026-12-05). Spell4Effects type 0x5C (48 rows) advances an achievement of each
   player it hits: dataBits00 is the Achievement, dataBits01 the progress ("Snow Smash" 3504 from the Northern Wilds
