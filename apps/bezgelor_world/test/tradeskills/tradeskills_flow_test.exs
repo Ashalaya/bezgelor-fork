@@ -107,6 +107,19 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert %{xp: 20} = Enum.find(Tradeskills.list(cid), &(&1.tradeskill_id == @technologist))
     end
 
+    test "the achievement event counts crafts, not the items they make", %{character: c, cid: cid} do
+      {:ok, _} = Registry.register(BezgelorWorld.Progress.Registry, cid, nil)
+      {satchel, _, 0} = SupplySatchel.add(%{}, 14_781, 10)
+      Db.put_satchel(cid, satchel)
+      give(cid, 14_426, 12)
+
+      # schematic 2958 makes 5 of item 14_978 per craft
+      assert {:ok, _} = Crafting.auto_craft(ctx(c), %{schematic_id: 2958, station_unit_id: 1, count: 1})
+      assert_receive {:progress, {:craft, 14_978, 1}}
+      assert {:ok, _} = Crafting.auto_craft(ctx(c), %{schematic_id: 2958, station_unit_id: 1, count: 2})
+      assert_receive {:progress, {:craft, 14_978, 2}}
+    end
+
     test "missing materials change nothing", %{character: c, cid: cid} do
       give(cid, 14_426, 5)
       Db.put_satchel(cid, %{11 => 1})

@@ -112,4 +112,78 @@ defmodule BezgelorWorld.Tradeskills.TradeskillAchievementsTest do
       assert state.rows[1198].data0 == 4
     end
   end
+
+  describe "achievements made of achievements (7)" do
+    # 4382 "Elemental Logic Theory": complete 1473 (craft each Spirovine medical supply, Item2
+    # 14840-14842) and 1480 (craft each Novice stat boost, 14850-14855)
+    @spirovine [14_840, 14_841, 14_842]
+    @stat_boosts [14_850, 14_851, 14_852, 14_853, 14_854, 14_855]
+
+    defp craft_all(state, items), do: Enum.reduce(items, state, &handle(&2, {:craft, &1, 1}))
+
+    test "completing every listed achievement completes it" do
+      state = craft_all(state(), @spirovine)
+      assert done?(state, 1473)
+      refute done?(state, 4382)
+
+      state = craft_all(state, @stat_boosts)
+      assert done?(state, 1480)
+      assert done?(state, 4382)
+    end
+
+    test "the order does not matter" do
+      state = state() |> craft_all(@stat_boosts) |> craft_all(@spirovine)
+      assert done?(state, 4382)
+    end
+
+    test "one of the two is not enough" do
+      refute state() |> craft_all(@stat_boosts) |> done?(4382)
+    end
+
+    test "a character that finished both before the rule existed is caught up" do
+      rows = [
+        %{achievement_id: 1473, data0: 7, data1: 0, date_completed: @now},
+        %{achievement_id: 1480, data0: 63, data1: 0, date_completed: @now}
+      ]
+
+      state =
+        Engine.new(
+          1,
+          "Tester",
+          %{level: 20, race: 1, class: 1, faction_id: @exile, active_path: 0, world_id: 426},
+          %{achievements: rows, titles: [], active_title: 0, reputations: %{}}
+        )
+
+      refute done?(state, 4382)
+      assert state |> handle({:achievement_sync}) |> done?(4382)
+    end
+  end
+
+  describe "items consumed (80)" do
+    # 2283 "Novice Pharmacognosy I": use one Basic Medishot: Instant Healing (Item2 14838);
+    # Prerequisite 9326 wants a Technologist (tier row 34)
+    test "using the item completes it" do
+      state = state() |> handle({:tradeskill_tiers, %{16 => 1}}) |> handle({:item_consumed, 14_838})
+      assert done?(state, 2283)
+    end
+
+    test "another item does not" do
+      state = state() |> handle({:tradeskill_tiers, %{16 => 1}}) |> handle({:item_consumed, 14_840})
+      refute done?(state, 2283)
+    end
+
+    test "the use is an event the engine counts" do
+      assert Engine.probes({:item_consumed, 14_838}) == [{:item_consumed, 14_838, 0, 1}]
+    end
+  end
+
+  describe "crafts are counted, not the items they make (35)" do
+    # 1472 "Spirovine Reactions": craft 2 sets of Item2 14974 (one craft makes 5)
+    test "one craft of a schematic that makes several items counts once" do
+      state = handle(state(), {:craft, 14_974, 1})
+      assert have(state, 1472) == 1
+      refute done?(state, 1472)
+      assert state |> handle({:craft, 14_974, 1}) |> done?(1472)
+    end
+  end
 end
