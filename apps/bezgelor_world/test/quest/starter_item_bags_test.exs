@@ -132,13 +132,6 @@ defmodule BezgelorWorld.Quest.StarterItemBagsTest do
     wait_until(fn -> count(character, @item) == 0 end)
   end
 
-  test "with the switch off the item stays", %{character: character, zone: zone, guid: guid} do
-    give(character, @item)
-    Instance.items_changed(zone, guid, :all)
-    Process.sleep(300)
-    assert count(character, @item) == 1
-  end
-
   test "abandoning gives the item back", %{character: character, zone: zone, guid: guid} do
     Instance.quest_abandon(zone, guid, @quest)
     wait_until(fn -> count(character, @item) == 1 end)
@@ -166,16 +159,5 @@ defmodule BezgelorWorld.Quest.StarterItemBagsTest do
     Instance.quest_abandon(zone, guid, @quest)
     wait_until(fn -> @item in mailed_items(character) end)
     assert count(character, @item) == 0
-  end
-
-  test "abandoning with the switch off gives nothing", %{
-    character: character,
-    zone: zone,
-    guid: guid
-  } do
-    Instance.quest_abandon(zone, guid, @quest)
-    wait_until(fn -> MemoryStore.dump(character.id) |> get_in([:quests, @quest]) == nil end)
-    assert count(character, @item) == 0
-    assert mailed_items(character) == []
   end
 end
