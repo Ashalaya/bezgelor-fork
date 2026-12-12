@@ -180,10 +180,10 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
       guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
       assert {0, 138, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
 
-      # Button 2 of set 138 is Threaten With Buzzbing (26720, shortcut type 6).
+      # Slot 0 (the bar's ShortcutSet) shows set 138; button 2 is Threaten With Buzzbing (26720, shortcut type 6).
       assert :cast ==
                Instance.bar_button(zone, guid, %{
-                 set: 138,
+                 set: 0,
                  index: 2,
                  target: 0,
                  position: nil,
