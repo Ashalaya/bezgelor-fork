@@ -204,6 +204,9 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
     {Float.round(w.position0 / 1, 2), Float.round(w.position1 / 1, 2), Float.round(w.position2 / 1, 2)}
   end
 
+  # A spawn the floor-height pass moved keeps the table's height in "height" => "was" (two dead miners stood 6 and
+  # 15 m above the ground): compare that with the WorldLocation2 row.
+  defp position(%{"position" => [x, _y, z], "height" => %{"was" => y}}), do: {x / 1, y / 1, z / 1}
   defp position(%{"position" => [x, y, z]}), do: {x / 1, y / 1, z / 1}
 
   # -- the zone ----------------------------------------------------------------------------------
