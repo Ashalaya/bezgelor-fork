@@ -14307,16 +14307,24 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   A 0.60 m step allowance covers the estimated rises at the Exo-Lab Prime ramps. It also bounds the difference
   between a reported foot height and the supporting floor. The upper body sweeps continuously above that step.
   Check support at the center every 0.10 m or less on slopes up to 45 degrees (one metre rise per metre run).
-  Follow the highest reachable surface to account for overlapping floor pieces. Finer gaps can be missed.
-  These estimates have no effect on the game server. Status is **to tune** against in-client walks.
+  Follow the highest reachable tread to account for overlapping floor pieces. Finer gaps can be missed.
+  These estimates have no effect on the game server. Status is **to tune** outside the measured walks.
+- **Edges and ramps** in `tools/traversal/walk.py`. The [Windows walks](../../tools/traversal/README.md#windows-calibration-on-2026-12-12)
+  crossed short steep edges at the entrance and pad. Bridge a steep patch only between stable treads
+  within one step of total elevation range and one body diameter of travel. Keep sampling the surface
+  throughout. Against upward ramps, taper the lower box from the center at step height to full width
+  one radius higher. This avoids catching the forward corner on an incline while retaining full width
+  against walls. Interpolated heights above a step can use a reachable tread within one radius along
+  the same segment. The recorded positions still need support at their centers. Status is **designed**.
 - **Lab geometry** in `tools/traversal/exolab.py`. Exclude apparent sector boundary faces (low flag byte 8)
   and use the first collision state of each placed prop as a static estimate. The character's current quest
   phase and live door states are unknown. Status is **to tune**.
 - **Exo-Lab Prime crossing** in `tools/traversal/check_walk.py`. The XZ plans isolate the ramp mouths and
   center consoles between Z −215 and −50. Points near X ±30 follow the two apparent ramp centers. The
   upper-lab bounds exclude side rooms and the lower chamber. Initial heights approximate the standing
-  surfaces. The 0.50 m comparison exercises the model's sensitivity to the ramp lips. The regression
-  expectations come from the static model and need in-game confirmation. Status is **to tune**.
+  surfaces. The 0.50 m comparison exercises the model's sensitivity to the ramp lips. Windows walks
+  confirmed contact on the direct lines and passage over the ramps, entrance and pad separately.
+  The diagonal connections remain untested. Status is **to tune**.
 - **Offline Bot Kit comparison** in `tools/traversal/botkit_walk.py`. Request arrival within 1 cm to
   keep short control walks comparable and allow another 1 mm for encoding coordinates as 32-bit floats.
   The two test lines at X 0 and −30 cross a monitor and open floor respectively. Status is **designed**.

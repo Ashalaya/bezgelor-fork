@@ -20,6 +20,11 @@ class Body:
                 and 0 <= self.slope < 90):
             raise ValueError("invalid walking dimensions or slope")
 
+    @property
+    def min_up(self):
+        # Include the boundary even when the cosine rounds upward.
+        return math.cos(math.radians(self.slope)) - 1e-12
+
 
 @dataclass(frozen=True)
 class Result:
@@ -75,8 +80,8 @@ class Scene:
         ab, ac = b - a, c - a
         normals = np.cross(ab, ac)
         length = np.linalg.norm(normals, axis=1)
-        threshold = math.cos(math.radians(body.slope)) - 1e-12
-        valid = (normals[:, 1] > 0) & (normals[:, 1] >= length * threshold)
+        valid = normals[:, 1] > 0
+        stable = normals[valid, 1] >= length[valid] * body.min_up
         faces = near[valid]
         d = xz[:, None, :] - a[valid, ::2]
         denom = normals[valid, 1]
@@ -85,10 +90,31 @@ class Scene:
         row, col = np.nonzero((u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9))
         y = a[valid, 1][col] + u[row, col] * ab[valid, 1][col] + v[row, col] * ac[valid, 1][col]
         columns = [[] for _ in xz]
-        for i, h, f in zip(row, y, faces[col]):
+        for i, h, f, tread in zip(row, y, faces[col], stable[col]):
             if self.lower[1] <= h <= self.upper[1]:
-                columns[i].append((float(h), int(self.ids[f])))
+                columns[i].append((float(h), int(self.ids[f]), bool(tread)))
         return columns
+
+    def _over_step(self, p, a, b, y, near, body):
+        # A straight line between sparse samples can run above a descending
+        # edge. Only interpolated points can borrow support, within the foot
+        # radius along this same segment. Both body sweeps still apply.
+        if p[1] <= y or np.array_equal(p, a) or np.array_equal(p, b):
+            return False
+        for end in (a, b):
+            delta = end[::2] - p[::2]
+            distance = np.linalg.norm(delta)
+            if distance == 0:
+                continue
+            reach = min(distance, body.radius)
+            count = math.ceil(reach / _SPACING)
+            offsets = np.linspace(0, reach / distance, count + 1)[1:]
+            probes = p[::2] + offsets[:, None] * delta
+            for column in self._support(probes, near, body):
+                if any(tread and max(abs(h - y), abs(p[1] - h)) <= body.step + STEP_EPS
+                       for h, _, tread in column):
+                    return True
+        return False
 
     def _obstruction(self, positions, near, body):
         # Broad phase before pairing faces with motions. Include a stationary
@@ -100,6 +126,22 @@ class Scene:
                               & (self.high[near] >= low[:, None, :])).all(axis=2))
         blocked = hits(self.faces[near[col]], starts[row], positions[row],
                        body.radius, body.step, body.height)
+        # Bevel the lower corners against rising ground. At step height the
+        # center must clear the ramp plane. A radius higher the entire square
+        # must clear it. This separating plane works for the whole interval
+        # because both ends move linearly. Keep the full box for walls,
+        # ceilings, flat platforms and faces too steep to be normal treads.
+        if blocked.any() and body.height >= body.step + body.radius:
+            contacts = np.flatnonzero(blocked)
+            a, b, c = self.faces[near[col[contacts]]].transpose(1, 0, 2)
+            normal = np.cross(b - a, c - a)
+            up = normal[:, 1]
+            side = np.abs(normal[:, ::2]).sum(axis=1)
+            ramp = (side > 0) & (up > 0) & (up >= np.linalg.norm(normal, axis=1) * body.min_up)
+            margin = body.radius * np.maximum(0, side - up) - (body.step + STEP_EPS) * up
+            for path in (starts, positions):
+                ramp &= np.einsum("ij,ij->i", path[row[contacts]] - a, normal) >= margin
+            blocked[contacts[ramp]] = False
         failures = np.flatnonzero(blocked)
         if failures.size:
             i = failures[0]
@@ -122,6 +164,7 @@ class Scene:
         if plan:
             points = np.insert(points, 1, start_y, axis=1)
         floor = points[0, 1]
+        last_xz = bevel = None
         previous = previous_ground = None
         lower = self.lower + [body.radius, 0, body.radius]
         upper = self.upper - [body.radius, body.height, body.radius]
@@ -139,6 +182,7 @@ class Scene:
                 columns = self._support(chunk[:, ::2], near, body)
                 ground = chunk if plan else chunk.copy()
                 problem = None
+                size = 0
                 for i, (p, column) in enumerate(zip(chunk, columns)):
                     if not column:
                         if plan:
@@ -147,19 +191,39 @@ class Scene:
                         break
                     reachable = [hit for hit in column if abs(hit[0] - floor) <= body.step + STEP_EPS]
                     if not reachable:
-                        y, source = min(column, key=lambda hit: abs(hit[0] - floor))
+                        y, source, _ = min(column, key=lambda hit: abs(hit[0] - floor))
                         problem = Result("blocked", "step", leg, (float(p[0]), y, float(p[2])), source)
                         break
-                    y, source = max(reachable)
+                    treads = [hit for hit in reachable if hit[2]]
+                    y, source, stable = max(treads or reachable)
                     ground[i, 1] = y
-                    if not plan and abs(p[1] - y) > body.step + STEP_EPS:
-                        problem = Result("blocked", "trace off floor", leg, tuple(p.tolist()), source)
-                        break
+                    # A short bevel must connect two stable treads within a
+                    # single step. Keep the whole span across tiles and legs.
+                    if not stable and bevel is None:
+                        if last_xz is None:
+                            problem = Result("unknown", "no walkable surface", leg, tuple(ground[i].tolist()))
+                            break
+                        bevel = (floor, floor, 0.)
+                    if bevel is not None:
+                        low, high, run = bevel
+                        run += math.dist(p[::2], last_xz)
+                        low, high = min(low, y), max(high, y)
+                        if high - low > body.step + STEP_EPS or run > 2 * body.radius + STEP_EPS:
+                            problem = Result("blocked", "steep surface", leg, tuple(ground[i].tolist()), source)
+                            break
+                        bevel = None if stable else (low, high, run)
+                    last_xz = p[::2]
                     if y > upper[1]:
                         problem = Result("unknown", "outside coverage", leg, tuple(ground[i].tolist()))
                         break
+                    # Sweep through the first off-floor sample too. A body
+                    # collision may have happened earlier in this interval.
+                    size = i + 1
+                    if (not plan and abs(p[1] - y) > body.step + STEP_EPS
+                            and not self._over_step(p, a, b, y, near, body)):
+                        problem = Result("blocked", "trace off floor", leg, tuple(p.tolist()), source)
+                        break
                     floor = y
-                size = i if problem else len(chunk)
                 if size:
                     # Include the segment straddling a tile boundary.
                     paths = [(previous_ground, ground[:size])]
@@ -177,4 +241,6 @@ class Scene:
                     previous, previous_ground = chunk[size - 1], ground[size - 1]
                 if problem:
                     return problem
+        if bevel is not None:
+            return Result("unknown", "no walkable surface", leg, tuple(previous.tolist()))
         return Result("clear", "static geometry", leg, tuple(previous.tolist()))

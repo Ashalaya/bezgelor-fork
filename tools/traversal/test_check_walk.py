@@ -75,6 +75,12 @@ class TraceTest(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertNotEqual(report["status"], "matched")
 
+    def test_an_approach_failure_cannot_pass_the_pilot(self):
+        controls = [{"status": "clear", "matched": True}]
+        for status, expected in [("blocked", "mismatch"), ("unknown", "unknown")]:
+            approaches = [{"status": status, "matched": False}]
+            self.assertEqual(check_walk._pilot_status(controls, approaches), expected)
+
     @patch("asyncio.sleep")
     def test_botkit_checks_intermediate_positions_and_turns(self, _sleep):
         wall = [(0, -150, -82), (0, -150, -78), (0, -146, -80)]
@@ -108,6 +114,8 @@ class LabPilotTest(unittest.TestCase):
         code, report = run_cli("pilot", index=CLIENT_INDEX)
         self.assertEqual((code, report["status"]), (0, "matched"), report)
         self.assertEqual(len(report["approaches"]), 4)
+        self.assertEqual({(r["route"], r["direction"], r["status"]) for r in report["approaches"]},
+                         {(side, way, "clear") for side in ("entrance", "pad") for way in ("outbound", "return")})
         cases = {(r["route"], r["direction"], r["step"]): r for r in report["checks"]}
         self.assertEqual(len(report["checks"]), 13)
         for direction, monitor in (("outbound", 4911), ("return", 4517)):

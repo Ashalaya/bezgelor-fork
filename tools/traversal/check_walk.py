@@ -44,22 +44,26 @@ def read_trace(path):
     return points
 
 
+def _pilot_status(checks, approaches):
+    all_rows = checks + approaches
+    if any(row["status"] == "unknown" for row in all_rows):
+        return "unknown"
+    return "matched" if all(row["matched"] for row in all_rows) else "mismatch"
+
+
 def pilot(scene):
     """Check the two ramps, a central shortcut and a console approached diagonally."""
     checks, approaches = [], []
 
-    def measure(route, path, step, reverse, expected=None):
+    def measure(route, path, step, reverse, expected, *, group=checks):
         if reverse:
             path = path[::-1]
         result = scene.check(path, Body(step=step), start_y=START_HEIGHTS[path[0]])
         row = dict(route=route, step=step, direction="return" if reverse else "outbound",
                    **asdict(result))
-        if expected is None:
-            approaches.append(row)
-        else:
-            row["expected"] = expected
-            row["matched"] = all(row[k] == v for k, v in expected.items())
-            checks.append(row)
+        row["expected"] = expected
+        row["matched"] = all(row[k] == v for k, v in expected.items())
+        group.append(row)
 
     for reverse in (False, True):
         for step in (0.60, 0.50):
@@ -70,16 +74,12 @@ def pilot(scene):
                 expected = ({"status": "clear"} if step == 0.60 else
                             {"status": "blocked", "reason": "step", "source": -2 if reverse else -3})
                 measure(side, path, step, reverse, expected)
-        # Open calibration questions. Never use these legs to infer a complete run.
-        measure("entrance", [(0, -304), ENTRY_SIDE], 0.60, reverse)
-        measure("pad", [PAD_SIDE, (0, 0)], 0.60, reverse)
+        # Each approach was walked separately. Keep those results distinct.
+        measure("entrance", [(0, -304), ENTRY_SIDE], 0.60, reverse, {"status": "clear"}, group=approaches)
+        measure("pad", [PAD_SIDE, (0, 0)], 0.60, reverse, {"status": "clear"}, group=approaches)
     measure("console", [ENTRY_SIDE, (-29.66, -187.13)], 0.60, False,
             {"status": "blocked", "reason": "body", "source": 4925})
-    if any(row["status"] == "unknown" for row in checks):
-        status = "unknown"
-    else:
-        status = "matched" if all(row["matched"] for row in checks) else "mismatch"
-    return {"status": status, "checks": checks, "approaches": approaches}
+    return {"status": _pilot_status(checks, approaches), "checks": checks, "approaches": approaches}
 
 
 def main(argv=None):

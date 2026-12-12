@@ -54,6 +54,37 @@ class WalkTest(unittest.TestCase):
         world = scene(floor(x1=0), floor(x0=0, y=np.float32(0.60)))
         self.assertEqual(world.check([(-1, 0), (1, 0)], start_y=0).status, "clear")
 
+    def test_short_bevel_between_treads_is_one_step_across_tiles_and_legs(self):
+        world = scene(floor(x1=-0.2), floor(-0.2, 0.2, rise=0.47), floor(x0=0.2, y=0.47))
+        path = [(-1, 0), (0, 0), (1, 0)]
+        for route, height in [(path, 0), (path[::-1], 0.47)]:
+            self.assertEqual(world.check(route, start_y=height).status, "clear")
+        self.assertNotEqual(world.check(path[:2], start_y=0).status, "clear")
+        self.assertNotEqual(world.check(path[1:], start_y=0.24).status, "clear")
+
+    def test_bevel_cannot_chain_into_a_steep_climb_or_span_empty_space(self):
+        tall = scene(floor(x1=-0.2), floor(-0.2, 0, rise=0.36),
+                     floor(0, 0.2, y=0.36, rise=0.36), floor(x0=0.2, y=0.72))
+        gap = scene(floor(x1=-0.2), floor(-0.2, -0.1, rise=0.15), floor(x0=0.2, y=0.15))
+        for world in (tall, gap):
+            self.assertNotEqual(world.check([(-1, 0), (0, 0), (1, 0)], start_y=0).status, "clear")
+
+    def test_ramp_starting_on_top_of_a_step(self):
+        world = scene(floor(x1=0), floor(0, 2, y=0.54, rise=1.12))
+        path = [(-1, 0), (1, 0)]
+        for route, height in [(path, 0), (path[::-1], 1.1)]:
+            self.assertEqual(world.check(route, start_y=height).status, "clear")
+            self.assertNotEqual(world.check(route, Body(step=0.5), start_y=height).status, "clear")
+        self.assertEqual(world.check([(-1, 0, 0), (1, 0, 0)]).status, "blocked")
+
+    def test_trace_interpolation_at_the_edge_of_a_step(self):
+        world = scene(floor(x1=0), floor(0, 2, y=0.54, rise=1.12))
+        path = [(-0.9, 0, 0), (1, 1.5, 0)]
+        for route in (path, path[::-1]):
+            self.assertEqual(world.check(route).status, "clear")
+        flat = scene(floor())
+        self.assertEqual(flat.check([(-1, 0, 0), (0, 0.7, 0)]).reason, "trace off floor")
+
     def test_overlapping_floors_and_low_ceiling(self):
         world = scene(floor(), floor(y=3))
         for y in (0, 3):
@@ -82,6 +113,8 @@ class WalkTest(unittest.TestCase):
     def test_slope_limit_is_inclusive(self):
         world = scene(floor(-1, 1, rise=2))
         self.assertEqual(world.check([(-0.5, 0), (0.5, 0)], start_y=0.5).status, "clear")
+        stepped = scene(floor(x1=0), floor(0, 5, y=0.5, rise=5))
+        self.assertEqual(stepped.check([(-1, 0), (5, 0)], start_y=0).status, "clear")
 
     def test_invalid_input(self):
         world = scene(floor())

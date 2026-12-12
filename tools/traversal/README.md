@@ -33,10 +33,9 @@ It never connects to a realm, changes a character or writes extracted geometry.
    Without client files, leave the variable unset and run only the unit test command after installing NumPy.
    Check the skip count. The archive tests run only when the variable is set.
 
-The pilot returns JSON. Exit 0 (`matched`) means all 13 model predictions agreed with the baseline.
-Exit 1 means a mismatch. Exit 2 means the baseline could not be checked. The four `approaches` are
-diagnostics only. A matched baseline can include blocked approaches. No complete door-to-pad route
-or in-game traversal is certified.
+The pilot returns JSON. Exit 0 (`matched`) requires all 13 crossing and console checks and all four
+`approaches` to agree with the baseline. Exit 1 means a mismatch. Exit 2 means the baseline could
+not be checked. All results are offline predictions. A complete door-to-pad run remains untested.
 
 | Ground-following plan, X and Z in metres | Expected with 0.60 m steps | Expected with 0.50 m steps |
 | --- | --- | --- |
@@ -44,9 +43,32 @@ or in-game traversal is certified.
 | West, via X = −30 at Z = −172, −137, −127 and −95 | Clear both ways | Step blocks both ways |
 | East, via X = 30 at the same Z values | Clear both ways | Step blocks both ways |
 | Approach the west console from (0, −215) toward (−29.66, −187.13) | Blocked near prop 4925 | Unchecked |
+| Entrance, (0, −304) to (0, −215) | Clear both ways | Unchecked |
+| Pad, (0, −50) to (0, 0) | Clear both ways | Unchecked |
 
-The entrance around (0, −304) and pad around (0, 0) have steep or overlapping surfaces. At the
-default settings the model flags both approaches in both directions. Check these separately in game.
+### Windows calibration on 2026-12-12
+
+Eleven separate forward walks used a test character in world 2173 on a private realm with build
+16042. The operator placed the character before each walk, outside the quest sequence. Each walk used
+forward movement without steering or jumping. The server sampled the character's changing position
+about four times a second. A player reported contact or passage. Measurements below are rounded.
+
+| Walk | Observed in the Windows client |
+| --- | --- |
+| Center from Z −168 and −92 | Stopped near Z −165.58 and −95.23, each within 0.2 m along Z of the prediction. The character also slid sideways. |
+| West and east at X ±30 | Crossed both ramp lips both ways. The diagonal legs at either end were outside these four walks. |
+| Diagonal toward the console from X −23.73, Z −192.70 | Made contact, slid sideways and continued about 2.9 m off the initial line. The straight line is blocked. |
+| Entrance and pad | Walked each way over both transitions without jumping. |
+
+The original model rejected the two entrance walks, both pad walks and part of the path after the
+console slide. Short steep transitions and ramp contact at the feet accounted for these discrepancies.
+After calibration the checker accepted all 11 **recorded** paths. A path that ends at a barrier can
+be clear up to the stopping point. Check the attempted continuation separately. The checker detects
+contact on a proposed line and does not predict sliding. Prop identities come from the model.
+
+These observations helped tune the model. They do not establish the client's exact body dimensions,
+maximum step, quest phase behavior or dynamic door states. The offline command always reports
+`client_confirmed: false` for new runs.
 
 ## Check Bot Kit's straight-line movement
 
