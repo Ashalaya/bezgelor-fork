@@ -173,7 +173,7 @@ defmodule BezgelorWorld.Tradeskills.TradeskillAchievementsTest do
     end
 
     test "the use is an event the engine counts" do
-      assert Engine.probes({:item_consumed, 14_838}) == [{:item_consumed, 14_838, 0, 1}]
+      assert Engine.probes({:item_consumed, 14_838}) == [{:item_consume, 14_838, 0, 1}]
     end
   end
 
