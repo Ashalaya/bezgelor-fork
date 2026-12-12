@@ -191,9 +191,9 @@ defmodule BezgelorData.Instances do
   # Switches a designed spawn may name (`"switch"`), each with its default: the spawn is left out
   # while `config :bezgelor_world, <switch>` is false. docs/design/designed-values.md.
   #   * m13_bridge_door: Outpost M-13's bridge door (Creature2 23591 on map prop 1057013), spawned
-  #     open (reports 1575, 1810). Off unless configured on (M13_BRIDGE_DOOR, config/runtime.exs):
-  #     whether the client draws it open needs a client look, so only the test server turns it on.
-  @switches %{"m13_bridge_door" => {:m13_bridge_door, false}}
+  #     open (issue #965, reports 1575, 1810). On unless configured off (M13_BRIDGE_DOOR,
+  #     config/runtime.exs): a client test drew it open and walked through to the cargo hold.
+  @switches %{"m13_bridge_door" => {:m13_bridge_door, true}}
 
   defp switched_on?(nil), do: true
 

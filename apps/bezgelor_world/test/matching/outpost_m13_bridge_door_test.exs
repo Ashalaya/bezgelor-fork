@@ -22,9 +22,8 @@ defmodule BezgelorWorld.Matching.OutpostM13BridgeDoorTest do
   @milo 41_201
   @milo_at {9791.18, -932.67, 5264.28}
 
-  # The door is designed (open from the start) and only a client can show it drawn open: it is off by default and
-  # turned on for the test server only (review 9: Arboria and vm1). Each test sets the switch it needs; the
-  # configured value is put back after it.
+  # The door is designed (open from the start). A client test (issue #965) drew it open and walked through it to the
+  # cargo hold, so it is on by default. Each test sets the switch it needs; the configured value is put back after it.
   setup do
     before = Application.fetch_env(:bezgelor_world, :m13_bridge_door)
 
@@ -80,13 +79,14 @@ defmodule BezgelorWorld.Matching.OutpostM13BridgeDoorTest do
     assert creatures_of(zone, @door, @prop_at, 1.0) == []
   end
 
-  test "the default: with the switch not set, the door is left out (Outpost M-13 as on 1.1.5)" do
+  test "issue #965: with the switch not set, the door stands open (the group can leave the bridge)" do
     Application.delete_env(:bezgelor_world, :m13_bridge_door)
     zone = m13()
-    assert creatures_of(zone, @door, @prop_at, 1.0) == []
+    assert [door] = creatures_of(zone, @door, @prop_at, 1.0)
+    assert {12, 2, 4} in ServerEntityCreate.from_creature(door).stats
   end
 
-  test "the configured default is off: config.exs sets m13_bridge_door false" do
-    assert Application.fetch_env(:bezgelor_world, :m13_bridge_door) == {:ok, false}
+  test "issue #965: the configured default is on: config.exs sets m13_bridge_door true" do
+    assert Application.fetch_env(:bezgelor_world, :m13_bridge_door) == {:ok, true}
   end
 end

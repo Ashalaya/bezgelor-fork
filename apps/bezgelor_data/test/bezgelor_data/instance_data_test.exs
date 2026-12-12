@@ -269,9 +269,9 @@ defmodule BezgelorData.InstancesTest do
     # where it was measured in the client (the Jabbithole archive's one retail sighting agrees).
     assert [%{"phase" => 0, "position" => [9687.39, -926.88, 5035.08], "keep_height" => true}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_470))
 
-    # The bridge door (reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013, open, behind
-    # the switch m13_bridge_door, which is off unless configured on (review 9: the test server only). Spawned
-    # switched on: outpost_m13_bridge_door_test.
+    # The bridge door (issue #965, reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013,
+    # open, behind the switch m13_bridge_door, which is on unless configured off (a client test drew it open).
+    # In the zone: outpost_m13_bridge_door_test.
     # The barracks gate on the surface (map prop 2502137) stands closed from the start; its Door Controls
     # (41221) appear with phase 8, when "search the mine" (1439) opens, and open it (Scripts.OutpostM13).
     assert [
@@ -280,7 +280,8 @@ defmodule BezgelorData.InstancesTest do
            ] = Enum.filter(m13["spawns"], &(&1["entity_type"] == 4))
 
     refute Map.has_key?(gate, "open")
-    assert [%{creature_id: 41_224}] = Enum.filter(Instances.spawns(m13, :normal), &(&1.entity_type == 4))
+    assert [%{creature_id: 23_591, open: true}, %{creature_id: 41_224}] = Enum.filter(Instances.spawns(m13, :normal), &(&1.entity_type == 4))
+    assert [%{creature_id: 23_591}, %{creature_id: 41_224}] = Enum.filter(Instances.spawns(m13, :veteran), &(&1.entity_type == 4))
     assert [%{"phase" => 8, "position" => [-335.64, -501.54, 152.41], "yaw" => -47.69, "keep_height" => true}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 41_221))
 
     # The three Lonely Lost Larvae (achievement 1922 "Love of the Larva": activate Creature2 29718), friendly, where they
