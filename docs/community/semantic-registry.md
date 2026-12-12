@@ -12,7 +12,7 @@ Statuses: **established** (the client's code or several independent sources agre
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7797 of 10031 (78%) | 19 |
 | Prerequisites | 273 | 35 | 21 | 172 | 45 | 36737 of 49184 (75%) | 1 |
-| Spell effects | 151 | 15 | 40 | 18 | 78 | 123777 of 131010 (94%) | 13 |
+| Spell effects | 151 | 15 | 40 | 18 | 78 | 124526 of 131010 (95%) | 13 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1291 of 3703 (35%) | 162 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 0 |
 
@@ -460,7 +460,7 @@ Registry: [`apps/bezgelor_data/priv/semantics/spell_effects.json`](../../apps/be
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **123777 of 131010** (94%);
+* all rows: **124526 of 131010** (95%);
 * rows of established or probable values: **112601 of 113694** (99%);
 * special cases: **12** registered; the lint finds 13 per-id code paths in the implementation (1 unlisted).
 
@@ -483,7 +483,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 12 | DistanceDependentDamage | probable | 10 | 0% | `BezgelorWorld.Spell.DamageCalculator.base_value/3` |
 | 13 | Script | unknown | 104 | 0% |  |
 | 14 | Proc | probable | 3498 | 99% | `BezgelorWorld.Spell.AuraEffects`, `BezgelorWorld.Spell.Procs` |
-| 15 | UnitStateSet | unknown | 752 | 0% |  |
+| 15 | UnitStateSet | unknown | 752 | 100% |  |
 | 16 | Resurrect | unknown | 20 | 95% |  |
 | 17 | Fluff | probable | 10790 | 99% | `BezgelorWorld.Spell.SupportEffects`, `BezgelorWorld.Spell.AuraEffects` |
 | 18 | Scale | hypothesis | 531 | 99% | `BezgelorWorld.Spell.AuraEffects` |
@@ -605,7 +605,7 @@ Handled means our code has a generic route that could complete the row; whether 
 
 Types in the client's SpellEffectType enum that no Spell4Effects row uses (17) are in the registry but not in this table.
 
-`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 122773 of the 131010 rows handled or visual; the dispatch handles 123777. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
+`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls 123522 of the 131010 rows handled or visual; the dispatch handles 124526. Where they differ the row's conditions stop it (self-targeted crowd control, damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler.
 
 ### Per-type data columns: established or probable
 
@@ -706,8 +706,8 @@ Every type's used columns have an entry in the registry (with the data's statist
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:191` | id list attribute `@round_caster_spells` | 40_599 | #837 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2818` | id list attribute `@fields_at_caster` | 35_526 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:194` | id list attribute `@round_caster_spells` | 40_599, 76_329 | #837 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:2866` | id list attribute `@fields_at_caster` | 35_526 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:60` | id list attribute `@links` | 22522, 42148, 25951, 78061 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:66` | id list attribute `@volatility_links` | 25626, 35741, 25538, 35967 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex:84` | id list attribute `@marker_returns` | 23_592 | #238 |
@@ -1013,8 +1013,8 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:124` | event objective id in a content script `@flameling_finisher 4936` | 4936 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:125` | event objective id in a content script `@vet_only [4930, 4931, 4932, 4933, 4934, 4935, 4936]` | 4930, 4931, 4932, 4933, 4934, 4935, 4936 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:126` | event objective id in a content script `@unbuilt [4930, 4931, 4932, 4933]` | 4930, 4931, 4932, 4933 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:164` | event objective id in a content script `@turnstiles %{"" => 4501, "" => 4500}` | 4501, 4500 | #820 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:1163` | event objective id in a content script `ensure(ctx, 4346) ++` | 4346 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:165` | event objective id in a content script `@turnstiles %{"" => 4501, "" => 4500}` | 4501, 4500 | #820 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex:1164` | event objective id in a content script `ensure(ctx, 4346) ++` | 4346 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:37` | event objective id in a content script `@briefing 1695` | 1695 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:38` | event objective id in a content script `@timer_bonus 3202` | 3202 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex:41` | event objective id in a content script `@deathless 845` | 845 | #242 |

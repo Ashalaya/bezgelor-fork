@@ -4,17 +4,24 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
   boss raises a shield (immune to damage), casts Shield and Destroy and opens a few points of
   interrupt armor; the group has to break the armor with interrupts, and the interrupt that gets
   through cancels the cast and gives a Moment of Opportunity. A cast that completes is a failure:
-  every player loses a share of their health (`fail_share`; 1.0 kills, a wipe) and the boss tries again
-  if anyone is left.
+  every player loses the share of their maximum health the cast's Damage row deals (half, for each of the
+  three bosses' casts) and the boss tries again if anyone is left. With `after_fail_share` every completed
+  cast after the fight's first failure takes that share instead (Invulnotron: 2.0, a kill; designed).
 
-  Used by Invulnotron, Gromka and Iruki (`Scripts.ProtogamesAcademy.*`). The values come from the
-  encounter's `extra.cycle` block of `protogames-academy.json`:
+  Used by Invulnotron, Gromka and Iruki (`Scripts.ProtogamesAcademy.*`). The encounter's `extra.cycle` block
+  of `protogames-academy.json` names the casts and what the client's tables do not hold:
 
-      "cycle": {"armor": 3, "first_ms": 4000, "gap_ms": 4000, "retry_ms": 5000,
-                "fail_share": [0.6, 1.0],
-                "variants": {"1": {"spell": 76101, "cast_ms": 30000},
-                             "2": {"spell": 76109, "cast_ms": 30000, "pushback": true,
+      "cycle": {"first_ms": 1000, "gap_ms": 4000, "retry_ms": 5000, "after_fail_share": 2.0,
+                "variants": {"1": {"spell": 76164},
+                             "2": {"spell": 76109,
                                    "hold": {"kind": "anchor", "aura": 76110, "creature": 33916}}}}
+
+  What the cast does comes from its own rows (`BezgelorWorld.Script.SpellRows`): how long it lasts, when its
+  Shielded aura makes the boss untouchable (its Proxy row's phase) and when the aura's interrupt armor opens and
+  how many points (the aura's UnitPropertyModifier of property 44, after that row's delay: Invulnotron's Tether
+  cast shields him 0.5 s in and opens 3 points 1 s later), whether it throws the group as it begins or as it
+  completes (its ForcedMove rows), when it proxies the hold, and the share of health a completed cast takes.
+  A variant's `cast_ms` and the cycle's `armor` are used only for a spell whose rows say nothing.
 
   The boss keeps the facing it has while the cast runs (`hold_facing`): Gromka turned after the players through
   it (a tester on the client, 2026-12-07). With `"face": [x, y, z]` it first turns to look at that point: Gromka
@@ -29,12 +36,14 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
 
   ## The pushback and what holds a player
 
-  A variant with `"pushback": true` throws every living player away from the boss when the cast begins
-  (`"pushback": {"by_m", "ms", "height_m", "knockdown"}` of the cycle: `by_m` further from him along the line
-  from him to where they stand, a flight of `ms`; with a `knockdown` aura they land knocked down, without one
-  they move again as soon as they land). A throw always goes away from him: it stops at the arena's edge
-  (below) and never brings anyone nearer to him. A variant's `hold` is a crowd control
-  that lasts until the player ends it themselves, put on each of them as they land:
+  A cast whose ForcedMove row runs as it begins throws every living player away from the boss then; one whose row
+  runs as it completes throws those still alive when it completes (Invulnotron's casts: 20 m in 1.5 s, 10 m high:
+  the row's dataBits01, dataBits03 and dataBits06). They land `by_m` further from him along the line from him to
+  where they stand; with a `knockdown` aura of the cycle's `pushback` they land knocked down, without one they move
+  again as soon as they land, and nobody casts while flying (`Zone.Instance`: the 1.5 s the casts' AbilityRestriction
+  rows last). A throw always goes away from him: it stops at the arena's edge (below) and never brings anyone nearer
+  to him. A variant's `hold` is a crowd control that lasts until the player ends it themselves, put on each of them
+  as they land, or when the cast proxies it if that is later (the Tether 1.85 s into its cast, the Subdue 1.6 s):
 
     * `"kind": "anchor"` (the Tether, CCState 20): a Tether Anchor (Creature2 33916, the unit the client's
       GameFormula 646 names) stands where the player lands. The boss casts the tether at them from it, so it
@@ -59,14 +68,14 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
 
   A module that uses it keeps `Cycle.fresh/0` in its state, calls `schedule/2` after it enters combat
   and (without `repeat_ms`) after damage, `begin/1` on `:cycle_begin`, `finish/1` on `:cycle_end`,
-  `land/2` on `:cycle_hold`, `watch/1` on `:cycle_watch`, `interrupted/2` from `on_interrupted` and
-  `reset/1` when the fight ends.
+  `land/2` on `:cycle_hold`, `watch/1` on `:cycle_watch`, `shielded/3` on `:cycle_shielded` and `:cycle_armor`,
+  `interrupted/2` from `on_interrupted` and `reset/1` when the fight ends.
 
   Signals to the map script: `shield_failed` (`%{"boss" => id}`). Events: `encounter.mechanic`
   (`shield` up / interrupted / failed; `tether` and `disarm` broken).
   """
 
-  alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Script.{Context, SpellRows}
 
   @slack_ms 300
   @watch_ms 250
@@ -118,18 +127,63 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
     variants = cfg["variants"] || %{}
     variant = variant(ctx)
     v = variants[to_string(variant)] || variants |> Enum.max_by(fn {k, _} -> k end) |> elem(1)
-    {thrown, landings} = pushback(ctx, cfg, v)
+    spell = v["spell"]
+    throw = throw(cfg, spell, :start)
+    {thrown, landings} = pushback(ctx, cfg, throw, live_players(ctx))
     # (what the last cast left on a player goes: they are thrown again)
     freed = if thrown != [] or v["hold"], do: release_all(s), else: []
-    hold = if thrown != [] or v["hold"], do: [{:timer, :cycle_hold, (if(thrown != [], do: (cfg["pushback"] || %{})["ms"] || 1_500, else: 0)) + 50, landings}], else: []
+    hold = if thrown != [] or v["hold"], do: [{:timer, :cycle_hold, hold_ms(spell, v["hold"], thrown != [] && throw), landings}], else: []
 
     actions =
-      [{:set_interrupt_armor, :self, cfg["armor"] || 2}, {:set_flags, :self, %{invulnerable: true}}, {:cast, :self, v["spell"], :self, hold_facing: facing(cfg)}] ++
-        freed ++ thrown ++ hold ++ [{:timer, :cycle_end, (v["cast_ms"] || 30_000) + @slack_ms}]
+      shield(cfg, spell) ++ [{:cast, :self, spell, :self, hold_facing: facing(cfg)}] ++
+        freed ++ thrown ++ hold ++ [{:timer, :cycle_end, cast_ms(v) + @slack_ms}]
 
     mechanic(ctx, "shield", "up")
     holds = if freed == [], do: s.holds, else: %{}
-    {actions, %{s | cycle: %{variant: variant, spell: v["spell"], hold: v["hold"], pushback: v["pushback"] == true}, started: s.phase, pending: false, retry: nil, casts: s.casts + 1, holds: holds}}
+    {actions, %{s | cycle: %{variant: variant, spell: spell, hold: v["hold"], pushback: thrown != []}, started: s.phase, pending: false, retry: nil, casts: s.casts + 1, holds: holds}}
+  end
+
+  # The cast's length: its rows' (a variant's `cast_ms` only for a spell they say nothing of).
+  defp cast_ms(v), do: v["cast_ms"] || SpellRows.cast_ms(v["spell"]) || 30_000
+
+  # The shield comes with the cast, its Proxy of the Shielded aura (the proxied spell whose rows give interrupt armor):
+  # untouchable when the aura lands, the armor open when the aura's armor row's delay is over. Invulnotron's Tether cast
+  # proxies Shielded 76103 0.5 s in, whose 3 points come 1 s later; Gromka's and Iruki's casts shield at once.
+  defp shield(cfg, spell) do
+    {aura, armor} =
+      Enum.find_value(SpellRows.rows(spell, 26), {nil, nil}, fn row ->
+        if Map.get(row, :targetFlags) == 1, do: (case SpellRows.interrupt_armor(row.dataBits00) do nil -> nil; armor -> {row.dataBits00, armor} end)
+      end)
+
+    shielded = (aura && SpellRows.proxy_ms(spell, aura)) || 0
+    armor_at = shielded + ((armor && armor.delay_ms) || 0)
+    points = (armor && armor.armor) || cfg["armor"] || 2
+
+    at(shielded, :cycle_shielded, true, {:set_flags, :self, %{invulnerable: true}}) ++
+      at(armor_at, :cycle_armor, points, {:set_interrupt_armor, :self, points})
+  end
+
+  defp at(0, _timer, _data, action), do: [action]
+  defp at(ms, timer, data, _action), do: [{:timer, timer, ms, data}]
+
+  @doc "`:cycle_shielded` / `:cycle_armor`: the shield of the cast that runs lands (untouchable; its armor opens)."
+  def shielded(ctx, :cycle_shielded, _data), do: if(Context.state(ctx).cycle, do: [{:set_flags, :self, %{invulnerable: true}}], else: :ok)
+  def shielded(ctx, :cycle_armor, points), do: if(Context.state(ctx).cycle, do: [{:set_interrupt_armor, :self, points}], else: :ok)
+
+  # The throw of the spell's ForcedMove row that runs as the cast begins or completes, with the cycle's `pushback`
+  # (its `knockdown`), or nil.
+  defp throw(cfg, spell, at) do
+    case SpellRows.throw(spell, at) do
+      %{by_m: by, ms: ms, height_m: height} -> Map.merge(cfg["pushback"] || %{}, %{"by_m" => by, "ms" => ms, "height_m" => height})
+      nil -> nil
+    end
+  end
+
+  # When the hold lands: as the players land from the throw, or when the cast proxies the hold's aura if that is later.
+  defp hold_ms(spell, hold, throw) do
+    landed = if throw, do: (throw["ms"] || 1_500) + 50, else: 50
+    proxied = (hold && SpellRows.proxy_ms(spell, hold["aura"])) || 0
+    max(landed, proxied)
   end
 
   # What the boss holds its facing to through the cast: the point `face` (`[x, y, z]`) when the cycle names one, else the
@@ -137,13 +191,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
   defp facing(%{"face" => [x, y, z]}), do: {x / 1, y / 1, z / 1}
   defp facing(_cfg), do: true
 
-  # The throw of a variant with `pushback`: every living player lands `by_m` further from the boss along the
-  # line from him to them, or where that line leaves the arena, so never nearer to him than they stood.
-  # `{actions, %{guid => landing}}`; with no pushback the landings are where the players stand.
-  defp pushback(ctx, cfg, v) do
-    players = live_players(ctx)
-    throw = if v["pushback"], do: cfg["pushback"]
-
+  # The throw (`throw/3`): each of `players` lands `by_m` further from the boss along the line from him to them, or
+  # where that line leaves the arena, so never nearer to him than they stood. `{actions, %{guid => landing}}`; with
+  # no throw the landings are where the players stand.
+  defp pushback(ctx, cfg, throw, players) do
     case {throw, Context.owner(ctx)} do
       {%{} = throw, %{position: {bx, _, bz}}} ->
         by = (throw["by_m"] || 20.0) / 1
@@ -335,7 +386,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
           # (the shield's aura ends with the boss's own Dispel, `dispel` of the cycle: Gromka's 76203 takes Shielded 76202)
           dispel = if is_integer(config(ctx)["dispel"]), do: [{:cast, :self, config(ctx)["dispel"], :self}], else: []
 
-          {[{:cancel_timer, :cycle_end}, {:cancel_timer, :cycle_hold}, {:set_interrupt_armor, :self, -1}, {:set_flags, :self, %{invulnerable: false}}] ++ dispel ++ again,
+          {[{:cancel_timer, :cycle_end}, {:cancel_timer, :cycle_hold}, {:cancel_timer, :cycle_shielded}, {:cancel_timer, :cycle_armor}, {:set_interrupt_armor, :self, -1}, {:set_flags, :self, %{invulnerable: false}}] ++ dispel ++ again,
            %{s | cycle: nil, retry: nil, pending: again != []}}
         else
           :ok
@@ -346,7 +397,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
     end
   end
 
-  @doc "`:cycle_end`: the cast completed. Everyone pays, the boss tries again."
+  @doc """
+  `:cycle_end`: the cast completed. Everyone pays (`fail_share/3`), a cast that throws as it completes throws those
+  still alive (Invulnotron's), and the boss tries again.
+  """
   def finish(ctx) do
     s = Context.state(ctx)
 
@@ -354,21 +408,24 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
       nil ->
         :ok
 
-      %{variant: variant} ->
+      %{variant: variant, spell: spell} ->
         cfg = config(ctx)
-        shares = cfg["fail_share"] || [1.0]
-        share = Enum.at(shares, min(s.fails, length(shares) - 1))
+        share = fail_share(cfg, spell, s.fails)
         mechanic(ctx, "shield", "failed")
 
-        hurt =
+        paid =
           for p <- live_players(ctx), p.max_health do
-            amount = if share >= 1.0, do: max(p.health || p.max_health, 1), else: max(trunc(p.max_health * share), 1)
-            {:hurt, p.guid, amount, nil}
+            health = p.health || p.max_health
+            amount = if share >= 1.0, do: max(health, 1), else: max(trunc(p.max_health * share), 1)
+            {p, amount, health - amount > 0}
           end
 
+        hurt = for {p, amount, _} <- paid, do: {:hurt, p.guid, amount, nil}
+        {thrown, _} = pushback(ctx, cfg, throw(cfg, spell, :finish), for({p, _, true} <- paid, do: p))
         boss = Context.args(ctx).encounter_id
 
-        {[{:cancel_timer, :cycle_hold}, {:cancel_timer, :cycle_watch}] ++ release_all(s) ++ hurt ++ [{:signal, :map, "shield_failed", %{"boss" => boss}}, {:timer, :cycle_begin, cfg["retry_ms"] || 5000}],
+        {[{:cancel_timer, :cycle_hold}, {:cancel_timer, :cycle_watch}, {:cancel_timer, :cycle_shielded}, {:cancel_timer, :cycle_armor}] ++
+           release_all(s) ++ hurt ++ thrown ++ [{:signal, :map, "shield_failed", %{"boss" => boss}}, {:timer, :cycle_begin, cfg["retry_ms"] || 5000}],
          %{s | cycle: nil, fails: s.fails + 1, retry: variant, pending: true, holds: %{}}}
     end
   end
@@ -376,7 +433,18 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
   @doc "The fight is over (wipe or death): the state goes back, what holds the players ends."
   def reset(ctx) do
     s = Context.state(ctx)
-    {release_all(s), Map.merge(s, fresh())}
+    {[{:cancel_timer, :cycle_shielded}, {:cancel_timer, :cycle_armor}] ++ release_all(s), Map.merge(s, fresh())}
+  end
+
+  # The share of their maximum health a completed cast takes from each player: its Damage row's (parameterType 7: half,
+  # for the three bosses' casts); after the fight's first failure the cycle's `after_fail_share` when it names one
+  # (Invulnotron: 2.0, a kill: the group had its one failure; designed).
+  defp fail_share(cfg, spell, fails) do
+    cond do
+      fails > 0 and is_number(cfg["after_fail_share"]) -> cfg["after_fail_share"] / 1
+      share = SpellRows.max_health_share(spell) -> share
+      true -> 1.0
+    end
   end
 
   defp health_pct(ctx), do: (Context.owner(ctx) || %{})[:health_pct] || 100.0

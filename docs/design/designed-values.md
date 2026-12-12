@@ -349,7 +349,7 @@ Within each area the most gameplay-relevant entries come first.
   fight (2026-12-10) has Invulnotron's casts refresh every cooldown. No client
   code for the type has been read. 8 of the 10 rows carry no data; the two that
   do (72378 "Critter - Cooldown Reset", 74652 "Cooldown Buff") are not read and
-  do nothing. Where: `spell/support_effects.ex` (`@effect_cooldown_reset`).
+  do nothing. Where: `spell/support_effects.ex` (`@effect_cooldown_reset`); a creature's cast applies it to its targets in `Zone.Instance` (`perform_creature_actions/3`).
   Status: designed.
 - **AMP property effects on other spells** (`docs/design/amp-spell-effects.md`).
   Four UnitProperty2 values that AMP augment spells modify are read by the spell
@@ -11648,20 +11648,31 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   damage taken 0; MoO 76107 10 s, 76204 and 76303 5 s) and reference ([WG], [P0330]: 4 interrupts since 2016-03-30).
   The shield is a script flag, not the table's aura (the script cannot take an aura off a creature). Where:
   `Scripts.ProtogamesAcademy.Cycle`. Status: designed.
-- **A completed Shield and Destroy kills every player (Invulnotron, Gromka, Iruki), and the boss casts again 5 s (Iruki
-  6 s) later if anyone is left.** Basis: guess (a tester's review of reference videos, 2026-12-05: a missed cast is a
-  wipe; [WG]: "wipes the group"). Where: `extra.cycle.fail_share`. Status: guess.
-- **Invulnotron: the first cast 1 s after he appears, a plain cast; every later cast begins when the Moment of
-  Opportunity ends (10 s, veteran 5 s), whatever his health, throws the group back (nobody is knocked down: they move again as
-  soon as they land), and tethers above 33% of his health or disarms below it; the basic cast (76164) is not used.** Basis: guess (a tester's review
-  of reference videos, 2026-12-05; the 33% is that tester's estimate), against [WG]'s order by cast (knockdown,
-  tether, disarm). The throw is 20 m further from him, 10 m high
-  (derived: the arc height, dataBits06, of the ForcedMove rows 197103 and 197108; a 3 m guess before it felt floaty),
-  over 1.4 s: the rows give 1.5 s and the throw timed in the reference footage is 1.5 s; ours, sent with his cast,
-  timed about 0.1 s longer than its flight (1.3 s for a 1.2 s flight with this arc), so the flight is shortened by that
-  (a tester's timings, 2026-12-06 and 2026-12-07); always away from him from where the player stands, and never nearer to him (a tester, 2026-12-06). No knockdown on landing (a tester's review of reference videos,
-  2026-12-06). He stands still for the whole fight (a tester, 2026-12-06). Where:
-  `extra.cycle` (`repeat_ms`, `later`, `pushback`), `stationary`. Status: guess.
+- **A completed Shield and Destroy takes half of each player's maximum health (Invulnotron, Gromka, Iruki), and the boss
+  casts again 5 s (Iruki 6 s) later if anyone is left; after the fight's first failure every completed cast of
+  Invulnotron's kills (200% of the maximum health).** Basis: derived for the half (the casts' Damage rows, parameterType 7
+  TargetMaxHealth, 0.5: 76164, 76109, 76111, 87035, 76201, 76300; no normal cast of the three deals more), designed for
+  the kill after a failure (a tester's reading of reference videos, 2026-12-12: the group has one failure, then a
+  completed cast kills; veteran's 81673 deals 500% and is not changed) and guess for the retry times ([WG]: "wipes the
+  group"; a tester's review of reference videos, 2026-12-05). Where: `Scripts.ProtogamesAcademy.Cycle` (`fail_share/3`),
+  `extra.cycle.after_fail_share`, `retry_ms`. Status: designed.
+- **Invulnotron: the first cast 1 s after he appears, the Basic cast (76164); every later cast begins when the Moment of
+  Opportunity ends (10 s, veteran 5 s), whatever his health, throws the group back as it begins (nobody is knocked down:
+  they move again as soon as they land), and tethers above 33% of his health or disarms below it; the Knockdown cast
+  (76101) is not used.** Basis: guess for the order (a tester's review of reference videos, 2026-12-05; the 33% is that
+  tester's estimate; 2026-12-12: the Knockdown cast was seen once in early footage and never in later footage), against
+  [WG]'s order by cast (knockdown, tether, disarm). Derived for what each cast does, read from its rows
+  (`Script.SpellRows`): the throw is 20 m further from him over 1.5 s, 10 m high (the ForcedMove rows' dataBits01,
+  dataBits03 and dataBits06: 197103 and 197108 as the Tether and Subdue casts begin, and each cast's last phase as it
+  completes, so a completed cast throws whoever is left; the 1.4 s flight shortened to match the reference footage is
+  replaced by the rows' 1.5 s); nobody casts while flying, which is the 1.5 s of the casts' AbilityRestriction rows;
+  the Basic cast shields him at once and the Tether and Subdue casts 0.5 s in (their Proxy of Shielded 76103), and the
+  3 points of armor open 1 s after the shield (76103's property-44 row, delayTime 1000); the Tether lands 1.85 s and the
+  Subdue 1.6 s into the cast (their Proxy rows' phases), or as the player lands if later; every cast resets the
+  group's cooldowns as it begins (its Proxy of 76329); his Dispel 76104 ends Shielded on an interrupt. Always away from
+  him from where the player stands, and never nearer to him (a tester, 2026-12-06). No knockdown on landing (a tester's
+  review of reference videos, 2026-12-06). He stands still for the whole fight (a tester, 2026-12-06). Where:
+  `extra.cycle` (`repeat_ms`, `later`, `dispel`), `Scripts.ProtogamesAcademy.Cycle`, `stationary`. Status: guess.
 - **Invulnotron's arena: nobody is thrown, and no weapon lands, outside a rectangle about the Launcher's place in the
   middle of the platform, its long axis towards the ready circle: from 50 m behind the middle to 55 m in front of it
   and 20 m to either side. A place beyond it is moved to its edge.** Basis: guess (where a tester stood on the
@@ -11695,21 +11706,21 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   2026-12-09). Where: `Scripts.ProtogamesAcademy` `spawn_boss/2`, `@pulled`. Status: guess.
 - **Gromka: three stages at 100, 66 and 33% (totems; waves from the opposite end; both), each with a Shield and Destroy,
   the first 1 s after she appears; she casts her Teleport (76206 / 76207) between the room's two ends and the next
-  Shield and Destroy begins 1.5 s after it (the Teleport moves her 1.2 s in, its third SpellPhase); eight Fire Totems
+  Shield and Destroy begins 1.25 s after it, when its phases are over (the Teleport moves her 1.2 s in, its third
+  SpellPhase); eight Fire Totems
   stand in fixed places (two at each side of the room's bottom, middle and top, two on its axis between) from her spawn
   (a wipe takes them, and the next pull brings them back) and from the pull hold their Flamethrower on, each one cast
   held on (`repeat_ms`: its damage every 0.5 s in the one cast, its cone placed where the totem then faces; cast again
   every 0.5 s, the client drew the cone afresh each time, a flicker, a tester 2026-12-07), the script turning each
   totem a step every 0.5 s,
-  0.3202 of a turn in 29 s on normal (a tester's marking on the client, 2026-12-07: the top left totem 115 degrees past
-  its first facing 20 s into her first cast bar, 29 s after the totems light as her opening line begins; the
-  ForcedMove rows read as turns in ms give 3 in 180 s, 51% faster); the first time she appears she waits 8 s (`opening_ms`) for Phineas's line as her
+  3 turns in 180 s on normal, the Spin rows of the instance's difficulty (a tester's marking on the client had 0.3202 of
+  a turn in 29 s, 2026-12-07; the rows are used); the first time she appears she waits 8 s (`opening_ms`) for Phineas's line as her
   assessment opens (CommunicatorMessages 7439, "... Don't stand in the red!", played as her objective 4496 opens)
   before she attacks the nearest player, unless someone strikes her or comes within her aggro range first (a tester
   on the client, 2026-12-07; the 8 s is a guess: no table gives a voice-over's length), her totems lit and turning
-  from the line's start (a tester on the client, 2026-12-07); her swings (76199, 76200)
-  reach 5 m (`attack_range`, guess: a melee swing's reach), not their Spell4's nominal 200 m, with which she struck
-  players across her room and 1.5 in 60 s on veteran (those rows), each anticlockwise from above but the two on the right of the middle and of
+  from the line's start (a tester on the client, 2026-12-07); her swings (Firebolt 76199, 76200)
+  reach their Spell4's 200 m, so she strikes players across her room, but not while she teleports; the totems turn
+  1.5 times in 60 s on veteran (those rows), each anticlockwise from above but the two on the right of the middle and of
   the top as seen from the bottom end, which turn clockwise; in the last stage six of them stand, not the bottom left
   and middle right ones, and hold still (a tester's review of reference videos, 2026-12-07), each facing as a tester
   marked it on the client but the top right one, which faces as in stage 1; the Flame Waves come in stages 2 and 3 from the moment she begins her
@@ -11717,7 +11728,7 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   bar to hold her, and she swung across the room as she went, a tester 2026-12-07): seven rows, 15.4 m apart along the room and starting on
   alternate sides 34.6 m from its axis, each send a wave every 3.8 s (20% more often than the 4.75 s first read off the
   reference videos, a tester on the client 2026-12-07); a wave is a field unit (a Simple entity) that
-  walks straight across at 6.67 m/s for 12.75 s, 85 m, to the far wall, and is gone; it looks every 0.1 s and casts
+  walks straight across the 85 m to the far wall at Flame Wave (Move)'s 6 m/s, about 14.2 s, and is gone; it looks every 0.1 s and casts
   the field when a player is inside it it has not burned in the last 0.5 s, sparing those it has (each player burns
   at most once every 0.5 s, the field's tickTime, and nobody slips through the band between two looks; the band is
   10 m across and 2 m deep, TelegraphDamage 14068's param00 and param02 read as whole sizes, as the client draws it:
@@ -11728,15 +11739,15 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   it stands on the floor (between the heights of her two Teleport anchors) and takes the instance's difficulty for
   the field's rows. The totems and waves belong to the cast: an interrupt that
   gets through takes them away and ends the shield with her Dispel 76203. She does not auto-attack before her first
-  interrupt. Her Teleport to the bottom lands at (-24513.94, -974.71, -28865.23), 4.5 m from WorldLocation 48385, and
-  places her there at once (an unblended SetPosition). The totems are untargetable.** Basis: reference for the stages
+  interrupt. Her Teleports land on their WorldLocations (48385 the bottom, 48386 the top: a tester saw her stand 4.5 m
+  from 48385, and the client's location is used) and place her there at once (an unblended SetPosition). The totems are untargetable.** Basis: reference for the stages
   ([WG], [P0303], [P0929]: no rotation in the last stage), derived for the anchors, spells, phase times, the Dispel and
   the turn (Spin Left 76211 / Spin Right 76212: dataBits08 turns in dataBits03 ms, our reading of dataBits08), tester
   for "the totems turn all the time" (2026-12-06), for the bottom spot, the untargetable totems, no opening swing,
   the interrupt taking the totems and waves away and the rows of waves (2026-12-07: the first and last row's starts
   measured on the client, 4.5 to 5 s between the waves of a row, at most three in a row, none crossing another, the
   first with the start of her Teleport, 12.5 to 13 s to the far wall), derived for the speed (Flame Wave (Move)
-  76222: 100 m in 15 s), guess for the rest (the totems' count and places and the wave cadence are in
+  76222: 90 m in 15 s, its dataBits01 and dataBits03; the tester's 12.5 to 13 s would be 6.7 m/s), guess for the rest (the totems' count and places and the wave cadence are in
   no table; a tester recalls the same places and directions every run and placed
   the eight on the client with `/c script mark`, 2026-12-07).
   Where: `Scripts.ProtogamesAcademy.Gromka`, `.FlameWave`. Status: guess.
@@ -11749,7 +11760,10 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   recollection, 2026-12-05 and 2026-12-08: the order, the thresholds, 10 s both times by stopwatch); derived (76328 is
   the 10 s donut row). Where: `Scripts.ProtogamesAcademy.Iruki`. Status: guess.
   While Annihilate goes off he is also untargetable: no spell takes him as a target, so players see no hits on him
-  (guess: a tester's review of reference videos, 2026-12-08: their telegraphs stop taking him).
+  (guess: a tester's review of reference videos, 2026-12-08: their telegraphs stop taking him), for the 9.5 s of the
+  cast's own immunity rows on him (derived: 76328's UnitPropertyModifier rows on the caster), half a second short of
+  the 10 s cast. The 19, 16 and 13 s donut rows are not used: the reference videos show only the 10 s one (a tester,
+  2026-12-12).
   As Annihilate's cast starts, every Meteor Fire volley goes: the fields on the ground and any circle still following a
   player, so their red never covers the safe zone (reference: a tester's review of reference videos, 2026-12-08).
 - **Annihilate's safe bubble: a Donut Anchor at one of two places, chosen at random: his ready circle (WL48842,
@@ -11763,15 +11777,17 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   tester's review of reference videos, 2026-12-08: a yellow beam for the whole cast; the visual itself is the client's
   and not read here). Where: `extra.annihilate`. Status: guess.
 - **Meteor Fire: once per Annihilate, as it ends, on up to five players within 200 m; a unit casts the 6 m circle at
-  each player 0.6 s after it appears, and the client draws it on the player and moves it with them (TelegraphDamage 14078
+  each player 0.7 s after it appears, and the client draws it on the player and moves it with them (TelegraphDamage 14078
   is placed by its `targetTypeFlags` 2 on the cast's primary target); its Go leaves 0x4 off the player's TargetInfo, so
   the client plays none of the spell's target visuals on them (designed: a tester, 2026-12-08, saw the player flinch as
-  if hit when it began; the client's visual rows for 76269 have not been checked); at 5.5 s the unit goes, cutting the cast short,
+  if hit when it began; the client's visual rows for 76269 have not been checked); at 5.6 s the unit goes, cutting the cast short,
   and a field unit where the player stands casts 76271, sparing the players and Iruki (its proxied 76278 would put a
-  periodic 76532 on whoever stood in it, and it went with them: a tester, 2026-12-08); the meteor lands 2.75 s later, and the ground hurts whoever stands in it (76532, magic 1.3) every 1 s for 20 s.** Basis:
-  derived (76268: 5 targets, range 200 m; 76269: 6 m, 5 s cast; 76271: 20 s; 76278: 76532 every 1,000 ms); guess (a
-  tester's stopwatch, 2026-12-08: 5.5 s to follow, 2.75 s to land, 20 s on the ground; the first 0.6 s stands in for
-  his 0.7 s selection cast 76268, which he cannot cast while he casts Shield and Destroy); designed (cutting the
+  periodic 76532 on whoever stood in it, and it went with them: a tester, 2026-12-08); the meteor lands 2.5 s later, and the ground hurts whoever stands in it (76532, magic 1.3) every 1 s for 20 s.** Basis:
+  derived (76268: 5 targets, its Proxy of the circle 0.7 s in; 76269: 6 m, 5 s cast; 76271 proxies 76278 2.5 s on;
+  76278: 20 s, 76532 every 1,000 ms; the script casts the circle when 76268 would, as he cannot cast 76268 while he
+  casts Shield and Destroy; a tester's stopwatch had 5.5 s to follow and 2.75 s to land, 2026-12-08, and the rows are
+  used); a difference kept: 76268's targets are within 100 m in Spell4AoeTargetConstraints, not the 200 m used;
+  designed (cutting the
   cast 0.1 s before it would complete, so its own chain does not land on the player and follow them; a tester,
   2026-12-08: a unit moved after the player from the server lagged behind them). Each volley has its own units and timers: a field
   burns its own 20 s and goes by itself, whatever the next volley does. The script casts the ground's damage: 76278 names 76532 in `dataBits01`, which the Proxy does not read.

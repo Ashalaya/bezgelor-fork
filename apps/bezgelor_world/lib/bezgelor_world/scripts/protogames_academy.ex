@@ -1391,8 +1391,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
   knows as a Simple entity (CreationTypeEnum 10, `Spell.FieldUnit`), so Gromka spawns it as one, facing across
   the room (`Scripts.ProtogamesAcademy.Gromka`: her rows of waves).
 
-  It walks straight ahead at the speed of Flame Wave (Move) (Spell4 76222: a ForcedMove forward of 100 m in 15 s,
-  dataBits01 and dataBits03) for 12.75 s, 85 m, to the far wall of the room (a tester: 12.5 to 13 s), and is gone.
+  It walks straight ahead at the speed of Flame Wave (Move) (Spell4 76222: a ForcedMove forward of 90 m in 15 s,
+  dataBits01 and dataBits03, 6 m/s) the 85 m across the room to its far wall (the rows' length, measured on the
+  client), about 14.2 s, and is gone. (A tester timed the crossing in the reference videos at 12.5 to 13 s, which
+  would be 6.7 m/s; the row's speed is used.)
 
   The field (76221: TelegraphDamage 14068, a box 10 m across and 2 m along its way, its middle 1.5 m behind the unit
   (zPositionOffset -1.5), 0.5 m up and down) deals its damage every 0.5 s (its tickTime). Checked only then, a band
@@ -1417,9 +1419,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
   alias BezgelorWorld.Script.Context
 
   @field 76_221
-  @cross_ms 12_750
-  # (m/s: 100 m in 15 s)
-  @speed 100 / 15
+  @move 76_222
+  # (the rows' length across the room, from `at` to `to` of Gromka's `extra.wave.rows`, measured on the client)
+  @walk_m 85.0
+  # (m/s, when the Move row is not in the tables: 90 m in 15 s)
+  @speed 90 / 15
   @look_ms 100
   @tick_ms 500
   # (the field's box, TelegraphDamage 14068: half across, half along, its middle ahead of the unit (behind it: zPositionOffset), up and down; and a
@@ -1437,11 +1441,19 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
   # was not burned, a tester 2026-12-07; designed)
   @reach 1.0
 
-  @doc "Where a wave at `position` facing `yaw` ends its walk: `@speed` for `@cross_ms` straight ahead."
-  def destination({x, y, z}, yaw) do
-    run = @speed * @cross_ms / 1000
-    {x - :math.sin(yaw) * run, y, z - :math.cos(yaw) * run}
+  @doc "Where a wave at `position` facing `yaw` ends its walk: `@walk_m` straight ahead."
+  def destination({x, y, z}, yaw), do: {x - :math.sin(yaw) * @walk_m, y, z - :math.cos(yaw) * @walk_m}
+
+  @doc "Its speed in m/s: Flame Wave (Move)'s ForcedMove, its distance (dataBits01) in its time (dataBits03)."
+  def speed do
+    case BezgelorWorld.Script.SpellRows.rows(@move, 3) do
+      [%{dataBits03: ms} = row | _] when is_integer(ms) and ms > 0 -> BezgelorWorld.Script.SpellRows.float(row.dataBits01) * 1000 / ms
+      _ -> @speed
+    end
   end
+
+  # How long the walk takes, ms.
+  defp cross_ms, do: round(@walk_m / speed() * 1000)
 
   @impl true
   def on_load(ctx) do
@@ -1453,7 +1465,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
         {[
            {:set_flags, :self, %{invulnerable: true, passive: true, stationary: false, untargetable: true, difficulty: difficulty}},
            {:auto_attack, :self, false},
-           {:move_to, :self, destination(position, yaw), @speed},
+           {:move_to, :self, destination(position, yaw), speed()},
            {:timer, :sweep, @look_ms}
          ], %{ticks: 0, burned: %{}}}
 
@@ -1467,7 +1479,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
     s = state(ctx)
     ticks = s.ticks + 1
 
-    if ticks * @look_ms > @cross_ms do
+    if ticks * @look_ms > cross_ms() do
       {[{:despawn, :self}], %{s | ticks: ticks}}
     else
       now = System.monotonic_time(:millisecond)

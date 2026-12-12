@@ -5241,6 +5241,11 @@ defmodule BezgelorWorld.Zone.Instance do
       {:forced_move, _, _} = action, state ->
         apply_state_action(state, guid, action)
 
+      # A cooldown change its cast puts on another unit (CooldownReset, ModifySpellCooldown on a target: the
+      # Academy's first bosses reset the group's cooldowns as each Shield and Destroy begins).
+      {:modify_cooldown_of, _, _, _, _, _} = action, state ->
+        apply_state_action(state, guid, action)
+
       _other, state ->
         state
     end)

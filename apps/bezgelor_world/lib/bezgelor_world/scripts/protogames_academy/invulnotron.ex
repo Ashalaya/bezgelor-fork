@@ -7,17 +7,23 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Invulnotron do
 
     * he casts Shield and Destroy (30 s; veteran 25 s) at once: he shields himself (untouchable) with 3
       points of interrupt armor, so the fourth interrupt gets through (4 interrupts since the 2016-03-30
-      patch). The first cast of a fight does nothing else;
-    * an interrupt that gets through cancels the cast, drops the shield and gives the 10 s Moment of
-      Opportunity (76107). The next cast begins when it ends, whatever his health;
-    * every later cast throws the group back; nobody is knocked down, and a player moves again as soon
-      as they land. Above a third of his health each player
-      is also tethered to a Tether Anchor (76110) and has to destroy it; below, each is disarmed (Subdue
-      76112) and has to walk to their weapon. Neither ends by itself (`Cycle`'s moduledoc);
-    * a cast that completes kills everyone.
+      patch). The first cast of a fight is the Basic one (76164): it shields him at once, opens the armor
+      1 s later and throws nobody until it completes;
+    * every cast resets the group's cooldowns as it begins (its Proxy of 76329, "Reset Cooldowns");
+    * an interrupt that gets through cancels the cast, drops the shield (his Dispel 76104) and gives the 10 s
+      Moment of Opportunity (76107). The next cast begins when it ends, whatever his health;
+    * every later cast throws the group back as it begins (20 m in 1.5 s, during which nobody casts); nobody
+      is knocked down, and a player moves again as soon as they land. Its shield comes 0.5 s in and its armor
+      1 s after that. Above a third of his health each player is also tethered to a Tether Anchor (76110, 1.85 s
+      into the cast) and has to destroy it; below, each is disarmed (Subdue 76112, 1.6 s in) and has to walk to
+      their weapon. Neither ends by itself (`Cycle`'s moduledoc);
+    * a cast that completes takes half of each player's maximum health and throws back whoever is left; after the
+      fight's first failure every completed cast kills (`after_fail_share`, designed: one failure is allowed).
 
-  The order and what ends a hold are a tester's review of reference videos (a guess with that basis); the
-  units are the client's (GameFormula 646 and 608).
+  The timings, the throw and the shares are the casts' rows (`Script.SpellRows`). The order, which cast is the
+  first, and what ends a hold are a tester's review of reference videos (a guess with that basis): the Knockdown
+  cast (76101) was seen once in early footage and never in later footage, so it is not used. The units are the
+  client's (GameFormula 646 and 608).
 
   Signals to the map script: `boss_engaged` / `boss_reset` / `boss_down` (the JSON's) and
   `shield_failed` (challenge 4437).
@@ -38,6 +44,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Invulnotron do
   def on_timer(:cycle_end, _data, ctx), do: Cycle.finish(ctx)
   def on_timer(:cycle_hold, landings, ctx), do: Cycle.land(ctx, landings)
   def on_timer(:cycle_watch, _data, ctx), do: Cycle.watch(ctx)
+  def on_timer(name, data, ctx) when name in [:cycle_shielded, :cycle_armor], do: Cycle.shielded(ctx, name, data)
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
   @impl true

@@ -187,8 +187,11 @@ defmodule BezgelorWorld.Spell.Caster do
   }
 
   # A creature's self-cast with no telegraph and no point takes its AoE targets round the creature
-  # only for these spells (round_caster/2): Blade-Wind's Shock 40599 (Static Field's proxy).
-  @round_caster_spells [40_599]
+  # only for these spells (round_caster/2): Blade-Wind's Shock 40599 (Static Field's proxy) and
+  # Protogames Academy's "IA Cycle - Reset Cooldowns" 76329 (each Shield and Destroy of the first
+  # room's bosses proxies it on the boss: AoE constraints 517, 360 degrees, 200 m, 5 targets, so the
+  # group's cooldowns reset as the cast begins).
+  @round_caster_spells [40_599, 76_329]
 
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04

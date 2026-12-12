@@ -1996,9 +1996,6 @@
         "veteran": 5000
        },
        "retry_ms": 5000,
-       "fail_share": [
-        1.0
-       ],
        "later": {
         "above_pct": 33,
         "above": "2",
@@ -2019,20 +2016,11 @@
         ],
         "half_width_m": 20.0
        },
-       "pushback": {
-        "by_m": 20.0,
-        "ms": 1400,
-        "height_m": 10.0
-       },
        "variants": {
         "1": {
          "spell": {
-          "normal": 76101,
+          "normal": 76164,
           "veteran": 81673
-         },
-         "cast_ms": {
-          "normal": 30000,
-          "veteran": 25000
          }
         },
         "2": {
@@ -2040,11 +2028,6 @@
           "normal": 76109,
           "veteran": 81673
          },
-         "cast_ms": {
-          "normal": 30000,
-          "veteran": 25000
-         },
-         "pushback": true,
          "hold": {
           "kind": "anchor",
           "aura": 76110,
@@ -2056,20 +2039,17 @@
           "normal": 76111,
           "veteran": 81673
          },
-         "cast_ms": {
-          "normal": 30000,
-          "veteran": 25000
-         },
-         "pushback": true,
          "hold": {
           "kind": "weapon",
           "aura": 76112,
           "away_m": 16.0
          }
         }
-       }
+       },
+       "after_fail_share": 2.0,
+       "dispel": 76104
       },
-      "basis": "armor 3: Shielded 76103 (derived). The first cast 1 s after he appears, a plain cast; every later cast begins when the Moment of Opportunity ends (10 s, veteran 5 s: Spell4 76107), throws the group back, and tethers above a third of his health (Tether 76110) or disarms below it (Subdue 76112); a cast that completes kills everyone; the basic cast 76164 is not used (guess: a tester's review of reference videos, 2026-12-05; the third is that tester's estimate). The tether and the Subdue last until removed (derived: Spell4Effects 197107 and 197112, flag 2). The tether is measured from a Tether Anchor, Creature2 33916, and the weapon is a Disarmed Weapon, Creature2 60075 (derived: GameFormula 646 and 608 name them); destroying the anchor ends the tether and walking to within 2 m of the weapon, which lies 16 m away in any direction, ends the Subdue (guess: https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/, pick the weapon up \"by following the white line\"). The throw: 20 m further from him over 1.5 s (derived: ForcedMove rows 197103 and 197108, 20.0 and 1500), 3 m high (guess); always away from him, from where the player stands, and never nearer to him (a tester, 2026-12-06); the players are not knocked down and move again as soon as they land, so the Knockdown 76102 of the encounter's spells is not used (a tester's review of reference videos, 2026-12-06). Nobody and no weapon lands outside the arena: a rectangle about the Launcher's place in the middle of the platform, its long axis towards the ready circle, from 50 m behind the middle to 55 m in front of it and 20 m to either side (guess: where a tester stood on the platform, 2026-12-06, and where the ground rose; the fence itself is not measured). He stands still for the whole fight (a tester, 2026-12-06)"
+      "basis": "The casts' own rows (derived: Script.SpellRows reads them from Spell4, Spell4Effects and SpellPhase): 30 s each (veteran 25 s); the Basic cast 76164 shields him at once with Shielded 76103, whose 3 points of interrupt armor open 1 s later (its UnitPropertyModifier of property 44, delayTime 1000); the Tether (76109) and Subdue (76111) casts throw the group 20 m over 1.5 s, 10 m high, as they begin (ForcedMove rows 197103 and 197108: dataBits01, dataBits03, dataBits06; nobody casts during the flight, as their 1.5 s AbilityRestriction rows say), shield him 0.5 s in and open the armor 1 s after that, and proxy the Tether 76110 1.85 s in and the Subdue 76112 1.6 s in; every cast resets the group's cooldowns as it begins (its Proxy of 76329); a completed cast takes half of each player's maximum health (its Damage row, parameterType 7, 0.5) and throws whoever is left back 20 m (the last phase's ForcedMove); his Dispel 76104 ends Shielded. After the fight's first failure every completed cast kills (after_fail_share 2.0; designed: the group has one failure, no 200% cast is in his normal kit). The first cast is the Basic one and the Knockdown cast 76101 is not used (guess: a tester's review of reference videos, 2026-12-12: seen once in early footage, never in later footage). The first cast 1 s after he appears; every later cast begins when the Moment of Opportunity ends (10 s, veteran 5 s: Spell4 76107) and tethers above a third of his health or disarms below it (guess: a tester's review of reference videos, 2026-12-05; the third is that tester's estimate). The tether and the Subdue last until removed (derived: Spell4Effects 197107 and 197112, flag 2). The tether is measured from a Tether Anchor, Creature2 33916, and the weapon is a Disarmed Weapon, Creature2 60075 (derived: GameFormula 646 and 608 name them); destroying the anchor ends the tether and walking to within 2 m of the weapon, which lies 16 m away in any direction, ends the Subdue (guess: https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/, pick the weapon up \"by following the white line\"). A throw always goes away from him, from where the player stands, and never nearer to him (a tester, 2026-12-06); the players are not knocked down and move again as soon as they land (a tester's review of reference videos, 2026-12-06). Nobody and no weapon lands outside the arena: a rectangle about the Launcher's place in the middle of the platform, its long axis towards the ready circle, from 50 m behind the middle to 55 m in front of it and 20 m to either side (guess: where a tester stood on the platform, 2026-12-06, and where the ground rose; the fence itself is not measured). He stands still for the whole fight (a tester, 2026-12-06). Veteran (not reviewed) runs 81673's rows: a 30 m throw over 1.75 s as each cast begins, 5 times the maximum health when it completes, and the armor's 3 points at once (its Impenetrable Field 81672 gives no armor)"
      }
     },
     "provenance": "guess"
@@ -2828,42 +2808,26 @@
      ],
      "extra": {
       "cycle": {
-       "armor": 3,
        "first_ms": 1000,
        "gap_ms": 3000,
        "retry_ms": 5000,
-       "fail_share": [
-        1.0
-       ],
        "variants": {
         "1": {
          "spell": {
           "normal": 76201,
           "veteran": 81963
-         },
-         "cast_ms": {
-          "normal": 35000,
-          "veteran": 10000
          }
         },
         "2": {
          "spell": {
           "normal": 76201,
           "veteran": 81963
-         },
-         "cast_ms": {
-          "normal": 35000,
-          "veteran": 10000
          }
         },
         "3": {
          "spell": {
           "normal": 76201,
           "veteran": 81963
-         },
-         "cast_ms": {
-          "normal": 35000,
-          "veteran": 10000
          }
         }
        },
@@ -3028,16 +2992,6 @@
        "top": 76207,
        "bottom": 76206
       },
-      "spin": {
-       "turns": {
-        "normal": 0.3202,
-        "veteran": 1.5
-       },
-       "ms": {
-        "normal": 29000,
-        "veteran": 60000
-       }
-      },
       "wave": {
        "creature": 67620,
        "rows": [
@@ -3132,16 +3086,8 @@
        },
        "faction": 1322
       },
-      "teleport_at": {
-       "bottom": [
-        -24513.94,
-        -974.71,
-        -28865.23
-       ]
-      },
       "opening_ms": 8000,
-      "attack_range": 5.0,
-      "basis": "she teleports by casting Teleport (Top) 76207 and (Bottom) 76206, whose WorldLocations 48386 and 48385 are the two ends of her room (derived), and lands at the bottom where a tester saw her stand, 4.5 m from 48385 (teleport_at, a tester 2026-12-07); an interrupt that gets through ends the shield with her Dispel 76203 (derived: SpellForceRemove of Shielded 76202) and takes away that cast's totems and waves (a tester, 2026-12-07); she auto-attacks only after an interrupt, never before her first cast (a tester, 2026-12-07); a Shield and Destroy that completes kills everyone (guess: a tester's review of reference videos); the totems hold their Flamethrower (76209, damage every 0.5 s until removed) on and turn all the time (derived: its proxy Random Spin 76210 picks Spin Left 76211 or Spin Right 76212 at 50 / 50; tester: constantly); on normal they turn 0.3202 of a turn in 29 s (a tester's marking on the client, 2026-12-07: the top left totem, which turns from the pull, at 2.012 rad, 115 degrees, past its first facing 20 s into her first cast bar, 29 s after the totems light as her opening line begins (the line's 8 s, then her cast 1 s after the pull); 34% slower than the 3 turns in 180 s of the ForcedMove rows' dataBits08 and dataBits03 read as turns in ms); on veteran 1.5 turns in 60 s, that reading (derived; the reading of dataBits08 as whole turns is ours: the housing Proto Hazard crosses, a half turn in 6 s, and Gloomclaw's beams, a quarter turn in 2 s, fit it); the script casts the cone again and turns each totem a step every 0.5 s (designed); in the last stage the totems no longer turn (reference: https://wildstar.fandom.com/wiki/Patch_09/29/2015; a tester's review of reference videos, 2026-12-07); eight totems stand in fixed places, two at each side of the room's bottom, middle and top and two on its axis between, each facing as placed and turning anticlockwise from above but the two on the right of the middle and of the top as seen from the bottom end, which turn clockwise (a tester's placing on the client with /c script mark, 2026-12-07); in stage 3 the same but for the bottom left and middle right ones, six (a tester's review of reference videos, 2026-12-07), each facing as a tester marked it on the client but the top right one, which faces as in stage 1 (2026-12-07); the bottom right one faces at the start of stage 1 10 degrees clockwise of its stage 3 mark (a tester, 2026-12-07: it stood too far anticlockwise, and at the mark its flame came a little too close to the ready circle); the Flame Waves come in stages 2 and 3 from the moment she begins her Teleport until the stage's Shield and Destroy ends: seven rows across the room, 15.4 m apart along it and starting on alternate sides 34.6 m from its axis, each send a wave every 3.8 s straight across (20% more often than the 4.75 s first read off the reference videos: a tester on the client, 2026-12-07) (a tester's review of reference videos and the row places measured on the client, 2026-12-07: the first row's start at -24479.53, -972.9, -28882.72, the last's at -24411.18, -972.91, -28820.69; 4.5 to 5 s between the waves of a row, at most three in a row at once, none crossing another; the same in stage 3, though https://wildstar.fandom.com/wiki/Patch_09/29/2015 has them slightly less often, guess); a wave walks at the speed of Flame Wave (Move) 76222, 100 m in 15 s (derived), for 12.75 s, 85 m, to the far wall (a tester: 12.5 to 13 s), and is gone; it stands on the floor, at a height between those of her two Teleport anchors, as the field reaches 0.5 m up and down (TelegraphDamage 14068; derived); health thresholds 66% and 33% (guess); the first time she appears she waits for Phineas's line as her assessment opens to end (CommunicatorMessages 7439, \"... there's a new challenge: Don't stand in the red!\", played as her objective 4496 opens) before she attacks the nearest player, unless someone strikes her or comes within her aggro range first, her totems lit and turning from the line's start (a tester on the client, 2026-12-07; opening_ms, the line's 8 s, is a guess: no table gives a voice-over's length); for each Shield and Destroy she turns to the middle of her room and holds that facing, wherever her Teleport left her (cycle face: the middle wave row's midpoint, on the room's axis, derived from the measured rows; a tester on the client, 2026-12-08); her swings (76199, 76200) reach 5 m, not their Spell4's max range of 200 m, a nominal one: with it she struck players across her room whom she does not chase (a tester on the client, 2026-12-07; the 5 m, the reach of a creature's melee swing, is a guess)"
+      "basis": "she teleports by casting Teleport (Top) 76207 and (Bottom) 76206, whose WorldLocations 48386 and 48385 are the two ends of her room, and she lands on them; the stage goes on when the Teleport's phases are over, 1.25 s (derived: SpellPhase 19951-19954; a tester saw her stand 4.5 m from 48385 at the bottom, 2026-12-07, and the client's location is used); an interrupt that gets through ends the shield with her Dispel 76203 (derived: SpellForceRemove of Shielded 76202) and takes away that cast's totems and waves (a tester, 2026-12-07); she auto-attacks only after an interrupt, never before her first cast (a tester, 2026-12-07); a Shield and Destroy that completes takes half of each player's maximum health (derived: 76201's Damage row, parameterType 7, 0.5), and every cast resets the group's cooldowns as it begins (derived: its Proxy of 76329); its 35 s and the 3 points of interrupt armor are its rows' (derived); the totems hold their Flamethrower (76209, damage every 0.5 s until removed) on and turn all the time (derived: its proxy Random Spin 76210 picks Spin Left 76211 or Spin Right 76212 at 50 / 50; tester: constantly); on normal they turn 3 times round in 180 s and on veteran 1.5 times in 60 s, the ForcedMove rows of the instance's difficulty, dataBits08 and dataBits03 read as turns in ms (derived; a tester's marking of the reference videos had the normal totems 34% slower, 0.3202 of a turn in 29 s, 2026-12-07, and the rows are used; the reading of dataBits08 as whole turns is ours: the housing Proto Hazard crosses, a half turn in 6 s, and Gloomclaw's beams, a quarter turn in 2 s, fit it); the script casts the cone again and turns each totem a step every 0.5 s (designed); in the last stage the totems no longer turn (reference: https://wildstar.fandom.com/wiki/Patch_09/29/2015; a tester's review of reference videos, 2026-12-07); eight totems stand in fixed places, two at each side of the room's bottom, middle and top and two on its axis between, each facing as placed and turning anticlockwise from above but the two on the right of the middle and of the top as seen from the bottom end, which turn clockwise (a tester's placing on the client with /c script mark, 2026-12-07); in stage 3 the same but for the bottom left and middle right ones, six (a tester's review of reference videos, 2026-12-07), each facing as a tester marked it on the client but the top right one, which faces as in stage 1 (2026-12-07); the bottom right one faces at the start of stage 1 10 degrees clockwise of its stage 3 mark (a tester, 2026-12-07: it stood too far anticlockwise, and at the mark its flame came a little too close to the ready circle); the Flame Waves come in stages 2 and 3 from the moment she begins her Teleport until the stage's Shield and Destroy ends: seven rows across the room, 15.4 m apart along it and starting on alternate sides 34.6 m from its axis, each send a wave every 3.8 s straight across (20% more often than the 4.75 s first read off the reference videos: a tester on the client, 2026-12-07) (a tester's review of reference videos and the row places measured on the client, 2026-12-07: the first row's start at -24479.53, -972.9, -28882.72, the last's at -24411.18, -972.91, -28820.69; 4.5 to 5 s between the waves of a row, at most three in a row at once, none crossing another; the same in stage 3, though https://wildstar.fandom.com/wiki/Patch_09/29/2015 has them slightly less often, guess); a wave walks at the speed of Flame Wave (Move) 76222, 90 m in 15 s (derived: dataBits01 and dataBits03), the 85 m to the far wall, about 14.2 s, and is gone (a tester timed 12.5 to 13 s in the reference videos; the row is used); it stands on the floor, at a height between those of her two Teleport anchors, as the field reaches 0.5 m up and down (TelegraphDamage 14068; derived); health thresholds 66% and 33% (guess); the first time she appears she waits for Phineas's line as her assessment opens to end (CommunicatorMessages 7439, \"... there's a new challenge: Don't stand in the red!\", played as her objective 4496 opens) before she attacks the nearest player, unless someone strikes her or comes within her aggro range first, her totems lit and turning from the line's start (a tester on the client, 2026-12-07; opening_ms, the line's 8 s, is a guess: no table gives a voice-over's length); for each Shield and Destroy she turns to the middle of her room and holds that facing, wherever her Teleport left her (cycle face: the middle wave row's midpoint, on the room's axis, derived from the measured rows; a tester on the client, 2026-12-08); her swings (Firebolt 76199, 76200) reach their Spell4's 200 m (derived), so she strikes players across her room, whom she does not chase; she does not swing while she teleports, her auto-attack off from each stage's start until an interrupt gets through (a tester on the client, 2026-12-07)"
      }
     },
     "provenance": "guess"
@@ -3156,7 +3102,7 @@
     "normal": 67663,
     "veteran": 71538
    },
-   "notes": "IA 2; Annihilate (10 s, room red except a safe bubble from the Shield Generator 67690); Meteor Fire follows each player (reference https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). Objective: \"interrupting him and running to the safe zone\" (derived).",
+   "notes": "IA 2; Annihilate (10 s, room red except a safe bubble from a Donut Anchor 67690; the Shield Generator is 68957); Meteor Fire follows each player (reference https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). Objective: \"interrupting him and running to the safe zone\" (derived).",
    "abilities": [
     {
      "name": "Energy Bolt",
@@ -4387,23 +4333,15 @@
      "abilities": [],
      "extra": {
       "cycle": {
-       "armor": 2,
        "first_ms": 3000,
        "gap_ms": 4000,
        "retry_ms": 6000,
-       "fail_share": [
-        1.0
-       ],
        "dispel": 76302,
        "variants": {
         "1": {
          "spell": {
           "normal": 76300,
           "veteran": 82272
-         },
-         "cast_ms": {
-          "normal": 15000,
-          "veteran": 8000
          }
         }
        }
@@ -4414,10 +4352,6 @@
        "spell": {
         "normal": 76328,
         "veteran": 82235
-       },
-       "cast_ms": {
-        "normal": 10000,
-        "veteran": 20000
        },
        "spots": [
         [
@@ -4432,20 +4366,16 @@
         ]
        ]
       },
-      "basis": "Annihilate: the ring telegraph (76328: ring 10-135 m, 10 s) around a Donut Anchor (Creature2 67690) at one of two places chosen at random, each about 51 m from him: his ready circle (WL48842, a stand-in until the near place is marked) and the far place a tester marked on the client with /c script mark (2026-12-08); whoever is outside the 10 m hole when the cast ends loses all health (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). 10 s both times (guess: tester's stopwatch; derived: 76328 is the 10 s donut row). Meteor Fire: once per Annihilate, as it ends, on up to five players within 200 m (derived: 76268 selects 5 targets, range 200 m); a unit casts the 6 m circle (76269, 5 s) at each player, and it stops 5.5 s after the start (guess: tester's stopwatch; the first 0.6 s stands in for the boss's 0.7 s selection cast 76268, which he cannot cast while he casts Shield and Destroy); the meteor lands 2.75 s later (guess: tester's stopwatch; no client value) and the ground hurts whoever stands in it with 76532 every 1 s for 20 s (derived: 76271 lasts 20 s, 76278 proxies 76532 every 1,000 ms; tester: 20 s). The circle is cast at the player: TelegraphDamage 14078 has no 0x1000 or 0x4000, so the client places it on the cast's primary target and moves it with them (derived: docs/research/2026-10-13-telegraph-rows.md); a unit moved after the player from the server lagged (a tester, 2026-12-08). At 5.5 s its caster goes, 0.1 s before the 5 s cast that began at 0.6 s would complete (designed: its own chain would land on the player and follow them), and a field unit where the player stands casts 76271 on itself. A set begins on his auto-attack's beat: Annihilate takes the place of his next swing (guess: a tester's review of reference videos, 2026-12-08). A completed Shield and Destroy wipes the group (guess: a tester's review of reference videos and stopwatch timings, 2026-12-08). Veteran is not reviewed: it runs the normal Meteor Fire. He does not move for the whole fight (guess: a tester's review of reference videos, 2026-12-08): Energy Bolt, his only attack, reaches 200 m (derived: Spell4 76263). On an interrupt he casts Dispel 76302 on himself, which takes Shielded 76301, the aura 76300 and 82272 proxy (derived: Spell4Effects, the same pair as Gromka's 76202 and 76203).",
+      "basis": "Annihilate: the ring telegraph (76328: ring 10-135 m, 10 s) around a Donut Anchor (Creature2 67690) at one of two places chosen at random, each about 51 m from him: his ready circle (WL48842, a stand-in until the near place is marked) and the far place a tester marked on the client with /c script mark (2026-12-08); whoever is outside the 10 m hole when the cast ends loses all health (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). 10 s both times (derived: 76328 is the 10 s donut row; the 19, 16 and 13 s rows are not used, as the reference videos show only the 10 s one, a tester 2026-12-12); he is untouchable for 9.5 s of it (derived: 76328's UnitPropertyModifier rows on the caster). Meteor Fire: once per Annihilate, as it ends, on up to five players within 200 m (derived: 76268 selects 5 targets, range 200 m); a unit casts the 6 m circle (76269, 5 s) at each player 0.7 s after the start, when the boss's selection cast 76268 proxies it (derived; he cannot cast 76268 himself while he casts Shield and Destroy), and the meteor lands when the field 76271 proxies its ground 76278, 2.5 s after the circle stops (derived: SpellPhase), and the ground hurts whoever stands in it with 76532 every 1 s for 20 s (derived: 76278 lasts 20 s and proxies 76532 every 1,000 ms; tester: 20 s). Its selection reaches 100 m in the client's rows (Spell4AoeTargetConstraints), not the 200 m range used (a difference kept: the room is smaller than either). The circle is cast at the player: TelegraphDamage 14078 has no 0x1000 or 0x4000, so the client places it on the cast's primary target and moves it with them (derived: docs/research/2026-10-13-telegraph-rows.md); a unit moved after the player from the server lagged (a tester, 2026-12-08). At 5.6 s its caster goes, 0.1 s before the 5 s cast that began at 0.7 s would complete (designed: its own chain would land on the player and follow them), and a field unit where the player stands casts 76271 on itself. A set begins on his auto-attack's beat: Annihilate takes the place of his next swing (guess: a tester's review of reference videos, 2026-12-08). A completed Shield and Destroy (15 s, 2 points of interrupt armor) takes half of each player's maximum health (derived: 76300's Damage row, parameterType 7, 0.5) and every cast resets the group's cooldowns as it begins (derived: its Proxy of 76329). Veteran is not reviewed: it runs the normal Meteor Fire. He does not move for the whole fight (guess: a tester's review of reference videos, 2026-12-08): Energy Bolt, his only attack, reaches 200 m (derived: Spell4 76263). On an interrupt he casts Dispel 76302 on himself, which takes Shielded 76301, the aura 76300 and 82272 proxy (derived: Spell4Effects, the same pair as Gromka's 76202 and 76203). The Donut Anchor is Creature2 67690; the Shield Generator is 68957.",
       "meteor_fire": {
        "creature": 67838,
+       "select": 76268,
        "spell": 76269,
        "field_spell": 76271,
        "damage_spell": 76532,
        "targets": 5,
        "range": 200.0,
        "radius": 6.0,
-       "cast_after_ms": 600,
-       "follow_ms": 5500,
-       "drop_ms": 2750,
-       "field_ms": 20000,
-       "tick_ms": 1000,
        "level": {
         "normal": 10,
         "veteran": 50

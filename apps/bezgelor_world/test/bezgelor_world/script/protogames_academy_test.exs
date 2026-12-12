@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Script.{Context, Encounter, Registry}
+  alias BezgelorWorld.Script.{Context, Encounter, Registry, SpellRows}
   alias BezgelorWorld.Script.ProtogamesAcademyTest.Spawner
   alias BezgelorWorld.Scripts.ProtogamesAcademy, as: Dungeon
   alias BezgelorWorld.Scripts.ProtogamesAcademy.{Botherbot, FlameWave, Flameling, Generator, Gromka, Icebox, Invulnotron, Iruki, Launcher, SeekNSlaughter, Shrapnel, SuperInvulnotron, Wrathbone}
@@ -161,17 +161,23 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       # (-1 is armor that cannot be broken: Invulnotron's outside his casts)
       assert spec_for(@invulnotron).interrupt_armor == -1
 
-      assert get_in(spec_for(@invulnotron).extra, ["cycle", "variants", "1", "spell"]) == 76_101
+      # (the first cast is the Basic one; the Knockdown cast 76101 is not used: a tester's review of reference videos)
+      assert get_in(spec_for(@invulnotron).extra, ["cycle", "variants", "1", "spell"]) == 76_164
       assert get_in(spec_for(@invulnotron_vet).extra, ["cycle", "variants", "1", "spell"]) == 81_673
-      assert get_in(spec_for(@invulnotron).extra, ["cycle", "variants", "1", "cast_ms"]) == 30_000
-      assert get_in(spec_for(@invulnotron_vet).extra, ["cycle", "variants", "1", "cast_ms"]) == 25_000
-      assert get_in(spec_for(@gromka).extra, ["cycle", "variants", "1", "cast_ms"]) == 35_000
-      # Annihilate, 10 s both times (veteran 20 s), at one of two places; Meteor Fire's 5.5 s follow, 2.75 s drop, 20 s field
-      assert %{"spell" => 76_328, "cast_ms" => 10_000, "spots" => [_, _]} = iruki_extra()["annihilate"]
-      assert %{"spell" => 82_235, "cast_ms" => 20_000} = spec_for(@iruki_vet).extra["annihilate"]
+      refute Enum.any?(Map.values(get_in(spec_for(@invulnotron).extra, ["cycle", "variants"])), &(&1["spell"] == 76_101))
+      # the casts' lengths are their rows' (30 s, veteran 25 s; Gromka's 35 s; Iruki's 15 s), not the JSON's
+      assert SpellRows.cast_ms(76_164) == 30_000 and SpellRows.cast_ms(81_673) == 25_000 and SpellRows.cast_ms(76_201) == 35_000
+      refute get_in(spec_for(@invulnotron).extra, ["cycle", "variants", "1", "cast_ms"])
+      # after his group's first failure every completed cast kills (designed)
+      assert get_in(spec_for(@invulnotron).extra, ["cycle", "after_fail_share"]) == 2.0
+      refute get_in(spec_for(@gromka).extra, ["cycle", "after_fail_share"]) || get_in(iruki_extra(), ["cycle", "after_fail_share"])
+      # Annihilate, 10 s both times (veteran 20 s), at one of two places; Meteor Fire's circle 0.7 s in, followed to
+      # 5.6 s, its meteor landing 2.5 s later and its ground burning for 20 s: the rows'
+      assert %{"spell" => 76_328, "spots" => [_, _]} = iruki_extra()["annihilate"]
+      assert SpellRows.cast_ms(76_328) == 10_000 and SpellRows.cast_ms(82_235) == 20_000
 
-      assert %{"spell" => 76_269, "damage_spell" => 76_532, "targets" => 5, "follow_ms" => 5_500, "drop_ms" => 2_750, "field_ms" => 20_000, "tick_ms" => 1_000} =
-               iruki_extra()["meteor_fire"]
+      assert %{"spell" => 76_269, "damage_spell" => 76_532, "targets" => 5, "cast_after_ms" => 700, "follow_ms" => 5_600, "drop_ms" => 2_500, "field_ms" => 20_000, "tick_ms" => 1_000} =
+               Iruki.meteor_timings(iruki_extra()["meteor_fire"])
 
       # (the two places are about 51 m from where he stands, on either side of him)
       iruki_at = Enum.find(doc()["spawns"], &(&1["id"] == "pa-iruki"))["position"]
@@ -181,17 +187,16 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
 
       # the tether and the disarm of the later casts (which cast is used when is the fight's, tested below), each
       # with the unit the client's GameFormula 646 / 608 names: the Tether Anchor and the Disarmed Weapon
-      assert %{"spell" => 76_109, "pushback" => true, "hold" => %{"kind" => "anchor", "aura" => 76_110, "creature" => 33_916}} =
+      assert %{"spell" => 76_109, "hold" => %{"kind" => "anchor", "aura" => 76_110, "creature" => 33_916}} =
                Enum.find(Map.values(get_in(spec_for(@invulnotron).extra, ["cycle", "variants"])), &(&1["spell"] == 76_109))
 
-      assert %{"spell" => 76_111, "pushback" => true, "hold" => %{"kind" => "weapon", "aura" => 76_112}} =
+      assert %{"spell" => 76_111, "hold" => %{"kind" => "weapon", "aura" => 76_112}} =
                Enum.find(Map.values(get_in(spec_for(@invulnotron).extra, ["cycle", "variants"])), &(&1["spell"] == 76_111))
 
       assert {:ok, %{dataint0: 33_916}} = BezgelorData.Store.get_game_formula(646)
       assert {:ok, %{dataint0: 60_075}} = BezgelorData.Store.get_game_formula(608)
-      # the next cast comes when the Moment of Opportunity ends (10 s, 5 s on veteran); the basic cast is not used
+      # the next cast comes when the Moment of Opportunity ends (10 s, 5 s on veteran)
       assert get_in(spec_for(@invulnotron).extra, ["cycle", "repeat_ms"]) == 10_000 and get_in(spec_for(@invulnotron_vet).extra, ["cycle", "repeat_ms"]) == 5_000
-      refute Enum.any?(Map.values(get_in(spec_for(@invulnotron).extra, ["cycle", "variants"])), &(&1["spell"] == 76_164))
       assert Enum.map(spec_for(@invulnotron).phases, & &1.health_below) == [100.0]
       # he stands still for the whole fight
       assert spec_for(@invulnotron).stationary
@@ -623,7 +628,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert spec.fixed_facing
       {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
       assert Instance.get_creature(zone, guid).script_flags.fixed_facing
-      assert eventually(fn -> 76_101 in casts(zone) end, 4_000)
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
       refute Enum.any?(entity_commands(), &face_unit?(&1, guid, player))
 
       # Control: the same pull without the flag turns him to the player (the check can see a turn); his cast later,
@@ -633,28 +638,49 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert eventually(fn -> Enum.any?(entity_commands(), &face_unit?(&1, guid, player)) end, 4_000)
     end
 
-    test "pulled: he shields himself with 3 points of interrupt armor and casts Shield and Destroy through the spell pipeline" do
+    # (the Basic cast's rows: Shielded 76103 at once, its 3 points of interrupt armor 1 s later, delayTime 1000)
+    test "pulled: he shields himself and casts Shield and Destroy through the spell pipeline; its 3 points of interrupt armor open 1 s later" do
       capture_events()
       spec = quick(spec(@invulnotron, abilities: []))
       {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
       assert armor_of(zone, guid) == -1
       assert Instance.get_creature(zone, guid).script_flags.moo_spell == 76_107
 
-      assert eventually(fn -> 76_101 in casts(zone) end, 4_000), "Shield and Destroy: #{inspect(casts(zone))}"
-      assert armor_of(zone, guid) == 3
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000), "Shield and Destroy: #{inspect(casts(zone))}"
       assert untouchable?(zone, guid)
+      assert armor_of(zone, guid) == -1, "the armor opened with the cast"
       assert match?({:error, _}, damage(zone, guid, player, 1)), "untouchable while the shield is up"
-      await_spell_start(76_101)
-      assert %{cycle: %{spell: 76_101}} = state_of(zone, guid)
+      assert eventually(fn -> armor_of(zone, guid) == 3 end, 1_500), "no armor 1 s into the cast"
+      await_spell_start(76_164)
+      assert %{cycle: %{spell: 76_164}} = state_of(zone, guid)
+    end
+
+    # (each Shield and Destroy proxies "IA Cycle - Reset Cooldowns" 76329 on him as it begins; its CooldownReset row,
+    # effect 108, lands on the players its 200 m round area takes)
+    test "his cast resets the group's running cooldowns as it begins" do
+      spec = quick(spec(@invulnotron, abilities: []))
+      {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0})
+      far = System.monotonic_time(:millisecond) + 600_000
+      server = Instance.via_tuple(elem(zone, 0), elem(zone, 1))
+      cooldowns = fn -> get_in(:sys.get_state(server), [Access.key(:player_info), player, Access.key(:caster), Access.key(:cooldowns)]) end
+
+      :sys.replace_state(server, fn state ->
+        update_in(state, [Access.key(:player_info), player, Access.key(:caster), Access.key(:cooldowns)], &Map.put(&1, 23_161, far))
+      end)
+
+      assert %{23_161 => ^far} = cooldowns.()
+      pull({zone, player, guid})
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
+      assert eventually(fn -> not Map.has_key?(cooldowns.(), 23_161) end, 2_000), "the cooldown still runs: #{inspect(cooldowns.())}"
     end
 
     test "an interrupt that gets through stops the cast: the shield is down, no armor, he can be hurt" do
       capture_events()
       spec = quick(spec(@invulnotron, abilities: []))
       {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> 76_101 in casts(zone) end, 4_000)
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
 
-      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_101]])
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_164]])
       assert armor_of(zone, guid) == -1
       refute untouchable?(zone, guid)
       assert state_of(zone, guid).cycle == nil
@@ -667,34 +693,46 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert player_health(zone, player) == before
     end
 
-    test "a cast that completes wipes the group; the map script hears of it" do
+    # (the cast's Damage row: half of each player's maximum health, parameterType 7; its last phase's ForcedMove throws
+    # them 20 m. The kill after a failure is designed: `after_fail_share`.)
+    test "a cast that completes takes half of everyone's health and throws them back; after that first failure a completed cast kills; the map script hears of it" do
       capture_events()
       spec = quick(spec(@invulnotron, abilities: []))
       {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
       other = join(zone, id: 7_702, position: {6.0, 0.0, 0.0})
-      assert eventually(fn -> 76_101 in casts(zone) end, 4_000)
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
+      full = player_health(zone, player)
 
       trigger(zone, script_name(zone, guid), :on_timer, [:cycle_end, nil])
       assert_action(zone, {:signal, :map, "shield_failed", %{"boss" => "invulnotron"}})
       assert_receive {:encounter_event, :mechanic, %{mechanic: "shield", outcome: "failed"}}, 2_000
-      assert eventually(fn -> player_health(zone, player) <= 0 and player_health(zone, other) <= 0 end, 3_000), "the first completed cast did not kill everyone"
+      assert eventually(fn -> player_health(zone, player) < full end, 3_000)
+      assert_in_delta player_health(zone, player), full / 2, 1
+      assert player_health(zone, other) > 0
+      assert_action(zone, {:push, ^player, {24.0, _, _}, flight: %{ms: 1_500, height: 10.0}})
+
+      trigger(zone, script_name(zone, guid), :on_timer, [:cycle_begin, nil])
+      trigger(zone, script_name(zone, guid), :on_timer, [:cycle_end, nil])
+      assert eventually(fn -> player_health(zone, player) <= 0 and player_health(zone, other) <= 0 end, 3_000), "the completed cast after a failure did not kill everyone"
     end
 
     test "every later cast begins when the Moment of Opportunity ends, whatever his health, and pushes the group back; above a third of his health it tethers, and the tether does not end by itself" do
       capture_events()
       spec = quick(spec(@invulnotron, abilities: []))
       {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> 76_101 in casts(zone) end, 4_000)
-      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_101]])
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_164]])
       refute untouchable?(zone, guid)
       # (40% of his health: no cast comes of the health itself, and it is still the tether, not the disarm)
       health_pct(zone, guid, player, 40)
 
       # The next cast comes when the 10 s Moment of Opportunity (76107) is over.
-      assert eventually(fn -> untouchable?(zone, guid) and armor_of(zone, guid) == 3 end, 13_000), "no second cast"
-      # It opens with the pushback: the player, 4 m from him, is thrown further off, and is tethered (76110).
-      assert 76_109 in casts(zone)
-      assert_action(zone, {:push, ^player, {24.0, _, _}, flight: %{ms: 1_400, height: 10.0}})
+      # It opens with the pushback (its ForcedMove row: 20 m in 1.5 s, 10 m high): the player, 4 m from him, is thrown
+      # further off, and is tethered (76110). Its shield comes 0.5 s in and its armor 1 s after that (Shielded's rows).
+      assert eventually(fn -> 76_109 in casts(zone) end, 13_000), "no second cast"
+      assert_action(zone, {:push, ^player, {24.0, _, _}, flight: %{ms: 1_500, height: 10.0}})
+      assert eventually(fn -> untouchable?(zone, guid) end, 1_000)
+      assert eventually(fn -> armor_of(zone, guid) == 3 end, 1_500)
       # When the player lands a Tether Anchor (33916) stands there, and he casts the tether (76110) at them from
       # it, as a proxy of his cast: the anchor is the unit the tether is measured from. They are not knocked
       # down (76102): they move again at once.
@@ -730,8 +768,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       capture_events()
       spec = quick(spec(@invulnotron, abilities: []))
       {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> 76_101 in casts(zone) end, 4_000)
-      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_101]])
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_164]])
       health_pct(zone, guid, player, 30)
 
       assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:apply_aura, ^player, 76_112, :self, parent: 76_111, subdue_at: _}}, &1)) end, 13_000), "no disarm"
@@ -758,13 +796,13 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     test "the first cast of a fight neither throws nor holds anyone; a wipe ends what held a player" do
       spec = quick(spec(@invulnotron, abilities: []))
       {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> 76_101 in casts(zone) end, 4_000)
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
       Process.sleep(400)
       refute Enum.any?(actions(zone), &match?({_, {:push, _, _, _}}, &1)), "the first cast throws the group"
       refute Enum.any?(actions(zone), &(match?({_, {:apply_aura, _, _, _}}, &1) or match?({_, {:apply_aura, _, _, _, _}}, &1))), "the first cast puts an effect on a player"
 
       # (a later cast above a third of his health: the tether; then the fight ends)
-      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_101]])
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_164]])
       trigger(zone, script_name(zone, guid), :on_timer, [:cycle_begin, nil])
       assert_action(zone, {:apply_aura, ^player, 76_110, :self, _})
       assert eventually(fn -> creatures_of(zone, 33_916, {24.0, 0.0, 0.0}, 1.0) != [] end, 3_000)
@@ -809,8 +847,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       stood = {bx + sx * 15.0, by, bz + sz * 15.0}
       spec = quick(spec(@invulnotron, abilities: []))
       {zone, player, guid} = fight(@invulnotron, spec, boss_at, stood) |> pull()
-      assert eventually(fn -> 76_101 in casts(zone) end, 4_000)
-      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_101]])
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_164]])
       health_pct(zone, guid, player, 30)
       trigger(zone, script_name(zone, guid), :on_timer, [:cycle_begin, nil])
 
@@ -831,8 +869,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     test "the throw always goes away from him, however far off the player already stands" do
       spec = quick(spec(@invulnotron, abilities: []))
       {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> 76_101 in casts(zone) end, 4_000)
-      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_101]])
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_164]])
       # The player runs off: 28 m from him, then 40 m, when the next cast begins. Each time they land 20 m further out.
       for {from, to} <- [{{0.0, 0.0, 28.0}, {0.0, 0.0, 48.0}}, {{-40.0, 0.0, 0.0}, {-60.0, 0.0, 0.0}}] do
         Instance.player_moved(zone, player, from, {0.0, 0.0, 0.0})
@@ -846,7 +884,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     test "a wipe resets the cycle: no shield, no armor, no timers" do
       spec = quick(spec(@invulnotron, abilities: []))
       {zone, _player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> 76_101 in casts(zone) end, 4_000)
+      assert eventually(fn -> 76_164 in casts(zone) end, 4_000)
       trigger(zone, script_name(zone, guid), :on_evade, [])
       refute untouchable?(zone, guid)
       assert state_of(zone, guid).cycle == nil
@@ -910,12 +948,18 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
         assert spins[c.entity.guid] == if(place["spin"] == "left", do: 1, else: -1)
       end
 
-      # The rate a tester measured on the client (2026-12-07): the top left totem 2.012 rad round 20 s into her first
-      # cast bar, 29 s after the totems light as her opening line begins (its 8 s, then her cast 1 s after the pull).
+      # The rate is the Spin rows' of the instance's difficulty (dataBits08 turns in dataBits03 ms): 3 turns in 180 s on
+      # normal, 1.5 in 60 s on veteran; each 0.5 s step on normal is a 120th of a turn.
       assert spec.extra["opening_ms"] == 8_000
-      spin = spec.extra["spin"]
-      [turns, ms] = for k <- ["turns", "ms"], do: if(is_map(spin[k]), do: spin[k]["normal"], else: spin[k])
-      assert_in_delta 2 * :math.pi() * turns * 29_000 / ms, 2.012, 0.001
+      refute spec.extra["spin"]
+      for {difficulty, turns, ms} <- [{0, 3.0, 180_000}, {1, 1.5, 60_000}] do
+        assert [%{dataBits03: ^ms} = row | _] = SpellRows.rows(76_211, 3, difficulty)
+        assert_in_delta SpellRows.float(row.dataBits08), turns, 0.001
+      end
+
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:turn, _, _, 500}}, &1)) end, 1_000)
+      {_, {:turn, _, step, 500}} = Enum.find(actions(zone), &match?({_, {:turn, _, _, 500}}, &1))
+      assert_in_delta abs(step), 2 * :math.pi() / 120, 0.0001
 
       # A totem never stops turning: it faces another way a second later, and again a second after that.
       yaws = fn -> for c <- creatures_of(zone, 67_609, @gromka_top, 150.0), into: %{}, do: {c.entity.guid, elem(c.entity.rotation, 0)} end
@@ -933,20 +977,23 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     # across her room before her first cast and after her Teleport; a tester on the client, 2026-12-08)
     test "she never swings at a player out of her reach: not before her first cast, not after an interrupt, not across her teleport" do
       top = {-24_424.6, -974.09, -28_788.1}
-      bottom = {-24_513.94, -974.71, -28_865.23}
+      bottom = {-24_510.5, -974.72, -28_862.3}
       spec = quick(spec(@gromka, auto_attack: [76_199, 76_200]))
       refute Enum.any?(spec_for(@gromka).abilities, &(&1.spell4_id in [76_199, 76_200])), "an ability casts her swing"
 
-      # (the player 20 m from her, beyond her 5 m swings)
+      # (the player 20 m from her; her swings, auto-attacks, reach their Spell4's 200 m, and no ability of hers casts them)
       {zone, player, guid} = fight(@gromka, spec, top, {-24_439.7, -974.09, -28_801.1}) |> pull()
       swings = fn -> Enum.count(casts(zone), &(&1 in [76_199, 76_200])) end
       assert eventually(fn -> 76_201 in casts(zone) end, 4_000)
       trigger(zone, script_name(zone, guid), :on_interrupted, [[76_201]])
       Process.sleep(1_000)
       health_pct(zone, guid, player, 65)
+      # (her auto-attack is off from the stage's start, across the Teleport)
+      assert_action(zone, {:auto_attack, :self, false})
       assert eventually(fn -> Context.distance(Instance.get_creature(zone, guid).entity.position, bottom) < 1.0 end, 3_000)
       Process.sleep(2_000)
       assert swings.() == 0, "she swung: #{inspect(casts(zone))}"
+      refute Instance.get_creature(zone, guid).auto_attack, "her auto-attack came back across her teleport"
     end
 
     test "the first stage's totems stand from her spawn, unlit; her first cast lights them, not new ones" do
@@ -970,11 +1017,11 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert eventually(fn -> flames_held(zone) == 16 end, 1_000), "the new totems are not lit"
     end
 
-    test "the first time she appears her totems light and she waits out Phineas's line, then attacks; one who pulls her first is not attacked anew; her swings reach 5 m" do
+    test "the first time she appears her totems light and she waits out Phineas's line, then attacks; one who pulls her first is not attacked anew; her swings reach their Spell4's 200 m" do
       spec = quick(spec(@gromka, abilities: []))
       # (the player 40 m off, out of her aggro range)
       {zone, player, guid} = fight(@gromka, spec, @gromka_top, {-24_464.6, -974.09, -28_788.1})
-      assert Instance.get_creature(zone, guid).script_flags.attack_range == 5.0, "her swings reach their Spell4's 200 m"
+      refute Map.has_key?(Instance.get_creature(zone, guid).script_flags, :attack_range), "her swings' reach is set by the script"
 
       # (the map script's signal as she first appears)
       trigger(zone, script_name(zone, guid), :on_signal, [:opening, nil])
@@ -1002,8 +1049,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       # (in her room: she stands at the top end, the player 20 m from her; her teleports are to the room's two
       # ends, which a fight elsewhere would leash)
       top = {-24_424.6, -974.09, -28_788.1}
-      # (the bottom is where a tester saw her stand, 4.5 m from Teleport (Bottom)'s WorldLocation 48385)
-      bottom = {-24_513.94, -974.71, -28_865.23}
+      # (the bottom is Teleport (Bottom)'s WorldLocation 48385)
+      bottom = {-24_510.5, -974.72, -28_862.3}
       spec = quick(spec(@gromka, abilities: []))
       {zone, player, guid} = fight(@gromka, spec, top, {-24_439.7, -974.09, -28_801.1}) |> pull()
       assert eventually(fn -> 76_201 in casts(zone) end, 4_000)
@@ -1043,8 +1090,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       yaws = fn -> for c <- creatures_of(zone, 67_609, top, 150.0), into: %{}, do: {c.entity.guid, elem(c.entity.rotation, 0)} end
       # Their flame is one cast held on (its damage every 0.5 s in it), not cast again each tick: the client drew
       # the cone afresh at each cast, a flicker.
-      # (the eight of the first stage, and these six)
-      assert eventually(fn -> flames_held(zone) == 14 end, 3_000), "the totems' flame"
+      # (these six, each held once: the log of script actions keeps only the latest, and the first stage's eight may be gone from it)
+      held = fn -> for c <- totems, do: Enum.count(actions(zone), &match?({_, {:cast, g, 76_209, nil, [repeat_ms: 500]}} when g == c.entity.guid, &1)) end
+      assert eventually(fn -> held.() == List.duplicate(1, 6) end, 3_000), "the totems' flame: #{inspect(held.())}"
       first = yaws.()
       Process.sleep(1_500)
       assert yaws.() == first, "a totem turns in the last stage"
@@ -1057,16 +1105,22 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
         totem = Enum.find(totems, &(Context.distance(&1.entity.position, {x, y, z}) < 1.0))
         assert totem && abs(elem(totem.entity.rotation, 0) - yaw) < 0.01, "totem #{i} faces #{inspect(totem && totem.entity.rotation)}, not #{yaw}"
       end
-      assert flames_held(zone) == 14 and flames_cast(zone) == 0, "the flame was cast again"
+      assert held.() == List.duplicate(1, 6) and flames_cast(zone) == 0, "the flame was cast again"
     end
 
-    test "a Shield and Destroy that completes wipes the group" do
+    # (76201's Damage row: half of the maximum health, parameterType 7; every completion, a failure before or not)
+    test "a Shield and Destroy that completes takes half of each player's health, each time" do
       spec = quick(spec(@gromka, abilities: []))
       {zone, player, guid} = fight(@gromka, spec, {0.0, 0.0, 0.0}, {30.0, 0.0, 0.0}) |> pull()
       assert eventually(fn -> 76_201 in casts(zone) end, 4_000)
+      full = player_health(zone, player)
       trigger(zone, script_name(zone, guid), :on_timer, [:cycle_end, nil])
       assert_action(zone, {:signal, :map, "shield_failed", %{"boss" => "gromka"}})
-      assert eventually(fn -> player_health(zone, player) <= 0 end, 3_000), "the first completed cast did not kill"
+      assert eventually(fn -> player_health(zone, player) < full end, 3_000)
+      assert_in_delta player_health(zone, player), full / 2, 1
+      trigger(zone, script_name(zone, guid), :on_timer, [:cycle_begin, nil])
+      trigger(zone, script_name(zone, guid), :on_timer, [:cycle_end, nil])
+      assert eventually(fn -> player_health(zone, player) <= 0 end, 3_000), "the second completed cast did not take the other half"
     end
 
     for speed <- [8.0, 25.0] do
@@ -1218,7 +1272,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert length(waves.()) == 7, "the next waves came too soon"
       assert eventually(fn -> length(waves.()) == 14 end, 3_000), "the next wave of every row"
 
-      # Each walks straight across in its row's lane (85 m in 12.75 s): never off the line from its start to its end.
+      # Each walks straight across in its row's lane, at Flame Wave (Move)'s speed (76222's ForcedMove: 90 m in 15 s, so the 85 m
+      # in about 14.2 s): never off the line from its start to its end.
+      assert_in_delta FlameWave.speed(), 6.0, 0.0001
       off_lane = fn {px, _, pz} ->
         Enum.all?(rows, fn %{"at" => [ax, _, az], "to" => [tx, _, tz]} ->
           {dx, dz} = {tx - ax, tz - az}
@@ -1229,7 +1285,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
 
       for w <- waves.(), do: refute(off_lane.(BezgelorWorld.Zone.CreatureCombat.current_position(w, System.monotonic_time(:millisecond))), "a wave left its lane")
       ends = for %{"to" => [x, y, z]} <- rows, do: {x, y, z}
-      for {_, {:move_to, :self, to, speed}} <- actions(zone), speed > 6.0 and speed < 7.0, do: assert(Enum.any?(ends, &(Context.distance(&1, to) < 0.5)), inspect(to))
+      walks = for {_, {:move_to, :self, to, speed}} <- actions(zone), abs(speed - 6.0) < 0.0001, do: to
+      assert walks != [], "no wave walks at 6 m/s"
+      for to <- walks, do: assert(Enum.any?(ends, &(Context.distance(&1, to) < 0.5)), inspect(to))
       for %{"at" => [ax, _, az], "to" => [tx, _, tz]} <- rows, do: assert_in_delta(:math.sqrt(:math.pow(tx - ax, 2) + :math.pow(tz - az, 2)), 85.0, 0.1)
 
       assert eventually(fn -> player_health(zone, player) < before end, 8_000), "the wave did not burn the player in its lane"
@@ -1397,6 +1455,21 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert eventually(fn -> attackable?.() end, 2_000), "he stays out of reach of spells after Annihilate"
     end
 
+    # (76328's UnitPropertyModifier rows on its caster last 9.5 s of the 10 s cast)
+    test "his immunity during Annihilate lasts the cast's own 9.5 s, half a second short of the cast" do
+      {zone, player, guid} = iruki_fight()
+      health_pct(zone, guid, player, 65)
+      assert eventually(fn -> state_of(zone, guid).donut != nil end, 6_000)
+      assert SpellRows.caster_modifier_ms(76_328) == 9_500
+      assert_action(zone, {:timer, :annihilate_immune_end, 9_500})
+      assert_action(zone, {:timer, :annihilate_end, 10_300})
+      assert untouchable?(zone, guid)
+
+      trigger(zone, script_name(zone, guid), :on_timer, [:annihilate_immune_end, nil])
+      assert eventually(fn -> not untouchable?(zone, guid) end, 1_000), "still untouchable after the cast's immunity"
+      assert state_of(zone, guid).donut != nil, "Annihilate ended with its immunity"
+    end
+
     test "Annihilate is his own cast at the Donut Anchor in the bubble: the ring is drawn around the anchor" do
       {zone, player, guid} = iruki_fight()
       health_pct(zone, guid, player, 65)
@@ -1423,7 +1496,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert MapSet.size(places) == 2
     end
 
-    test "as Annihilate ends Shield and Destroy (15 s, armor 2) and Meteor Fire begin together; a cast that completes wipes the group" do
+    test "as Annihilate ends Shield and Destroy (15 s, armor 2) and Meteor Fire begin together; a cast that completes takes half of each player's health" do
       {zone, player, guid} = iruki_fight()
       Process.sleep(500)
       assert meteors(zone) == 0, "Meteor Fire before the first Annihilate"
@@ -1434,8 +1507,10 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert armor_of(zone, guid) == 2 and untouchable?(zone, guid)
       assert meteors(zone) == 1, "no Meteor Fire with it"
 
+      full = player_health(zone, player)
       trigger(zone, script_name(zone, guid), :on_timer, [:cycle_end, nil])
-      assert eventually(fn -> player_health(zone, player) <= 0 end, 3_000), "a completed Shield and Destroy did not kill"
+      assert eventually(fn -> player_health(zone, player) < full end, 3_000), "a completed Shield and Destroy did not hurt"
+      assert_in_delta player_health(zone, player), full / 2, 1
     end
 
     test "Meteor Fire: the circle follows its player, stops, the meteor lands there and the ground hurts whoever stands in it until the field is gone" do
@@ -2675,7 +2750,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     test "a point taken from a boss's armor during its cast does not come back" do
       fights =
         for {id, spec, spell, armor} <- [
-              {@invulnotron, quick(spec(@invulnotron, abilities: [])), 76_101, 3},
+              {@invulnotron, quick(spec(@invulnotron, abilities: [])), 76_164, 3},
               {@seek, spec(@seek, abilities: ["Barrage"], first: 150, every: 60_000), 76_262, 2},
               {@wrathbone, spec(@wrathbone, abilities: ["Ground and Pound"], first: 150, every: 60_000), 76_742, 2}
             ] do
