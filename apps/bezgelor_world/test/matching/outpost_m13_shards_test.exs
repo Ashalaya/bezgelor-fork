@@ -53,6 +53,15 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     Instance.player_moved(zone, player_guid(7_701), wl(33_115), {0.0, 0.0, 0.0})
     assert eventually(fn -> objective_active?(zone, 253) end, 10_000)
     assert eventually(fn -> length(everywhere(zone, @shard)) == 17 end, 10_000)
+    # The tracker shows "(Optional) [17 remaining] Defend the Accelerite Shards" (retail).
+    assert eventually(fn -> defend_count(zone) == 17 end, 3_000), "252 counts #{inspect(defend_count(zone))}"
+  end
+
+  defp defend_count(zone) do
+    case public_events(zone)[108] do
+      nil -> nil
+      e -> Enum.find_value(e.objective_states, &(&1.id == 252 && &1.count))
+    end
   end
 
   defp objective_active?(zone, id) do
@@ -106,6 +115,7 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
 
     assert %{lost: lost} = shards_state(zone)
     assert lost >= 1
+    assert defend_count(zone) == 17 - lost
     # One shard of 17 lost: the optional objective holds until the last one is gone.
     assert objective_active?(zone, 252)
   end

@@ -65,8 +65,18 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   @doc "Where marauders come in."
   def entries, do: @entries
 
+  @doc "How many shards the hold holds: the instance document's (17)."
+  def shard_total do
+    doc = BezgelorData.Instances.for_world(1319)
+    doc |> BezgelorData.Instances.spawns(:normal) |> Enum.count(&(&1.creature_id == @shard))
+  end
+
+  # The tracker's "[n remaining]" of the optional objective is its count: the shards not yet lost
+  # (retail: "[17 remaining]" from the start). Set once the event is up, and after each loss.
+  defp remaining(s), do: {:public_event, :set, @event, {@defend_objective, max(shard_total() - s.lost, 0)}}
+
   @impl true
-  def on_load(_ctx), do: {[], initial()}
+  def on_load(_ctx), do: {[{:timer, :count, 500}], initial()}
 
   defp initial, do: %{active: false, thieves: %{}, lost: 0, failed: false, next_kind: 0}
 
@@ -76,7 +86,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
     if s.active,
       do: :ok,
-      else: {[{:timer, :wave, 1_000}, {:timer, :tick, @tick_ms}] ++ guard_shards(), %{s | active: true}}
+      else: {[{:timer, :wave, 1_000}, {:timer, :tick, @tick_ms}, remaining(s)] ++ guard_shards(), %{s | active: true}}
   end
 
   def on_public_event_objective(@event, @kill_objective, :succeeded, _count, ctx),
@@ -145,6 +155,8 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
   def on_timer(:guard, _data, _ctx), do: guard_shards()
 
+  def on_timer(:count, _data, ctx), do: [remaining(current(ctx))]
+
   def on_timer(_name, _data, _ctx), do: :ok
 
   @impl true
@@ -211,8 +223,8 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
         all_gone? = Context.creatures(ctx, @shard) == [] and carrying_guids(%{s | thieves: thieves}) == []
         fail = if all_gone? and not s.failed, do: [{:public_event, :fail, @event, @defend_objective}], else: []
 
-        {acc ++ [{:despawn, guid}] ++ fail,
-         %{s | thieves: thieves, lost: s.lost + 1, failed: s.failed or fail != []}}
+        s = %{s | thieves: thieves, lost: s.lost + 1, failed: s.failed or fail != []}
+        {acc ++ [{:despawn, guid}, remaining(s)] ++ fail, s}
 
       view.in_combat? ->
         {acc, s}
