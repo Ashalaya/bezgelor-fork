@@ -40,4 +40,35 @@ defmodule BezgelorWorld.Zone.ClientSideInteractionsTest do
     assert %{interactionType: 5} = ClientSideInteractions.row(spell(36_197))
     assert ClientSideInteractions.time_limit(spell(36_197)) == nil
   end
+
+  describe "a unit with several activate spells behind prerequisites" do
+    # CH521 - Wiggleroot Radish (Challenge 521, Everything's Coming Up Radishes): slot 00 38434
+    # behind 12972 (aura 38432 >= 2 stacks), 01 38433 behind 12970 (== 1), 02 37176 with none.
+    # The client casts the first slot whose prerequisite holds (WildStar64.exe 0x14046c580).
+    @radish 33_717
+
+    defp radish_spells(stacks) do
+      {:ok, creature} = Store.get_creature_full(@radish)
+      unit = %{aura_stacks: if(stacks > 0, do: %{38_432 => stacks}, else: %{}), auras: if(stacks > 0, do: [38_432], else: [])}
+      ClientSideInteractions.activate_spells(creature, unit)
+    end
+
+    test "no Gardner's Grip stack: the first pull, 37176, comes first" do
+      assert hd(radish_spells(0)) == 37_176
+    end
+
+    test "one stack: the second pull, 38433, comes first" do
+      assert hd(radish_spells(1)) == 38_433
+    end
+
+    test "two or more stacks: the third pull, 38434, comes first" do
+      assert hd(radish_spells(2)) == 38_434
+      assert hd(radish_spells(5)) == 38_434
+    end
+
+    test "without a unit no prerequisite is read: the first slot with a spell" do
+      {:ok, creature} = Store.get_creature_full(@radish)
+      assert hd(ClientSideInteractions.activate_spells(creature, nil)) == 38_434
+    end
+  end
 end
