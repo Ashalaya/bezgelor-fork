@@ -43,7 +43,12 @@ defmodule BezgelorWorld.Zone.StepBars do
   bar is hidden only while the slot is still ours: a source that took the slot after us has its own
   bar up, and a hide would wipe it.
   """
-  @spec plan(non_neg_integer(), map(), (non_neg_integer(), float() -> boolean()), (non_neg_integer() -> boolean())) ::
+  @spec plan(
+          non_neg_integer(),
+          map(),
+          (non_neg_integer(), float() -> boolean()),
+          (non_neg_integer() -> boolean())
+        ) ::
           {map() | nil, [{:to_player, atom(), binary()}]}
   def plan(guid, info, near?, occupied?) do
     log = Map.get(info, :quests) || QuestLog.new()
@@ -61,7 +66,9 @@ defmodule BezgelorWorld.Zone.StepBars do
             do: [PlayerAuras.action_bar(guid, have.shortcut_set, 0)],
             else: []
 
-        show = if shown, do: [PlayerAuras.action_bar(guid, shown.shortcut_set, shown.set)], else: []
+        show =
+          if shown, do: [PlayerAuras.action_bar(guid, shown.shortcut_set, shown.set)], else: []
+
         {shown, hide ++ show}
     end
   end

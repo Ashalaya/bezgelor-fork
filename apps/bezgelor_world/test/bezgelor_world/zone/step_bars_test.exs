@@ -17,7 +17,12 @@ defmodule BezgelorWorld.Zone.StepBarsTest do
   @vehicle_in_slot_0 fn slot -> slot == 0 end
 
   defp info(progress \\ [1, 0, 0, 0, 0], extra \\ %{}) do
-    Map.merge(%{quests: QuestLog.new([%{id: 4766, state: 1, flags: 2, objectives: progress, reset: nil}])}, extra)
+    Map.merge(
+      %{
+        quests: QuestLog.new([%{id: 4766, state: 1, flags: 2, objectives: progress, reset: nil}])
+      },
+      extra
+    )
   end
 
   defp shown_set(out) do
@@ -26,7 +31,17 @@ defmodule BezgelorWorld.Zone.StepBarsTest do
 
   test "the bar is shown near the airman with the step open and slot 0 free" do
     {bar, out} = StepBars.plan(@guid, info(), @near, @free)
-    assert bar == %{quest: 4766, index: 1, creature: 17_621, shortcut_set: 0, set: 138, reach: 20.0, switch: :show_and_tell_illusions}
+
+    assert bar == %{
+             quest: 4766,
+             index: 1,
+             creature: 17_621,
+             shortcut_set: 0,
+             set: 138,
+             reach: 20.0,
+             switch: :show_and_tell_illusions
+           }
+
     assert [_show] = shown_set(out)
   end
 
@@ -44,7 +59,10 @@ defmodule BezgelorWorld.Zone.StepBarsTest do
 
   test "a bar shown is not wiped when a vehicle has taken slot 0 since" do
     {bar, _} = StepBars.plan(@guid, info(), @near, @free)
-    {nil, out} = StepBars.plan(@guid, info([1, 0, 0, 0, 0], %{step_bar: bar}), @far, @vehicle_in_slot_0)
+
+    {nil, out} =
+      StepBars.plan(@guid, info([1, 0, 0, 0, 0], %{step_bar: bar}), @far, @vehicle_in_slot_0)
+
     assert out == []
   end
 

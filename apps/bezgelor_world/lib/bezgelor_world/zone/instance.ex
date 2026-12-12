@@ -2207,7 +2207,9 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_cast({:quest_abandon, guid, quest_id}, state),
-    do: {:noreply, state |> update_quests(guid, &PlayerQuests.abandon(&1, quest_id)) |> step_bars(guid)}
+    do:
+      {:noreply,
+       state |> update_quests(guid, &PlayerQuests.abandon(&1, quest_id)) |> step_bars(guid)}
 
   def handle_cast({:quest_retry, guid, quest_id}, state) do
     {:noreply,
@@ -2219,7 +2221,13 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:quest_complete, guid, quest_id, reward, communicator}, state) do
     state =
       update_quests(state, guid, fn info, entity ->
-        PlayerQuests.complete(info, quest_id, reward, communicator, quest_ctx(state, entity, info))
+        PlayerQuests.complete(
+          info,
+          quest_id,
+          reward,
+          communicator,
+          quest_ctx(state, entity, info)
+        )
       end)
 
     {:noreply, step_bars(state, guid)}
