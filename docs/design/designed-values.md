@@ -3806,8 +3806,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   unit stands for it. It holds for 1 of the 228 objectives that use a type 9 group (the others
   either name the group's members, list several ids or are not talks, so nothing says which id
   belongs to which unit). Where: `BezgelorData.UnitNameGroups.aliases/0`,
-  `Quest.Relations`, `tools/designed_spawns/generate.py` (`text_named_talk`). Off with
-  `config :bezgelor_data, :unit_name_text_alias, false` (the spawns then need the generator rerun).
+  `Quest.Relations`, `tools/designed_spawns/generate.py` (`text_named_talk`).
   Status: designed (the value is a guess).
 - **ActivateEntity counts a member of its TargetGroup** whatever `data` names
   (NF matches `data` only). Basis: the client's marker matcher (0x140550c50)

@@ -21,8 +21,7 @@ defmodule BezgelorData.UnitNameGroups do
   Calmwater Ritual" (5853), objective 8895 (TalkToTargetGroup, group 2787), lists 25575, a
   Graveyard wheelbarrow, while its text names the Calmwater Lightningchanter, Creature2 34846.
   Where a TalkToTargetGroup objective's type 9 group lists one id and its text names one other
-  creature, that creature carries the id (`alias_of/1`, `name_id/1`). Designed; off with
-  `config :bezgelor_data, :unit_name_text_alias, false`.
+  creature, that creature carries the id (`alias_of/1`, `name_id/1`). Designed.
   """
 
   alias BezgelorData.Store
@@ -57,24 +56,20 @@ defmodule BezgelorData.UnitNameGroups do
   """
   @spec aliases() :: %{non_neg_integer() => non_neg_integer()}
   def aliases do
-    if Application.get_env(:bezgelor_data, :unit_name_text_alias, true) do
-      case :persistent_term.get({__MODULE__, :aliases}, nil) do
-        nil ->
-          case build_aliases(Store.list(:quest_objectives)) do
-            {:ok, map} ->
-              :persistent_term.put({__MODULE__, :aliases}, map)
-              map
+    case :persistent_term.get({__MODULE__, :aliases}, nil) do
+      nil ->
+        case build_aliases(Store.list(:quest_objectives)) do
+          {:ok, map} ->
+            :persistent_term.put({__MODULE__, :aliases}, map)
+            map
 
-            # Static data not loaded yet: no aliases, and nothing cached.
-            :unavailable ->
-              %{}
-          end
+          # Static data not loaded yet: no aliases, and nothing cached.
+          :unavailable ->
+            %{}
+        end
 
-        map ->
-          map
-      end
-    else
-      %{}
+      map ->
+        map
     end
   end
 
