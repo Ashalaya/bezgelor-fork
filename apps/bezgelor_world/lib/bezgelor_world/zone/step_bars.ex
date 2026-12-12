@@ -34,23 +34,47 @@ defmodule BezgelorWorld.Zone.StepBars do
   ]
 
   @doc """
-  The bar to show for a player and the packets that change it from the one shown, as
-  `{bar_or_nil, outbound}`. `near?.(creature_id, reach)` says whether a live unit of the creature is
-  within `reach` of the player.
+  The bar a player should see now, and the packets that change the one they see, as
+  `{bar_or_nil, outbound}`.
+
+  `near?.(creature_id, reach)` says whether a live unit of the creature is within `reach` of the player.
+  `occupied?.(slot)` says whether another source (a vehicle, an ActionBarSet aura, a bot) holds the
+  bar slot. The client shows one bar per slot, so a bar is never shown over another source's, and a
+  bar is hidden only while the slot is still ours: a source that took the slot after us has its own
+  bar up, and a hide would wipe it.
   """
-  @spec plan(non_neg_integer(), map(), (non_neg_integer(), float() -> boolean())) ::
+  @spec plan(non_neg_integer(), map(), (non_neg_integer(), float() -> boolean()), (non_neg_integer() -> boolean())) ::
           {map() | nil, [{:to_player, atom(), binary()}]}
-  def plan(guid, info, near?) do
+  def plan(guid, info, near?, occupied?) do
     log = Map.get(info, :quests) || QuestLog.new()
     want = Enum.find(@bars, &wanted?(&1, log, near?))
+    shown = if want && not occupied?.(want.shortcut_set), do: want
     have = Map.get(info, :step_bar)
 
-    if want == have do
-      {have, []}
-    else
-      hide = if have, do: [PlayerAuras.action_bar(guid, have.shortcut_set, 0)], else: []
-      show = if want, do: [PlayerAuras.action_bar(guid, want.shortcut_set, want.set)], else: []
-      {want, hide ++ show}
+    cond do
+      shown == have ->
+        {have, []}
+
+      true ->
+        hide =
+          if have && not occupied?.(have.shortcut_set),
+            do: [PlayerAuras.action_bar(guid, have.shortcut_set, 0)],
+            else: []
+
+        show = if shown, do: [PlayerAuras.action_bar(guid, shown.shortcut_set, shown.set)], else: []
+        {shown, hide ++ show}
+    end
+  end
+
+  @doc """
+  The ActionBarShortcutSet the step bar shows in `slot`, or nil. Last of the sources a bar button is
+  read from (`Zone.Instance`, `bar_button`).
+  """
+  @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
+  def shown_bar(info, slot) do
+    case info && Map.get(info, :step_bar) do
+      %{shortcut_set: ^slot, set: set} -> set
+      _ -> nil
     end
   end
 

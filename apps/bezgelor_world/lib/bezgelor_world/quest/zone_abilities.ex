@@ -64,11 +64,11 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # Its spell (29062) is granted by no table. Both the objective and the spell's cast group name
   # only Ric (21646). Reach is the spell's targetMaxRange. The cast does not use Ric up.
   # "Use Radu's illusions on the Captured Crimson Airman" (Show and Tell 4766, QuestObjective 6583: ActivateEntity,
-  # data 0, TargetGroup 6361 = the airman 17621, no activate spell). The step is learning his greatest fear, so the
-  # buzzbing's threat (Spell4 26720 "Threaten With Buzzbing - Q4766") at him does it; the other threats (26718,
-  # 26719, 26721) are cast and count nothing. The threat has no range of its own (its min and max range are 0), so
-  # the reach is ours: the 20 m the illusions' action bar shows at (`BezgelorWorld.Zone.StepBars`). The airman is
-  # not used up (`@aimed`): the next step captures a buzzbing in the same camp. Switch `show_and_tell_illusions`.
+  # data 0, TargetGroup 6361 = the Captured Crimson Airman 17621, no activate spell). The objective asks the player to
+  # learn the airman's greatest fear with the illusions; here the Threaten With Buzzbing button (Spell4 26720) cast
+  # at him is the one that counts, and the three other illusions are only cast. The spell has no range of its own
+  # (min and max range 0), so the reach is ours: the 20 m the illusions' bar is shown within (`Zone.StepBars`).
+  # The airman is not used up (`@aimed`). Switch `show_and_tell_illusions`, read when the zone abilities load.
   @designed %{
     6_583 => {26_720, 20.0},
     9_447 => {32_541, 5.0},

@@ -176,6 +176,30 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     end
   end
 
+    test "pressing the buzzbing button on the shown bar does the step", %{id: id, zone: zone} do
+      guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
+      assert {0, 138, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
+
+      # Button 2 of set 138 is Threaten With Buzzbing (26720, shortcut type 6).
+      assert :cast ==
+               Instance.bar_button(zone, guid, %{
+                 set: 138,
+                 index: 2,
+                 target: 0,
+                 position: nil,
+                 client_cast_id: 5
+               })
+
+      assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 3_000), inspect(objectives(id))
+    end
+
+    test "abandoning the quest hides the bar at once", %{id: id, zone: zone} do
+      guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
+      assert {0, 138, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
+      Instance.quest_abandon(zone, guid, @quest)
+      assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
+    end
+
   defp at_step(zone, id, progress, position) do
     MemoryStore.save_quest(id, quest(progress))
     guid = enter(zone, connection(), id: id, position: @away, character: [level: 15])
