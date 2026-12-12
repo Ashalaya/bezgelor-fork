@@ -10073,6 +10073,13 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   instances); each unreachable one has a reason in `AchievementTypes`.
   NexusForever names only 1, 2, 3, 53 and 80. Where: `BezgelorData.AchievementTypes`.
   Status: designed (from the data; re-check as systems land).
+- **Type 37 counts every tier a character has.** "You became a chef" (Cooking, 2708, TradeskillTier 65) and the
+  other 44 tier achievements are counted from the character's tradeskill tiers each time the tracker gets them (at
+  its start, and after a tradeskill is given, learned or gains a tier), every tier up to the one reached. Cooking is
+  given, never learned at a trainer, so before this nothing completed it. All 45 rows have value 0 or 1, so a repeat
+  changes nothing. A character that already had a tier gets its achievement, with its TradeskillAchievementReward
+  (schematics; Novice Technologist, 1470, also a talent point), at its next login. Where: `Progress.Engine` (`:tradeskill_tiers`).
+  Status: designed (from the type and the tier ids in the data).
 - **Achievement points 10 / 25 / 50** for `achievementPointEnum` 1 / 2 / 3.
   NexusForever's value; the old repo code used 5 / 10 / 25 (invented, dropped).
   Where: `AchievementTypes.points_for_enum/1`. Status: NF-default.
