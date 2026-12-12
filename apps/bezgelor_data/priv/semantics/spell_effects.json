@@ -14883,9 +14883,16 @@
     },
     "108": {
       "name": "CooldownReset",
-      "meaning": "Named CooldownReset by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
-      "hypotheses": [],
+      "meaning": "Ends every running cooldown of the unit it lands on, when the row carries no data (8 of 10 rows); the two rows with data are not read.",
+      "status": "hypothesis",
+      "hypotheses": [
+        {
+          "statement": "A row with no data resets all of the target's cooldowns: the enum name, the spell that carries it in Protogames Academy (76329 \"[UPJ] Room 1 - Bosses - IA Cycle - Reset Cooldowns [DNT]\", proxied on the group by every Shield and Destroy of the room's three bosses as the cast begins), and a tester's account of the live fight (2026-12-10: Invulnotron's casts refresh every cooldown, so the interrupts are ready).",
+          "confidence": "medium",
+          "evidence": [],
+          "counter_evidence": []
+        }
+      ],
       "evidence": [
         {
           "kind": "client-decompile",
@@ -14904,12 +14911,15 @@
           "note": "10 rows in 10 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.SupportEffects (CooldownReset)"
+      ],
       "tests": [
+        "apps/bezgelor_world/test/spell/cooldown_reset_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 10 spells.",
+      "next_experiment": "Find the client code that reads the type (the effect factory 0x140718120, case 0x6c), or a retail capture of one of its 10 spells; read the data of 72378 and 74652.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",

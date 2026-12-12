@@ -339,6 +339,18 @@ Within each area the most gameplay-relevant entries come first.
   `spell/cooldown_modifier.ex` `fold/3`, `spell/aura_effects.ex`, `spell/caster.ex` `modify_cooldowns/3`, `lasting_cooldown/3`. Status:
   from the client (modes, selectors 0-2), derived (selector 3's columns); the
   shortening-only scope of the lasting rows is designed.
+- **CooldownReset** (Spell4Effects type 108): a row with no data ends every
+  running cooldown of the unit it lands on, sent to that player's client as a
+  ServerSpellCooldownStart of 0 ms for each; it is the ModifySpellCooldown path
+  with a selector that matches every cooldown and mode 3, 0 ms. Basis: the
+  client's enum names the type, its Protogames Academy spell is "IA Cycle -
+  Reset Cooldowns" (76329), proxied on the group by every Shield and Destroy of
+  the first room's bosses as the cast begins, and a tester's account of the live
+  fight (2026-12-10) has Invulnotron's casts refresh every cooldown. No client
+  code for the type has been read. 8 of the 10 rows carry no data; the two that
+  do (72378 "Critter - Cooldown Reset", 74652 "Cooldown Buff") are not read and
+  do nothing. Where: `spell/support_effects.ex` (`@effect_cooldown_reset`).
+  Status: designed.
 - **AMP property effects on other spells** (`docs/design/amp-spell-effects.md`).
   Four UnitProperty2 values that AMP augment spells modify are read by the spell
   system, each a multiplier that defaults to 1.0 (so no AMP, no change):

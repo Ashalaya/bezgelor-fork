@@ -29,6 +29,14 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       mode, value}` for the caster to apply (dataBits00 the selector, 01 the id it
       selects by, 02 the mode, 03 a float; `Spell.CooldownModifier` says what each
       means): Charged Shot C1 clears its cooldown, Impale takes 1.5 s off Punish's.
+    * CooldownReset (108): a row with no data ends every running cooldown of the unit it
+      lands on, the caster's (`{:modify_cooldown, ...}`) or another unit's
+      (`{:modify_cooldown_of, ...}`), as a ModifySpellCooldown that matches every cooldown and
+      sets it to 0 ms. 8 of the 10 rows carry no data (Protogames Academy's "IA Cycle - Reset
+      Cooldowns" 76329, which every Shield and Destroy of the first room's bosses proxies on
+      the group; Mordechai's Treasure Hunter; the vending machines' drinks). The other two
+      (72378, 74652) carry data whose meaning is not known, and do nothing. Designed
+      (docs/design/designed-values.md, "CooldownReset").
     * Fluff (17): nothing, but listed in ServerSpellGo like NexusForever's
       empty Fluff handler (the client plays its visuals).
     * RavelSignal (81): nothing, listed in ServerSpellGo for the client. The client has a
@@ -69,6 +77,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @effect_fluff 0x11
   @effect_absorption 0x1D
   @effect_modify_spell_cooldown 0x49
+  @effect_cooldown_reset 0x6C
+  # (a ModifySpellCooldown selector no row uses: it matches every cooldown, `CooldownModifier.matches?/3`)
+  @every_cooldown -1
   @effect_proxy_random_exclusive 0x60
   @effect_heal_shields 0x76
   @effect_modify_ability_charges 0x5A
@@ -92,6 +103,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       @effect_fluff,
       @effect_absorption,
       @effect_modify_spell_cooldown,
+      @effect_cooldown_reset,
       @effect_proxy_random_exclusive,
       @effect_heal_shields,
       @effect_modify_ability_charges,
@@ -341,6 +353,29 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       else
         acc
       end
+    end
+  end
+
+  # CooldownReset: every running cooldown of the unit the row lands on ends (a selector that matches
+  # every cooldown, mode 3 with 0 ms: `Spell.CooldownModifier`). A row with data is not read.
+  def apply(@effect_cooldown_reset, effect, effect_id, t, index, _spell4, caster_unit, _opts, acc) do
+    {targets, actions, proxies} = acc
+
+    action =
+      cond do
+        Enum.any?(0..9, &((Map.get(effect, :"dataBits0#{&1}") || 0) != 0)) -> nil
+        t.unit.guid == caster_unit.guid -> {:modify_cooldown, @every_cooldown, 0, 3, 0.0}
+        Map.get(t.unit, :type) in [:player, :creature] -> {:modify_cooldown_of, t.unit.guid, @every_cooldown, 0, 3, 0.0}
+        true -> nil
+      end
+
+    case action do
+      nil ->
+        acc
+
+      action ->
+        info = %{entry: effect, effect_unique_id: effect_id}
+        {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ [action], proxies}
     end
   end
 
