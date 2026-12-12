@@ -4398,10 +4398,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Both objectives are ActivateEntity rows with no `data` and no TargetGroup. The text says "Squash $m(creature=24352)
   in the Squirg Cave". The Squirg Egg 24352 (Creature2, Faction2 372, tier 1, difficulty 2, level 29) has no activate
   spell, prompt or datacube, so nothing credits the step, and players stop at it. Our reading of "squash": a kill of
-  the egg. The egg is made a kill target (`Faction.kill_target?/1`, from `designed_kill_units/0`), so the player can
-  fight it. Retail's exact credit is not in the client tables. Code: `quest/objective_rules.ex` `@designed_credit_units`
+  the egg. The egg is listed as a kill target (`Faction.kill_target?/1`, from `designed_kill_units/0`); its faction is
+  already neutral to both player factions (Faction2Relationship 372 to 165, level 5), so the listing only keeps the
+  at-peace rule from sparing it. Each captured egg (89, world 51) has a health override of 13523 and respawns after
+  300 s, so forty of them at level 25 is a long fight: a value to tune if retail's squash was a single blow. Retail's exact credit is not in the client tables. Code: `quest/objective_rules.ex` `@designed_credit_units`
   and `@designed_credit_switches`. Switch: `config :bezgelor_world, squirg_egg_credit: false` (default on: the step
-  is otherwise impossible, and the text asks for the squash). Status: designed, not checked in a client. Open for the
+  is otherwise impossible, and the text asks for the squash; it gates the credit only, not whether the egg can be
+  fought). Status: designed, not checked in a client. Open for the
   owner: whether the egg should also be credited by a use, if the client has one.
 - **Hunter and Gatherer (5067): a successful Frozen Plant pull counts as one Tundra Tuber.** Objective 7250
   asks for tubers from Frozen Plants, but its TargetGroup 7549 holds only Tundra Tuber 20192. Frozen Plant
