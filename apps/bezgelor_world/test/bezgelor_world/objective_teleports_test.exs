@@ -229,8 +229,11 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # Ridge's 45102, Bloodfire Village's 45366), and the portal back from Celestion (37049, not yet tried in the
     # client). (The capital ships to Whitevale are transport ships now, transport_ships.json.) Plus the
     # Poxbrew Enclave's Black Hoods Sewer Exit (33186, reports 1495 and 1508), and the New Imperial Museum of
-    # Illium's way in from the spaceport and way out (62464, 62465; reports 1671, 1721).
-    assert length(entries) == 56
+    # Illium's way in from the spaceport and way out (62464, 62465; reports 1671, 1721). The explorer_door
+    # rule also writes the Explorer doors whose units have a prompt and no activate spell (18 units, 9 pairs,
+    # issue 922: the Necrohive Entrance 26655, the Chua exits 25037 and 25038, ...), and the Harmonious Portal's
+    # way to the Keeper's Sanctuary (59643, quest 9068, bez-933).
+    assert length(entries) == 75
     assert Enum.any?(entries, &(&1.creature == 33_186 and &1.quest == nil))
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     assert Enum.any?(entries, &(&1.creature == 37049 and &1.to.world_id == 990))

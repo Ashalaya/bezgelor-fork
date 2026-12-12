@@ -143,6 +143,11 @@ class RealDataTest(unittest.TestCase):
     def test_named_creature_without_a_spawn(self):
         self.assertTrue(self.has('named-no-spawn', 4987, 7111))
 
+    def test_a_unit_placed_only_in_designed_scenery_has_a_spawn(self):
+        # The Leg Bone of Shala-Boog Display (53703) of objective 16488 stands only in
+        # designed_scenery.json, which the server loads with designed_spawns.json (#964).
+        self.assertFalse(self.has('no-spawn', 9129, 16488))
+
     def test_every_finding_is_complete_and_sorted(self):
         order = {key: i for i, (key, *_rest) in enumerate(ol.RULES)}
         keys = [(order[f['rule']], f['quest'], f['objective'] or 0) for f in self.findings]

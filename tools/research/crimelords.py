@@ -251,10 +251,16 @@ def adventure():
     }
 
 
+# The arrival: WorldLocation2 32423 (zone 2244 "Blood Scions Clubhouse", its facing 34.3 degrees: derived), 75 units from the
+# clubhouse's own anchor 32286, which objectives 1394 / 1398 / 1411 "Get to the Blood Scions Clubhouse" use as their goal. The row
+# is the start of contributed world data (michaeln23; their first drop's instance entrance): a guess until seen in the game.
+START = A(32423)
 ENTRANCES = [
-    {'kind': 'start', 'position': CE.CLUB, 'yaw': 0.0, 'world_location_id': 32286, 'world_id': 1323, 'provenance': 'guess',
-     'basis': 'The Blood Scions Clubhouse (WorldLocation2 32286, r22; objectives 1394 / 1398 / 1411 "Get to the Blood Scions Clubhouse", derived): the adventure begins where the Blood Scions '
-              'return to find their members killed (reference, [WOA]); the retail start was a cinematic at the clubhouse (Spell4 42036 intro sky, derived)'},
+    {'kind': 'start', 'position': START, 'yaw': 34.3, 'world_location_id': 32423, 'world_id': 1323, 'provenance': 'guess',
+     'basis': 'WorldLocation2 32423 in the Blood Scions Clubhouse (zone 2244, derived), 75 units from the clubhouse anchor 32286 that objectives 1394 / 1398 / 1411 '
+              '"Get to the Blood Scions Clubhouse" use as their goal (derived): the adventure begins where the Blood Scions return to find their members killed '
+              '(reference, [WOA]); the retail start was a cinematic at the clubhouse (Spell4 42036 intro sky, derived); this row is the start in contributed world data '
+              '(michaeln23), not on the objectives\' goal (guess)'},
 ]
 
 

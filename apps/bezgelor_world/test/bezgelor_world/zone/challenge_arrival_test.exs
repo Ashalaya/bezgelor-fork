@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
   @arachnicide 252
   @egg_smasher 253
   @pilfering_pearls 328
+  @flitterfly_chaser 410
 
   # Mondo's Beachhead (report 679), far from both challenges' places.
   @beach {-7990.8, -974.5, -246.6}
@@ -54,12 +55,33 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
     assert active(zone, player) == [@egg_smasher]
   end
 
+  # Report 1311: Flitterfly Chaser (410) is unlocked in Everstar Grove and its start place
+  # (worldLocation 22406, radius 2514) covers the whole grove. A player who logs in inside it
+  # has not walked in, so the first check after login starts nothing.
+  test "a player who is already in a start place at the first check (login) does not start it" do
+    now = System.system_time(:millisecond)
+    {s, _} = Challenge.unlock(%Challenge{}, @flitterfly_chaser, 0)
+    # Report 1753's position, in Everstar Grove.
+    ctx = %{position: {-387.1, -1014.3, -3512.1}, zones: [1414]}
+
+    {s, out} = Challenge.arrived(s, now, ctx)
+    refute Challenge.active?(s, @flitterfly_chaser)
+    assert out == []
+
+    # Walking out and back in is a walk in: it starts.
+    {s, _} = Challenge.arrived(s, now, %{ctx | position: {-3213.9, -905.2, -536.8}})
+    {s, _} = Challenge.arrived(s, now, ctx)
+    assert Challenge.active?(s, @flitterfly_chaser)
+  end
+
   test "Pilfering Pearls starts at its indicator (no start location), and not again while on cooldown" do
     {s, _} = Challenge.unlock(%Challenge{}, @pilfering_pearls, 0)
     now = System.system_time(:millisecond)
     # The reporter of 706 stood here, in Seaspine Cove (WorldZone 1364, under 1305 and 1304).
     ctx = %{position: {-3508.0, -997.1, -5921.6}, zones: [1364, 1305, 1304]}
 
+    # Walking in: the first check is outside (the beach), the next one is at the place.
+    {s, _} = Challenge.arrived(s, now, %{ctx | position: @beach})
     {s, out} = Challenge.arrived(s, now, ctx)
     assert Challenge.active?(s, @pilfering_pearls)
 

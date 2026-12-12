@@ -86,6 +86,7 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       veteran = for {:spawn, id, _, _} <- Expedition.phase_actions(@world, 3, :veteran), do: id
       assert 69_672 in veteran and 69_673 in veteran and 69_674 in veteran
       assert 67_526 not in veteran
+      assert [{:spawn, 69_664, _, _}] = Expedition.phase_actions(@world, 8, :veteran)
     end
   end
 
@@ -144,23 +145,33 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       move(zone, player, wl(48_717))
       await_status(zone, @event, 4427, :succeeded)
 
-      # The Biomatics Chamber (phase 4): Project "Matron", three panels, Crewmate Syrus.
+      # The Biomatics Chamber (phase 4): three panels and Crewmate Syrus arrive before the boss.
       await_status(zone, @event, 4429, :active)
 
       assert eventually(
-               fn ->
-                 count_of(zone, 69_088) == 1 and count_of(zone, 68_856) == 3 and
-                   count_of(zone, 67_931) == 1
-               end,
+               fn -> count_of(zone, 68_856) == 3 and count_of(zone, 67_931) == 1 end,
                10_000
              )
 
       move(zone, player, wl(48_712))
-      await_status(zone, @event, 4429, :succeeded)
+      await_status(zone, @event, 4420, :active)
+      assert %{status: :inactive, count: 0} = objective(zone, @event, 4417)
+
+      # Reports 2273 and 2296: killing an already-present Matron here used to strand 4417.
+      early_matrons = alive_of(zone, 69_088)
+      kill_all(zone, [69_088])
+      assert alive_of(zone, 69_088) == 0
+
       move(zone, player, wl(48_732))
-      await_status(zone, @event, 4420, :succeeded)
+      await_status(zone, @event, 4417, :active)
+
+      assert eventually(fn -> alive_of(zone, 69_088) == 1 end, 3_000),
+             "Matron is missing when 4417 opens (#{early_matrons} present before it opened)"
+
+      assert early_matrons == 0
       kill_all(zone, [69_088])
       await_status(zone, @event, 4417, :succeeded)
+      assert %{status: :active, count: 0} = objective(zone, @event, 4432)
       advance(zone, @event, 4432)
       advance(zone, @event, 4635, 3)
       await_status(zone, @event, 4635, :succeeded)
@@ -223,6 +234,53 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert eventually(fn -> event(zone, @event) end, 3_000)
       assert :ok = activity(zone, {:stop, @event, :failure})
       assert_action(zone, {:match, :finish, :failure})
+    end
+  end
+
+  describe "the way out" do
+    @exit_ship 69_013
+
+    test "the client's exit object, Creature2 69013 on InstancePortal 185 (an exit), is the instance's exit portal" do
+      doc = Instances.for_world(@world)
+      assert [entrance] = Enum.filter(doc["entrances"], &(&1["kind"] == "exit_portal"))
+      assert entrance["creature_id"] == @exit_ship
+      assert entrance["instance_portal_id"] == 185
+
+      assert {:ok, %{direction: :exit, instance_portal_id: 185}} =
+               BezgelorWorld.Instances.portal(@exit_ship)
+    end
+
+    test "the exit ship stands once the event has finished, in success and in failure" do
+      for {result, id} <- [{:success, 7_711}, {:failure, 7_712}] do
+        zone = zone()
+        enter_sturdy(zone, connection(), position: wl(48_725), id: id)
+        flush()
+        assert eventually(fn -> event(zone, @event) end, 3_000)
+        assert count_of(zone, @exit_ship) == 0, "the exit ship stands before the end"
+
+        assert :ok = activity(zone, {:stop, @event, result})
+
+        assert eventually(fn -> count_of(zone, @exit_ship) == 1 end, 10_000),
+               "after #{result}: #{count_of(zone, @exit_ship)} exit ships"
+
+        assert [ship] = creatures_of(zone, @exit_ship, {0.0, 0.0, 0.0}, 100_000.0)
+        {x, _y, z} = ship.entity.position
+        assert_in_delta x, 9_859.7, 0.5
+        assert_in_delta z, -5_832.5, 0.5
+      end
+    end
+
+    test "the exit ship is not put up while fragment_zero_exit is off" do
+      Application.put_env(:bezgelor_world, :fragment_zero_exit, false)
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :fragment_zero_exit) end)
+
+      zone = zone()
+      enter_sturdy(zone, connection(), position: wl(48_725), id: 7_713)
+      flush()
+      assert eventually(fn -> event(zone, @event) end, 3_000)
+      assert :ok = activity(zone, {:stop, @event, :success})
+      assert_action(zone, {:match, :finish, :success})
+      refute eventually(fn -> count_of(zone, @exit_ship) > 0 end, 1_500)
     end
   end
 

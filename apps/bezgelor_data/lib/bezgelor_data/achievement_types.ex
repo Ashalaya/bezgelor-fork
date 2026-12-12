@@ -106,7 +106,13 @@ defmodule BezgelorData.AchievementTypes do
     16 => %{kind: :interact, style: :checklist, zero: :skip, alt: :equal},
     82 => %{kind: :interact, style: :count, zero: :skip, alt: :equal},
     # "Map Maker": the whole zone map revealed; objectId = MapZone id
-    53 => %{kind: :map_complete, style: :count, zero: :skip, alt: :equal}
+    53 => %{kind: :map_complete, style: :count, zero: :skip, alt: :equal},
+    # Items obtained: 86 of the 88 type 9 achievements have checklist rows that are all Item2
+    # ids ("Xeno Evil: You retrieved the Coldburrow Xenobreeder's head" = Xenobreeder's Head
+    # 6954; "Necessary Roughness", the Research Projects, the FABkit unlocks, the costume and
+    # mount owners). A row is set when its item enters the character's inventory, from any
+    # source.
+    9 => %{kind: :item_acquired, style: :checklist, zero: :skip, alt: :equal}
   }
 
   # Why each other type cannot advance yet. Counts are in the research doc.
@@ -121,7 +127,6 @@ defmodule BezgelorData.AchievementTypes do
     66 => {:script, "Soldier disguise gun"},
     68 => {:script, "burned corpses, fed jabbits (event counters)"},
     79 => {:script, "no description; objectId is a script id"},
-    9 => {:script, "mixed quest/creature checklists with scripted conditions"},
     38 => {:script, "pre-order and edition unlocks (entitlements)"},
     # Tradeskills: crafted items (35, 76, 40), tiers (37), schematics (44) and
     # salvage (33, 77) are implemented; the mixed checklist is not.

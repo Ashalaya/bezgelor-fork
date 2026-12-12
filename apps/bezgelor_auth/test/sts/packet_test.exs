@@ -42,6 +42,50 @@ defmodule BezgelorAuth.Sts.PacketTest do
     end
   end
 
+  describe "parse_request/2 limits" do
+    @limits [max_header_bytes: 64, max_body_bytes: 100]
+
+    test "a header section over the limit with no end is refused" do
+      data = "POST /Sts/Connect STS/1.0\r\n" <> String.duplicate("x", 64)
+      assert {:error, :header_too_large} = Packet.parse_request(data, @limits)
+    end
+
+    test "a header section under the limit waits for more" do
+      data = "POST /Sts/Connect STS/1.0\r\nl:0"
+      assert {:incomplete, ^data} = Packet.parse_request(data, @limits)
+    end
+
+    test "a complete header section over the limit is refused" do
+      data = "POST /Sts/Connect STS/1.0\r\nl:0\r\nx:#{String.duplicate("y", 64)}\r\n\r\n"
+      assert {:error, :header_too_large} = Packet.parse_request(data, @limits)
+    end
+
+    test "a body length over the limit is refused on the header, before the body arrives" do
+      data = "POST /Auth/LoginStart STS/1.0\r\nl:101\r\ns:1\r\n\r\n"
+      assert {:error, :body_too_large} = Packet.parse_request(data, @limits)
+    end
+
+    test "a body of exactly the limit is accepted" do
+      body = String.duplicate("b", 100)
+      data = "POST /Auth/LoginStart STS/1.0\r\nl:100\r\ns:1\r\n\r\n" <> body
+      assert {:ok, %Packet{body: ^body}, ""} = Packet.parse_request(data, @limits)
+    end
+
+    test "a body length that is not a number is refused, without raising" do
+      for bad <- ["abc", "-5", "", "12abc", " 7", "99999999999999999999999"] do
+        data = "POST /Auth/LoginStart STS/1.0\r\nl:#{bad}\r\ns:1\r\n\r\n"
+
+        assert {:error, reason} = Packet.parse_request(data, @limits)
+        assert reason in [:invalid_content_length, :body_too_large]
+      end
+    end
+
+    test "a bad body length is refused without limits too" do
+      data = "POST /Auth/LoginStart STS/1.0\r\nl:abc\r\ns:1\r\n\r\n"
+      assert {:error, :invalid_content_length} = Packet.parse_request(data)
+    end
+  end
+
   describe "ok_response/2" do
     test "builds a valid OK response" do
       response = Packet.ok_response("1", "test body")

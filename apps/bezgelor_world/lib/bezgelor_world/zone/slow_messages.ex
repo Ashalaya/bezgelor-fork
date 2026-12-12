@@ -19,6 +19,12 @@ defmodule BezgelorWorld.Zone.SlowMessages do
   every message it takes (`{:in, message}`) and when the callback returns
   (`{:noreply, state}`, `{:out, reply, from, state}`). The cost is two clock reads
   a message. `config :bezgelor_world, :zone_slow_message_ms, nil` turns it off.
+
+  A slow message also says what the zone process itself did during it: its reductions (work),
+  its garbage collections (`gcs`, and whether one of them was a full sweep of the whole heap)
+  and its heap size in words. They separate a stall that was work from one that was a collection
+  of a large heap. They are read from `Process.info/2` once per message, at its end, and counted
+  from the end of the message before (the gap between two messages is idle).
   """
 
   require Logger
@@ -41,7 +47,7 @@ defmodule BezgelorWorld.Zone.SlowMessages do
         [
           {:install,
            {&__MODULE__.debug/3,
-            %{zone: {zone_id, instance_id}, threshold_us: ms * 1_000, t0: nil, kind: nil}}}
+            %{zone: {zone_id, instance_id}, threshold_us: ms * 1_000, t0: nil, kind: nil, snap: nil}}}
         ]
 
       _ ->
@@ -58,8 +64,9 @@ defmodule BezgelorWorld.Zone.SlowMessages do
   def debug(%{t0: t0} = st, event, _name)
       when is_integer(t0) and elem(event, 0) in [:noreply, :out] do
     elapsed = System.monotonic_time(:microsecond) - t0
-    if elapsed >= st.threshold_us, do: slow(st, elapsed)
-    %{st | t0: nil, kind: nil}
+    snap = snapshot()
+    if elapsed >= st.threshold_us, do: slow(st, elapsed, work(st.snap, snap))
+    %{st | t0: nil, kind: nil, snap: snap}
   end
 
   def debug(st, _event, _name), do: st
@@ -78,16 +85,43 @@ defmodule BezgelorWorld.Zone.SlowMessages do
 
   defp tag(_message), do: :other
 
-  defp slow(%{zone: {zone_id, instance_id}, kind: {how, tag} = kind}, elapsed_us) do
+  # The zone process's own counters now: reductions, minor collections since its last full
+  # sweep (the count starts again at a full sweep) and heap words.
+  defp snapshot do
+    [reductions: reductions, garbage_collection: gc, total_heap_size: heap] =
+      Process.info(self(), [:reductions, :garbage_collection, :total_heap_size])
+
+    %{reductions: reductions, minor: Keyword.get(gc, :minor_gcs, 0), heap: heap}
+  end
+
+  # What the zone process did between two snapshots. With no earlier snapshot (the first message)
+  # nothing is known and the counts are 0. A minor count that fell means a full sweep ran: the
+  # collections are then at least the ones counted since it, plus the sweep itself.
+  defp work(nil, now), do: %{reductions: 0, gcs: 0, full_sweep: false, heap_words: now.heap}
+
+  defp work(before, now) do
+    full? = now.minor < before.minor
+
+    %{
+      reductions: now.reductions - before.reductions,
+      gcs: if(full?, do: now.minor + 1, else: now.minor - before.minor),
+      full_sweep: full?,
+      heap_words: now.heap
+    }
+  end
+
+  defp slow(%{zone: {zone_id, instance_id}, kind: {how, tag} = kind}, elapsed_us, work) do
     {:message_queue_len, queue_len} = Process.info(self(), :message_queue_len)
 
     Logger.warning(
-      "[ZoneSlow] zone #{zone_id}/#{instance_id}: #{how} #{tag} took #{div(elapsed_us, 1_000)} ms (queue #{queue_len})"
+      "[ZoneSlow] zone #{zone_id}/#{instance_id}: #{how} #{tag} took #{div(elapsed_us, 1_000)} ms " <>
+        "(queue #{queue_len}, reductions #{work.reductions}, gc #{work.gcs}" <>
+        "#{if work.full_sweep, do: " incl. a full sweep"}, heap #{work.heap_words} words)"
     )
 
     :telemetry.execute(
       [:bezgelor, :zone, :slow_message],
-      %{duration_us: elapsed_us, queue_len: queue_len},
+      Map.merge(%{duration_us: elapsed_us, queue_len: queue_len}, work),
       %{zone_id: zone_id, instance_id: instance_id, kind: kind}
     )
   end

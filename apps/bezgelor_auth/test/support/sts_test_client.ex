@@ -20,8 +20,14 @@ defmodule BezgelorAuth.Test.StsClient do
     {ref, :ranch.get_port(ref)}
   end
 
-  def connect(port) do
-    {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false, packet: :raw])
+  @doc """
+  Connect and send /Sts/Connect. `from: {127, 0, 0, n}` picks the client's own address (any
+  127.0.0.0/8 address reaches a listener on 127.0.0.1), so a test of per-address limits has an
+  address no other test uses.
+  """
+  def connect(port, opts \\ []) do
+    source = if from = opts[:from], do: [ip: from], else: []
+    {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false, packet: :raw] ++ source)
     client = %__MODULE__{socket: socket}
     # /Sts/Connect has no reply
     send_request(client, "/Sts/Connect", "<Connect>\n<ConnType>400</ConnType>\n<Address>127.0.0.1</Address>\n<ProductType>0</ProductType>\n<AppIndex>1</AppIndex>\n<Epoch>1</Epoch>\n<Program>4</Program>\n<Build>16042</Build>\n<Process>1</Process>\n</Connect>\n")
@@ -38,10 +44,25 @@ defmodule BezgelorAuth.Test.StsClient do
   the KeyData reply; on 200 the client has switched to RC4.
   """
   def srp_login(client, email, password) do
-    {client, 200, start} = request(client, "/Auth/LoginStart", "<Request>\n<LoginName>#{email}</LoginName>\n</Request>\n")
-    [_, kd] = Regex.run(~r/<KeyData>([^<]+)<\/KeyData>/, start)
-    <<salt_len::little-32, salt::binary-size(salt_len), b_len::little-32, b::binary-size(b_len)>> = Base.decode64!(kd)
+    {client, 200, salt, b} = login_start(client, email)
+    key_data(client, email, password, salt, b)
+  end
 
+  @doc "LoginStart alone: `{client, 200, salt, b}`, or `{client, status, body}` when refused."
+  def login_start(client, email) do
+    case request(client, "/Auth/LoginStart", "<Request>\n<LoginName>#{email}</LoginName>\n</Request>\n") do
+      {client, 200, start} ->
+        [_, kd] = Regex.run(~r/<KeyData>([^<]+)<\/KeyData>/, start)
+        <<salt_len::little-32, salt::binary-size(salt_len), b_len::little-32, b::binary-size(b_len)>> = Base.decode64!(kd)
+        {client, 200, salt, b}
+
+      refused ->
+        refused
+    end
+  end
+
+  @doc "KeyData for the salt and B of an earlier LoginStart: `{client, status, body}`."
+  def key_data(client, email, password, salt, b) do
     {a, m1, key} = Srp6Client.respond(email, password, salt, b)
     data = <<byte_size(a)::little-32, a::binary, byte_size(m1)::little-32, m1::binary>>
     {client, status, body} = request(client, "/Auth/KeyData", "<Request>\n<KeyData>#{Base.encode64(data)}</KeyData>\n</Request>\n")
@@ -51,6 +72,10 @@ defmodule BezgelorAuth.Test.StsClient do
   end
 
   def close(%__MODULE__{socket: s}), do: :gen_tcp.close(s)
+
+  @doc "True when the server has closed the connection (nothing more arrives)."
+  def closed?(%__MODULE__{socket: s, buffer: <<>>}), do: :gen_tcp.recv(s, 0, 2_000) == {:error, :closed}
+  def closed?(%__MODULE__{}), do: false
 
   defp send_request(client, uri, body) do
     packet = "POST #{uri} STS/1.0\r\nl:#{byte_size(body)}\r\ns:#{client.seq}\r\n\r\n#{body}"

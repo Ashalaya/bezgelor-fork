@@ -82,7 +82,12 @@ everything except manage roles and the few super-admin switches.
   can take any of several keys); the `:require_admin_page` hook enforces it. Any staff permission (every key but
   the entitlement and the tester tools, `Registry.staff_keys/0`) opens the panel itself. The pages check their finer actions (a teleport button,
   `characters.teleport`) against the same keys.
-* Both tables name keys from the registry; a key that is not declared fails the compile.
+* **Admin page actions.** `BezgelorPortalWeb.AdminEvents` names the key of every event a listed page handles (the
+  user and character pages, Economy, Duels, Chat), and `:require_admin_page` checks it on the server before the
+  page's handler runs; a hidden button is not the check. View-only events (a tab, a dialog) are `:open`, and an
+  event a listed page does not declare is refused. A test keeps each list equal to the events the page handles.
+  Events sent to a LiveComponent go to the component, which checks its own key.
+* The tables name keys from the registry; a key that is not declared fails the compile.
 
 ## Testers
 
@@ -120,7 +125,7 @@ command, in development only; a release refuses to start with it on (`BezgelorWo
 1. Declare it in `BezgelorDb.Authorization.Registry`: key, domain, tier, description (and `:super_admin` if only
    the Super Admin should have it).
 2. Name it where it is checked: a form in `BezgelorWorld.CommandPermissions`, a page in
-   `BezgelorPortalWeb.AdminPages`, or the page's own check.
+   `BezgelorPortalWeb.AdminPages`, an action in `BezgelorPortalWeb.AdminEvents`, or the page's own check.
 3. Document a new command in `docs/community/self-hosting/admin-commands.md`, with its permission.
 
 Nothing else: at the next boot (or `BezgelorDb.Release.seed/0`) the permission is written to the database and every

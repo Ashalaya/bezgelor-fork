@@ -27,10 +27,49 @@ defmodule BezgelorDb.WriteBehind do
       do the synchronous writers that must see every earlier change (trade,
       mail credits, spending currency).
     * While a write is queued, the state the client was told is kept in an
-      **overlay** (`put_overlay/3`, `overlay/2`): `BezgelorWorld.Inventory.load/1`
-      returns the inventory as it will be, not as the database has it yet. The
-      job that writes it clears the overlay (`clear_overlay/3`) when it is the
-      last one.
+      **overlay** (`put_overlay/3`, `overlay/2`), so that a reader gets the state
+      as it will be, not as the database has it yet. The job that writes it
+      clears the overlay (`clear_overlay/3`) when it is the last one. This is
+      what a character without a session (below) and the currency and the
+      satchel use.
+
+  ## The session cache
+
+  For the length of a session (from entering the world to logout or disconnect)
+  the inventory of an online character is kept in memory, and
+  `BezgelorWorld.Inventory.load/1` reads it from there: no flush and no query,
+  so a zone process never waits on the database for it. It is the overlay made
+  to stay: the same ETS tables, keyed `{character_id, tag}`, with a version.
+
+    * `open_session/2` (world entry) starts it empty; the read of the inventory
+      that world entry makes (`BezgelorDb.Inventory.seed_session/1`) fills it.
+      `close_session/1` (logout, disconnect) drops it, and so does the end of
+      the process that opened it.
+    * The entry always means **the database as it will be once the queued jobs
+      are written**. A write-behind commit puts the state the client was told
+      (`session_put/4`) before it queues the job, and leaves it there when the
+      job commits; a job that is dropped invalidates it.
+    * A write that does not come from the character's own commit (trade, mail,
+      auction, vendor, quest turn-ins, crafting, salvage, grants, GM commands,
+      durability) invalidates it (`invalidate/2`) in its `BezgelorDb` context
+      function, once the transaction has ended (`BezgelorDb.Repo.after_transaction/1`:
+      a write inside a caller's transaction waits for the caller's commit).
+    * A **miss** (the entry was invalidated) reads the database as before
+      (flush, then query) and fills the entry (`session_fill/4`).
+    * **The race.** Every entry has a version, new on every put and every
+      invalidation. A reader takes the version before it reads the database and
+      fills only if the version is unchanged, so rows read just before a
+      commit can never land in the cache after it. The same version guards
+      commits: a commit that built its state from an entry which has changed
+      since (another process wrote in between) invalidates instead of putting.
+      That makes the invalidations the cache's whole correctness argument, and
+      a read-through fill is chosen over "only the write path fills" because the
+      write path does not see writes by other processes, which would need the
+      same invalidation anyway.
+
+    * Tags: `:inventory` today. The others (`:currency`, `:character`, `:quests`,
+      `:paths`, `:satchel`) can follow the same way; each needs every writer of its
+      rows to invalidate.
 
   ## Batches and commits
 
@@ -322,6 +361,87 @@ defmodule BezgelorDb.WriteBehind do
 
     :ok
   end
+
+  # -- session cache ------------------------------------------------------------------
+
+  @doc """
+  A character enters the world: start its session (see "The session cache"),
+  owned by `owner` (the connection by default); it ends with the owner.
+  """
+  @spec open_session(integer(), pid()) :: :ok
+  def open_session(character_id, owner \\ self()) when is_integer(character_id),
+    do: Tables.open_session(character_id, owner)
+
+  @doc """
+  The character leaves the world: its cached state is dropped, if `closer` (the
+  calling process) still owns the session.
+  """
+  @spec close_session(integer() | nil, pid()) :: :ok
+  def close_session(character_id, closer \\ self())
+
+  def close_session(character_id, closer) when is_integer(character_id),
+    do: Tables.close_session(character_id, closer)
+
+  def close_session(_character_id, _closer), do: :ok
+
+  @doc "Is a session open for the character?"
+  @spec session?(integer() | nil) :: boolean()
+  def session?(character_id) when is_integer(character_id), do: Tables.session?(character_id)
+  def session?(_character_id), do: false
+
+  @doc """
+  The cached state of `tag`: `{:hit, value, version}`, `{:miss, version}` or
+  `:closed` (see `Tables.session_read/2`). A hit or a miss is counted
+  (`[:bezgelor_db, :write_behind, :session]`).
+  """
+  @spec session_read(integer(), tag()) :: {:hit, term(), integer()} | {:miss, integer()} | :closed
+  def session_read(character_id, tag) do
+    result = Tables.session_read(character_id, tag)
+
+    case result do
+      {:hit, _, _} -> session_event(tag, :hit)
+      {:miss, _} -> session_event(tag, :miss)
+      :closed -> :ok
+    end
+
+    result
+  end
+
+  @doc "Cache a value read from the database at `version` (`Tables.session_fill/4`)."
+  @spec session_fill(integer(), tag(), integer(), term()) :: :ok | :stale
+  def session_fill(character_id, tag, version, value) do
+    result = Tables.session_fill(character_id, tag, version, value)
+    if result == :stale, do: session_event(tag, :stale)
+    result
+  end
+
+  @doc "Cache the state a write leaves, if the entry is still at `version` (`Tables.session_put/4`)."
+  @spec session_put(integer(), tag(), integer() | nil, term()) :: :ok | :stale
+  def session_put(character_id, tag, version, value) do
+    result = Tables.session_put(character_id, tag, version, value)
+    if result == :stale, do: session_event(tag, :stale)
+    result
+  end
+
+  @doc """
+  A write the session cache did not see: drop the cached state of `tag` (every
+  tag with `:all`). Does nothing for a character without a session. Call it
+  after the write has committed; `BezgelorDb.Repo.after_transaction/1` runs it so.
+  """
+  @spec invalidate(integer() | nil, tag() | :all) :: :ok
+  def invalidate(character_id, tag \\ :all)
+
+  def invalidate(character_id, tag) when is_integer(character_id),
+    do: Tables.invalidate(character_id, tag)
+
+  def invalidate(_character_id, _tag), do: :ok
+
+  defp session_event(tag, result),
+    do:
+      :telemetry.execute([:bezgelor_db, :write_behind, :session], %{count: 1}, %{
+        tag: tag,
+        result: result
+      })
 
   # -- helpers ------------------------------------------------------------------------
 

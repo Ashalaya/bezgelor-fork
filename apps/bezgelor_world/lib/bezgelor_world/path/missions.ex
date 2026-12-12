@@ -122,15 +122,26 @@ defmodule BezgelorWorld.Path.Missions do
     }
   end
 
-  @doc "One more checklist bit (the lowest clear one) of a checklist mission."
-  @spec add_check(progress(), map()) :: progress()
-  def add_check(%{completed: true} = progress, _target), do: progress
+  @doc """
+  One more checklist bit of a checklist mission: the unit's own bit (its spawn's
+  QuestChecklistIdx, which the client reads to draw the unit done) when it has one that is
+  clear, else the lowest clear one.
+  """
+  @spec add_check(progress(), map(), non_neg_integer() | nil) :: progress()
+  def add_check(progress, target, unit_bit \\ nil)
 
-  def add_check(progress, target) do
-    bit = Enum.find(0..31, &(band(progress.objective_flags, bsl(1, &1)) == 0))
+  def add_check(%{completed: true} = progress, _target, _unit_bit), do: progress
+
+  def add_check(progress, target, unit_bit) do
+    free? = &(band(progress.objective_flags, bsl(1, &1)) == 0)
+
+    bit =
+      if is_integer(unit_bit) and unit_bit >= 0 and unit_bit < 32 and free?.(unit_bit),
+        do: unit_bit,
+        else: Enum.find(0..31, free?)
 
     flags =
-      if bit && bit < needed(target),
+      if bit && (bit == unit_bit or bit < needed(target)),
         do: bor(progress.objective_flags, bsl(1, bit)),
         else: progress.objective_flags
 

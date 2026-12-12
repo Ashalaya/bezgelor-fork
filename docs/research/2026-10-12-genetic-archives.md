@@ -156,7 +156,11 @@ Convergence's damage.
 
 1. X-89's platforms are map props: do they stand where our grid puts them
    (61 hexes, 19.05 m apart around WL 39289)? A tester standing on a real
-   platform that our model thinks is gone dies.
+   platform that our model thinks is gone dies. A lead, not yet checked here: a
+   contributed world database (michaeln23) places 15 X-89 platforms that a
+   review found to fit a 19.05 m hexagonal lattice through our anchor (0.18 m
+   residual) but turned 90 degrees from ours (pointy against flat sides along
+   the axes); how far the floor extends is not in that data.
 2. The start (WL 24083) and the Act 2 arrival (WL 36754): are they on the
    floor of the right rooms?
 3. Kuralak's outer pillars and the lasers' rotation; whether Outbreak's gaps

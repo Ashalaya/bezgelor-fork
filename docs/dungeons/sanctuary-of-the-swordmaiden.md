@@ -707,7 +707,7 @@ choices: `docs/design/designed-values.md`, "Sanctuary of the Swordmaiden").
 | Part | Built as |
 |---|---|
 | Entry and exit | portal 52411 (Wilderrun) and `!instance enter 1271 [veteran]`; exit portal 41148 beside Selene's spot; no lockout (reference) |
-| Event 166 | `public_event_dungeons.json`: sequence 479 -> the wings (480, 483, 486, relics 481) -> 482 -> 655 (the ritual) -> 492; optionals credited by kills and activations; medals by points (thresholds 7400 / 9600 / 12000, guess: bronze bosses + optionals, silver + the 60-minute timer bonus, gold + the eight challenges with points) |
+| Event 166 | `public_event_dungeons.json`: sequence 479 -> the wings (480, 483, 486, relics 481) -> 482 -> 655 (the ritual) -> 492; optionals credited by kills and activations; medals by points (thresholds 9400 / 11600 / 14300, guess: bronze bosses + optionals + Kill Enemies, silver + the 60-minute timer bonus, gold + the nine challenges with points) |
 | Shallaos | 75/50/25% shrine phases (immune, Sonic Barrier, Reverberation cones, an Echo that detonates the chimes unless interrupted), roaming chimes with Resonance (challenge 2383), cleave; interrupt armor 3 |
 | Ondu | Plague Smash, Plague Splatter clover (challenge 2385), root phases at 66% / 33% with one Radiating player and walking Blight Bombs; veteran totems of Life, Fury and Resilience |
 | Skash | Tentacle Wrath, 16 s Heartseeker (challenge 2386), Swarm, Siphon eggs that hatch Gazes with Death Gaze; veteran Revolver below 30%; the prisoner and challenge 1504 |
@@ -719,8 +719,7 @@ choices: `docs/design/designed-values.md`, "Sanctuary of the Swordmaiden").
 | Challenges | 1504 Skash's prisoner, 1506 deaths, 2211 a fall, 2212 the Echo, 2383 Resonance, 2384 Molten Wave, 2385 Splatter, 2386 Heartseeker, 2387 Lights Out!; timer bonus 3204 |
 
 Not built (labelled in the data, filed as enhancement issues): the Reloaded
-"one wing less" run, the decoy splorg of objective 627, the Totems of Flame challenge
-(1503), Kill Enemies (5346), the Phonic Concordance pull and Shallaos' targeting by
+"one wing less" run, the decoy splorg of objective 627, the Phonic Concordance pull and Shallaos' targeting by
 Resonance, per-spell interrupt armor (Tentacle Wrath), the Torine Route Door, the
 hub's air orbs, and any position that is not an anchor of the tables (rings and
 lines in the areas are guesses).

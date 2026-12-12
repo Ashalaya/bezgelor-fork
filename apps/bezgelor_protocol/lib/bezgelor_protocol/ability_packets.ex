@@ -44,6 +44,8 @@ defmodule BezgelorProtocol.AbilityPackets do
   below are built from it (`BezgelorData.Abilities` has the arithmetic).
   """
 
+  require Logger
+
   alias BezgelorData.{Abilities, Store}
   alias BezgelorDb.ActionSets
   alias BezgelorProtocol.PacketWriter
@@ -84,6 +86,13 @@ defmodule BezgelorProtocol.AbilityPackets do
   # fallback: 777 GoToBind -> 8568 "Recall - Transmat", 778 GoToHouse -> 38408 "Teleport
   # to house", 801 EscapeHouse -> 41323 "Housing Escape".
   @system_formulas [{777, 8568}, {778, 38_408}, {801, 41_323}]
+  # The Transmat Coordinates items (ItemSpecial 8143 / 8144) cast Spell4 70866 / 70867, whose
+  # AddSpell rows teach the teleports 70864 (Thayd) and 70865 (Illium). Their Spell4Base ids
+  # (47768, 47769) are the abilities RecallFrame lists (GameLib.GetTeleportThaydSpell / Illium).
+  @transmat_spells [70864, 70865]
+  # Ability slot of each taught teleport's item, fixed per Spell4Base (not by learn order), after the
+  # recall spells and before the bag's 512. Designed.
+  @transmat_slots %{47768 => 503, 47769 => 504}
 
   @class_spell_fields [
     :spell4IdInnateAbilityActive00,
@@ -333,6 +342,79 @@ defmodule BezgelorProtocol.AbilityPackets do
         do: base
   end
 
+  @doc """
+  Spell4Base ids of the taught transmat teleports (the Transmat Coordinates items), Thayd first,
+  for the Spell4 ids a character has learned (`learned`). Other learned spells are ignored.
+  """
+  @spec transmat_abilities_for([non_neg_integer()]) :: [non_neg_integer()]
+  def transmat_abilities_for(learned) do
+    @transmat_spells
+    |> Enum.filter(&(&1 in learned))
+    |> Enum.map(&spell4_base_id/1)
+    |> Enum.reject(&is_nil/1)
+  end
+
+  @doc "The Spell4Base ids of the transmat teleports a character has learned (its spell collection)."
+  @spec transmat_abilities(map()) :: [non_neg_integer()]
+  def transmat_abilities(character) do
+    character
+    |> learned_spells()
+    |> transmat_abilities_for()
+  end
+
+  @doc "The Ability slot of a transmat teleport's item, by its Spell4Base (503 Thayd, 504 Illium)."
+  @spec transmat_slot(non_neg_integer()) :: non_neg_integer()
+  def transmat_slot(base), do: Map.fetch!(@transmat_slots, base)
+
+  @doc "The Spell4Base of the transmat teleport whose item sits at Ability slot `slot` (503 Thayd, 504 Illium), else nil."
+  @spec transmat_base_at(non_neg_integer()) :: non_neg_integer() | nil
+  def transmat_base_at(slot),
+    do: Enum.find_value(@transmat_slots, fn {base, at} -> if at == slot, do: base end)
+
+  @doc """
+  Packets for a transmat teleport a Transmat Coordinates item just taught: its ability item and
+  a ServerSpellUpdate, as a mount unlock sends them. `[]` for a spell that is not a transmat teleport.
+  """
+  @spec transmat_unlock_packets(map(), non_neg_integer()) :: [{atom(), binary()}]
+  def transmat_unlock_packets(character, spell4_id) do
+    with true <- spell4_id in @transmat_spells,
+         base when is_integer(base) <- spell4_base_id(spell4_id) do
+      [
+        encode(transmat_item(character, base)),
+        encode(%ServerSpellUpdate{spell4_base_id: base, tier_index: 1, activated: true})
+      ]
+    else
+      _ -> []
+    end
+  end
+
+  defp transmat_item(character, base) do
+    slot = transmat_slot(base)
+
+    %ServerItemAdd{
+      guid: @ability_item_guid_base + character.id * 1_000 + slot,
+      item_id: base,
+      location: :ability,
+      bag_index: slot,
+      stack_count: 1,
+      durability: 0.0
+    }
+  end
+
+  defp learned_spells(%{id: id}) when is_integer(id) do
+    BezgelorDb.Collections.get_character_spells(id)
+  rescue
+    e ->
+      Logger.warning("[Abilities] learned spells of character #{id} not read: #{Exception.message(e)}")
+      []
+  catch
+    :exit, reason ->
+      Logger.warning("[Abilities] learned spells of character #{id} not read: #{inspect(reason)}")
+      []
+  end
+
+  defp learned_spells(_character), do: []
+
   @doc "The recall spells' first Ability slot."
   def system_slot_base, do: @system_slot_base
 
@@ -548,7 +630,18 @@ defmodule BezgelorProtocol.AbilityPackets do
       |> Enum.with_index()
       |> Enum.map(fn {base, index} -> encode(system_item(character, base, index)) end)
 
-    book = encode(ability_book(abilities ++ mounts ++ pets ++ system, state, locked_abilities(character, abilities)))
+    transmats = transmat_abilities(character)
+
+    transmat_items = Enum.map(transmats, &encode(transmat_item(character, &1)))
+
+    book =
+      encode(
+        ability_book(
+          abilities ++ mounts ++ pets ++ system ++ transmats,
+          state,
+          locked_abilities(character, abilities)
+        )
+      )
     points = encode(ability_points_packet(state, level))
 
     action_sets = for spec <- 0..(@max_action_sets - 1), do: encode(action_set_packet(state, spec, level))
@@ -573,6 +666,7 @@ defmodule BezgelorProtocol.AbilityPackets do
       mount_items ++
       pet_items ++
       system_items ++
+      transmat_items ++
       [book, points] ++
       action_sets ++
       amps ++

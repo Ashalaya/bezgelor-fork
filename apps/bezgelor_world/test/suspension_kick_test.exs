@@ -89,6 +89,25 @@ defmodule BezgelorWorld.SuspensionKickTest do
     assert_receive {:disconnect, "Your email address has been changed"}
   end
 
+  test "changing the password on the website disconnects it", %{account: account, character: character} do
+    online(account, character)
+
+    {:ok, _} = Accounts.update_password(Accounts.get_by_id(account.id), "changedpassword")
+
+    assert_receive {:disconnect, "Your password has been changed"}
+  end
+
+  test "an administrator's kick ends the account's game login values", %{account: account, character: character} do
+    online(account, character)
+    {:ok, account} = Accounts.update_session_key(account, Accounts.encode_session_key(:crypto.strong_rand_bytes(16)))
+    {:ok, _} = Accounts.update_game_token(account, "TOKEN#{account.id}")
+
+    :ok = BezgelorWorld.Portal.kick_player(account.id, "Kicked by administrator")
+
+    assert_receive {:disconnect, "Kicked by administrator"}
+    assert %{session_key: nil, game_token: nil} = Accounts.get_by_id(account.id)
+  end
+
   test "a mute does not kick", %{account: account, character: character} do
     online(account, character)
 

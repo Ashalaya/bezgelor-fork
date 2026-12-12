@@ -72,16 +72,37 @@ description where it comes from:
 * **Generated documents.** The pages under [docs/community](docs/community/README.md) are partly generated.
   Change the generator in `tools/` and regenerate (for example `python3 -I tools/provenance/report.py`); each
   generator has a `--check` mode that fails when its output is stale; run it before you commit.
-* **Release notes.** A change a player or tester would notice adds a line to
-  `apps/bezgelor_world/priv/release_notes.json` in the commit or merge that ships it: plain sentences for players,
-  one line per change, no issue ids, commit hashes or code names. Then run `python3 -I tools/release_notes.py`
-  to refresh [docs/players/release-notes.md](docs/players/release-notes.md) and commit it too. The steps are in
-  [AGENTS.md](AGENTS.md).
+* **Release notes.** A change a player or tester would notice has a `## Release note` section in its pull request
+  description (`Section:`, `Group:`, `Text:`, optionally `Credit:`; `None` for a change players do not see): plain
+  sentences for players, one line per change, no issue ids, commit hashes or code names. Pull requests do not edit
+  the notes file; the release step builds the entry from the milestone with `tools/release_notes_from_prs.py`,
+  then `python3 -I tools/release_notes.py` refreshes [docs/players/release-notes.md](docs/players/release-notes.md).
+  The details are in [AGENTS.md](AGENTS.md).
 * **Test reports are published.** Runs of the headless clients and the encounter simulator are synthetic (test
   characters on a test server). They go in [docs/community/test-reports](docs/community/test-reports/README.md)
   as JSON plus Markdown, with the command that reproduces them.
 * **Be kind to the work we build on.** Describe differences from NexusForever neutrally and gratefully: "the
   client reads this as 6 bits, the model writes 32", not "this is wrong".
+
+## How a release works
+
+Each release has a public **milestone** (for example [1.2.2](https://github.com/jrimmer/bezgelor/milestones)) that
+lists every pull request and issue planned for it, with a count of what is open and closed.
+
+1. **Planning.** A pull request or issue that is accepted for the release gets its milestone. Anyone can follow
+   the milestone to see what is shipping.
+2. **Scope freeze.** After the freeze date, only fixes for what is already in the release are added. An accepted
+   pull request that misses the freeze moves to the next milestone.
+3. **Release branch.** Accepted pull requests merge into `release/<version>`. `main` holds what has shipped.
+4. **Candidate.** A tag `v<version>-rc.1` on the release branch is built and put on Arboria PTR for testing. Each
+   fix after that gets the next candidate tag. The draft pre-release for the version lists what the candidate holds.
+5. **Release.** The branch merges to `main`, the tag `v<version>` is created, the GitHub release is published, and
+   the version is switched in on Bezgelor.
+
+Label a pull request `release:new`, `release:improved` or `release:fixed` so the generated release notes group it
+(`skip-release-notes` leaves it out). The player-facing text is the `## Release note` section of the pull request;
+the release step collects the sections of the milestone's merged pull requests into the notes file
+(`tools/release_notes_from_prs.py`), so no pull request edits that file.
 
 ## Licence
 

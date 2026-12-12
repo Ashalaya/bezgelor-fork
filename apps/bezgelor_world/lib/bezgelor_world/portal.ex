@@ -97,6 +97,12 @@ defmodule BezgelorWorld.Portal do
   end
 
   defp kick(session, reason, who) do
+    # A kicked account signs in again at the login server: the session key and game token issued
+    # before would let the client straight back into the world (BezgelorDb.Accounts.clear_login_values/1).
+    # A kick by character (a GM changing the character's tutorial) is not a sanction and keeps them.
+    with account_id when is_integer(account_id) <- who[:account_id],
+         do: BezgelorDb.Accounts.clear_login_values(account_id)
+
     send(session.connection_pid, {:disconnect, reason})
     Logger.info("[Portal] Kicked #{inspect(who)}: #{reason}")
     :telemetry.execute([:bezgelor, :portal, :kick], %{count: 1}, Map.new(who))

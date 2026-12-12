@@ -250,6 +250,8 @@ defmodule BezgelorWorld.Spell.Unit do
       aura_stacks: Auras.stack_counts(Map.get(creature_state, :auras, %{})),
       # Each aura's Spell4 and caster (Spell130 prerequisites: an area's preferred targets).
       aura_casters: Auras.casters(Map.get(creature_state, :auras, %{})),
+      # PersonalDmgHealMod auras: damage and healing between it and their casters (DamageCalculator).
+      personal_mods: Auras.personal_mods(Map.get(creature_state, :auras, %{})),
       aura_caster_stacks: Auras.caster_stacks(Map.get(creature_state, :auras, %{})),
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
       delay_proxies:
@@ -271,6 +273,9 @@ defmodule BezgelorWorld.Spell.Unit do
       # SpellEffectTypes it is immune to (SpellEffectImmunity auras: Spell.Caster).
       effect_immunities:
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.effect_immunities(),
+      # Spells it is immune to (SpellImmunity auras: Spell.Caster).
+      spell_immunities:
+        creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.spell_immunities(),
       # A class pet's owner (Zone.Pets; Zone.Duels counts pets for their owners).
       owner_guid: get_in(spawn_def, [:pet, :owner]),
       # The residence a housing plug or house belongs to (prerequisites 182, 186, 260).
@@ -335,6 +340,16 @@ defmodule BezgelorWorld.Spell.Unit do
       hit_radius: hit_radius,
       field_unit?: spawn_def[:field_unit] != nil
     }
+  end
+
+  @doc """
+  The same hit-test fields of a player's unit (`from_player/6`): its `guid`, `position` and
+  `hit_radius`, equal to those of the whole unit, which has no `field_unit?` (a player is never
+  one). For picking the players a telegraph covers before building the whole unit of each.
+  """
+  @spec light_from_player(map()) :: map()
+  def light_from_player(entity) do
+    %{guid: entity.guid, position: entity.position, hit_radius: @default_hit_radius}
   end
 
   defp creature_properties(%{creature_id: id, level: level} = entity) when is_integer(id) do

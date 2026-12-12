@@ -112,6 +112,7 @@ defmodule BezgelorWorld.Spell.MissileTimingTest do
   defp check_packets(actions) do
     for {_, opcode, payload} <- actions,
         is_binary(payload),
+        ClientOracle.available?(),
         do: assert({^opcode, :ok} = {opcode, ClientOracle.accepts?(opcode, payload)})
   end
 
@@ -138,7 +139,8 @@ defmodule BezgelorWorld.Spell.MissileTimingTest do
       assert ms == mind_burst_ms(10.0)
       assert [{:damage, ^guid, amount, _}] = for({:damage, _, _, _} = d <- landed, do: d)
       assert amount > 0
-      assert Enum.any?(landed, &match?({:to_all, :server_combat_log, _}, &1))
+      # The Go's result is the client's log line (it holds the number back itself): none at the hit.
+      refute Enum.any?(landed, &match?({:to_all, :server_combat_log, _}, &1))
 
       # The cast's ServerSpellFinish waits for the hit.
       assert {:schedule_finish, ^ms, _} = List.keyfind(actions, :schedule_finish, 0)

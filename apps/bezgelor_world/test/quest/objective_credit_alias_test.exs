@@ -370,8 +370,11 @@ defmodule BezgelorWorld.Quest.ObjectiveCreditAliasTest do
     end
 
     test "killing a stand-in or a designed unit does not make anything else a kill target" do
-      # The Webwood Cocoon (12584) and the Icemaw yetis (Yeti Extermination 6176).
-      assert ObjectiveRules.designed_kill_units() == MapSet.new([32_512, 16_630, 16_631, 16_632])
+      # The Webwood Cocoon (12584), the Icemaw yetis (Yeti Extermination 6176) and the Toxic Fraz and
+      # Frizlets (Toxin Feeders 7898, Neurotoxin Samples 7911).
+      assert ObjectiveRules.designed_kill_units() ==
+               MapSet.new([32_512, 16_630, 16_631, 16_632, 23_301, 23_302])
+
       refute Faction.kill_target?(51_747)
       refute Faction.kill_target?(48_396)
     end

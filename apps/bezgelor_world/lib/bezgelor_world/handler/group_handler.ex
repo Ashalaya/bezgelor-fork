@@ -185,6 +185,20 @@ defmodule BezgelorWorld.Handler.GroupHandler do
         end)
   end
 
+  defmodule MapPing do
+    @moduledoc false
+    @behaviour BezgelorProtocol.Handler
+    alias BezgelorWorld.Handler.GroupHandler
+    alias BezgelorWorld.Group.Manager
+
+    @impl true
+    def handle(payload, state),
+      do:
+        GroupHandler.dispatch(:client_zone_map_ping, payload, state, fn cid, m ->
+          Manager.request(:map_ping, [cid, m.position])
+        end)
+  end
+
   defmodule MarkUnit do
     @moduledoc false
     @behaviour BezgelorProtocol.Handler

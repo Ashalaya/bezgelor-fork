@@ -1049,7 +1049,21 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert eventually(fn -> run_state(zone).room.done end, 3_000)
       assert status_of(zone, 2677) == :succeeded and status_of(zone, 2700) == :succeeded
       for id <- [2922, 2923, 2954, 2955, 2956], do: assert(status_of(zone, id) == :succeeded, "kick challenge #{id}")
-      for id <- [2952, 2953, 2957], do: assert(lost?(zone, id), "unbuilt #{id}")
+      for id <- [2953, 2957], do: assert(lost?(zone, id), "unbuilt #{id}")
+      assert status_of(zone, 2952) == :succeeded, "no marauder outlived 25 s"
+    end
+
+    test "H.M.S. Phineas: a marauder of a wave still alive 25 s after the wave arrived loses Accelerated Eradication" do
+      zone = dungeon_zone(["hms_phineas", "petting_zoo", "squirgnasium"])
+      _player = join(zone, position: {0.0, 0.0, 0.0})
+      room(zone, 0)
+      refute lost?(zone, 2952)
+      timer(zone, {:wave, 0, 0})
+      centre = {-28_987.19, -895.82, -6_882.52}
+      assert eventually(fn -> creatures_of(zone, @marauder, centre, 60.0) != [] end, 3_000), "the first wave of marauders"
+      assert_action(zone, {:timer, {:lifetime, 0, 2952, 0}, 25_000})
+      timer(zone, {:lifetime, 0, 2952, 0})
+      assert eventually(fn -> lost?(zone, 2952) end, 3_000)
     end
 
     test "Squirgnasium: timed waves; a wave still up when the next arrives loses Clean Sweep" do

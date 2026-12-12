@@ -297,7 +297,7 @@ defmodule BezgelorWorld.Zone.MovementQuestChainTest do
     walk(zone, guid, 2)
 
     assert QuestLog.quest_state(state(pid).player_info[guid].quests, 8944) ==
-             QuestLog.state(:mentioned)
+             QuestLog.state(:achieved)
 
     change(pid, fn s -> update_in(s.player_info[guid].character, &Map.put(&1, :level, 5)) end)
     walk(zone, guid, 3)

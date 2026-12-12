@@ -87,7 +87,7 @@ defmodule BezgelorWorld.Why.Quest do
     do: [reason(:state, "you already have this quest")]
 
   defp state_reasons(%{state: @completed} = quest, info) do
-    if Info.repeat_period(info) == 0 do
+    if not Info.take_again?(info) do
       [reason(:state, "you have already finished it")]
     else
       case quest.reset do

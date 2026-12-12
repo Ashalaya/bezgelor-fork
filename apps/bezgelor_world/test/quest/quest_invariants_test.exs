@@ -184,11 +184,12 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
       xp_grants = Enum.count(events, &match?({:xp, _, _}, &1))
 
       # A completion uses up the accept before it: never more completions than
-      # accepts (a non-repeatable can't be accepted again after completing), and the
-      # experience is granted once per completion.
+      # accepts (a quest that can't be taken again, with no flag 0x20 and no repeat period,
+      # can't be accepted again after completing), and the experience is granted once per
+      # completion.
       assert completions <= accepts
       assert xp_grants <= completions
-      if Info.repeat_period(info) == 0, do: assert(completions <= 1)
+      if not Info.take_again?(info), do: assert(completions <= 1)
     end
   end
 

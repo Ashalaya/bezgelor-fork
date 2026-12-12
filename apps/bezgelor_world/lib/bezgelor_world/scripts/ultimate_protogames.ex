@@ -14,7 +14,8 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
       bosses (the phase of the instance spawns), a way to be done (the boss down, the waves cleared, a timer, a kill count)
       and the **rules** that the client's optional and challenge objectives become: `within` (a clock between two moments),
       `no_death`, `hits` (a spell must not hit a player more than `max` times), `kills` (n of a kind, in a window), `event`
-      (something a boss or the room reports, counted or forbidden) and `unbuilt` (failed when the room begins, so that no
+      (something a boss or the room reports, counted or forbidden), `lifetime` (a creature of a wave must not outlive `ms`
+      from its wave's arrival) and `unbuilt` (failed when the room begins, so that no
       points are given for what is not built);
     * between rooms the group is put at the next start after the loot time (20 s), the room begins 6 s later; the turnstile
       objectives ("Go to the Next Event!") count the transfers;
@@ -159,6 +160,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   def on_timer({:wave, index, n}, _data, ctx), do: guard(state(ctx), index, &spawn_wave(&1, ctx, n))
   def on_timer({:next_boss, index}, _data, ctx), do: guard(state(ctx), index, &spawn_boss(&1, ctx))
   def on_timer({:within, index, id}, _data, ctx), do: guard(state(ctx), index, &within_expired(&1, ctx, id))
+  def on_timer({:lifetime, index, id, n}, _data, ctx), do: guard(state(ctx), index, &lifetime_expired(&1, ctx, id, n))
   def on_timer({:room_time, index}, _data, ctx), do: guard(state(ctx), index, &finish_room(&1, ctx, true))
   def on_timer({:room_fail, index}, _data, ctx), do: guard(state(ctx), index, &finish_room(&1, ctx, false))
   def on_timer({:regroup, index}, _data, ctx), do: guard(state(ctx), index, &regroup(&1, ctx))
@@ -304,7 +306,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
         {boss, s} = if wave["boss"], do: spawn_boss(s, ctx), else: {[], s}
         # A wave with nothing to kill is cleared as it appears (the Elemental Master's).
         {cleared, s} = if creatures == [], do: wave_cleared(s, ctx, n), else: {[], s}
-        {late ++ spawns ++ boss ++ cleared, s}
+        {late ++ spawns ++ boss ++ cleared ++ lifetime_timers(s.room, creatures, n), s}
     end
   end
 
@@ -372,6 +374,41 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
         {acc ++ a, s}
       end
     end)
+  end
+
+  # `lifetime` rules ("do not allow any Marauder to live longer than 25 s"): a wave with one of the rule's creatures
+  # starts a clock of the rule's `ms`; when it runs out, one of them still alive in that wave fails the rule.
+  defp lifetime_timers(room, creatures, n) do
+    ids = for %{"creature" => id} <- creatures, do: id
+
+    for {id, %{status: :hold, cfg: %{"kind" => "lifetime", "creatures" => watched, "ms" => ms}}} <- room.rules,
+        Enum.any?(ids, &(&1 in watched)),
+        do: {:timer, {:lifetime, room.index, id, n}, ms}
+  end
+
+  defp lifetime_expired(%{room: room} = s, ctx, id, n) do
+    case room.rules[id] do
+      %{status: :hold, cfg: %{"creatures" => watched, "ms" => ms}} ->
+        alive =
+          ctx
+          |> Context.spawned(wave_tag(n))
+          |> Enum.any?(fn guid ->
+            case Context.creature(ctx, guid) do
+              %{alive?: true, creature_id: cid} -> cid in watched
+              _ -> false
+            end
+          end)
+
+        if alive do
+          Logger.info("[Dungeon] Ultimate Protogames: rule #{id} failed: a creature of wave #{n + 1} lived #{div(ms, 1000)} s", zone_id: @world)
+          {[{:public_event, :fail, @event, id}], put_rule(s, id, :failed)}
+        else
+          {[], s}
+        end
+
+      _ ->
+        :ok
+    end
   end
 
   # -- bosses ----------------------------------------------------------------------------------------------
@@ -493,7 +530,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   end
 
   # Rules that are held to the end succeed; the ones that need something to happen failed if it did not.
-  defp holds?(%{"kind" => kind}) when kind in ["no_death", "hits"], do: true
+  defp holds?(%{"kind" => kind}) when kind in ["no_death", "hits", "lifetime"], do: true
   defp holds?(%{"kind" => "event", "none" => true}), do: true
   defp holds?(_), do: false
 

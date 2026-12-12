@@ -224,4 +224,26 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
     assert starts(collect(1_500)) == 0
     assert get_in(zone_state(zone).player_info, [guid, :mount])
   end
+
+  # The sprint key (Zone.Mobility's state.key): down after a press, up after letting go.
+  defp sprint_key_down?(zone, guid),
+    do: get_in(zone_state(zone).player_info, [guid, :mobility, :key]) == true
+
+  test "letting go of the held keys clears the sprint key", %{zone: zone, guid: guid} do
+    Instance.mobility(zone, guid, {:move_speed, 1})
+    Instance.mobility(zone, guid, {:sprint, true})
+    assert sprint_key_down?(zone, guid)
+
+    Instance.end_held_casts(zone, guid)
+    refute sprint_key_down?(zone, guid)
+  end
+
+  test "a death clears the sprint key", %{zone: zone, guid: guid} do
+    Instance.mobility(zone, guid, {:move_speed, 1})
+    Instance.mobility(zone, guid, {:sprint, true})
+    assert sprint_key_down?(zone, guid)
+
+    assert {:ok, _} = Instance.death_admin(zone, guid, :kill)
+    refute sprint_key_down?(zone, guid)
+  end
 end

@@ -206,14 +206,28 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     move.(wl(48_717))
     status(key, 4427, :succeeded)
 
-    # The Biomatics Chamber: Project "Matron" and the panels.
+    # The Biomatics Chamber: the panels arrive before Project "Matron".
     status(key, 4429, :active)
     move.(wl(48_712))
     status(key, 4429, :succeeded)
+    status(key, 4420, :active)
+
+    matron = fn ->
+      key
+      |> Instance.creatures_in_range(wl(48_723), 3_000.0, true)
+      |> Enum.find(&(&1.entity.creature_id == 69_088))
+    end
+
+    assert %{status: :inactive, count: 0} = objective(key, 4417)
+    refute matron.(), "Project Matron is killable before objective 4417 opens"
+
     move.(wl(48_732))
     status(key, 4420, :succeeded)
+    status(key, 4417, :active)
+    assert eventually(matron), "Project Matron did not appear when objective 4417 opened"
     kill(key, guid, [69_088])
     status(key, 4417, :succeeded)
+    assert %{status: :active, count: 0} = objective(key, 4432)
     client = chat(client, "!event advance #{@event} 4432 1")
     client = chat(client, "!event advance #{@event} 4635 3")
     move.(wl(48_657))
@@ -447,12 +461,14 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     TestClient.close(client)
   end
 
-  test "The Gauntlet: speaking to Pilot Taboro takes the client to the Proving Ground", ctx do
+  test "The Gauntlet: speaking to Pilot Taboro, then the airlock, takes the client to the Proving Ground", ctx do
     {client, key, guid} = into(ctx, 2183)
     assert eventually(fn -> event_state(key, 446) end)
+    client = chat(client, "!event advance 446 1821 1")
+    assert eventually(fn -> match?(%{status: :active}, Enum.find(event_state(key, 446).objective_states, &(&1.id == 1818))) end)
     Instance.player_moved(key, guid, wl(38_909), {0.0, 0.0, 0.0})
-    assert eventually(fn -> match?(%{status: :succeeded}, Enum.find(event_state(key, 446).objective_states, &(&1.id == 1818))) end)
-    {_world, client} = teleported(client, key, 446, 1821, 1)
+    {client, _} = TestClient.expect(client, :server_change_world, 30_000)
+    client = loaded(client)
     assert eventually(fn -> length(Instance.creatures_in_range(key, wl(38_910), 60.0, true)) >= 2 end), "the Bash Brothers"
     {client, _} = TestClient.collect(client, 500)
     TestClient.close(client)

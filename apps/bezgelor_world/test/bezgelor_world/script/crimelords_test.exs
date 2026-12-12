@@ -124,6 +124,9 @@ defmodule BezgelorWorld.Script.CrimelordsTest do
     test "Level 1: the start, the portal, no lockout, loot tier and the base population" do
       kinds = Enum.map(doc()["entrances"], & &1["kind"])
       assert "start" in kinds and "open_world_portal" in kinds
+      # In the clubhouse (WorldLocation2 32423), not on the "Get to the clubhouse" goal (32286, radius 22).
+      assert %{world_location_id: 32_423, position: {x, _, z}} = Instances.start(doc(), nil)
+      assert :math.sqrt((x - 4651.75) ** 2 + (z + 235.25) ** 2) > 22
       assert doc()["lockout"]["period"] == "none"
       assert {:ok, %{direction: :enter, world_id: 1323}} = BezgelorWorld.Instances.portal(51_915)
 

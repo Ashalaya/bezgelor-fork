@@ -1,0 +1,267 @@
+defmodule BezgelorWorld.Spell.DirectHitLogTest do
+  @moduledoc """
+  What a client is told of a direct hit or heal: its result rides in the ServerSpellGo target entry, from
+  which the client makes both its floating number and its combat log line, after the delay it computes
+  (the missile's flight, the caster's swing; WildStar64.exe 0x1405d77a0 sets the delay, 0x1405d79f0 and
+  0x1405d8350 pass it to 0x140563a00 for the log line and to 0x140563930 for the number). A
+  ServerCombatLog entry for the same hit would be a second event with no spell, so the server sends none
+  for a result the client logs itself.
+
+  The client makes a result object only for Damage (8), DistanceDependentDamage (12), DistributedDamage
+  (33), DamageShields (138) and Heal (10), HealShields (118) rows (factory 0x140718120); any other effect
+  type gets a base object that shows nothing. The server's direct hit for such a row (Transference, type 5:
+  the Stalker's Nano Dart and Nano Virus) has no result the client can log, so its ServerCombatLog entry
+  stays.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorCore.{AI, Entity}
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.BossWire
+  alias BezgelorWorld.Spell.{Caster, PlayerProperties, Unit}
+  alias BezgelorWorld.Test.SpellPacketDecode
+
+  @pistol_shot 435
+  # Nano Dart (Stalker, Spell4Base 23908): a Transference row with a missile flag, and nothing else.
+  @nano_dart 39_581
+  # Nano Virus (Stalker, base 23694): the Transference row at 300 ms and a Proxy row.
+  @nano_virus 39_361
+  # Crisis Wave (Medic, Spell4Base 25579): one Heal row.
+  @crisis_wave 41_382
+
+  @pos {100.0, 0.0, 100.0}
+
+  defp player(class, attrs \\ %{}) do
+    vitals = Map.new(0..30, &{&1, 1_000.0})
+
+    Map.merge(
+      %{
+        guid: 0x2000_0001,
+        type: :player,
+        entity_type: 20,
+        position: @pos,
+        rotation: {0.0, 0.0, 0.0},
+        hit_radius: 1.0,
+        faction: 167,
+        level: 15,
+        health: 1_000,
+        max_health: 1_000,
+        shield: 0,
+        max_shield: 0,
+        properties: PlayerProperties.base(class, 15) |> Map.put(35, 100.0) |> Map.put(36, 100.0),
+        alive?: true,
+        class: class,
+        race: 1,
+        sex: 0,
+        vitals: vitals,
+        abilities: [],
+        action_set: [],
+        auras: [],
+        aura_casters: []
+      },
+      attrs
+    )
+  end
+
+  # A Dominion creature, hostile to Exile players (167), `distance` m from the caster.
+  defp creature(distance) do
+    {x, y, z} = @pos
+
+    Unit.from_creature(%{
+      entity: %Entity{
+        guid: 0x4000_0001,
+        type: :creature,
+        creature_id: 70_967,
+        position: {x, y, z - distance},
+        rotation: {0.0, 0.0, 0.0},
+        level: 15,
+        health: 5_000,
+        max_health: 5_000
+      },
+      spawn_def: %{faction1: 166, faction2: 166, entity_type: 0},
+      ai: AI.new({x, y, z - distance})
+    })
+  end
+
+  # Cast and execute `request` from `caster` among `units`: the actions of both steps.
+  defp run(request, caster, units) do
+    world = %{
+      world_id: nil,
+      units_near: fn _position, _radius -> [caster | units] end,
+      unit: fn guid -> Enum.find([caster | units], &(&1.guid == guid)) end,
+      random: fn
+        95, 103 -> 100
+        1, 10_000 -> 9_999
+        lo, hi when hi <= 103 -> div(lo + hi, 2)
+        _lo, hi -> hi
+      end
+    }
+
+    {c, started} = Caster.cast(Caster.new(), Map.put(request, :client_cast_id, 7), caster, 1_000)
+    [{delay, id}] = for {:schedule, delay, id} <- started, do: {delay, id}
+    {_c, executed} = Caster.execute(c, id, caster, 1_000 + delay, world)
+    started ++ executed
+  end
+
+  # What the client is sent, as `{name, binary}`; each timed hit's own actions included (they run at the impact).
+  defp packets(actions) do
+    impacts = for {:impact, _ms, _guid, landed, _blocked} <- actions, l <- landed, do: l
+
+    for {kind, op, bin} <- actions ++ impacts,
+        kind in [:to_all, :to_others, :to_caster],
+        is_binary(bin),
+        do: {op, bin}
+  end
+
+  defp go_hits(actions), do: actions |> packets() |> SpellPacketDecode.go_hits()
+  defp logged_hits(actions), do: actions |> packets() |> BossWire.logged_hits()
+
+  test "a Damage hit is in the ServerSpellGo and has no ServerCombatLog entry" do
+    shooter = player(7)
+    foe = creature(5.0)
+    actions = run(%{spell4_id: @pistol_shot, target_id: foe.guid}, shooter, [foe])
+
+    assert [{_, target, @pistol_shot, amount}] = go_hits(actions)
+    assert target == foe.guid and amount > 0
+
+    assert logged_hits(actions) == [],
+           "a second event for the same hit: #{inspect(logged_hits(actions))}"
+  end
+
+  test "an instant Heal is in the ServerSpellGo and has no ServerCombatLog entry" do
+    medic = player(4, %{health: 400})
+    actions = run(%{spell4_id: @crisis_wave, target_id: medic.guid}, medic, [])
+
+    assert [{_, _, @crisis_wave, amount}] = go_hits(actions)
+    assert amount > 0
+
+    refute Enum.any?(packets(actions), &match?({:server_combat_log, _}, &1)),
+           "a second event for the same heal"
+  end
+
+  # Atomic Surge (Warrior, Spell4 32351): 5 closest foes in a 12 m circle.
+  @atomic_surge 32_351
+
+  test "an area hit lists each foe's number once in the Go, and each impact lands on its own foe" do
+    warrior = player(1)
+
+    foes =
+      for n <- 1..5 do
+        base = creature(1.0 + n)
+        %{base | guid: 0x4000_0000 + n}
+      end
+
+    actions = run(%{spell4_id: @atomic_surge, target_id: warrior.guid}, warrior, foes)
+
+    shown = for {_, target, @atomic_surge, amount} <- go_hits(actions), do: {target, amount}
+
+    assert Enum.sort(Enum.map(shown, &elem(&1, 0))) == Enum.map(foes, & &1.guid),
+           "the Go lists #{inspect(shown)}"
+
+    assert Enum.all?(shown, fn {_, amount} -> amount > 0 end)
+    assert logged_hits(actions) == []
+
+    # What lands: at the impact when the hit is timed, else with the cast; each hit on the unit it was for.
+    timed = for {:impact, _ms, target, landed, _blocked} <- actions, do: {target, landed}
+    direct = for {:damage, guid, _, _} = d <- actions, do: {guid, [d]}
+
+    landed =
+      for {target, actions} <- timed ++ direct, {:damage, guid, dealt, _source} <- actions do
+        assert guid == target, "an impact for #{target} damages #{guid}"
+        {guid, dealt}
+      end
+
+    assert Enum.sort(Enum.map(landed, &elem(&1, 0))) == Enum.map(foes, & &1.guid),
+           "each foe takes one hit"
+
+    # The number shown is the damage taken (no absorb or shield here).
+    for {guid, dealt} <- landed, do: assert({guid, dealt} in shown)
+  end
+
+  # The client makes no result object for a Transference row (factory 0x140718120: the base class), so the
+  # server's log entry is the only line the player gets for the hit. Retail sends it as the Transference
+  # entry (type 15, the client's CombatLogTransference event, which logs the damage line and one heal line
+  # per unit healed, each with the spell). A plain damage entry (type 3) plus a heal entry (type 12) made
+  # the Stalker's Nano Dart line read "uses Unknown".
+  # {name, spell, the share of its damage the caster heals (dataBits05: Dart 0.5, Virus 1.0)}
+  for {name, spell4, share} <- [{"Nano Dart", @nano_dart, 0.5}, {"Nano Virus", @nano_virus, 1.0}] do
+    test "#{name}'s Transference hit is one Transference ServerCombatLog entry with its heal" do
+      stalker = player(5, %{health: 500})
+      foe = creature(5.0)
+      actions = run(%{spell4_id: unquote(spell4), target_id: foe.guid}, stalker, [foe])
+      logs = for {:server_combat_log, bin} <- packets(actions), do: {entry_type(bin), bin}
+
+      assert [{15, bin}] = Enum.filter(logs, fn {type, _} -> type in [3, 12, 15] end),
+             "the hit's log entries: #{inspect(Enum.map(logs, &elem(&1, 0)))}"
+
+      entry = decode_transference(bin)
+      assert entry.spell4_id == unquote(spell4)
+      assert entry.caster_id == stalker.guid and entry.target_id == foe.guid
+      assert entry.damage > 0
+      assert entry.damage_type == 2
+      assert [%{unit: unit, amount: heal, vital: 0, overheal: 0}] = entry.heals
+      assert unit == stalker.guid
+
+      # The caster heals a share of the damage dealt (the Transference row's dataBits05).
+      assert heal == round(entry.damage * unquote(share))
+    end
+  end
+
+  test "a Transference hit by a caster at full health lists no heal" do
+    stalker = player(5)
+    foe = creature(5.0)
+    actions = run(%{spell4_id: @nano_dart, target_id: foe.guid}, stalker, [foe])
+    [bin] = for {:server_combat_log, bin} <- packets(actions), entry_type(bin) == 15, do: bin
+    assert decode_transference(bin).heals == []
+  end
+
+  defp entry_type(bin) do
+    {:ok, type, _} = PacketReader.read_bits(PacketReader.new(bin), 6)
+    type
+  end
+
+  defp skip_uint32s(r, 0), do: r
+
+  defp skip_uint32s(r, n) do
+    {:ok, _, r} = PacketReader.read_uint32(r)
+    skip_uint32s(r, n - 1)
+  end
+
+  # CombatLogTransference (type 15, the client's unpack 0x14009f6b0): the damage after mitigation
+  # (uint32), the damage type (3 bits), four uint32 amounts, a bit, the number of heals (uint32), each
+  # heal (unit healed, amount, vital 5 bits, overheal, absorption) and the cast data.
+  defp decode_transference(bin) do
+    r = PacketReader.new(bin)
+    {:ok, 15, r} = PacketReader.read_bits(r, 6)
+    {:ok, damage, r} = PacketReader.read_uint32(r)
+    {:ok, damage_type, r} = PacketReader.read_bits(r, 3)
+    r = skip_uint32s(r, 4)
+    {:ok, _vulnerable, r} = PacketReader.read_bits(r, 1)
+    {:ok, count, r} = PacketReader.read_uint32(r)
+
+    {heals, r} =
+      Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
+        {:ok, unit, r} = PacketReader.read_uint32(r)
+        {:ok, amount, r} = PacketReader.read_uint32(r)
+        {:ok, vital, r} = PacketReader.read_bits(r, 5)
+        {:ok, overheal, r} = PacketReader.read_uint32(r)
+        {:ok, absorption, r} = PacketReader.read_uint32(r)
+        heal = %{unit: unit, amount: amount, vital: vital, overheal: overheal, absorption: absorption}
+        {heal, r}
+      end)
+
+    {:ok, caster, r} = PacketReader.read_uint32(r)
+    {:ok, target, r} = PacketReader.read_uint32(r)
+    {:ok, spell4, r} = PacketReader.read_bits(r, 18)
+    {:ok, _result, _r} = PacketReader.read_bits(r, 4)
+
+    %{
+      damage: damage,
+      damage_type: damage_type,
+      heals: heals,
+      caster_id: caster,
+      target_id: target,
+      spell4_id: spell4
+    }
+  end
+end

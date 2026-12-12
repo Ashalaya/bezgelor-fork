@@ -5,7 +5,8 @@ defmodule BezgelorProtocol.HeldCallsTest do
   """
   use ExUnit.Case, async: true
 
-  alias BezgelorProtocol.HeldCalls
+  alias BezgelorProtocol.{HeldCalls, PacketWriter}
+  alias BezgelorProtocol.Packets.World.ServerQuestStateChange
 
   @moduletag :no_client_data
 
@@ -65,5 +66,46 @@ defmodule BezgelorProtocol.HeldCallsTest do
     {:hold, session, true} = hold(session, @call, 1)
     session = HeldCalls.start(session, 3_000)
     assert {:later, _} = HeldCalls.timer(session, HeldCalls.hold_ms())
+  end
+
+  # A designed call (`BezgelorWorld.Quest.DesignedCalls`) has no row the client can play: the server makes
+  # the quest Mentioned directly (ServerQuestStateChange, state 5). Rung while a teleport moves the player
+  # into the zone (a GM `/c tp npc`, "Ability Training 101" 8944 at the M.A.C. in Settler's Reach), it
+  # reaches the client before the client is there, as a call does.
+  defp quest_state(quest_id, state) do
+    {:ok, writer} = ServerQuestStateChange.write(%ServerQuestStateChange{quest_id: quest_id, state: state}, PacketWriter.new())
+    {:server_quest_state_change, PacketWriter.to_binary(writer)}
+  end
+
+  test "a Mentioned quest (a designed call) after a teleport waits for the zone report with the calls" do
+    mentioned = quest_state(8944, 5)
+    session = HeldCalls.start(%{zone_id: 595}, 1_000)
+
+    assert {:hold, session, true} = hold(session, mentioned, 1_001)
+    assert {:hold, session, false} = hold(session, @call, 1_002)
+    assert {[^mentioned, @call], released} = HeldCalls.zone_reported(session, 595)
+    assert hold(released, mentioned, 1_003) == :send
+  end
+
+  test "a quest state other than Mentioned is not held, and a Mentioned one is sent when nothing is held" do
+    session = HeldCalls.start(%{zone_id: 595}, 1_000)
+    for state <- [1, 2, 3, 4, 6, 7], do: assert(hold(session, quest_state(1234, state), 1_001) == :send)
+    assert hold(%{zone_id: 595}, quest_state(8944, 5), 1_001) == :send
+  end
+
+  # Since the call starts the quest (Accepted, Achieved: the client cannot offer 8944), the packet that
+  # reaches a client still loading is the start, not the Mention.
+  test "a designed call's quest being started waits for the zone report too, other quests' states do not" do
+    HeldCalls.put_designed_quests([8944])
+    on_exit(fn -> HeldCalls.put_designed_quests([]) end)
+
+    session = HeldCalls.start(%{zone_id: 595}, 1_000)
+    started = quest_state(8944, 1)
+    achieved = quest_state(8944, 2)
+    assert {:hold, session, true} = hold(session, started, 1_001)
+    assert {:hold, session, false} = hold(session, achieved, 1_002)
+    assert hold(session, quest_state(1234, 1), 1_003) == :send
+    assert hold(session, quest_state(8944, 3), 1_003) == :send
+    assert {[^started, ^achieved], _} = HeldCalls.zone_reported(session, 595)
   end
 end

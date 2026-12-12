@@ -99,6 +99,11 @@ defmodule BezgelorWorld.Quest.Communicator do
         do: m.id
   end
 
+  @doc "Is there a server-started call (Flags & 1) with one of these WorldZones (a zone and its parents)?"
+  @spec server_rows_in?([non_neg_integer()]) :: boolean()
+  def server_rows_in?(zones),
+    do: Enum.any?(zones, &(Map.get(index().server_by_zone, &1, []) != []))
+
   @doc "The client's condition check for a row (fields absent from `player` aren't checked)."
   @spec meets?(map(), map()) :: boolean()
   def meets?(m, player) do

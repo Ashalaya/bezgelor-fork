@@ -9,12 +9,47 @@ asks it.
 
 | Layer | Set by | Lasts |
 |---|---|---|
-| Scheduled | `config :bezgelor_world, :live_events`, `LIVE_EVENTS=winterfest` in a release; none by default | the configuration |
+| Calendar | the date rules below | the dates |
+| Configuration | `config :bezgelor_world, :live_events`, `LIVE_EVENTS=winterfest` in a release; none by default | the configuration |
 | GM override | `/c holiday <id> on`, `off` or `auto` (permission `events.manage`) | until the server restarts |
 
 A change applies at once. The open worlds put up or take down the event's units; players are sent
 ServerPublicEventTriggerUiUpdates (also at login); the instances of a closed event's worlds send their players back to
 where they came from, and a character that logged out inside one logs in at that place.
+
+## The calendar
+
+`BezgelorWorld.LiveEvents.Calendar` reads `apps/bezgelor_data/priv/data/designed_event_calendar.json`, or the file
+`LIVE_EVENT_CALENDAR` names (`off` for none). It checks as the server starts and every minute, so an event begins and
+ends within a minute of its time, with no restart.
+
+| Field of a rule | Meaning |
+|---|---|
+| `event` | an id of `designed_live_events.json` |
+| `start`, `end` | the first and last day, both counted: `MM-DD` when yearly (the span may cross the new year), else `YYYY-MM-DD` |
+| `yearly` | the rule repeats every year |
+| `utc_offset_hours` | midnight at this offset bounds the days; 0 when absent |
+
+| Event | Dates | |
+|---|---|---|
+| Winterfest | 16 December to 1 January, every year, midnight Pacific (UTC-8) | a chosen date: the 2015 retail run |
+
+An event is on when the calendar or the configuration has it, unless a GM override says otherwise. The client holds no
+retail calendar, so every date is chosen.
+
+What an operator needs to know:
+
+* The offset is fixed, not a time zone. Winterfest's -8 is Pacific Standard Time, which holds from November to March,
+  so daylight saving cannot move its two edges (08:00 UTC on 16 December and on 2 January). A rule that crosses a
+  change of clocks would be an hour out on one side.
+* The rules are read once, when the server starts. A rule that cannot be read is logged and left out; a calendar file
+  that cannot be read leaves no rules, and no event comes on by date (it is logged as `calendar ... not read`).
+* The clock is the host's UTC clock. A check that fails is logged and the next one runs a minute later.
+* When an event closes, everyone inside its world is sent back where they came from, the units go from the cities and
+  the way in is refused.
+* `/c holiday <id> on|off|auto` is kept in memory: a restart forgets it, and the calendar decides again. To keep an event
+  closed over a restart inside its dates, start the server with `LIVE_EVENT_CALENDAR=off` (and without `LIVE_EVENTS`).
+  To keep it open whatever the date, `LIVE_EVENTS=winterfest` (it then also stays open after 1 January until removed).
 
 ## Winterfest
 

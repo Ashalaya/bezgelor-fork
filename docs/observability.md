@@ -12,6 +12,7 @@ measurements: `docs/research/2026-10-11-observability.md`.
 | Saving player progress: write-behind queue, oldest queued write, lag, retries, dropped writes | portal `/admin/metrics`, card "Saving player progress"; `write_behind` in `/health` | `server.view_metrics` |
 | Everything else (every metric, request logger, processes, ETS, Ecto stats) | portal `/admin/dashboard` (Phoenix LiveDashboard) | `server.view_metrics` |
 | Log level per subsystem | portal `/admin/logging` | view `server.view_metrics`, change `server.set_log_levels` |
+| Database: the wait for a pool connection and the query time (p50, p95, max over the last 4,096 queries; p95 over the last 30 minutes), the share of queries that waited, the pool size | portal `/admin/insights`, card "Database: pool wait and query time" | `stream.view` |
 | Client messages that have no handler, ranked by the connections that sent them | portal `/admin/insights`, card "Client messages without a handler" | `stream.view` |
 | Alerts | banner on `/admin` and `/admin/metrics`; `[Alert]` warnings in the log | `server.view_metrics` |
 | Health | `GET :4002/health` (JSON, 503 when down), `GET :4002/health/live`, `scripts/health.sh` | none |
@@ -101,7 +102,8 @@ counts are `%{count: n}`; durations are native time units (convert with
 | Event | Measurements | Metadata | Emitted by |
 |---|---|---|---|
 | `[:bezgelor, :zone, :tick, :start / :stop / :exception]` | span (`duration`) | `zone_id`, `instance_id`; stop: `players`, `creatures`, `queue_len`, `lateness_us` (how long after its due time the tick started; `nil` when unknown) | `Zone.Instance` (250 ms tick) via `Telemetry.Observe.zone_tick/3` |
-| `[:bezgelor, :zone, :slow_message]` | `duration_us`, `queue_len` | `zone_id`, `instance_id`, `kind` (`{:cast \| :call \| :info, tag}`) | `Zone.SlowMessages`, for a message the zone took 250 ms or more over (`:zone_slow_message_ms`); also logged as `[ZoneSlow]` |
+| `[:bezgelor, :zone, :slow_message]` | `duration_us`, `queue_len`, `reductions`, `gcs`, `full_sweep`, `heap_words` (the zone process's own work and garbage collection during the message) | `zone_id`, `instance_id`, `kind` (`{:cast \| :call \| :info, tag}`) | `Zone.SlowMessages`, for a message the zone took 250 ms or more over (`:zone_slow_message_ms`); also logged as `[ZoneSlow]` |
+| `[:bezgelor, :sysmon, :long_gc \| :long_schedule \| :large_heap \| :busy_dist_port]` | `duration_ms` (the collection or the run), `heap_words` | `pid`, `name` (`"zone 51/1"`, a registered name or the initial call), `info` | `Telemetry.SysMonitor`, for a collection or a scheduler run of `long_gc_ms` / `long_schedule_ms` (default 100) or more, a heap over `large_heap_words`, or a blocked distribution port (`config :bezgelor_world, :sys_monitor`); also logged as `[SysMon]` |
 | `[:bezgelor, :zone, :creature_tick, :start / :stop / :exception]` | span (`duration`) | `zone_id`; stop: `casts` | `Observe.creature_tick/2` around `Zone.Creatures.tick/4` |
 | `[:bezgelor, :packet, :encode]` | `duration`, `bytes` (1 packet in 64) | `opcode` | `Connection`, via `BezgelorProtocol.PacketStats` |
 | `[:bezgelor, :zone, :population]` | `players`, `creatures`, `queue_len`, `tick_p50_ms`, `tick_p95_ms`, `tick_max_ms`, `lateness_p95_ms`, `lateness_max_ms` | `zone_id`, `instance_id` | poller, 10 s |
@@ -113,6 +115,7 @@ counts are `%{count: n}`; durations are native time units (convert with
 | `[:bezgelor_db, :repo, :query]` | `total_time`, `queue_time`, `query_time`, `decode_time` | `source`, `query` | Ecto |
 | `[:bezgelor_db, :write_behind, :written]` | `duration_ms` (the job), `lag_ms` (queued to committed) | `tag`, `character_id`, `what`, `batch_size` | `BezgelorDb.WriteBehind.Writer`, per job, after its batch commits |
 | `[:bezgelor_db, :write_behind, :retried]` / `:dropped` | `count` | `tag`, `character_id`, `what` (`dropped`: `reason`) | the writer: a job failed and is retried; a job failed its last attempt |
+| `[:bezgelor_db, :write_behind, :session]` | `count` | `tag`, `result` (`:hit` served from memory, `:miss` read from the database, `:stale` a fill or a put refused because a write came between) | `BezgelorDb.WriteBehind.session_read/2`, `session_fill/4`, `session_put/4`; the totals are in `BezgelorDb.WriteBehind.Stats.snapshot/1` (`session`) |
 | `[:bezgelor_db, :write_behind, :flush]` | `duration_ms` (time waited) | `character_id` | `BezgelorDb.WriteBehind.flush/3` when something was queued |
 
 ### Gameplay counters
@@ -186,6 +189,15 @@ reads `BezgelorWorld.Telemetry.Store`: ETS counters, a ring of the last 256
 tick durations per zone (p50/p95/max) and a history of 360 samples taken every
 5 s (30 minutes; the page shows the last 10). Readers never call a zone.
 
+The same store keeps Ecto's `[:bezgelor_db, :repo, :query]` event as two rings of the
+last 4,096 queries: `queue_time` (the wait for a connection of the pool, `POOL_SIZE`,
+shared by the website, auth and world; only a query that took a connection from the
+pool has one) and `query_time` (the database's round trip). `Store.db_stats/0` gives
+their p50, p95 and max in ms, the share of checkouts that waited more than 1 ms and the
+pool size; every history sample carries it as `db`. The wait is the number to watch:
+a query that waits is waiting for the pool, not for Postgres. Per-statement timing is in
+`pg_stat_statements` (runbook, "PostgreSQL settings").
+
 ## Health
 
 `GET http://localhost:4002/health` (the API app):
@@ -234,6 +246,7 @@ Rules run every 10 s (`BezgelorWorld.Telemetry.Alerts`):
 | `events_dropped`, `events_lost` | the event stream dropped events (buffer full) or its sink lost a batch since the last check | any |
 | `abuse_*` | a gross abuse detector is over its threshold (`Telemetry.Abuse`, portal `/admin/abuse`) | see `config :bezgelor_world, :abuse` |
 | `write_behind_lag` | saving player progress lags: the oldest queued write, or the p95 lag of the last 5 minutes, is over the threshold | 5 s (`write_behind_lag_ms`) |
+| `db_pool_wait` | the wait for a database pool connection has a p95 over the threshold across the last 4,096 queries (at least 200 checkouts recorded): the pool is too small, or something holds connections too long. Raise `POOL_SIZE` (the server has 100 connections; Arboria takes its own) or find the long query in `pg_stat_statements` | 50 ms (`db_pool_wait_p95_ms`), 200 checkouts (`db_pool_min_samples`) |
 | `write_behind_dropped` | a queued write failed its last attempt and was dropped (the player was told of a change the database never got); stays up for the window | any, 10 minutes (`write_behind_drop_window_ms`) |
 
 A rule that starts firing logs one `[Alert]` warning, emits

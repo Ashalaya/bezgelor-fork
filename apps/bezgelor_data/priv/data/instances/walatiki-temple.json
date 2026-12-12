@@ -30,24 +30,24 @@
     {
       "kind": "start",
       "team": 0,
-      "label": "Red team spawn (behind the south base)",
+      "label": "Red team spawn (south)",
       "world_id": 797,
-      "world_location_id": 7190,
-      "position": [574.792175, -521.084473, -45.283596],
-      "yaw": 0.0,
+      "world_location_id": 7188,
+      "position": [487.106537, -514.756897, 1.61375],
+      "yaw": -165.7,
       "provenance": "guess",
-      "basis": "WorldLocation2 7190 sits just behind the base at z=-40 (WorldLocation2 25090, radius 8.5); that the Red team starts here, and which end is which team, is a guess. The map is symmetric about z=127."
+      "basis": "WorldLocation2 7188 (derived): one of the two rows of the sub-zone 4471 that carry a facing (the yaw is its facing), north-west of the south base at z=-40 (WorldLocation2 25090, radius 8.5). The team starts of contributed world data (michaeln23), in place of 7190 behind the base; that the Red team starts here, and which end is which team, is a guess. The map is symmetric about its centre (576, 128)."
     },
     {
       "kind": "start",
       "team": 1,
-      "label": "Blue team spawn (behind the north base)",
+      "label": "Blue team spawn (north)",
       "world_id": 797,
-      "world_location_id": 7191,
-      "position": [578.033752, -522.74231, 300.408051],
-      "yaw": 180.0,
+      "world_location_id": 7189,
+      "position": [659.624329, -514.578125, 257.828705],
+      "yaw": 2.1,
       "provenance": "guess",
-      "basis": "WorldLocation2 7191 sits just behind the base at z=294 (WorldLocation2 25091, radius 8.5), the mirror of 7190."
+      "basis": "WorldLocation2 7189 (derived): the other row of the sub-zone 4471 with a facing, south-east of the north base at z=294 (WorldLocation2 25091, radius 8.5): 7188 turned half round the map's centre. In place of 7191; a guess."
     }
   ],
   "pvp": {

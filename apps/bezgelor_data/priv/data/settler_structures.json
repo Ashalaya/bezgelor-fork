@@ -1,0 +1,128 @@
+{
+ "_comment": "The structures of Settler improvements the client data does not name (BezgelorWorld.Path.SettlerStructures): where an improvement's display spell (PathSettlerImprovement.spell4IdDisplay) is the activation spell of no 'Settler Template - Improvement' creature, or of a creature the rule does not pick. Each unit stands at its offset (x, z, units) from the improvement's place. Researched for a NexusForever server with the client data and recordings of the Settler path.",
+ "groups": [
+  {
+   "group_id": 11,
+   "name": "Medical Station Health Booster (Settler's Reach)",
+   "provenance": "derived",
+   "basis": "Creature2 16579 'Medical Station - Settler Imp - Northern Wilds' (its description names the Northern Wilds improvement; display spell 40068 has no creature)",
+   "units": [
+    [
+     16579,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "group_id": 10,
+   "name": "Exile Mortar Strike Team (Icefury)",
+   "provenance": "derived",
+   "basis": "Creature2 18714 'Exile Mortar - Settler Mission - Northern Wilds Act III' and its two 'Exile Mortar Team' 18810, 18813; their places beside it are a choice",
+   "units": [
+    [
+     18714,
+     0,
+     0
+    ],
+    [
+     18810,
+     2.5,
+     0
+    ],
+    [
+     18813,
+     -2.5,
+     0
+    ]
+   ]
+  },
+  {
+   "group_id": 14,
+   "name": "Militia Outpost (Coldburrow)",
+   "provenance": "guess",
+   "basis": "No creature points at it (display spell 40033 has no effect). A recording of the zone's Settler path says it 'spawns a small barricade and two soldiers': the generic 'Unbuilt Barricade' 30221 and two 'Pioneering League Rifleman' 14226",
+   "units": [
+    [
+     30221,
+     0,
+     0
+    ],
+    [
+     14226,
+     2,
+     1.5
+    ],
+    [
+     14226,
+     -2,
+     1.5
+    ]
+   ]
+  },
+  {
+   "group_id": 2618,
+   "name": "Digitally Linked Banking Box (Northern Wilds)",
+   "provenance": "derived",
+   "basis": "Creature2 18838 'Settler Template - Improvement - Digital Bank Box' (display spell 40755 has no effect)",
+   "units": [
+    [
+     18838,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "group_id": 2619,
+   "name": "Digitally Linked Banking Box (Everstar Grove)",
+   "provenance": "derived",
+   "basis": "Creature2 18838 'Settler Template - Improvement - Digital Bank Box' (display spell 40755 has no effect)",
+   "units": [
+    [
+     18838,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "group_id": 1453,
+   "name": "Aurin War Council (Everstar Grove)",
+   "provenance": "guess",
+   "basis": "Display spell 41399 has no effect. A recording of the Settler path (6:20 to 6:47) shows, once built: Commander Durek at a holo table (51371 'Everstar Grove - Commander Durek - Settler - Flavor Holo'), a Basic Shield Capacity Booster (25867) and the Basic Experience Station (25861); the three flavour NPCs of the improvement ('Settler Improvment - Flavor - DJU': Aurin War Captain 51369, Mordesh War Captain 51368, Drill Sergeant 51342) stand near Durek. Their places are a choice",
+   "units": [
+    [
+     51371,
+     0,
+     0
+    ],
+    [
+     25867,
+     3.5,
+     0
+    ],
+    [
+     25861,
+     -3.5,
+     0
+    ],
+    [
+     51369,
+     2,
+     2.5
+    ],
+    [
+     51368,
+     -2,
+     2.5
+    ],
+    [
+     51342,
+     0,
+     4.5
+    ]
+   ]
+  }
+ ]
+}

@@ -36,6 +36,10 @@ worktree_suffix =
 
 config :bezgelor_db, BezgelorDb.Repo,
   database: "bezgelor_test#{worktree_suffix}#{System.get_env("MIX_TEST_PARTITION")}",
+  # Ecto creates the test databases from template1, which on some hosts is SQL_ASCII. A UTF8 database
+  # cannot be created from it, so the tests (and the two-node test's second database) use template0.
+  template: "template0",
+  encoding: "UTF8",
   username: System.get_env("POSTGRES_USER", "bezgelor"),
   password: System.get_env("POSTGRES_PASSWORD", "bezgelor_dev"),
   hostname: System.get_env("POSTGRES_HOST", "localhost"),
@@ -59,12 +63,30 @@ config :bezgelor_auth, start_server: false
 config :bezgelor_realm, start_server: false
 config :bezgelor_world, start_server: false
 
+# Designed quest links that ship off (the tests of Outing the Mole need its scan).
+config :bezgelor_world, mole_reading: true
+
 # The realm monitor polls the database from its own process; tests own their connections.
 config :bezgelor_world, start_realm_monitor: false
+
+# The start-up task does not build the lookup tables (BezgelorWorld.Warmup) in tests: they are built
+# by the test that needs them, as before, and a suite does not spend the first seconds on them.
+config :bezgelor_world, :warmup, false
+
+# The VM allows one system monitor per node; a test that needs it starts its own
+# (BezgelorWorld.Telemetry.SysMonitorTest).
+config :bezgelor_world, :sys_monitor, enabled: false
+
+# No live event calendar: tests switch the holidays themselves, whatever today's date is.
+config :bezgelor_world, live_event_calendar: false
 
 # No listener for the REST API either: the dev server (or another test run) may hold
 # its port, and tests call the router directly through Plug.Test.
 config :bezgelor_api, start_server: false
+
+# The health report's warm-up window is off in tests (the report is "ok", not "starting", in the first
+# 90 s of the test VM); the warm-up's own tests set it.
+config :bezgelor_api, :health_warmup, window_s: 0
 
 # Tests check retail's damage numbers: creatures hit as hard as the data says.
 config :bezgelor_world, creature_damage_multiplier: 1.0
@@ -157,3 +179,10 @@ config :bezgelor_protocol, :trust_checks,
   movement: [mode: :log],
   rate_limit: [mode: :log],
   zone: [source: :server]
+
+# Connection limits (BezgelorProtocol.ConnectionLimits): the e2e clients and the day-one bots all
+# connect from 127.0.0.1, so the per-address cap is far above production's. The limits' own tests
+# set theirs.
+config :bezgelor_protocol, :connection_limits,
+  game: [max_per_ip: 10_000],
+  sts: [max_per_ip: 10_000]

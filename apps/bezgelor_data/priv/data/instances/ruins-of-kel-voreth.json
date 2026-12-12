@@ -5998,7 +5998,7 @@
       {
        "id": "2",
        "health_below": 80,
-       "basis": "reference (80%) / guess (that he is untargetable) (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); modelled as invulnerable for 14 s",
+       "basis": "reference (80%) / guess (that he is untargetable, and 26 s, the veteran stage's length from video, as normal was not measured) (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); modelled as invulnerable for 26 s",
        "on_enter": [
         {
          "flags": {
@@ -6036,7 +6036,7 @@
          }
         },
         {
-         "set_phase_after": 14000,
+         "set_phase_after": 26000,
          "phase": "3"
         }
        ],
@@ -6140,7 +6140,7 @@
       {
        "id": "v2",
        "health_below": 83,
-       "basis": "reference (83%) / guess (14 s); Bombshells (https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/)",
+       "basis": "reference (83%; 26 s: video, a 2015 veteran kill after Reloaded 25.7 s from the vanish, two 2014 kills ~26 s and 26.25 s; he comes back 3-9 s after the Bombshell at the portal dies, not when it dies, so the stage is timed; the logs' ~30 s away is the 26 s plus his walk back); Bombshells (https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/)",
        "on_enter": [
         {
          "flags": {
@@ -6178,12 +6178,12 @@
          }
         },
         {
-         "set_phase_after": 14000,
+         "set_phase_after": 26000,
          "phase": "v3"
         }
        ],
        "difficulty": "veteran",
-       "provenance": "guess"
+       "provenance": "reference"
       },
       {
        "id": "v3",
@@ -8094,8 +8094,8 @@
       },
       {
        "id": 2,
-       "health_below": 99.9,
-       "basis": "Phase 1: Volcanic Strike, Forgemaster's Call (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth)",
+       "health_below": 0,
+       "basis": "Phase 1: Volcanic Strike, Forgemaster's Call (https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth); entered only by the opening's timer (0: a threshold of 99.9 let the pull's own hit skip the opening)",
        "on_enter": [
         {
          "flags": {

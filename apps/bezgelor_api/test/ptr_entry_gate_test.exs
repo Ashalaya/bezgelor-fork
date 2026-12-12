@@ -17,7 +17,7 @@ defmodule BezgelorApi.PtrEntryGateTest do
   alias BezgelorDb.Authorization.{DefaultRoles, Registry, Rules, Sync}
   alias BezgelorDb.Schema.AdminAuditLog
   alias BezgelorProtocol.Handler.{RealmListHandler, RealmSelectHandler}
-  alias BezgelorProtocol.{Handoff, PacketWriter}
+  alias BezgelorProtocol.{Handoff, PacketReader, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerRealmList
 
   @secret String.duplicate("s3cret-", 6)
@@ -189,6 +189,15 @@ defmodule BezgelorApi.PtrEntryGateTest do
     RealmSelectHandler.handle(payload, state(account))
   end
 
+  # The refusal reaches the player as a ServerRealmBroadcast at medium tier (centre-screen notice
+  # and chat line), addressed to this session only: tier 1, then the wide string.
+  defp refusal_text(payload) do
+    r = PacketReader.new(payload)
+    assert {:ok, 1, r} = PacketReader.read_bits(r, 2)
+    assert {:ok, text, _} = PacketReader.read_wide_string(r)
+    text
+  end
+
   defp refusals(account) do
     Repo.all(
       from(l in AdminAuditLog,
@@ -198,9 +207,10 @@ defmodule BezgelorApi.PtrEntryGateTest do
   end
 
   describe "live's realm select" do
-    test "refuses the gated realm without the permission: no transfer, no new key, audited" do
+    test "refuses the gated realm without the permission: no transfer, no new key, audited, and told" do
       account = create_account("plain")
-      assert {:ok, _state} = select(account, @ptr)
+      assert {:reply_world_encrypted, :server_realm_broadcast, payload, _} = select(account, @ptr)
+      assert refusal_text(payload) == "#{@ptr_name} is open to testers only."
       assert Repo.reload!(account).session_key == nil
 
       assert [entry] = refusals(account)
@@ -211,7 +221,7 @@ defmodule BezgelorApi.PtrEntryGateTest do
       assert entry.details["door"] == "realm_select"
 
       # A player who keeps pressing writes one row a minute, counted.
-      assert {:ok, _state} = select(account, @ptr)
+      assert {:reply_world_encrypted, :server_realm_broadcast, _, _} = select(account, @ptr)
       assert [entry] = refusals(account)
       assert entry.details["count"] == 2
     end

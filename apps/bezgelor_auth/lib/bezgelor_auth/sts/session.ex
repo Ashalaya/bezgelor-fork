@@ -32,8 +32,13 @@ defmodule BezgelorAuth.Sts.Session do
     :two_step,
     # When the keypad was shown (monotonic seconds)
     :two_step_at,
-    # The email exactly as the client typed it in LoginStart (diagnostics of a refused proof only).
-    :typed_email
+    # The email exactly as the client typed it in LoginStart (diagnostics of a refused proof, and
+    # the account a refusal is counted for: BezgelorAuth.LoginThrottle).
+    :typed_email,
+    # Refused password proofs on this connection; at LoginThrottle.connection_failures/0 the
+    # connection closes after sending the refusal (close_after_reply).
+    failed_proofs: 0,
+    close_after_reply: false
   ]
 
   @type session_state :: :none | :connected | :login_start | :key_exchanged | :authenticated
@@ -106,6 +111,60 @@ defmodule BezgelorAuth.Sts.Session do
   end
 
   @doc """
+  Start a login for an email that has no account, so that LoginStart answers it as it answers
+  a known one: a salt that is the same at every try and differs between emails, and a new server
+  key B every time (an account's B is new at every LoginStart too). Both come from a made-up
+  verifier for a password nobody has, derived from the email under a server secret
+  (`decoy_credentials/1`). The session has no account, so KeyData is refused whatever is sent.
+  """
+  @spec start_decoy_login(t(), String.t()) :: {:ok, t(), binary(), binary()}
+  def start_decoy_login(session, email) do
+    identity = String.downcase(email)
+    {salt, verifier} = decoy_credentials(identity)
+    {:ok, server} = SRP6.new_server(identity, salt, verifier)
+    {:ok, public_b, server} = SRP6.server_credentials(server)
+
+    session = %{session |
+      state: :login_start,
+      account: nil,
+      srp6_server: server,
+      session_key: nil,
+      two_step: nil,
+      two_step_at: nil
+    }
+
+    {:ok, session, salt, public_b}
+  end
+
+  # The made-up salt (16 bytes, as an account's) and verifier of an email without an account:
+  # HMACs of the email under `config :bezgelor_auth, :decoy_secret` (production: config/runtime.exs),
+  # or under a random secret made once per node when none is set (development, tests).
+  defp decoy_credentials(identity) do
+    secret = decoy_secret()
+    salt = :crypto.mac(:hmac, :sha256, secret, "salt:" <> identity) |> binary_part(0, 16)
+    password = :crypto.mac(:hmac, :sha256, secret, "password:" <> identity) |> Base.encode16()
+    {salt, SRP6.generate_verifier(salt, identity, password)}
+  end
+
+  defp decoy_secret do
+    case Application.get_env(:bezgelor_auth, :decoy_secret) do
+      secret when is_binary(secret) and secret != "" ->
+        secret
+
+      _ ->
+        case :persistent_term.get({__MODULE__, :decoy_secret}, nil) do
+          nil ->
+            secret = :crypto.strong_rand_bytes(32)
+            :persistent_term.put({__MODULE__, :decoy_secret}, secret)
+            secret
+
+          secret ->
+            secret
+        end
+    end
+  end
+
+  @doc """
   Process key exchange - client sends A and M1, we verify and return M2.
   """
   @spec key_exchange(t(), binary(), binary()) :: {:ok, t(), binary()} | {:error, term()}
@@ -134,6 +193,27 @@ defmodule BezgelorAuth.Sts.Session do
       {:error, reason} ->
         {:error, reason}
     end
+  end
+
+  @doc """
+  A refused password proof ends the exchange: back to Connected, without the SRP server state,
+  so the next KeyData needs a new LoginStart (a new B) and cannot try another password against
+  this one. Counts the refusal; at `limit` the connection is to close after the reply.
+  """
+  @spec refuse_proof(t(), pos_integer()) :: t()
+  def refuse_proof(session, limit) do
+    failed = session.failed_proofs + 1
+
+    %{session |
+      state: :connected,
+      account: nil,
+      srp6_server: nil,
+      session_key: nil,
+      two_step: nil,
+      two_step_at: nil,
+      failed_proofs: failed,
+      close_after_reply: failed >= limit
+    }
   end
 
   @doc """

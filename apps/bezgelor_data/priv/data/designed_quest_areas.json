@@ -95,6 +95,17 @@
    "also": true,
    "provenance": "derived",
    "basis": "A Sticky Situation (level 14): 'Locate the Trapped Exile Tank outside East Gate' (EnterArea) has only WorldLocation2 14837, a 1 m point 37 m from where the stuck tank and its Sticky Honey stand, so a player who came from another side cleared the honey and the escort never started (reports 705, 1975). WorldLocation2 15700 (radius 50) is the quest's own marker for clearing and escorting that tank: being inside it locates the tank too."
+  },
+  {
+   "objective_id": 13147,
+   "quest_id": 5827,
+   "zones": [
+    1335
+   ],
+   "also": true,
+   "switch": "metal_maw_deepfreeze",
+   "provenance": "guess",
+   "basis": "Meeting with Metal Maw Prime (5827): 'Take the elevator to Deepfreeze Containment atop Augment Facility X426' (EnterArea) has only WorldLocation2 27002, a 1 m point inside the containment dome ringed by the Metal Maw Restrictors (62378), where a player cannot stand; the two players who reported it stood 39 m and 53 m from it, in zone 1335, and the step never completed (#1609; reports 2283, 2284; production: 5 characters at the step, none past it). WorldZone 1335 is 'Deepfreeze Containment' (parent 1315 'Augment Facility X426'), the place the text names; the objective's data 4109 is 'Osun Bunker 1' (allow_access false), not the destination. Being in zone 1335 also completes the step. Settles with the retail TriggerVolume2. Switch: config :bezgelor_world, metal_maw_deepfreeze: false leaves the record out."
   }
  ]
 }

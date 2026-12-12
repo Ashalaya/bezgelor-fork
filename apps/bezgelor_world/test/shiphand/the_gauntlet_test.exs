@@ -20,12 +20,14 @@ defmodule BezgelorWorld.Shiphand.TheGauntletTest do
 
     assert eventually(fn -> event(zone, @event) end, 3_000)
     for id <- [1951, 1957, 2001, 4707], do: assert(%{status: :active} = objective(zone, @event, id))
-    assert %{status: :active} = objective(zone, @event, 1818)
+    assert %{status: :active} = objective(zone, @event, 1821)
+    refute match?(%{status: :active}, objective(zone, @event, 1818))
 
-    # The airlock, Pilot Taboro; the flight to the Proving Ground (phase 1).
+    # Pilot Taboro (1821, the client's start flag), then everyone into the airlock (1818); the flight to the Proving Ground (phase 1).
+    advance(zone, @event, 1821)
+    await_status(zone, @event, 1818, :active)
     move(zone, player, wl(38_909))
     await_status(zone, @event, 1818, :succeeded)
-    advance(zone, @event, 1821)
     proving = await_teleport()
     assert_in_delta elem(proving.position, 2), elem(wl(38_910), 2), 1.0
     move(zone, player, proving.position)

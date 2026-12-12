@@ -974,7 +974,7 @@ def rooms():
             rule(2955, 'challenge', 'kills', 'Kick 40 Marauders', 'derived (objective, its count) / guess (a kick is a kill)', 'client objective 2955', creatures=marauders, n=40),
             rule(2956, 'challenge', 'kills', 'Kick 80 Marauders', 'derived (objective, its count) / guess (a kick is a kill)', 'client objective 2956', creatures=marauders, n=80),
             rule(2922, 'challenge', 'kills', 'Rapid Fire: kick 3 marauders within 10 s of each other', 'derived (objective) / guess', 'client objective 2922', creatures=marauders, n=3, ms=10000),
-            unbuilt(2952, 'optional', 'Accelerated Eradication: do not allow any Marauder to live longer than 25 s', 'the age of a marauder is not tracked'),
+            rule(2952, 'optional', 'lifetime', 'Accelerated Eradication: do not allow any Marauder to live longer than 25 s', 'derived (objective, its time) / guess (the age counted from its wave\'s arrival)', 'client objective 2952: a marauder of a wave still alive 25 s after the wave arrived fails it', creatures=marauders, ms=25000),
             unbuilt(2953, 'challenge', 'Sixth Sense: as a group, do not get hit by more than 5 telegraphs within 25 s', 'the 25 s window has no start in any table'),
             unbuilt(2957, 'optional', 'Perfect Precision: never miss with a Cosmic Kick', 'the Cosmic Kick (71680) is a player action bar the kill model does not see'),
         ])

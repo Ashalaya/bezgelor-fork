@@ -6,13 +6,18 @@ defmodule BezgelorPortalWeb.Admin.InsightsLive do
   The client messages still without a handler are ranked from `packet.unhandled`.
   History comes from `event_rollups` and `game_events`; the live tiles at
   the top still come from F9's in-memory ring (`BezgelorWorld.Telemetry.Store`).
+
+  The *Database* section is live too, not tied to the range above: the wait for a
+  connection of the Ecto pool (the website, auth and world share it) and the query
+  time, p50/p95/max over the store's last 4,096 queries, and the p95 of each over
+  the store's 30 minutes of samples. The alert is `Alerts.db_pool_alerts/2`.
   """
   use BezgelorPortalWeb, :live_view
 
   alias Bezgelor.Events.Query
   alias BezgelorPortalWeb.StreamCharts
   alias BezgelorProtocol.PacketEvents
-  alias BezgelorWorld.Telemetry.Store
+  alias BezgelorWorld.Telemetry.{Alerts, Store}
 
   @windows %{"day" => {86_400, "hour"}, "week" => {7 * 86_400, "hour"}, "month" => {30 * 86_400, "day"}}
 
@@ -65,6 +70,10 @@ defmodule BezgelorPortalWeb.Admin.InsightsLive do
 
     assign(socket,
       live: live(),
+      db: Store.db_stats(),
+      db_limit: Alerts.settings()[:db_pool_wait_p95_ms],
+      db_queue: db_points(:queue_p95_ms),
+      db_query: db_points(:query_p95_ms),
       population: for(p <- Query.population(from, to, bucket), do: {label.(p.at), p.max}),
       casts: series.("combat.cast", :count),
       damage: series.("combat.damage_dealt", :sum),
@@ -77,6 +86,17 @@ defmodule BezgelorPortalWeb.Admin.InsightsLive do
       unhandled: Query.unhandled_messages(from, to) |> PacketEvents.still_unhandled() |> Enum.take(25)
     )
   end
+
+  # One point per stored sample (30 minutes, 5 s apart): the p95 of the last queries at that moment.
+  # A sample from before the statistics existed has none.
+  defp db_points(key) do
+    for %{at: at, db: db} <- Store.history(), is_map(db) do
+      {Calendar.strftime(DateTime.from_unix!(at, :millisecond), "%H:%M:%S"), Map.fetch!(db, key)}
+    end
+  end
+
+  defp ms(nil), do: "-"
+  defp ms(n), do: :erlang.float_to_binary(n * 1.0, decimals: 1)
 
   defp live do
     case Store.latest() do
@@ -117,6 +137,53 @@ defmodule BezgelorPortalWeb.Admin.InsightsLive do
           <div class="stat-title">Zone instances</div>
           <div class="stat-value">{@live.zones || "-"}</div>
         </div>
+      </div>
+
+      <div class="card bg-base-100 shadow" id="db-pool">
+        <div class="card-body p-4">
+          <h3 class="font-semibold">Database: pool wait and query time</h3>
+          <p class="text-sm text-base-content/70">
+            Live, over the last {@db.queue_samples} queries that took a connection from the pool of
+            <span id="db-pool-size">{@db.pool_size || "-"}</span>
+            (the website, login and world share it). A query that waits for a connection is waiting
+            for the pool, not for the database; the alert is a wait p95 over {@db_limit} ms.
+            {ms(@db.waited_pct)}% of those queries waited more than 1 ms.
+          </p>
+          <table class="table table-xs w-auto">
+            <thead>
+              <tr><th></th><th>p50 (ms)</th><th>p95 (ms)</th><th>max (ms)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Wait for a pool connection</th>
+                <td id="db-queue-p50">{ms(@db.queue_p50_ms)}</td>
+                <td id="db-queue-p95" class={@db.queue_p95_ms > @db_limit && "text-error font-semibold"}>{ms(@db.queue_p95_ms)}</td>
+                <td id="db-queue-max">{ms(@db.queue_max_ms)}</td>
+              </tr>
+              <tr>
+                <th>Query time</th>
+                <td id="db-query-p50">{ms(@db.query_p50_ms)}</td>
+                <td id="db-query-p95">{ms(@db.query_p95_ms)}</td>
+                <td id="db-query-max">{ms(@db.query_max_ms)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <StreamCharts.line
+          id="db-queue-chart"
+          title="Database pool wait p95 (ms), last 30 minutes (live)"
+          points={@db_queue}
+          unit=" ms"
+        />
+        <StreamCharts.line
+          id="db-query-chart"
+          title="Database query time p95 (ms), last 30 minutes (live)"
+          points={@db_query}
+          unit=" ms"
+        />
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">

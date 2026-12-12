@@ -107,4 +107,27 @@ defmodule BezgelorWorld.Travel.LogoutMidairTest do
 
     assert place(id) == {12.0, 20.0, 30.0}
   end
+
+  test "a zone too busy to answer at once does not cost a grounded player the logout place", %{
+    state: state,
+    id: id
+  } do
+    state = step(state, {12.0, 20.0, 30.0})
+    WriteBehind.flush(id)
+
+    # A walk of 2 m with the periodic save not due: only the logout can write this place.
+    {:ok, state} = EntityCommandHandler.handle(Wire.move(1, {14.0, 20.0, 30.0}), state)
+    WriteBehind.flush(id)
+    assert place(id) == {12.0, 20.0, 30.0}
+
+    # The zone is held for longer than the one-off mid-air question waits (100 ms); the
+    # logout still asks it, and the place the player stands on must be written.
+    zone = GenServer.whereis(BezgelorWorld.Zone.Instance.via_tuple(@world, 1))
+    :ok = :sys.suspend(zone)
+    Task.start(fn -> Process.sleep(300) && :sys.resume(zone) end)
+
+    _ = Connection.leave_world(state)
+
+    assert place(id) == {14.0, 20.0, 30.0}
+  end
 end

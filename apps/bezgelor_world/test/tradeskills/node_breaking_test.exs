@@ -39,7 +39,8 @@ defmodule BezgelorWorld.Tradeskills.NodeBreakingTest do
     {x, y, z} = @position
     spawn_def = %{entity_type: 5, creature_id: creature_id, position: [x, y, z], display_info: 27_356}
     send(ctx.pid, {:harvest_respawn, spawn_def})
-    [%{entity: %{guid: guid}}] = Instance.creatures_in_range(ctx.zone, @position, 5.0)
+    [%{entity: %{guid: guid}}] =
+      ctx.zone |> Instance.creatures_in_range(@position, 5.0) |> Enum.filter(&(&1.entity.creature_id == creature_id))
     :ok = Instance.update_creature(ctx.zone, guid, fn c -> %{c | entity: %{c.entity | health: 1000, max_health: 1000}} end)
     {guid, spawn_def}
   end
@@ -139,6 +140,70 @@ defmodule BezgelorWorld.Tradeskills.NodeBreakingTest do
 
     assert Instance.creatures_in_range(ctx.zone, @position, 5.0)
            |> Enum.any?(&(&1.entity.creature_id == @iron_node))
+  end
+
+  # The ore is the goal, not the means (owner, 2026-12-09): breaking a node counts as using it for
+  # quests, paths and activities, exactly as pressing F does (`Zone.Instance.unit_activated/3`, which
+  # logs the activation), and once per node.
+  describe "quest and path credit for a broken node" do
+    defp activations(fun) do
+      previous = Logger.level()
+      Logger.configure(level: :info)
+      on_exit(fn -> Logger.configure(level: previous) end)
+      log = ExUnit.CaptureLog.capture_log(fun)
+      Regex.scan(~r/\[Activate\] player \d+ used unit \d+ \(creature #{@iron_node}\)/, log) |> length()
+    end
+
+    test "breaking a node by damage is credited as one activation", ctx do
+      p = join(ctx, "CreditBreaker")
+      learn(p, @mining)
+      {guid, _} = node_unit(ctx, @iron_node)
+
+      count =
+        activations(fn ->
+          assert {:ok, :killed, _} = hit(ctx, p, guid, 1000)
+          sync(ctx)
+        end)
+
+      assert count == 1
+    end
+
+    test "a hit that does not break the node, or a refused one, credits nothing", ctx do
+      p = join(ctx, "CreditNone")
+      q = join(ctx, "CreditUnskilled")
+      learn(p, @mining)
+      {guid, _} = node_unit(ctx, @iron_node)
+
+      count =
+        activations(fn ->
+          assert {:ok, :damaged, _} = hit(ctx, p, guid, 400)
+          assert {:error, _} = hit(ctx, q, guid, 1000)
+          sync(ctx)
+        end)
+
+      assert count == 0
+    end
+
+    test "a press waiting on its cast does not gather the node a second time once it is broken", ctx do
+      p = join(ctx, "CreditPending")
+      learn(p, @mining)
+      {guid, _} = node_unit(ctx, @iron_node)
+
+      # The press that started a gathering cast on this very node, cast not finished.
+      :sys.replace_state(ctx.pid, fn state ->
+        Map.put(state, :harvest_cast_unit, %{p.guid => {guid, System.monotonic_time(:millisecond)}})
+      end)
+
+      count =
+        activations(fn ->
+          assert {:ok, :killed, _} = hit(ctx, p, guid, 1000)
+          sync(ctx)
+        end)
+
+      assert count == 1
+      assert xp(p, @mining) == 60
+      assert length(Enum.filter(Instance.loot_list(ctx.pid).drops, &(&1.drop[:item_id] == @iron_chunk))) == 1
+    end
   end
 
   test "breaking a node gives no kill experience", ctx do

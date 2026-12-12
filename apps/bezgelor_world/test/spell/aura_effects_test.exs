@@ -107,8 +107,11 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     end
   end
 
-  defp check({_, opcode, payload}) when is_binary(payload),
-    do: assert({^opcode, :ok} = {opcode, ClientOracle.accepts?(opcode, payload)})
+  # The client oracle checks the bytes only where it is set up (BezgelorProtocol.ClientOracle).
+  defp check({_, opcode, payload}) when is_binary(payload) do
+    if ClientOracle.available?(),
+      do: assert({^opcode, :ok} = {opcode, ClientOracle.accepts?(opcode, payload)})
+  end
 
   defp check(_action), do: :ok
 

@@ -86,21 +86,6 @@
    "id": "protogames-academy-6",
    "world_id": 3173,
    "instance": "protogames-academy",
-   "on": "objective",
-   "objective_id": 4497,
-   "status": "active",
-   "play": {
-    "messages": [
-     7444
-    ]
-   },
-   "provenance": "guess",
-   "basis": "Seek-N-Slaughter's assessment begins: moving (the filling circle on a player) while managing threat. Lines: 7444 \"Let's see how well these contestants manage threat when asked to move around. Watch your s\". Source: CommunicatorMessages / LocalizedText (client tables)."
-  },
-  {
-   "id": "protogames-academy-7",
-   "world_id": 3173,
-   "instance": "protogames-academy",
    "on": "unit_death",
    "creature_ids": [
     67668,
@@ -115,7 +100,39 @@
    "basis": "Seek-N-Slaughter is down: \"additional enemies\" are its Bomb-O-Tron adds. Lines: 7443 \"Well done, contestants! You dealt with additional enemies and managed threat generation to\". Source: CommunicatorMessages / LocalizedText (client tables)."
   },
   {
+   "id": "protogames-academy-7",
+   "world_id": 3173,
+   "instance": "protogames-academy",
+   "on": "objective",
+   "objective_id": 4498,
+   "status": "active",
+   "play": {
+    "messages": [
+     7444
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Icebox Mk. 2's assessment begins: managing threat while the Frost Machine moves the group around (a tester's review of reference videos, 2026-12-09; it was played as Seek-N-Slaughter's objective opened). Lines: 7444 \"Let's see how well these contestants manage threat when asked to move around. Watch your s\". Source: CommunicatorMessages / LocalizedText (client tables)."
+  },
+  {
    "id": "protogames-academy-8",
+   "world_id": 3173,
+   "instance": "protogames-academy",
+   "on": "unit_death",
+   "creature_ids": [
+    67757,
+    71205
+   ],
+   "play": {
+    "messages": [
+     7446
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Icebox Mk. 2 is down: \"will they finally meet their match with this one foe?\" introduces Super-Invulnotron, the next assessment (a tester's review of reference videos, 2026-12-05; it was played as Wrathbone's objective opened). Lines: 7446 \"Our contestants have overcome every challenge, but will they finally meet their match with\". Source: CommunicatorMessages / LocalizedText (client tables)."
+  },
+  {
+   "id": "protogames-academy-9",
    "world_id": 3173,
    "instance": "protogames-academy",
    "on": "unit_death",
@@ -130,21 +147,6 @@
    },
    "provenance": "guess",
    "basis": "Super-Invulnotron, the last test of the Intermediate Survival Seminar, is down. Lines: 7447 \"You passed this last test with flying colors, contestants! Well done!\". Source: CommunicatorMessages / LocalizedText (client tables)."
-  },
-  {
-   "id": "protogames-academy-9",
-   "world_id": 3173,
-   "instance": "protogames-academy",
-   "on": "objective",
-   "objective_id": 4346,
-   "status": "active",
-   "play": {
-    "messages": [
-     7446
-    ]
-   },
-   "provenance": "derived",
-   "basis": "Wrathbone's final review begins (\"will they finally meet their match with this next foe?\"). Lines: 7446 \"Our contestants have overcome every challenge, but will they finally meet their match with\". Source: CommunicatorMessages / LocalizedText (client tables)."
   },
   {
    "id": "protogames-academy-10",
@@ -1043,6 +1045,98 @@
    },
    "provenance": "derived",
    "basis": "Mordechai Redmoon is down: \"Good job takin' Mordechai out\", then \"Look at all this gold! ... that's a wrap\". Lines: 2531 \"Good job takin' Mordechai out, kid! I thought for sure you'd be a goner. Too bad that Drak\"; 2532 \"Mordechai's dead, well done! It's too bad Laveka escaped with the mask, but at least it le\"; 3980 \"Look at all this gold! If House Zin wasn't already filthy rich, I'd take it all. I'd say t\"; 3981 \"Looks like ol' Mordechai's got himself the golden touch, but I'd be real curious how he's \". Source: CommunicatorMessages / LocalizedText (client tables)."
+  },
+  {
+   "id": "redmoon-terror-66",
+   "world_id": 3032,
+   "instance": "redmoon-terror",
+   "on": "objective",
+   "objective_id": 4549,
+   "status": "active",
+   "play": {
+    "messages": [
+     8108
+    ]
+   },
+   "provenance": "derived",
+   "basis": "Objective 4549 (\"Defeat the $(creature=66085)\") becomes active (step 3 of our event's sequence, counting from 1): these rows' prerequisites hold only while it is active (PrerequisiteType 118), and the client checks them as they arrive. Lines: 8108 \"If ye've seen one trash compactor, ye've seen 'em all... eh? What in the name of the great\". Source: CommunicatorMessages / LocalizedText (client tables)."
+  },
+  {
+   "id": "redmoon-terror-67",
+   "world_id": 3032,
+   "instance": "redmoon-terror",
+   "on": "objective",
+   "objective_id": 4550,
+   "status": "active",
+   "play": {
+    "messages": [
+     8111
+    ]
+   },
+   "provenance": "derived",
+   "basis": "Objective 4550 (\"Defeat $(creature=65759) and $(creature=65758)\") becomes active (step 4 of our event's sequence, counting from 1): these rows' prerequisites hold only while it is active (PrerequisiteType 118), and the client checks them as they arrive. Lines: 8111 \"I be in charge down here, no matter what Wilbargh says!\". Source: CommunicatorMessages / LocalizedText (client tables)."
+  },
+  {
+   "id": "redmoon-terror-68",
+   "world_id": 3032,
+   "instance": "redmoon-terror",
+   "on": "objective",
+   "objective_id": 4554,
+   "status": "active",
+   "play": {
+    "messages": [
+     8085,
+     8113,
+     8119
+    ]
+   },
+   "provenance": "derived",
+   "basis": "Objective 4554 (\"Defeat $(creature=65800)\") becomes active (step 5 of our event's sequence, counting from 1): these rows' prerequisites hold only while it is active (PrerequisiteType 118), and the client checks them as they arrive. Lines: 8085 \"Allow me t'remind ye that Mordechai's still alive... er, undead. Ye get the point! Ye'll f\"; 8113 \"Those blasted fools have nipped at my heels for far too long!\"; 8119 \"This be me vessel, and ye be but trespassers!\". Source: CommunicatorMessages / LocalizedText (client tables)."
+  },
+  {
+   "id": "redmoon-terror-69",
+   "world_id": 3032,
+   "instance": "redmoon-terror",
+   "on": "objective",
+   "objective_id": 4555,
+   "status": "active",
+   "play": {
+    "messages": [
+     8136
+    ]
+   },
+   "provenance": "derived",
+   "basis": "Objective 4555 (\"Destroy the $m(creature=75645) on the deck of the Redmoon Te\") becomes active (step 6 of our event's sequence, counting from 1): these rows' prerequisites hold only while it is active (PrerequisiteType 118), and the client checks them as they arrive. Lines: 8136 \"Strap on those jetpacks, me hearties! Could come in handy if ye suddenly need a boost.\". Source: CommunicatorMessages / LocalizedText (client tables)."
+  },
+  {
+   "id": "redmoon-terror-70",
+   "world_id": 3032,
+   "instance": "redmoon-terror",
+   "on": "objective",
+   "objective_id": 4556,
+   "status": "active",
+   "play": {
+    "messages": [
+     8152
+    ]
+   },
+   "provenance": "derived",
+   "basis": "Objective 4556 (\"Defeat $(creature=72758)\") becomes active (step 7 of our event's sequence, counting from 1): these rows' prerequisites hold only while it is active (PrerequisiteType 118), and the client checks them as they arrive. Lines: 8152 \"Space be cold, but I be colder!\". Source: CommunicatorMessages / LocalizedText (client tables)."
+  },
+  {
+   "id": "redmoon-terror-71",
+   "world_id": 3032,
+   "instance": "redmoon-terror",
+   "on": "objective",
+   "objective_id": 4621,
+   "status": "active",
+   "play": {
+    "messages": [
+     8153
+    ]
+   },
+   "provenance": "derived",
+   "basis": "Objective 4621 (\"Defeat $(creature=65997)\") becomes active (step 9 of our event's sequence, counting from 1): these rows' prerequisites hold only while it is active (PrerequisiteType 118), and the client checks them as they arrive. Lines: 8153 \"Our little chase may be over, but your service to the Redmoon Marauders is only just begin\". Source: CommunicatorMessages / LocalizedText (client tables)."
   }
  ]
 }

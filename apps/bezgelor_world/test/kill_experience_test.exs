@@ -18,7 +18,9 @@ defmodule BezgelorWorld.KillExperienceTest do
 
   test "the creature's rank scales it by its XpMultiplier (a Grunt is half a Challenger)" do
     assert KillExperience.for_kill(@frostclaw, 15, 15) == 151
-    assert KillExperience.for_kill(@frostclaw, 15, 15) * 2 <= KillExperience.for_kill(@snowstalker, 15, 15) + 1
+
+    assert KillExperience.for_kill(@frostclaw, 15, 15) * 2 <=
+             KillExperience.for_kill(@snowstalker, 15, 15) + 1
   end
 
   test "there is no kill XP at the level cap (the bar is Elder Points)" do

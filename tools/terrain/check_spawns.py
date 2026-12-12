@@ -41,7 +41,7 @@ class Terrain:
         h = struct.unpack('<289H', self.f.read(578))
 
         def v(ix, iz):
-            return h[iz * 17 + ix] / 8.0 - 2048.0
+            return (h[iz * 17 + ix] & 0x7FFF) / 8.0 - 2048.0  # top bit: a flag
         vx, vz = int(math.floor(tx / 2)), int(math.floor(tz / 2))
         lx, lz = vx & 15, vz & 15
         sx, sz = tx / 2 - vx, tz / 2 - vz

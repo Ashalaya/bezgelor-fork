@@ -18,6 +18,7 @@ defmodule BezgelorProtocol.ClientOracle.AppearancePacketsTest do
     ServerCostumeItemUnlockMultiple,
     ServerCostumeList,
     ServerCostumeSaveResult,
+    ServerEntityBoneUpdate,
     ServerPetClearFlair,
     ServerPetCustomisation,
     ServerPetCustomisationFailed,
@@ -158,5 +159,17 @@ defmodule BezgelorProtocol.ClientOracle.AppearancePacketsTest do
     check(:server_unlock_pet_flair, ServerUnlockPetFlair, %ServerUnlockPetFlair{pet_flair_id: 335})
     check(:server_unlock_vanity_pet, ServerUnlockVanityPet, %ServerUnlockVanityPet{spell4_id: 78_178})
     check(:server_pet_clear_flair, ServerPetClearFlair, %ServerPetClearFlair{})
+  end
+
+  test "ServerEntityBoneUpdate (a stylist's new face and body sliders)" do
+    check(:server_entity_bone_update, ServerEntityBoneUpdate, %ServerEntityBoneUpdate{
+      unit_id: 0x2001,
+      bones: [0.25, -1.5, 0.0, 3.0]
+    })
+
+    check(:server_entity_bone_update, ServerEntityBoneUpdate, %ServerEntityBoneUpdate{
+      unit_id: 7,
+      bones: []
+    })
   end
 end

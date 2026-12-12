@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Spell.LeapLandingTest do
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorProtocol.{ClientOracle, PacketReader}
-  alias BezgelorWorld.CreatureManager
+  alias BezgelorWorld.{CreatureManager, CreatureViewers}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @pos {500.0, 10.0, 500.0}
@@ -158,6 +158,9 @@ defmodule BezgelorWorld.Spell.LeapLandingTest do
     conn = connection()
     target = hostile_creature(w, ahead(20.0))
     enter(zone, conn)
+    # A client has the creature once its creature view creates it (BezgelorProtocol.CreatureView), and the creature's
+    # casts go to the connections that have it (Zone.PlayerViews).
+    CreatureViewers.add(target, conn)
     collect([], 300)
 
     packets = leap(zone)

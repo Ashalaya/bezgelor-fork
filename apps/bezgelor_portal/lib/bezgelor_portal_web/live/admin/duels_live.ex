@@ -16,7 +16,9 @@ defmodule BezgelorPortalWeb.Admin.DuelsLive do
   def mount(_params, _session, socket) do
     if connected?(socket), do: :timer.send_interval(5_000, self(), :refresh)
 
-    {:ok, socket |> assign(page_title: "Duels") |> refresh(),
+    can_end? = Authorization.has_permission?(socket.assigns.current_account, "characters.manage_duels")
+
+    {:ok, socket |> assign(page_title: "Duels", can_end?: can_end?) |> refresh(),
      layout: {BezgelorPortalWeb.Layouts, :admin}}
   end
 
@@ -66,6 +68,7 @@ defmodule BezgelorPortalWeb.Admin.DuelsLive do
                 <td>{d.seconds} s</td>
                 <td>
                   <button
+                    :if={@can_end?}
                     type="button"
                     class="btn btn-ghost btn-xs text-error"
                     phx-click="end_duel"

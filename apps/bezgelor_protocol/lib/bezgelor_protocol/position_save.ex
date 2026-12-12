@@ -19,7 +19,10 @@ defmodule BezgelorProtocol.PositionSave do
 
   alias BezgelorDb.{Characters, WriteBehind}
 
+  require Logger
+
   @interval_ms 5_000
+  @skipped_key {__MODULE__, :skipped}
 
   @doc "Minimum time between two periodic saves of one character, in milliseconds."
   @spec interval_ms() :: pos_integer()
@@ -75,9 +78,16 @@ defmodule BezgelorProtocol.PositionSave do
   changes it without a teleport). The world is written by the teleport and by the logout.
   """
   @spec queue(integer(), map(), integer() | nil) :: :ok
-  def queue(character_id, entity, zone_id \\ nil) do
-    {x, y, z} = entity.position
-    {rx, ry, rz} = entity.rotation || {0.0, 0.0, 0.0}
+  def queue(character_id, entity, zone_id \\ nil)
+
+  def queue(character_id, %{position: {x, y, z}} = entity, zone_id)
+      when is_number(x) and is_number(y) and is_number(z) do
+    # A rotation that is not a triple (a facing on a unit) saves as no turn, as the logout does.
+    {rx, ry, rz} =
+      case entity.rotation do
+        {rx, ry, rz} = rotation when is_number(rx) and is_number(ry) and is_number(rz) -> rotation
+        _ -> {0.0, 0.0, 0.0}
+      end
 
     attrs =
       %{
@@ -99,5 +109,21 @@ defmodule BezgelorProtocol.PositionSave do
       key: :position,
       what: "position"
     )
+  end
+
+  # A place that is not a coordinate triple is not written, and the connection carries on: a
+  # `{:face_unit, guid}` in the position slot (journal of 1.2.0, 2026-12-09) crashed it with a
+  # MatchError. Logged once per connection process, the one that queues its saves.
+  def queue(character_id, entity, _zone_id) do
+    unless Process.get(@skipped_key) do
+      Process.put(@skipped_key, true)
+
+      Logger.debug(
+        "[PositionSave] character #{character_id}: place #{inspect(Map.get(entity, :position))} " <>
+          "is not a coordinate, not saved"
+      )
+    end
+
+    :ok
   end
 end

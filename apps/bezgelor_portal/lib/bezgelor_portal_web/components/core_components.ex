@@ -43,6 +43,11 @@ defmodule BezgelorPortalWeb.CoreComponents do
   attr :flash, :map, default: %{}, doc: "the map of flash messages to display"
   attr :title, :string, default: nil
   attr :kind, :atom, values: [:info, :error], doc: "used for styling and flash lookup"
+
+  attr :auto_dismiss, :boolean,
+    default: true,
+    doc: "close the notice by itself after 6 s (info) or 10 s (error); a click always closes it"
+
   attr :rest, :global, doc: "the arbitrary HTML attributes to add to the flash container"
 
   slot :inner_block, doc: "the optional inner block that renders the flash message"
@@ -55,6 +60,8 @@ defmodule BezgelorPortalWeb.CoreComponents do
       :if={msg = render_slot(@inner_block) || Phoenix.Flash.get(@flash, @kind)}
       id={@id}
       phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
+      phx-hook={@auto_dismiss && "ToastDismiss"}
+      data-timeout={@auto_dismiss && toast_timeout(@kind)}
       role="alert"
       class="toast toast-top toast-end z-50"
       {@rest}
@@ -78,6 +85,10 @@ defmodule BezgelorPortalWeb.CoreComponents do
     </div>
     """
   end
+
+  # How long a notice stays: milliseconds. An error is read more slowly than a confirmation.
+  defp toast_timeout(:error), do: 10_000
+  defp toast_timeout(_), do: 6_000
 
   @doc """
   Renders a button with navigation support.

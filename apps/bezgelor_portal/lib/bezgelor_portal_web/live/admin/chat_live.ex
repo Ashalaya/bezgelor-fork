@@ -256,7 +256,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
   end
 
   def handle_event("delete_logs", %{"name" => name}, socket) do
-    with :ok <- allowed(socket, "chat.view_logs"),
+    with :ok <- allowed(socket, "chat.delete_logs"),
          {:ok, character} <- find_character(name) do
       deleted = ChatModeration.delete_logs_for(character.id)
 
@@ -378,7 +378,12 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
 
       <%= case @tab do %>
         <% :log -> %>
-          <.log_tab search={@search} results={@results} count={@result_count} />
+          <.log_tab
+            search={@search}
+            results={@results}
+            count={@result_count}
+            can_delete={"chat.delete_logs" in @permissions}
+          />
         <% :mutes -> %>
           <.mutes_tab mutes={@mutes} prefill={@prefill} />
         <% :whisper -> %>
@@ -395,6 +400,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
   attr :search, :map, required: true
   attr :results, :any, required: true
   attr :count, :integer, required: true
+  attr :can_delete, :boolean, default: false
 
   defp log_tab(assigns) do
     ~H"""
@@ -472,7 +478,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
           </div>
         </div>
 
-        <details class="mt-6">
+        <details :if={@can_delete} class="mt-6">
           <summary class="cursor-pointer text-sm text-base-content/70">Erase a player's logged lines</summary>
           <form method="post" id="delete-logs" phx-submit="delete_logs" class="flex gap-2 mt-2 items-end">
             <label class="form-control">

@@ -125,7 +125,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLiveTest do
       assert Authorization.list_audit_log(admin_id: admin.id) == []
     end
 
-    @tag permissions: @all
+    @tag permissions: ["chat.delete_logs" | @all]
     test "a player's logged lines can be erased, audited", %{conn: conn, admin: admin} do
       target = character("Erased")
       log_line(%{sender_character_id: target.id, text: "to be erased"})
@@ -203,7 +203,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLiveTest do
       target = character("Safe")
       {:ok, view, _html} = live(conn, ~p"/admin/chat")
       html = render_hook(view, "mute", %{"name" => target.name, "minutes" => "5"})
-      assert html =~ "You need the chat.mute permission"
+      assert html =~ "the chat.mute permission"
       assert Moderation.check(target.id, target.account_id) == :ok
     end
   end

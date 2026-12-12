@@ -41,7 +41,9 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
   end
 
   defp check(outbound) do
-    for {:to_all, opcode, bin} <- outbound, do: assert({^opcode, :ok} = {opcode, ClientOracle.accepts?(opcode, bin)})
+    for {:to_all, opcode, bin} <- outbound,
+        ClientOracle.available?(),
+        do: assert({^opcode, :ok} = {opcode, ClientOracle.accepts?(opcode, bin)})
     outbound
   end
 

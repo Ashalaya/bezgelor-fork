@@ -22,6 +22,40 @@ defmodule BezgelorWorld.TeleportersTest do
   # 17 units from it, too far to be under the pad the marker is on.
   @lab_79_door_marker {-5038.3, -1003.1, -2026.6}
 
+  describe "the designed arrival of Exo-Lab 83" do
+    # The captured interior floor of Exo-Lab 83 (zone 1017): the captured creatures inside the lab stand at
+    # y -835.7 (Creature2 19333, 57 m from the arrival; 56803, 36849). The captured arrival (WorldLocation2 20386,
+    # y -840.25) sits 4.5 m under it: a player who lands there falls through (reports 2011, 2155).
+    @lab_83_floor -835.7
+
+    test "the Eldan Teleporter into Exo-Lab 83 lands on the floor, not under it" do
+      t = Teleporters.get("wl16051-wl20386:in")
+      {_x, y, _z} = Teleporters.destination(t).position
+
+      assert y - @lab_83_floor > 0.0,
+             "the arrival #{y} is under the lab floor #{@lab_83_floor}"
+
+      assert y - @lab_83_floor <= 1.0,
+             "the arrival #{y} is more than 1 m above the lab floor #{@lab_83_floor}"
+    end
+
+    test "with the switch off, the captured arrival stands" do
+      Application.put_env(:bezgelor_world, :teleporter_designed_arrivals, false)
+
+      try do
+        json =
+          Path.join(:code.priv_dir(:bezgelor_data), "data/eldan_teleporters.json")
+          |> File.read!()
+          |> Jason.decode!()
+
+        [t] = Teleporters.parse(json)[51] |> Enum.filter(&(&1.id == "wl16051-wl20386:in"))
+        assert {_, -840.25, _} = t.to.position
+      after
+        Application.delete_env(:bezgelor_world, :teleporter_designed_arrivals)
+      end
+    end
+  end
+
   describe "the data" do
     test "every teleporter has a reverse that leads back to where it starts, or says why it has none" do
       by_id = Map.new(all(), &{&1.id, &1})
@@ -119,7 +153,11 @@ defmodule BezgelorWorld.TeleportersTest do
     end
 
     test "every teleporter lands on top of its destination pad: never below the pad, and on it" do
-      for t <- all(), t.rule != "captured", not Map.has_key?(@lands_off_pad, t.id) do
+      # A designed arrival lands on the floor it stands on, not on the pad (the Exo-Lab 83 test above checks it).
+      for t <- all(),
+          t.rule != "captured",
+          not Map.has_key?(@lands_off_pad, t.id),
+          t.id != "wl16051-wl20386:in" do
         # The pad is the reverse's trigger, or the trigger on its map marker where the unit stands off the marker
         # (a unit that far from the marker is not under the marker's pad).
         back_triggers =

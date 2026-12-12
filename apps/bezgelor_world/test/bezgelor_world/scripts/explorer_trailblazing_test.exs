@@ -94,6 +94,23 @@ defmodule BezgelorWorld.Scripts.ExplorerTrailblazingTest do
       assert Enum.sort(modifiers) == [{100, 1.3}, {191, 1.15}]
     end
 
+    test "a flag already taken gives nothing when the Explorer runs back through it",
+         %{zone: zone, flag: flag, at: {x, y, z} = at} do
+      guid = player(zone, at, 3)
+
+      Instance.player_moved(zone, guid, {x + 1.0, y, z}, nil)
+      assert eventually(fn -> flag in hidden(zone, guid) end, 3_000)
+      assert length(mine(zone, :apply_aura, guid)) == 1
+
+      # out of range, then back in
+      Instance.player_moved(zone, guid, {x + 30.0, y, z}, nil)
+      Process.sleep(700)
+      Instance.player_moved(zone, guid, {x + 1.0, y, z}, nil)
+      Process.sleep(1_000)
+
+      assert length(mine(zone, :apply_aura, guid)) == 1
+    end
+
     test "another path does not see the flags and takes nothing",
          %{zone: zone, flag: flag, at: {x, y, z} = at} do
       guid = player(zone, at, 1)

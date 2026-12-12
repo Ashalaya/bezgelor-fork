@@ -24,6 +24,8 @@ World boss. Labels: **derived** = client tables, **reference** = public record (
 - Pre-Reloaded: level 11, 1,371,100 HP. (reference)
 - https://wildstar.fandom.com/wiki/Patch_07/01/2014: "failure time removed so that he will remain up until defeated or 1 week has passed at which time he will reset"; Dominion can now take part. (reference)
 - https://wildstar.fandom.com/wiki/Patch_03/17/2015: damage retuned for the Scalable Creature system. (reference)
+- https://www.youtube.com/watch?v=6I5EYTvDU6U (recording, 2015-02-26): an earlier version of the earthquake: "Earthquake" at about 25% health, a 30 s cast bar with interrupt armor 8 for at least its first 8-10 s; the raid waits it out. The client still has a 30 s duration on all four quakes (Spell4 `duration`) and an earthquake Moment of Opportunity (83016). (reference, older version)
+- https://www.youtube.com/watch?v=BGRNFpSWN8Q (recording, 2018-04-07): all four quakes show infinite interrupt armor (the padlock) on the target frame for their whole bar, and their bars run 7, 8, 9 and 10 s (Micro Quake to Giga Quake); at 1:51 "Earthquake" is 0.9 s into an 8.0 s bar at about 65-70% health. (reference)
 
 ## Strategy (reference)
 
@@ -95,9 +97,10 @@ for 20. Full account: `docs/research/2026-10-12-kraggar.md`; the run:
 
 | Mechanic | Spell4 | How | Label |
 |---|---|---|---|
-| Interrupt armor on the earthquakes and Boulder Collapse | 66694 / 83056 / 83057 / 83058, 83021 | infinite normally; 3 for a quake and 5 for the Collapse while cast | derived (they have their own MoO spells), guess (the numbers) |
-| Moment of Opportunity on an interrupt | 83016 (5 s, Earthquake), 83048 (4 s, Collapse) | cast on himself | derived |
-| Earthquake pulses | the quakes: 1.2 x assault power, range 30, channel 7-10 s | dealt by the script, armor applied (#182) | derived values, designed delivery |
+| Interrupt armor | 83021 | infinite, 5 while Boulder Collapse is cast | derived (it has its own MoO spell), guess (the number) |
+| The earthquakes cannot be interrupted | 66694 / 83056 / 83057 / 83058 | armor stays infinite for the whole bar; the earthquake MoO 83016 is not cast | reference (2018 recording) |
+| Moment of Opportunity on an interrupt | 83048 (4 s, Collapse) | cast on himself | derived |
+| Earthquake pulses | the quakes: 1.2 x assault power, range 30; the channel's pulses, from 3 s once a second to the end of the bar (7-10 s) | dealt by the script, armor applied (#182) | derived values, designed delivery |
 | Rending Tremor | 83030: 3.5 x assault power, range 200 | on a completed Collapse | derived values, designed delivery |
 | Seized Earth | 83070: circle 4 m, 45 s, 2.0 x assault power per 0.5 s, snare | under each Rock Toss; invisible cloud 26762 casts it, the script ticks | derived values, designed delivery |
 | Level 50 on spawn, health 16,781,287 | Creature2 26732, the creature formula: (CreatureLevel 50 BaseHealth + 14 x Stamina) x Raid Prime x tier 6 (14,264,587 before 2026-10-12) | scripted spawns had a random level (he was level 11) | derived |

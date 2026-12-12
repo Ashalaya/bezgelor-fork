@@ -110,3 +110,7 @@ See the client-test issue #339.
 Client test: #339. Leftovers (enhancement): #334 Level 3; #335 boss and kit mechanics beyond the ability lists; #336 Technopathy is a stand-in; #337 places, hazards and flavour;
 #338 rookie challenge (5188), achievements (category 330), medal rewards, the tailored difficulty's memory. The registry lint (#242) finds no per-id objective references in the new
 scripts beyond the data's own objective ids (`adventure.objectives`, `rivals.objectives`, `medals.carriers`); the chain steps are data.
+
+Entrance candidate (not adopted): contributed world data (michaeln23) starts the group at WorldLocation2 49019 (-3835.6, -995.7,
+-6447.9; zone 4599 "Jagged Cove", world 3176), about 744 units from our start 49003 beside Herald Anku'mar's anchors. No client
+table names either row as the arrival; which one is right needs the client.

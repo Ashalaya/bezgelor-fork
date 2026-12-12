@@ -40,6 +40,45 @@ defmodule BezgelorWorld.Progress.EngineTest do
   defp saved_ids(effects),
     do: for({:save_achievements, rows} <- effects, row <- rows, do: row.achievement_id)
 
+  describe "the Northern Wilds trophies" do
+    test "Slay Frosty (3488, type 5): the Skeech Frostlord (11917) is placed, and his kill counts" do
+      assert [%{position: [5001.0, -720.0, -5723.0], faction1: 463}] =
+               Enum.filter(
+                 BezgelorWorld.DesignedSpawns.for_world(426),
+                 &(&1.creature_id == 11_917)
+               )
+
+      {state, _} = handle(state(), {:kill, 11_917, 463})
+      assert Achievements.completed?(state.achievements, 3488)
+    end
+
+    test "Xeno Evil (3475, type 9): obtaining Xenobreeder's Head (item 6954), not killing her" do
+      {state, _} = handle(state(), {:kill, 36_884, 463})
+      refute Achievements.completed?(state.achievements, 3475)
+
+      {state, effects} = handle(state, {:item_acquired, 6954})
+      assert Achievements.completed?(state.achievements, 3475)
+      assert 3475 in saved_ids(effects)
+    end
+
+    test "an item from any source reaches the engine; loot also as loot" do
+      alias BezgelorWorld.Progress.Feed
+
+      quest = %{character_id: 7, item_id: 6954, amount: 1, source: :quest}
+      assert Feed.translate(:item_acquired, quest) == [{7, {:item_acquired, 6954}}]
+
+      loot = %{character_id: 7, item_id: 6954, amount: 1, quality: 2, source: :loot}
+
+      assert Feed.translate(:item_acquired, loot) ==
+               [{7, {:loot, 6954, 1, 2}}, {7, {:item_acquired, 6954}}]
+    end
+
+    test "another item does not tick an item checklist" do
+      {state, _} = handle(state(), {:item_acquired, 6953})
+      refute Achievements.completed?(state.achievements, 3475)
+    end
+  end
+
   describe "kills (types 1, 2 and 5)" do
     test "a creature kill completes its achievement for the right faction" do
       # 1724 Firestorm Defeated!: Creature2 27575, Exile only (prerequisite 19), 10 points

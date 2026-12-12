@@ -16,6 +16,12 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
   21294, 10523 objective 21307, TargetGroup 14425) all read 0 in `creature_spawns.json`.
   A designed spawn has no index unless its entry gives one (`nil`, `BezgelorWorld.DesignedSpawns`).
 
+  A path mission that counts one bit per activated unit (Explorer ActivateChecklist, a Soldier
+  Demolition or Rescue with a mode: `Path.Missions.driver/1`) reads the same way, and counts
+  as an objective here (`{:path, mission_id}`): the four Dead Explorers of "OPERATIONS: Rockridge
+  Recovery" (3180) all read 0, so one used showed all four done. The mission sets the used unit's own
+  bit (`Path.Missions.add_check/3`).
+
   `assign/1` gives such spawns distinct indices. For each checklist objective whose target
   units in the world number two or more:
 
@@ -231,8 +237,37 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       |> keys_of()
       |> Enum.reduce(acc, fn key, acc -> Map.update(acc, key, [o.id], &[o.id | &1]) end)
     end)
+    |> add_path_missions()
   rescue
     _ -> %{}
+  end
+
+  # A path mission that counts one bit per activated unit (Explorer ActivateChecklist, a Soldier
+  # Demolition / Rescue with a mode) has the same need as a checklist objective: the client reads
+  # each unit's bit of the mission's progress. Its units are the target row's creature or
+  # TargetGroup; the mission stands in for the objective as `{:path, mission_id}`. The four
+  # designed Dead Explorers of "OPERATIONS: Rockridge Recovery" (3180) all read bit 0, so the
+  # first one used showed all four done (player report 2099).
+  defp add_path_missions(keys) do
+    :path_missions
+    |> Store.list()
+    |> Enum.reduce(keys, fn row, acc ->
+      with {:activate_checklist, target} <- BezgelorWorld.Path.Missions.driver(row) do
+        creature = Map.get(target, :creature2Id, 0)
+        group = Map.get(target, :targetGroupId, 0)
+
+        [if(creature > 0, do: {:creature, creature}), if(group > 0, do: {:group, group})]
+        |> Enum.reject(&is_nil/1)
+        |> Enum.reduce(acc, fn key, acc ->
+          Map.update(acc, key, [{:path, row.id}], &[{:path, row.id} | &1])
+        end)
+      else
+        _ -> acc
+      end
+    end)
+  rescue
+    # path data that fails to read leaves the quest checklists numbered as before
+    _ -> keys
   end
 
   # What a checklist objective's units are (ObjectiveRules.matches?/3 for these types).

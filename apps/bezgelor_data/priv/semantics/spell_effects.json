@@ -1928,6 +1928,11 @@
           "kind": "client-table",
           "source": "en-US ability tooltips (texts.json)",
           "note": "\"Rushes forward $(eff=72396.data02raw) meters\" (15.0); \"Launches a healing probe forward $(eff=230269.data01f)m\" (30.0)"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.tbl, Spell4.tbl (tiers of one Spell4Base)",
+          "note": "kind 8 on the caster (167 rows: Rip Blink to Target, Shadow Step, Burrowed Ambush, the lunging Bite and Strike) moves it to its target as kind 9 does: Envelop's first tier (2566) has kind 8 where its tiers 2-4 (3559-3561) have kind 9"
         }
       ],
       "consumers": [
@@ -1935,9 +1940,10 @@
       ],
       "tests": [
         "apps/bezgelor_world/test/spell/class_mechanics_test.exs",
-        "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+        "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+        "apps/bezgelor_world/test/spell/forced_move_blink_test.exs"
       ],
-      "special_cases": [{"where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex", "match": "@pad_jumps", "ids": [82554, 82606, 82607, 82711, 82854, 88619], "issue": "bez-wb7", "reason": "The hoverboard jump pads' spells: their kind 11 row is listed in ServerSpellGo for the rider's client to perform, and the server moves nothing. Not yet seen in a client."}],
+      "special_cases": [{"where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex", "match": "@pad_jumps", "ids": [82554, 82606, 82607, 82711, 82854, 88619], "issue": "bez-wb7", "reason": "The hoverboard jump pads' spells. With trampoline_jumps_for_all off, only these, cast on the rider, list their kind 11 row for the rider's client to perform; with it on (the default) every kind 11 row on a player is listed and this list is not consulted."}],
       "next_experiment": "Kinds 6, 7 and 8 (781 rows) aren't modelled; find them in a client session (cast a spell of each kind on a dummy).",
       "columns": {
         "dataBits00": {
@@ -4095,9 +4101,16 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [
-        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@only_triggers",
-         "ids": [58450, 52081], "issue": "#463",
-         "reason": "the Engineer's and Medic's On Start passives are cast for their trigger-251 rows only; their other rows would give every character tier effects until each row's condition is understood"}
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex",
+          "match": "@only_triggers",
+          "ids": [
+            58450,
+            52081
+          ],
+          "issue": "#463",
+          "reason": "the Engineer's and Medic's On Start passives are cast for their trigger-251 rows only; their other rows would give every character tier effects until each row's condition is understood"
+        }
       ],
       "next_experiment": "The trigger enum (dataBits00) is designed (docs/research/2026-10-10-spell-effects.md); the client has no proc trigger enum. A retail combat log with proc timings would settle the common triggers.",
       "columns": {
@@ -4376,7 +4389,19 @@
       "name": "UnitStateSet",
       "meaning": "Named UnitStateSet by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
       "status": "unknown",
-      "hypotheses": [],
+      "hypotheses": [
+        {
+          "statement": "dataBits00 names a state the server sets on the target for the row's durationTime: 1 a block, 6 and the triplets (3-5, 7-9, 13-15, 16-18) kinds of invulnerability or immunity, 22 a hostile invulnerability, 23 being out of reach (burrowed, imprisoned)",
+          "confidence": "low",
+          "evidence": [
+            "the spell names listed in the evidence",
+            "645 of the 752 rows have a durationTime"
+          ],
+          "counter_evidence": [
+            "no enum in the client names the states; the CastResult names Target_HostileInvulnerability (306), Target_InvulnerableToOther (307) and Target_BeneficialInvulnerability (308) are results, not states, and nothing ties them to these values"
+          ]
+        }
+      ],
       "evidence": [
         {
           "kind": "client-decompile",
@@ -4393,6 +4418,17 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "752 rows in 673 spells; 645 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-decompile",
+          "address": "0x140718120",
+          "source": "WildStar64.exe 1.7.8.16042 spell effect factory 0x140718120 (jump table at 0x1407187f4/0x140718840, indexed by type - 3)",
+          "note": "type 15 takes the default case 0x1407187a4, as ProxyLinearAE (19) and NpcExecutionDelay (35) do: the client builds no effect object of its own for it, so the state is the server's"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.tbl, Spell4.tbl, Spell4Base.tbl (names)",
+          "note": "dataBits00 is a state index (19 values). 1 (515 rows) is every 'Block' spell and 'Guard'; 6 (63) 'Invulnerability', 'Burrow', 'Birth Invulnerability', 'Unburrow Invulnerability', 'Furious Dash'; 22 (46) 'Shield', 'Hostile Invulnerability', 'Shielding Swarm', 'Shadow Meld'; 23 (12) 'Burrow', 'Shade Prison', 'Entombed in Ice'. Values come in sets a spell lists together: (3, 4, 5) 'Immune to All', 'Friedrich Immunity'; (7, 8, 9) 'Immune to All Hostile', 'Immunity (6s)'; (13, 14, 15) 'Immunity Shield', 'Eldan Shield'; (16, 17, 18) 'Invulnerability', 'Burrow'; (6, 7, 8, 9) 'Undermine'"
         }
       ],
       "consumers": [],
@@ -4400,7 +4436,7 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 673 spells.",
+      "next_experiment": "A retail capture of a creature under one of these spells (a Block, an Invulnerability) being hit: the combat result and cast result the server sent.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -5064,7 +5100,7 @@
     },
     "19": {
       "name": "ProxyLinearAE",
-      "meaning": "Casts Spell4 dataBits00 (512 of 521 values name one) along a line (by name). Not dispatched; the kit closure follows it.",
+      "meaning": "Casts Spell4 dataBits00 at dataBits03 points along a line from the unit the row hits: the line leaves at dataBits01 degrees from the caster's facing, its first point dataBits02 m out, the next ones dataBits06 m and dataBits04 ms apart. Each cast lands at its point. Designed reading of the columns (Spell.LinearProxy).",
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -5083,21 +5119,34 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "521 rows in 141 spells; 214 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.tbl, Spell4Telegraph.tbl, TelegraphDamage.tbl",
+          "note": "the parent spell's own rectangle covers the points: of the 12 rows whose spell draws an unrotated rectangle ahead of or behind its caster, 9 put every point inside it and the other 3 within 2 m of its end (Strafing Run 33980: 180, 6 m, 10 points 6 m apart, rectangle 5 to 62.5 m behind; 56376: 0, 12 m, 12 to 69.5 m ahead; Earthen Wave 77707: 0, 0 m, 6 points 8 m apart, a 48 m strip from 4 m behind of 8 m tiles 77708; the Boulderback test spell 36540 circles at 13 and 23 m)"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 19",
+          "note": "of the 214 rows with a durationTime, 213 last at least as long as the line takes ((dataBits03 - 1) x dataBits04 ms)"
         }
       ],
       "consumers": [
+        "BezgelorWorld.Spell.Caster",
+        "BezgelorWorld.Spell.LinearProxy",
         "BezgelorWorld.Spell.EffectCoverage.closure/1"
       ],
       "tests": [
+        "apps/bezgelor_world/test/spell/linear_proxy_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 141 spells.",
+      "next_experiment": "A retail capture of one of its 141 spells (Strafing Run, Earthen Wave): where and when each proxied cast lands; and the 12 rows with a dataBits05 (Shadow Spines).",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The Spell4 cast at each point.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -5106,15 +5155,19 @@
               "note": "521 of 521 rows non-zero, 108 distinct values, 0 look like floats; top values: 28057 x39, 27766 x26, 36777 x23, 80048 x20, 82982 x20; 512 of the 521 values >= 100 name a Spell4 row (ids collide across tables: weak alone)"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.LinearProxy"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/linear_proxy_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The line's direction in degrees from the caster's facing (float; left positive, as TelegraphDamage.rotationDegrees).",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {
@@ -5123,15 +5176,19 @@
               "note": "371 of 521 rows non-zero, 33 distinct values, 371 look like floats; top values: 1110704128 (45.0) x42, 3258187776 (-45.0) x34, 1101004800 (20.0) x21, 1097859072 (15.0) x19, 1102053376 (22.0) x18"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.LinearProxy"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/linear_proxy_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits02": {
           "name": "dataBits02",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Metres from the origin to the first point, along the line (float).",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {
@@ -5140,15 +5197,19 @@
               "note": "445 of 521 rows non-zero, 41 distinct values, 445 look like floats; top values: 1084227584 (5.0) x41, 1098907648 (16.0) x39, 1092616192 (10.0) x33, 1097859072 (15.0) x32, 1099431936 (17.0) x25"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.LinearProxy"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/linear_proxy_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits03": {
           "name": "dataBits03",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "How many points.",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {
@@ -5157,15 +5218,19 @@
               "note": "521 of 521 rows non-zero, 13 distinct values, 0 look like floats; top values: 1 x368, 5 x41, 4 x30, 3 x24, 8 x18"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.LinearProxy"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/linear_proxy_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits04": {
           "name": "dataBits04",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Milliseconds between one point's cast and the next.",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {
@@ -5174,15 +5239,19 @@
               "note": "215 of 521 rows non-zero, 18 distinct values, 0 look like floats; top values: 25 x78, 100 x46, 60 x23, 10 x14, 150 x14"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.LinearProxy"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/linear_proxy_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits05": {
           "name": "dataBits05",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Degrees each step turns from the line's direction (float; 12 rows, read so).",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {
@@ -5191,15 +5260,19 @@
               "note": "12 of 521 rows non-zero, 9 distinct values, 12 look like floats; top values: 1119092736 (90.0) x3, 1094346342 (11.65) x2, 1110704128 (45.0) x1, 1134395392 (315.0) x1, 1132920832 (270.0) x1"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.LinearProxy"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/linear_proxy_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits06": {
           "name": "dataBits06",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Metres between one point and the next (float; negative comes back towards the origin, Razor Disk).",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {
@@ -5208,8 +5281,12 @@
               "note": "139 of 521 rows non-zero, 12 distinct values, 139 look like floats; top values: 1082130432 (4.0) x32, 1077936128 (3.0) x26, 1086324736 (6.0) x23, 1074161254 (2.1) x21, 1073741824 (2.0) x16"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.LinearProxy"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/linear_proxy_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         }
@@ -6046,7 +6123,37 @@
             26867
           ],
           "issue": "#238",
-          "reason": "Pounce (26865) with no foe in reach casts Blink no Target (26867) of the same tier, which no client row casts (designed, switch pounce_without_foe, off; player reports 596, 599, 1143, 1428); a rule would need the client's link between the two"
+          "reason": "Pounce (26865) with no foe in reach casts Blink no Target (26867) of the same tier, which no client row casts (designed, switch pounce_without_foe, on by default (issue 1001); player reports 596, 599, 1143, 1428); a rule would need the client's link between the two"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "id == 33_665",
+          "issue": "#1723",
+          "reason": "Designed: the Dominion Reserves hologram spell shows its units on the copy."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "couple_fuel_tank_activation(actions, %{id: 34_728})",
+          "issue": "#1714",
+          "reason": "Designed: the Point Firestorm fuel tank's arming cast owns its activation credit."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "in [6938, 12_639]",
+          "issue": "#1684",
+          "reason": "Designed: the Loftite Railgun and Targeting Laser advance their own objective, keyed to the target unit."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "item_advance_quest(24_501",
+          "issue": "#1684",
+          "reason": "Designed: Reverse Polarity Beam shares spell 24501; only the Railgun and Targeting Laser items advance the quest."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "item_advance_quest(27_724",
+          "issue": "#1684",
+          "reason": "Designed: the item that advances quest 4982 through spell 27724."
         }
       ],
       "next_experiment": "Read the 111 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
@@ -6957,8 +7064,8 @@
     },
     "32": {
       "name": "SpellImmunity",
-      "meaning": "Named SpellImmunity by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While it lasts, its holder is immune to the spells dataBits00/01 name: dataBits00 0 a Spell4 (dataBits01), 1 a Spell4Base, 2 a spell group (Spell4Aura.spell4GroupListId). Every row of such a spell leaves the holder out (Spell.Caster.spell_immune?/3). Designed reading of the columns.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -6976,19 +7083,35 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "53 rows in 32 spells; 14 with a duration, 0 with a tickTime, 4 with parameters"
+        },
+        {
+          "kind": "client-decompile",
+          "address": "0x140718120",
+          "source": "WildStar64.exe 1.7.8.16042 spell effect factory 0x140718120",
+          "note": "type 32 takes the default case 0x1407187a4: the client builds nothing for it, so the immunity is the server's"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.tbl, Spell4.tbl, Spell4Base.tbl, Spell4Aura.tbl, Spell4GroupList.tbl",
+          "note": "with dataBits00 0 (27 rows) dataBits01 is a Spell4 the spell's name pairs with (Hazmat Protection: Peasant's Pox 31220 and Noxious Cloud 32981; Farside Low Gravity Immunity: Farside Low Gravity 32477; Warbot Suppression Wave Immunity: Suppression Wave 61195); with 1 (10 rows) a Spell4Base (the mask carriers' and Time Bomb's 1316, Sprint); with 2 (16 rows) a spell group whose members match the spell's name: 2 holds 174 knockbacks (Pound, Knockback, Repulse) for 'Knockback Immunity', 34 holds 786 stuns and 127 the interrupts (Counterspell, Weapon Lock) for 'Boss Interrupt Immunity', 36 the roots for 'Immobile Counter'"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Spell.Auras.spell_immunities/1",
+        "BezgelorWorld.Spell.Caster.spell_immune?/3"
+      ],
       "tests": [
+        "apps/bezgelor_world/test/spell/spell_immunity_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 32 spells.",
+      "next_experiment": "A retail capture of an immune unit hit by such a spell: whether the server sent CombatLogImmune for every row or only the damage.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The selector: 0 a Spell4, 1 a Spell4Base, 2 a spell group.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -6997,15 +7120,19 @@
               "note": "26 of 53 rows non-zero, 2 distinct values, 0 look like floats; top values: 2 x16, 1 x10"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.AuraEffects"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/spell_immunity_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The Spell4, Spell4Base or spell group id the selector reads.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -7014,8 +7141,12 @@
               "note": "51 of 53 rows non-zero, 24 distinct values, 0 look like floats; top values: 48020 x8, 1026 x5, 1316 x5, 2 x5, 36 x2"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.AuraEffects"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/spell_immunity_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
@@ -11217,8 +11348,8 @@
     },
     "76": {
       "name": "ItemVisualSwap",
-      "meaning": "Swaps an item's visual: dataBits00 a slot (1-8), dataBits01 an ItemDisplay (by name). Not implemented.",
-      "status": "hypothesis",
+      "meaning": "A visual the client draws: the holder's item look swapped while the row lasts (1,495 of the 1,542 rows last until removed). The server lists it in ServerSpellGo and keeps it as an aura; it changes nothing on the server.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -11236,14 +11367,23 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "1542 rows in 266 spells; 42 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-decompile",
+          "address": "0x1407184e6",
+          "source": "WildStar64.exe 1.7.8.16042 spell effect factory 0x140718120, case 11 (type 76)",
+          "note": "the client builds an effect object of its own for the type (0x170 bytes, vtable 0x140b6df10), as it does for Scale (18) and ChangeIcon (75): it applies the effect itself"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.AuraEffects (visual)"
+      ],
       "tests": [
+        "apps/bezgelor_world/test/spell/item_visual_swap_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 266 spells.",
+      "next_experiment": "Read the vtable's apply (0x140b6df10) for what dataBits00 and dataBits01 name (an item slot and an ItemDisplay?).",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -11888,7 +12028,17 @@
         "apps/bezgelor_world/test/spell/unit_effects_zone_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [{"where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex", "match": "@ravel_signal_left_out", "ids": [44214], "issue": "#746", "reason": "The RavelSignal row of Spell4 44214 is left out of its ServerSpellGo: it is the one difference from the working portal spell, and its move crashed the client. A guess, not yet tried in the client."}],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@ravel_signal_left_out",
+          "ids": [
+            44214
+          ],
+          "issue": "#746",
+          "reason": "The RavelSignal row of Spell4 44214 is left out of its ServerSpellGo: it is the one difference from the working portal spell, and its move crashed the client. A guess, not yet tried in the client."
+        }
+      ],
       "next_experiment": "Decompile the reader of the type (it calls into the Ravel runtime) and see whether a signal id reaches the server; a retail capture of ServerSpellGo for 37270.",
       "columns": {
         "dataBits00": {
@@ -12070,8 +12220,8 @@
     },
     "82": {
       "name": "ChangeDisplayName",
-      "meaning": "Named ChangeDisplayName by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Renames the unit it lands on: the client sets the text dataBits00 names as the unit's name and keeps the old one to put back. The server only lists the row in ServerSpellGo for its target; the client does the rest.",
+      "status": "established",
       "hypotheses": [],
       "evidence": [
         {
@@ -12089,29 +12239,54 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "268 rows in 251 spells; 10 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-decompile",
+          "address": "0x1405d9db0",
+          "source": "WildStar64.exe 1.7.8.16042: the reader of a ServerSpellGo target's effect entries (0x140718120) switches on the row's effect type and has a case of its own for 82 (0x14071852e, an effect object of 0x158 bytes); its setup 0x1405d9db0 passes the row's field at +0x40 (dataBits00; flags is at +0x3c) to 0x14034bdd0, finds the unit by the effect's target id (0x1403d90d0), copies the unit's name (+0x88) into the effect (+0x150) and calls 0x14045b030 with the unit and the text",
+          "note": "the client renames the unit itself from a listed entry; no other message is involved"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.json and texts.json",
+          "note": "dataBits00 of Spell4 31094 \"Q5697 - Freeing Scientist Scanbot\" (row 57386) is text 213169 \"Scanbot\", the freed Trapped Scanbot's name; other rows name \"Commandeered Suppressionbot\", \"Hacked Dominion Turret\", \"Captured Dominion Airman\""
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.SupportEffects (ChangeDisplayName, listed for the client)"
+      ],
       "tests": [
-        "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+        "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+        "apps/bezgelor_world/test/bezgelor_world/spell/support_effects_display_name_test.exs",
+        "apps/bezgelor_world/test/quest/checklist_progress_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 251 spells.",
+      "next_experiment": "When the client takes the effect off and puts the old name back (the effect object's removal) is not traced; 255 of the 268 rows have flag 0x2, which the client keeps until removed.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The text (texts.json id) the unit is renamed to.",
+          "status": "established",
           "hypotheses": [],
           "evidence": [
             {
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 82",
               "note": "268 of 268 rows non-zero, 232 distinct values, 0 look like floats; top values: 614297 x15, 188822 x3, 758462 x3, 162976 x2, 216120 x2"
+            },
+            {
+              "kind": "client-decompile",
+              "address": "0x1405d9db0",
+              "source": "WildStar64.exe 1.7.8.16042, ChangeDisplayName's setup",
+              "note": "the row's +0x40 goes to the text lookup 0x14034bdd0 and the result becomes the unit's name"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "the client"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/bezgelor_world/spell/support_effects_display_name_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
@@ -17672,7 +17847,7 @@
     },
     "151": {
       "name": "PersonalDmgHealMod",
-      "meaning": "A personal damage or heal multiplier against the target while it lasts: dataBits02 the multiplier (a float). Not implemented.",
+      "meaning": "A personal damage or heal multiplier between the unit and the aura's caster while it lasts: dataBits02 the multiplier (a float); dataBits00 what it scales, as the tooltips quoting the rows read: 3, 4, 5 the physical, technology, magic damage the unit deals to the caster; 6, 7, 8 the damage the caster deals to the unit; 12 the healing the caster gives it. Rows limited to some spells (dataBits04/05) and the test codes 9 and 13 are not read.",
       "status": "probable",
       "hypotheses": [],
       "evidence": [

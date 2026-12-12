@@ -49,6 +49,10 @@ defmodule BezgelorWorld.Quest.Abilities do
   quest's hidden objectives that want it: the three hidden digs of Sylvan Test of Spirit (7023,
   Spell4 38040 "Q7023 Dig"). Designed, docs/design/designed-values.md, "Quest abilities".
 
+  Supported quest items also get a shortcut while their objectives are open.
+  The shortcut uses an eligible item from the player's bags, rather than casting
+  its spell directly, so it keeps inventory checks and activation credit.
+
   Pure: `wanted/1` is the set of `{spell4_id, objective_id}` a quest log
   calls for; `packets/2` turns a change of that set into packets.
   """
@@ -60,6 +64,20 @@ defmodule BezgelorWorld.Quest.Abilities do
   @spell_success_types [11, 13, 35, 36]
 
   @proxy_effect 0x1A
+
+  # Visible use-item objectives with verified bag casts. The spell comes from
+  # ItemSpecial. The two Loftite Railgun variants share a shortcut.
+  @item_objectives %{
+    4849 => [6938, 12_639],
+    5205 => [7142],
+    6434 => [12_397],
+    6553 => [12_444],
+    6589 => [12_448],
+    6603 => [12_452],
+    6606 => [12_464],
+    7038 => [12_573],
+    7091 => [12_689]
+  }
 
   # Quest2's objective columns.
   @quest_objective_keys [
@@ -78,8 +96,8 @@ defmodule BezgelorWorld.Quest.Abilities do
 
   @doc """
   The shortcuts `log` calls for: unfinished SpellSuccess objectives of Accepted quests, and
-  unfinished objectives with a zone ability (`BezgelorWorld.Quest.ZoneAbilities`: "Call a
-  Greenbough Guardian", Spell4 34493 on QuestObjective 10392).
+  unfinished objectives with a zone ability (`BezgelorWorld.Quest.ZoneAbilities`) or
+  a supported quest item shortcut.
   """
   @spec wanted(QuestLog.t()) :: MapSet.t(shortcut())
   def wanted(log) do
@@ -88,17 +106,15 @@ defmodule BezgelorWorld.Quest.Abilities do
     for quest <- QuestLog.active(log),
         quest.state == accepted,
         {:ok, info} <- [Info.get(quest.id)],
-        {spell, o, index} <- objective_spells(quest.id, info),
+        {cast, o, index} <- objective_casts(quest.id, info),
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o),
         QuestLog.can_update?(quest, info, o, index),
         into: MapSet.new(),
-        do: {tracked_spell(spell), o.id}
+        do: {shortcut_spell(cast), o.id}
   end
 
-  # `{spell, objective, index}` for each objective of a quest that has a quest ability: its
-  # SpellSuccess or zone ability spell (`objective_spell/1`), or a self-advancing quest spell
-  # that advances it (`self_advancing/2`).
-  defp objective_spells(quest_id, info) do
+  # `{cast, objective, index}` for each objective with a shortcut.
+  defp objective_casts(quest_id, info) do
     indexed = Enum.with_index(info.objectives)
 
     own =
@@ -111,7 +127,24 @@ defmodule BezgelorWorld.Quest.Abilities do
           index in indexes,
           do: {spell, target, index}
 
-    Enum.uniq(own ++ advancing)
+    item_casts =
+      for {o, index} <- indexed,
+          {spell, _} <- objective_items(o.id),
+          do: {{:item, spell}, o, index}
+
+    Enum.uniq(own ++ advancing ++ item_casts)
+  end
+
+  defp shortcut_spell({:item, spell}), do: spell
+  defp shortcut_spell(spell), do: tracked_spell(spell)
+
+  # These clickies have no ItemSpecial prerequisite. Leave gated items to the
+  # inventory handler, which also handles once-per-character completion gates.
+  defp objective_items(objective_id) do
+    for item_id <- Map.get(@item_objectives, objective_id, []),
+        %{spell4IdOnActivate: spell, prerequisiteIdGeneric00: 0}
+        when is_integer(spell) and spell > 0 <- [Store.get_item_special(item_id)],
+        do: {spell, item_id}
   end
 
   # ActivateEntity (5) objective whose `data` is a Spell4 that advances the objective's own quest
@@ -155,6 +188,13 @@ defmodule BezgelorWorld.Quest.Abilities do
       nil -> spell4_id
       parent -> tracked_spell(parent, [parent | seen])
     end
+  end
+
+  @doc "Build the spell index now (it reads the Spell4Effect table whole), not at the first quest log that needs it."
+  @spec warm() :: :ok
+  def warm do
+    index()
+    :ok
   end
 
   # child spell => the spells whose Proxy effect casts it, and the spells items cast. Built
@@ -210,7 +250,8 @@ defmodule BezgelorWorld.Quest.Abilities do
           parents: parents,
           item_spells: item_spells,
           quest_advances: quest_advances,
-          hidden: hidden
+          hidden: hidden,
+          spell_advanced: spell_advanced(quest_advances, item_spells)
         }
 
         :persistent_term.put({__MODULE__, :index}, index)
@@ -221,13 +262,74 @@ defmodule BezgelorWorld.Quest.Abilities do
     end
   end
 
+  # ids of the ActivateEntity objectives that a self-advancing quest spell advances
+  # (`self_advancing/2`): the quest's objectives are listed in order and the spell's
+  # QuestAdvanceObjective rows name them by index, so the index of a step whose own `data` is 0
+  # ("Release a mapjabbit on the Horizon Plateau", 6963 step 3, QuestObjective 12895) belongs to
+  # the spell its sibling steps name in `data`, as those siblings do.
+  defp spell_advanced(quest_advances, item_spells) do
+    for {spell, by_quest} <- quest_advances,
+        not MapSet.member?(item_spells, spell),
+        {quest_id, indexes} <- by_quest,
+        {:ok, quest} <- [Store.get_quest(quest_id)],
+        rows = for(key <- @quest_objective_keys, do: objective_row(Map.get(quest, key))),
+        Enum.any?(rows, &match?(%{type: @activate_entity, data: ^spell}, &1)),
+        index <- indexes,
+        %{type: @activate_entity, id: id} <- [Enum.at(rows, index)],
+        into: MapSet.new(),
+        do: id
+  end
+
+  defp objective_row(id) when is_integer(id) and id > 0 do
+    case Store.get_quest_objective(id) do
+      {:ok, row} ->
+        %{
+          id: id,
+          type: Map.get(row, :type),
+          data: Map.get(row, :data, 0) || 0
+        }
+
+      _ ->
+        nil
+    end
+  end
+
+  defp objective_row(_id), do: nil
+
+  @doc """
+  Is QuestObjective `objective_id` an ActivateEntity that a quest ability advances
+  (`self_advancing/2`)? It is done by casting that spell, not by coming to its marker
+  (`BezgelorWorld.Quest.ObjectiveRules.location_objective?/1`).
+  """
+  @spec spell_advanced?(term()) :: boolean()
+  def spell_advanced?(objective_id), do: MapSet.member?(index().spell_advanced, objective_id)
+
   defp objective_spell(%{type: type, data: data}) when type in @spell_success_types and data > 0, do: data
+  # Small Modifications (5625): the kill step still asks for the Aggression
+  # Enhancer after the one-cast SpellSuccess step is finished.
+  defp objective_spell(%{id: 8388}), do: 30_849
   defp objective_spell(%{id: id}), do: ZoneAbilities.spell_for(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()
   def allowed?(log, spell4_id),
     do: Enum.any?(wanted(log), fn {spell, _} -> spell == spell4_id end)
+
+  @doc "Whether an open shortcut is a spell cast or uses one of the given item IDs."
+  @spec cast_source(QuestLog.t(), non_neg_integer()) ::
+          :spell | {:item, nonempty_list(pos_integer())} | nil
+  def cast_source(log, spell4_id) do
+    Enum.reduce_while(wanted(log), nil, fn
+      {^spell4_id, objective_id}, _ ->
+        case for({^spell4_id, item_id} <- objective_items(objective_id), do: item_id) do
+          [] -> {:cont, :spell}
+          ids -> {:halt, {:item, ids}}
+        end
+
+      _, result ->
+        {:cont, result}
+    end)
+  end
 
   @doc """
   ServerQuestSpellShortcut packets (`{:player, opcode, binary}`, as

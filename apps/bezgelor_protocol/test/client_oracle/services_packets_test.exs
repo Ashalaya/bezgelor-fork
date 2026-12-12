@@ -66,6 +66,27 @@ defmodule BezgelorProtocol.ClientOracle.ServicesPacketsTest do
       })
     end
 
+    # The client keeps the first multiplier where its vendor list and Item:GetBuyPrice read
+    # the buy multiplier (struct +0x20, the vendor's +0x36dc) and the second where the sell
+    # value is read (+0x24, +0x36e0): see the moduledoc of ServerVendorItemsUpdated.
+    test "ServerVendorItemsUpdated (0x090B) gives the buy multiplier first, then the sell one" do
+      packet = %ServerVendorItemsUpdated{
+        guid: 0x4000_0010,
+        categories: [],
+        items: [],
+        buy_price_multiplier: 1.5,
+        sell_price_multiplier: 0.25
+      }
+
+      payload = check(:server_vendor_items_updated, ServerVendorItemsUpdated, packet)
+      {:ok, %{struct: hex}} = ClientOracle.unpack(:server_vendor_items_updated, payload)
+
+      <<_::binary-size(0x20), buy::little-float-32, sell::little-float-32, _::binary>> =
+        Base.decode16!(hex, case: :mixed)
+
+      assert {buy, sell} == {1.5, 0.25}
+    end
+
     test "ServerBindPoint (0x016D): a 16-bit BindPoint id" do
       payload = check(:server_bind_point, ServerBindPoint, %ServerBindPoint{bind_point_id: 21})
       assert <<21::little-16>> = payload

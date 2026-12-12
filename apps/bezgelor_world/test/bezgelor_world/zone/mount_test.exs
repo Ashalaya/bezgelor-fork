@@ -125,6 +125,17 @@ defmodule BezgelorWorld.Zone.MountTest do
 
   defp mount_speed?(_packet), do: false
 
+  # The mount speed at its riding value: the riding skill (x1.0) and the mount sprint (x1.5). The
+  # sprint follows the movement mode (Zone.Mobility, #1560) and is cast after the riding spells, so
+  # an update at 1.0 can come first; a session that has sent no mode counts as Sprint mode.
+  defp mount_sprinting?(
+         {:server_entity_properties_update,
+          <<_unit::32, 1, 191, _base::little-float-32, value::little-float-32>>}
+       ),
+       do: value == 1.5
+
+  defp mount_sprinting?(_packet), do: false
+
   defp unit_of({_op, <<guid::little-32, _::binary>>}), do: guid
 
   defp mount_of({world_id, instance_id}, guid) do
@@ -148,7 +159,7 @@ defmodule BezgelorWorld.Zone.MountTest do
   # (sent last, after the riding spells are cast).
   defp mount_up(zone) do
     Instance.cast_spell(zone, @rider, %{spell4_id: @equivar})
-    sent = collect_until(:rider, &mount_speed?/1)
+    sent = collect_until(:rider, &mount_sprinting?/1)
     assert_receive {:control, :rider, mount_guid} when is_integer(mount_guid), 1_000
     {mount_guid, sent}
   end
@@ -200,8 +211,8 @@ defmodule BezgelorWorld.Zone.MountTest do
     rider = connection(:rider)
     enter(zone, rider, @rider, 81)
     {mount, _} = mount_up(zone)
-    collect_until(:rider, &mount_speed?/1)
-    collect_until(:rider, &mount_speed?/1)
+    # Let the riding spells' updates settle (how many there are depends on the movement mode, #1560).
+    collect_for(:rider, 500)
 
     # The mount's button on the bar casts its spell again: a user cast dismounts first.
     Instance.cast_spell(zone, @rider, %{spell4_id: @equivar})
@@ -390,9 +401,8 @@ defmodule BezgelorWorld.Zone.MountTest do
     assert rider_entity.position == {1030.0, 11.0, 990.0}
 
     # The riding spells land as auras after the mount appears (their
-    # MountSpeedMultiplier updates); let them arrive first.
-    collect_until(:rider, &mount_speed?/1)
-    collect_until(:rider, &mount_speed?/1)
+    # MountSpeedMultiplier updates); let them arrive first (how many depends on the movement mode, #1560).
+    collect_for(:rider, 500)
 
     # ClientVehicleDisembark.
     Instance.dismount(zone, @rider)

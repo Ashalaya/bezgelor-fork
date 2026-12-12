@@ -552,6 +552,29 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupMarkUnit do
   end
 end
 
+defmodule BezgelorProtocol.Packets.World.ServerZoneMapPing do
+  @moduledoc """
+  ServerZoneMapPing (0x045A): a player pinged the zone map. Pinger identity, Position Vector3.
+
+  The client (dispatch case 0x1403f07a3) looks the identity up among the player units it
+  knows and, if found, raises the Lua event ZoneMapPing(unit id, position) that the zone
+  map draws; an identity it has no unit for is ignored.
+  """
+  @behaviour BezgelorProtocol.Packet.Writable
+  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.Packets.World.Group
+
+  defstruct pinger: {0, 0}, position: {0.0, 0.0, 0.0}
+
+  @impl true
+  def opcode, do: :server_zone_map_ping
+
+  @impl true
+  def write(%__MODULE__{} = p, writer) do
+    {:ok, writer |> Group.write_identity(p.pinger) |> PacketWriter.write_vector3(p.position)}
+  end
+end
+
 defmodule BezgelorProtocol.Packets.World.ServerEntityGroupAssociation do
   @moduledoc "ServerEntityGroupAssociation (0x0936): a player unit's group (shown to everyone who sees it). UnitId uint32, GroupId uint64."
   @behaviour BezgelorProtocol.Packet.Writable
@@ -584,6 +607,36 @@ defmodule BezgelorProtocol.Packets.World.ServerQuestShared do
      writer
      |> PacketWriter.write_uint32(p.sharer_unit_id)
      |> PacketWriter.write_bits(p.quest_id, 15)}
+  end
+end
+
+defmodule BezgelorProtocol.Packets.World.ServerQuestShareResult do
+  @moduledoc """
+  ServerQuestShareResult (0x0461): how a quest share went, shown as a chat line. QuestId
+  15 bits, Audience 3 bits, Result uint32, UnitId uint32 (the client's layout).
+
+  The client (handler 0x140603610) picks the text from one of three result tables by
+  `audience`: 1 for the player who shared, 2 for the player offered the quest, 3 for a third
+  set it has (log full, level, prerequisites, group, cannot share). `$1` is the unit
+  `unit_id` names (the player itself when 0), `$2` the quest. The results are listed in
+  `BezgelorWorld.Group.QuestShare`.
+  """
+  @behaviour BezgelorProtocol.Packet.Writable
+  alias BezgelorProtocol.PacketWriter
+
+  defstruct quest_id: 0, audience: 1, result: 0, unit_id: 0
+
+  @impl true
+  def opcode, do: :server_quest_share_result
+
+  @impl true
+  def write(%__MODULE__{} = p, writer) do
+    {:ok,
+     writer
+     |> PacketWriter.write_bits(p.quest_id, 15)
+     |> PacketWriter.write_bits(p.audience, 3)
+     |> PacketWriter.write_uint32(p.result)
+     |> PacketWriter.write_uint32(p.unit_id)}
   end
 end
 

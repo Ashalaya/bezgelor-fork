@@ -8,8 +8,14 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
       own, kept in the session as `:field_kit` (the same id again when the addon rejoins, after a
       `/reloadui`), and the connection registered for pushes. The reply is sent again after 1, 3
       and 8 seconds until the client sends its first message on the channel (the client sends the
-      join once per session, so a reply it did not take would never be asked for again). Any other channel is refused with
-      `BadName`: the server does not relay ICComm between players, so no player can read another's.
+      join once per session, so a reply it did not take would never be asked for again).
+    * A **Group** channel (type 2) of any name (5 to 64 characters) is opened for a player in a group,
+      with an id made from its name (so every member's client has the same id), and refused with
+      `NoGroup` otherwise. A message on it is relayed to the sender's group members as they are when it
+      is sent, with the sender's name: the addon-to-addon channel addons use to talk to their group
+      (Eldan UI sends its interrupt cooldowns). A member whose client has not joined the channel answers
+      ClientICCommChannelNotJoined and drops it. Any other channel is refused with `BadName`: nothing
+      else is relayed between players.
     * `FieldKitHandler.Message` - ClientICCommMessage. On the player's Field Kit channel: one JSON
       request (`BezgelorWorld.FieldKit.Protocol`), answered by `BezgelorWorld.FieldKit.Requests`
       with ServerICCommDirectedMessage to this player only. Every message is acknowledged with
@@ -57,6 +63,9 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
   @max_joins_per_window 5
   # The channel ids the server hands out: "FK" in the top bytes, so they are easy to spot in a log.
   @id_tag 0x464B_0000_0000_0000
+  # Group channels: "GC" in the top bytes, the rest a hash of the name.
+  @group_tag 0x4743_0000_0000_0000
+  @max_group_message 1_024
 
   defmodule Join do
     @moduledoc false
@@ -105,6 +114,9 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
     character_id = state.session_data[:character_id]
 
     cond do
+      type == ICComm.channel_type(:group) ->
+        join_group_channel(join, character_id, state)
+
       name != FieldKit.channel_name() or type != global ->
         Logger.debug(
           "[FieldKit] ICComm channel #{inspect(join.name)} (type #{type}) refused: not relayed"
@@ -136,6 +148,45 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
         end
     end
   end
+
+  defp join_group_channel(%ClientChannelJoin{name: name, type: type}, character_id, state) do
+    {result, packet} =
+      cond do
+        String.length(name) not in 5..64 ->
+          {:bad_name, nil}
+
+        not is_integer(character_id) or BezgelorWorld.Group.Manager.members(character_id) == [] ->
+          {:no_group, nil}
+
+        true ->
+          {:join, %ServerChannelJoin{type: type, channel_id: group_channel_id(name), name: name}}
+      end
+
+    Logger.debug(
+      "[ICComm] group channel #{inspect(name)} for character #{character_id}: #{result}"
+    )
+
+    case packet do
+      nil ->
+        refusal = %ServerChannelJoinResult{
+          type: type,
+          result: ICComm.join_result(result),
+          name: name
+        }
+
+        {:reply_world_encrypted, :server_ic_comm_channel_join_result, encode(refusal), state}
+
+      packet ->
+        {:reply_world_encrypted, :server_ic_comm_channel_join, encode(packet), state}
+    end
+  end
+
+  @doc false
+  def group_channel_id(name),
+    do: Bitwise.bor(@group_tag, :erlang.phash2(name, 0xFFFF_FFFF))
+
+  defp group_channel?(channel_id),
+    do: Bitwise.band(channel_id, 0xFFFF_0000_0000_0000) == @group_tag
 
   defp open_channel(state, global, name, character_id, now) do
     channel_id =
@@ -237,8 +288,55 @@ defmodule BezgelorWorld.Handler.FieldKitHandler do
   end
 
   defp do_message(%ClientMessage{channel_id: channel_id} = message, state) do
-    state = adopt(channel_id, state)
+    if group_channel?(channel_id),
+      do: relay_group(message, state),
+      else: field_kit_message(message, adopt(channel_id, state))
+  end
 
+  # The same request window as the Field Kit's (its own count), so a client cannot flood its group.
+  defp relay_group(%ClientMessage{channel_id: channel_id} = message, state) do
+    character_id = state.session_data[:character_id]
+    now = System.monotonic_time(:millisecond)
+    limits = state.session_data[@limits_key] || %{}
+
+    {result, state} =
+      cond do
+        not is_integer(character_id) ->
+          {:not_in_channel, state}
+
+        byte_size(message.message) > @max_group_message ->
+          {:invalid_text, state}
+
+        true ->
+          case allow(limits[:group], now, @max_per_window) do
+            {:ok, window} ->
+              relay = %BezgelorProtocol.Packets.World.ICComm.ServerDirectedMessage{
+                channel_id: channel_id,
+                message: message.message,
+                sender: state.session_data[:character_name] || ""
+              }
+
+              for cid <- BezgelorWorld.Group.Manager.members(character_id),
+                  cid != character_id,
+                  do: BezgelorWorld.Account.Delivery.push_to_character(cid, [relay])
+
+              {:sent, put_limits(state, Map.put(limits, :group, window))}
+
+            :throttled ->
+              {:throttled, state}
+          end
+      end
+
+    reply = %ServerMessageResult{
+      channel_id: channel_id,
+      message_id: message.message_id,
+      result: ICComm.message_result(result)
+    }
+
+    {:reply_world_encrypted, :server_ic_comm_message_result, encode(reply), state}
+  end
+
+  defp field_kit_message(%ClientMessage{channel_id: channel_id} = message, state) do
     case state.session_data[@key] do
       %{channel_id: ^channel_id} = open ->
         now = System.monotonic_time(:millisecond)

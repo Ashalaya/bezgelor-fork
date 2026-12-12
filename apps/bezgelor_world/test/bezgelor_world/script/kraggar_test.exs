@@ -186,33 +186,46 @@ defmodule BezgelorWorld.Script.KraggarTest do
 
   defp fire(zone, guid, name), do: Instance.scripts(zone, {:trigger, script_id(zone, guid), :on_timer, [name, nil]})
 
-  test "an earthquake can be interrupted (armor 3 while he casts it) and gives his own Moment of Opportunity" do
+  # Retail: a recording of the raid (2018-04-07) shows the padlock (infinite interrupt armor) on
+  # the target frame through all four quakes' bars; nobody interrupts them (issue 388).
+  test "an earthquake cannot be interrupted: his armor stays infinite while it runs and kicks do nothing" do
     {zone, boss} = start_quiet()
     [p1 | _] = players = warriors(zone, boss, 5)
     :ok = trigger(zone, "WorldBoss(kraggar)", :on_signal, [:summon, nil])
     [kraggar] = eventually(fn -> match_list(creatures_of(zone, @kraggar, boss.position)) end, 2_000)
     guid = kraggar.entity.guid
-
-    # Out of a quake his armor is infinite: nothing to break.
     {:ok, :damaged, _} = damage(zone, guid, p1, 1)
     assert Instance.get_creature(zone, guid).interrupt_armor == -1
 
     fire(zone, guid, {:ability, ability_index(boss, 66_694)})
-    assert eventually(fn -> Instance.get_creature(zone, guid).interrupt_armor == Kraggar.armor(:quake) end, 1_000)
-    assert encounter_state(zone, guid).casting == :quake
-
-    # Four Kicks: three take his armor, the fourth interrupts (Kick has a cooldown: one each).
-    {bx, by, bz} = Instance.get_creature(zone, guid).entity.position
-
-    for p <- Enum.take(players, 4), do: Instance.player_moved(zone, p, {bx + 2.5, by, bz}, {0.0, 0.0, 0.0})
-    Process.sleep(100)
-    for p <- Enum.take(players, 4), do: cast(zone, p, @kick, guid)
-
-    assert_action(zone, {:cast, :self, 83_016, _})
-    assert eventually(fn -> encounter_state(zone, guid).casting == nil end, 2_000)
+    assert_action(zone, {:cast, :self, 66_694, _})
+    refute Enum.any?(actions(zone), &match?({_, {:set_interrupt_armor, :self, armor}} when armor != -1, &1))
     assert Instance.get_creature(zone, guid).interrupt_armor == -1
-    # The Moment of Opportunity: he takes 50% more (CCState 9 Vulnerability).
-    assert eventually(fn -> 9 in (BezgelorWorld.Spell.Unit.from_creature(Instance.get_creature(zone, guid)).cc_states || []) end, 2_000)
+
+    # Four Kicks from point blank (Kick has a cooldown: one each), then one more after the
+    # channel's first pulse: none gets through, the quake goes on.
+    {bx, by, bz} = Instance.get_creature(zone, guid).entity.position
+    kickers = Enum.take(players, 4)
+
+    for p <- kickers, do: Instance.player_moved(zone, p, {bx + 2.5, by, bz}, {0.0, 0.0, 0.0})
+    Process.sleep(100)
+    for p <- kickers, do: cast(zone, p, @kick, guid)
+
+    assert_action(zone, {:hurt, _, _, :self}, 5_000)
+    for p <- players -- kickers, do: cast(zone, p, @kick, guid)
+    # (Five players within 30 m: five hurts a pulse; more is the next pulse.)
+    assert eventually(fn -> Enum.count(actions(zone), &match?({_, {:hurt, _, _, :self}}, &1)) > 5 end, 3_000)
+
+    refute Enum.any?(actions(zone), &match?({_, {:cast, :self, 83_016, _}}, &1)), "no Moment of Opportunity: nothing was interrupted"
+    assert Instance.get_creature(zone, guid).interrupt_armor == -1
+  end
+
+  test "each quake pulses on its own channel: from 3 s, once a second, the last as its bar ends (7, 8, 9 and 10 s)" do
+    for {spell, bar} <- [{66_694, 7_000}, {83_056, 8_000}, {83_057, 9_000}, {83_058, 10_000}] do
+      {:ok, spell4} = BezgelorData.Store.get(:spells, spell)
+      assert BezgelorWorld.Spell.CastMethod.duration(spell4) == bar
+      assert Kraggar.quake_pulses(spell) == Enum.to_list(3_000..bar//1_000)
+    end
   end
 
   test "an earthquake nobody interrupts completes: the armor goes back to infinite" do
@@ -245,7 +258,7 @@ defmodule BezgelorWorld.Script.KraggarTest do
 
   defp health(zone, player), do: elem(Instance.get_entity(zone, player), 1).health
 
-  test "an earthquake that completes shakes everyone within 30 m once a second; a Collapse that completes hits the whole zone" do
+  test "an earthquake shakes everyone within 30 m on its channel's pulses, which end with its bar; a Collapse that completes hits the whole zone" do
     {zone, boss} = start_quiet()
     [near | _] = warriors(zone, boss, 1)
     {x, y, z} = boss.position
@@ -257,11 +270,12 @@ defmodule BezgelorWorld.Script.KraggarTest do
 
     near_before = health(zone, near)
     fire(zone, guid, {:ability, ability_index(boss, 66_694)})
-    assert eventually(fn -> encounter_state(zone, guid).casting == :quake end, 1_000)
-    # (The 3 s bar, shortened.) Then seven pulses, a second apart.
-    fire(zone, guid, :armor_off)
-    assert eventually(fn -> health(zone, near) < near_before - 2_000 end, 3_000)
-    assert eventually(fn -> health(zone, near) < near_before - 8_000 end, 5_000)
+    assert_action(zone, {:cast, :self, 66_694, _})
+    # Micro Quake's bar is 7 s: five pulses at 3, 4, 5, 6 and 7 s, none after the bar.
+    pulses = for {_, {:timer, {:quake_pulse, at}, ms}} <- actions(zone), do: {at, ms}
+    assert Enum.sort(pulses) == [{3_000, 3_000}, {4_000, 4_000}, {5_000, 5_000}, {6_000, 6_000}, {7_000, 7_000}]
+
+    assert eventually(fn -> health(zone, near) < near_before - 1_000 end, 4_500)
     assert health(zone, far) == 50_000_000, "80 m away is out of the quake's 30 m"
 
     # The Collapse (last phase): the Tremor reaches the far player too.
