@@ -354,8 +354,20 @@ def pad_bindings(index_path):
 # the client drew a second tree in the air beside the map's (player reports on 8784: "Elderoot is
 # double spawned"), and the map's tree, a prop, could not be talked to. The unit is bound to the prop
 # and moved onto it, as Everstar Grove's landed Aurin ship 48242 is bound to the map's copy of the ship
-# (another model of the same thing). creature -> (world, map prefix, prop model, how far the prop may be).
-PROP_UNITS = {36247: (990, 'map/eastern/eastern.', 'Cine_EverstarGrove_ElderrootAwakened_EXPORT_elderoot.m3', 75.0)}
+# (another model of the same thing).
+#
+# Subject A43K (26211, "Q5911 - Subject A43K - Owanee Basin - ALT"), the mammodin "Lost Mammodin" (5911) has
+# the player use, is drawn with PRP_Corpse_Meomoth_Exotic_000 (Creature2DisplayInfo 22924). Its designed spawn
+# stands at the objective's marker (WorldLocation2 19430), 0.9 m from the map's own corpse prop 1593676 of that
+# model; Jabbithole's users saw the unit at the prop's place, (-4815, -959, -376). Unbound, the client drew the
+# corpse twice, one inside the other, and the prop's body blocked the use (a line of sight error, report 2320,
+# #1300). Bound and moved onto the prop, as Elderoot is.
+# creature -> (world, map prefix, prop model, how far the prop may be, what the unit is drawn as, the thing).
+PROP_UNITS = {
+    26211: (22, 'map/western/western.', 'PRP_Corpse_Meomoth_Exotic_000.m3', 2.0, 'the mammodin corpse', 'corpse'),
+    36247: (990, 'map/eastern/eastern.', 'Cine_EverstarGrove_ElderrootAwakened_EXPORT_elderoot.m3', 75.0,
+            'the whole tree', 'tree'),
+}
 
 
 def prop_unit_bindings(index_path):
@@ -363,7 +375,7 @@ def prop_unit_bindings(index_path):
     archive = unpack.ArchiveData(unpack.archive_path_for(index_path))
     designed = json.load(open(DESIGNED))['spawns']
     out = []
-    for cid, (world, prefix, model, reach) in sorted(PROP_UNITS.items()):
+    for cid, (world, prefix, model, reach, drawn_as, thing) in sorted(PROP_UNITS.items()):
         for s in [s for s in designed if s['world_id'] == world and s['creature_id'] == cid]:
             records = area_records(index, archive, cells(prefix, [s['position']]))
             near = [(math.dist(r[0], s['position']), pid, r) for pid, r in records.items()
@@ -374,9 +386,10 @@ def prop_unit_bindings(index_path):
             out.append({'world_id': world, 'creature_id': cid, 'position': s['position'],
                         'active_prop_id': pid, 'prop': pid, 'prop_model': model,
                         'move_to': [round(v, 3) for v in r[0]], 'yaw': r[3], 'provenance': 'derived',
-                        'basis': 'Designed spawn of %d (%s); the unit is drawn as the whole tree and the map prop %d '
-                                 '(%s), %.1f m away, is that tree: it is bound to it and moved onto it, so the '
-                                 'client draws one tree, the unit' % (cid, s.get('basis', ''), pid, model, d)})
+                        'basis': 'Designed spawn of %d (%s); the unit is drawn as %s and the map prop %d '
+                                 '(%s), %.1f m away, is that %s: it is bound to it and moved onto it, so the '
+                                 'client draws one %s, the unit' % (cid, s.get('basis', ''), drawn_as, pid, model, d,
+                                                                   thing, thing)})
     return out
 
 

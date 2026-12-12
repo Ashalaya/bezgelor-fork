@@ -2795,6 +2795,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   3): a player who finishes 5868 only after 8826 is achieved loses that giver; on production all 112 characters past 8826
   had 5868 done first (2026-12-10). Status: designed (the `{:not, 19189}` gate), the gates themselves derived; client test: a character sees one Artemis Zin at the Exo-Lab before taking 8826,
   and 50949 appears beside her once it is achieved.
+  The Caretaker of Deradune's Exo-Lab A37 is two creatures with no gate of their own (2026-12-12, report 1614,
+  #1300): A (26203, captured) gives and takes in 5992 and 5993; B (26204, designed) takes both in and gives
+  5905, which needs both. B stands on A's spot, facing as A does (`generate.py` CORRECTED_PLACES), shown once
+  5992 and 5993 are completed (`{:all_completed, [5992, 5993]}`), and A until then. Jabbithole's users saw The
+  Caretaker at one place only. Status: designed (the gates are our reading of the two rows).
 
   **Our choice: the Levian Bay gate opens for a player once the Exile Warbot is down** (2026-12-03, production
   reports 304, 532, 739: "After warbot is destroyed, gate does not open"). The gate in front of the Exile transport
@@ -4522,7 +4527,8 @@ provenance reference; 2026-12-05): kept only when all the sightings in the world
 and placed with no area. Checked against the client: for 180 creatures the tool places from markers
 and locations, the sightings' median lies within 3.7 units of the designed spot for half and within
 21.5 for three quarters. 17 spawns for 16 creatures (Overseer Tongo of 3506, Director Kalea of 5548,
-Explorer Vectra of 6005, Agent Infivan of 9130, ...).
+Explorer Vectra of 6005, Agent Infivan of 9130, ...); the faces of communicator calls among them that stood
+beside the captured NPC were dropped on 2026-12-12 (see "A communicator call's face" below).
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s
@@ -5068,6 +5074,23 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   to tune if a legitimate pair is ever lost). The tool's own check only counts
   live spawns: an object spawn the zone never makes (the Fire Suppressor 30875
   is entity type 9) does not hold a designed one back.
+- **Two copies of one NPC captured on one spawn point are one unit** (2026-12-12, report 2003, #1300):
+  the capture has 138 pairs of different creatures with the same name at the same point (within 5 cm),
+  often on the same patrol path: Levian Bay's "Levian Expedition Soldier" Human 47165 and Mechari 47167
+  three times in Surfskitter Cave, Auroria's refugees and Illium's visitors (three to five creatures on one
+  point), Grimvault's Dominion soldiers. Each is drawn inside the other. `Zone.Creatures` keeps the first
+  of such a pair when both are captured, are the same entity type, have the same name from the client's text, and
+  neither has a visibility gate (its own or a server gate), a quest it gives or takes in, or an activate
+  spell (`Zone.Creatures.variant_key/1`, `Zone.SpawnOverlap`); a pair with any of those (quest-state copies,
+  Discovery indicators, units to use) stays. Our reading is that retail picked one of the creatures for the
+  spawn point and the capture saw each; the tables do not say. Without client text no name is known and
+  nothing is merged. Status: designed (5 cm as above; keeping the first rather than a random one is ours).
+- **A communicator call's face is not placed beside the NPC it stands for** (2026-12-12, report 1727,
+  #1300): a giver that only gives quests some CommunicatorMessages row delivers with it as `creatureId`, and
+  takes none in, is dropped from `designed_spawns.json` when a rule placed it within 5 m of a captured unit
+  of the same name (`generate.py`, `drop_call_faces`); the call offers the quest. Eight such givers, among
+  them Explorer Vectra 26779 of 6005 (1 m from the captured Vectra 26654), Overseer Tongo 11285 of 3506 and
+  Director Kalea 25088 of 5548. Status: designed.
 - **No designed unit stands within a metre of any other unit, of whatever
   creature** (2026-10-17): the generator's 1 m rule used to see only the same
   creature, so units of different creatures could share a spot (69 designed

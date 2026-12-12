@@ -464,21 +464,21 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       end
     end
 
-    test "a quest creature no client row places stands where Jabbithole's users saw it (Overseer Tongo, 3506)" do
-      # Overseer Tongo gives 3506 and was listed unplaced: no quest it follows, no marker. Jabbithole
-      # saw him once, in Auroria (world 22).
-      assert [tongo] =
+    test "a quest creature no client row places stands where Jabbithole's users saw it (Wounded Lifecaller, 7795)" do
+      # The Wounded Lifecaller gives 7795 and was listed unplaced: no quest it follows, no marker. Jabbithole
+      # saw it once, in Wilderrun (world 22).
+      assert [lifecaller] =
                Enum.filter(
                  designed_entries(),
-                 &(&1["creature_id"] == 11_285 and &1["quest_id"] == 3506)
+                 &(&1["creature_id"] == 40_517 and &1["quest_id"] == 7795)
                )
 
-      assert %{"world_id" => 22, "role" => "giver", "provenance" => "reference"} = tongo
-      assert tongo["position"] == [-5071.0, -948.0, -1543.0]
+      assert %{"world_id" => 22, "role" => "giver", "provenance" => "reference"} = lifecaller
+      assert lifecaller["position"] == [1002.0, -587.0, -4119.0]
 
       refute Enum.any?(
                designed_unplaced(),
-               &(&1["creature_id"] == 11_285 and &1["quest_id"] == 3506)
+               &(&1["creature_id"] == 40_517 and &1["quest_id"] == 7795)
              )
 
       sighted =
@@ -1083,6 +1083,26 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       for id <- [20_201, 20_203, 20_204, 20_205, 20_206] do
         assert [sprout] = whitevale(id, 5118)
         assert sprout.label =~ "QuestDirection"
+      end
+    end
+
+    test "the face of a communicator call is not placed beside the captured NPC it stands for (Explorer Vectra, 6005)" do
+      # "Vectra's Distress" (6005) is offered by communicator call 2643, whose face is 26779 ("Q6005 - Vectra -
+      # Comm Call - Quest Giver"). Placed from a Jabbithole sighting, it stood 1 m from the captured Explorer
+      # Vectra 26654, who takes the quest in: two Vectras (report 1727, #1300). Overseer Tongo's call face
+      # 11285 (3506) stood the same way beside the captured Tongo 11086.
+      for {creature_id, quest_id} <- [{26_779, 6005}, {11_285, 3506}] do
+        refute Enum.any?(
+                 designed_entries(),
+                 &(&1["creature_id"] == creature_id and &1["quest_id"] == quest_id)
+               ),
+               "creature #{creature_id} of #{quest_id}"
+
+        assert Enum.any?(
+                 designed_unplaced(),
+                 &(&1["creature_id"] == creature_id and &1["quest_id"] == quest_id and
+                     &1["reason"] =~ "communicator call")
+               )
       end
     end
   end

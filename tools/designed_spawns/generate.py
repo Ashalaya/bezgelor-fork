@@ -135,7 +135,7 @@ DIRECTION_OBJECTIVES = {
 }
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
-# 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why). A correction that matches no
+# 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why[, yaw]). A correction that matches no
 # placed unit, or more than one, stops the run. Captured units are moved in designed_spawn_moves.json instead.
 CORRECTED_PLACES = {
     # "Calling the Arkship" (4926), objective 6960 "Speak with Technician Nanci behind the Chronicle House": the rule put
@@ -173,6 +173,16 @@ CORRECTED_PLACES = {
                         "stands on the Warhammer objective 16499's QuestDirection 2163 entry, WorldLocation2 42356 in the museum "
                         "(zone 4380), on the museum floor; the rule put it beside the giver 53840, 1.7 km away (reports 2103, 2119, "
                         "2144; Jabbithole sightings at (-3372, -1032, -1685))"),
+    # "Organic Dismemberment" (5905): its giver, The Caretaker B (26204, "Deradune - 3 - Quest Giver - Caretaker B - Exo-Lab
+    # A37"), never captured, stood by the rule at the receiver location of 5992 (WorldLocation2 20130), 3 m beside the
+    # capture's Caretaker A (26203), who gives and takes in 5992 and 5993. B takes those in too and gives 5905, which needs
+    # both: the later copy of the same NPC. Jabbithole's users saw The Caretaker at one place only, (-5147, -1150, 410),
+    # A's. B stands on A's spot; the server shows one of the two by quest state (BezgelorWorld.Zone.VisibilityGates,
+    # production report 1614: "several copies of The Caretaker", #1300).
+    (22, 26204, 5905): ((-5147.28, -1150.422, 410.0751),
+                        "stood where the capture saw The Caretaker A (26203), the earlier copy of the same NPC, facing "
+                        "as A does; Jabbithole's users saw The Caretaker only there; the server shows one copy by quest "
+                        "state (production report 1614)", 1.570795),
     (51, 53813, 9139): ((22, (-3390.033, -1033.205, -1673.228)),
                         "stands on the Chip objective 16493's QuestDirection 2159 entry, WorldLocation2 42307 in the museum "
                         "(zone 4380, world 22), on the museum floor; the rule put it in world 51 beside the giver 53812 (report 2145; "
@@ -578,6 +588,18 @@ def main():
             givers[q].append(cid)
         for q in ids_of(c, 'questIdReceive'):
             receivers[q].append(cid)
+
+    # A giver that is only the face of the communicator call that delivers its quests: a CommunicatorMessages row
+    # with questIdDelivered = the quest and creatureId = the giver, for every quest it gives, and no quest it takes
+    # in. The call offers the quest (BezgelorWorld.Quest.Communicator). Such a giver is not placed where the capture
+    # has the NPC itself (`drop_call_faces` below).
+    call_faces = collections.defaultdict(set)
+    for m in load('CommunicatorMessages.json'):
+        if m.get('questIdDelivered') and m.get('creatureId'):
+            call_faces[m['creatureId']].add(m['questIdDelivered'])
+    call_only_givers = {cid for cid, qs in call_faces.items() if cid in creatures
+                        and set(ids_of(creatures[cid], 'questIdGiven')) <= qs
+                        and not ids_of(creatures[cid], 'questIdReceive')}
 
     def receiver_for(qid, rec):
         """The one receiver of quest `qid` that stands at its receiver location.
@@ -1911,10 +1933,34 @@ def main():
 
     out = [e for e in out if not redundant_receiver(e)]
 
+    # A call's face placed within STACK_RADIUS of a captured unit of the same name is a second copy of that NPC
+    # beside it. "Vectra's Distress" (6005): its giver 26779 ("Auroria - 2 - Q6005 - Vectra - Comm Call - Quest Giver
+    # - TWH") is the face of call 2643; the place_sighted rule stood it 1 m from the captured Explorer Vectra 26654,
+    # who takes the quest in (production report 1727: "an extra Explorer Vectra", #1300). Elsewhere the face stays
+    # where the rules put it: there it is the only copy of the NPC a player meets.
+    def drop_call_faces():
+        kept = []
+        for e in out:
+            cid = e['creature_id']
+            twin = None
+            if e['role'] == 'giver' and cid in call_only_givers and name(cid):
+                twin = next((o for o, ps in live_in_world[e['world_id']].items() if o != cid and name(o) == name(cid)
+                             and any(math.dist(p, e['position']) <= STACK_RADIUS for p in ps)), None)
+            if twin is None:
+                kept.append(e)
+                continue
+            mark_unplaced(cid, 'giver', e['quest_id'],
+                          'the face of the communicator call that delivers the quest, which gives it; the capture has '
+                          'the NPC (%d) within %d m of where a rule placed it' % (twin, STACK_RADIUS))
+        out[:] = kept
+
+    drop_call_faces()
+
     def correct_places():
         """Stand the units of CORRECTED_PLACES where the table says, once every rule has placed its units.
-        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world."""
-        for (world, cid, qid), (target, why) in sorted(CORRECTED_PLACES.items()):
+        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world;
+        a third item, when given, is the yaw it faces."""
+        for (world, cid, qid), (target, why, *yaw) in sorted(CORRECTED_PLACES.items()):
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)]
             if len(hits) != 1:
                 sys.exit('CORRECTED_PLACES: creature %d of quest %d in world %d matches %d placed units, not 1'
@@ -1923,6 +1969,8 @@ def main():
             to_world, pos = target if len(target) == 2 else (world, target)
             e['world_id'] = to_world
             e['position'] = [round(v, 4) for v in pos]
+            if yaw:
+                e['rotation'] = [yaw[0], 0.0, 0.0]
             e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
             # The spot is a client row (a marker or a direction entry), not a guess.
             e['provenance'] = 'derived'

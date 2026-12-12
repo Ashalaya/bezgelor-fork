@@ -40,8 +40,9 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
            # Receivers with no spawn and no receiver location (8117, 9203).
            # The Exile arkship's Docking Bay copies of Durek and Lazarin (47749, 47750): not in
            # the arkship's instance data.
-           # Placed since by where Jabbithole's users saw them (jabbithole_positions.json): 3506, 5548,
-           # 9130, 9134, 9147.
+           # Placed since by where Jabbithole's users saw them (jabbithole_positions.json): 9130, 9134,
+           # 9147. 3506 and 5548 were too, but their givers are communicator-call faces that stood beside
+           # the captured NPC of the same name; the generator leaves them unplaced again (call_face?/2).
            # 9144 (1.1.6, fix/rpt-museum): the Dominion twin of 9145. Its giver, Farside's Primal Matrix
            # Stabilizer (53833), had no spawn on 1.1.5 either ("unplaced" in designed_spawns.json); the
            # quest is in scope since its receiver Artemis Zin also stands in the museum (WorldZone 4380,
@@ -147,6 +148,11 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
     places = Enum.flat_map(givers, &Scope.places/1)
 
     cond do
+      # The face of the communicator call that offers the quest: the call gives it, and the captured
+      # NPC it stands for is in the world (generate.py's drop_call_faces, report 1727 of #1300).
+      places == [] and Enum.all?(givers, &call_face?(&1, id)) ->
+        []
+
       places == [] ->
         [{id, :giver, givers, "no spawn"}]
 
@@ -157,6 +163,20 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
               {id, :giver, givers,
                "no spawn inside WorldZone #{zone}, which the accept prerequisite names"}
     end
+  end
+
+  defp call_face?(creature_id, quest_id) do
+    MapSet.member?(call_faces(), {creature_id, quest_id})
+  end
+
+  defp call_faces do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/designed_spawns.json")
+
+    for e <- path |> File.read!() |> Jason.decode!() |> Map.fetch!("unplaced"),
+        e["role"] == "giver",
+        e["reason"] =~ "communicator call",
+        into: MapSet.new(),
+        do: {e["creature_id"], e["quest_id"]}
   end
 
   defp receiver_gaps(_id, _info, []), do: []

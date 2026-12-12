@@ -2289,31 +2289,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 11285,
-   "entity_type": 10,
-   "position": [
-    -5071.0,
-    -948.0,
-    -1543.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 25513,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 9,
-   "respawn_time_ms": 0,
-   "quest_id": 3506,
-   "role": "giver",
-   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 22, all within 25 units (Jabbithole creature 3785)",
-   "provenance": "reference"
-  },
-  {
-   "world_id": 22,
    "creature_id": 11923,
    "entity_type": 0,
    "position": [
@@ -3489,31 +3464,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 23998,
-   "entity_type": 10,
-   "position": [
-    -4714.696,
-    -910.215,
-    -1549.195
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1212,
-   "display_info": 25083,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 10,
-   "respawn_time_ms": 0,
-   "quest_id": 5509,
-   "role": "giver",
-   "basis": "quest 5509 giver at the first objective marker (WorldLocation2 17633)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
    "creature_id": 24000,
    "entity_type": 0,
    "position": [
@@ -3686,31 +3636,6 @@
    "role": "giver",
    "basis": "quest 5521 giver at the receiver location of the quest it follows, 5511 (WorldLocation2 17633)",
    "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 25088,
-   "entity_type": 0,
-   "position": [
-    -2374.0,
-    -917.0,
-    -1167.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 27264,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 14,
-   "respawn_time_ms": 0,
-   "quest_id": 5548,
-   "role": "giver",
-   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 22, all within 25 units (Jabbithole creature 2349)",
-   "provenance": "reference"
   },
   {
    "world_id": 22,
@@ -4517,12 +4442,12 @@
    "creature_id": 26204,
    "entity_type": 10,
    "position": [
-    -5144.28,
+    -5147.28,
     -1150.422,
-    410.08
+    410.0751
    ],
    "rotation": [
-    0.0,
+    1.570795,
     0.0,
     0.0
    ],
@@ -4534,7 +4459,7 @@
    "respawn_time_ms": 0,
    "quest_id": 5905,
    "role": "giver",
-   "basis": "quest 5905 giver at the receiver location of the quest it follows, 5992 (WorldLocation2 20130)",
+   "basis": "quest 5905 giver at the receiver location of the quest it follows, 5992 (WorldLocation2 20130); corrected by hand: stood where the capture saw The Caretaker A (26203), the earlier copy of the same NPC, facing as A does; Jabbithole's users saw The Caretaker only there; the server shows one copy by quest state (production report 1614)",
    "provenance": "derived"
   },
   {
@@ -4761,31 +4686,6 @@
    "role": "giver",
    "basis": "quest 5940 giver at the first objective marker (WorldLocation2 8410)",
    "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 26779,
-   "entity_type": 0,
-   "position": [
-    -1841.0,
-    -866.0,
-    -2260.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 25700,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 15,
-   "respawn_time_ms": 0,
-   "quest_id": 6005,
-   "role": "giver",
-   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 22, all within 25 units (Jabbithole creature 5675)",
-   "provenance": "reference"
   },
   {
    "world_id": 22,
@@ -24262,31 +24162,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 69953,
-   "entity_type": 10,
-   "position": [
-    3928.179,
-    -776.331,
-    -2386.887
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2548,
-   "display_info": 37140,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 5312,
-   "role": "giver",
-   "basis": "quest 5312 giver at the first objective marker (WorldLocation2 49373)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 34447,
    "entity_type": 0,
    "position": [
@@ -28608,31 +28483,6 @@
    "quest_id": 6625,
    "role": "kill",
    "basis": "objective 10299: beside a spawn of 31054 it hides in (targetGroupIdRewardPane 3570, kill of 5)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 31534,
-   "entity_type": 0,
-   "position": [
-    1100.981,
-    -950.375,
-    -2446.188
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1570,
-   "display_info": 27879,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 6627,
-   "role": "giver",
-   "basis": "quest 6627 giver at the receiver location of the quest it follows, 6622 (WorldLocation2 23430)",
    "provenance": "derived"
   },
   {
@@ -51249,31 +51099,6 @@
   },
   {
    "world_id": 1061,
-   "creature_id": 59954,
-   "entity_type": 0,
-   "position": [
-    2234.0,
-    -1094.0,
-    -5116.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 30441,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 9050,
-   "role": "giver",
-   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 1061, all within 25 units (Jabbithole creature 21778)",
-   "provenance": "reference"
-  },
-  {
-   "world_id": 1061,
    "creature_id": 52555,
    "entity_type": 0,
    "position": [
@@ -51646,31 +51471,6 @@
    "role": "talk",
    "basis": "objective 16352 marker WorldLocation2 41860 (talk of 1)",
    "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 54073,
-   "entity_type": 0,
-   "position": [
-    3273.0,
-    -972.0,
-    -6017.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 27749,
-   "faction1": 1140,
-   "faction2": 1140,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 9074,
-   "role": "giver",
-   "basis": "Jabbithole's database (its users' copy): the median of 1 sightings of the creature in world 1061, all within 25 units (Jabbithole creature 21832)",
-   "provenance": "reference"
   },
   {
    "world_id": 1061,
@@ -54600,6 +54400,12 @@
  ],
  "unplaced": [
   {
+   "creature_id": 11285,
+   "role": "giver",
+   "quest_id": 3506,
+   "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (11086) within 5 m of where a rule placed it"
+  },
+  {
    "creature_id": 13800,
    "role": "receiver",
    "quest_id": 3915,
@@ -55980,10 +55786,22 @@
    "reason": "no place inside zone 1321 the accept prerequisite names"
   },
   {
+   "creature_id": 23998,
+   "role": "giver",
+   "quest_id": 5509,
+   "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (23762) within 5 m of where a rule placed it"
+  },
+  {
    "creature_id": 24458,
    "role": "giver",
    "quest_id": 5579,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
+  },
+  {
+   "creature_id": 25088,
+   "role": "giver",
+   "quest_id": 5548,
+   "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (24063) within 5 m of where a rule placed it"
   },
   {
    "creature_id": 25202,
@@ -56008,6 +55826,12 @@
    "role": "receiver",
    "quest_id": 5905,
    "reason": "no receiver location in Quest2, and no other source row"
+  },
+  {
+   "creature_id": 26779,
+   "role": "giver",
+   "quest_id": 6005,
+   "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (26654) within 5 m of where a rule placed it"
   },
   {
    "creature_id": 27366,
@@ -57736,6 +57560,12 @@
    "role": "receiver",
    "quest_id": 6072,
    "reason": "no receiver location in Quest2, and no other source row"
+  },
+  {
+   "creature_id": 31534,
+   "role": "giver",
+   "quest_id": 6627,
+   "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (30542) within 5 m of where a rule placed it"
   },
   {
    "creature_id": 32326,
@@ -61368,6 +61198,12 @@
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
+   "creature_id": 54073,
+   "role": "giver",
+   "quest_id": 9074,
+   "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (52585) within 5 m of where a rule placed it"
+  },
+  {
    "creature_id": 54513,
    "role": "activate",
    "quest_id": 8791,
@@ -61498,6 +61334,12 @@
    "role": "giver",
    "quest_id": 9444,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
+  },
+  {
+   "creature_id": 59954,
+   "role": "giver",
+   "quest_id": 9050,
+   "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (52523) within 5 m of where a rule placed it"
   },
   {
    "creature_id": 59955,
@@ -62554,6 +62396,12 @@
    "role": "activate",
    "quest_id": 6837,
    "reason": "objective 12547 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 69953,
+   "role": "giver",
+   "quest_id": 5312,
+   "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (69644) within 5 m of where a rule placed it"
   },
   {
    "creature_id": 70218,

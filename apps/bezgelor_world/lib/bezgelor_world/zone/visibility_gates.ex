@@ -68,6 +68,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       (any of): 3673 achieved or completed. The creatures carry no gate of their own; their names
       ("... - Northern Wilds - Prop") and the quest say what they stand for: our reading.
 
+  The Caretaker of Deradune's Exo-Lab A37 comes in two copies with no gate of their own: The Caretaker A
+  (26203, captured) gives and takes in "Security Sync" (5992) and "Fragmented Memory" (5993); The Caretaker
+  B (26204, designed on A's spot) takes both in as well and gives "Organic Dismemberment" (5905), which
+  needs both completed. B is shown once 5992 and 5993 are completed (`{:all_completed, [5992, 5993]}`),
+  A until then (`{:not, ...}`), so one Caretaker stands (production report 1614: "several copies of The
+  Caretaker", #1300). That the later copy takes over there is our reading of the two rows. A player who
+  still has a quest to hand in to A keeps A in view (`stand_ins/3`).
+
   The earlier copy of a pair can be hidden once the later copy shows: the Exo-Lab Artemis Zin,
   26072, is hidden once 50949's gate (19189: 8826 achieved, completed or its objective done) is
   met, so one copy stands. Its gate is `{:not, 19189}`. Not 5861's completion: 26072 also gives
@@ -126,6 +134,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @designed %{
     # The earlier Exo-Lab Artemis Zin: hidden once 50949's gate (19189) is met (one copy stands).
     26_072 => {:not, 19_189},
+    # The Exo-Lab A37 Caretaker: A until Security Sync and Fragmented Memory are completed, then B.
+    26_203 => {:not, {:all_completed, [5992, 5993]}},
+    26_204 => {:all_completed, [5992, 5993]},
     26_859 => 19_516,
     13_659 => 3564,
     13_660 => 3564,
@@ -149,7 +160,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
              non_neg_integer()}
           | {:quest_held, non_neg_integer()}
           | {:from_step, non_neg_integer(), non_neg_integer()}
-          | {:not, non_neg_integer()}
+          | {:all_completed, [non_neg_integer()]}
+          | {:not, non_neg_integer() | {:all_completed, [non_neg_integer()]}}
 
   @doc "Is `creature_id` a unit with a designed gate (`@designed` in the moduledoc)?"
   @spec designed?(non_neg_integer() | nil) :: boolean()
@@ -456,6 +468,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       match?(%QuestLog{}, log) and
         (QuestLog.objective_active?(log, quest_id, index) or
            QuestLog.quest_state(log, quest_id) == @achieved)
+
+  # Every one of the quests completed (handed in).
+  def shown?({:all_completed, quest_ids}, log),
+    do:
+      match?(%QuestLog{}, log) and
+        Enum.all?(quest_ids, &(QuestLog.quest_state(log, &1) == @completed))
 
   # Held: accepted, or achieved and not yet handed in (completed, 3, is no longer held).
   def shown?({:quest_held, quest_id}, log),

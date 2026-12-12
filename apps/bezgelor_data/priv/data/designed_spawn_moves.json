@@ -184,6 +184,17 @@
    ],
    "label": "Pristine Snow (quest 5588 A Frosty Request, objective 8392, Wigwalli Playgrounds)",
    "basis": "designed: player report 1898 (issue 1530). The nearest captured Pristine Snow to the report stands beneath snowy tree map prop 51855 in the build 16042 client. The tree mesh blocks all 25 sampled sightlines from above the captured snow. The new point is 14.4 m away on measured terrain in the same WorldZone (1831), with those sightlines clear. The placement is a local correction, not a retail capture."
+  },
+  {
+   "world_id": 990,
+   "creature_id": 27876,
+   "from": [
+    -713.8111,
+    -902.7612,
+    -2267.77
+   ],
+   "label": "Mystwing Shredder - Everstar Grove, Greenleaf Glade, the second capture of one bird (retired: spawn 165 stands 0.63 m from spawn 140)",
+   "basis": "designed: the capture holds Mystwing Shredder (27876) twice at one spot, spawns 140 and 165, 0.63 m apart, with the same QuestChecklistIdx 3 and the same display; the 32 other captured Shredders of Everstar Grove stand 5 m or more apart. The two drew inside each other (production report 57, issue 1300). Spawn 165 is taken out; 140 stays. Jabbithole's users saw single Shredders around this spot, never a pair. A designed removal, not retail evidence."
   }
  ]
 }
