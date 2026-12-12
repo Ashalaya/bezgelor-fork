@@ -697,7 +697,7 @@ Where open-world creatures stand and walk: NexusForever imports and hand-written
 
 1 record in 1 file: reference 1, derived 0, guess 0.
 
-`creature_visual_effects.json` (reference): VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out. Ids only.
+`creature_visual_effects.json` (reference): VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out, and so are despawn effects (the Invisible_Despawn model, which hides the creature after a delay). Ids only.
 
 ### Eldan Teleporters
 

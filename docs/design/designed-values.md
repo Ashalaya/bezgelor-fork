@@ -2082,7 +2082,8 @@ Within each area the most gameplay-relevant entries come first.
 - **Creature visual effects** (ServerSpellVisualListAdd): a living creature listed in
   `creature_visual_effects.json` is sent its effects right after its create. Corpses get none, and only effects
   with no duration in `VisualEffect` are listed (a timed one would play again each time the creature came into
-  view). The server keeps no record of them. Basis: ids reported by a contributor from retail captures, not
+  view). Despawn effects (model `Invisible_Despawn.m3`, VisualEffect 21486 and 25795) are left out too: they hide
+  the creature a few seconds after its create, so a capture taken as it despawned made it invisible. The server keeps no record of them. Basis: ids reported by a contributor from retail captures, not
   published or checked. Where: `CreatureView.packets_for/1`. Status: reference (on the contributor's account), not
   tried in a client.
 - **Creature ambient emotes:** a creature listed in `creature_ambient_emotes.json` that is idle, patrolling or
