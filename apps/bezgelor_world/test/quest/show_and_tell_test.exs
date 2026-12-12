@@ -80,10 +80,11 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
   end
 
   describe "the illusions (objective 6583, action bar 138)" do
-    test "the bar shows near the airman while the step is open, and hides when the player leaves", %{
-      id: id,
-      zone: zone
-    } do
+    test "the bar shows near the airman while the step is open, and hides when the player leaves",
+         %{
+           id: id,
+           zone: zone
+         } do
       guid = at_step(zone, id, [1, 0, 0, 0, 0], @away)
       Instance.player_moved(zone, guid, @at_airman, nil)
       assert {0, 138, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
@@ -92,7 +93,10 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
       assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
     end
 
-    test "no bar away from the airman, or when the step is not the open one", %{id: id, zone: zone} do
+    test "no bar away from the airman, or when the step is not the open one", %{
+      id: id,
+      zone: zone
+    } do
       _guid = at_step(zone, id, [1, 0, 0, 0, 0], @away)
       refute_bar()
     end
@@ -104,14 +108,27 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
 
     test "the buzzbing threat at the airman does the step", %{id: id, zone: zone} do
       guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
-      Instance.cast_objective_ability(zone, guid, %{spell4_id: @buzzbing, target_id: 0, client_cast_id: 1})
-      assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 3_000), inspect(objectives(id))
+
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: @buzzbing,
+        target_id: 0,
+        client_cast_id: 1
+      })
+
+      assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 3_000),
+             inspect(objectives(id))
     end
 
     test "another threat at the airman counts nothing", %{id: id, zone: zone} do
       guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
       [airman] = creatures_of(zone, 17_621, @at_airman, 30.0)
-      Instance.cast_spell(zone, guid, %{spell4_id: @gronyx, target_id: airman.entity.guid, client_cast_id: 2})
+
+      Instance.cast_spell(zone, guid, %{
+        spell4_id: @gronyx,
+        target_id: airman.entity.guid,
+        client_cast_id: 2
+      })
+
       Process.sleep(1_000)
       assert objectives(id) == [1, 0, 0, 0, 0]
     end
@@ -119,8 +136,16 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     test "the step's bar is hidden once the buzzbing has done it", %{id: id, zone: zone} do
       guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
       assert {0, 138, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
-      Instance.cast_objective_ability(zone, guid, %{spell4_id: @buzzbing, target_id: 0, client_cast_id: 3})
-      assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 3_000), inspect(objectives(id))
+
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: @buzzbing,
+        target_id: 0,
+        client_cast_id: 3
+      })
+
+      assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 3_000),
+             inspect(objectives(id))
+
       Instance.player_moved(zone, guid, @at_airman, nil)
       assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
     end
@@ -138,7 +163,13 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
 
       guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
       refute_bar()
-      Instance.cast_objective_ability(zone, guid, %{spell4_id: @buzzbing, target_id: 0, client_cast_id: 4})
+
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: @buzzbing,
+        target_id: 0,
+        client_cast_id: 4
+      })
+
       Process.sleep(1_000)
       assert objectives(id) == [1, 0, 0, 0, 0]
       assert ZoneAbilities.with_designed(ZoneAbilities.parse(nil)).links[6_583] == nil
@@ -156,7 +187,8 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
 
   defp refute_bar do
     receive do
-      {:sent, :server_show_action_bar, data, _} -> flunk("unexpected action bar: #{inspect(bits(data))}")
+      {:sent, :server_show_action_bar, data, _} ->
+        flunk("unexpected action bar: #{inspect(bits(data))}")
     after
       500 -> :ok
     end

@@ -7855,6 +7855,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       {bar, outbound} = StepBars.plan(guid, info, near?)
       deliver(state, guid, outbound)
+
       if bar == Map.get(info, :step_bar),
         do: state,
         else: update_player_info(state, guid, &Map.put(&1, :step_bar, bar))
