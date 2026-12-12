@@ -32,17 +32,6 @@ defmodule BezgelorWorld.Spell.ChannelGoTelegraphTest do
   }
   @creature %{@player | guid: 0x4000_0001, type: :creature, entity_type: 0, faction: 171, properties: %{}}
 
-  setup do
-    previous = Application.fetch_env(:bezgelor_world, :player_channel_go_telegraphs)
-
-    on_exit(fn ->
-      case previous do
-        {:ok, value} -> Application.put_env(:bezgelor_world, :player_channel_go_telegraphs, value)
-        :error -> Application.delete_env(:bezgelor_world, :player_channel_go_telegraphs)
-      end
-    end)
-  end
-
   defp world do
     %{
       units_near: fn _position, _radius -> [] end,
@@ -74,10 +63,5 @@ defmodule BezgelorWorld.Spell.ChannelGoTelegraphTest do
 
   test "a player's cast that is not a channel keeps them" do
     assert [%{telegraph_id: 168}] = go_telegraphs(@player, %{spell4_base_id: @kick})
-  end
-
-  test "the switch sends them again" do
-    Application.put_env(:bezgelor_world, :player_channel_go_telegraphs, true)
-    assert [_ | _] = go_telegraphs(@player, %{spell4_id: @channel})
   end
 end

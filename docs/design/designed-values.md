@@ -116,8 +116,7 @@ Within each area the most gameplay-relevant entries come first.
   landed the whole delay early, so it waits for its delay as before. Basis: checked in game on
   a level 3 Warrior (the trail and the sound play with the swing). Where: `spell/caster.ex`
   `start/6`, `early_go?/2`, `go_timing/3`, `target_infos/4`;
-  `config :bezgelor_world, player_go_waits_for_effect_delay: true` makes a press wait too, as
-  before 1.1.1. Status: designed.
+  Status: designed.
 - **A missile's hit lands when the missile arrives**: a Damage, Heal,
   DistanceDependentDamage, DistributedDamage, HealShields or DamageShields row
   with Spell4Effects flags 0x1, of a spell with a first client missile, takes
@@ -4380,9 +4379,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   client data says how retail ended the step. Our choice: coming within his hit radius + 4 m counts (the approach
   column of the Vigilance entry). Only 8204; attacking him still counts as before. The next step, "Find the
   groomsmen" (8307), still waits for it, so players who talked to the groomsmen early talk to them again. Code:
-  `quest/objective_rules.ex` `@designed_approach_units`. **Off by default**: the quest is above level 15, and whether
-  coming up to a unit counts there is an open question. Switch: `config :bezgelor_world,
-  designed_approach_steps: true` turns it on. Status: designed, off, not checked in a client.
+  `quest/objective_rules.ex` `@designed_approach_units`. The quest is above level 15, where whether
+  coming up to a unit counts is an open question; the rule applies there too (owner, 2026-12-12). Status: designed,
+  not checked in a client.
 - **Toxin Feeders (5347) and Neurotoxin Samples (5348): the Toxic Fraz and Frizlets count** (2026-12-10, reports 2184,
   2185, 2190, 2191). Objectives 7898 (KillTargetGroups) and 7911 (VirtualCollect) name the Blackfrost group in their
   rows (TargetGroup 2351 and 6209 = Blackfrost Security 22680, Blackfrost Analyst 22681); the texts name the Toxic Fraz

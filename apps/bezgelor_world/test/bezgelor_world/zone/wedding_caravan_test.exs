@@ -25,14 +25,7 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
     {24_122, {3738.851, -948.321, -705.143}}
   ]
 
-  setup tags do
-    # The step is for level 30 holders, above the band the approach rule was read for: an open question
-    # for the owner, so it is off unless switched on. A zone reads the switch when it starts.
-    if tags[:switch_on] do
-      Application.put_env(:bezgelor_world, :designed_approach_steps, true)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :designed_approach_steps) end)
-    end
-
+  setup do
     id = 70_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
@@ -81,16 +74,7 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
     end
   end
 
-  test "with nothing set, arriving at the caravan counts nothing", ctx do
-    %{id: id, zone: zone, guid: guid} = ctx
-    assert Application.get_env(:bezgelor_world, :designed_approach_steps, false) == false
-
-    walk(zone, guid, @way_in, @report_spot)
-    assert quest(id).objectives == [0, 0, 1, 1, 1, 1]
-  end
-
-  @tag :switch_on
-  test "switched on, arriving at the caravan finds it, then the groomsmen can be found", ctx do
+  test "arriving at the caravan finds it, then the groomsmen can be found", ctx do
     %{id: id, zone: zone, guid: guid} = ctx
     [_] = creatures_of(zone, 24_218, @caravan, 2.0)
 
@@ -102,23 +86,8 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
     assert %{objectives: [1, 4, 1, 1, 1, 1], state: 2} = quest(id)
   end
 
-  @tag :switch_on
   test "coming no nearer than 8 m finds nothing", %{id: id, zone: zone, guid: guid} do
     walk(zone, guid, @way_in, {3786.0, -955.0, -716.0})
-    assert quest(id).objectives == [0, 0, 1, 1, 1, 1]
-  end
-
-  test "switched off, the step is as before", %{id: id} do
-    Application.put_env(:bezgelor_world, :designed_approach_steps, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :designed_approach_steps) end)
-
-    zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
-
-    guid =
-      enter(zone, connection(), id: id, position: @way_in, character: [level: 30], health: 5_000)
-
-    collect_packets(200)
-    walk(zone, guid, @way_in, @report_spot)
     assert quest(id).objectives == [0, 0, 1, 1, 1, 1]
   end
 end

@@ -177,10 +177,6 @@ config :bezgelor_world,
   # Designed, to tune (docs/design/designed-values.md, Spells).
   stationary_cast_grace_ms: 1_000,
   stationary_cast_drift_m: 1.0,
-  # A player's ServerSpellGo goes out as the cast goes off, so the client plays the swing's
-  # weapon trail and sound with its animation; the hits still land after the spell's effect
-  # delay (BezgelorWorld.Spell.Caster `go_shift`). true: the Go waits for the delay, as before.
-  player_go_waits_for_effect_delay: false,
   # Creatures' hits on players (and players' pets) are multiplied by this (1.0 = unchanged,
   # 2.0 = double). Designed, not retail (BezgelorWorld.Spell.DamageCalculator.creature_scaled/3).
   # CREATURE_DAMAGE_MULTIPLIER overrides it when the server starts (config/runtime.exs).
@@ -311,15 +307,6 @@ config :bezgelor_world,
   # the object but no spawn of it survives, so the place is ours. Designed. FRAGMENT_ZERO_EXIT overrides it at the
   # start (config/runtime.exs). false: no exit ship (`/c leave` still works).
   fragment_zero_exit: true,
-  # A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
-  # the channel's telegraph on the caster itself, and positions left a second, fixed telegraph
-  # where the channel began. true: send them, as before (BezgelorWorld.Spell.Caster).
-  player_channel_go_telegraphs: false,
-  # A player's ServerSpellStart (and ServerSpellConfirmCast) names the caster as primary target
-  # only, not as caster: the client pinned a cast's server-placed caster telegraph (the Esper's
-  # Telekinetic Strike) where the cast began, beside the one that follows the player. true: name
-  # it as caster too, as before (BezgelorWorld.Spell.Caster).
-  player_start_caster_position: false,
   # The Dominion units of "An All-Consuming Passion" (8818) at Fezar's marker (designed_spawns.json, switch
   # fezar_units; BezgelorWorld.DesignedSpawns). Off: the Loving Mutation among them is a hostile level 25
   # boss with no visibility gate and would stand 2.5 m from Fezar for everyone; the units placed for the

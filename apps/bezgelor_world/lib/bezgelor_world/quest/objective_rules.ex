@@ -985,8 +985,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp designed_approach_unit?(creature_id),
     do:
-      (creature_id in Map.values(@designed_approach_units) and
-         Application.get_env(:bezgelor_world, :designed_approach_steps, false)) or
+      creature_id in Map.values(@designed_approach_units) or
         (construction_unit?(creature_id) and
            Application.get_env(:bezgelor_world, :construction_wait_steps, true))
 
