@@ -22,8 +22,12 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
   defp efte_zone,
     do: start_zone(scripts: [{:map, :all, EvilFromTheEther, nil}, {:public_event, [781], EvilFromTheEther.Event, nil}])
 
-  defp m13_zone,
-    do: start_zone(scripts: [{:map, :all, OutpostM13, nil}, {:public_event, [108], OutpostM13.Event, nil}])
+  defp m13_zone(difficulty \\ 0),
+    do:
+      start_zone(
+        scripts: [{:map, :all, OutpostM13, nil}, {:public_event, [108], OutpostM13.Event, nil}],
+        instance: %{kind: :expedition, owner: nil, difficulty: difficulty, defeated: []}
+      )
 
   # A hook of the expedition's map script (found by module).
   defp map_trigger(zone, hook, args) do
@@ -312,13 +316,9 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       advance(zone, 108, 1440)
       advance(zone, 108, 656, 10)
 
-      # Gather outside the mine, the second set of raiders (phase 3).
-      move(zone, player, wl(49_538))
-      await_status(zone, 108, 4701, :succeeded)
-      await_status(zone, 108, 4697, :active)
-      assert eventually(fn -> count_of(zone, 23_453) >= 8 end, 10_000)
-      advance(zone, 108, 4697, 8)
-      advance(zone, 108, 4700)
+      # Normal: no gathering and no raiders' camp outside the mine (veteran steps, done as they open).
+      for id <- [4701, 4697, 4700], do: await_status(zone, 108, id, :succeeded)
+      assert count_of(zone, 23_453) == 0, "the raiders' camp (phase 3) is veteran only"
 
       # Search the mine by standing in it; the hive (phase 4) and its queen (5).
       move(zone, player, wl(17_282))
@@ -335,6 +335,34 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       # both bonus objectives held: gold
       assert event(zone, 108).medals == %{7_701 => 3}
       assert_action(zone, {:match, :finish, :success})
+    end
+
+    test "veteran: the gathering outside the mine and the raiders' camp are steps of their own" do
+      zone = m13_zone(1)
+      conn = connection()
+      player = enter(zone, conn, position: wl(16_970), id: 7_701, health: 100_000_000)
+      flush()
+
+      assert eventually(fn -> event(zone, 108) end, 3_000)
+
+      for {id, n} <- [{1441, 1}, {1442, 1}, {253, 12}, {254, 1}, {262, 1}] do
+        await_status(zone, 108, id, :active)
+        advance(zone, 108, id, n)
+      end
+
+      _ = await_teleport(zone)
+      await_status(zone, 108, 1440, :active)
+      advance(zone, 108, 1440)
+      advance(zone, 108, 656, 10)
+
+      await_status(zone, 108, 4701, :active)
+      move(zone, player, wl(49_538))
+      await_status(zone, 108, 4701, :succeeded)
+      await_status(zone, 108, 4697, :active)
+      assert eventually(fn -> count_of(zone, 23_453) >= 8 end, 10_000)
+      advance(zone, 108, 4697, 8)
+      advance(zone, 108, 4700)
+      await_status(zone, 108, 1439, :active)
     end
   end
 end

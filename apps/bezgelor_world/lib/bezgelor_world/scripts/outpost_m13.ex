@@ -7,17 +7,36 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   `Scripts.OutpostM13.Event`'s: it spawns each phase's creatures around the
   objectives' anchors and takes the group from the Steady Traveler through
   its airlock to the outpost.
+
+  The gathering outside the mine (4701), the raiders' camp there (4697) and
+  their leader (4700) are veteran steps: a normal run goes from the dead
+  miners' datachrons straight to searching the mine (the retail objective
+  tracker of a normal run, reported by a community tester). On normal this
+  script completes the three as they open, and `Event` leaves their camp
+  (phase 3) unspawned.
   """
   use BezgelorWorld.Script, map: 1319
 
+  alias BezgelorWorld.Script.Context
+
   @public_event 108
+  @veteran_only [4701, 4697, 4700]
+
+  @doc "Objectives a normal run skips (completed as they open)."
+  def veteran_only, do: @veteran_only
+
+  @doc "Whether the zone's instance is a veteran run."
+  def veteran?(ctx) do
+    instance = Context.instance(ctx)
+    ((instance && instance[:difficulty]) || 0) == 1
+  end
 
   @doc "The expedition's public event."
   def public_event, do: @public_event
 
   @impl true
   def on_load(ctx) do
-    instance = BezgelorWorld.Script.Context.instance(ctx)
+    instance = Context.instance(ctx)
     {[{:public_event, :start, @public_event}, {:log, :info, "Outpost M-13 started (#{inspect(instance && instance.owner)})"}], %{}}
   end
 
@@ -26,6 +45,13 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
     do: [{:match, :finish, if(result == :success, do: :success, else: :failure)}]
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok
+
+  @impl true
+  def on_public_event_objective(@public_event, objective, :active, _count, ctx) when objective in @veteran_only do
+    if veteran?(ctx), do: :ok, else: [{:public_event, :succeed, @public_event, objective}]
+  end
+
+  def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
 end
 
 defmodule BezgelorWorld.Scripts.OutpostM13.Event do
@@ -41,7 +67,14 @@ defmodule BezgelorWorld.Scripts.OutpostM13.Event do
   @world 1319
   @outpost_arrival 33042
 
+  # Phase 3 is the raiders' camp outside the mine: veteran only (`Scripts.OutpostM13`).
+  @veteran_phases [3]
+
   @impl true
+  def on_public_event_phase(phase, ctx) when phase in @veteran_phases do
+    if BezgelorWorld.Scripts.OutpostM13.veteran?(ctx), do: Expedition.phase_actions(@world, phase), else: []
+  end
+
   def on_public_event_phase(phase, _ctx), do: Expedition.phase_actions(@world, phase) ++ special(phase)
 
   defp special(2), do: [{:teleport, :players, {:world_location, @outpost_arrival}}]

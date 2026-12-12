@@ -11193,6 +11193,13 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   the boss (`name`, `creature_id`), where (`world_id`, `instance_id`) and the
   fight (`phase`, `health_pct`, `fight_ms`, `players`; the phase event also
   `from_phase`).** Where: `Script.Encounter.emit/3`. Status: designed.
+- **Outpost M-13 on normal skips the gathering outside the mine (4701), the
+  raiders' camp (4697) and its leader (4700): the map script completes each as
+  it opens, and phase 3 (the camp) is not spawned; on veteran they run as
+  before.** Basis: the retail objective tracker of a normal run went from the
+  datachrons to "Search the mine" (a community tester); the steps are in the
+  client tables. Where: `Scripts.OutpostM13` (`veteran_only/0`),
+  `Scripts.OutpostM13.Event`. Status: reference (a tester's account).
 - **Outpost M-13's cargo hold (2026-12-12): 17 Accelerite Shards (Creature2
   23451) in three rows around WorldLocation2 23113; a Novaburn marauder comes
   in at the west or east exit every 6 to 10 s while fewer than four are about,
