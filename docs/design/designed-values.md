@@ -10073,6 +10073,18 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   instances); each unreachable one has a reason in `AchievementTypes`.
   NexusForever names only 1, 2, 3, 53 and 80. Where: `BezgelorData.AchievementTypes`.
   Status: designed (from the data; re-check as systems land).
+- **Type 7 is "complete every achievement listed" and type 80 is "use each item
+  listed".** Of the 233 type 7 achievements, 212 (the tech tree's "all Application
+  achievements", the "all world schematics and all quests" pairs, raid and adventure
+  sets) have only checklist rows that are Achievement ids, in the parent's own
+  category for the tech tree; a completed achievement sets the row that names it, and a
+  tracker start counts those already completed. The other 21 have a row of 0 or a
+  non-achievement id and stay unreachable. Type 80 (129 rows, NexusForever
+  `ItemConsume`) sets the row of the Item2 an item use consumes (`ItemUse.consume`, once
+  the cast has executed). Tradeskill types 35, 76 and 40 count crafts, not the items a
+  craft makes ("crafting 2 sets of" Spirovine Extract is two crafts of 5 items). Where:
+  `AchievementTypes` (7, 80), `Progress.Engine.probes/1`, `Crafting.after_commit/8`.
+  Status: designed (from the descriptions and ids in the data).
 - **Achievement points 10 / 25 / 50** for `achievementPointEnum` 1 / 2 / 3.
   NexusForever's value; the old repo code used 5 / 10 / 25 (invented, dropped).
   Where: `AchievementTypes.points_for_enum/1`. Status: NF-default.
