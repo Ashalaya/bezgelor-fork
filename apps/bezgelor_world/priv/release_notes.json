@@ -12,11 +12,6 @@
     ],
     "improved": [
       {
-        "text": "Kill quests that show their progress as a percentage now count tougher enemies for more, as on retail: in Choppin' Down Stumpkins a Pinewrath Barktooth gives 22% and a Pinewrath Trunksplitter 37%.",
-        "group": "Quests",
-        "credit": "Community contribution"
-      },
-      {
         "text": "Abilities used near lots of players respond faster: the server now checks who an ability's area actually covers before working out each player's full details.",
         "group": "World",
         "credit": "Community contribution"

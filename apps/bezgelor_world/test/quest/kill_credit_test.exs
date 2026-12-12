@@ -160,14 +160,6 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
       assert {1000, _} =
                List.last(kill_all(player(@down_stumpkins), List.duplicate(@trunksplitter, 3)))
     end
-
-    test "switched off, every kill is a fifth again" do
-      Application.put_env(:bezgelor_world, :weighted_kill_credit, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :weighted_kill_credit) end)
-
-      progress = kill_all(player(@down_stumpkins), [@barktooth, @trunksplitter, @barktooth])
-      assert Enum.map(progress, &elem(&1, 0)) == [200, 400, 600]
-    end
   end
 
   describe "kills needed by rank and count" do

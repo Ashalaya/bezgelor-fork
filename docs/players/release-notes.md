@@ -15,10 +15,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 ### ⬆️ Improvements
 
-**Quests**
-
-- Kill quests that show their progress as a percentage now count tougher enemies for more, as on retail: in Choppin' Down Stumpkins a Pinewrath Barktooth gives 22% and a Pinewrath Trunksplitter 37%. (Community contribution)
-
 **World**
 
 - Abilities used near lots of players respond faster: the server now checks who an ability's area actually covers before working out each player's full details. (Community contribution)

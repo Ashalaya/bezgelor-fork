@@ -31,8 +31,7 @@ defmodule BezgelorWorld.Quest.KillCredit do
   designed-values.md, Quests, "Tougher creatures advance kill objectives more".
 
   A creature with no XpMultiplier (difficulty 0, critters) counts as before: one kill is
-  `1/count`. The switch `config :bezgelor_world, :weighted_kill_credit, false` turns the
-  weighting off.
+  `1/count`.
   """
 
   alias BezgelorData.Store
@@ -43,21 +42,15 @@ defmodule BezgelorWorld.Quest.KillCredit do
   # UnitProperty2 131, XpMultiplier.
   @xp_multiplier 131
 
-  @doc "Is the weighting on (`config :bezgelor_world, :weighted_kill_credit`, default true)?"
-  @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :weighted_kill_credit, true)
-
   @doc """
   The per mille one kill of `creature_id` adds to the dynamic objective `objective`, or nil
-  when the creature has no XpMultiplier (or the weighting is off): the caller then counts
-  the kill as `1/count`. Always at least 1, at most 1000.
+  when the creature has no XpMultiplier: the caller then counts the kill as `1/count`.
+  Always at least 1, at most 1000.
   """
   @spec permille(map(), non_neg_integer()) :: pos_integer() | nil
   def permille(%{count: count}, creature_id) when is_integer(count) and count > 1 do
-    with true <- enabled?(),
-         weight when weight > 0 <- weight(creature_id) do
-      weight_permille(weight, count)
-    else
+    case weight(creature_id) do
+      weight when weight > 0 -> weight_permille(weight, count)
       _ -> nil
     end
   end
