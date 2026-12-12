@@ -95,18 +95,6 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroJoTest do
       assert jo_usable?(zone, player)
     end
 
-    test "the switch: with event_enter_zones off, only the marker does the step, as before" do
-      Application.put_env(:bezgelor_world, :event_enter_zones, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :event_enter_zones) end)
-
-      {zone, player} = to_the_airlock()
-      move(zone, player, {9_640.0, -767.6, -6_100.0})
-      Process.sleep(1_500)
-      assert %{status: :active} = objective(zone, @event, 4421)
-      move(zone, player, wl(48_521))
-      await_status(zone, @event, 4421, :succeeded, 5_000)
-    end
-
     test "control: the other searches keep their places; only 4421 is done by its zone" do
       d = BezgelorWorld.PublicEvent.Definitions.get(@event)
       assert d.enter_zones == %{4421 => @incubation_complex}

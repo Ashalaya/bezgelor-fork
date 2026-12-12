@@ -1633,13 +1633,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   Deep Space Exploration's steps (10130, 10131) have markers in the instance and stay places. That the
   event's success is what did the step is a reading (designed-values.md, Quests); such a step is not a
   place (`location_objective?/1`), and `PlayerQuests.objective/4` credits it with the event's
-  CompleteEvent. Switch: `config :bezgelor_world, expedition_quest_on_event: false`.
+  CompleteEvent.
   """
   @spec event_success_objectives() :: %{non_neg_integer() => non_neg_integer()}
   def event_success_objectives do
-    if Application.get_env(:bezgelor_world, :expedition_quest_on_event, true),
-      do: event_success_table(),
-      else: %{}
+    event_success_table()
   end
 
   defp event_success_table do
@@ -1852,16 +1850,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # ActivateEntity step gives the client no prompt (`BezgelorWorld.Quest.ClientActivation`), so the step stayed
   # at 0/1 for every player (GitHub #972; production: the one character holding the quest after 1.2.0 had 9570
   # done and 9998 at 0). Retail's server script played the message; read as the message the hacked relay
-  # plays: done with the hack. Designed (docs/design/designed-values.md, Quests); switch
-  # `config :bezgelor_world, exile_communique_heard: false`.
+  # plays: done with the hack. Designed (docs/design/designed-values.md, Quests).
   @communique_steps [9_998]
 
   @doc "A visible step that hears the message of the relay hacked before it (see `@communique_steps`)."
   @spec communique_step?(map()) :: boolean()
   def communique_step?(%{id: id}),
-    do:
-      id in @communique_steps and
-        Application.get_env(:bezgelor_world, :exile_communique_heard, true)
+    do: id in @communique_steps
 
   def communique_step?(_objective), do: false
 

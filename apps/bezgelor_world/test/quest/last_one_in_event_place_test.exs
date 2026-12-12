@@ -114,18 +114,6 @@ defmodule BezgelorWorld.Quest.LastOneInEventPlaceTest do
       assert objective(4023, objective_id(4023)).locations == [13_150]
     end
 
-    test "with the switch off, the defences keep only the entrance marker" do
-      Application.put_env(:bezgelor_world, :event_direction_places, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :event_direction_places) end)
-      assert objective(@quest, 6751).locations == [37_190]
-      assert objective(@quest, 6852).locations == [37_190]
-
-      {first, _} = PlayerQuests.activated(info([1, 0, 0, 0, 0]), 18_341)
-      {second, _} = PlayerQuests.activated(info([1, 1, 1, 0, 0]), 18_342)
-      assert progress(first) == [1, 1, 0, 0, 0]
-      assert progress(second) == [1, 1, 1, 1, 0]
-    end
-
     test "nobody away from both places completes it" do
       {info, _} = PlayerQuests.moved(info([1, 1, 0, 0, 0]), @world, {4900.0, -1224.4, -4257.6})
       assert progress(info) == [1, 1, 0, 0, 0]

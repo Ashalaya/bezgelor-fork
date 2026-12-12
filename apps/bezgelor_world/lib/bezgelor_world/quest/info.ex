@@ -101,7 +101,7 @@ defmodule BezgelorWorld.Quest.Info do
   """
   @spec warm() :: :ok
   def warm do
-    if :persistent_term.get({__MODULE__, :all}, nil) == nil and event_direction_places?() do
+    if :persistent_term.get({__MODULE__, :all}, nil) == nil do
       infos =
         for row <- Store.list(:quests),
             id = Map.get(row, :id) || Map.get(row, :ID),
@@ -122,14 +122,7 @@ defmodule BezgelorWorld.Quest.Info do
     :ok
   end
 
-  # The kept infos were built with the event direction places on; with the switch off every
-  # info is built afresh.
-  defp kept do
-    if event_direction_places?(), do: :persistent_term.get({__MODULE__, :all}, %{}), else: %{}
-  end
-
-  defp event_direction_places?,
-    do: Application.get_env(:bezgelor_world, :event_direction_places, true) == true
+  defp kept, do: :persistent_term.get({__MODULE__, :all}, %{})
 
   defp build(quest_id) do
     with {:ok, stored} <- Store.get_quest(quest_id) do
@@ -298,7 +291,7 @@ defmodule BezgelorWorld.Quest.Info do
   # Insurrection), whose events are another world's. An event of the marker's own world keeps the marker
   # only (13973, event 397). For an event that runs for the quest (a definition it is served by) the place
   # does nothing: the objective is then no place. The stand-in is designed (docs/design/designed-values.md,
-  # Quests); `config :bezgelor_world, event_direction_places: false` turns the added place off.
+  # Quests).
   @complete_event 25
 
   defp absent_event_place?(
@@ -306,8 +299,7 @@ defmodule BezgelorWorld.Quest.Info do
          row
        )
        when is_integer(event) and event > 0 do
-    with true <- Application.get_env(:bezgelor_world, :event_direction_places, true),
-         {:ok, direction} <- Store.get(:quest_directions, Map.get(row, :questDirectionId, 0)),
+    with {:ok, direction} <- Store.get(:quest_directions, Map.get(row, :questDirectionId, 0)),
          {:ok, entry} <-
            Store.get(:quest_direction_entries, Map.get(direction, :questDirectionEntryId00, 0)),
          zone when is_integer(zone) and zone > 0 <- Map.get(entry, :worldZoneId, 0),

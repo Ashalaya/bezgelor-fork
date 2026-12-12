@@ -186,12 +186,11 @@ b.definition = definition(
            # 4421 "Search inside the Incubation Complex for $(creature=67966)" (Script): its WorldLocation2 48521 is a 1 m marker
            # in WorldZone 4625 "Incubation Complex", outside the airlock's outer door, which the group passes before 4426 (done at
            # 48711 inside the airlock, 28 m further in) opens it (derived). Being inside the zone does it as well (designed reading,
-           # reports 1361, 1430, 1609, 1720; switch config :bezgelor_world, event_enter_zones: false).
+           # reports 1361, 1430, 1609, 1720).
            'enter_zones': {'4421': 4625},
            # The prototypes (4423, 4449, 4450) stand from the airlock on and open after 4421; one killed before then used to count
            # for nothing and never came back (reports 1720, 1859). Keep early credit for Project "Matron" (4417) as a fallback,
-           # although her regular spawn now waits for the kill objective (report 2273). Designed; switch config
-           # :bezgelor_world, event_early_kills: false.
+           # although her regular spawn now waits for the kill objective (report 2273). Designed.
            'early_kills': [4423, 4449, 4450, 4417]})
 
 # -- the encounters ---------------------------------------------------------------------------------------------------------

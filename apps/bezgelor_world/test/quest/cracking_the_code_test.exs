@@ -36,12 +36,6 @@ defmodule BezgelorWorld.Quest.CrackingTheCodeTest do
     assert %{objectives: [1, 0, 0]} = hack_other_unit([1, 0, 0])
   end
 
-  test "switched off, the communique step stays open" do
-    Application.put_env(:bezgelor_world, :exile_communique_heard, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :exile_communique_heard) end)
-    assert %{state: 1, objectives: [1, 1, 0]} = hack([1, 0, 0])
-  end
-
   defp hack_other_unit(objectives) do
     {player, _out} = PlayerQuests.activated(player(objectives), 11_063, {:unit, 7002}, nil)
     Enum.find(QuestLog.active(player.quests), &(&1.id == @quest))

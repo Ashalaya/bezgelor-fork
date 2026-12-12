@@ -4028,8 +4028,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the Exile communique" after it is an ActivateEntity with `data` 0 and TargetGroup 8873 = 27996 alone. The relay has
   no second activate spell and the client offers nothing for an ActivateEntity step, so no player could do it (the
   one character holding the quest in production had 9570 done, 9998 at 0). Our choice: 9998 completes when the hack
-  does, as the message the relay plays. Code: `quest/objective_rules.ex` `@communique_steps`. Switch: `config
-  :bezgelor_world, exile_communique_heard: false`. Status: designed, not checked in a client.
+  does, as the message the relay plays. Code: `quest/objective_rules.ex` `@communique_steps`. Status: designed, not checked in a client.
 - **Designed link: Fire Brigade (4757), the Fire Extinguisher** (2026-12-08, report 1985). QuestObjective 6619
   counts citizens 20404 and 20405 (TargetGroup 2074), which have nothing to press. Spell4 26731 "Q4757 -
   Extinguishing Fire" (2 s cast) is granted by no table. Designed: 26731 is the ability of 6619 (`@designed` in
@@ -4113,8 +4112,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   of another world); an event of the marker's own world keeps the marker
   only (13973, event 397). Basis: client data (QuestDirection, zone 19);
   that the event would run there is our reading. Where: `quest/info.ex`
-  `absent_event_place?/2`; switch `config :bezgelor_world,
-  event_direction_places: false`. Status: designed stand-in; client check: in
+  `absent_event_place?/2`. Status: designed stand-in; client check: in
   Exo-Lab 14, after each console, the step completes beside it.
 - **Hostile Negotiations (5511)** requires clearing two waves after sounding the horn at Bloodtalon Perch.
   Basis: QuestObjective 8175's full text (202014) calls for defeating waves of Falkrin, and TargetGroup 7900 lists
@@ -4167,8 +4165,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   marker as well while event 95 has no success in production (6 runs, all reset, 2026-12-08: the walk-past is the
   only route that ever completed 10127; review 8), `@event_success_keeps_marker`. No retail script survives: that
   the success did it is our reading. Where: `ObjectiveRules.event_success_objectives/0`, `PlayerQuests.objective/4`,
-  `ObjectiveRules.location_objective?/1`. Switch: `config :bezgelor_world, expedition_quest_on_event: false` (the
-  marker again). Status: designed (client-derived reading).
+  `ObjectiveRules.location_objective?/1`. Status: designed (client-derived reading).
 - **The rookie challenge** (2026-12-07): "Guide the rookie through the dungeon / adventure for
   extra rewards!" (15 Script objectives, 5177-5188, 5196 and 5197; optional, not initial) becomes
   active once the event has a member who has never finished it successfully (the event history,

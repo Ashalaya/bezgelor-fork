@@ -827,7 +827,7 @@
       9998
      ],
      "issue": "#972",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the step 'Listen to the Exile communique' of Cracking the Code 6269 completes with the hack of the relay 9570 (GitHub 972; switch exile_communique_heard)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the step 'Listen to the Exile communique' of Cracking the Code 6269 completes with the hack of the relay 9570 (GitHub 972)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",

@@ -440,7 +440,7 @@ defmodule BezgelorWorld.PublicEvent do
   defp keep_early_kills(e, unit, creature_id, groups) do
     early = Map.get(e.definition, :early_kills, [])
 
-    if early == [] or not Application.get_env(:bezgelor_world, :event_early_kills, true) do
+    if early == [] do
       e
     else
       Enum.reduce(early, e, fn id, e ->
