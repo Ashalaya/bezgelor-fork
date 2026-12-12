@@ -48,8 +48,8 @@ after the levelling and confirming-run conditions were met and the maintainers s
 No zone is rated Complete yet. Known gaps, from the [roadmap](https://bezgelor.com/community/docs/roadmap) and the
 [fidelity map](docs/community/fidelity-map.md):
 
-* Farside has no retail capture. Its creatures stand where the Jabbithole archive saw them in retail; some quest
-  givers and quest targets are still missing, and no ship goes there yet. The level 50 zones have no spawn data.
+* Farside has no spawn data: the client has its 270 quests, but only one world boss is placed. The level 50 zones
+  have no spawn data either.
 * Instance boss abilities are tested by simulation only. Boss loot, wipes and deaths are not yet tested over the wire.
 * Many open-world creatures cast abilities in a fight, on timing we chose. Abilities that would hit with no warning
   are not cast yet, and this has not been tested in the game client.
