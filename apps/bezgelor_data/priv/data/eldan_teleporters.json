@@ -3581,6 +3581,7 @@
    "from_marker": 51206,
    "id": "exo-lab-prime:exit",
    "name": "Exo-Lab Prime: out of the Drusera instance (saved return)",
+   "one_way": "An exit out of the Drusera instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry); no pad leads back in.",
    "provenance": "guess",
    "quests": [],
    "rule": "designed",
