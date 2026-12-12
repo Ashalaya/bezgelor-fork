@@ -14,7 +14,7 @@ defmodule BezgelorWorld.EverpoolEscapadeTest do
 
   The three photograph objectives: 9771 (WorldLocation2 39636), 9768 (21756, "atop the giant vine overlooking Giant's
   Wall") and 9770 (21757, "in Wilderrun Chase"); each is a SpellSuccess on Spell4 33300. 9767 is a TalkTo of
-  the same creature at WorldLocation2 21755 (the captured designed 28381 stands there; not part of this fix).
+  the same creature at WorldLocation2 21755 (the designed 28381 stands there; not part of this fix).
   """
   use ExUnit.Case, async: true
 
@@ -23,7 +23,7 @@ defmodule BezgelorWorld.EverpoolEscapadeTest do
   @wilderrun 22
   @artemis 28_005
 
-  # The objectives' markers (WorldLocation2, client table), with their radius: the circle a unit stands in.
+  # The objectives' markers (WorldLocation2, client table), with the table's own radius: the circle a unit stands in.
   @photo_markers %{
     39_636 => {[1577.095459, -767.815735, -2620.014648], 15.322548},
     21_756 => {[1747.511841, -727.20282, -2548.340088], 1.0},
