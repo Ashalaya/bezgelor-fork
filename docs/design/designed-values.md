@@ -14312,3 +14312,8 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
 - **Lab geometry** in `tools/traversal/exolab.py`. Exclude apparent sector boundary faces (low flag byte 8)
   and use the first collision state of each placed prop as a static estimate. The character's current quest
   phase and live door states are unknown. Status is **to tune**.
+- **Exo-Lab Prime crossing** in `tools/traversal/check_walk.py`. The XZ plans isolate the ramp mouths and
+  center consoles between Z −215 and −50. Points near X ±30 follow the two apparent ramp centers. The
+  upper-lab bounds exclude side rooms and the lower chamber. Initial heights approximate the standing
+  surfaces. The 0.50 m comparison exercises the model's sensitivity to the ramp lips. The regression
+  expectations come from the static model and need in-game confirmation. Status is **to tune**.

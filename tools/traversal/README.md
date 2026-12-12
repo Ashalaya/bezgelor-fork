@@ -1,0 +1,106 @@
+# Check a headless walk in Exo-Lab Prime
+
+Use this offline test to check the upper lab in world 2173. The server can accept movement packets from
+a bot whose straight line goes through scenery. This test estimates whether a standing character fits.
+It never connects to a realm, changes a character or writes extracted geometry.
+
+## Run the crossing checks
+
+1. From the repository root, use Python 3.11 or newer and an isolated environment.
+2. Point `WILDSTAR_CLIENT_INDEX` at your own build 16042 `ClientData.index`. The matching
+   `ClientData.archive` must be beside it. Keep the client files and local traces outside Git.
+3. Run the pilot. On Windows with PowerShell, the commands are
+
+   ```powershell
+   python -m venv .tmp/walk
+   $python = '.\.tmp\walk\Scripts\python.exe'
+   & $python -m pip install -r tools/traversal/requirements.txt
+   $env:WILDSTAR_CLIENT_INDEX = 'C:\Program Files (x86)\NCSOFT\WildStar\Patch\ClientData.index'
+   & $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX pilot
+   & $python -m unittest discover -s tools/traversal -v
+   ```
+
+   On Linux with a local copy of the same data, use
+
+   ```sh
+   python3 -m venv .tmp/walk
+   .tmp/walk/bin/python -m pip install -r tools/traversal/requirements.txt
+   export WILDSTAR_CLIENT_INDEX=/path/to/Patch/ClientData.index
+   .tmp/walk/bin/python -I tools/traversal/check_walk.py --index "$WILDSTAR_CLIENT_INDEX" pilot
+   .tmp/walk/bin/python -m unittest discover -s tools/traversal -v
+   ```
+
+   Without client files, leave the variable unset and run only the unit test command after installing NumPy.
+   Check the skip count. The archive test runs only when the variable is set.
+
+The pilot returns JSON. Exit 0 (`matched`) means all 13 model predictions agreed with the baseline.
+Exit 1 means a mismatch. Exit 2 means the baseline could not be checked. The four `approaches` are
+diagnostics only. A matched baseline can include blocked approaches. No complete door-to-pad route
+or in-game traversal is certified.
+
+| Ground-following plan, X and Z in metres | Expected with 0.60 m steps | Expected with 0.50 m steps |
+| --- | --- | --- |
+| Center, (0, −215) to (0, −50) | Blocked near prop 4911 outbound and 4517 on return | Same |
+| West, via X = −30 at Z = −172, −137, −127 and −95 | Clear both ways | Step blocks both ways |
+| East, via X = 30 at the same Z values | Clear both ways | Step blocks both ways |
+| Approach the west console from (0, −215) toward (−29.66, −187.13) | Blocked near prop 4925 | Unchecked |
+
+The entrance around (0, −304) and pad around (0, 0) have steep or overlapping surfaces. At the
+default settings the model flags both approaches in both directions. Check these separately in game.
+
+## Check positions sent by a headless client
+
+Save the initial XYZ position followed by each proposed XYZ position, in order, for one continuous
+walk in the same instance. For example, save the following as `.tmp/walk.json` for a short test.
+
+```json
+{"world_id":2173,"build":16042,"mode":"walk","positions":[[0,-152.12,-215],[0,-152.12,-214]]}
+```
+
+```powershell
+& $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX trace .tmp/walk.json
+```
+
+A trace checks the straight segments between samples, including their supplied heights. The pilot
+instead projects the XZ plans onto the floor. Widely spaced markers can describe a valid plan while
+the interpolated heights on a bot's actual walk fail. Use `--step 0.50` after the filename to compare
+the lower step limit.
+
+| Exit | Trace status | Interpretation |
+| --- | --- | --- |
+| 0 | `clear` | The static estimate allows this path. |
+| 1 | `blocked` | Inspect the reported leg, position, reason and source. |
+| 2 | `unknown` | The input, coverage or floor evidence is insufficient. Do not count a pass. |
+
+`leg` starts at zero. A positive source identifies a local dressing prop. A negative source indexes
+the five sectors in [exolab.py](exolab.py), starting at −1. A body hit names one collider in the first
+blocked sample interval, with the position at its end. Multiple colliders can share that interval.
+
+Split recordings at jumps, forced moves, teleports, relogs and world or instance changes. The tool
+cannot infer those events from coordinates. A GM shortcut on a measured leg invalidates a traversal
+claim. Check speed, the server's resulting position, interactions and objective credit independently.
+
+## Compare with a Windows client
+
+1. Use a spare character on an isolated test realm. Record the server revision, client build, quest
+   phase and movement buffs. The [instance definition](../../apps/bezgelor_data/priv/data/instances/drusera-micro-instances.json)
+   lists the level 22 portals for quests 8869 and 8870. Confirm world 2173 with `/c where`.
+2. Walk unmounted at normal speed without jumping. Try the center line from both ends, then walk each
+   ramp in both directions. Test the entrance and pad separately. Use the route table above.
+3. At each obstruction, stop and copy the output of [`/c where`](../../apps/bezgelor_world/lib/bezgelor_world/where.ex).
+   Record direction, facing, visible obstacle, door state, whether jumping helps and the last reachable
+   point. Mark inaccessible starts as untested. Record a successful endpoint for each clear leg.
+4. Compare those observations with the pilot, keeping assumed and observed values separate. Resolve
+   disagreements before using the model to gate bot routes. A reported Z alone cannot identify a prop.
+
+## Scope and assumptions
+
+The loader reads five interior sectors of `STR_Exolab_010` and dressing 6. The test covers the upper
+passage within X ±42, Y −154 to −138, Z −310 to 17. The body must fit inside those bounds.
+The [designed values](../../docs/design/designed-values.md#headless-walking-tests) describe the
+floor sampling and conservative body sweep. Gaps smaller than the sampling distance can escape
+detection. Tight diagonal corners can block the box even if a round character would fit.
+
+Only the first prop mesh state is modeled. Dynamic doors, quest phasing, moving objects, swimming,
+jumps and the Genesis Chamber require other evidence. The packet parser and server movement budget
+cannot settle these questions.
