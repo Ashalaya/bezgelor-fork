@@ -253,8 +253,9 @@ defmodule BezgelorData.InstancesTest do
     assert %{instance_portal_id: 15} = Instances.portals()[23_765]
 
     # Every spawn has the faction of its Creature2 row (without one a creature stands neutral, faction 219).
-    # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt.)
-    for s <- Instances.spawns(m13, :normal), s.creature_id not in [11_470, 23_451], s.entity_type != 4,
+    # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt;
+    # the Exit Panel, 23470, is a console.)
+    for s <- Instances.spawns(m13, :normal), s.creature_id not in [11_470, 23_451, 23_470], s.entity_type != 4,
         do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466], "#{s.id} #{s.creature_id}")
 
     # The cargo hold (retail): 17 shards on the floor, no marauders waiting (they come in at the exits,
@@ -262,6 +263,10 @@ defmodule BezgelorData.InstancesTest do
     assert Enum.count(m13["spawns"], &(&1["phase"] == 1 and &1["creature_id"] == 23_451)) == 17
     refute Enum.any?(m13["spawns"], &(&1["phase"] == 1 and &1["creature_id"] in [23_453, 23_454, 23_455]))
     assert [%{"phase" => 7, "position" => [9781.8, -945.25, 5186.51]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_455))
+
+    # The Exit Panel (262 "Go to the asteroid surface": activate 23470) stands in the ship from the start,
+    # where retail saw it (the Jabbithole archive's one sighting).
+    assert [%{"phase" => 0, "position" => [9687.0, -926.0, 5035.0]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_470))
 
     # The bridge door (reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013, open, behind
     # the switch m13_bridge_door, which is off unless configured on (review 9: the test server only). Spawned

@@ -142,8 +142,10 @@ M13 = {
     # 252 "Defend the Accelerite Shards" opens with the cargo hold (Scripts.OutpostM13Shards activates it with 253:
     # the retail tracker showed it beside "Kill Novaburn Marauders", not from the start).
     # and the gold medal's 20 minutes (4702) run from the cargo hold on, not from the bridge (Scripts.OutpostM13:
-    # the retail tracker showed no timer before it). So no objective is active from the start.
+    # the retail tracker showed no timer before it). So no objective is active from the start: both are flagged
+    # initial in the client's table, script_activates holds them back for the scripts.
     "bonus": [],
+    "script_activates": [4702, 252],
     "hold_unless_failed": [252],
     "enter": [1439],
     "counts": {"1441": 1, "1440": 1, "4697": 8},
@@ -178,7 +180,7 @@ M13 = {
 # Creature2.factionId of the creatures placed here (derived): the pirates and the hive are hostile to
 # both factions, the Steady Traveler's crew and the miners friendly.
 M13_FACTIONS = {41201: 466, 23532: 466, 29428: 466, 29432: 466, 29447: 466, 29468: 466,
-                23453: 448, 23454: 395, 23455: 383, 23500: 513, 23514: 514, 23536: 513, 23513: 245, 11470: 219}
+                23453: 448, 23454: 395, 23455: 383, 23500: 513, 23514: 514, 23536: 513, 23513: 245, 11470: 219, 23470: 219}
 CAMP_POINTS = [17257, 17258, 17259, 17260, 17313, 17314, 17315, 17316]
 MINER_POINTS = [17261, 17262, 17263, 17264, 17265, 17266, 17267, 17268, 17129, 49828]
 
@@ -186,6 +188,10 @@ MINER_POINTS = [17261, 17262, 17263, 17264, 17265, 17266, 17267, 17268, 17129, 4
 # The hold's lower exit (towards the stores), measured in the client: where Rorgh comes in.
 M13_LOWER_EXIT = [9781.80, -945.25, 5186.51]
 M13_LOWER_EXIT_YAW = -89.53
+
+# The Exit Panel (Creature2 23470): the Jabbithole archive's one retail sighting, in whole metres.
+M13_EXIT_PANEL = [9687.0, -926.0, 5035.0]
+M13_EXIT_PANEL_YAW = 0.0
 
 
 # The 17 shards of the hold, read off a retail screenshot whose perspective was fitted to three points
@@ -233,6 +239,11 @@ def m13_spawns():
                                         (29447, 'Steady Traveler Engineer', (-3, -4))]):
         pos = [bridge[0] + off[0], bridge[1], bridge[2] + off[1]]
         add(0, cid, nm, pos, deg_facing(pos, start), 'Crew of the Steady Traveler (Creature2 %d) on the bridge: flavor, a guess' % cid)
+
+    # The Exit Panel: using it completes 262 "Go to the asteroid surface" and phase 2 takes the group
+    # down to WorldLocation2 33042. No capture of the map places it; Jabbithole saw it once, in the ship.
+    add(0, 23470, 'Exit Panel', M13_EXIT_PANEL, M13_EXIT_PANEL_YAW,
+        'Objective 262 "Go to the asteroid surface" (credit: activate Creature2 23470 "Exit Panel"); place from the one retail sighting in the Jabbithole archive (9687 -926 5035, whole metres, no facing: the facing is a guess)', 'reference')
 
     # The cargo hold: the Accelerite Shards lie on the floor and the marauders come for them
     # (BezgelorWorld.Scripts.OutpostM13Shards spawns the thieves at the exits); Rorgh comes in

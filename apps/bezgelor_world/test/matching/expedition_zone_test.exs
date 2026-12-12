@@ -294,6 +294,8 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       # The gold medal's timer (4702) and the shards (252: Scripts.OutpostM13Shards, not loaded here)
       # open with the cargo hold, not on the bridge.
       for id <- [4702, 252], do: assert(%{status: :inactive} = objective(zone, 108, id))
+      # The Exit Panel (262, to the asteroid surface) stands in the ship from the start.
+      assert eventually(fn -> count_of(zone, 23_470) == 1 end, 10_000)
 
       advance(zone, 108, 1441)
       await_status(zone, 108, 1442, :active)

@@ -11216,7 +11216,8 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   group; the shards cannot be hurt; "Defend the Accelerite Shards" (252) fails
   when the last shard has left, and its tracker count shows the shards left;
   the gold medal's 20 minutes (4702) open when the group reaches the hold (1442),
-  not on the bridge; Rorgh comes in at the lower exit when 253 succeeds (phase 7) and walks up to
+  not on the bridge (the client flags 4702 and 252 initial; `script_activates`
+  now also holds back such objectives for the scripts); Rorgh comes in at the lower exit when 253 succeeds (phase 7) and walks up to
   the middle of the hold, the other marauders go, and 254 opens only then;
   when Rorgh dies, 252 succeeds with the count it has.** Basis: retail screenshots and
   footage (17 and 15 shards, thieves carrying them to the exits, Rorgh at the
@@ -11225,6 +11226,12 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   The number of shards, their places, the wave timing and the failure rule are
   ours. Where: `Scripts.OutpostM13Shards`, `outpost-m-13.json` phases 1 and 7,
   `expedition_definitions.py`. Status: designed.
+- **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at
+  the Jabbithole archive's one retail sighting (9687 -926 5035, whole metres; its
+  facing is a guess); using it completes 262 "Go to the asteroid surface" and the
+  group goes down to the outpost.** Basis: retail screenshot (a green wall console,
+  "Exit"), the event's credit for 262, the Jabbithole sighting. Where:
+  `outpost-m-13.json` phase 0, `expedition_definitions.py`. Status: reference.
 - **Outpost M-13's spawns carry the Creature2 faction (Novaburn Corsair 448,
   Plunderer 395, Rorgh 383, hive 513/514/245, crew and miners 466).** Basis: a
   spawn with no faction stands neutral (219) and the pirates did not fight;

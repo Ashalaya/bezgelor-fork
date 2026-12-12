@@ -226,6 +226,22 @@
    "provenance": "derived"
   },
   {
+   "id": "p0-6",
+   "creature_id": 23470,
+   "name": "Exit Panel",
+   "position": [
+    9687.0,
+    -926.0,
+    5035.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "basis": "Objective 262 \"Go to the asteroid surface\" (credit: activate Creature2 23470 \"Exit Panel\"); place from the one retail sighting in the Jabbithole archive (9687 -926 5035, whole metres, no facing: the facing is a guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "reference"
+  },
+  {
    "id": "p1-1",
    "creature_id": 23451,
    "name": "Accelerite Fragment",
@@ -1595,7 +1611,7 @@
   "event_id": 108,
   "basis": "Designed rooms (expedition_definitions.py): see public_event_definitions.json phase_on",
   "counts": {
-   "0": 5,
+   "0": 6,
    "1": 17,
    "2": 11,
    "3": 9,

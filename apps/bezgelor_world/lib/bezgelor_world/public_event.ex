@@ -134,8 +134,12 @@ defmodule BezgelorWorld.PublicEvent do
       thresholds: Map.get(definition || %{}, :thresholds, @default_thresholds)
     }
 
+    # The client's initial objectives, but not those a script opens itself (`script_activates`: Outpost
+    # M-13's gold timer and shard defence open with the cargo hold, not on the bridge).
+    held = Map.get(event.definition, :script_activates, [])
+
     initial =
-      for o <- template.objectives, o.initial?, do: o.id
+      for o <- template.objectives, o.initial?, o.id not in held, do: o.id
 
     initial = initial ++ List.first(Map.get(event.definition, :sequence, []), []) ++ Map.get(event.definition, :bonus, [])
 

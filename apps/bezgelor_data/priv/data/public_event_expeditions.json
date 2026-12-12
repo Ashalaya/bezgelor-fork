@@ -122,6 +122,10 @@
       "scope": "instance",
       "medal": "bonus",
       "bonus": [],
+      "script_activates": [
+        4702,
+        252
+      ],
       "hold_unless_failed": [
         252
       ],

@@ -33,6 +33,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
+      An objective the client flags initial that is listed here does not open with the event either.
     * `credit` - `%{objective_id => %{kill: [ids], activate: [ids],
       interact: [ids], collect: [item ids]}}`: what else counts.
     * `may_fail` - Main objectives whose failure doesn't fail the event.
