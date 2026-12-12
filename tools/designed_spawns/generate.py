@@ -156,7 +156,7 @@ CORRECTED_PLACES = {
     # "Too Important to Die" (5361), objective 7850 "Rescue Master Scribe Ernust" (SucceedCSI, 3 s, reach 1.0 m): the rule
     # stood 22734 (never captured) on the marker WorldLocation2 42653, inside the wrecked tank the players stand on
     # (production reports 408, 2404 and 2440: "stuck inside the geo of a tank"). All three players stood at one spot,
-    # 0.6 to 0.8 m from the marker sideways and 5.2 to 5.5 m above it; he stands where they stood (their mean).
+    # 0.7 to 0.9 m from the marker sideways and 4.9 to 5.4 m above it; he stands where they stood (their mean).
     (51, 22734, 5361): ((2238.633, -988.067, -313.9),
                         "stood where the players of reports 408, 2404 and 2440 stood, 5 m above the marker inside the "
                         "wrecked tank, within his 1.0 m rescue reach"),
