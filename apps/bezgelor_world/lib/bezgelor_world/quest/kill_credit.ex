@@ -79,12 +79,17 @@ defmodule BezgelorWorld.Quest.KillCredit do
     div(1000 + permille - 1, permille)
   end
 
-  @doc "The XpMultiplier (UnitProperty2 131) of `creature_id`, 0.0 if it has none or is unknown."
+  @doc "The XpMultiplier (UnitProperty2 131) of `creature_id`; 0.0 if unknown or of difficulty 0."
   @spec weight(non_neg_integer()) :: float()
   def weight(creature_id) do
+    # Difficulty 0 has no Creature2Difficulty row: the property would fall back to its plain
+    # default (1.0), so such a creature has no weight and counts as `1/count`.
     case Store.get(:creatures, creature_id) do
-      {:ok, _} -> CreatureProperties.property(creature_id, 1, @xp_multiplier) / 1
-      _ -> 0.0
+      {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 ->
+        CreatureProperties.property(creature_id, 1, @xp_multiplier) / 1
+
+      _ ->
+        0.0
     end
   end
 end
