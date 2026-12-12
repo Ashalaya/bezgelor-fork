@@ -6237,16 +6237,14 @@
     },
     "105": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 3,
+      "routes": {
+        "action": 3
+      },
       "rows": 3,
-      "static_handled": 0,
-      "unhandled_count": 3,
-      "unhandled_sample": [
-        61921,
-        61939,
-        61942
-      ]
+      "static_handled": 3,
+      "unhandled_count": 0,
+      "unhandled_sample": []
     },
     "106": {
       "errors": [],
