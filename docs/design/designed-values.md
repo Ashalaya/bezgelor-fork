@@ -3847,8 +3847,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (TargetGroup 7728). Reach: the spell's targetMaxRange, 25 m, derived. The worm is used up (the grenade
   leaves it out of view). The 50557 spawns are the designed ones, always present, and are not changed by
   this link. Provenance `derived`, with the basis in `quest_zone_abilities.json`. The rule finds no other
-  quest in the client tables, so the switch `config :bezgelor_world, despawn_abilities: true` is on by
-  default; `false` takes the link out. The zone takes the cast's unit as the nearest worm in reach
+  quest in the client tables, so the link is the rule, with no switch. The zone takes the cast's unit as the nearest worm in reach
   (`ZoneAbilities.targets/1`), not from the objective's own units, since the kill objective is not advanced
   by a despawn.
 

@@ -139,13 +139,6 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
 
   @doc false
   def parse(%{"abilities" => abilities}) do
-    # `config :bezgelor_world, despawn_abilities: false` takes the grenade links out (the rule of
-    # tools/quest_zone_abilities.py that sets `targets`).
-    abilities =
-      if Application.get_env(:bezgelor_world, :despawn_abilities, true) == false,
-        do: Enum.reject(abilities, &Map.has_key?(&1, "targets")),
-        else: abilities
-
     %{
       links: Map.new(abilities, fn a -> {a["objective_id"], a["spell4_id"]} end),
       radii: for(%{"radius" => r} = a when is_number(r) <- abilities, into: %{}, do: {a["spell4_id"], r / 1}),
