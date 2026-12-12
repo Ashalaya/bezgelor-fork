@@ -81,7 +81,7 @@ defmodule BezgelorData.AchievementTypes do
     # "You completed all Application achievements in the Novice tech tree" (Elemental Logic
     # Theory), "You collected all world schematics and completed all Weaponsmith quests":
     # checklist rows hold Achievement ids (type 40 / 44 / 6 / 5 ... achievements). Of the 233
-    # type 7 achievements 212 have only rows that are Achievement ids; the rest have a row
+    # type 7 achievements 230 have only rows that are Achievement ids; the other 3 have a row
     # of 0 or an id that is no achievement and stay unreachable, as before.
     7 => %{kind: :achievement, style: :checklist, zero: :skip, alt: :equal},
     # "You consumed a Basic Medishot: Instant Healing" (NexusForever ItemConsume): checklist

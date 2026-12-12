@@ -10074,11 +10074,11 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   NexusForever names only 1, 2, 3, 53 and 80. Where: `BezgelorData.AchievementTypes`.
   Status: designed (from the data; re-check as systems land).
 - **Type 7 is "complete every achievement listed" and type 80 is "use each item
-  listed".** Of the 233 type 7 achievements, 212 (the tech tree's "all Application
+  listed".** Of the 233 type 7 achievements, 230 (the tech tree's "all Application
   achievements", the "all world schematics and all quests" pairs, raid and adventure
-  sets) have only checklist rows that are Achievement ids, in the parent's own
-  category for the tech tree; a completed achievement sets the row that names it, and a
-  tracker start counts those already completed. The other 21 have a row of 0 or a
+  sets) have only checklist rows that are Achievement ids (the 230 include
+  the tech tree's, whose rows are in the parent's own category); a completed achievement sets the row that names it, and a
+  tracker start counts those already completed. The other 3 have a row of 0 or a
   non-achievement id and stay unreachable. Type 80 (129 rows, NexusForever
   `ItemConsume`) sets the row of the Item2 an item use consumes (`ItemUse.consume`, once
   the cast has executed). Tradeskill types 35, 76 and 40 count crafts, not the items a
