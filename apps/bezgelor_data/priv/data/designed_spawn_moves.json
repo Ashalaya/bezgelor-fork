@@ -194,7 +194,8 @@
     -2267.77
    ],
    "label": "Mystwing Shredder - Everstar Grove, Greenleaf Glade, the second capture of one bird (retired: spawn 165 stands 0.63 m from spawn 140)",
-   "basis": "designed: the capture holds Mystwing Shredder (27876) twice at one spot, spawns 140 and 165, 0.63 m apart, with the same QuestChecklistIdx 3 and the same display; the 32 other captured Shredders of Everstar Grove stand 5 m or more apart. The two drew inside each other (production report 57, issue 1300). Spawn 165 is taken out; 140 stays. Jabbithole's users saw single Shredders around this spot, never a pair. A designed removal, not retail evidence."
+   "basis": "designed: the capture holds Mystwing Shredder (27876) twice at one spot, spawns 140 and 165, 0.63 m apart, with the same QuestChecklistIdx 3 and the same display; the 32 other captured Shredders of Everstar Grove stand 5 m or more apart. The two drew inside each other (production report 57, issue 1300). Spawn 165 is taken out; 140 stays. Jabbithole's users saw single Shredders around this spot, never a pair. A designed removal, not retail evidence.",
+   "retire": true
   }
  ]
 }
