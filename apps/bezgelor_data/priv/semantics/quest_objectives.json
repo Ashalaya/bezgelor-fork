@@ -769,7 +769,7 @@
       24218
      ],
      "issue": "bez-6t8",
-     "reason": "Designed approach step, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Lopp Groomsman 24218 at the wedding caravan counts for 8204 (Where Have All the Groomsmen Gone? 5539, reports 462 and 469). Switch."
+     "reason": "Designed approach step, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Lopp Groomsman 24218 at the wedding caravan counts for 8204 (Where Have All the Groomsmen Gone? 5539, reports 462 and 469)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
