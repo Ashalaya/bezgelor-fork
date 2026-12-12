@@ -240,15 +240,16 @@ defmodule BezgelorWorld.Why.Quest do
       else
         text = Context.objective_text(o.id) || "Objective #{i + 1}"
         text = if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)
-        [text <> emote_hint(o)]
+        [text <> emote_hint(o, text)]
       end
     end)
   end
 
-  defp emote_hint(objective) do
+  # A step done with an emote names its command, unless its text already does ("Perform a /kneel ...").
+  defp emote_hint(objective, text) do
     case ObjectiveRules.emote_command(objective) do
       nil -> ""
-      command -> " (type /#{command} at them)"
+      command -> if String.contains?(String.downcase(text), "/" <> command), do: "", else: " (type /#{command} at them)"
     end
   end
 
