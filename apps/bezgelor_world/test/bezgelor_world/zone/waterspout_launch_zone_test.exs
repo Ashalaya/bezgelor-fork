@@ -196,7 +196,8 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchZoneTest do
     end
   end
 
-  # Sets the spout pad's re-trigger cooldown of the rider to end `ms` from now (0: it has ended).
+  # Sets the spout pad's re-trigger cooldown of the rider to end `ms` from now (0: it has ended already).
+  # A monotonic time is not zero-based (on the BEAM it is negative here), so "ended" is a time just past.
   defp cooldown_on(via, guid, ms) do
     :sys.replace_state(via, fn state ->
       # The Big Waterspout whose circle the rider crosses: the one at the spawn point (x 2485.019).
@@ -205,7 +206,8 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchZoneTest do
           p.creature_id == @spout and elem(p.position, 0) == 2485.019
         end)
 
-      until = if ms == 0, do: 0, else: System.monotonic_time(:millisecond) + ms
+      now = System.monotonic_time(:millisecond)
+      until = if ms == 0, do: now - 1, else: now + ms
       put_in(state.player_info[guid][:speed_pads], %{pad.guid => until})
     end)
   end
