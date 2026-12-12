@@ -71,4 +71,27 @@ defmodule BezgelorWorld.Zone.ClientSideInteractionsTest do
       assert hd(ClientSideInteractions.activate_spells(creature, nil)) == 38_434
     end
   end
+
+  describe "a slot whose prerequisite cannot be decided" do
+    # Prerequisite 13017 (Eldan Security Mine 33548, slot 00 38506) has types 69 and 160, which the
+    # evaluator has no rule for: `met?/2` reads that as false, but the slot stays.
+    test "slot 00 with an undecided prerequisite is kept before a decided later slot" do
+      {:ok, creature} = Store.get_creature_full(33_548)
+      assert {:ok, _, conditions} = BezgelorWorld.Spell.Prerequisite.trace(13_017, %{})
+      assert Enum.any?(conditions, fn {_, r} -> r == :unhandled end)
+
+      assert hd(ClientSideInteractions.activate_spells(creature, %{aura_stacks: %{}, auras: []})) ==
+               creature.spell4IdActivate00
+    end
+
+    test "a decided-false slot 00 is skipped" do
+      creature = %{
+        spell4IdActivate00: 38_434,
+        prerequisiteIdActivateSpell00: 12_972,
+        spell4IdActivate01: 37_176
+      }
+
+      assert ClientSideInteractions.activate_spells(creature, %{aura_stacks: %{}, auras: []}) == [37_176]
+    end
+  end
 end

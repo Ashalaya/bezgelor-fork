@@ -130,7 +130,8 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
     with true <- enabled?(),
          %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <- zone_creatures.creatures[unit_id],
          {:ok, creature} <- Store.get_creature_full(creature_id),
-         id when is_integer(id) <- Enum.find(activate_spells(creature, unit), &csi_spell?/1) do
+         id when is_integer(id) <- first_csi(activate_spells(creature, unit)),
+         true <- csi_spell?(id) do
       id
     else
       _ -> nil
@@ -152,9 +153,11 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   adds a stack; only the first pull is Spell4 37176, the one the challenge counts.
 
   This returns every slot's spell whose prerequisite holds, so the first is the client's
-  choice. Without `unit` no prerequisite is read. When no slot's prerequisite holds (the client
-  offers the unit nothing; a press that reaches the server anyway, or a condition this server
-  cannot evaluate) every slot's spell is returned, as before, so the unit still counts.
+  choice. Without `unit`, or with `activate_slot_prerequisites` false, no prerequisite is read. A
+  slot fails only when its prerequisite is decided false; one with a condition the evaluator
+  cannot decide passes (`slot_passes?/2`). When no slot passes (the client offers the unit
+  nothing; a press that reaches the server anyway) every slot's spell is returned, as before, so
+  the unit still counts.
   """
   @spec activate_spells(map(), map() | nil) :: [non_neg_integer()]
   def activate_spells(creature, unit) do
@@ -165,11 +168,53 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
           do: {id, Map.get(creature, String.to_atom("prerequisiteIdActivateSpell0#{i}")) || 0}
 
     allowed =
-      if unit == nil,
+      if unit == nil or not slot_prerequisites?(),
         do: slots,
-        else: Enum.filter(slots, fn {_id, prerequisite} -> Prerequisite.met?(prerequisite, unit) end)
+        else: Enum.filter(slots, fn {_id, prerequisite} -> slot_passes?(prerequisite, unit) end)
 
     Enum.map(if(allowed == [], do: slots, else: allowed), &elem(&1, 0))
+  end
+
+  # The client takes the first passing slot whatever its cast method; with the switch off the
+  # first CSI spell of any slot is taken, as before.
+  defp first_csi(spells) do
+    if slot_prerequisites?(), do: List.first(spells), else: Enum.find(spells, &csi_spell?/1)
+  end
+
+  @doc "Does the unit's creature have an activate slot behind a prerequisite (and are they read)?"
+  @spec gated?(Creatures.t(), non_neg_integer()) :: boolean()
+  def gated?(zone_creatures, unit_id) do
+    with true <- slot_prerequisites?(),
+         %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <- zone_creatures.creatures[unit_id],
+         {:ok, creature} <- Store.get_creature_full(creature_id) do
+      Enum.any?(0..3, &((Map.get(creature, String.to_atom("prerequisiteIdActivateSpell0#{&1}")) || 0) > 0))
+    else
+      _ -> false
+    end
+  end
+
+  @doc """
+  Are the activate slots' prerequisites read (`config :bezgelor_world,
+  activate_slot_prerequisites`, default true)? False restores the old choice, the first slot with
+  a spell (designed-values.md, Unit activation).
+  """
+  def slot_prerequisites?, do: Application.get_env(:bezgelor_world, :activate_slot_prerequisites, true)
+
+  # A prerequisite that is decided false fails its slot. One with an undecided condition (a type
+  # or comparison the evaluator has no rule for, which `met?/2` would read as false) keeps the
+  # slot: the client may well pass it and we cannot tell.
+  @doc false
+  def slot_passes?(prerequisite, unit) when prerequisite in [0, nil], do: Prerequisite.met?(prerequisite, unit)
+
+  def slot_passes?(prerequisite, unit) do
+    case Prerequisite.trace(prerequisite, unit) do
+      {:ok, _flags, conditions} ->
+        Enum.any?(conditions, fn {_condition, result} -> result == :unhandled end) or
+          Prerequisite.met?(prerequisite, unit)
+
+      :error ->
+        true
+    end
   end
 
   defp csi_spell?(spell4_id) do

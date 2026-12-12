@@ -29,9 +29,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Kinetic Energy > 250). NexusForever has the check but disabled until it
       has vitals; this enables it (`BezgelorWorld.Spell.Vital`).
     * 15 UnderSpell - the unit is under (has an active) Spell4 `value`.
-      NexusForever doesn't handle it. Units have no auras yet, so it's never
-      Equal and always NotEqual: Relentless Strikes' Kinetic Energy grant is
-      gated on "not under 42908".
+      NexusForever doesn't handle it. The unit's `:auras` list the Spell4 ids it is
+      under (Relentless Strikes' Kinetic Energy grant is gated on "not under 42908").
     * 44 InTargetGroup - the unit is (Equal) or is not (NotEqual) in TargetGroup `value`: a
       creature whose Creature2 the group lists (TargetGroup types 1, and 10 and 11 through the
       groups they list; `BezgelorData.Paths.target_group_creatures/1`). The client's check

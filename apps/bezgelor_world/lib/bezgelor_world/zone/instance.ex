@@ -8032,7 +8032,7 @@ defmodule BezgelorWorld.Zone.Instance do
         {:noreply, Harvest.used(state, guid, unit_id, &unit_activated/3)}
 
       true ->
-        unit = activator_unit(state, guid)
+        unit = activator_unit(state, guid, unit_id)
 
         case ClientSideInteractions.spell(state.zone_creatures, unit_id, unit) do
           nil ->
@@ -8070,8 +8070,10 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # The player as the spell unit the activate spell's prerequisite is read on, or nil.
-  defp activator_unit(state, guid) do
-    with %{ghost: nil} = info <- Map.get(state.player_info, guid),
+  # Built only for a unit with a slot prerequisite to read.
+  defp activator_unit(state, guid, unit_id) do
+    with true <- ClientSideInteractions.gated?(state.zone_creatures, unit_id),
+         %{ghost: nil} = info <- Map.get(state.player_info, guid),
          %Entity{} = entity <- Map.get(state.entities, guid) do
       spell_unit(state, entity, info)
     else

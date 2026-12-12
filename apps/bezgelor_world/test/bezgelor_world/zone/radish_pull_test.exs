@@ -37,4 +37,56 @@ defmodule BezgelorWorld.Zone.RadishPullTest do
     assert <<_cast::little-32, 37_176::little-32, _::binary>> = start,
            "a pull with no Gardner's Grip stack must start 37176"
   end
+
+  defp grip(zone, guid, stacks) do
+    pid = GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+
+    :sys.replace_state(pid, fn state ->
+      aura = %{
+        spell4_id: 38_432,
+        stacks: stacks,
+        effect_unique_id: 1,
+        caster_guid: guid,
+        expires_at: nil,
+        effects: [],
+        type: 0
+      }
+
+      put_in(state.player_info[guid].auras, %{1 => aura})
+    end)
+  end
+
+  defp press(zone, guid, radish) do
+    collect_packets(100)
+    Instance.activate_unit(zone, guid, radish.entity.guid)
+    assert_receive {:sent, :server_spell_start, <<_cast::little-32, spell::little-32, _::binary>>, _}, 3_000
+    spell
+  end
+
+  defp setup_radish(zone, id) do
+    guid = enter(zone, connection(), id: id, position: @radish, character: [level: 3], health: 1_000)
+    collect_packets(300)
+    radish = zone |> creatures_of(33_717, @radish, 400.0) |> List.first()
+    assert radish != nil
+    {guid, radish}
+  end
+
+  test "one stack of Gardner's Grip casts the second pull, 38433", %{id: id, zone: zone} do
+    {guid, radish} = setup_radish(zone, id)
+    grip(zone, guid, 1)
+    assert press(zone, guid, radish) == 38_433
+  end
+
+  test "two stacks of Gardner's Grip cast the third pull, 38434", %{id: id, zone: zone} do
+    {guid, radish} = setup_radish(zone, id)
+    grip(zone, guid, 2)
+    assert press(zone, guid, radish) == 38_434
+  end
+
+  test "with the switch off the first slot, 38434, is cast whatever the stacks", %{id: id, zone: zone} do
+    Application.put_env(:bezgelor_world, :activate_slot_prerequisites, false)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :activate_slot_prerequisites) end)
+    {guid, radish} = setup_radish(zone, id)
+    assert press(zone, guid, radish) == 38_434
+  end
 end
