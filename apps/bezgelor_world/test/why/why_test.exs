@@ -322,6 +322,40 @@ defmodule BezgelorWorld.WhyTest do
       refute Enum.join(lines, "\n") =~ "Your quest ability for"
     end
 
+    test "a unit an emote objective counts says which emote to type (Shout at Tempest Refuge Citizens 5207)" do
+      # Objective 7562, TargetGroup 7619: creatures 21039, 21041 and 21053; /shout is its emote.
+      open = QuestLog.new([%{id: 5207, state: 1, flags: 2, objectives: [0], reset: nil}])
+
+      for creature_id <- [21_039, 21_041, 21_053] do
+        target = creature(%{creature_id: creature_id, name: "Tempest Refuge Citizen", distance: 3.0})
+        {lines, offered, meta} = Why.run("", snap(%{log: open, target: target}))
+        text = Enum.join(lines, "\n")
+        refute text =~ "nothing is wrong that I can see", "#{creature_id}: #{text}"
+        assert text =~ "type /shout while you target it", "#{creature_id}: #{text}"
+        assert text =~ "Shout at Tempest Refuge Citizens"
+        assert meta.answer == :nothing_wrong
+        assert Enum.any?(offered, &(&1.kind == :quest and &1.id == 5207))
+      end
+
+      # Another creature, a quest not taken, and a finished step say nothing of an emote.
+      {lines, _, _} = Why.run("", snap(%{log: open, target: creature(%{creature_id: 1})}))
+      refute Enum.join(lines, "\n") =~ "/shout"
+      {lines, _, _} = Why.run("", snap(%{target: creature(%{creature_id: 21_039})}))
+      refute Enum.join(lines, "\n") =~ "/shout"
+      done = QuestLog.new([%{id: 5207, state: 1, flags: 2, objectives: [5], reset: nil}])
+      {lines, _, _} = Why.run("", snap(%{log: done, target: creature(%{creature_id: 21_039})}))
+      refute Enum.join(lines, "\n") =~ "/shout"
+    end
+
+    test "the still-to-do line of an emote step names the command" do
+      open = QuestLog.new([%{id: 5207, state: 1, flags: 2, objectives: [1], reset: nil}])
+      {lines, _meta} = Why.explain_quest(5207, snap(%{log: open}))
+      text = Enum.join(lines, "\n")
+      assert text =~ "Still to do:"
+      assert text =~ "(1 of 5)"
+      assert text =~ "(type /shout at them)"
+    end
+
     test "a Friendly To All creature no content asks to kill is at peace (report 26)" do
       # 11172 Crash Survivor, Northern Wilds.
       {lines, _, meta} = Why.run("", snap(%{target: creature(%{creature_id: 11_172, faction: 219})}))
