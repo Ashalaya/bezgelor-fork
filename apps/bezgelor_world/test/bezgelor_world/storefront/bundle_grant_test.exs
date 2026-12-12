@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Storefront.BundleGrantTest do
   alias BezgelorDb.AccountItems, as: DbItems
   alias BezgelorWorld.Account.{Currencies, Items}
   alias BezgelorWorld.Storefront, as: Shop
-  alias BezgelorWorld.Storefront.Mode
+  alias BezgelorWorld.Storefront.{Catalog, Mode}
 
   @protobucks 11
   @service_token 9
@@ -17,7 +17,16 @@ defmodule BezgelorWorld.Storefront.BundleGrantTest do
   setup do
     {account, character} = account_with_character()
     ctx = %{account_id: account.id, character_id: character.id, character: character}
-    on_exit(fn -> Mode.put(:paid) end)
+    # The suite runs on the designed catalog; the live store sells retail's offers.
+    Application.put_env(:bezgelor_world, :storefront_catalog, :retail)
+    Catalog.reload()
+
+    on_exit(fn ->
+      Mode.put(:paid)
+      Application.put_env(:bezgelor_world, :storefront_catalog, :designed)
+      Catalog.reload()
+    end)
+
     Mode.put(:paid)
     {:ok, _, _} = Currencies.grant(account.id, @protobucks, 10_000, "test")
     {:ok, account: account, ctx: ctx}
