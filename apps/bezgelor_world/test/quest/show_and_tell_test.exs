@@ -46,18 +46,6 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
            inspect(objectives(id))
   end
 
-  test "with the wide reach switched off, a stop at talk distance counts nothing", %{
-    id: id,
-    zone: zone
-  } do
-    Application.put_env(:bezgelor_world, :stand_in_reach_wide, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :stand_in_reach_wide) end)
-    guid = at(zone, id, [1, 1, 1, 0, 0])
-    Instance.player_moved(zone, guid, @talk_stop, nil)
-    Process.sleep(1_000)
-    assert Enum.at(objectives(id), 3) == 0
-  end
-
   # The last step, "Listen to Radu" (7551), is a place step at its marker WorldLocation2 12971, 3 m west of Radu.
   test "after the return, listening to Radu at his marker finishes the steps", %{
     id: id,

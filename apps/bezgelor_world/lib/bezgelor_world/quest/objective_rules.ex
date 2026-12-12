@@ -1036,21 +1036,19 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # The column of the NPC-return stand-in (Radu, 22274) is widened to 5.0 m: a player stops to talk to Radu
   # about 4 m from him, and the reports filed at that step put them 3.9 to 4.2 m away, outside the 3.2 m column
   # of his model. Only this return is widened: the flames (40448) and the totem (33624) are not talk steps, and
-  # a wider column there would credit walking near them (reports 617, 936, 1839). Switch:
-  # `config :bezgelor_world, stand_in_reach_wide: false` keeps the model's column. Designed
-  # (docs/design/designed-values.md, Quests).
+  # a wider column there would credit walking near them (reports 617, 936, 1839).
+  # Designed (docs/design/designed-values.md, Quests).
   @wide_stand_ins %{22_274 => 5.0}
 
   @doc """
-  The column radius of the stand-in unit `creature_id`: the widened reach of its NPC return while
-  `stand_in_reach_wide` is on (default), else `radius`, the unit's own column.
+  The column radius of the stand-in unit `creature_id`: the widened reach of its NPC return, else
+  `radius`, the unit's own column.
   """
   @spec stand_in_radius(non_neg_integer(), float()) :: float()
   def stand_in_radius(creature_id, radius) do
     case Map.get(@wide_stand_ins, creature_id) do
       nil -> radius
-      wide ->
-        if Application.get_env(:bezgelor_world, :stand_in_reach_wide, true), do: wide, else: radius
+      wide -> wide
     end
   end
 

@@ -2995,7 +2995,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Trial of Purity (40448) and the totem of A Meeting in Darkness (33624) are not talk steps, and a wider column
   there would credit walking near them (reports 617, 936, 1839), so they keep their own columns. Where:
   `quest/objective_rules.ex` `@wide_stand_ins` and `stand_in_radius/2`, read by `zone/instance.ex`
-  `stand_in_trigger/2`. Switch: `config :bezgelor_world, stand_in_reach_wide: false` (keeps 3.2 m). Status:
+  `stand_in_trigger/2`. Status:
   designed; client check: a stop at Radu's camp at talk distance completes the return in game.
 - **More `follow_up` stand-ins: the scene after a step** (2026-12-06). Our design choice, not retail evidence, in the
   class of "The cure worked!" (above): each row is a visible, required, sequential ActivateEntity step with nothing to
