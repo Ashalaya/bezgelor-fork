@@ -11,10 +11,10 @@ defmodule BezgelorWorld.Zone.StepBarsTest do
   alias BezgelorWorld.Zone.StepBars
 
   @guid 0x1234
-  @near fn _creature, _reach -> true end
-  @far fn _creature, _reach -> false end
-  @free fn _slot -> false end
-  @vehicle_in_slot_0 fn slot -> slot == 0 end
+  defp near, do: fn _creature, _reach -> true end
+  defp far, do: fn _creature, _reach -> false end
+  defp free, do: fn _slot -> false end
+  defp vehicle_in_slot_0, do: fn slot -> slot == 0 end
 
   defp info(progress \\ [1, 0, 0, 0, 0], extra \\ %{}) do
     Map.merge(
@@ -30,7 +30,7 @@ defmodule BezgelorWorld.Zone.StepBarsTest do
   end
 
   test "the bar is shown near the airman with the step open and slot 0 free" do
-    {bar, out} = StepBars.plan(@guid, info(), @near, @free)
+    {bar, out} = StepBars.plan(@guid, info(), near(), free())
 
     assert bar == %{
              quest: 4766,
@@ -46,28 +46,28 @@ defmodule BezgelorWorld.Zone.StepBarsTest do
   end
 
   test "no bar away from the airman, once the step is done, or when another source holds slot 0" do
-    assert {nil, []} = StepBars.plan(@guid, info(), @far, @free)
-    assert {nil, []} = StepBars.plan(@guid, info([1, 1, 0, 0, 0]), @near, @free)
-    assert {nil, []} = StepBars.plan(@guid, info(), @near, @vehicle_in_slot_0)
+    assert {nil, []} = StepBars.plan(@guid, info(), far(), free())
+    assert {nil, []} = StepBars.plan(@guid, info([1, 1, 0, 0, 0]), near(), free())
+    assert {nil, []} = StepBars.plan(@guid, info(), near(), vehicle_in_slot_0())
   end
 
   test "a bar shown is hidden on leaving the reach, with slot 0 free" do
-    {bar, _} = StepBars.plan(@guid, info(), @near, @free)
-    {nil, out} = StepBars.plan(@guid, info([1, 0, 0, 0, 0], %{step_bar: bar}), @far, @free)
+    {bar, _} = StepBars.plan(@guid, info(), near(), free())
+    {nil, out} = StepBars.plan(@guid, info([1, 0, 0, 0, 0], %{step_bar: bar}), far(), free())
     assert [{:to_player, :server_show_action_bar, _hide}] = out
   end
 
   test "a bar shown is not wiped when a vehicle has taken slot 0 since" do
-    {bar, _} = StepBars.plan(@guid, info(), @near, @free)
+    {bar, _} = StepBars.plan(@guid, info(), near(), free())
 
     {nil, out} =
-      StepBars.plan(@guid, info([1, 0, 0, 0, 0], %{step_bar: bar}), @far, @vehicle_in_slot_0)
+      StepBars.plan(@guid, info([1, 0, 0, 0, 0], %{step_bar: bar}), far(), vehicle_in_slot_0())
 
     assert out == []
   end
 
   test "shown_bar answers the bar button lookup for the step bar's slot only" do
-    {bar, _} = StepBars.plan(@guid, info(), @near, @free)
+    {bar, _} = StepBars.plan(@guid, info(), near(), free())
     shown = info([1, 0, 0, 0, 0], %{step_bar: bar})
     assert StepBars.shown_bar(shown, 0) == 138
     assert StepBars.shown_bar(shown, 1) == nil
