@@ -44,7 +44,7 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.CastMethod
+  alias BezgelorWorld.Spell.{CastMethod, Prerequisite}
   alias BezgelorWorld.Zone.Creatures
 
   @client_side_interaction 5
@@ -121,19 +121,55 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
     end
   end
 
-  @doc "The unit's CSI activate spell (Spell4 id), or nil (not a creature, no CSI spell, flow off)."
-  @spec spell(Creatures.t(), non_neg_integer()) :: non_neg_integer() | nil
-  def spell(zone_creatures, unit_id) do
+  @doc """
+  The unit's CSI activate spell (Spell4 id), or nil (not a creature, no CSI spell, flow off).
+  `unit` is the player as a spell unit; see `activate_spells/2`.
+  """
+  @spec spell(Creatures.t(), non_neg_integer(), map() | nil) :: non_neg_integer() | nil
+  def spell(zone_creatures, unit_id, unit \\ nil) do
     with true <- enabled?(),
          %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <- zone_creatures.creatures[unit_id],
-         {:ok, creature} <- Store.get_creature_full(creature_id) do
-      Enum.find_value(0..3, fn i ->
-        id = Map.get(creature, String.to_atom("spell4IdActivate0#{i}")) || 0
-        if id > 0 and csi_spell?(id), do: id
-      end)
+         {:ok, creature} <- Store.get_creature_full(creature_id),
+         id when is_integer(id) <- Enum.find(activate_spells(creature, unit), &csi_spell?/1) do
+      id
     else
       _ -> nil
     end
+  end
+
+  @doc """
+  The activate spells (Spell4 ids, in slot order) the client may cast when the player uses
+  `creature` (a Creature2 row).
+
+  A Creature2 has four activate spells, each behind its own prerequisite
+  (`prerequisiteIdActivateSpell00..03`, 0 for none). The client walks the slots in order and
+  casts the spell of the first slot whose prerequisite the player meets
+  (WildStar64.exe 0x14046c580, called by the use of a unit, 0x14039d0f0, which casts it with
+  0x14039c430; the ClientActivateUnitCast packet carries no spell). The Wiggleroot Radish
+  (33717, Challenge 521) is the pattern: slot 00 is the third pull, taken while the player
+  holds two or more stacks of the Gardner's Grip aura (prerequisite type 59, `>=`), slot 01 the
+  second pull at exactly one stack, slot 02 the first pull, with no prerequisite. Each pull
+  adds a stack; only the first pull is Spell4 37176, the one the challenge counts.
+
+  This returns every slot's spell whose prerequisite holds, so the first is the client's
+  choice. Without `unit` no prerequisite is read. When no slot's prerequisite holds (the client
+  offers the unit nothing; a press that reaches the server anyway, or a condition this server
+  cannot evaluate) every slot's spell is returned, as before, so the unit still counts.
+  """
+  @spec activate_spells(map(), map() | nil) :: [non_neg_integer()]
+  def activate_spells(creature, unit) do
+    slots =
+      for i <- 0..3,
+          id = Map.get(creature, String.to_atom("spell4IdActivate0#{i}")) || 0,
+          id > 0,
+          do: {id, Map.get(creature, String.to_atom("prerequisiteIdActivateSpell0#{i}")) || 0}
+
+    allowed =
+      if unit == nil,
+        do: slots,
+        else: Enum.filter(slots, fn {_id, prerequisite} -> Prerequisite.met?(prerequisite, unit) end)
+
+    Enum.map(if(allowed == [], do: slots, else: allowed), &elem(&1, 0))
   end
 
   defp csi_spell?(spell4_id) do
@@ -144,7 +180,7 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   end
 
   @doc """
-  The unit's first activate spell (Spell4 id) when it is a normal cast worth
+  The unit's activate spell (`activate_spells/2`, Spell4 id) when it is a normal cast worth
   casting on activation, or nil. A unit whose activate spell is a normal cast
   (the Hoverboard Projector's 86744, castMethod 0) is cast by the player on
   activation, so its effects run (the hoverboard's SummonMount proxy grants
@@ -154,24 +190,17 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   effect, `BezgelorWorld.Spell.Caster`), and a quest-advancing spell (a mine's
   Disarm, QuestAdvanceObjective) counts the unit once with it.
   """
-  @spec any_spell(Creatures.t(), non_neg_integer()) :: non_neg_integer() | nil
-  def any_spell(zone_creatures, unit_id) do
+  @spec any_spell(Creatures.t(), non_neg_integer(), map() | nil) :: non_neg_integer() | nil
+  def any_spell(zone_creatures, unit_id, unit \\ nil) do
     with %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <-
            zone_creatures.creatures[unit_id],
          {:ok, creature} <- Store.get_creature_full(creature_id),
-         id when id != nil <- first_activate_spell(creature),
+         id when id != nil <- List.first(activate_spells(creature, unit)),
          false <- not enabled?() and csi_spell?(id) do
       id
     else
       _ -> nil
     end
-  end
-
-  defp first_activate_spell(creature) do
-    Enum.find_value(0..3, fn i ->
-      id = Map.get(creature, String.to_atom("spell4IdActivate0#{i}")) || 0
-      if id > 0, do: id
-    end)
   end
 
   @doc """
