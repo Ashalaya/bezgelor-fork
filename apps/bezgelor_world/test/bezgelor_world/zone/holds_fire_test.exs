@@ -75,8 +75,9 @@ defmodule BezgelorWorld.Zone.HoldsFireTest do
       stand_ins = Enum.filter(spawns, & &1.stand_in)
 
       # 22 since the instance-boss rule: Wrathbone (67944), a guessed kill placement beside the
-      # Protogames Recruiter, is no longer placed (fix/protogames-stray-boss).
-      assert length(stand_ins) == 22
+      # Protogames Recruiter, is no longer placed (fix/protogames-stray-boss). 21 since no unit an
+      # instance spawns is guessed into the open world: Boss Xagg (16707) left Camp Dustdevil.
+      assert length(stand_ins) == 21
       assert Enum.all?(stand_ins, &(&1.label =~ "has no marker"))
     end
   end

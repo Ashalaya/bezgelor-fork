@@ -76,6 +76,10 @@ defmodule BezgelorWorld.MisplacedEnemiesTest do
           s <- spawns,
           homes = Map.get(units, s.creature_id),
           homes != nil and world_id not in homes,
+          # The rule covers the guess for an objective with no marker; a friendly quest receiver of the
+          # open world who also appears in an instance (Captain Milo 41201, Freight Supervisor Lola 71762)
+          # is another rule's business.
+          String.contains?(s.label || "", "has no marker"),
           String.ends_with?(s.label || "", ": guess"),
           do: {world_id, s.creature_id, s.label}
 
