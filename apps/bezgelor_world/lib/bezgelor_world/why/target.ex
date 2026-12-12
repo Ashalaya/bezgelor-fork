@@ -69,7 +69,7 @@ defmodule BezgelorWorld.Why.Target do
     findings =
       cond do
         target.type == :player -> [info("That is another player. /c why is about quests, creatures, objects, abilities and items.")]
-        target.type == :creature or is_integer(target.creature_id) -> quest_ability_findings(target, snap) ++ creature_findings(target, snap)
+        target.type == :creature or is_integer(target.creature_id) -> quest_ability_findings(target, snap) ++ emote_findings(target, snap) ++ creature_findings(target, snap)
         true -> []
       end
 
@@ -260,6 +260,29 @@ defmodule BezgelorWorld.Why.Target do
   end
 
   defp quest_ability_findings(_target, _snap), do: []
+
+  # -- an emote's unit ---------------------------------------------------------------------
+
+  # A living creature that an unfinished emote objective of an accepted quest counts
+  # (`ObjectiveRules.emote_matches?/4`): the step is done by typing the emote's command at it.
+  defp emote_findings(%{dead?: false, creature_id: creature_id}, snap)
+       when is_integer(creature_id) and creature_id > 0 do
+    groups = Relations.target_groups(creature_id)
+
+    for quest <- QuestLog.active(snap.log),
+        {:ok, info} <- [Info.get(quest.id)],
+        {o, i} <- Enum.with_index(info.objectives),
+        Enum.at(quest.objectives, i, 0) < Info.max_progress(o),
+        command = ObjectiveRules.emote_command(o),
+        is_binary(command),
+        Enum.any?(ObjectiveRules.emote_ids(o), &ObjectiveRules.emote_matches?(o, creature_id, &1, groups)) do
+      %{kind: :info, quest_ids: [quest.id], text: "#{Quest.quote_title(quest.id)}: type /#{command} while you target it."}
+    end
+    |> Enum.uniq()
+    |> Enum.take(@max_quests)
+  end
+
+  defp emote_findings(_target, _snap), do: []
 
   defp format_m(radius) when is_float(radius), do: :erlang.float_to_binary(radius, decimals: 0)
   defp format_m(radius), do: to_string(radius)

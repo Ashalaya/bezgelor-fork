@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Why.Quest do
   import Bitwise
 
   alias BezgelorWorld.BugReport.Context
-  alias BezgelorWorld.Quest.{Info, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.Prereq
@@ -239,9 +239,17 @@ defmodule BezgelorWorld.Why.Quest do
         []
       else
         text = Context.objective_text(o.id) || "Objective #{i + 1}"
-        [if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)]
+        text = if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)
+        [text <> emote_hint(o)]
       end
     end)
+  end
+
+  defp emote_hint(objective) do
+    case ObjectiveRules.emote_command(objective) do
+      nil -> ""
+      command -> " (type /#{command} at them)"
+    end
   end
 
   # -- helpers -----------------------------------------------------------------------------

@@ -342,6 +342,18 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def emote_objective?(objective), do: MapSet.size(emote_ids(objective)) > 0
 
   @doc """
+  The command word a player types to play the emote of `objective` (`"shout"`, from the Emotes table's
+  `universalCommand00/01`, as `emote_ids/1` reads it), or `nil` when the objective is no emote objective.
+  """
+  @spec emote_command(map()) :: String.t() | nil
+  def emote_command(%{id: objective_id}) when is_integer(objective_id) do
+    commands = emote_commands()
+    if map_size(commands) > 0, do: objective_id |> objective_emote_words(commands) |> List.first()
+  end
+
+  def emote_command(_objective), do: nil
+
+  @doc """
   The Emotes ids that credit `objective` (see `emote_matches?/4`): empty for any objective whose
   text names no emote.
   """
@@ -365,6 +377,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def emote_ids(_objective), do: MapSet.new()
 
   defp objective_emote_ids(objective_id, commands) when map_size(commands) > 0 do
+    objective_id
+    |> objective_emote_words(commands)
+    |> Enum.flat_map(&Map.get(commands, &1, []))
+    |> MapSet.new()
+  end
+
+  defp objective_emote_ids(_objective_id, _commands), do: MapSet.new()
+
+  # The command words the objective's texts name, in text order (a word that is no command is dropped
+  # by the caller's lookup).
+  defp objective_emote_words(objective_id, commands) do
     case Store.get_quest_objective(objective_id) do
       {:ok, row} ->
         [:localizedTextIdFull, :localizedTextIdShort]
@@ -374,15 +397,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
             _ -> []
           end
         end)
-        |> Enum.flat_map(&Map.get(commands, &1, []))
-        |> MapSet.new()
+        |> Enum.filter(&Map.has_key?(commands, &1))
 
       _ ->
-        MapSet.new()
+        []
     end
   end
-
-  defp objective_emote_ids(_objective_id, _commands), do: MapSet.new()
 
   defp emote_words(text) do
     slashed = for [_, word] <- Regex.scan(@emote_slash, text), do: String.downcase(word)
