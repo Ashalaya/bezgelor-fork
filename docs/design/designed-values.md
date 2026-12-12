@@ -2918,8 +2918,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`QuestLog.add/2`); an abandon gives it back so the quest can be started again (`QuestLog.abandon/2`,
   `ItemRewards` `:return_item`: only when it is not held, by mail when the bags are full); a player who accepted
   earlier has it taken when the bags change or the zone does (`PlayerQuests.items_changed/2`). No retail recording
-  says the item was consumed; the client's own prerequisites are the evidence. **Default off:**
-  `config :bezgelor_world, starter_item_taken_on_accept: true` turns it on. Status: designed.
+  says the item was consumed; the client's own prerequisites are the evidence. Status: designed.
 
 - **An account currency quest reward (Quest2Reward type 7) is added to the account's balance when the quest is
   turned in, inside the turn-in's database transaction, and told to the client by ServerAccountCurrencyGrant**

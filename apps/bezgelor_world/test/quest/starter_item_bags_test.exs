@@ -1,11 +1,9 @@
 defmodule BezgelorWorld.Quest.StarterItemBagsTest do
   @moduledoc """
-  The starter item of Motherly Love (4975, item 12662) in a player's bags (`Quest.StarterItems`, switch
-  `starter_item_taken_on_accept`, default off):
+  The starter item of Motherly Love (4975, item 12662) in a player's bags (`Quest.StarterItems`):
 
     * a player who accepted the quest while the item was kept has it taken when the bags change;
-    * abandoning gives it back once: not again when it is still held, by mail when the bags are full;
-    * with the switch off nothing is taken or given.
+    * abandoning gives it back once: not again when it is still held, by mail when the bags are full.
   """
   use BezgelorDb.DataCase
 
@@ -22,12 +20,7 @@ defmodule BezgelorWorld.Quest.StarterItemBagsTest do
   # An item with no use spell and no quest: a filler for the bags.
   @filler 17_581
 
-  setup context do
-    if context[:switch] == :on do
-      Application.put_env(:bezgelor_world, :starter_item_taken_on_accept, true)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :starter_item_taken_on_accept) end)
-    end
-
+  setup do
     {:ok, account} =
       Accounts.create_account("starterbags#{System.unique_integer([:positive])}@test.com", "password123")
 
@@ -123,16 +116,10 @@ defmodule BezgelorWorld.Quest.StarterItemBagsTest do
     for mail <- Mail.list_all(character.id), a <- mail.attachments, do: a.item_id
   end
 
-  test "the rule is off by default" do
-    refute StarterItems.enabled?()
-    assert StarterItems.items(@quest) == []
-  end
-
   test "the rule reads Motherly Love only" do
     assert StarterItems.by_quest() == %{@quest => [@item]}
   end
 
-  @tag switch: :on
   test "a player who holds the item with the quest taken has it taken", %{
     character: character,
     zone: zone,
@@ -152,14 +139,12 @@ defmodule BezgelorWorld.Quest.StarterItemBagsTest do
     assert count(character, @item) == 1
   end
 
-  @tag switch: :on
   test "abandoning gives the item back", %{character: character, zone: zone, guid: guid} do
     Instance.quest_abandon(zone, guid, @quest)
     wait_until(fn -> count(character, @item) == 1 end)
     assert mailed_items(character) == []
   end
 
-  @tag switch: :on
   test "abandoning with the item still held gives no second one", %{
     character: character,
     zone: zone,
@@ -172,7 +157,6 @@ defmodule BezgelorWorld.Quest.StarterItemBagsTest do
     assert mailed_items(character) == []
   end
 
-  @tag switch: :on
   test "abandoning with the bags full mails the item", %{
     character: character,
     zone: zone,

@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Quest.StarterItemTakenTest do
   server kept the starter item on accept, so the eggs were neither highlighted nor usable
   (reports 2152, 2243, 2311, 2333).
 
-  With the rule on (`starter_item_taken_on_accept`, default off) the accept uses the item up;
+  The accept uses the item up;
   abandoning gives it back so the quest can be started again. A quest whose units do not ask
   for it keeps its starter item (Frozen Trophy 3895, item 7099).
   """
@@ -17,11 +17,6 @@ defmodule BezgelorWorld.Quest.StarterItemTakenTest do
   @quest 4975
   @item 12_662
   @exile 167
-
-  setup do
-    Application.put_env(:bezgelor_world, :starter_item_taken_on_accept, true)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :starter_item_taken_on_accept) end)
-  end
 
   defp ctx(item_id, quest_id) do
     %{

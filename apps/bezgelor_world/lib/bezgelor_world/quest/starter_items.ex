@@ -30,8 +30,7 @@ defmodule BezgelorWorld.Quest.StarterItems do
   quest is abandoned (`QuestLog.abandon/2`, by mail when the bags are full), so it can be
   started again, and taken from a player who holds it with the quest already taken
   (`Zone.PlayerQuests.items_changed/2`). Our reading, docs/design/designed-values.md, Quests
-  ("A starter item the quest's units ask the player not to hold"). **Default off**:
-  `config :bezgelor_world, starter_item_taken_on_accept: true` turns it on.
+  ("A starter item the quest's units ask the player not to hold").
   """
 
   alias BezgelorData.Store
@@ -52,21 +51,14 @@ defmodule BezgelorWorld.Quest.StarterItems do
     :prerequisiteIdActivateSpell03
   ]
 
-  @doc """
-  Is the rule on? `config :bezgelor_world, starter_item_taken_on_accept`, **default false**.
-  """
-  @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :starter_item_taken_on_accept, false)
-
-  @doc "The items taken when `quest_id` is accepted: `[]` when the rule is off or none."
+  @doc "The items taken when `quest_id` is accepted: `[]` when none."
   @spec items(non_neg_integer()) :: [non_neg_integer()]
   def items(quest_id) do
-    if enabled?(), do: Map.get(by_quest(), quest_id, []), else: []
+    Map.get(by_quest(), quest_id, [])
   end
 
   @doc """
-  Every quest with such items, as quest id => [item id], built once from the client tables
-  (whatever the switch says).
+  Every quest with such items, as quest id => [item id], built once from the client tables.
   """
   @spec by_quest() :: %{non_neg_integer() => [non_neg_integer()]}
   def by_quest do
