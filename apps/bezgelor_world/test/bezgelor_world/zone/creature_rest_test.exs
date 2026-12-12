@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Zone.CreatureRestTest do
     %{position: position, hit_radius: 1.0, faction: 166, alive?: true, level: 7, connection: nil, stealthed?: false}
   end
 
-  defp spawn(creature_id) do
+  defp spawn_creature(creature_id) do
     {x, y, z} = @spawn
     cs = Creatures.new(@world)
     {{:ok, guid}, cs} = Creatures.spawn_dynamic(cs, %{creature_id: creature_id, position: [x, y, z]})
@@ -70,7 +70,7 @@ defmodule BezgelorWorld.Zone.CreatureRestTest do
   end
 
   test "a Crusher is created dug in: StandState 2 in its create" do
-    {guid, cs} = spawn(@crusher)
+    {guid, cs} = spawn_creature(@crusher)
     c = creature(cs, guid)
     assert c.stand_state == 2
     assert %{phase: :asleep} = c.rest
@@ -80,7 +80,7 @@ defmodule BezgelorWorld.Zone.CreatureRestTest do
   end
 
   test "it gets up, walks 3-8 m from its spawn, and digs in again" do
-    {guid, cs} = spawn(@crusher)
+    {guid, cs} = spawn_creature(@crusher)
     cs = set_rest(cs, guid, %{phase: :asleep, at: 1_000})
 
     # Up: StandState Stand (the client plays SleeptoStand), no longer lying for new viewers.
@@ -118,7 +118,7 @@ defmodule BezgelorWorld.Zone.CreatureRestTest do
   end
 
   test "a fight brings it up; afterwards it lies down where it is" do
-    {guid, cs} = spawn(@crusher)
+    {guid, cs} = spawn_creature(@crusher)
 
     cs =
       Creatures.update(cs, guid, fn c ->
@@ -132,7 +132,7 @@ defmodule BezgelorWorld.Zone.CreatureRestTest do
   end
 
   test "a Whimthorn stays hidden however long a player stands near" do
-    {guid, cs} = spawn(@whimthorn)
+    {guid, cs} = spawn_creature(@whimthorn)
     cs = Enum.reduce(1..5, cs, fn i, cs -> tick(cs, i * 600_000) end)
     assert stand_states(guid) == []
     c = creature(cs, guid)
