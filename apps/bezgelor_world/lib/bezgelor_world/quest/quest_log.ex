@@ -733,6 +733,29 @@ defmodule BezgelorWorld.Quest.QuestLog do
     end)
   end
 
+  @doc """
+  Take objective `index` of quest `quest_id` back to 0 while the quest is Accepted, and forget the units used for it,
+  so they can be used again: a script's step that a failed public event undoes (Exo-Lab 14's Avatar Control Panel,
+  whose use starts "Security Avatar Shutdown"). Nothing changes for an achieved or absent quest, or a step at 0.
+  """
+  @spec objective_reset(t(), non_neg_integer(), non_neg_integer()) :: {:ok, t(), [event()]}
+  def objective_reset(%__MODULE__{quests: quests} = log, quest_id, index) do
+    with %{state: @accepted} = quest <- Map.get(quests, quest_id),
+         {:ok, info} <- Info.get(quest_id),
+         %{} = objective <- Enum.at(info.objectives, index),
+         current when is_integer(current) and current > 0 <- Enum.at(quest.objectives, index) do
+      used = Enum.reject(Map.get(quest, :used_units) || [], fn {o, _k, _at} -> o == objective.id end)
+
+      quest =
+        %{quest | objectives: List.replace_at(quest.objectives, index, 0)}
+        |> Map.put(:used_units, used)
+
+      {:ok, put_quest(log, quest), [objective_packet(quest, objective, index), {:save, quest}]}
+    else
+      _ -> {:ok, log, []}
+    end
+  end
+
   defp update_active(log, fun) do
     log
     |> active()

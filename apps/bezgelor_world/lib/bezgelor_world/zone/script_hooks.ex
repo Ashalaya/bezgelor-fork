@@ -1645,6 +1645,18 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         )
       )
 
+  defp apply_action(state, key, {:reset_objective, player, quest_id, index}, effect),
+    do:
+      Enum.reduce(
+        units(state, key, player),
+        state,
+        &effect.(
+          &2,
+          {:player_quests, &1,
+           fn info -> BezgelorWorld.Zone.PlayerQuests.objective_reset(info, quest_id, index) end}
+        )
+      )
+
   defp apply_action(state, key, {:quest_finish, player, quest_id}, effect),
     do:
       Enum.reduce(
@@ -2170,7 +2182,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :keep_height])
           )
         )
         # `only_for`: the player the unit is for, shown to no one else (`CreatureView.shown_to?/2`).

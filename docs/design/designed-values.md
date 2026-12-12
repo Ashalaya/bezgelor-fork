@@ -4749,6 +4749,56 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   runs 15 m towards the lab's middle and is gone 3 s later (a client test); both stand again a minute later
   (`Scripts.ExoLab14Cages`; the run and the times designed). Basis: Jabbithole's database (its users' copy), client
   tests. Status: derived (places), designed (the cage script).
+- **Exo-Lab 14's Avatar Control Panel, Purifiers, floor pad, Protectors and Caretaker stand inside the lab**
+  (2026-12-12). Breaching Security (4828) has the same one marker as Caged Science, WorldLocation2 37190 at the lab's
+  door on the surface, so the rules heaped the Avatar Control Panel (22115), Purifier Mark I (21009) and Purifier
+  Mark II (21571) on it. `CORRECTED_PLACES` stands the panel where Jabbithole's users saw it, (5036, -4218), at the
+  sightings' height less 0.9 (Jabbithole rounds to the unit and saw the lab's two captured units, Security Avatar
+  23836 and Eldan Data Terminal 18414, 0.7 and 1.1 m above their captured height; a guess within that range), facing
+  along its console (yaw -1.570796, after two client tests turned it a quarter and then half a turn). The Purifiers
+  have no designed spawn (`SCRIPTED_UNITS`): a script brings them (below). The rule also stood the Caretaker (18409),
+  receiver of "Confronting the Caretaker" (4899), on that door marker; 4899 is handed in to the Caretaker inside the
+  lab, so that copy is dropped (`PLACED_ELSEWHERE`; a client test found it at the door). The main room's green
+  Caretaker (18409, shown once Last One In 4853 is handed in, prerequisite 5528) stands where the capture places the
+  red Security Avatar it replaces (23836, shown until then, 7947), with its facing; the generator had it 3 m beside
+  it, facing north. A pad between the lower and the upper floor moves a player who stands in it, as a client test
+  found the retail pad (`eldan_teleporters.json`, `exo-lab-14-floors:up` and `:down`, rule designed): from where the
+  tester stood in it, (5108.19, -1227.42, -4250.39), to where the tester stood on the upper pad, (5111.07, -1206.07,
+  -4253.24), and back; radius 2.5 m (designed). An Eldan Protector Mark I (36639, level 13) walks the cages' corridor
+  and a Mark II (23850, level 14) the upper floor, each there and back along the places Jabbithole saw it
+  (`designed_scenery.json`, `BezgelorWorld.Scripts.ExoLab14Protectors`; the order of the places and the walk, 2 m/s,
+  are designed). The upper floor's datacube (21908) and Explorer's Journal (37256) stand where Jabbithole saw them.
+  Basis: Jabbithole's database (its users' copy), client tests. Status: derived.
+- **Exo-Lab 14's Purifiers come when the Avatar Control Panel is used** (2026-12-12). Breaching Security (4828): no
+  designed spawn stands for Purifier Mark I (21009) or Mark II (21571) (`SCRIPTED_UNITS` in
+  `tools/designed_spawns/generate.py`). `BezgelorWorld.Scripts.ExoLab14Purifiers` brings Mark I out of its chamber at the
+  south end of the room (Jabbithole: (5060, -1226, -4257)) once a player on the quest uses the panel, and only then (client test:
+  the event started by itself for a player whose panel step was done); it walks to the middle (5058, -4216) at 3 m/s, neutral (219) and
+  unhurtable, then takes the faction of the lab's Eldan constructs (763) and attacks. When it dies Mark II does the same
+  from the north chamber (5055, -1226, -4176).  Basis: a retail recording of the
+  lab and a client test (the order, the walk and the timeline); the chambers are Jabbithole's farthest sightings, the middle, the speed
+  and the 60 m are designed. It is the public event "Security Avatar Shutdown" (PublicEvent 245, 5 minutes, shown in
+  the retail recording): no objective of it starts active and its kill objectives name no creature, so the script
+  activates and advances them: Listen to the Security Avatar (4681) while Mark I walks, its kill (978), Listen (4682)
+  while Mark II walks, its kill (979), then "Deactivate the Caretaker using the Eldan Control Panel" (980,
+  ActivateTargetGroup 4267 = the panel 22115), which the use of the panel credits and which ends the event. The event's
+  markers (WorldLocation2 15868, 15869) stand within 3 m of the chambers. The room's Security Avatar (18412, "... - ROOMTHREE"), which the panel summons (7778: "Access the Avatar Control Panel to summon the Caretaker") behind it where Jabbithole saw it (5024, -1223, -4219), leads the event on
+  the timeline a community tester timed in the retail recording: lines 315114, 315117, 315129 at 2, 7 and 12 s after the
+  panel's use; at 12 s Mark I appears in its chamber under one cast of the avatar's beam
+  ("Caretaker_PurifierActivation_Fluff", Spell4 29068, cast group TargetGroup 2226: the Purifiers and the avatars),
+  which plays its stretch out of the chamber (client test); at 20 s line 315161 and the walk. From Mark I's death:
+  315173, 315174, 315179 at 5, 10 and 15 s, Mark II out under the beam at 18 s, and at 26 s Mark II's own line 315181
+  (NPCSay) and its walk. On arrival the script sets `own_abilities`, so each Purifier casts Jabbithole's list (Homing
+  Missile Salvo 46845, Energy Storm 46809, Acrobatic Dash 39430; `creature_abilities.json`, source designed): a unit
+  whose flags a script set had only its swings (client test). The avatar goes 6 s after the panel's last use (315191). A player who runs off or logs out leaves the event at
+  once, as every public event; when nobody has been within 125 m of the panel for 30 s (the script fails it; designed,
+  so the panel step and the units go together instead of waiting for the zone's 3-minute reset), when the zone resets
+  it, or when its time runs out, the Purifiers and the avatar go, and the panel step (7778) of each player still on the Purifiers goes back to 0
+  (script action `reset_objective`, `QuestLog.objective_reset/3`), so the panel can be used again (client test: it
+  could not be clicked); a player who comes back with the step done and no event running gets it back the same way
+  (a check every 3 s). The next use starts the event afresh (`on_public_event_finish`). "Eliminate the Purifiers" (6883, count 1
+  of TargetGroup 10963, both Purifiers) is done by Mark II's kill only (`ObjectiveRules` `@last_kill_only`): Mark I's
+  ended it before Mark II came (client test). Status: designed.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.

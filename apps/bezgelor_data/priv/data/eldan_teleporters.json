@@ -3560,6 +3560,92 @@
     ],
     "world_id": 1387
    }
+  },
+  {
+   "basis": "Exo-Lab 14 (Algoroc), Annihilator Control Room 14-A: a pad between the lower floor and the upper floor that moves a player who stands in it (a community tester in the retail client and the retail recording https://www.youtube.com/watch?v=yRHgZK6BuXQ); no table names the pads or their trigger. The lower pad is where the tester stood in it (5108.19, -1227.42, -4250.39); the landing is where the tester stood on the upper floor's pad (5111.07, -1206.07, -4253.24, facing 115.31 degrees). The radius, 2.5 m, is designed: the pad is small. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     5108.19,
+     -1227.42,
+     -4250.39
+    ],
+    "rotation": [
+     -0.677711,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2773
+   },
+   "id": "exo-lab-14-floors:up",
+   "name": "Exo-Lab 14: up to the upper floor",
+   "provenance": "derived",
+   "quests": [],
+   "radius": 2.5,
+   "reverse": "exo-lab-14-floors:down",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5111.07,
+     -1206.07,
+     -4253.24
+    ],
+    "position": [
+     5111.07,
+     -1206.07,
+     -4253.24
+    ],
+    "rotation": [
+     2.012539,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2773
+   }
+  },
+  {
+   "basis": "Exo-Lab 14 (Algoroc), Annihilator Control Room 14-A: a pad between the lower floor and the upper floor that moves a player who stands in it (a community tester in the retail client and the retail recording https://www.youtube.com/watch?v=yRHgZK6BuXQ); no table names the pads or their trigger. The upper pad is where the way up lands; the landing is the lower pad, where the tester stood in it (facing -38.83 degrees). The radius, 2.5 m, is designed. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     5111.07,
+     -1206.07,
+     -4253.24
+    ],
+    "rotation": [
+     2.012539,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2773
+   },
+   "id": "exo-lab-14-floors:down",
+   "name": "Exo-Lab 14: down to the lower floor",
+   "provenance": "derived",
+   "quests": [],
+   "radius": 2.5,
+   "reverse": "exo-lab-14-floors:up",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5108.19,
+     -1227.42,
+     -4250.39
+    ],
+    "position": [
+     5108.19,
+     -1227.42,
+     -4250.39
+    ],
+    "rotation": [
+     -0.677711,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2773
+   }
   }
  ]
 }

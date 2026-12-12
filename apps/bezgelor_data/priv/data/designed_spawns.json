@@ -20115,12 +20115,12 @@
    "creature_id": 18409,
    "entity_type": 0,
    "position": [
-    4983.305,
-    -1222.135,
-    -4222.283
+    4980.063,
+    -1222.103,
+    -4222.375
    ],
    "rotation": [
-    0.0,
+    1.683948,
     0.0,
     0.0
    ],
@@ -20132,57 +20132,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4828,
    "role": "giver",
-   "basis": "quest 4828 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 13419), after quest 4899",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 21009,
-   "entity_type": 0,
-   "position": [
-    4875.068,
-    -1063.542,
-    -4228.964
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 786,
-   "display_info": 24399,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 14,
-   "respawn_time_ms": 60000,
-   "quest_id": 4828,
-   "role": "activate",
-   "basis": "objective 6883 marker WorldLocation2 37190 (activate of 2)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 21571,
-   "entity_type": 0,
-   "position": [
-    4869.068,
-    -1063.542,
-    -4228.964
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 786,
-   "display_info": 24399,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 14,
-   "respawn_time_ms": 60000,
-   "quest_id": 4828,
-   "role": "activate",
-   "basis": "objective 6883 marker WorldLocation2 37190 (activate of 2)",
+   "basis": "quest 4828 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 13419), after quest 4899; corrected by hand: stands where the capture places the red Security Avatar it replaces (23836, spawn 2673), with its facing: retail shows the green Caretaker in its place once Last One In (4853) is handed in (a community tester)",
    "provenance": "derived"
   },
   {
@@ -20190,12 +20140,12 @@
    "creature_id": 22115,
    "entity_type": 10,
    "position": [
-    4872.068,
-    -1063.542,
-    -4228.964
+    5036.0,
+    -1229.9,
+    -4218.0
    ],
    "rotation": [
-    0.0,
+    -1.570796,
     0.0,
     0.0
    ],
@@ -20207,7 +20157,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4828,
    "role": "activate",
-   "basis": "objective 7778 marker WorldLocation2 37190 (activate of 1)",
+   "basis": "objective 7778 marker WorldLocation2 37190 (activate of 1); corrected by hand: stands where Jabbithole's users saw the Avatar Control Panel inside Exo-Lab 14 (2 sightings at (5036, -1229, -4218), Jabbithole creatures 1544, 28984); the marker WorldLocation2 37190 is the lab's door on the surface, 160 m above; turned to face along its console (client tests: a quarter, then half a turn more)",
    "provenance": "derived"
   },
   {
@@ -20508,31 +20458,6 @@
    "quest_id": 4853,
    "role": "receiver",
    "basis": "quest 4853 receiver location (WorldLocation2 13433)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 18409,
-   "entity_type": 0,
-   "position": [
-    4872.33,
-    -1063.542,
-    -4231.952
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 786,
-   "display_info": 24983,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 4899,
-   "role": "receiver",
-   "basis": "quest 4899 receiver location (WorldLocation2 37190): no receiver of the quest within 50 m of it",
    "provenance": "derived"
   },
   {

@@ -178,11 +178,28 @@ CORRECTED_PLACES = {
                         "stands on the Chip objective 16493's QuestDirection 2159 entry, WorldLocation2 42307 in the museum "
                         "(zone 4380, world 22), on the museum floor; the rule put it in world 51 beside the giver 53812 (report 2145; "
                         "Jabbithole sightings at (-3390, -1032, -1673))"),
-    # Exo-Lab 14 (Algoroc, world 51): "Caged Science" (5261). Every objective has the one marker WorldLocation2 37190,
-    # the lab's door on the surface (y -1063.5), so the rules stood the four Cage Panels in a heap at the door, 160 m
-    # above the lab the players are sent into (the lab's floor is at y -1222 to -1229: the captured Security Avatar
-    # 23836 and Eldan Data Terminal 18414). Each stands where Jabbithole's users saw it inside the lab (Jabbithole
-    # creatures 7642/29027), at the place and facing a client test measured on its pillar.
+    # Exo-Lab 14 (Algoroc, world 51): "Breaching Security" (4828) and "Caged Science" (5261). Every objective of both
+    # quests has the one marker WorldLocation2 37190, the lab's door on the surface (y -1063.5), so the rules stood the
+    # Avatar Control Panel, both Purifiers and the four Cage Panels in a heap at the door, 160 m above the lab the players
+    # are sent into (the lab's floor is at y -1222 to -1229: the captured Security Avatar 23836 and Eldan Data Terminal
+    # 18414). Each stands where Jabbithole's users saw it inside the lab (Jabbithole creatures 1544/28984, 1549/29015,
+    # 1550/28988, 7642/29027). Jabbithole rounds to the unit and saw the two captured units in this lab 0.7 and 1.1 m
+    # above their captured height, so each height is the sightings' less 0.9. The Purifiers are not placed: a script
+    # brings them once the panel is used (SCRIPTED_UNITS).
+    # Its facing: with no rotation it stood 90 degrees off the console it belongs to (client test); turned a quarter.
+    (51, 22115, 4828): ((5036.0, -1229.9, -4218.0),
+                        "stands where Jabbithole's users saw the Avatar Control Panel inside Exo-Lab 14 (2 sightings at "
+                        "(5036, -1229, -4218), Jabbithole creatures 1544, 28984); the marker WorldLocation2 37190 is the "
+                        "lab's door on the surface, 160 m above; turned to face along its console (client tests: a quarter, then "
+                        "half a turn more)",
+                        (-1.570796, 0.0, 0.0)),
+    # The green Caretaker of Exo-Lab 14's main room (18409, gate 5528: Last One In 4853 completed) takes the place of the
+    # red Security Avatar (23836, gate 7947: 4853 not completed), which the capture places there.
+    (51, 18409, 4828): ((4980.063, -1222.103, -4222.375),
+                        "stands where the capture places the red Security Avatar it replaces (23836, spawn 2673), with its "
+                        "facing: retail shows the green Caretaker in its place once Last One In (4853) is handed in (a "
+                        "community tester)",
+                        (1.683948, 0.0, 0.0)),
     # The four Cage Panels stand in pairs, 2 m apart, by the lab's two pairs of Eldan Cages (Jabbithole sees the cages at
     # (5177, -4194), (5165, -4187), (5179, -4222), (5168, -4232)): one panel for each cage, as the objective counts 4.
     (51, 35249, 5261): ([(5170.35, -1224.9, -4190.28), (5171.98, -1224.9, -4191.27),
@@ -194,6 +211,15 @@ CORRECTED_PLACES = {
                         "height of the panel that showed right",
                         [(1.003913, 0.0, 0.0), (-0.00384, 0.0, 0.0), (1.654049, 0.0, 0.0), (-3.13688, 0.0, 0.0)]),
 }
+# Units a zone script spawns when their moment comes, so no designed spawn stands for them: (world, creature, quest).
+# Breaching Security (4828): Purifier Mark I and II come out of their chambers once the Avatar Control Panel is used,
+# one after the other (BezgelorWorld.Scripts.ExoLab14Purifiers; a retail recording and a client test).
+SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
+# Units the rule places on a marker although the same creature already stands where the quest sends the player:
+# (world, creature, quest). "Confronting the Caretaker" (4899) is handed in to the Caretaker inside Exo-Lab 14 (18409,
+# placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
+# (a client test).
+PLACED_ELSEWHERE = {(51, 18409, 4899)}
 # Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
 # pair drop to the floor while the other stayed at its height.
@@ -1956,6 +1982,7 @@ def main():
                 # The spot is a client row (a marker or a direction entry) or a cited sighting, not a guess.
                 e['provenance'] = 'derived'
 
+    out = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) not in SCRIPTED_UNITS | PLACED_ELSEWHERE]
     correct_places()
 
     # An objective's unit that designed_scenery.json already places for the same quest and world is not placed again by a

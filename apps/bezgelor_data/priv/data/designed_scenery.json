@@ -2659,6 +2659,106 @@
    "role": "scenery",
    "basis": "XAS Scientist held in an Eldan Cage of Caged Science (5261) in Exo-Lab 14: Creature2 23437 ('XAS Scientist - ... - Algoroc - Tract 3 ExoLab', shown until 5261 is done: prerequisiteIdVisibility 7760), in the cage at (5168, -4232) where Jabbithole's users saw an XAS Scientist (Jabbithole creature 8499); which of the three scientists stands in which cage is not known; place and facing measured in a client test at the cage (5168.57, -1226.63, -4233.61, yaw 147.99 degrees), 1.7 m from the Jabbithole sighting",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21908,
+   "entity_type": 10,
+   "position": [
+    5087.0,
+    -1207.9,
+    -4243.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 13,
+   "display_info": 23302,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "DATACUBE: Artificial Intelligence (Creature2 21908, datacube 32) on the upper floor of Exo-Lab 14, where Jabbithole's users saw it (5087, -1207, -4243; Jabbithole creatures 8481, 29039), never captured; height the sighting's less 0.9 (as the lab's other units); a client test found it missing",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 37256,
+   "entity_type": 10,
+   "position": [
+    5103.0,
+    -1206.9,
+    -4183.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 13,
+   "display_info": 26829,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "An Explorer's Journal (Creature2 37256, datacube volume 61) on the upper floor of Exo-Lab 14, where Jabbithole's users saw it (5103, -1206, -4183; Jabbithole creatures 8487, 28990), never captured; height the sighting's less 0.9 (as the lab's other units); a client test found it missing",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36639,
+   "entity_type": 0,
+   "position": [
+    5165.0,
+    -1226.9,
+    -4199.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 24399,
+   "faction1": 763,
+   "faction2": 763,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Eldan Protector Mark I (Creature2 36639, 'Eldan Protector Mark I - Algoroc Tract 3', display group 26986 -> 24399) in Exo-Lab 14's corridor of the Eldan Cages, where Jabbithole's users saw it at four places (about (5165, -4199), (5167, -4214), (5169, -4224), y -1226); a client test saw one walking by the cages. It walks the corridor (BezgelorWorld.Scripts.ExoLab14Protectors); level 13 as the client test showed it; faction the lab's Eldan constructs' (763); height the sightings' less 0.9",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23850,
+   "entity_type": 0,
+   "position": [
+    5106.0,
+    -1207.9,
+    -4189.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 24399,
+   "faction1": 763,
+   "faction2": 763,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Eldan Protector Mark II (Creature2 23850, 'Eldan Protector Mark II- M1029 - Algoroc - T3', display group 26986 -> 24399) on Exo-Lab 14's upper floor, where Jabbithole's users saw it at four places (about (5106, -4189), (5100, -4202), (5100, -4218), (5096, -4237), y -1207). It walks the floor (BezgelorWorld.Scripts.ExoLab14Protectors); level 14 and faction 763 as the path mission's Mark II in designed_spawns.json; height the sightings' less 0.9",
+   "provenance": "derived"
   }
  ]
 }

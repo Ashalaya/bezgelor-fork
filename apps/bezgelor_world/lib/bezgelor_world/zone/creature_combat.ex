@@ -1012,8 +1012,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # A creature no script, GM or pet owner has taken charge of: scripts set flags and
   # auto-attacks (`Script.Encounter`), a GM overrides the attack (`/c creature attack`;
   # nil when cleared), a pet has its own.
+  # A script's `own_abilities` flag keeps a unit whose flags it set on its listed abilities (Exo-Lab 14's
+  # Purifiers, which a script walks out and turns hostile).
   defp unscripted?(c) do
-    not (Map.has_key?(c, :script_flags) or Map.has_key?(c, :auto_attack) or
+    own = get_in(c, [Access.key(:script_flags, %{}), :own_abilities]) == true
+
+    not ((Map.has_key?(c, :script_flags) and not own) or Map.has_key?(c, :auto_attack) or
            Map.get(c, :attack_override) != nil or Map.has_key?(c, :pet_attack))
   end
 

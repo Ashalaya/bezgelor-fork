@@ -1476,6 +1476,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   @doc """
+  A script takes objective `index` of quest `quest_id` back to 0 (`QuestLog.objective_reset/3`): the step's units can
+  be used again.
+  """
+  @spec objective_reset(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
+  def objective_reset(info, quest_id, index),
+    do: run(info, :reset, quest_id, QuestLog.objective_reset(log(info), quest_id, index))
+
+  @doc """
   A QuestAdvanceObjective spell effect (SpellEffectType 0x2A) hit the player: `dataBits00` is the
   Quest2 id, `dataBits01` the 0-based index of the objective in the quest's list, `dataBits02` the
   amount. 248 of the 251 rows have an amount of 1; the quest column names a Quest2 row in every row
