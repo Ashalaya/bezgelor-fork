@@ -181,7 +181,9 @@ defmodule BezgelorData.Instances do
         active_prop_id: s["active_prop_id"],
         open: s["open"] == true,
         # (the StandState the unit is created in: an animated prop's look, 3 State0, 4 State1, 5 State2)
-        stand_state: s["stand_state"]
+        stand_state: s["stand_state"],
+        # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
+        keep_height: s["keep_height"] == true
       }
     end
   end

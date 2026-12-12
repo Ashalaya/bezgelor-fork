@@ -231,15 +231,16 @@
    "name": "Exit Panel",
    "position": [
     9687.39,
-    -928.88,
-    5035.58
+    -926.88,
+    5035.08
    ],
    "yaw": 168.24,
    "phase": 0,
-   "basis": "Objective 262 \"Go to the asteroid surface\" (credit: activate Creature2 23470 \"Exit Panel\"); the place measured in the client by a community tester (9687.39 -928.88 5036.08 facing the panel, the panel half a metre further north), the Jabbithole archive's one retail sighting agrees (9687 -926 5035); the facing as measured",
+   "basis": "Objective 262 \"Go to the asteroid surface\" (credit: activate Creature2 23470 \"Exit Panel\"); the place measured in the client by a community tester (9687.39 -928.88 5036.08 standing before it; seen in the client: 2 m higher and a metre further north, kept at that height on the wall), the Jabbithole archive's one retail sighting agrees (9687 -926 5035); the facing as measured",
    "faction1": 219,
    "faction2": 219,
-   "provenance": "reference"
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "id": "p1-1",
