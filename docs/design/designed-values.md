@@ -8551,6 +8551,13 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   and never creates a second leader (MakeLeader does that); a demotion from
   the lowest rank is refused.** NF's promote can reach rank 0. Where:
   `Guild.Core` `@lowest_rank`. Status: NF deviation.
+- **Ranks are renamed, deleted and edited only below your own rank, except
+  that the leader may rename the leader rank (index 0).** The client's rank
+  editor lists the leader rank, gates its name only on the rename permission
+  and locks only its permissions (GuildRoster.lua `OnRemoveRankBtnSignal`); NF
+  refuses every change to your own rank or above. A council member who may
+  rename ranks still cannot rename their own rank or the leader's. Where:
+  `Guild.Core.rank_rename/5`. Status: NF deviation (client UI).
 - **The permission mask is clamped to the permissions of the guild type
   (`guildTypeEnumFlags`) and bit 0 is never set.** Where:
   `Guild.Permissions.clamp/2`. Status: NF deviation.
