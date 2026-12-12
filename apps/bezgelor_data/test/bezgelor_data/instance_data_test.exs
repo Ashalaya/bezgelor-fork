@@ -280,7 +280,7 @@ defmodule BezgelorData.InstancesTest do
 
     refute Map.has_key?(gate, "open")
     assert [%{creature_id: 41_224}] = Enum.filter(Instances.spawns(m13, :normal), &(&1.entity_type == 4))
-    assert [%{"phase" => 8, "position" => [-335.29, -503.54, 152.06], "yaw" => -47.69}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 41_221))
+    assert [%{"phase" => 8, "position" => [-335.64, -501.54, 152.41], "yaw" => -47.69, "keep_height" => true}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 41_221))
 
     # The Steady Traveler Mercenaries are left out for now (seen at the dead miners; their step is not yet known).
     refute Enum.any?(m13["spawns"], &(&1["creature_id"] in [23_560, 23_511]))

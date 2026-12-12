@@ -794,13 +794,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -206.5,
-    -499.0,
-    -24.0
+    -247.0,
+    -498.0,
+    6.0
    ],
    "yaw": -180.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -810,13 +810,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -231.5,
+    -227.2,
     -498.0,
-    10.5
+    10.4
    ],
    "yaw": -42.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -826,13 +826,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -202.0,
-    -523.0,
-    -89.0
+    -223.3,
+    -508.0,
+    -54.3
    ],
    "yaw": 95.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -842,13 +842,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -218.0,
+    -215.3,
     -498.0,
-    4.0
+    21.3
    ],
    "yaw": -127.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -858,13 +858,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -223.5,
+    -208.9,
     -498.0,
-    3.0
+    -15.1
    ],
    "yaw": 10.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -874,13 +874,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -207.3,
-    -498.0,
-    -15.3
+    -206.5,
+    -499.0,
+    -33.5
    ],
    "yaw": 147.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -890,13 +890,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -228.0,
-    -498.0,
-    8.0
+    -198.5,
+    -523.0,
+    -89.2
    ],
    "yaw": -75.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -906,13 +906,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -212.0,
-    -498.0,
-    -10.5
+    -180.0,
+    -523.0,
+    -102.5
    ],
    "yaw": 62.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -922,13 +922,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -247.0,
-    -498.0,
-    6.0
+    -146.0,
+    -450.0,
+    -11.0
    ],
    "yaw": -160.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -938,13 +938,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -216.0,
-    -498.0,
-    22.5
+    -141.0,
+    -460.0,
+    -31.0
    ],
    "yaw": -22.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -954,275 +954,19 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -186.0,
-    -523.0,
-    -101.0
+    -139.0,
+    -498.0,
+    -78.0
    ],
    "yaw": 115.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
   },
   {
    "id": "p2-29",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -207.0,
-    -499.0,
-    -31.0
-   ],
-   "yaw": -107.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-30",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -196.0,
-    -523.0,
-    -82.0
-   ],
-   "yaw": 30.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-31",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -234.0,
-    -498.0,
-    16.0
-   ],
-   "yaw": 167.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-32",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -206.0,
-    -500.0,
-    -36.0
-   ],
-   "yaw": -55.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-33",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -232.0,
-    -508.0,
-    -56.0
-   ],
-   "yaw": 82.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-34",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -212.0,
-    -498.0,
-    -6.0
-   ],
-   "yaw": -140.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-35",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -230.0,
-    -498.0,
-    22.0
-   ],
-   "yaw": -2.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-36",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -174.0,
-    -522.0,
-    -104.0
-   ],
-   "yaw": 135.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-37",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -220.0,
-    -507.0,
-    -50.0
-   ],
-   "yaw": -87.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-38",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -198.0,
-    -523.0,
-    -93.0
-   ],
-   "yaw": 50.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-39",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -218.0,
-    -512.0,
-    -57.0
-   ],
-   "yaw": -172.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-40",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -146.0,
-    -450.0,
-    -11.0
-   ],
-   "yaw": -35.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-41",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -141.0,
-    -460.0,
-    -31.0
-   ],
-   "yaw": 102.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-42",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -225.0,
-    -498.0,
-    17.0
-   ],
-   "yaw": -120.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-43",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -214.0,
-    -498.0,
-    19.0
-   ],
-   "yaw": 17.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-44",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -139.0,
-    -498.0,
-    -78.0
-   ],
-   "yaw": 155.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-45",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1238,7 +982,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-46",
+   "id": "p2-30",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1254,7 +998,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-47",
+   "id": "p2-31",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1270,7 +1014,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-48",
+   "id": "p2-32",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1286,7 +1030,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-49",
+   "id": "p2-33",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1302,7 +1046,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-50",
+   "id": "p2-34",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1318,7 +1062,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-51",
+   "id": "p2-35",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1334,7 +1078,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-52",
+   "id": "p2-36",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1350,7 +1094,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-53",
+   "id": "p2-37",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1366,7 +1110,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-54",
+   "id": "p2-38",
    "creature_id": 29471,
    "name": "M-13 Security Guard",
    "position": [
@@ -1382,7 +1126,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-55",
+   "id": "p2-39",
    "creature_id": 29477,
    "name": "M-13 Security Guard",
    "position": [
@@ -1398,7 +1142,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-56",
+   "id": "p2-40",
    "creature_id": 29471,
    "name": "M-13 Security Guard",
    "position": [
@@ -1414,7 +1158,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-57",
+   "id": "p2-41",
    "creature_id": 29469,
    "name": "M-13 Miner",
    "position": [
@@ -1430,7 +1174,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-58",
+   "id": "p2-42",
    "creature_id": 29469,
    "name": "M-13 Miner",
    "position": [
@@ -1446,7 +1190,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-59",
+   "id": "p2-43",
    "creature_id": 29470,
    "name": "M-13 Miner",
    "position": [
@@ -1462,7 +1206,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-60",
+   "id": "p2-44",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1478,7 +1222,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-61",
+   "id": "p2-45",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1494,7 +1238,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-62",
+   "id": "p2-46",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1510,7 +1254,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-63",
+   "id": "p2-47",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1526,7 +1270,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-64",
+   "id": "p2-48",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1542,7 +1286,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-65",
+   "id": "p2-49",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1558,7 +1302,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-66",
+   "id": "p2-50",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1574,7 +1318,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-67",
+   "id": "p2-51",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1590,7 +1334,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-68",
+   "id": "p2-52",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1606,7 +1350,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-69",
+   "id": "p2-53",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1622,7 +1366,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-70",
+   "id": "p2-54",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1638,7 +1382,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-71",
+   "id": "p2-55",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1654,7 +1398,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-72",
+   "id": "p2-56",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1670,7 +1414,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-73",
+   "id": "p2-57",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1686,7 +1430,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-74",
+   "id": "p2-58",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1702,7 +1446,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-75",
+   "id": "p2-59",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1718,7 +1462,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-76",
+   "id": "p2-60",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1734,7 +1478,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-77",
+   "id": "p2-61",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1750,7 +1494,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-78",
+   "id": "p2-62",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1766,7 +1510,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-79",
+   "id": "p2-63",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1782,7 +1526,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-80",
+   "id": "p2-64",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1798,7 +1542,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-81",
+   "id": "p2-65",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1814,7 +1558,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-82",
+   "id": "p2-66",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1830,7 +1574,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-83",
+   "id": "p2-67",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1846,7 +1590,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-84",
+   "id": "p2-68",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1862,7 +1606,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-85",
+   "id": "p2-69",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1878,7 +1622,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-86",
+   "id": "p2-70",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1888,13 +1632,13 @@
    ],
    "yaw": -180.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p2-87",
+   "id": "p2-71",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1904,13 +1648,13 @@
    ],
    "yaw": -42.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p2-88",
+   "id": "p2-72",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1920,29 +1664,13 @@
    ],
    "yaw": 95.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p2-89",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -326.0,
-    -503.0,
-    145.0
-   ],
-   "yaw": -127.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-90",
+   "id": "p2-73",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1950,47 +1678,15 @@
     -506.0,
     129.0
    ],
-   "yaw": 10.0,
+   "yaw": -127.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p2-91",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -256.0,
-    -495.0,
-    76.0
-   ],
-   "yaw": 147.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-92",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -222.5,
-    -498.0,
-    60.0
-   ],
-   "yaw": -75.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-93",
+   "id": "p2-74",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1998,47 +1694,15 @@
     -506.0,
     105.0
    ],
-   "yaw": 62.5,
+   "yaw": 10.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p2-94",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -213.0,
-    -502.0,
-    107.5
-   ],
-   "yaw": -160.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-95",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -243.1,
-    -503.0,
-    113.7
-   ],
-   "yaw": -22.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-96",
+   "id": "p2-75",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2046,47 +1710,15 @@
     -506.0,
     126.0
    ],
-   "yaw": 115.0,
+   "yaw": 147.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p2-97",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -248.3,
-    -498.0,
-    55.0
-   ],
-   "yaw": -107.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-98",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -314.0,
-    -506.0,
-    129.0
-   ],
-   "yaw": 30.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-99",
+   "id": "p2-76",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2094,63 +1726,15 @@
     -506.0,
     108.0
    ],
-   "yaw": 167.5,
+   "yaw": -75.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p2-100",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -237.5,
-    -503.0,
-    118.0
-   ],
-   "yaw": -55.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-101",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -200.5,
-    -498.0,
-    79.8
-   ],
-   "yaw": 82.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-102",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -257.0,
-    -506.0,
-    130.2
-   ],
-   "yaw": -140.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-103",
+   "id": "p2-77",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2158,31 +1742,15 @@
     -506.0,
     91.0
    ],
-   "yaw": -2.5,
+   "yaw": 62.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p2-104",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -238.8,
-    -498.0,
-    67.2
-   ],
-   "yaw": 135.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-105",
+   "id": "p2-78",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2190,47 +1758,15 @@
     -506.0,
     114.2
    ],
-   "yaw": -87.5,
+   "yaw": -160.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p2-106",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -218.5,
-    -503.0,
-    124.5
-   ],
-   "yaw": 50.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-107",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -224.0,
-    -503.0,
-    116.0
-   ],
-   "yaw": -172.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-108",
+   "id": "p2-79",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2238,15 +1774,15 @@
     -504.0,
     112.0
    ],
-   "yaw": -35.0,
+   "yaw": -22.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p2-109",
+   "id": "p2-80",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2254,89 +1790,9 @@
     -505.5,
     119.0
    ],
-   "yaw": 102.5,
+   "yaw": 115.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-110",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -209.0,
-    -498.0,
-    78.0
-   ],
-   "yaw": -120.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-111",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -229.0,
-    -498.0,
-    28.0
-   ],
-   "yaw": 17.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-112",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -221.0,
-    -498.0,
-    70.0
-   ],
-   "yaw": 155.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-113",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -211.0,
-    -498.0,
-    23.0
-   ],
-   "yaw": -67.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-114",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -252.0,
-    -497.0,
-    69.0
-   ],
-   "yaw": 70.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -3022,16 +2478,17 @@
    "creature_id": 41221,
    "name": "Door Controls",
    "position": [
-    -335.29,
-    -503.54,
-    152.06
+    -335.64,
+    -501.54,
+    152.41
    ],
    "yaw": -47.69,
    "phase": 8,
    "faction1": 219,
    "faction2": 219,
-   "basis": "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in and 'search the mine' (1439) is open (a community tester): it appears with phase 8 ('active:1439') and opens the barracks gate (41224, Scripts.OutpostM13)",
-   "provenance": "reference"
+   "basis": "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in and 'search the mine' (1439) is open (a community tester): it appears with phase 8 ('active:1439') and opens the barracks gate (41224, Scripts.OutpostM13)",
+   "provenance": "reference",
+   "keep_height": true
   }
  ],
  "encounters": [

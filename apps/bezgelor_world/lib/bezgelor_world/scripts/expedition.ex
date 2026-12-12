@@ -44,6 +44,8 @@ defmodule BezgelorWorld.Scripts.Expedition do
           |> put_unless_nil(:outfit_info, s.outfit_info)
           |> put_unless_nil(:faction, s.faction1)
           |> put_unless_nil(:level, level)
+          # (a console on a wall, sent at its own height: the client would set it on the floor)
+          |> then(&if(s.keep_height, do: Map.put(&1, :keep_height, true), else: &1))
 
         {:spawn, s.creature_id, s.position, opts}
       end

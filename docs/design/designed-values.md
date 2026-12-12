@@ -11232,7 +11232,8 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   (Spell4 34077, a DisguiseOutfit 9286) and the asteroid's low gravity (30398). The
   Space Fraz (23626), Space Frizlets (23539),
   M-13 Security Guards and Miners stand at the Jabbithole archive's retail sightings in
-  Outpost M-13 (level 13, merged within 4 m), and the 16 dead miners at its sightings of
+  Outpost M-13 (level 13, merged within 4 m; the Fraz within 15 m, 11 of them: they roam, so
+  nearby sightings are the same animal, and a retail minimap shows about ten), and the 16 dead miners at its sightings of
   "Dead M-13 Miner" (10 datachrons are needed). Asteroids fall: every 6 to 12 s, 2 to
   10 m from a random living player outside the mine (north of z 290), Creature2 30936
   casts Spell4 34578 and goes 6 s later. Basis: the client tables (34077, 30398, 30936,
@@ -11241,7 +11242,9 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   wakes one to three Infector Embryos (29703, 69085 on veteran) around it, each miner once
   (retail, a community tester); the number is chance (ours). Larval Infectors (29612) and
   Infector Embryos stand in groups at the archive's sightings (merged within 7 m; embryos
-  seen within 6 m of a dead miner are left out, they hatched from it). Where: `Scripts.OutpostM13.Event`,
+  seen within 6 m of a dead miner are left out, they hatched from it, and only the embryos inside
+  the hatching ground a community tester marked in the client stand there: x/z -234.43/120.41,
+  -294.89/75.19, -325.44/118.31, -285.96/131.50, 11 of them). Where: `Scripts.OutpostM13.Event`,
   `Scripts.OutpostM13Asteroids`, `outpost-m-13.json` phase 2, `expedition_definitions.py`.
   The Steady Traveler Mercenaries (23560/23511) are left out for now: the archive saw them
   at the dead miners and the larvae, and the step of the run they belong to is not known.
@@ -11249,7 +11252,8 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
 - **Outpost M-13's barracks gate.** The way from the barracks to the mine is the map's door prop
   2502137 (PRP_Shiphand_Door_000), held shut by a door unit bound to it (Creature2 41224
   "W1319 - Barracks Door (Controller Unit)"). The Door Controls (41221, measured in the client at
-  -335.29 -503.54 152.06, yaw -47.69; the archive's sighting agrees) appear when "search the mine"
+  -335.29 -503.54 152.06, yaw -47.69, seen there 2 m higher and half a metre south-west on the wall:
+  `keep_height`, now also for an expedition's phase spawns; the archive's sighting agrees) appear when "search the mine"
   (1439) opens, after the ten datachrons (phase 8, retail per a community tester), and open the gate;
   it stays open (ours). Where: `Scripts.OutpostM13`, `outpost-m-13.json` p0-7 and p8-1, event 108
   `phase_on`. Status: designed.
