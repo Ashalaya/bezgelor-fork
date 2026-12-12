@@ -6406,8 +6406,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     so the player goes back to the location saved when they entered, from either portal (quest 8870 in world 22,
     quest 8869 in world 51). Position: a designed value, provenance guess. Basis: Creature2 48308 "W2173 - Instance
     Exit Teleporter - DEN1" exists in the client (no spells, no InstancePortal) but no table places it, and no world
-    2173 spawn is captured; the retail exit is not verified. The pad is switched off with the other pads by
-    `config :bezgelor_world, :teleporters_off, ["exo-lab-prime:exit"]`. Status: designed.
+    2173 spawn is captured; the retail exit is not verified. No switch is added. Status: designed.
   Where: `eldan_teleporters.json`, `instances/`, `designed_spawns.json`. Status: designed.
 - **Objective teleports: the steps still without a mover** (2026-12-02, before the entry above). A gap (`to: null`) fails the coverage test
   now; it is not listed as known, and the test prints each gap with the `unknown` reason the file gives. A way in
