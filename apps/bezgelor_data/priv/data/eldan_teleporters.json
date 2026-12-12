@@ -3560,6 +3560,31 @@
     ],
     "world_id": 1387
    }
+  },
+  {
+   "basis": "Creature2 48308 \"W2173 - Instance Exit Teleporter - DEN1\" is in the client (no spells, no InstancePortal) and no table places it; no spawn of world 2173 is captured. Its position is our choice: WorldLocation2 51206 (world 2173, WorldZone 2598, the instance zone the portals arrive in, 5.9 m from the spot where report 2130 stood). The destination is not a table entry: a step onto the pad runs Instances.exit_instance/2, which returns the player to the location saved when they entered (character_instance_returns), whichever portal that was (quest 8870 in world 22, quest 8869 in world 51). The retail exit is not verified.",
+   "exit": "instance",
+   "from": {
+    "position": [
+     -0.103,
+     -149.63,
+     -294.338
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 2173,
+    "zone_id": 2598
+   },
+   "from_marker": 51206,
+   "id": "exo-lab-prime:exit",
+   "name": "Exo-Lab Prime: out of the Drusera instance (saved return)",
+   "provenance": "guess",
+   "quests": [],
+   "rule": "designed",
+   "to": null
   }
  ]
 }

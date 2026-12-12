@@ -135,11 +135,14 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
         state = put_in(state.player_info[guid][:teleporter_carry], {pad.id, until})
         state = cast.(state, Teleporters.depart_spell())
 
-        Process.send_after(
-          connection,
-          {:teleport_to, Map.put(Teleporters.destination(pad), :source, :teleporter)},
-          Teleporters.carry_delay_ms()
-        )
+        # An instance exit goes to the place the player entered from (`Instances.exit_instance/2`, the same
+        # call as the exit portal and `/c leave`); any other pad carries the player to its fixed destination.
+        message =
+          if Teleporters.instance_exit?(pad),
+            do: {:run, self(), make_ref(), &BezgelorWorld.Instances.exit_instance(&1, :exit_pad)},
+            else: {:teleport_to, Map.put(Teleporters.destination(pad), :source, :teleporter)}
+
+        Process.send_after(connection, message, Teleporters.carry_delay_ms())
 
         state
 

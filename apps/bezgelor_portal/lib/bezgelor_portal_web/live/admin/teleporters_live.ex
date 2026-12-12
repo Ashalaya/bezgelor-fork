@@ -84,7 +84,7 @@ defmodule BezgelorPortalWeb.Admin.TeleportersLive do
                 </td>
                 <td>{p.world_id}</td>
                 <td>{at(p.position)}</td>
-                <td>{at(p.to.position)}</td>
+                <td>{if p.to, do: at(p.to.position), else: "instance exit (saved return)"}</td>
                 <td>
                   <span class="badge badge-sm">{p.rule}</span>
                   <span class={["badge badge-sm", p.provenance == "guess" && "badge-warning"]}>{p.provenance}</span>

@@ -6398,8 +6398,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     portals (50377 and 50402, 50431 and 50439, 50853 and 50854) stand where each quest's direction points in Thayd and
     Illium, and take the player into worlds 2173, 2189 and 2352 at the exit location of the zone the quest sends them
     into (WorldLocation2 38712, 38927, 39878; `instances/drusera-micro-instances.json`). That the portal arrives on the
-    zone's exit location is the reading the Combat Training Room uses; provenance derived. No exit unit is placed: the
-    way out is `/c leave`.
+    zone's exit location is the reading the Combat Training Room uses; provenance derived. The way out is `/c leave`,
+    and for world 2173 also the walk-in exit pad below (report 1278).
+  * The Exo-Lab Prime exit pad (report 1278, 2026-12-12): the Drusera micro instance of world 2173 gets a walk-in
+    exit, `exo-lab-prime:exit` in `eldan_teleporters.json`, at WorldLocation2 51206 (WorldZone 2598, the instance
+    zone the portals arrive in; 5.9 m from where report 2130 stood). A step onto it runs `Instances.exit_instance/2`,
+    so the player goes back to the location saved when they entered, from either portal (quest 8870 in world 22,
+    quest 8869 in world 51). Position: a designed value, provenance guess. Basis: Creature2 48308 "W2173 - Instance
+    Exit Teleporter - DEN1" exists in the client (no spells, no InstancePortal) but no table places it, and no world
+    2173 spawn is captured; the retail exit is not verified. The pad is switched off with the other pads by
+    `config :bezgelor_world, :teleporters_off, ["exo-lab-prime:exit"]`. Status: designed.
   Where: `eldan_teleporters.json`, `instances/`, `designed_spawns.json`. Status: designed.
 - **Objective teleports: the steps still without a mover** (2026-12-02, before the entry above). A gap (`to: null`) fails the coverage test
   now; it is not listed as known, and the test prints each gap with the `unknown` reason the file gives. A way in
