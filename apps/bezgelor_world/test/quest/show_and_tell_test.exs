@@ -92,26 +92,26 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
       assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
     end
 
-    test "no bar away from the airman, or once the step is done", %{id: id, zone: zone} do
-      guid = at_step(zone, id, [1, 0, 0, 0, 0], @away)
-      Process.sleep(500)
+    test "no bar away from the airman, or when the step is not the open one", %{id: id, zone: zone} do
+      _guid = at_step(zone, id, [1, 0, 0, 0, 0], @away)
       refute_bar()
+    end
 
-      MemoryStore.save_quest(id, quest([1, 1, 0, 0, 0]))
-      Instance.player_moved(zone, guid, @at_airman, nil)
-      Process.sleep(500)
+    test "no bar at the airman once the step is done", %{id: id, zone: zone} do
+      _guid = at_step(zone, id, [1, 1, 0, 0, 0], @at_airman)
       refute_bar()
     end
 
     test "the buzzbing threat at the airman does the step", %{id: id, zone: zone} do
       guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
-      Instance.cast_spell(zone, guid, %{spell4_id: @buzzbing, target_id: guid, client_cast_id: 1})
+      Instance.cast_objective_ability(zone, guid, %{spell4_id: @buzzbing, target_id: 0, client_cast_id: 1})
       assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 3_000), inspect(objectives(id))
     end
 
     test "another threat at the airman counts nothing", %{id: id, zone: zone} do
       guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
-      Instance.cast_spell(zone, guid, %{spell4_id: @gronyx, target_id: guid, client_cast_id: 2})
+      [airman] = creatures_of(zone, 17_621, @at_airman, 30.0)
+      Instance.cast_spell(zone, guid, %{spell4_id: @gronyx, target_id: airman.entity.guid, client_cast_id: 2})
       Process.sleep(1_000)
       assert objectives(id) == [1, 0, 0, 0, 0]
     end
@@ -119,7 +119,7 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     test "the step's bar is hidden once the buzzbing has done it", %{id: id, zone: zone} do
       guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
       assert {0, 138, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
-      Instance.cast_spell(zone, guid, %{spell4_id: @buzzbing, target_id: guid, client_cast_id: 3})
+      Instance.cast_objective_ability(zone, guid, %{spell4_id: @buzzbing, target_id: 0, client_cast_id: 3})
       assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 3_000), inspect(objectives(id))
       Instance.player_moved(zone, guid, @at_airman, nil)
       assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
@@ -130,7 +130,7 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
       on_exit(fn -> Application.delete_env(:bezgelor_world, :show_and_tell_illusions) end)
       guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
       refute_bar()
-      Instance.cast_spell(zone, guid, %{spell4_id: @buzzbing, target_id: guid, client_cast_id: 4})
+      Instance.cast_objective_ability(zone, guid, %{spell4_id: @buzzbing, target_id: 0, client_cast_id: 4})
       Process.sleep(1_000)
       assert objectives(id) == [1, 0, 0, 0, 0]
       assert ZoneAbilities.with_designed(ZoneAbilities.parse(nil)).links[6_583] == nil
