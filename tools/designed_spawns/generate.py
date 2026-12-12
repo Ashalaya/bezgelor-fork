@@ -383,7 +383,10 @@ def faction_ok(q, world):
 
 
 def load(name):
-    d = json.load(open(DATA + name))
+    # The extracted client tables come first, as the server reads them (BezgelorData.DataDir.resolve/1):
+    # BEZGELOR_DATA_DIR, else $XDG_DATA_HOME/bezgelor/data. The committed files are the fallback.
+    extracted = os.path.join(os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(DATA_HOME, 'data'), name)
+    d = json.load(open(extracted if os.path.exists(extracted) else DATA + name))
     ks = [k for k in d if k != '_comment']
     return d[ks[0]] if len(ks) == 1 else d
 
@@ -1472,6 +1475,44 @@ def main():
         return len(out) - before
 
     place_unseen_group_members()
+
+    # The creature a SpellSuccess objective's spell is cast at (QuestObjectiveType 11, 13, 35, 36), named with a
+    # pronoun in its text: "Take $p(creature=28005) photograph near Giant's Wall" (Everpool Escapade 6372, objective
+    # 9771, Spell4 33300). The player casts the spell at that unit, so it has to stand within reach of the marker; with
+    # none there the photograph has no target (report 1053). A creature that a spawn of its own (captured or designed)
+    # holds within MARKER_RANGE of a marker is left as it is; the spell is not read for its range. Only the pronoun
+    # form is taken: a `$(creature=N)` or `$m(creature=N)` names a thing the player uses ("Use the $(creature=46520) to
+    # attack"), and the rule would stand that tool on the marker.
+    SPELL_SUCCESS_TYPES = (11, 13, 35, 36)
+
+    def place_cast_targets():
+        before = len(out)
+        for qid in sorted(quests):
+            q = quests[qid]
+            if (beyond_band(q) or q['type'] == 5 or repeats(q) or (q.get('flags', 0) & 0x80000)
+                    or not in_scope_with_designed(qid, q)):
+                continue
+            for o in quest_objectives(q):
+                if o['type'] not in SPELL_SUCCESS_TYPES or o.get('data', 0) <= 0:
+                    continue
+                text = texts.get(str(o.get('localizedTextIdFull') or 0)) or ''
+                for cid in dict.fromkeys(int(x) for x in re.findall(r'\$p\(creature=(\d+)\)', text)):
+                    if cid not in creatures or cid in TRAINING_ROOM:
+                        continue
+                    for m in markers(o):
+                        w = m['worldId']
+                        if w not in WORLDS:
+                            continue
+                        p = (m['position0'], m['position1'], m['position2'])
+                        if any(math.dist(tuple(s), p) <= MARKER_RANGE for s in in_world.get(w, {}).get(cid, [])):
+                            continue
+                        place_on(w, cid, [m], 0, 1, qid, 'cast',
+                                 'objective %d marker WorldLocation2 %d: SpellSuccess %d is cast at the creature the text names '
+                                 '($p), and no spawn of it lies within %d m of the marker'
+                                 % (o['ID'], m['ID'], o['data'], MARKER_RANGE), 0)
+        return len(out) - before
+
+    place_cast_targets()
 
     # A receiver the captures put high above the ground, where the player's client shows no floor
     # (Spatial Anomaly 5684: Researcher Zum stands 75 m above the terrain, 'No platform, no one to turn
