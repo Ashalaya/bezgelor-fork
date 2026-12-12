@@ -143,6 +143,11 @@ defmodule BezgelorWorld.Zone.MountTest do
     state.player_info[guid].mount
   end
 
+  defp health_of({world_id, instance_id}, guid) do
+    state = GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state)
+    state.entities[guid].health
+  end
+
   # The packets of the summon sequence, in the order sent.
   @summon_ops [
     :server_entity_create,
@@ -557,6 +562,44 @@ defmodule BezgelorWorld.Zone.MountTest do
            )
 
     assert_off_mount_first(sent ++ rest, mount)
+
+    CreatureViewers.remove(guid, rider)
+  end
+
+  # The Mark IX Rocket Bike of "Storm the Gates" (4670): activate spell 39310, a SummonVehicle of
+  # Creature2 22404 on UnitVehicle 317. Its vehicle bar is the pilot's own (Zone.Mounts.vehicle_bar/1),
+  # so the pilot stays aboard when a creature hits it (report 4670: the bike vanished on the first hit).
+  @rocket_bike 39_310
+
+  test "a hit from a creature does not take the pilot off the rocket bike", %{
+    zone: zone,
+    world_id: world_id
+  } do
+    rider = connection(:rider)
+    enter(zone, rider, @rider, 81)
+    Instance.cast_spell(zone, @rider, %{spell4_id: @rocket_bike})
+    BezgelorWorld.TestHelpers.wait_until(fn -> mount_of(zone, @rider) != nil end, 6_000)
+    bike = mount_of(zone, @rider).guid
+
+    # The same hostile snowstalker as the mount's test above, next to the rider.
+    {:ok, guid} = CreatureManager.spawn_creature(1, {1003.0, 10.0, 1000.0}, world_id)
+
+    :ok =
+      Instance.update_creature(zone, guid, fn c ->
+        %{
+          c
+          | entity: %{c.entity | creature_id: 11441, level: 3},
+            ai: AI.new({1003.0, 10.0, 1000.0}, wander_enabled: false)
+        }
+        |> Map.put(:spawn_def, %{faction1: 166, faction2: 166, entity_type: 0})
+      end)
+
+    CreatureViewers.add(guid, rider)
+
+    # The hit lands: the health is written after the dismount it would cause, in the same
+    # message, so the pilot's mount is settled once the health is down.
+    BezgelorWorld.TestHelpers.wait_until(fn -> health_of(zone, @rider) < 100 end, 10_000)
+    assert %{guid: ^bike} = mount_of(zone, @rider)
 
     CreatureViewers.remove(guid, rider)
   end
