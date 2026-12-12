@@ -75,9 +75,35 @@ class TraceTest(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertNotEqual(report["status"], "matched")
 
+    @patch("asyncio.sleep")
+    def test_botkit_checks_intermediate_positions_and_turns(self, _sleep):
+        wall = [(0, -150, -82), (0, -150, -78), (0, -146, -80)]
+        self.loader.return_value = FLOOR + [wall], [-1, -1, 77]
+        start = ("botkit", "--start", "-2", "-150", "-80")
+        end = ("--to", "2", "-150", "-80")
+        code, through = run_cli(*start, *end)
+        self.assertEqual((code, through["source"], through["last_sent"]), (1, 77, [2, -150, -80]))
+        self.assertGreater(through["positions_sent"], 2)
+        code, around = run_cli(*start, "--to", "-2", "-150", "-76", "--to", "2", "-150", "-76", *end)
+        self.assertEqual((code, around["status"]), (0, "clear"))
+
+    def test_botkit_rejects_no_movement_and_invalid_destinations(self):
+        for x in ("-2", "1000", "nan"):
+            code, report = run_cli("botkit", "--start", "-2", "-150", "-80", "--to", x, "-150", "-80")
+            self.assertEqual((code, report["status"]), (2, "unknown"))
+
 
 @unittest.skipUnless(CLIENT_INDEX, "set WILDSTAR_CLIENT_INDEX to a local build 16042 ClientData.index")
 class LabPilotTest(unittest.TestCase):
+    def test_botkit_reports_arrival_even_when_the_path_intersects_the_monitor(self):
+        for x, expected in (("0", (1, "blocked", 4911)), ("-30", (0, "clear", None))):
+            code, report = run_cli("botkit", "--start", x, "-151.9", "-168",
+                                   "--to", x, "-151.9", "-160", index=CLIENT_INDEX)
+            self.assertEqual((code, report["status"], report["source"]), expected)
+            self.assertEqual(report["positions_sent"], 11)
+            self.assertEqual(report["last_sent"][2], -160)
+            self.assertFalse(report["client_confirmed"])
+
     def test_crossings_and_console_in_the_installed_archive(self):
         code, report = run_cli("pilot", index=CLIENT_INDEX)
         self.assertEqual((code, report["status"]), (0, "matched"), report)

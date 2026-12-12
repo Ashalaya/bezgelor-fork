@@ -90,6 +90,9 @@ def main(argv=None):
     trace = commands.add_parser("trace", help="validate one continuous XYZ walk")
     trace.add_argument("file", type=Path)
     trace.add_argument("--step", type=float, default=Body.step, help="maximum rise or drop in metres")
+    bot = commands.add_parser("botkit", help="run Bot Kit offline at walking speed and check its sent positions")
+    bot.add_argument("--start", required=True, type=float, nargs=3, metavar=("X", "Y", "Z"))
+    bot.add_argument("--to", required=True, type=float, nargs=3, action="append", metavar=("X", "Y", "Z"))
     args = parser.parse_args(argv)
     report = {"scope": "static first-state geometry", "world_id": WORLD, "build": BUILD,
               "command": args.command, "client_confirmed": False}
@@ -97,13 +100,22 @@ def main(argv=None):
         if args.command == "trace":
             body = Body(step=args.step)
             points = read_trace(args.file)
-            report["body"] = asdict(body)
         scene = Scene(*load(args.index), LOWER, UPPER)
         if args.command == "pilot":
             report.update(pilot(scene))
         else:
+            if args.command == "botkit":
+                from botkit_walk import simulate
+
+                body = Body()
+                for point in [args.start, *args.to]:
+                    if not all(lo <= value <= hi for lo, value, hi in zip(LOWER, point, UPPER)):
+                        raise ValueError("Bot Kit waypoint outside the lab")
+                points = simulate(WORLD, args.start, args.to)
+                report.update(positions_sent=len(points) - 1, last_sent=points[-1])
+            report["body"] = asdict(body)
             report.update(asdict(scene.check(points, body)))
-    except (ValueError, OSError, OverflowError, RecursionError) as error:
+    except (ValueError, OSError, OverflowError, RecursionError, ImportError) as error:
         report.update(status="unknown", reason=str(error))
     print(json.dumps(report, indent=2, allow_nan=False))
     return {"clear": 0, "matched": 0, "blocked": 1, "mismatch": 1, "unknown": 2}[report["status"]]

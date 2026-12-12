@@ -14317,3 +14317,6 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   upper-lab bounds exclude side rooms and the lower chamber. Initial heights approximate the standing
   surfaces. The 0.50 m comparison exercises the model's sensitivity to the ramp lips. The regression
   expectations come from the static model and need in-game confirmation. Status is **to tune**.
+- **Offline Bot Kit comparison** in `tools/traversal/botkit_walk.py`. Request arrival within 1 cm to
+  keep short control walks comparable and allow another 1 mm for encoding coordinates as 32-bit floats.
+  The two test lines at X 0 and −30 cross a monitor and open floor respectively. Status is **designed**.

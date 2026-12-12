@@ -31,7 +31,7 @@ It never connects to a realm, changes a character or writes extracted geometry.
    ```
 
    Without client files, leave the variable unset and run only the unit test command after installing NumPy.
-   Check the skip count. The archive test runs only when the variable is set.
+   Check the skip count. The archive tests run only when the variable is set.
 
 The pilot returns JSON. Exit 0 (`matched`) means all 13 model predictions agreed with the baseline.
 Exit 1 means a mismatch. Exit 2 means the baseline could not be checked. The four `approaches` are
@@ -47,6 +47,25 @@ or in-game traversal is certified.
 
 The entrance around (0, −304) and pad around (0, 0) have steep or overlapping surfaces. At the
 default settings the model flags both approaches in both directions. Check these separately in game.
+
+## Check Bot Kit's straight-line movement
+
+Run two parallel eight-metre walks from PowerShell. Both should emit 11 positions including
+the final stop, with Z = −160 in the last message. The first intersects monitor 4911 (exit 1).
+The second clears the static check (exit 0).
+
+```powershell
+& $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX botkit --start 0 -151.9 -168 --to 0 -151.9 -160
+& $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX botkit --start -30 -151.9 -168 --to -30 -151.9 -160
+```
+
+The offline test runs [Bot Kit](../botkit/README.md) at its ordinary walking speed. It decodes
+the outgoing movement messages in memory in place of a network connection. Repeat `--to X Y Z`
+to walk through multiple destinations. Each leg must produce movement. The tool checks the
+emitted XYZ trace, including changes in height, after Bot Kit finishes. The `last_sent` field
+is the final encoded position. The `leg` field counts intervals between positions, including
+stop messages. One `--to` can produce many intervals. There is no server acknowledgement or
+client physics in this run.
 
 ## Check positions sent by a headless client
 
