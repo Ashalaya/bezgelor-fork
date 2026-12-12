@@ -52,7 +52,7 @@ defmodule BezgelorWorld.Zone.RadishPullTest do
         type: 0
       }
 
-      put_in(state.player_info[guid].auras, %{1 => aura})
+      update_in(state.player_info[guid], &Map.put(&1, :auras, %{1 => aura}))
     end)
   end
 
