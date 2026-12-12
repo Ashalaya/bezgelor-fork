@@ -6019,6 +6019,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   Status: derived (the landing, from captures) / guess (that retail's hub pad led there). A recording of the trip up
   would settle it.
 
+- **The Deradune Rock Doors** (2026-12-12, GitHub #1712). The three Rock Doors of Deradune (Creature2 10772: the two
+  ends of Witchrock Passage on map props 245266 and 245267, and one by Bloodtalon Perch on 1787911) are spawned shut
+  and the switch beside a door opens it (`Scripts.DeraduneRockDoors`): the captured Bloodtalon entrance and exit
+  (35814, 35815), the captured Witchrock inner switches (10843) and the Witchrock entrances (10844), all with Spell4
+  34506 "Activate - Deradune - Explorer Doors" (an Activate and a RavelSignal). The entrance 10844 has no capture; its
+  AnimState prerequisite 2613 is the Explorer path, so the client draws it usable for Explorers only. Our choices:
+  where the two entrances stand (6.6 m outside their door on the line from the inner switch through the door, the
+  Bloodtalon entrance's distance from its door, at the door's height), which door a switch opens (the nearest within
+  25 m), and how long it stays open (60 s, renewed by every use, as the First Strike Mine Explorer Door). Status:
+  designed (the doors, switches and spell are the client's; the entrance places and the timing are ours).
 - **The Explorer Door and Morek Throg's Lair: The Final Showdown (3930)** (2026-12-05, player reports 160, 534,
   924, 1092, 1309). The Explorer Door (Creature2 17462, captured on map prop 884629) is spawned shut and either
   Strange Lever (17463, 20371) opens it; it shuts 60 seconds after the last use (our choice; it was 10 minutes
