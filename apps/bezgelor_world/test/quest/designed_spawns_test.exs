@@ -316,9 +316,13 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert_in_delta x3, -533.88, 0.01
     assert_in_delta z3, -3572.42, 0.01
 
-    # Path mission locations (PathMission worldLocation2Id)
+    # Path mission locations (PathMission worldLocation2Id). Exo-Lab 14's upper floor has its
+    # own Mark II from designed_scenery, so pick the path mission's by its label.
     assert [%{world_id: 51, position: [x4, _y4, z4]}] =
-             Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 23_850))
+             Enum.filter(
+               DesignedSpawns.for_world(51),
+               &(&1.creature_id == 23_850 and &1.label =~ "path mission 1029")
+             )
 
     assert_in_delta x4, 4840.36, 0.01
     assert_in_delta z4, -4207.44, 0.01
