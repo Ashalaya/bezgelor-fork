@@ -104,5 +104,4 @@ defmodule BezgelorWorld.Travel.VehicleSeatReleaseTest do
     do: :sys.get_state(GenServer.whereis(Instance.via_tuple(zone_id, instance_id)))
 
   defp vehicle(zone, guid), do: Map.get(state(zone).player_info[guid], :vehicle)
-  defp ghost(zone, guid), do: Map.get(state(zone).player_info[guid], :ghost)
 end
