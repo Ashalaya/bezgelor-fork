@@ -112,4 +112,26 @@ defmodule BezgelorWorld.Tradeskills.TradeskillAchievementsTest do
       assert state.rows[1198].data0 == 4
     end
   end
+
+  describe "tiers the character has (37)" do
+    # 2708 "Cooking" ("You became a chef"): TradeskillTier 65, Cooking tier 1. Cooking is given
+    # (Rules.granted/1), not learned at a trainer, so only the character's tiers announce it.
+    test "a given tradeskill's tier completes its achievement" do
+      assert state() |> handle({:tradeskill_tiers, %{2 => 1}}) |> done?(2708)
+    end
+
+    # 1470 "Novice Technologist" (tier row 34), 1481 (35, tier 2); 1500 (36, tier 3) not yet
+    test "every tier up to the one reached counts, and no higher" do
+      state = handle(state(), {:tradeskill_tiers, %{16 => 2}})
+      assert done?(state, 1470)
+      assert done?(state, 1481)
+      refute done?(state, 1500)
+    end
+
+    test "the tiers sent again change nothing" do
+      state = handle(state(), {:tradeskill_tiers, %{2 => 1}})
+      {_state, effects} = Engine.handle(state, {:tradeskill_tiers, %{2 => 1}}, @now)
+      assert effects == []
+    end
+  end
 end
