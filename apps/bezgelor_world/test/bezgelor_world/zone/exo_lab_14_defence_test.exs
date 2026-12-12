@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Zone.ExoLab14DefenceTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.ExoLab14Defence
 
   @quest 4853
@@ -15,7 +16,16 @@ defmodule BezgelorWorld.Zone.ExoLab14DefenceTest do
     id = 71_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    zone = start_zone(world_id: 51, instance_id: 810_000 + System.unique_integer([:positive]))
+    # The map scripts of world 51 as production binds them (`Script.Registry`).
+    scripts = for {module, args} <- Registry.lookup(:map, 51), do: {:map, :all, module, args}
+
+    zone =
+      start_zone(
+        world_id: 51,
+        instance_id: 810_000 + System.unique_integer([:positive]),
+        scripts: scripts
+      )
+
     {:ok, id: id, zone: zone}
   end
 
