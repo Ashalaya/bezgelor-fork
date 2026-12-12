@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Answer /status, /players and /records in the Bezgelor Discord. README.md in this folder ("Status bot") is the
+"""Answer /status, /players, /records and /datacube in the Bezgelor Discord. README.md in this folder ("Status bot") is the
 runbook.
 
-    python3 discord_status_bot.py --register    # once: create the three slash commands in the guild
+    python3 discord_status_bot.py --register    # once: create the slash commands in the guild
     python3 discord_status_bot.py --check       # print the answers (health API, and /records when configured)
     python3 discord_status_bot.py               # run: connect to the gateway and answer (the systemd service)
 
@@ -17,7 +17,8 @@ two constant queries, see "/records" below): counts and dates only.
 Safety: answers only application commands named status, players or records, from its own application, in the configured
 guild (DMs and other guilds are ignored), and only to members holding a role in DISCORD_ALLOWED_ROLE_IDS, users in
 DISCORD_ADMIN_USER_IDS or the guild owner, checked here on every command (nobody when both lists are empty; anyone
-else gets an ephemeral "You do not have access to this command."); per-user and global rate limits; never echoes user input (replies are
+else gets an ephemeral "You do not have access to this command."); /datacube is open to every member of the guild
+and sends Datacube (api.datacube.nexus) only the search words; per-user and global rate limits; never echoes user input (replies are
 built from fixed text, whitelisted words and numbers, with mentions disabled); the only commands that change anything,
 /rescue and /restore, exist only with an admin API token, answer only DISCORD_GM_USER_IDS, and act through the server's
 loopback admin API (README.md, "/rescue and /restore"); the token
@@ -1392,6 +1393,348 @@ def removed_mail_text(body):
     return fit(lines)
 
 
+# -- /datacube: look-ups in the public Datacube database ---------------------------------------------------------
+# Unlike /status and /players, anyone in the guild may use /datacube. It sends Datacube only the search words (never
+# a user, a channel or the guild) and builds every reply from fixed text plus the fields it reads from Datacube's
+# answers; links are rebuilt from a checked type and id, never taken from the answer.
+
+DATACUBE_API = 'https://api.datacube.nexus/v1'
+DATACUBE_SITE = 'https://datacube.nexus'
+DATACUBE_USER_AGENT = 'bezgelor-discord-bot (+https://github.com/jrimmer/bezgelor)'
+DATACUBE_TIMEOUT = 2.5            # seconds; Discord wants an autocomplete answer within 3
+DATACUBE_CACHE_SECONDS = 600      # the API itself allows caching for 10 minutes
+DATACUBE_CACHE_MAX = 300
+DATACUBE_BREAKER_SECONDS = 30     # after a failure Datacube is left alone this long
+DATACUBE_BUDGET = (60, 60)        # requests to Datacube per window (cache hits are free)
+DATACUBE_COLOR = 0xF6C234
+AUTOCOMPLETE_USER = (30, 10)      # suggestion requests per user per window (seconds)
+AUTOCOMPLETE_GLOBAL = (300, 10)
+DATACUBE_TYPES = ('items', 'quests', 'creatures', 'spells', 'achievements', 'zones', 'datacubes', 'titles',
+                  'schematics', 'missions')     # the choices of the optional `type`
+DATACUBE_ALL_TYPES = frozenset(DATACUBE_TYPES) | {
+    'contracts', 'challenges', 'events', 'episodes', 'dyes', 'factions', 'currencies', 'pets', 'flairs', 'decor',
+    'enhancements', 'skies'}
+LANGUAGES = {'en': 'English', 'de': 'Deutsch', 'fr': 'Français'}
+LANG_SUFFIX = {'en': '', 'de': 'd', 'fr': 'f'}
+REFERENCE = re.compile(r'([a-z]{3,20}):(\d{1,9})')
+QUALITY_COLORS = {1: 0x9D9D9D, 2: 0xFFFFFF, 3: 0x1EFF00, 4: 0x0070DD, 5: 0xA335EE, 6: 0xFF8000, 7: 0xE6CC80}
+QUALITY_NAMES = {
+    'en': ('Inferior', 'Average', 'Good', 'Excellent', 'Superb', 'Legendary', 'Artifact'),
+    'de': ('Minderwertig', 'Durchschnittlich', 'Gut', 'Exzellent', 'Hervorragend', 'Legendär', 'Artefakt'),
+    'fr': ('Inférieur', 'Moyen', 'Bon', 'Excellent', 'Superbe', 'Légendaire', 'Artefact'),
+}
+LABELS = {
+    'en': dict(level='Level', quality='Quality', kind='Type', stats='Stats', faction='Faction', zone='Zone',
+               area='Area', rewards='Rewards', givers='Given by', objectives='Objectives', offers='Offers',
+               points='Points', cast='Cast', cooldown='Cooldown', target='Target', group='Group', also='See also',
+               exile='Exile', dominion='Dominion', both='Both factions', xp='XP', more='more',
+               none='Nothing found in Datacube for that.',
+               busy='Datacube is busy. Try again in a minute.',
+               down='Datacube is not answering. Try again later.',
+               footer='Data from datacube.nexus, no guarantee of accuracy'),
+    'de': dict(level='Stufe', quality='Qualität', kind='Art', stats='Werte', faction='Fraktion', zone='Zone',
+               area='Gebiet', rewards='Belohnung', givers='Von', objectives='Ziele', offers='Bietet an',
+               points='Punkte', cast='Wirken', cooldown='Abklingzeit', target='Ziel', group='Gruppe',
+               also='Siehe auch', exile='Verbannte', dominion='Dominion', both='Beide Fraktionen', xp='EP',
+               more='weitere',
+               none='Dazu wurde nichts im Datacube gefunden.',
+               busy='Der Datacube ist ausgelastet. Versuche es in einer Minute erneut.',
+               down='Der Datacube antwortet nicht. Versuche es später erneut.',
+               footer='Daten von datacube.nexus, ohne Gewähr'),
+    'fr': dict(level='Niveau', quality='Qualité', kind='Type', stats='Stats', faction='Faction', zone='Zone',
+               area='Région', rewards='Récompenses', givers='Donné par', objectives='Objectifs', offers='Propose',
+               points='Points', cast='Incantation', cooldown='Recharge', target='Cible', group='Groupe',
+               also='Voir aussi', exile='Exilés', dominion='Dominion', both='Les deux factions', xp='XP',
+               more='autres',
+               none='Rien trouvé dans Datacube.',
+               busy='Datacube est occupé. Réessayez dans une minute.',
+               down='Datacube ne répond pas. Réessayez plus tard.',
+               footer='Données de datacube.nexus, sans garantie'),
+}
+TEXT_KEYS = {'en': ('summary', 'description', 'flavor'), 'de': ('sd', 'dd', 'fd'), 'fr': ('sf', 'df', 'ff')}
+MARKUP = re.compile(r'<[^>]{0,300}>')
+MD_SPECIAL = re.compile(r'([\\*_~`|<>\[\]#])')
+CONTROL = re.compile(r'[\x00-\x08\x0b-\x1f\x7f]')
+
+
+class DatacubeError(Exception):
+    """kind: 'missing' (no such entry), 'busy' (too many requests) or 'down' (no usable answer)."""
+
+    def __init__(self, kind):
+        super().__init__(kind)
+        self.kind = kind
+
+
+def plain(value, limit):
+    """Text from Datacube made safe for a message: markup tags removed, control characters dropped, whitespace
+    collapsed, cut to `limit` characters (before Discord markdown is escaped, which adds a few)."""
+    if not isinstance(value, str):
+        return ''
+    s = value[:limit * 4]
+    s = MARKUP.sub(lambda m: '' if m.group(0).startswith('</') else ' ', s)     # the data omits the space before a tag
+    s = CONTROL.sub('', re.sub(r'<[^>]*$', '', s))
+    s = re.sub(r'[ \t\r\f\v\u00a0]+', ' ', s)
+    s = re.sub(r' ([.,;:!?)])', r'\1', s)
+    s = re.sub(r'\s*\n\s*(\n\s*)+', '\n\n', s).strip()
+    if len(s) > limit:
+        s = s[:limit - 1].rstrip() + '…'
+    return MD_SPECIAL.sub(r'\\\1', s)
+
+
+def choice_text(value, limit):
+    """Plain text for an autocomplete choice (shown as it is, not as markdown)."""
+    s = re.sub(r'\s+', ' ', CONTROL.sub('', value)).strip()
+    return s[:limit - 1].rstrip() + '…' if len(s) > limit else s
+
+
+def clean_query(value):
+    if not isinstance(value, str):
+        return ''
+    return re.sub(r'\s+', ' ', CONTROL.sub('', value)).strip()[:100]
+
+
+def datacube_link(kind, ident):
+    return f'{DATACUBE_SITE}/#/{kind}/{ident}'
+
+
+def loc(entry, lang, row=False):
+    """An entry's name in `lang`, English when it has none. Detail entries use n/nd/nf, search rows name/name_de."""
+    if not isinstance(entry, dict):
+        return ''
+    keys = {'en': 'name', 'de': 'name_de', 'fr': 'name_fr'} if row else {'en': 'n', 'de': 'nd', 'fr': 'nf'}
+    for k in (keys[lang], keys['en']):
+        v = entry.get(k)
+        if isinstance(v, str) and v.strip():
+            return v
+    return ''
+
+
+def entry_text(entry, lang, limit):
+    for keys in (TEXT_KEYS[lang], TEXT_KEYS['en']):
+        for k in keys:
+            v = entry.get(k)
+            if isinstance(v, str) and plain(v, limit):
+                return plain(v, limit)
+    return ''
+
+
+def ref_names(items, lang, count=3, more='more'):
+    """'A, B, C +4 more' from a list of {n, nd, nf} references."""
+    if not isinstance(items, list):
+        return ''
+    names = []
+    for it in items:
+        n = plain(loc(it, lang), 60)
+        if n and n not in names and not (isinstance(it, dict) and str(it.get('n', '')).lower() == 'unspecified'):
+            names.append(n)
+    if not names:
+        return ''
+    text = ', '.join(names[:count])
+    return text + (f' +{len(names) - count} {more}' if len(names) > count else '')
+
+
+def dc_number(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def level_range(lo, hi):
+    lo, hi = dc_number(lo), dc_number(hi)
+    if lo is None and hi is None:
+        return ''
+    if hi is None or lo is None or lo == hi:
+        return str(int(lo if lo is not None else hi))
+    return f'{int(lo)}-{int(hi)}'
+
+
+def faction_word(entry, L):
+    ex, dom = entry.get('is_exile'), entry.get('is_dominion')
+    if ex and dom:
+        return L['both']
+    return L['exile'] if ex else L['dominion'] if dom else ''
+
+
+def build_embed(kind, entry, lang, also=()):
+    """One embed for a Datacube entry. Only fields present and well formed are shown."""
+    L = LABELS[lang]
+    ident = entry.get('id')
+    title = plain(loc(entry, lang), 250) or kind
+    embed = {'title': title, 'color': DATACUBE_COLOR, 'footer': {'text': L['footer']}}
+    if isinstance(ident, int) and not isinstance(ident, bool) and kind in DATACUBE_ALL_TYPES:
+        embed['url'] = datacube_link(kind, ident)
+    fields = []
+
+    def add(name, value, inline=True):
+        value = value.strip() if isinstance(value, str) else ''
+        if value:
+            fields.append({'name': name, 'value': value[:1000], 'inline': inline})
+
+    desc = entry_text(entry, lang, 700)
+    if kind == 'items':
+        q = entry.get('quality')
+        if isinstance(q, int) and 1 <= q <= 7:
+            embed['color'] = QUALITY_COLORS[q]
+            add(L['quality'], QUALITY_NAMES[lang][q - 1])
+        add(L['level'], level_range(entry.get('effective_level'), None))
+        kinds = [plain(loc(entry.get(k), lang), 40) for k in ('itemType', 'category')]
+        add(L['kind'], ' · '.join(dict.fromkeys(k for k in kinds if k)))
+        stats = []
+        for a in entry.get('attrs') or []:
+            v = dc_number(a.get('v')) if isinstance(a, dict) else None
+            n = plain(loc(a, lang), 40)
+            if n and v is not None and len(stats) < 4:
+                stats.append(f'{n} {round(v)}')
+        add(L['stats'], '\n'.join(stats), inline=False)
+    elif kind == 'quests':
+        add(L['level'], level_range(entry.get('min_level'), entry.get('level')))
+        add(L['faction'], faction_word(entry, L))
+        add(L['zone'], ref_names(entry.get('zones'), lang, 3, L['more']))
+        area = [plain(loc(entry.get(k), lang), 50) for k in ('category', 'episode')]
+        add(L['area'], ' · '.join(dict.fromkeys(a for a in area if a)))
+        rewards = []
+        xp = dc_number(entry.get('reward_xp'))
+        if xp:
+            rewards.append(f"{L['xp']} {int(xp):,}")
+        for r in (entry.get('rewardRep') or [])[:2]:
+            n, a = plain(loc(r, lang), 50), dc_number(r.get('a')) if isinstance(r, dict) else None
+            if n and a:
+                rewards.append(f'{n} +{int(a):,}')
+        add(L['rewards'], ' · '.join(rewards), inline=False)
+        add(L['givers'], ref_names(entry.get('givers'), lang, 3, L['more']), inline=False)
+        objectives = [plain(loc(o, lang), 160) for o in (entry.get('objectives') or [])[:3]]
+        add(L['objectives'], '\n'.join(f'• {o}' for o in objectives if o), inline=False)
+    elif kind == 'creatures':
+        add(L['level'], level_range(entry.get('level_min'), entry.get('level_max')))
+        z = entry.get('zone')
+        add(L['zone'], plain(loc(z, lang), 60) if isinstance(z, dict) else '')
+        add(L['offers'], ref_names(entry.get('starts'), lang, 3, L['more']), inline=False)
+    elif kind == 'spells':
+        for label, key in (('cast', 'castinfo'), ('cooldown', 'cooldown'), ('target', 'target')):
+            add(L[label], plain(entry.get(key), 60))
+    elif kind == 'achievements':
+        pts = dc_number(entry.get('points'))
+        add(L['points'], str(int(pts)) if pts is not None else '')
+        g = entry.get('group')
+        add(L['group'], plain(loc(g, lang), 60) if isinstance(g, dict) else '')
+        add(L['faction'], faction_word(entry, L))
+    elif kind == 'titles':
+        add(L['group'], plain(entry.get('group'), 60))
+    elif kind == 'zones':
+        n = dc_number(entry.get('creaturesN'))
+        add('Creatures' if lang == 'en' else 'NPCs', f'{int(n):,}' if n is not None else '')
+    if kind != 'datacubes':
+        desc = desc[:500]
+    if desc:
+        embed['description'] = desc
+    if also:
+        embed_also = []
+        for k, i, name in also[:4]:
+            embed_also.append(f'[{plain(name, 60)}]({datacube_link(k, i)})')
+        add(L['also'], '\n'.join(embed_also), inline=False)
+    if fields:
+        embed['fields'] = fields[:10]
+    return embed
+
+
+class Datacube:
+    """A small, polite client of Datacube's API: cached for ten minutes, a budget of requests per minute, and a
+    pause after any failure so an outage costs the bot nothing. Thread safe."""
+
+    def __init__(self, http, clock):
+        self.http = http
+        self.clock = clock
+        self.cache = collections.OrderedDict()
+        self.budget = RateLimiter(DATACUBE_BUDGET, DATACUBE_BUDGET, clock)
+        self.paused_until = 0.0
+        self.lock = threading.Lock()
+
+    def get(self, path, params=None):
+        url = DATACUBE_API + path + ('?' + urllib.parse.urlencode(params) if params else '')
+        now = self.clock()
+        with self.lock:
+            hit = self.cache.get(url)
+            if hit and now - hit[0] < DATACUBE_CACHE_SECONDS:
+                self.cache.move_to_end(url)
+                if hit[1] is None:
+                    raise DatacubeError('missing')
+                return hit[1]
+            if now < self.paused_until:
+                raise DatacubeError('down')
+            if not self.budget.allow('datacube'):
+                raise DatacubeError('busy')
+        try:
+            status, _h, body = self.http('GET', url, {'User-Agent': DATACUBE_USER_AGENT, 'Accept': 'application/json'},
+                                         None, DATACUBE_TIMEOUT)
+        except (OSError, ValueError, urllib.error.URLError):
+            self._pause()
+            raise DatacubeError('down')
+        if status in (400, 404):
+            self._store(url, None)
+            raise DatacubeError('missing')
+        if status == 429:
+            self._pause()
+            raise DatacubeError('busy')
+        try:
+            data = json.loads(body)['data'] if status == 200 and len(body) <= MAX_HEALTH_BYTES else None
+        except (ValueError, KeyError, TypeError):
+            data = None
+        if not isinstance(data, dict):
+            self._pause()
+            raise DatacubeError('down')
+        self._store(url, data)
+        return data
+
+    def _pause(self):
+        with self.lock:
+            self.paused_until = self.clock() + DATACUBE_BREAKER_SECONDS
+
+    def _store(self, url, data):
+        with self.lock:
+            self.cache[url] = (self.clock(), data)
+            self.cache.move_to_end(url)
+            while len(self.cache) > DATACUBE_CACHE_MAX:
+                self.cache.popitem(last=False)
+
+    def search(self, query, kind=None, limit=5):
+        params = {'q': query, 'limit': limit}
+        if kind in DATACUBE_TYPES:
+            params['type'] = kind
+        rows = self.get('/search', params).get('results')
+        out = []
+        for r in rows if isinstance(rows, list) else []:
+            if isinstance(r, dict) and r.get('type') in DATACUBE_ALL_TYPES and isinstance(r.get('id'), int) \
+                    and not isinstance(r.get('id'), bool) and 0 <= r['id'] < 10 ** 9:
+                out.append(r)
+        return out
+
+    def entry(self, kind, ident):
+        if kind not in DATACUBE_ALL_TYPES:
+            raise DatacubeError('missing')
+        return self.get(f'/{kind}/{int(ident)}')
+
+
+def option_values(data):
+    """The string options of a command (query, type, language) as a dict; anything else is ignored."""
+    out = {}
+    for o in data.get('options') or []:
+        if isinstance(o, dict) and o.get('name') in ('query', 'type', 'language') and isinstance(o.get('value'), str):
+            out[o['name']] = o['value']
+    return out
+
+
+DATACUBE_COMMAND = {
+    'name': 'datacube', 'type': 1,
+    'description': 'Look up an item, quest, creature or spell in the Datacube WildStar database.',
+    'options': [
+        {'type': 3, 'name': 'query', 'description': 'What to look up', 'required': True, 'autocomplete': True,
+         'min_length': 2, 'max_length': 100},
+        {'type': 3, 'name': 'type', 'description': 'Only this kind of entry (default: any)', 'required': False,
+         'choices': [{'name': t.capitalize(), 'value': t} for t in DATACUBE_TYPES]},
+        {'type': 3, 'name': 'language', 'description': 'Reply language (default: English)', 'required': False,
+         'choices': [{'name': n, 'value': c} for c, n in LANGUAGES.items()]},
+    ],
+}
+
+
 class RateLimiter:
     def __init__(self, user_limit, global_limit, clock):
         self.user_limit, self.global_limit, self.clock = user_limit, global_limit, clock
@@ -1428,6 +1771,11 @@ class Bot:
         self.cfg = cfg
         self.rest = http
         self.health_http = urllib_http
+        self.datacube = Datacube(urllib_http, clock)
+        self.dc_lock = threading.Lock()
+        self.dc_counts = collections.Counter()
+        self.dc_limiter = RateLimiter(cfg.user_limit, cfg.global_limit, clock)
+        self.ac_limiter = RateLimiter(AUTOCOMPLETE_USER, AUTOCOMPLETE_GLOBAL, clock)
         self.admin_http = urllib_http
         self.clock = clock
         self.verbose = verbose
@@ -1456,8 +1804,10 @@ class Bot:
         hit = self.cache.get(base_url)
         return bool(hit) and self.clock() - hit[0] < CACHE_SECONDS
 
-    def accepts(self, d):
-        if not isinstance(d, dict) or d.get('type') != 2:
+    def envelope(self, d):
+        """(command data, user id) when `d` is an interaction of this application in the configured guild with a
+        well-formed id, token and member; otherwise None."""
+        if not isinstance(d, dict) or d.get('type') not in (2, 4):
             return None
         if d.get('guild_id') != self.cfg.guild_id:
             return None
@@ -1466,12 +1816,25 @@ class Bot:
         if not SNOWFLAKE.fullmatch(str(d.get('id', ''))) or not ITOKEN.fullmatch(str(d.get('token', ''))):
             return None
         data = d.get('data') if isinstance(d.get('data'), dict) else {}
-        if data.get('type', 1) != 1 or data.get('name') not in self.command_names():
+        if data.get('type', 1) != 1:
             return None
         user = ((d.get('member') or {}).get('user') or {}).get('id')
         if not isinstance(user, str) or not SNOWFLAKE.fullmatch(user):
             return None
-        return data['name'], user
+        return data, user
+
+    def accepts(self, d):
+        env = self.envelope(d)
+        if env is None or d.get('type') != 2 or env[0].get('name') not in self.command_names():
+            return None
+        return env[0]['name'], env[1]
+
+    @staticmethod
+    def is_datacube(d):
+        """True for the /datacube command and its autocomplete; those are answered by `handle_datacube` on their
+        own worker, so a slow health check never delays them."""
+        data = d.get('data') if isinstance(d, dict) else None
+        return isinstance(data, dict) and data.get('name') == 'datacube' and d.get('type') in (2, 4)
 
     def command_names(self):
         return set(COMMANDS) | (set(GM_COMMANDS) if self.cfg.admin_api_token else set())
@@ -1514,6 +1877,8 @@ class Bot:
         return owner is not None and user == owner
 
     def handle(self, d):
+        if self.is_datacube(d):
+            return self.handle_datacube(d)
         with self.lock:
             accepted = self.accepts(d)
             if accepted is None:
@@ -1581,6 +1946,76 @@ class Bot:
         LOG.info('%s answered', name)
         return name
 
+    def handle_datacube(self, d):
+        """Answer /datacube (type 2) or its autocomplete (type 4). Open to every member of the guild, rate limited
+        per user and in all. Returns 'datacube', 'autocomplete', 'limited' or None when ignored."""
+        env = self.envelope(d)
+        if env is None:
+            self.dc_count('ignored')
+            return None
+        data, user = env
+        opts = option_values(data)
+        lang = opts.get('language') if opts.get('language') in LANGUAGES else 'en'
+        kind = opts.get('type') if opts.get('type') in DATACUBE_TYPES else None
+        query = clean_query(opts.get('query'))
+        callback = f"{API}/interactions/{d['id']}/{d['token']}/callback"
+        if d['type'] == 4:
+            return self._suggest(callback, user, query, lang, kind)
+        with self.dc_lock:
+            allowed = self.dc_limiter.allow(user)
+        if not allowed:
+            self.dc_count('limited')
+            self._post(callback, {'type': 4, 'data': {'content': TOO_MANY, 'flags': 64,
+                                                      'allowed_mentions': {'parse': []}}})
+            return 'limited'
+        app = self.application_id or d.get('application_id')
+        if not SNOWFLAKE.fullmatch(str(app or '')):
+            self.dc_count('errors')
+            return 'datacube'
+        self._post(callback, {'type': 5})
+        L = LABELS[lang]
+        payload = {'allowed_mentions': {'parse': []}}
+        try:
+            ref = REFERENCE.fullmatch(query)
+            also = []
+            if ref and ref.group(1) in DATACUBE_ALL_TYPES:
+                found = (ref.group(1), int(ref.group(2)))
+            else:
+                rows = self.datacube.search(query, kind) if len(query) >= 2 else []
+                if not rows:
+                    raise DatacubeError('missing')
+                found = (rows[0]['type'], rows[0]['id'])
+                also = [(r['type'], r['id'], loc(r, lang, row=True)) for r in rows[1:5]]
+            payload['embeds'] = [build_embed(found[0], self.datacube.entry(*found), lang, also)]
+        except DatacubeError as e:
+            self.dc_count(e.kind)
+            payload['content'] = L['none'] if e.kind == 'missing' else L['busy'] if e.kind == 'busy' else L['down']
+        self._call('PATCH', f"{API}/webhooks/{app}/{d['token']}/messages/@original", payload)
+        self.dc_count('datacube')
+        return 'datacube'
+
+    def _suggest(self, callback, user, query, lang, kind):
+        """The autocomplete choices for what is being typed: up to 10 `type:id` values named in the reply language.
+        Any failure answers with no choices; the member can still submit what they typed."""
+        with self.dc_lock:
+            allowed = self.ac_limiter.allow(user)
+        choices = []
+        if allowed and len(query) >= 2:
+            try:
+                for r in self.datacube.search(query, kind, 10):
+                    name = choice_text(loc(r, lang, row=True), 80)
+                    if name:
+                        choices.append({'name': f"{name} ({r['type']})"[:100], 'value': f"{r['type']}:{r['id']}"})
+            except DatacubeError:
+                pass
+        self._post(callback, {'type': 8, 'data': {'choices': choices[:25]}})
+        self.dc_count('autocomplete')
+        return 'autocomplete'
+
+    def dc_count(self, key):
+        with self.dc_lock:
+            self.dc_counts[key] += 1
+
     def _post(self, url, payload):
         self._call('POST', url, payload)
 
@@ -1599,10 +2034,16 @@ class Bot:
         with self.lock:
             c = dict(self.counts)
             self.counts.clear()
+        with self.dc_lock:
+            dc = dict(self.dc_counts)
+            self.dc_counts.clear()
         LOG.info('answered status %d, players %d, records %d, rescue %d, restore %d; denied %d, limited %d, '
                  'ignored %d, errors %d', c.get('status', 0), c.get('players', 0), c.get('records', 0),
                  c.get('rescue', 0), c.get('restore', 0), c.get('denied', 0), c.get('limited', 0),
                  c.get('ignored', 0), c.get('errors', 0))
+        LOG.info('datacube: answered %d, suggestions %d; no match %d, busy %d, down %d, limited %d, ignored %d, errors %d',
+                 dc.get('datacube', 0), dc.get('autocomplete', 0), dc.get('missing', 0), dc.get('busy', 0),
+                 dc.get('down', 0), dc.get('limited', 0), dc.get('ignored', 0), dc.get('errors', 0))
 
 
 class Worker:
@@ -1642,8 +2083,8 @@ class Worker:
 # -- commands --------------------------------------------------------------------------------------------------
 
 def register(cfg, http):
-    """Create (or replace) the guild's commands of this application with exactly /status, /players and /records
-    (the PUT replaces the whole list)."""
+    """Create (or replace) the guild's commands of this application with exactly /status, /players, /records,
+    /datacube and, with an admin API token, /rescue and /restore (the PUT replaces the whole list)."""
     status, me = rest_call(http, 'GET', f'{API}/applications/@me', token=cfg.token)
     if status != 200 or not isinstance(me, dict) or not SNOWFLAKE.fullmatch(str(me.get('id', ''))):
         raise GatewayError(f'GET /applications/@me answered {status}; check the token')
@@ -1653,6 +2094,7 @@ def register(cfg, http):
                 for n, text in COMMANDS.items()]
     if cfg.admin_api_token:
         commands += [dict(spec, name=n, type=1, default_member_permissions='0') for n, spec in GM_COMMANDS.items()]
+    commands.append(DATACUBE_COMMAND)      # open to everyone: no default_member_permissions, the bot checks nothing
     status, body = rest_call(http, 'PUT', f"{API}/applications/{me['id']}/guilds/{cfg.guild_id}/commands",
                              token=cfg.token, payload=commands)
     if status != 200:
@@ -1704,7 +2146,10 @@ def main(argv=None):
         bot.guild_owner()
     worker = Worker(bot)
     worker.start()
-    gw = Gateway(cfg, urllib_http, worker.submit, on_ready=bot.set_application_id)
+    dc_worker = Worker(bot)        # /datacube and its autocomplete on their own thread
+    dc_worker.start()
+    gw = Gateway(cfg, urllib_http, lambda d: (dc_worker if bot.is_datacube(d) else worker).submit(d),
+                 on_ready=bot.set_application_id)
 
     def on_signal(signum, frame):
         gw.stop()
@@ -1722,6 +2167,7 @@ def main(argv=None):
         return 2
     finally:
         worker.stop()
+        dc_worker.stop()
         bot.log_counts()
     return 0
 

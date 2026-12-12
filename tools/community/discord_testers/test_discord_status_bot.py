@@ -1,4 +1,4 @@
-"""Unit tests for discord_status_bot.py, the /status and /players bot.
+"""Unit tests for discord_status_bot.py, the /status, /players and /datacube bot.
 
     python3 -m unittest discover -s tools/community/discord_testers -p 'test_*.py'   (from the repository root)
 
@@ -1038,7 +1038,7 @@ class ConfigTest(unittest.TestCase):
 
 
 class RegisterTest(unittest.TestCase):
-    def test_registers_exactly_the_three_guild_commands_without_options(self):
+    def test_registers_the_guild_commands_only_datacube_open_to_everyone(self):
         rest = FakeRest()
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -1048,12 +1048,398 @@ class RegisterTest(unittest.TestCase):
         method, url, headers, body = put[0]
         self.assertEqual(url, f'{sb.API}/applications/{APP}/guilds/{GUILD}/commands')
         self.assertEqual(headers['Authorization'], f'Bot {TOKEN}')
-        self.assertEqual(sorted(c['name'] for c in body), ['players', 'records', 'status'])
-        for c in body:
+        self.assertEqual(sorted(c['name'] for c in body), ['datacube', 'players', 'records', 'status'])
+        for c in (c for c in body if c['name'] != 'datacube'):
             self.assertEqual(c['type'], 1)
             self.assertNotIn('options', c)
             self.assertEqual(c['default_member_permissions'], '0')     # hidden by default; the bot still checks
         self.assertNotIn(TOKEN, out.getvalue())
+
+    def test_datacube_is_open_to_everyone_with_a_query_a_type_and_a_language(self):
+        rest = FakeRest()
+        with contextlib.redirect_stdout(io.StringIO()):
+            sb.register(config(), rest)
+        cmd = [c for c in rest.requests[-1][3] if c['name'] == 'datacube'][0]
+        self.assertNotIn('default_member_permissions', cmd)
+        opts = {o['name']: o for o in cmd['options']}
+        self.assertEqual(list(opts), ['query', 'type', 'language'])
+        self.assertTrue(opts['query']['required'] and opts['query']['autocomplete'])
+        self.assertFalse(opts['type'].get('required') or opts['language'].get('required'))
+        self.assertEqual([c['value'] for c in opts['language']['choices']], ['en', 'de', 'fr'])
+        self.assertIn('items', [c['value'] for c in opts['type']['choices']])
+
+
+# -- /datacube ------------------------------------------------------------------------------------------------
+
+DC_ITEM = {'id': 44451, 'n': 'Ancient Core', 'nd': 'Uralter Kern', 'nf': 'Noyau ancestral', 'quality': 4,
+           'effective_level': 49, 'url': 'https://evil.example/phish',
+           'itemType': {'n': 'Support System', 'nd': 'Unterstützungssystem', 'nf': "Système d'assistance"},
+           'category': {'n': 'Gear', 'nd': 'Ausrüstung', 'nf': 'Équipement'},
+           'attrs': [{'a': 35, 'v': 176.4, 'n': 'Support Rating', 'nd': 'Unterstützungswert', 'nf': 'Indice'}],
+           'flavor': 'Warm to the touch.', 'fd': 'Warm.', 'ff': 'Chaud.'}
+DC_QUEST = {'id': 2216, 'n': 'Defenders of the Cube', 'nd': 'Verteidiger des Würfels', 'min_level': 42, 'level': 45,
+            'is_exile': True, 'is_dominion': True, 'reward_xp': 27591,
+            'summary': 'You found a dead human just inside <text Link="Location:32715">Exo-Lab</text>.',
+            'zones': [{'n': 'unspecified', 'nd': 'Unspezifiziert'}, {'n': 'Exo-Lab XC42', 'nd': 'Exolabor XC42'}], 'givers': [{'n': 'Augmented Human'}],
+            'rewardRep': [{'n': 'The Malgrave Territories', 'a': 147}],
+            'objectives': [{'n': 'Destroy constructs inside <text Link="Location:1">Exo-Lab</text>'}]}
+
+
+class FakeDatacube:
+    """Datacube's API: answers by path, records every request, can be told to fail."""
+
+    def __init__(self):
+        self.requests = []
+        self.search_rows = [
+            {'type': 'items', 'id': 44451, 'name': 'Ancient Core', 'name_de': 'Uralter Kern', 'quality': 4},
+            {'type': 'quests', 'id': 2216, 'name': 'Defenders of the Cube', 'name_de': 'Verteidiger des Würfels'},
+        ]
+        self.entries = {'/items/44451': DC_ITEM, '/quests/2216': DC_QUEST}
+        self.fail = None          # an exception to raise, or a status code to answer with
+
+    def __call__(self, method, url, headers, body=None, timeout=10):
+        self.requests.append((method, url, dict(headers), timeout))
+        if isinstance(self.fail, Exception):
+            raise self.fail
+        if self.fail:
+            return self.fail, {}, b'{"error":{"status":%d}}' % self.fail
+        path = url[len(sb.DATACUBE_API):].split('?')[0]
+        if path == '/search':
+            return 200, {}, json.dumps({'data': {'total': len(self.search_rows), 'results': self.search_rows}}).encode()
+        if path in self.entries:
+            return 200, {}, json.dumps({'data': self.entries[path]}).encode()
+        return 404, {}, b'{"error":{"status":404}}'
+
+
+def dc_interaction(query=None, language=None, kind=None, autocomplete=False, user=USER, roles=(), **over):
+    options = []
+    for name, value in (('query', query), ('type', kind), ('language', language)):
+        if value is not None:
+            options.append({'name': name, 'type': 3, 'value': value, **({'focused': True} if autocomplete
+                                                                          and name == 'query' else {})})
+    d = interaction('datacube', member=member(user, roles=list(roles)), type=4 if autocomplete else 2)
+    d['data']['options'] = options
+    d.update(over)
+    return d
+
+
+class DatacubeTest(unittest.TestCase):
+    def setUp(self):
+        self.rest = FakeRest()
+        self.clock = Clock()
+        self.bot = sb.Bot(config(), self.rest, clock=self.clock)
+        self.bot.application_id = APP
+        self.dc = FakeDatacube()
+        self.bot.datacube.http = self.dc
+
+    def ask(self, **kw):
+        self.rest.requests.clear()
+        result = self.bot.handle(dc_interaction(**kw))
+        return result
+
+    def reply(self):
+        """(the deferral, the edit): a public deferral, then the message."""
+        cb = self.rest.calls('/callback')
+        self.assertEqual(len(cb), 1)
+        self.assertEqual(cb[0][3], {'type': 5})                        # public: no flags
+        edit = self.rest.calls('/messages/@original')
+        self.assertEqual(len(edit), 1)
+        self.assertEqual(edit[0][0], 'PATCH')
+        self.assertEqual(edit[0][3]['allowed_mentions'], {'parse': []})
+        return edit[0][3]
+
+    def test_anyone_in_the_guild_is_answered_without_a_role(self):
+        self.assertEqual(self.ask(query='ancient core', roles=()), 'datacube')
+        embed = self.reply()['embeds'][0]
+        self.assertEqual(embed['title'], 'Ancient Core')
+
+    def test_no_language_means_english(self):
+        self.ask(query='items:44451')
+        embed = self.reply()['embeds'][0]
+        self.assertEqual(embed['title'], 'Ancient Core')
+        names = [f['name'] for f in embed['fields']]
+        self.assertEqual(names, ['Quality', 'Level', 'Type', 'Stats'])
+        self.assertEqual(embed['fields'][0]['value'], 'Excellent')
+        self.assertEqual(embed['description'], 'Warm to the touch.')
+        self.assertIn('no guarantee', embed['footer']['text'])
+
+    def test_german_and_french_replies(self):
+        self.ask(query='items:44451', language='de')
+        embed = self.reply()['embeds'][0]
+        self.assertEqual(embed['title'], 'Uralter Kern')
+        self.assertEqual([f['name'] for f in embed['fields']], ['Qualität', 'Stufe', 'Art', 'Werte'])
+        self.assertEqual(embed['fields'][2]['value'], 'Unterstützungssystem · Ausrüstung')
+        self.assertEqual(embed['description'], 'Warm.')
+        self.ask(query='items:44451', language='fr')
+        embed = self.reply()['embeds'][0]
+        self.assertEqual(embed['title'], 'Noyau ancestral')
+        self.assertEqual(embed['description'], 'Chaud.')
+
+    def test_an_unknown_language_falls_back_to_english(self):
+        self.ask(query='items:44451', language='klingon')
+        self.assertEqual(self.reply()['embeds'][0]['title'], 'Ancient Core')
+
+    def test_a_missing_translation_falls_back_to_english(self):
+        self.ask(query='quests:2216', language='fr')
+        self.assertEqual(self.reply()['embeds'][0]['title'], 'Defenders of the Cube')
+
+    def test_a_chosen_suggestion_is_fetched_directly_without_a_search(self):
+        self.ask(query='items:44451')
+        self.assertEqual(self.reply()['embeds'][0]['title'], 'Ancient Core')
+        self.assertEqual([r[1].split('?')[0][len(sb.DATACUBE_API):] for r in self.dc.requests], ['/items/44451'])
+
+    def test_typed_text_searches_and_lists_the_other_matches(self):
+        self.ask(query='ancient')
+        embed = self.reply()['embeds'][0]
+        also = [f for f in embed['fields'] if f['name'] == 'See also'][0]['value']
+        self.assertEqual(also, '[Defenders of the Cube](https://datacube.nexus/#/quests/2216)')
+        self.assertIn('/search?q=ancient&limit=5', self.dc.requests[0][1])
+
+    def test_the_type_option_narrows_the_search(self):
+        self.ask(query='ancient', kind='quests')
+        self.assertIn('type=quests', self.dc.requests[0][1])
+        self.ask(query='ancient', kind='not-a-type')
+        self.assertNotIn('type=', self.dc.requests[-1][1])
+
+    def test_the_link_is_built_from_type_and_id_never_from_the_answer(self):
+        self.ask(query='items:44451')
+        embed = self.reply()['embeds'][0]
+        self.assertEqual(embed['url'], 'https://datacube.nexus/#/items/44451')
+        self.assertNotIn('evil.example', json.dumps(embed))
+
+    def test_unspecified_zones_are_left_out_in_every_language(self):
+        self.ask(query='quests:2216', language='de')
+        fields = {f['name']: f['value'] for f in self.reply()['embeds'][0]['fields']}
+        self.assertEqual(fields['Zone'], 'Exolabor XC42')
+
+    def test_item_quality_sets_the_colour_and_a_quest_shows_its_facts(self):
+        self.ask(query='items:44451')
+        self.assertEqual(self.reply()['embeds'][0]['color'], sb.QUALITY_COLORS[4])
+        self.ask(query='quests:2216')
+        embed = self.reply()['embeds'][0]
+        fields = {f['name']: f['value'] for f in embed['fields']}
+        self.assertEqual(fields['Level'], '42-45')
+        self.assertEqual(fields['Faction'], 'Both factions')
+        self.assertEqual(fields['Zone'], 'Exo-Lab XC42')                  # "unspecified" is left out
+        self.assertEqual(fields['Rewards'], 'XP 27,591 · The Malgrave Territories +147')
+        self.assertEqual(fields['Given by'], 'Augmented Human')
+        self.assertEqual(fields['Objectives'], '• Destroy constructs inside Exo-Lab')
+        self.assertNotIn('<', json.dumps(embed))                          # markup tags are gone
+
+    def test_text_from_datacube_cannot_ping_link_or_format(self):
+        self.dc.entries['/items/1'] = {'id': 1, 'n': '@everyone <@123> **bold**',
+                                       'flavor': 'see [here](http://evil.example) or <https://evil.example> `x`'}
+        self.ask(query='items:1')
+        edit = self.reply()
+        embed = edit['embeds'][0]
+        self.assertEqual(edit['allowed_mentions'], {'parse': []})
+        self.assertNotIn('[here](', embed['description'])
+        self.assertNotIn('<https', embed['description'])
+        self.assertIn('\\*\\*bold\\*\\*', embed['title'])
+        self.assertNotIn('<@123>', embed['title'])
+
+    def test_nothing_found_does_not_echo_the_query(self):
+        self.dc.search_rows = []
+        self.ask(query='zzzz secret words')
+        edit = self.reply()
+        self.assertEqual(edit['content'], sb.LABELS['en']['none'])
+        self.assertNotIn('zzzz', json.dumps(edit))
+        self.ask(query='zzzz', language='de')
+        self.assertEqual(self.reply()['content'], sb.LABELS['de']['none'])
+
+    def test_a_reference_to_an_unknown_entry_says_nothing_found(self):
+        self.ask(query='items:999')
+        self.assertEqual(self.reply()['content'], sb.LABELS['en']['none'])
+        self.ask(query='bogus:5')                    # not a type: treated as text, searched, first hit shown
+        self.assertIn('embeds', self.reply())
+
+    def test_one_line_text_and_a_short_query_do_not_reach_datacube(self):
+        self.dc.requests.clear()
+        self.ask(query='a')
+        self.assertEqual(self.reply()['content'], sb.LABELS['en']['none'])
+        self.assertEqual(self.dc.requests, [])
+
+    def test_results_are_cached_for_ten_minutes(self):
+        self.ask(query='items:44451')
+        self.ask(query='items:44451', user='4001')
+        self.assertEqual(len(self.dc.requests), 1)
+        self.clock.t += sb.DATACUBE_CACHE_SECONDS + 1
+        self.ask(query='items:44451', user='4002')
+        self.assertEqual(len(self.dc.requests), 2)
+
+    def test_when_datacube_is_down_the_reply_says_so_and_it_is_left_alone_for_a_while(self):
+        self.dc.fail = OSError('refused')
+        self.ask(query='ancient')
+        self.assertEqual(self.reply()['content'], sb.LABELS['en']['down'])
+        self.assertEqual(len(self.dc.requests), 1)
+        self.ask(query='another thing', user='4001')
+        self.assertEqual(self.reply()['content'], sb.LABELS['en']['down'])
+        self.assertEqual(len(self.dc.requests), 1)                          # no second call during the pause
+        self.clock.t += sb.DATACUBE_BREAKER_SECONDS + 1
+        self.dc.fail = None
+        self.ask(query='ancient', user='4002')
+        self.assertIn('embeds', self.reply())
+
+    def test_a_429_or_a_server_error_or_garbage(self):
+        for fail, key in ((429, 'busy'), (500, 'down')):
+            self.setUp()
+            self.dc.fail = fail
+            self.ask(query='ancient')
+            self.assertEqual(self.reply()['content'], sb.LABELS['en'][key])
+        self.setUp()
+        self.bot.datacube.http = lambda *a, **k: (200, {}, b'<html>not json</html>')
+        self.ask(query='ancient')
+        self.assertEqual(self.reply()['content'], sb.LABELS['en']['down'])
+
+    def test_the_request_budget_protects_datacube(self):
+        sb_budget = sb.DATACUBE_BUDGET[0]
+        for i in range(sb_budget):
+            self.dc.entries[f'/items/{i + 10}'] = {'id': i + 10, 'n': f'Thing {i}'}
+        for i in range(sb_budget):
+            self.bot.datacube.entry('items', i + 10)
+        self.dc.entries['/items/5'] = {'id': 5, 'n': 'One more'}
+        self.ask(query='items:5')
+        self.assertEqual(self.reply()['content'], sb.LABELS['en']['busy'])
+
+    def test_users_are_rate_limited_like_the_other_commands(self):
+        for _ in range(3):
+            self.assertEqual(self.ask(query='items:44451'), 'datacube')
+        self.assertEqual(self.ask(query='items:44451'), 'limited')
+        cb = self.rest.calls('/callback')[0][3]
+        self.assertEqual(cb['data']['flags'], 64)                           # only they see it
+        self.assertEqual(cb['data']['content'], sb.TOO_MANY)
+
+    def test_only_this_guild_and_this_application_are_answered(self):
+        for over in ({'guild_id': '999'}, {'guild_id': None}, {'application_id': '777'}, {'token': 'bad token!'}):
+            self.rest.requests.clear()
+            self.assertIsNone(self.bot.handle(dc_interaction(query='ancient', **over)))
+            self.assertEqual(self.rest.requests, [])
+        d = dc_interaction(query='ancient')
+        d['member'] = None
+        self.assertIsNone(self.bot.handle(d))                               # a direct message has no member
+        self.assertEqual(self.dc.requests, [])
+
+    # autocomplete
+
+    def test_autocomplete_suggests_names_with_type_and_id_values(self):
+        self.assertEqual(self.ask(query='ancient', autocomplete=True), 'autocomplete')
+        cb = self.rest.calls('/callback')[0][3]
+        self.assertEqual(cb['type'], 8)
+        self.assertEqual(cb['data']['choices'], [
+            {'name': 'Ancient Core (items)', 'value': 'items:44451'},
+            {'name': 'Defenders of the Cube (quests)', 'value': 'quests:2216'}])
+        self.assertIn('limit=10', self.dc.requests[0][1])
+
+    def test_autocomplete_follows_the_language_and_type(self):
+        self.ask(query='ancient', language='de', kind='items', autocomplete=True)
+        cb = self.rest.calls('/callback')[0][3]
+        self.assertEqual(cb['data']['choices'][0]['name'], 'Uralter Kern (items)')
+        self.assertIn('type=items', self.dc.requests[0][1])
+
+    def test_autocomplete_answers_with_no_choices_when_it_cannot_help(self):
+        self.ask(query='a', autocomplete=True)                              # too short: Datacube is not asked
+        self.assertEqual(self.rest.calls('/callback')[0][3]['data']['choices'], [])
+        self.assertEqual(self.dc.requests, [])
+        self.dc.fail = OSError('down')
+        self.ask(query='ancient', autocomplete=True)
+        self.assertEqual(self.rest.calls('/callback')[0][3], {'type': 8, 'data': {'choices': []}})
+
+    def test_autocomplete_is_limited_per_user_but_far_less_tightly(self):
+        for i in range(sb.AUTOCOMPLETE_USER[0]):
+            self.ask(query=f'ancient{i % 3}', autocomplete=True)
+        self.ask(query='ancient', autocomplete=True)
+        self.assertEqual(self.rest.calls('/callback')[0][3]['data']['choices'], [])
+
+    def test_autocomplete_never_uses_the_command_budget_of_the_user(self):
+        for i in range(10):
+            self.ask(query='ancient core', autocomplete=True)
+        self.assertEqual(self.ask(query='items:44451'), 'datacube')
+
+    def test_choice_names_are_plain_text_within_discords_limits(self):
+        self.dc.search_rows = [{'type': 'items', 'id': 1, 'name': 'x' * 300}] + \
+            [{'type': 'items', 'id': i, 'name': f'n{i}'} for i in range(2, 40)]
+        self.ask(query='xx', autocomplete=True)
+        choices = self.rest.calls('/callback')[0][3]['data']['choices']
+        self.assertTrue(all(len(c['name']) <= 100 and len(c['value']) <= 100 for c in choices))
+        self.assertLessEqual(len(choices), 25)
+
+    def test_rows_with_unknown_types_or_bad_ids_are_dropped(self):
+        self.dc.search_rows = [{'type': 'ssrf', 'id': 1, 'name': 'a'}, {'type': 'items', 'id': 'x', 'name': 'b'},
+                               {'type': 'items', 'id': True, 'name': 'c'}, {'type': 'items', 'id': 5, 'name': 'ok'}]
+        self.ask(query='ancient', autocomplete=True)
+        choices = self.rest.calls('/callback')[0][3]['data']['choices']
+        self.assertEqual([c['value'] for c in choices], ['items:5'])
+
+    # routing and the other commands
+
+    def test_datacube_has_its_own_route_and_never_touches_the_health_api_or_the_admin_check(self):
+        self.assertTrue(sb.Bot.is_datacube(dc_interaction(query='x')))
+        self.assertTrue(sb.Bot.is_datacube(dc_interaction(query='x', autocomplete=True)))
+        self.assertFalse(sb.Bot.is_datacube(interaction('status')))
+        self.assertFalse(sb.Bot.is_datacube(interaction('datacube', type=3)))
+        self.assertFalse(sb.Bot.is_datacube(None))
+        self.bot.health_http = lambda *a, **k: self.fail('the health API was called')
+        self.ask(query='items:44451')
+
+    def test_status_and_players_stay_restricted_to_allowed_members(self):
+        d = interaction('status', member=member(USER, roles=[]))
+        self.assertEqual(self.bot.handle(d), 'denied')
+        d = interaction('players', member=member(USER, roles=[]))
+        self.assertEqual(self.bot.handle(d), 'denied')
+
+    def test_datacube_requests_carry_only_the_search_words(self):
+        self.ask(query='ancient core', user='4242', roles=['555'])
+        for method, url, headers, timeout in self.dc.requests:
+            self.assertEqual(method, 'GET')
+            self.assertTrue(url.startswith(sb.DATACUBE_API))
+            for secret in ('4242', '555', GUILD, ITOKEN, TOKEN):
+                self.assertNotIn(secret, url + json.dumps(headers))
+            self.assertNotIn('Authorization', headers)
+            self.assertLessEqual(timeout, 3)
+
+    def test_the_counts_line_covers_datacube_and_holds_no_text(self):
+        self.ask(query='items:44451')
+        self.ask(query='ancient', autocomplete=True)
+        stream = io.StringIO()
+        handler = logging.StreamHandler(stream)
+        sb.LOG.addHandler(handler)
+        sb.LOG.setLevel(logging.INFO)
+        self.addCleanup(sb.LOG.removeHandler, handler)
+        self.bot.log_counts()
+        text = stream.getvalue()
+        self.assertIn('datacube: answered 1, suggestions 1', text)
+        self.assertNotIn('ancient', text)
+        self.assertNotIn(USER, text)
+
+
+class DatacubeTextTest(unittest.TestCase):
+    def test_plain_strips_markup_controls_and_escapes_markdown(self):
+        self.assertEqual(sb.plain('a <text Link="x">b</text> c', 50), 'a b c')
+        self.assertEqual(sb.plain('inside<text Link="x">Exo-Lab</text>. Then', 50), 'inside Exo-Lab. Then')
+        self.assertEqual(sb.plain('x\x00y\n\n\n\nz', 50), 'xy\n\nz')
+        self.assertEqual(sb.plain('*b* _i_ ~s~ `c` |p| > q [l](u) #h', 80),
+                         '\\*b\\* \\_i\\_ \\~s\\~ \\`c\\` \\|p\\| \\> q \\[l\\](u) \\#h')
+        self.assertEqual(sb.plain('<text Link="unclosed', 50), '')
+        self.assertEqual(sb.plain(None, 5), '')
+        self.assertEqual(sb.plain('abcdefghij', 5), 'abcd…')
+
+    def test_level_range_and_references(self):
+        self.assertEqual(sb.level_range(42, 45), '42-45')
+        self.assertEqual(sb.level_range(45, 45), '45')
+        self.assertEqual(sb.level_range(None, 7), '7')
+        self.assertEqual(sb.level_range(None, None), '')
+        self.assertEqual(sb.level_range(True, 'x'), '')
+        self.assertTrue(sb.REFERENCE.fullmatch('items:123'))
+        self.assertFalse(sb.REFERENCE.fullmatch('items:12/../x'))
+
+    def test_unknown_entries_still_get_a_title_and_a_description(self):
+        embed = sb.build_embed('titles', {'id': 1, 'n': 'The Sentinel ', 'group': 'Adventures'}, 'en')
+        self.assertEqual(embed['title'], 'The Sentinel')
+        self.assertEqual(embed['fields'], [{'name': 'Group', 'value': 'Adventures', 'inline': True}])
+        embed = sb.build_embed('datacubes', {'id': 1, 'n': 'Entry', 'description': 'Ohmna'}, 'de')
+        self.assertEqual(embed['description'], 'Ohmna')
+        self.assertNotIn('fields', embed)
+
 
 
 # -- /records ---------------------------------------------------------------------------------------------------
@@ -1741,15 +2127,16 @@ class GmCommandsTest(unittest.TestCase):
         self.assertEqual(b.handle(gm_interaction('rescue', [opt('character', 'X')])), 'limited')
 
     def test_register_adds_them_only_with_the_token(self):
-        for token, names in ((None, ['players', 'records', 'status']),
-                             (ADMIN_TOKEN, ['players', 'records', 'rescue', 'restore', 'status'])):
+        for token, names in ((None, ['datacube', 'players', 'records', 'status']),
+                             (ADMIN_TOKEN, ['datacube', 'players', 'records', 'rescue', 'restore', 'status'])):
             rest = FakeRest()
             with contextlib.redirect_stdout(io.StringIO()):
                 sb.register(config(admin_api_token=token), rest)
             body = [r for r in rest.requests if r[0] == 'PUT'][0][3]
             self.assertEqual(sorted(c['name'] for c in body), names)
             for c in body:
-                self.assertEqual(c['default_member_permissions'], '0')
+                if c['name'] != 'datacube':                     # the one command open to everyone
+                    self.assertEqual(c['default_member_permissions'], '0')
 
     def test_config(self):
         base = ConfigTest.BASE
