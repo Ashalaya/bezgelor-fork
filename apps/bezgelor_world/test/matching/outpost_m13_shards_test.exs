@@ -94,6 +94,12 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     assert eventually(fn -> creatures_of(zone, 23_455, {0.0, 0.0, 0.0}, 100_000.0) != [] end, 5_000), "Rorgh did not come in"
     # Up the lower corridor first (its first bend), not straight through the air.
     assert_action(zone, {:move_to, {:creature_id, 23_455}, {9783.0, -945.0, 5160.0}, _}, 3_000)
+
+    # Rorgh down: "Defend the Accelerite Shards" is done, with the count it had.
+    assert eventually(fn -> objective_active?(zone, 254) end, 5_000)
+    assert :ok = activity(zone, {:advance, 108, 254, 1})
+    assert eventually(fn -> Enum.any?(public_events(zone)[108].objective_states, &(&1.id == 252 and &1.status == :succeeded)) end, 3_000)
+    assert defend_count(zone) == 17
   end
 
   test "every way runs from its exit to the hold's floor" do

@@ -11217,7 +11217,8 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   when the last shard has left, and its tracker count shows the shards left;
   the gold medal's 20 minutes (4702) open when the group reaches the hold (1442),
   not on the bridge; Rorgh comes in at the lower exit when 253 succeeds (phase 7) and walks up to
-  the middle of the hold, the other marauders go, and 254 opens only then.** Basis: retail screenshots and
+  the middle of the hold, the other marauders go, and 254 opens only then;
+  when Rorgh dies, 252 succeeds with the count it has.** Basis: retail screenshots and
   footage (17 and 15 shards, thieves carrying them to the exits, Rorgh at the
   lower exit after the kills, 8 % per kill), the client tables (23451, 30191,
   objective 253 counts 12, 252 has no count), the exits measured in the client.

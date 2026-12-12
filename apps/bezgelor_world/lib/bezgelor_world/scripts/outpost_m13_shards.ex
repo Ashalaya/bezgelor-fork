@@ -43,6 +43,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   @event 108
   @kill_objective 253
   @defend_objective 252
+  @rorgh_objective 254
   @shard 23_451
   @steal 30_191
   @corsair 23_453
@@ -143,6 +144,12 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
     {stop ++ [{:despawn, {:spawned, :thieves}}] ++
        drops ++ [{:timer, :guard, 100}, {:timer, :rorgh, 1_000}], %{s | active: false, thieves: %{}}}
+  end
+
+  # Rorgh down: the hold is safe, the shards that are left are the result. The optional objective is
+  # done with its count as it stands (the tracker drops it; a community tester on retail), unless it failed.
+  def on_public_event_objective(@event, @rorgh_objective, :succeeded, _count, ctx) do
+    if current(ctx).failed, do: :ok, else: [{:public_event, :succeed, @event, @defend_objective}]
   end
 
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
