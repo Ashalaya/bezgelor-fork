@@ -68,7 +68,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # learn the airman's greatest fear with the illusions; here the Threaten With Buzzbing button (Spell4 26720) cast
   # at him is the one that counts, and the three other illusions are only cast. The spell has no range of its own
   # (min and max range 0), so the reach is ours: the 20 m the illusions' bar is shown within (`Zone.StepBars`).
-  # The airman is not used up (`@aimed`). Switch `show_and_tell_illusions`, read when the zone abilities load.
+  # The airman is not used up (`@aimed`).
   @designed %{
     6_583 => {26_720, 20.0},
     9_447 => {32_541, 5.0},
@@ -177,12 +177,6 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
       if Application.get_env(:bezgelor_world, :lure_recording, true) == false,
         do: off ++ [15_812, 15_825],
         else: off
-
-    # `config :bezgelor_world, show_and_tell_illusions: false` takes the airman's fear link (6583) out.
-    off =
-      if Application.get_env(:bezgelor_world, :show_and_tell_illusions, true) == true,
-        do: off,
-        else: off ++ [6_583]
 
     # `config :bezgelor_world, :effigy_torch, true` turns on the Shade's Eve torch (18322, 18324). Off by
     # default: a designed ability the client has not been seen to use (docs/design/designed-values.md).

@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Quest.{MemoryStore, ZoneAbilities}
+  alias BezgelorWorld.Quest.MemoryStore
 
   @quest 4766
   # Mesmer Radu's personal unit 22274 (designed spawn, world 51) and a spot 15 m away, out of his reach.
@@ -148,31 +148,6 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
 
       Instance.player_moved(zone, guid, @at_airman, nil)
       assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
-    end
-
-    test "the switch takes the bar and the credit out", %{id: id, zone: zone} do
-      # The zone-ability links read their switches when loaded and are kept in a persistent term
-      # (as in bonfire_effigies_test and fire_brigade_test), so the switch is set before a fresh load.
-      Application.put_env(:bezgelor_world, :show_and_tell_illusions, false)
-      :persistent_term.erase({ZoneAbilities, :data})
-
-      on_exit(fn ->
-        Application.delete_env(:bezgelor_world, :show_and_tell_illusions)
-        :persistent_term.erase({ZoneAbilities, :data})
-      end)
-
-      guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
-      refute_bar()
-
-      Instance.cast_objective_ability(zone, guid, %{
-        spell4_id: @buzzbing,
-        target_id: 0,
-        client_cast_id: 4
-      })
-
-      Process.sleep(1_000)
-      assert objectives(id) == [1, 0, 0, 0, 0]
-      assert ZoneAbilities.with_designed(ZoneAbilities.parse(nil)).links[6_583] == nil
     end
   end
 

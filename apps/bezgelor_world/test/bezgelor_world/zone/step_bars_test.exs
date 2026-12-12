@@ -38,8 +38,7 @@ defmodule BezgelorWorld.Zone.StepBarsTest do
              creature: 17_621,
              shortcut_set: 0,
              set: 138,
-             reach: 20.0,
-             switch: :show_and_tell_illusions
+             reach: 20.0
            }
 
     assert [_show] = shown_set(out)

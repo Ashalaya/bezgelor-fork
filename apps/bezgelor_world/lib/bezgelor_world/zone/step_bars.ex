@@ -15,7 +15,7 @@ defmodule BezgelorWorld.Zone.StepBars do
   player's info, so a bar is only sent when it changes, and a new session starts with none.
 
   The reach (20 m) and the bar's slot (0) are designed, not client data (docs/design/designed-values.md,
-  "Show and Tell"). Switch: `config :bezgelor_world, show_and_tell_illusions: false`.
+  "Show and Tell").
   """
 
   alias BezgelorWorld.Quest.QuestLog
@@ -28,8 +28,7 @@ defmodule BezgelorWorld.Zone.StepBars do
       creature: 17_621,
       shortcut_set: 0,
       set: 138,
-      reach: 20.0,
-      switch: :show_and_tell_illusions
+      reach: 20.0
     }
   ]
 
@@ -86,9 +85,6 @@ defmodule BezgelorWorld.Zone.StepBars do
   end
 
   defp wanted?(bar, log, near?) do
-    switch_on?(bar) and QuestLog.objective_active?(log, bar.quest, bar.index) and
-      near?.(bar.creature, bar.reach)
+    QuestLog.objective_active?(log, bar.quest, bar.index) and near?.(bar.creature, bar.reach)
   end
-
-  defp switch_on?(%{switch: key}), do: Application.get_env(:bezgelor_world, key, true) == true
 end

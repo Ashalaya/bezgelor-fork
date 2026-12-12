@@ -3345,9 +3345,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   reach 20 m); the other three threats are cast and complete nothing. Spell 26720 has no range of its own (min and max
   range 0), so the reach is ours, the same 20 m as the bar. The airman is not used up (`aimed`). The 20 m is our choice
   (reports 2251 and 2270 stood 2 m and 15 m from him). Where: `Zone.StepBars` (bar), `Quest.ZoneAbilities` (the link),
-  `Zone.Instance` (`step_bars/2`, `step_bars_left/2`, `bar_button`). Switch `show_and_tell_illusions: false`: the bar is
-  read from the switch each time, so it takes effect at once; the credit link is read once, when the zone abilities
-  load, so the credit goes off only after a restart (the same as `effigy_torch`). Status: designed, not checked in a
+  `Zone.Instance` (`step_bars/2`, `step_bars_left/2`, `bar_button`). Status: designed, not checked in a
   client. Client check: that bar 138 appears in slot 0 as shown, that a press of the Threaten With Buzzbing button is the
   one the client sends for step 1, and what a zone change does to a shown bar (it is hidden on leave here).
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant
