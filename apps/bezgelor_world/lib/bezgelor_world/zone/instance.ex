@@ -3529,9 +3529,7 @@ defmodule BezgelorWorld.Zone.Instance do
     case Creatures.get(state.zone_creatures, guid, now()) do
       %{} = creature ->
         if Map.get(creature, :incarnation, 0) == incarnation,
-          do:
-            {:noreply,
-             state |> release_riders(guid) |> despawn_after_casts(guid, incarnation, deadline)},
+          do: {:noreply, despawn_after_casts(state, guid, incarnation, deadline)},
           else: {:noreply, state}
 
       nil ->
@@ -3541,7 +3539,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A field unit's longest stay is up (Spell.FieldUnit.max_lifetime_ms/0): its cast's end was missed.
   def handle_info({:despawn_field_unit, guid}, state),
-    do: {:noreply, state |> release_riders(guid) |> despawn_field_unit(guid)}
+    do: {:noreply, despawn_field_unit(state, guid)}
 
   # A corpse's time is up (Zone.Creatures.despawn_corpse/2).
   def handle_info({:despawn_corpse, guid}, state) do
@@ -4884,6 +4882,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp despawn_field_unit(state, guid) do
     case Map.get(state.zone_creatures.creatures, guid) do
       %{spawn_def: %{field_unit: _}} ->
+        state = release_riders(state, guid)
         %{state | zone_creatures: Creatures.remove(state.zone_creatures, guid)}
 
       _ ->
@@ -5672,6 +5671,8 @@ defmodule BezgelorWorld.Zone.Instance do
         state
       end,
       despawn: fn state, guid ->
+        state = release_riders(state, guid)
+
         %{
           state
           | zone_creatures: Creatures.remove(state.zone_creatures, guid),
@@ -9370,6 +9371,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       state
     else
+      state = release_riders(state, guid)
       %{state | zone_creatures: Creatures.despawn_unit(state.zone_creatures, guid)}
     end
   end
@@ -9807,6 +9809,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # The end of a battleground: the dead are brought back where they fell, with no teleport (Zone.PvpHooks).
   defp script_effect(state, {:pvp_revive, guid}), do: resurrect_player(state, guid, :pvp_wave)
+
+  # A script's despawn of a unit a player may sit in (`ScriptHooks.despawn/3`): the rider gets down first.
+  defp script_effect(state, {:release_riders, unit_id}), do: release_riders(state, unit_id)
 
   # A script's push (Halls of the Bloodsworn's ejector panels, the Protogames launchers): the player is
   # carried there, its own client included.

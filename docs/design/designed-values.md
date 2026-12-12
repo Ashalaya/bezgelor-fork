@@ -5248,7 +5248,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   0x14047bac0 to zero the seat id); destroying the vehicle entity (0x1403d98f0, 0x1403d9590) does not, and
   ClientVehicleDisembark is built only by 0x14039e400, which needs the vehicle in the client's entity table. A
   rider whose vehicle went from the client's view therefore stayed attached with no way out (the riding pose in
-  combat, no held attack). Status: reference. Not covered: why the Road Kill bike left the rider's view in the
+  combat, no held attack). Status: derived (client). Not covered: why the Road Kill bike left the rider's view in the
   report is not shown by the log; the run-over step (8537, spell 38731) is still not built.
 - **Survey Says: the visible objective is done with the hidden checklist** (2026-12-10, reports 629, 1501, 1729).
   Quest 5970 has 9039 "Search for survey data on fallen surveyors" (SucceedCSI, count 1, TargetGroup 2901) and a hidden

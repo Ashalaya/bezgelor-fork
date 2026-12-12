@@ -2303,6 +2303,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     if Map.has_key?(state.zone_creatures.creatures, guid) do
       view = player_view_of_creature(state, guid)
 
+      # A player seated in the unit gets down before it goes (Instance `release_riders/2`).
+      state = effect.(state, {:release_riders, guid})
+
       state =
         Enum.reduce(Scripts.creature_keys(scripts(state), guid), state, &unload(&2, &1, effect))
 

@@ -19,8 +19,27 @@ defmodule BezgelorWorld.Travel.VehicleSeatReleaseTest do
   @bike 46_129
   @bike_at {4223.262, -943.042, 330.166}
 
+  defmodule Fixtures do
+    @moduledoc false
+    use BezgelorWorld.Script, name: "VehicleSeatReleaseFixtures"
+
+    # What a script does to a unit a player sits in: hide it from them, or take it away.
+    @impl true
+    def on_signal(:hide_from, {player, creature_id}, _ctx),
+      do: [{:hide_from, player, {:creature_id, creature_id}}]
+
+    def on_signal(:despawn, creature_id, _ctx), do: [{:despawn, {:creature_id, creature_id}}]
+    def on_signal(_name, _data, _ctx), do: :ok
+  end
+
   setup do
-    zone = start_zone(world_id: 51, instance_id: 870_000 + System.unique_integer([:positive]))
+    zone =
+      start_zone(
+        world_id: 51,
+        instance_id: 870_000 + System.unique_integer([:positive]),
+        scripts: [{:map, :all, Fixtures, nil}]
+      )
+
     assert [bike] = creatures_of(zone, @bike, @bike_at, 5.0)
     g = player(zone, 0)
     collect_packets(300)
@@ -81,9 +100,41 @@ defmodule BezgelorWorld.Travel.VehicleSeatReleaseTest do
     assert bike.entity.guid in leaving
   end
 
-  test "control: the rider stays seated while the bike stands", %{zone: zone, rider: g} do
-    _ = Instance.info(zone)
-    assert %{guid: _} = vehicle(zone, g)
+  test "an immediate DespawnUnit (speed pad, tank, crystal) unseats the rider", %{
+    zone: zone,
+    bike: bike,
+    rider: g
+  } do
+    collect_packets(100)
+
+    send(
+      GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1))),
+      {:spell_impact, g, g, [{:despawn_unit, bike.entity.guid, 0}], nil}
+    )
+
+    ops = collect_packets(400) |> Enum.map(&elem(&1, 0))
+    assert :server_vehicle_passenger_remove in ops
+    assert vehicle(zone, g) == nil
+    assert Instance.get_creature(zone, bike.entity.guid) == nil
+  end
+
+  test "a script that despawns the bike unseats the rider", %{zone: zone, bike: bike, rider: g} do
+    collect_packets(100)
+    Instance.scripts(zone, {:signal_maps, :despawn, @bike})
+    ops = collect_packets(400) |> Enum.map(&elem(&1, 0))
+    assert :server_vehicle_passenger_remove in ops
+    assert vehicle(zone, g) == nil
+  end
+
+  test "a script that hides the bike from its rider unseats them", %{
+    zone: zone,
+    rider: g
+  } do
+    collect_packets(100)
+    Instance.scripts(zone, {:signal_maps, :hide_from, {g, @bike}})
+    ops = collect_packets(400) |> Enum.map(&elem(&1, 0))
+    assert :server_vehicle_passenger_remove in ops
+    assert vehicle(zone, g) == nil
   end
 
   defp player(zone, n) do
