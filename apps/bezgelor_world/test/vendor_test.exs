@@ -408,6 +408,15 @@ defmodule BezgelorWorld.VendorTest do
       refute Vendor.stylist?(@mazzu)
     end
 
+    test "a reputation vendor of the Deradune Watch is offered as a vendor (issue 1710)" do
+      # Mika, Bloodfire Reputation Vendor (Deradune; Creature2 affiliation 548, "The Deradune
+      # Watch"). Her row is in the tables with no interaction flags of her own, so only her
+      # affiliation makes her a vendor; without one the client gets no Vendor activation.
+      mika = 10_004
+      assert {:ok, %{vendor_type: "deradune_rep"}} = BezgelorData.Store.get_vendor_by_creature(mika)
+      assert Vendor.offered?(mika), "Mika (10004) is not offered as a vendor"
+    end
+
     test "a creature that is no vendor is not offered" do
       refute Vendor.offered?(25_992)
       refute Vendor.offered?(999_999_999)
