@@ -289,6 +289,13 @@ defmodule BezgelorWorld.Quest.LevellingBlockersTest do
   end
 
   describe "consecutive steps at one marker (#345)" do
+    # With the prototypes as quest abilities (the default, `Scripts.NoRefunds`, GitHub #1725) the steps are no
+    # places; the switch brings the stand-in back.
+    setup do
+      Application.put_env(:bezgelor_world, :veggie_cannons, false)
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :veggie_cannons) end)
+    end
+
     test "No Refunds (6779): standing at the target does the four Veggie Cannon steps in order" do
       info = quest_info([%{id: 6779, state: 1, objectives: [1, 0, 0, 0, 0]}])
       {info, out} = PlayerQuests.moved(info, 22, @veggie_target)
