@@ -238,7 +238,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @spec checklist_gate(non_neg_integer() | nil) :: non_neg_integer() | nil
   def checklist_gate(creature_id) do
     case bit_gate(creature_id) do
-      {id, objectives} -> if Enum.all?(objectives, &names?(&1, creature_id)), do: id
+      {id, objectives} -> if Enum.all?(objectives, &owns_bit?(&1, creature_id)), do: id
       nil -> nil
     end
   end
@@ -252,10 +252,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @spec follower_gate(non_neg_integer() | nil) :: non_neg_integer() | nil
   def follower_gate(creature_id) do
     case bit_gate(creature_id) do
-      {id, objectives} -> if not Enum.any?(objectives, &names?(&1, creature_id)), do: id
+      {id, objectives} -> if not Enum.any?(objectives, &owns_bit?(&1, creature_id)), do: id
       nil -> nil
     end
   end
+
+  # Defense Breach: visibility prerequisite 26535 reads the hidden checklist (17804),
+  # which names no units. Each entrance and its drill share the entrance's assigned bit.
+  defp owns_bit?(%{id: 17_804}, creature_id) when creature_id in [17_549, 20_414], do: true
+  defp owns_bit?(objective, creature_id), do: names?(objective, creature_id)
 
   # A visibility prerequisite whose checklist bits must all be clear (type 94, NotEqual, read
   # through plain AND references) and whose other conditions the server reads from the quest log:
