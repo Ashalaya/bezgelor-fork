@@ -112,6 +112,15 @@ defmodule BezgelorWorld.Zone.MountTest do
     end
   end
 
+  # Drops the packets already sent to `tag` (not checked again).
+  defp flush_sent(tag) do
+    receive do
+      {:sent, ^tag, _op, _data, _verdict} -> flush_sent(tag)
+    after
+      0 -> :ok
+    end
+  end
+
   defp encode(%module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())
     PacketWriter.to_binary(writer)
@@ -575,6 +584,8 @@ defmodule BezgelorWorld.Zone.MountTest do
     Instance.cast_spell(zone, @rider, %{spell4_id: @rocket_bike})
     BezgelorWorld.TestHelpers.wait_until(fn -> mount_of(zone, @rider) != nil end, 6_000)
     bike = mount_of(zone, @rider).guid
+    # Entry and summon packets are not the hit's: only what comes after the spawn counts.
+    flush_sent(:rider)
 
     # The same hostile snowstalker as the mount's test above, next to the rider.
     {:ok, guid} = CreatureManager.spawn_creature(1, {1003.0, 10.0, 1000.0}, world_id)
