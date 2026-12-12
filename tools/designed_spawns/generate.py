@@ -153,6 +153,13 @@ CORRECTED_PLACES = {
     # reports 708 and 1703, both filed inside after the kill step). QuestDirection 214 sends a player in WorldZone 1833
     # to WorldLocation2 17981, the room where the capture has Redmoon First Mate Darguna (24100), Blackbeak (24106) and
     # the Wooden Stake (25412) that 25413's row names; Migisi stands on that stake.
+    # "Too Important to Die" (5361), objective 7850 "Rescue Master Scribe Ernust" (SucceedCSI, 3 s, reach 1.0 m): the rule
+    # stood 22734 (never captured) on the marker WorldLocation2 42653, inside the wrecked tank the players stand on
+    # (production reports 408, 2404 and 2440: "stuck inside the geo of a tank"). All three players stood at one spot,
+    # 0.6 to 0.8 m from the marker sideways and 5.2 to 5.5 m above it; he stands where they stood (their mean).
+    (51, 22734, 5361): ((2238.633, -988.067, -313.9),
+                        "stood where the players of reports 408, 2404 and 2440 stood, 5 m above the marker inside the "
+                        "wrecked tank, within his 1.0 m rescue reach"),
     (51, 25413, 5578): ((3966.749, -1191.766, -140.5911),
                         "stood on the captured Wooden Stake (25412) in the room inside the Fortune's Fool where "
                         "QuestDirection 214 leads (WorldLocation2 17981); the marker is the hull door outside, 200 m "
