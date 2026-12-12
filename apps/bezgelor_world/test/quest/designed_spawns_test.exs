@@ -40,14 +40,16 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
   test "designed units keep a metre from other units except for intended scenery pairs" do
     # Check different creature IDs as well as duplicates. The Poxbrew prisoners are
-    # deliberately inside their captured cage props, which remain separate cure targets.
+    # deliberately inside their captured cage props, which remain separate cure targets;
+    # Exo-Lab 14's XAS Scientists stand inside their designed Eldan Cages.
     offenders =
       for zone <- Store.get_all_spawn_zones(),
           world = zone.world_id,
           {:ok, defs, _designed} <- [Creatures.world_spawn_defs(world)],
           {a, b} <- overlaps_within(defs, 1.0),
           Map.get(a, :designed, false) or Map.get(b, :designed, false),
-          not poxbrew_cage_pair?(world, a, b) do
+          not poxbrew_cage_pair?(world, a, b),
+          not exo_lab_cage_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
          Map.get(b, :designed, false), Float.round(distance(a.position, b.position), 3)}
       end
@@ -73,6 +75,21 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     do: poxbrew_cage_pair?(world, cage, prisoner)
 
   defp poxbrew_cage_pair?(_world, _a, _b), do: false
+
+  # Exo-Lab 14's XAS Scientists stand inside their Eldan Cages (Caged Science, 5261): both designed,
+  # one place.
+  @exo_lab_cage 23_556
+  @exo_lab_scientists [23_437, 23_438, 23_439]
+
+  defp exo_lab_cage_pair?(51, %{creature_id: @exo_lab_cage, position: p}, %{creature_id: s, position: p})
+       when s in @exo_lab_scientists,
+       do: true
+
+  defp exo_lab_cage_pair?(51, %{creature_id: s} = scientist, %{creature_id: @exo_lab_cage} = cage)
+       when s in @exo_lab_scientists,
+       do: exo_lab_cage_pair?(51, cage, scientist)
+
+  defp exo_lab_cage_pair?(_world, _a, _b), do: false
 
   defp overlaps_within(defs, radius) do
     defs

@@ -4733,6 +4733,22 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   the Fortune's Fool where QuestDirection 214 leads (WorldLocation2 17981), not on the marker 17980 at the hull door
   200 m above. Both were first made as moves in `designed_spawn_moves.json`, which is for captured units (the 1.1.6
   gate); the positions are the same. Basis: the capture and the client's direction. Status: derived.
+- **Exo-Lab 14's Cage Panels, cages and scientists stand inside the lab** (2026-12-12). Every objective of Caged
+  Science (5261) has the one marker WorldLocation2 37190, the lab's door on the surface (y -1063.5), so the rules heaped
+  the four Cage Panels (35249) on it, about 160 m above the lab (floor at y -1222 to -1229). `CORRECTED_PLACES` now
+  hangs each on its pillar between the cages, within 2.5 m of where Jabbithole's users saw it, at the place and facing a
+  client test measured (then turned half a turn and set 2 m back against the pillar in later client tests), all at
+  y -1224.9. A correction may now name a list of positions, one for each unit the rules placed for the creature and
+  quest, and a rotation or a list of rotations. The panels are sent at that height (`keep_height`, the generator's
+  `KEEP_HEIGHT`, read by `DesignedSpawns`): the client lowered one of a pair onto the floor under it. The four Eldan
+  Cages (Creature2 23556, the "For XAS Scientists - NEWONE" forcefield of the Cage Panels) and an XAS Scientist in
+  each (23437, 23438, 23439, 23437; shown until Caged Science is done, prerequisite 7760) stand in
+  `designed_scenery.json` at the place, height and facing a client test measured at each cage (within 2 m of
+  Jabbithole's sightings); which scientist is in which cage is not known. The cages are sent as SimpleCollidable units
+  (entity type 32), so a player cannot walk into one. Using a Cage Panel removes the nearest cage, and its scientist
+  runs 15 m towards the lab's middle and is gone 3 s later (a client test); both stand again a minute later
+  (`Scripts.ExoLab14Cages`; the run and the times designed). Basis: Jabbithole's database (its users' copy), client
+  tests. Status: derived (places), designed (the cage script).
 - **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.

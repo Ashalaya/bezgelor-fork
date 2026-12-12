@@ -117,7 +117,7 @@ defmodule BezgelorWorld.DesignedSpawns do
       stand_in: e["role"] == "kill" and e["provenance"] == "guess" and e["stand_in"] != false
     }
     |> put_active_prop(e["active_prop_id"])
-    |> put_keep_height(e["role"])
+    |> put_keep_height(e["role"], e["keep_height"])
     |> put_switch(e["switch"])
   end
 
@@ -126,9 +126,11 @@ defmodule BezgelorWorld.DesignedSpawns do
   # default movement state, the client lowers a unit onto the terrain under it, which under a museum
   # floor is below the floor, and the displayed relic stood out of sight (the Blue Horizon and Illium
   # museums, release 1.2.1 client test). Designed, docs/design/designed-values.md, "The relic displays of
-  # the museums".
-  defp put_keep_height(spawn_def, "display"), do: Map.put(spawn_def, :keep_height, true)
-  defp put_keep_height(spawn_def, _role), do: spawn_def
+  # the museums". An entry may also say `"keep_height": true` (`KEEP_HEIGHT` of the generator): Exo-Lab
+  # 14's Cage Panels hang on a pillar, and a client test saw one of a pair drop to the floor.
+  defp put_keep_height(spawn_def, "display", _keep), do: Map.put(spawn_def, :keep_height, true)
+  defp put_keep_height(spawn_def, _role, true), do: Map.put(spawn_def, :keep_height, true)
+  defp put_keep_height(spawn_def, _role, _keep), do: spawn_def
 
   defp put_switch(spawn_def, name) when is_binary(name) do
     case Map.fetch(@switches, name) do

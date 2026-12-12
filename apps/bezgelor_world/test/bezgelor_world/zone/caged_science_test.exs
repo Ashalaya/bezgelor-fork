@@ -4,14 +4,17 @@ defmodule BezgelorWorld.Zone.CagedScienceTest do
   (PathSoldierActivate mode 1 or 2), one bit per panel's QuestChecklistIdx. The four designed panels
   carried no index, so every one was bit 0: after the first, all read as done and the player stayed at
   25 % (player report 1791; 8 holders, none past one panel, no completion).
+
+  The panels stand inside Exo-Lab 14 by the Eldan Cages, where Jabbithole's users saw them (two pairs, 36 m apart),
+  not at the lab's door on the surface (`Zone.ExoLab14SpawnsTest`), so the player walks to each one before using it.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
-  # designed_spawns.json, world 51, Exo-Lab 14.
-  @panels {4872.5, -1063.5, -4228.0}
+  # designed_spawns.json, world 51, Exo-Lab 14: between the two pairs of Cage Panels.
+  @panels {5172.0, -1224.9, -4208.5}
 
   setup do
     id = 70_000 + System.unique_integer([:positive])
@@ -21,7 +24,10 @@ defmodule BezgelorWorld.Zone.CagedScienceTest do
     {:ok, id: id, zone: zone}
   end
 
-  defp panels(zone), do: creatures_of(zone, 35_249, @panels, 8.0)
+  defp panels(zone), do: creatures_of(zone, 35_249, @panels, 25.0)
+
+  # Stand 1 m beside the panel, as a player who walked up to it.
+  defp beside(%{entity: %{position: {x, y, z}}}), do: {x - 1.0, y, z}
 
   defp index(panel), do: Map.get(panel.spawn_def || %{}, :quest_checklist_idx) || 0
 
@@ -50,6 +56,8 @@ defmodule BezgelorWorld.Zone.CagedScienceTest do
     assert length(closed) == 3, "the panels still share bit 0"
 
     for panel <- closed do
+      Instance.player_relocated(zone, guid, beside(panel), {0.0, 0.0, 0.0})
+      _ = Instance.info(zone)
       Instance.activate_unit(zone, guid, panel.entity.guid, :cast, 1)
       Process.sleep(2_400)
       _ = Instance.info(zone)

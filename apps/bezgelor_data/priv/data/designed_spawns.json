@@ -23990,12 +23990,12 @@
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4869.856,
-    -1063.542,
-    -4226.937
+    5170.35,
+    -1224.9,
+    -4190.28
    ],
    "rotation": [
-    0.0,
+    1.003913,
     0.0,
     0.0
    ],
@@ -24007,20 +24007,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "objective 7647 marker WorldLocation2 37190 (activate of 4)",
-   "provenance": "derived"
+   "basis": "objective 7647 marker WorldLocation2 37190 (activate of 4); corrected by hand: stands where Jabbithole's users saw a Cage Panel inside Exo-Lab 14, by the Eldan Cages (4 places, 2 sightings each, Jabbithole creatures 7642, 29027); the marker WorldLocation2 37190 is the lab's door on the surface, 160 m above; place and facing measured on the pillar in a client test (facing then turned half a turn and set 2 m back against the pillar, client tests), height of the panel that showed right",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 51,
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4872.068,
-    -1063.542,
-    -4225.964
+    5172.81,
+    -1224.9,
+    -4227.83
    ],
    "rotation": [
-    0.0,
+    1.654049,
     0.0,
     0.0
    ],
@@ -24032,20 +24033,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
-   "provenance": "derived"
+   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190); corrected by hand: stands where Jabbithole's users saw a Cage Panel inside Exo-Lab 14, by the Eldan Cages (4 places, 2 sightings each, Jabbithole creatures 7642, 29027); the marker WorldLocation2 37190 is the lab's door on the surface, 160 m above; place and facing measured on the pillar in a client test (facing then turned half a turn and set 2 m back against the pillar, client tests), height of the panel that showed right",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 51,
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4874.094,
-    -1063.542,
-    -4226.752
+    5171.98,
+    -1224.9,
+    -4191.27
    ],
    "rotation": [
-    0.0,
+    -0.00384,
     0.0,
     0.0
    ],
@@ -24057,20 +24059,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
-   "provenance": "derived"
+   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190); corrected by hand: stands where Jabbithole's users saw a Cage Panel inside Exo-Lab 14, by the Eldan Cages (4 places, 2 sightings each, Jabbithole creatures 7642, 29027); the marker WorldLocation2 37190 is the lab's door on the surface, 160 m above; place and facing measured on the pillar in a client test (facing then turned half a turn and set 2 m back against the pillar, client tests), height of the panel that showed right",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 51,
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4874.28,
-    -1063.542,
-    -4230.99
+    5174.49,
+    -1224.9,
+    -4226.5
    ],
    "rotation": [
-    0.0,
+    -3.13688,
     0.0,
     0.0
    ],
@@ -24082,8 +24085,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
-   "provenance": "derived"
+   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190); corrected by hand: stands where Jabbithole's users saw a Cage Panel inside Exo-Lab 14, by the Eldan Cages (4 places, 2 sightings each, Jabbithole creatures 7642, 29027); the marker WorldLocation2 37190 is the lab's door on the surface, 160 m above; place and facing measured on the pillar in a client test (facing then turned half a turn and set 2 m back against the pillar, client tests), height of the panel that showed right",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 51,

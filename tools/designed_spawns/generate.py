@@ -135,8 +135,9 @@ DIRECTION_OBJECTIVES = {
 }
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
-# 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why). A correction that matches no
-# placed unit, or more than one, stops the run. Captured units are moved in designed_spawn_moves.json instead.
+# 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why), or (list of positions, why) for
+# a creature the rules placed several times for the quest, with an optional third element, the rotation. A correction that matches a different number of placed units
+# stops the run. Captured units are moved in designed_spawn_moves.json instead.
 CORRECTED_PLACES = {
     # "Calling the Arkship" (4926), objective 6960 "Speak with Technician Nanci behind the Chronicle House": the rule put
     # 18761 (Technician Nanci - Personal, never captured) on the marker WorldLocation2 13559 but 3 m to the side, since
@@ -177,7 +178,26 @@ CORRECTED_PLACES = {
                         "stands on the Chip objective 16493's QuestDirection 2159 entry, WorldLocation2 42307 in the museum "
                         "(zone 4380, world 22), on the museum floor; the rule put it in world 51 beside the giver 53812 (report 2145; "
                         "Jabbithole sightings at (-3390, -1032, -1673))"),
+    # Exo-Lab 14 (Algoroc, world 51): "Caged Science" (5261). Every objective has the one marker WorldLocation2 37190,
+    # the lab's door on the surface (y -1063.5), so the rules stood the four Cage Panels in a heap at the door, 160 m
+    # above the lab the players are sent into (the lab's floor is at y -1222 to -1229: the captured Security Avatar
+    # 23836 and Eldan Data Terminal 18414). Each stands where Jabbithole's users saw it inside the lab (Jabbithole
+    # creatures 7642/29027), at the place and facing a client test measured on its pillar.
+    # The four Cage Panels stand in pairs, 2 m apart, by the lab's two pairs of Eldan Cages (Jabbithole sees the cages at
+    # (5177, -4194), (5165, -4187), (5179, -4222), (5168, -4232)): one panel for each cage, as the objective counts 4.
+    (51, 35249, 5261): ([(5170.35, -1224.9, -4190.28), (5171.98, -1224.9, -4191.27),
+                         (5172.81, -1224.9, -4227.83), (5174.49, -1224.9, -4226.5)],
+                        "stands where Jabbithole's users saw a Cage Panel inside Exo-Lab 14, by the Eldan Cages (4 places, "
+                        "2 sightings each, Jabbithole creatures 7642, 29027); the marker WorldLocation2 37190 is the lab's "
+                        "door on the surface, 160 m above; place and facing measured on the pillar in a client test (facing then turned "
+                        "half a turn and set 2 m back against the pillar, client tests), "
+                        "height of the panel that showed right",
+                        [(1.003913, 0.0, 0.0), (-0.00384, 0.0, 0.0), (1.654049, 0.0, 0.0), (-3.13688, 0.0, 0.0)]),
 }
+# Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
+# client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
+# pair drop to the floor while the other stayed at its height.
+KEEP_HEIGHT = {(51, 35249, 5261)}
 # Repeatable (daily and periodic) quests are left out of the rules by default: there are 650 of them
 # in the band and none was ever placed. These are placed anyway, each with the reason. The audit
 # (docs/design/quest-gear-audit-16-20.md) found "Chomping at the Roots" (Galeras level 20, Oakby Farm
@@ -1913,19 +1933,28 @@ def main():
 
     def correct_places():
         """Stand the units of CORRECTED_PLACES where the table says, once every rule has placed its units.
-        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world."""
-        for (world, cid, qid), (target, why) in sorted(CORRECTED_PLACES.items()):
+        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world.
+        A list of positions stands that many units of the creature, in the order the rules placed them. An optional third
+        element is the unit's rotation (yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
+        a list of rotations, one for each position of a list."""
+        for (world, cid, qid), (target, why, *turn) in sorted(CORRECTED_PLACES.items()):
+            targets = target if isinstance(target, list) else [target]
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)]
-            if len(hits) != 1:
-                sys.exit('CORRECTED_PLACES: creature %d of quest %d in world %d matches %d placed units, not 1'
-                         % (cid, qid, world, len(hits)))
-            e = hits[0]
-            to_world, pos = target if len(target) == 2 else (world, target)
-            e['world_id'] = to_world
-            e['position'] = [round(v, 4) for v in pos]
-            e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
-            # The spot is a client row (a marker or a direction entry), not a guess.
-            e['provenance'] = 'derived'
+            if len(hits) != len(targets):
+                sys.exit('CORRECTED_PLACES: creature %d of quest %d in world %d matches %d placed units, not %d'
+                         % (cid, qid, world, len(hits), len(targets)))
+            turns = turn[0] if turn and isinstance(turn[0], list) else [turn[0] if turn else None] * len(targets)
+            for e, t, rotation in zip(hits, targets, turns):
+                to_world, pos = t if len(t) == 2 else (world, t)
+                e['world_id'] = to_world
+                e['position'] = [round(v, 4) for v in pos]
+                if rotation:
+                    e['rotation'] = [round(v, 6) for v in rotation]
+                if (world, cid, qid) in KEEP_HEIGHT:
+                    e['keep_height'] = True
+                e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
+                # The spot is a client row (a marker or a direction entry) or a cited sighting, not a guess.
+                e['provenance'] = 'derived'
 
     correct_places()
 
