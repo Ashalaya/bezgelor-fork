@@ -65,9 +65,11 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   # sightings of Creature2 23453/23454/23455 in world 1319, rounded to the metre): west along z 5107
   # (-938 at x 9721, -939 to x 9735, the floor -942 from x 9740), east along z 5107 (-939 from x 9828,
   # the floor from x 9817), the lower corridor at x 9782-9786 (-945 to z 5138, a ramp to -942 at z 5128).
+  # The last bend west and east, where the way from the exit meets the hold's floor, is measured in the
+  # client (9740.45 -942.50 5107.70 and 9823.77 -942.54 5108.66).
   @routes %{
-    @west => [@west, {9721.0, -938.0, 5109.0}, {9734.0, -939.0, 5107.0}, {9741.0, -942.0, 5107.0}],
-    @east => [@east, {9829.0, -939.0, 5107.5}, {9817.0, -942.0, 5107.5}],
+    @west => [@west, {9721.0, -938.0, 5109.0}, {9734.0, -939.0, 5107.0}, {9740.45, -942.5, 5107.7}],
+    @east => [@east, {9829.0, -939.0, 5107.5}, {9823.77, -942.54, 5108.66}],
     @south => [@south, {9783.0, -945.0, 5160.0}, {9785.0, -945.0, 5139.0}, {9783.0, -942.0, 5127.0}]
   }
   # A route point counts as reached within this, and a unit within @on_route of one is on that route.
