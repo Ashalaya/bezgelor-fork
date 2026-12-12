@@ -143,11 +143,6 @@ defmodule BezgelorWorld.Zone.MountTest do
     state.player_info[guid].mount
   end
 
-  defp health_of({world_id, instance_id}, guid) do
-    state = GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state)
-    state.entities[guid].health
-  end
-
   # The packets of the summon sequence, in the order sent.
   @summon_ops [
     :server_entity_create,
@@ -596,9 +591,10 @@ defmodule BezgelorWorld.Zone.MountTest do
 
     CreatureViewers.add(guid, rider)
 
-    # The hit lands: the health is written after the dismount it would cause, in the same
-    # message, so the pilot's mount is settled once the health is down.
-    BezgelorWorld.TestHelpers.wait_until(fn -> health_of(zone, @rider) < 100 end, 10_000)
+    # Every hit sends the pilot its health (ServerPlayerHealthUpdate), after whatever the hit
+    # does to the mount. No passenger removal came before it, and the bike is still the mount.
+    sent = collect_until(:rider, :server_player_health_update, 10_000)
+    refute :server_vehicle_passenger_remove in ops(sent)
     assert %{guid: ^bike} = mount_of(zone, @rider)
 
     CreatureViewers.remove(guid, rider)
