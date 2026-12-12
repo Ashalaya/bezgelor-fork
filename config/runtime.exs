@@ -954,6 +954,19 @@ if config_env() == :prod do
     port: port.("API_PORT", 4002),
     ip: ip.("API_IP", "0.0.0.0")
 
+  # The admin API (BezgelorApi.Admin.Router): a few game-master actions for tools on this host, on
+  # 127.0.0.1 only. Off unless ADMIN_API_TOKEN (32+ characters) and ADMIN_API_ACCOUNT_ID are set.
+  admin_account_id =
+    case Integer.parse(System.get_env("ADMIN_API_ACCOUNT_ID", "")) do
+      {id, ""} when id > 0 -> id
+      _ -> nil
+    end
+
+  config :bezgelor_api, :admin,
+    token: System.get_env("ADMIN_API_TOKEN"),
+    account_id: admin_account_id,
+    port: port.("ADMIN_API_PORT", 4004)
+
   # Email: Resend (https://resend.com) through Swoosh. The sending domain's DNS records come
   # from Resend's dashboard (docs/deploy/README.md).
   config :bezgelor_portal, BezgelorPortal.Mailer,
