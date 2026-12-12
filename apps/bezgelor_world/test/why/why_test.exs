@@ -332,7 +332,7 @@ defmodule BezgelorWorld.WhyTest do
         text = Enum.join(lines, "\n")
         refute text =~ "nothing is wrong that I can see", "#{creature_id}: #{text}"
         assert text =~ "type /shout while you target it", "#{creature_id}: #{text}"
-        assert text =~ "Shout at Tempest Refuge Citizens"
+        assert text =~ "'Evacuate Tempest Refuge' (\"Shout at Tempest Refuge Citizens\"): type /shout while you target it."
         assert meta.answer == :nothing_wrong
         assert Enum.any?(offered, &(&1.kind == :quest and &1.id == 5207))
       end

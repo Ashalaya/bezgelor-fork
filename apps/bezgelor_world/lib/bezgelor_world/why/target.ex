@@ -276,7 +276,13 @@ defmodule BezgelorWorld.Why.Target do
         command = ObjectiveRules.emote_command(o),
         is_binary(command),
         Enum.any?(ObjectiveRules.emote_ids(o), &ObjectiveRules.emote_matches?(o, creature_id, &1, groups)) do
-      %{kind: :info, quest_ids: [quest.id], text: "#{Quest.quote_title(quest.id)}: type /#{command} while you target it."}
+      step = with text when is_binary(text) <- Context.objective_text(o.id), do: BezgelorWorld.Why.Hidden.plain(text)
+
+      %{
+        kind: :info,
+        quest_ids: [quest.id],
+        text: "#{Quest.quote_title(quest.id)}#{if step, do: " (\"#{step}\")", else: ""}: type /#{command} while you target it."
+      }
     end
     |> Enum.uniq()
     |> Enum.take(@max_quests)
