@@ -6,23 +6,28 @@ defmodule BezgelorWorld.Quest.KillCredit do
   progress in per mille, and the client shows it as a percentage. Retail did not count every
   kill the same: a kill is worth the creature's XpMultiplier (UnitProperty2 131, from its
   Creature2Difficulty, ArcheType and Tier: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0,
-  Superior 1.75, Prime 3.2, ...), and a Grunt is one of the objective's count:
+  Superior 1.75, Prime 3.2, ...):
 
-      XpMultiplier / (0.5 * count)
+      XpMultiplier / (0.27 * count)
 
-  of the objective, rounded up to per mille (so that `count` Grunts make exactly 1000).
+  of the objective, rounded up to per mille.
 
-  Retail evidence, "Indigenous Intelligence" (Quest2 3668, QuestObjective 4791: KillTargetGroups,
-  count 5, as in the final client data), as observed by a community tester: a Skeech Scratcher
-  (11910, Challenger, 1.0) gives 40%, a Skeech Diviner (11907, Minion, 0.3) 12%. That is
-  1.0 / 2.5 and 0.3 / 2.5 exactly. The same quest on an older patch, before "Objective and
-  challenge counts have been adjusted for various quests" (patch notes, 2015-02-03), gave 17%
-  and 5%: a different count, the same 1.0 : 0.3. "Choppin' Down Stumpkins" (Quest2 4029) in a
-  2014 recording (https://youtu.be/a_QvfqBTmHo?t=1308) shows the same ratio again: a Pinewrath
-  Barktooth (Minion, 0.3) 22%, a Pinewrath Trunksplitter (Grunt, 0.5) 37%; its scale (100% =
-  1.35, not 2.5) is that patch's, not the final one. The cluster weight
-  (`clusterContributionValueDifficulty`: Challenger 0.8) does not fit the 40 : 12. Designed value (the scale): docs/design/designed-values.md, Quests,
-  "Tougher creatures advance kill objectives more".
+  Retail evidence:
+
+    * "Choppin' Down Stumpkins" (Quest2 4029, objective 5287, count 5), a recording
+      (https://youtu.be/a_QvfqBTmHo?t=1308): a Pinewrath Barktooth (Minion, 0.3) gives 22%, a
+      Pinewrath Trunksplitter (Grunt, 0.5) 37%; 0.3 / 1.35 and 0.5 / 1.35.
+    * "Burn It Down" (Quest2 4667, objective 7823, count 6), observed by a community tester: a
+      Dominion Front Gunner (Challenger, 1.0) gives about 62%; 1.0 / 1.62 = 61.7%.
+    * The ratio of two ranks in one objective is the XpMultiplier ratio, not the cluster weight
+      (`clusterContributionValueDifficulty`, Challenger 0.8): in "Indigenous Intelligence"
+      (Quest2 3668, objective 4791, count 5) a Skeech Scratcher (Challenger) gave 40% and a Skeech
+      Diviner (Minion) 12%, and on an older patch 17% and 5%, both 1.0 : 0.3. Its scale (100% =
+      2.5) does not fit 0.27 per count; it is one of seven dynamic kill objectives with flags 5
+      instead of 4, which may be the reason. Open.
+
+  The scale 0.27 per count is fitted to the first two quests. Designed value: docs/design/
+  designed-values.md, Quests, "Tougher creatures advance kill objectives more".
 
   A creature with no XpMultiplier (difficulty 0, critters) counts as before: one kill is
   `1/count`. The switch `config :bezgelor_world, :weighted_kill_credit, false` turns the
@@ -32,8 +37,8 @@ defmodule BezgelorWorld.Quest.KillCredit do
   alias BezgelorData.Store
   alias BezgelorWorld.CreatureProperties
 
-  # A Grunt's XpMultiplier: one kill of a Grunt is one of the objective's count.
-  @weight_per_count 0.5
+  # The XpMultiplier that is one of the objective's count (1.35 / 5 in Down Stumpkins).
+  @weight_per_count 0.27
   # UnitProperty2 131, XpMultiplier.
   @xp_multiplier 131
 
@@ -60,7 +65,7 @@ defmodule BezgelorWorld.Quest.KillCredit do
 
   @doc """
   The per mille a kill of XpMultiplier `weight` (> 0) adds to a dynamic objective of `count`:
-  `weight / (0.5 * count)`, rounded up (a hair below the next whole number counts as that
+  `weight / (0.27 * count)`, rounded up (a hair below the next whole number counts as that
   number, for float error), at least 1 and at most 1000.
   """
   @spec weight_permille(number(), pos_integer()) :: pos_integer()

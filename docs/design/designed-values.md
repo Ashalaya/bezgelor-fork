@@ -2751,19 +2751,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 
 - **Tougher creatures advance kill objectives more** (2026-12-12). A kill objective whose progress is per mille
   (`Info.dynamic?/1`: kill types 2, 8, 15, 16, 46 with a count above 1, about 500 objectives) adds, per kill,
-  `XpMultiplier / (0.5 * count)` of the objective, rounded up to per mille, where XpMultiplier is the creature's
+  `XpMultiplier / (0.27 * count)` of the objective, rounded up to per mille, where XpMultiplier is the creature's
   UnitProperty2 131 (Creature2Difficulty x ArcheType x Tier: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0,
-  Superior 1.75, Prime 3.2, group ranks more). A Grunt is one of the count. Basis: retail observations of
-  "Indigenous Intelligence" (3668, objective 4791, count 5 in the final client data) by a community tester: a Skeech
-  Scratcher (Challenger) gives 40%, a Skeech Diviner (Minion) 12%, 1.0 / 2.5 and 0.3 / 2.5. On an older patch the
-  same quest gave 17% and 5% (a different count, before "Objective and challenge counts have been adjusted",
-  patch notes 2015-02-03), and a 2014 recording of "Choppin' Down Stumpkins" (4029;
-  https://youtu.be/a_QvfqBTmHo?t=1308) shows a Pinewrath Barktooth (Minion) at 22% and a Pinewrath Trunksplitter
-  (Grunt) at 37%: both keep the XpMultiplier ratio, on their patch's scale. The cluster weight
-  (`clusterContributionValueDifficulty`, Challenger 0.8) does not fit the 40 : 12. A creature with no XpMultiplier
-  (difficulty 0, critter archetypes) counts as `1/count`, as before. Where: `BezgelorWorld.Quest.KillCredit`,
-  `QuestLog.apply_progress/3`. Switch: `config :bezgelor_world, :weighted_kill_credit, false`. Status: reference
-  (ratio and scale from retail observations), designed (rounding up).
+  Superior 1.75, Prime 3.2, group ranks more). Basis: a retail recording of "Choppin' Down Stumpkins" (4029,
+  count 5; https://youtu.be/a_QvfqBTmHo?t=1308): a Pinewrath Barktooth (Minion) 22%, a Pinewrath Trunksplitter
+  (Grunt) 37%, 0.3 / 1.35 and 0.5 / 1.35; a community tester's observation of "Burn It Down" (4667, count 6): a
+  Dominion Front Gunner (Challenger) about 62%, 1.0 / 1.62. The weight is the XpMultiplier, not the cluster weight
+  (`clusterContributionValueDifficulty`, Challenger 0.8): in "Indigenous Intelligence" (3668, count 5) a Skeech
+  Scratcher (Challenger) gave 40% and a Skeech Diviner (Minion) 12% (an older patch: 17% and 5%), 1.0 : 0.3. That
+  quest's scale (100% = 2.5) does not fit 0.27 per count; its objective is one of seven with flags 5 instead of 4.
+  Open. A creature with no XpMultiplier (difficulty 0, critter archetypes) counts as `1/count`, as before.
+  Objectives with flag 0x200 are not dynamic and count every kill the same (Crash Site Chaos 4947, count 8: 12.5% a
+  kill, observed). Where: `BezgelorWorld.Quest.KillCredit`, `QuestLog.apply_progress/3`. Switch:
+  `config :bezgelor_world, :weighted_kill_credit, false`. Status: reference (weights and ratio), designed (the scale
+  0.27 per count, fitted to two quests; rounding up).
 - **Exile Status Report in Greyshore** (2026-12-11). Creature2 51022 says "Read" and its activate spell is gated
   on completing "Girrok Ate My Status Report" (8964, Prerequisite 20950). The cast now shows the authored Greyshore
   report (LocalizedText 464282) to the reader only. A default story panel tagged Paper for 10 seconds is our choice, based
