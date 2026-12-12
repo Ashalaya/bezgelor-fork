@@ -332,7 +332,7 @@ defmodule BezgelorWorld.WhyTest do
         text = Enum.join(lines, "\n")
         refute text =~ "nothing is wrong that I can see", "#{creature_id}: #{text}"
         assert text =~ "type /shout while you target it", "#{creature_id}: #{text}"
-        assert text =~ "'Evacuate Tempest Refuge' (\"Shout at Tempest Refuge Citizen to warn them in Tempest Refuge\"): type /shout while you target it."
+        assert text =~ "'Evacuate Tempest Refuge' (\"Shout at Tempest Refuge Citizen to warn them in Tempest Refuge\"): type /shout while you target it. Each one counts once."
         assert meta.answer == :nothing_wrong
         assert Enum.any?(offered, &(&1.kind == :quest and &1.id == 5207))
       end
@@ -352,8 +352,16 @@ defmodule BezgelorWorld.WhyTest do
       {lines, _meta} = Why.explain_quest(5207, snap(%{log: open}))
       text = Enum.join(lines, "\n")
       assert text =~ "Still to do:"
-      assert text =~ "(1 of 5)"
-      assert text =~ "(type /shout at them)"
+      assert text =~ "(1 of 5) (type /shout at them)"
+    end
+
+    test "an emote step whose text names its command gets no second hint (Perform a /kneel, 18563)" do
+      # Quest 9689, its one objective 18563 "Perform a /kneel before the Spectre of Despair".
+      open = QuestLog.new([%{id: 9689, state: 1, flags: 2, objectives: [0], reset: nil}])
+      {lines, _meta} = Why.explain_quest(9689, snap(%{log: open}))
+      text = Enum.join(lines, "\n")
+      assert text =~ "/kneel"
+      refute text =~ "(type /kneel at them)"
     end
 
     test "a Friendly To All creature no content asks to kill is at peace (report 26)" do

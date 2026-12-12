@@ -263,8 +263,10 @@ defmodule BezgelorWorld.Why.Target do
 
   # -- an emote's unit ---------------------------------------------------------------------
 
-  # A living creature that an unfinished emote objective of an accepted quest counts
-  # (`ObjectiveRules.emote_matches?/4`): the step is done by typing the emote's command at it.
+  # A living creature that an emote objective the player can advance now counts (`QuestLog.objective_active?/3`:
+  # accepted, unfinished, not behind an earlier step; `ObjectiveRules.emote_matches?/4`): the step is done by
+  # typing the emote's command at it. Whether this unit already counted is not in the snapshot, so the text
+  # says each unit counts once.
   defp emote_findings(%{dead?: false, creature_id: creature_id}, snap)
        when is_integer(creature_id) and creature_id > 0 do
     groups = Relations.target_groups(creature_id)
@@ -272,7 +274,7 @@ defmodule BezgelorWorld.Why.Target do
     for quest <- QuestLog.active(snap.log),
         {:ok, info} <- [Info.get(quest.id)],
         {o, i} <- Enum.with_index(info.objectives),
-        Enum.at(quest.objectives, i, 0) < Info.max_progress(o),
+        QuestLog.objective_active?(snap.log, quest.id, i),
         command = ObjectiveRules.emote_command(o),
         is_binary(command),
         Enum.any?(ObjectiveRules.emote_ids(o), &ObjectiveRules.emote_matches?(o, creature_id, &1, groups)) do
@@ -281,7 +283,7 @@ defmodule BezgelorWorld.Why.Target do
       %{
         kind: :info,
         quest_ids: [quest.id],
-        text: "#{Quest.quote_title(quest.id)}#{if step, do: " (\"#{step}\")", else: ""}: type /#{command} while you target it."
+        text: "#{Quest.quote_title(quest.id)}#{if step, do: " (\"#{step}\")", else: ""}: type /#{command} while you target it. Each one counts once."
       }
     end
     |> Enum.uniq()
