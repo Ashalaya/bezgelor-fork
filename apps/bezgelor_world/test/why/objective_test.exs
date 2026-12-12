@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       assert step.counts =~ "It counts when you defeat"
       expected =
         if Info.dynamic?(o) do
-          # A dynamic step reads as a percentage (kills are weighted by difficulty).
+          # A dynamic step reads as a percentage (kills are weighted by rank).
           done = div(one, 10)
           "Still to do: #{100 - done}% more (#{done}% so far; tougher enemies count for more)."
         else

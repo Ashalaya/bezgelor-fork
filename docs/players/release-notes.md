@@ -17,7 +17,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 **Quests**
 
-- Kill quests that show their progress as a percentage now count tougher enemies for more, as on retail: in Choppin' Down Stumpkins a Pinewrath Barktooth gives 22% and a Pinewrath Trunksplitter 37%. (Community contribution)
+- Kill quests that show their progress as a percentage now count tougher enemies for more, as on retail: in Indigenous Intelligence a Skeech Scratcher gives 40% and a Skeech Diviner 12%. (Community contribution)
 
 **World**
 

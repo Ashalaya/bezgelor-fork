@@ -806,7 +806,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   defp credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit) do
     # A kill carries its creature: a dynamic kill objective weighs it by the creature's
-    # difficulty (`BezgelorWorld.Quest.KillCredit`); everything else counts it as 1.
+    # rank, its XpMultiplier (`BezgelorWorld.Quest.KillCredit`); everything else counts it as 1.
     progress = if kind == :kill, do: {:kill, creature_id}, else: 1
 
     result =

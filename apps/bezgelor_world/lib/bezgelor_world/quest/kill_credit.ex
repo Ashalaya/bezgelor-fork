@@ -3,32 +3,39 @@ defmodule BezgelorWorld.Quest.KillCredit do
   How much of a "dynamic" kill objective one kill is worth: tougher creatures give more.
 
   A kill objective with a count above 1 (`BezgelorWorld.Quest.Info.dynamic?/1`) keeps its
-  progress in per mille, and the client shows it as a percentage ("Quest: Kill Pinewrath
-  Stumpkins (22%)"). Retail did not count every kill the same. In "Choppin' Down Stumpkins"
-  (Quest2 4029, QuestObjective 5287: KillTargetGroups, count 5) a retail recording shows
-  22% -> 59% -> 81% -> Completed (https://youtu.be/a_QvfqBTmHo?t=1308): a Pinewrath
-  Barktooth gives 22%, a Pinewrath Trunksplitter 37%.
+  progress in per mille, and the client shows it as a percentage. Retail did not count every
+  kill the same: a kill is worth the creature's XpMultiplier (UnitProperty2 131, from its
+  Creature2Difficulty, ArcheType and Tier: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0,
+  Superior 1.75, Prime 3.2, ...), and a Grunt is one of the objective's count:
 
-  The client tables give the weight: `Creature2Difficulty.clusterContributionValueDifficulty`
-  of the creature's difficulty (Barktooth 20931: difficulty 2 = 0.3, Trunksplitter 20932:
-  difficulty 3 = 0.5; 0.3 : 0.5 is the 22 : 37 of the recording). A kill is worth
+      XpMultiplier / (0.5 * count)
 
-      weight / (0.27 * count)
+  of the objective, rounded up to per mille (so that `count` Grunts make exactly 1000).
 
-  of the objective, rounded to per mille: 222 and 370 for the Stumpkins. The factor 0.27 is
-  fitted to that one recording (0.3 / 1.35 = 22.2%, 0.5 / 1.35 = 37.0%, three kills 81.5%).
-  Designed value, docs/design/designed-values.md, Quests, "Tougher creatures advance kill
-  objectives more".
+  Retail evidence, "Indigenous Intelligence" (Quest2 3668, QuestObjective 4791: KillTargetGroups,
+  count 5, as in the final client data), as observed by a community tester: a Skeech Scratcher
+  (11910, Challenger, 1.0) gives 40%, a Skeech Diviner (11907, Minion, 0.3) 12%. That is
+  1.0 / 2.5 and 0.3 / 2.5 exactly. The same quest on an older patch, before "Objective and
+  challenge counts have been adjusted for various quests" (patch notes, 2015-02-03), gave 17%
+  and 5%: a different count, the same 1.0 : 0.3. "Choppin' Down Stumpkins" (Quest2 4029) in a
+  2014 recording (https://youtu.be/a_QvfqBTmHo?t=1308) shows the same ratio again: a Pinewrath
+  Barktooth (Minion, 0.3) 22%, a Pinewrath Trunksplitter (Grunt, 0.5) 37%; its scale (100% =
+  1.35, not 2.5) is that patch's, not the final one. The cluster weight
+  (`clusterContributionValueDifficulty`: Challenger 0.8) does not fit the 40 : 12. Designed value (the scale): docs/design/designed-values.md, Quests,
+  "Tougher creatures advance kill objectives more".
 
-  A creature without a difficulty weight counts as before: one kill is `1/count`. The switch
-  `config :bezgelor_world, :weighted_kill_credit, false` turns the weighting off.
+  A creature with no XpMultiplier (difficulty 0, critters) counts as before: one kill is
+  `1/count`. The switch `config :bezgelor_world, :weighted_kill_credit, false` turns the
+  weighting off.
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Loot.Profile
+  alias BezgelorWorld.CreatureProperties
 
-  # 1.35 / 5: the weight that is 100% of a count-5 objective in the retail recording.
-  @weight_per_count 0.27
+  # A Grunt's XpMultiplier: one kill of a Grunt is one of the objective's count.
+  @weight_per_count 0.5
+  # UnitProperty2 131, XpMultiplier.
+  @xp_multiplier 131
 
   @doc "Is the weighting on (`config :bezgelor_world, :weighted_kill_credit`, default true)?"
   @spec enabled?() :: boolean()
@@ -36,7 +43,7 @@ defmodule BezgelorWorld.Quest.KillCredit do
 
   @doc """
   The per mille one kill of `creature_id` adds to the dynamic objective `objective`, or nil
-  when the creature has no difficulty weight (or the weighting is off): the caller then counts
+  when the creature has no XpMultiplier (or the weighting is off): the caller then counts
   the kill as `1/count`. Always at least 1, at most 1000.
   """
   @spec permille(map(), non_neg_integer()) :: pos_integer() | nil
@@ -52,29 +59,31 @@ defmodule BezgelorWorld.Quest.KillCredit do
   def permille(_objective, _creature_id), do: nil
 
   @doc """
-  The per mille a kill of difficulty weight `weight` (> 0) adds to a dynamic objective of `count`:
-  `weight / (0.27 * count)`, rounded, at least 1 and at most 1000.
+  The per mille a kill of XpMultiplier `weight` (> 0) adds to a dynamic objective of `count`:
+  `weight / (0.5 * count)`, rounded up (a hair below the next whole number counts as that
+  number, for float error), at least 1 and at most 1000.
   """
   @spec weight_permille(number(), pos_integer()) :: pos_integer()
   def weight_permille(weight, count) when weight > 0 and count > 0 do
-    (weight * 1000 / (@weight_per_count * count))
-    |> round()
+    (weight * 1000 / (@weight_per_count * count) - 1.0e-6)
+    |> Float.ceil()
+    |> trunc()
     |> max(1)
     |> min(1000)
   end
 
-  @doc "Kills of difficulty weight `weight` that complete a dynamic objective of `count`."
+  @doc "Kills of XpMultiplier `weight` that complete a dynamic objective of `count`."
   @spec kills_needed(number(), pos_integer()) :: pos_integer()
   def kills_needed(weight, count) do
     permille = weight_permille(weight, count)
     div(1000 + permille - 1, permille)
   end
 
-  @doc "The Creature2Difficulty weight (clusterContributionValueDifficulty) of `creature_id`, 0.0 if none."
+  @doc "The XpMultiplier (UnitProperty2 131) of `creature_id`, 0.0 if it has none or is unknown."
   @spec weight(non_neg_integer()) :: float()
   def weight(creature_id) do
     case Store.get(:creatures, creature_id) do
-      {:ok, creature} -> Profile.weight(Map.get(creature, :difficulty_id) || 0)
+      {:ok, _} -> CreatureProperties.property(creature_id, 1, @xp_multiplier) / 1
       _ -> 0.0
     end
   end

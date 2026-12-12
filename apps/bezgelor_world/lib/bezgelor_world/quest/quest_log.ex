@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     * Dynamic (per mille) kill objectives complete on the `count`-th kill.
       NexusForever adds `(uint)(1/count * 1000)` per kill, which never reaches
       1000 when 1000 isn't a multiple of `count` (3 kills: 333, 666, 999).
-      A kill of a creature with a difficulty weight adds that weight instead
+      A kill of a creature with an XpMultiplier adds by that weight instead
       (`BezgelorWorld.Quest.KillCredit`: tougher creatures advance the objective
       more, as on retail).
     * A quest without objectives is Achieved as soon as it's accepted.
