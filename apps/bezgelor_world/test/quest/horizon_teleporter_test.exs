@@ -84,8 +84,6 @@ defmodule BezgelorWorld.Quest.HorizonTeleporterTest do
   end
 
   test "the reach is the construction's alone: another approach unit keeps 4 m" do
-    Application.put_env(:bezgelor_world, :inert_steps_listed, true)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :inert_steps_listed) end)
     # Jayna 16595 (Taken Away 6159), a listed approach unit.
     assert ObjectiveRules.approach_radius(16_595) == Unit.hit_radius(16_595) + 4.0
     assert ObjectiveRules.approach_radius(@unit) == Unit.hit_radius(@unit) + 12.0
