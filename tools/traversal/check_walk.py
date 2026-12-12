@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check one recorded walk or run the Exo-Lab Prime static crossing regressions."""
+"""Check a walk, plan a crossing or run the Exo-Lab Prime static regressions."""
 
 import argparse
 from dataclasses import asdict
@@ -12,13 +12,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from exolab import load
 from walk import Body, Scene
+from crossing import ENTRY_SIDE, PAD_SIDE, START_HEIGHTS, crossing, passage
 
 WORLD = 2173
 BUILD = 16042
 LOWER, UPPER = (-42, -154, -310), (42, -138, 17)
-# Hand-selected XZ paths. Measure the crossing independently of the pads.
-ENTRY_SIDE, PAD_SIDE = (0, -215), (0, -50)
-START_HEIGHTS = {ENTRY_SIDE: -152.12, PAD_SIDE: -147.69, (0, -304): -147.93, (0, 0): -143.93}
 
 
 def _unique_fields(pairs):
@@ -68,11 +66,10 @@ def pilot(scene):
         for step in (0.60, 0.50):
             measure("center", [ENTRY_SIDE, PAD_SIDE], step, reverse,
                     {"status": "blocked", "reason": "body", "source": 4517 if reverse else 4911})
-            for side, x in (("west", -30), ("east", 30)):
-                path = [ENTRY_SIDE, (x, -172), (x, -137), (x, -127), (x, -95), PAD_SIDE]
+            for side in ("west", "east"):
                 expected = ({"status": "clear"} if step == 0.60 else
                             {"status": "blocked", "reason": "step", "source": -2 if reverse else -3})
-                measure(side, path, step, reverse, expected)
+                measure(side, passage(side), step, reverse, expected)
         # Each approach was walked separately. Keep those results distinct.
         measure("entrance", [(0, -304), ENTRY_SIDE], 0.60, reverse, {"status": "clear"}, group=approaches)
         measure("pad", [PAD_SIDE, (0, 0)], 0.60, reverse, {"status": "clear"}, group=approaches)
@@ -107,6 +104,9 @@ def main(argv=None):
     parser.add_argument("--index", required=True, help="build 16042 Patch/ClientData.index")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("pilot", help="compare the crossing with the static model baseline")
+    route = commands.add_parser("crossing", help="find and replay a ground-following Bot Kit crossing")
+    route.add_argument("--via", choices=("auto", "center", "west", "east"), default="auto")
+    route.add_argument("--return", dest="reverse", action="store_true", help="walk from the pad to the entrance")
     day = commands.add_parser("day-one", help="check the two exported Elixir Day One walks")
     day.add_argument("directory", type=Path)
     trace = commands.add_parser("trace", help="validate one continuous XYZ walk")
@@ -125,6 +125,8 @@ def main(argv=None):
         scene = Scene(*load(args.index), LOWER, UPPER)
         if args.command == "pilot":
             report.update(pilot(scene))
+        elif args.command == "crossing":
+            report.update(crossing(scene, WORLD, args.via, args.reverse))
         elif args.command == "day-one":
             report.update(day_one(scene, args.directory))
         else:

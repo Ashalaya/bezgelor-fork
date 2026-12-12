@@ -156,6 +156,17 @@ class Scene:
         through a step must never grant extra headroom or lift them over a wall.
         An unknown result, including missing floor data, is never a pass.
         """
+        return self._check(waypoints, body, start_y, None)
+
+    def project(self, waypoints, *, start_y, body=Body()):
+        """Return the plan verdict and its full sampled XYZ path, only on success."""
+        if start_y is None:
+            raise ValueError("ground projection requires a starting height")
+        samples = []
+        result = self._check(waypoints, body, start_y, samples)
+        return result, samples if result.status == "clear" else []
+
+    def _check(self, waypoints, body, start_y, projected):
         points = np.asarray(waypoints, dtype=float)
         plan = start_y is not None
         if (points.ndim != 2 or len(points) < 2 or points.shape[1] != (2 if plan else 3)
@@ -238,6 +249,8 @@ class Scene:
                             earliest = j, Result("blocked", "body", leg, tuple(segment[j].tolist()), source)
                     if earliest:
                         return earliest[1]
+                    if projected is not None:
+                        projected.extend(ground[:size].tolist())
                     previous, previous_ground = chunk[size - 1], ground[size - 1]
                 if problem:
                     return problem

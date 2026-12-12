@@ -25,6 +25,17 @@ def scene(*parts):
 
 
 class WalkTest(unittest.TestCase):
+    def test_projection_only_returns_complete_grounded_plans(self):
+        plan = [(-2, 0), (0, 0), (2, 0)]
+        ramp = floor(-2, 2, rise=1)
+        result, points = scene(ramp).project(plan, start_y=0)
+        self.assertEqual(result.status, "clear")
+        self.assertEqual(points[0], [-2, 0, 0])
+        self.assertEqual(points[-1], [2, 1, 0])
+        self.assertGreater(len(points), len(plan))
+        result, points = scene(ramp, wall(1)).project(plan, start_y=0)
+        self.assertEqual((result.status, points), ("blocked", []))
+
     def test_first_body_hit_in_walk_order_on_both_sides_of_a_tile_boundary(self):
         world = scene(floor(), wall(4.01), wall(-0.05))
         for direction, expected in ((1, 3), (-1, 2)):

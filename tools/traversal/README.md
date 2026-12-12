@@ -35,7 +35,7 @@ It never connects to a realm, changes a character or writes extracted geometry.
 
 The pilot returns JSON. Exit 0 (`matched`) requires all 13 crossing and console checks and all four
 `approaches` to agree with the baseline. Exit 1 means a mismatch. Exit 2 means the baseline could
-not be checked. All results are offline predictions. A complete door-to-pad run remains untested.
+not be checked. All results are offline predictions. The Windows walks tested separate sections.
 
 | Ground-following plan, X and Z in metres | Expected with 0.60 m steps | Expected with 0.50 m steps |
 | --- | --- | --- |
@@ -69,6 +69,31 @@ contact on a proposed line and does not predict sliding. Prop identities come fr
 These observations helped tune the model. They do not establish the client's exact body dimensions,
 maximum step, quest phase behavior or dynamic door states. The offline command always reports
 `client_confirmed: false` for new runs.
+
+## Find a ground-following Bot Kit route
+
+Run from the entrance to the pad and back with the same PowerShell setup. The bot runs offline at
+its normal pace. Each command can take about a minute.
+
+```powershell
+& $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX crossing
+& $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX crossing --return
+```
+
+The planner tries the center line, west ramp and east ramp in order. Use `--via west`, `--via east`
+or `--via center` to try just one. It projects each plan from the entrance (0, −304) to the pad (0, 0)
+or in reverse. It keeps turns and changes in height, then replays the resulting XYZ waypoints using
+Bot Kit's movement writer. The second check catches shortcuts through walls and height errors
+introduced by straight-line interpolation.
+
+Exit 0 (`clear`) returns the first verified offline route. The first `waypoints` entry is the
+modeled start. Subsequent entries are Bot Kit destinations with a 1 cm arrival radius. The
+`attempts` list distinguishes failures during planning from failures on actual encoded positions.
+Exit 1 (`blocked`) means every attempted route hit a modeled obstacle. Exit 2 (`unknown`) means no
+route was verified and at least one check was inconclusive. Both failures omit the waypoints.
+
+The three candidates cover this one passage. Other paths may exist. A successful offline replay
+does not demonstrate connected play, door operation or quest credit.
 
 ## Check Bot Kit's straight-line movement
 

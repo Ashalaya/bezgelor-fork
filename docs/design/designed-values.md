@@ -14334,3 +14334,8 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   and allow 1 mm for float32 error in the steps and positions. The test pumps messages for 500 ms
   after each walk as in the existing bot walk session test. Allow 10 s for logout and the same
   ten-minute test timeout as the Exo-Lab session test. Status is **designed**.
+- **Bot Kit route selection** in `tools/traversal/crossing.py`. Try the direct path first and break
+  the tie between ramps by trying west before east. Apply Douglas-Peucker simplification to the XYZ
+  samples with 0.10 m tolerance, matching the floor sampling interval. Require the destination floor
+  to be within a step of its expected height and replay every proposed route through Bot Kit before
+  returning it. The three candidates come from the lab pilot. Status is **designed**.
