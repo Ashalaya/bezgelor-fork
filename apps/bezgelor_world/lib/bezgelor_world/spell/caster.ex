@@ -159,6 +159,7 @@ defmodule BezgelorWorld.Spell.Caster do
     LinearProxy,
     Missile,
     Prerequisite,
+    SettlerCampfire,
     Summons,
     SupportEffects,
     TelegraphRows,
@@ -3923,6 +3924,12 @@ defmodule BezgelorWorld.Spell.Caster do
       # caster, for the row's duration (Spell.Summons: Fear Fetish Mojo's Moodie Fear Fetish).
       type == Summons.type() ->
         {targets, actions ++ Summons.actions(effect, targets, caster_unit, spell4), proxies}
+
+      # SettlerCampfire (NexusForever has no handler): the Settler's Campfire puts the fire of
+      # its tier at the placed point for the row's duration (Spell.SettlerCampfire).
+      type == SettlerCampfire.type() ->
+        {targets, actions ++ SettlerCampfire.actions(effect, targets, caster_unit, spell4),
+         proxies}
 
       # QuestAdvanceObjective (NexusForever has no handler): dataBits00 the Quest2 id,
       # dataBits01 the 0-based index of the objective in the quest, dataBits02 the amount, for

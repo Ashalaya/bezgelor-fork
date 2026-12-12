@@ -939,6 +939,17 @@ Within each area the most gameplay-relevant entries come first.
   The row's durationTime still holds the cast's ServerSpellFinish (and with it a ground cast's
   field unit). Basis: the 1,951 rows (`spell/summons.ex`). Where: `spell/summons.ex`
   (`@undated_ms`), `zone/summons.ex`. Status: designed.
+- **The Settler's Campfire goes at the placed point** (2026-12-12): SettlerCampfire (0x69, no
+  NexusForever handler; only the three tiers of Spell4Base 18975, Spell4 32759, 32771, 32772) puts
+  the fire of the row's tier (dataBits00 0, 1, 2: Creature2 28142, 28161, 28162 "Settler's
+  Campfire - Tier 1/2/3", whose activate spells are the same tiers of "Settler's Campfire -
+  Activate Buff" 18982) for the row's durationTime (1 hour), as a SummonCreature creature (the
+  entry above: the Settler's faction, gone when the hour is up or the Settler leaves the zone).
+  Ours: it stands at the cast's **field unit** (the point the player placed; the ability is
+  ground-targeted, 30 m), not where the row is aimed (targetFlags 1, the caster); at the caster
+  when the cast has no field unit. dataBits01 (91) and dataBits02 (1) are not read. Basis: the
+  rows and the creatures' names and activate spells; no column names the creature. Where:
+  `spell/settler_campfire.ex`. Status: derived (creature, duration), designed (position).
 - **SpellEffectImmunity (79) does not stop the holder's own effects**: rows
   from other casters of the type in dataBits00 leave it out, a Damage row with
   CombatLogImmune; its own spells still land on it (a boss's "Immune to
