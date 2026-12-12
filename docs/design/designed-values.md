@@ -14299,3 +14299,16 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   the server uses at most); a file regenerated under a running server is read after a restart or `ZoneMap.reload/0`.
   Basis: our choice; a lookup that found no file used to retry on every call, and the files are generated once, by
   hand. Where: `BezgelorData.ZoneMap`. Status: designed.
+
+## Headless walking tests
+
+- **Static walking estimate** in `tools/traversal/walk.py` and `sweep.py`. A 0.5 m half-width and 2 m
+  height approximate a standing player. A square cross section includes the corners for conservative clearance.
+  A 0.60 m step allowance covers the estimated rises at the Exo-Lab Prime ramps. It also bounds the difference
+  between a reported foot height and the supporting floor. The upper body sweeps continuously above that step.
+  Check support at the center every 0.10 m or less on slopes up to 45 degrees (one metre rise per metre run).
+  Follow the highest reachable surface to account for overlapping floor pieces. Finer gaps can be missed.
+  These estimates have no effect on the game server. Status is **to tune** against in-client walks.
+- **Lab geometry** in `tools/traversal/exolab.py`. Exclude apparent sector boundary faces (low flag byte 8)
+  and use the first collision state of each placed prop as a static estimate. The character's current quest
+  phase and live door states are unknown. Status is **to tune**.
