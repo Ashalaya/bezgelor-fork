@@ -43,16 +43,32 @@ defmodule BezgelorWorld.Quest.KillCredit do
   def permille(%{count: count}, creature_id) when is_integer(count) and count > 1 do
     with true <- enabled?(),
          weight when weight > 0 <- weight(creature_id) do
-      (weight * 1000 / (@weight_per_count * count))
-      |> round()
-      |> max(1)
-      |> min(1000)
+      weight_permille(weight, count)
     else
       _ -> nil
     end
   end
 
   def permille(_objective, _creature_id), do: nil
+
+  @doc """
+  The per mille a kill of difficulty weight `weight` (> 0) adds to a dynamic objective of `count`:
+  `weight / (0.27 * count)`, rounded, at least 1 and at most 1000.
+  """
+  @spec weight_permille(number(), pos_integer()) :: pos_integer()
+  def weight_permille(weight, count) when weight > 0 and count > 0 do
+    (weight * 1000 / (@weight_per_count * count))
+    |> round()
+    |> max(1)
+    |> min(1000)
+  end
+
+  @doc "Kills of difficulty weight `weight` that complete a dynamic objective of `count`."
+  @spec kills_needed(number(), pos_integer()) :: pos_integer()
+  def kills_needed(weight, count) do
+    permille = weight_permille(weight, count)
+    div(1000 + permille - 1, permille)
+  end
 
   @doc "The Creature2Difficulty weight (clusterContributionValueDifficulty) of `creature_id`, 0.0 if none."
   @spec weight(non_neg_integer()) :: float()

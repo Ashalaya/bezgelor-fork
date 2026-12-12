@@ -101,6 +101,48 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
     end
   end
 
+  describe "kills needed by difficulty and count" do
+    # Kills of one difficulty that complete a dynamic objective of the count in the first column,
+    # with the weights of Creature2Difficulty (1 = 0.2, 2 = 0.3, 3 = 0.5, 4 = 0.8, 5 = 1.25,
+    # 6 = 1.8, 12 = 9.0). Before the weighting every row was its count.
+    @difficulties [1, 2, 3, 4, 5, 6, 12]
+    @table %{
+      3 => [5, 3, 2, 2, 1, 1, 1],
+      4 => [6, 4, 3, 2, 1, 1, 1],
+      5 => [7, 5, 3, 2, 2, 1, 1],
+      6 => [9, 6, 4, 3, 2, 1, 1],
+      8 => [11, 8, 5, 3, 2, 2, 1],
+      10 => [14, 10, 6, 4, 3, 2, 1],
+      12 => [17, 11, 7, 5, 3, 2, 1],
+      20 => [28, 18, 11, 7, 5, 4, 1]
+    }
+
+    test "the difficulty weights are the client's" do
+      weights = Enum.map(@difficulties, &BezgelorWorld.Loot.Profile.weight/1)
+
+      for {got, want} <- Enum.zip(weights, [0.2, 0.3, 0.5, 0.8, 1.25, 1.8, 9.0]),
+          do: assert_in_delta(got, want, 1.0e-6)
+    end
+
+    for {count, kills} <- @table do
+      test "count #{count}: #{inspect(kills)} kills for difficulties #{inspect(@difficulties)}" do
+        got =
+          Enum.map(@difficulties, fn difficulty ->
+            KillCredit.kills_needed(BezgelorWorld.Loot.Profile.weight(difficulty), unquote(count))
+          end)
+
+        assert got == unquote(kills)
+      end
+    end
+
+    test "a difficulty 2 creature (Grunt) needs about the count: never more, at most 2 fewer up to 20" do
+      for count <- 2..20 do
+        kills = KillCredit.kills_needed(0.3, count)
+        assert kills <= count and kills >= count - 2, "count #{count}: #{kills}"
+      end
+    end
+  end
+
   describe "every dynamic kill objective" do
     # {quest id, objective, [creature ids a kill of which advances it]} for every dynamic kill
     # objective: its `data` as a creature, or the creatures of its TargetGroup (groups of groups
