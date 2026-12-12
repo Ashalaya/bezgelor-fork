@@ -105,9 +105,13 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:path_changed, path}, _now),
     do: {put_character(state, :active_path, path), [], []}
 
-  # the tradeskill tiers (`%{tradeskill_id => tier}`) Prerequisite type 19 reads
-  defp core_event(state, {:tradeskill_tiers, tiers}, _now),
-    do: {put_character(state, :tradeskills, tiers), [], []}
+  # The tradeskill tiers (`%{tradeskill_id => tier}`) Prerequisite type 19 reads. Every tier up to
+  # the one reached also counts for its tier achievement (type 37, value 1, so a repeat changes
+  # nothing): Cooking is given, not learned ("Cooking", 2708, TradeskillTier 65), and a character
+  # that learned a tradeskill before tiers were counted is credited when the tiers are next sent
+  # (tracker start, BezgelorWorld.Progress.start_tracker/2).
+  defp core_event(state, {:tradeskill_tiers, tiers} = event, now),
+    do: count(put_character(state, :tradeskills, tiers), event, now)
 
   defp core_event(state, {:kill, creature_id, creature_faction} = event, now) do
     {state, effects, follow_ups} = count(state, event, now)
@@ -387,6 +391,14 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:currency, type, amount}) when amount > 0, do: [{:currency, type, 0, amount}]
   def probes({:taxi_node, node_id}), do: [{:taxi, node_id, 0, 1}]
   def probes({:group_joined}), do: [{:group_joined, 0, 0, 1}]
+
+  def probes({:tradeskill_tiers, tiers}) do
+    for {tradeskill_id, reached} <- tiers,
+        row <- BezgelorData.Tradeskills.tiers(tradeskill_id),
+        row.tier <= reached,
+        do: {:tradeskill_tier, row.id, 0, 1}
+  end
+
   def probes({:emote, creature_id, emote_id}), do: [{:emote, creature_id, emote_id, 1}]
   def probes({:reputation_level, faction, level}), do: [{:reputation, faction, level, 1}]
   def probes({:title_count, count}), do: [{:title_count, 0, 0, count}]
