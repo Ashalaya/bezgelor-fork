@@ -203,21 +203,30 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:reputation_gain, faction, amount, source, opts}, _now),
     do: reputation_gain(state, faction, amount, source, opts)
 
+  # Achievements made of achievements (type 7) for a character that completed the parts
+  # before the rule existed: every completed one is counted once (idempotent).
+  defp core_event(state, {:achievement_sync}, now) do
+    probes =
+      for id <- Achievements.completed_ids(state.achievements), do: {:achievement, id, 0, 1}
+
+    count_probes(state, probes, now)
+  end
+
   defp core_event(state, event, now), do: count(state, event, now)
 
   # The achievement criteria an event feeds.
   defp count(state, event, now) do
-    case probes(event) do
-      [] ->
-        {state, [], []}
+    count_probes(state, probes(event), now)
+  end
 
-      probes ->
-        {achievements, changes} =
-          Achievements.apply_probes(state.achievements, probes, meets_fun(state), now)
+  defp count_probes(state, [], _now), do: {state, [], []}
 
-        state = %{state | achievements: achievements}
-        achieved(state, changes)
-    end
+  defp count_probes(state, probes, now) do
+    {achievements, changes} =
+      Achievements.apply_probes(state.achievements, probes, meets_fun(state), now)
+
+    state = %{state | achievements: achievements}
+    achieved(state, changes)
   end
 
   # Persist and send the changed rows; reward each completion.
@@ -397,6 +406,10 @@ defmodule BezgelorWorld.Progress.Engine do
   # tradeskills: items crafted (objectId = Item2), a TradeskillTier reached
   def probes({:craft, item_id, count}), do: [{:craft_item, item_id, 0, count}]
   def probes({:item_acquired, item_id}), do: [{:item_acquired, item_id, 0, 1}]
+  # an item used up (ItemConsume, type 80): objectId = Item2
+  def probes({:item_consumed, item_id}), do: [{:item_consume, item_id, 0, 1}]
+  # an achievement completed counts for the achievements that list it (type 7)
+  def probes({:achievement_completed, id}), do: [{:achievement, id, 0, 1}]
   def probes({:tradeskill_tier, tier_id}), do: [{:tradeskill_tier, tier_id, 0, 1}]
   def probes({:schematic_learned, schematic_id}), do: [{:schematic_learned, schematic_id, 0, 1}]
 
