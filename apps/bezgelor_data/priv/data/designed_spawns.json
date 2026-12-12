@@ -17140,9 +17140,9 @@
    "creature_id": 13147,
    "entity_type": 0,
    "position": [
-    3850.5,
-    -1013.606,
-    -4605.2
+    3343.728,
+    -1045.069,
+    -4294.48
    ],
    "rotation": [
     0.0,
@@ -17157,7 +17157,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 3770,
    "role": "kill",
-   "basis": "objective 4869 has no marker in this world: Captain Thokov at the Deadstar attack site north of Tremor Ridge (a Deceased Deadstar lies there), 40 m from the quest giver: guess",
+   "basis": "objective 4869 has no marker in this world: Captain Thokov where the Skull's Eye is boarded (WorldLocation2 9377, the Skull's Eye link of objective 7792), out of Tremor Ridge: guess",
    "provenance": "guess"
   },
   {
@@ -17165,9 +17165,9 @@
    "creature_id": 13306,
    "entity_type": 0,
    "position": [
-    3839.011,
-    -1018.094,
-    -4642.355
+    3346.728,
+    -1045.069,
+    -4294.48
    ],
    "rotation": [
     0.0,
@@ -17182,7 +17182,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 3770,
    "role": "activate",
-   "basis": "objective 4871 has no marker: around the quest giver 16622: guess",
+   "basis": "objective 4871 has no marker in this world: the Escape Pod Terminal where the Skull's Eye is boarded (WorldLocation2 9377, the Skull's Eye link of objective 7792), out of Tremor Ridge: guess",
    "provenance": "guess"
   },
   {
@@ -17659,81 +17659,6 @@
    "role": "giver",
    "basis": "quest 4509 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 12330), after quest 4510",
    "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 16707,
-   "entity_type": 0,
-   "position": [
-    5437.997,
-    -997.389,
-    -2806.751
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 24369,
-   "faction1": 771,
-   "faction2": 771,
-   "level": 19,
-   "respawn_time_ms": 60000,
-   "quest_id": 4516,
-   "role": "kill",
-   "basis": "objective 6189 has no marker: around the quest giver 16597: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 16733,
-   "entity_type": 32,
-   "position": [
-    5440.997,
-    -996.969,
-    -2806.751
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 24632,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 4516,
-   "role": "activate",
-   "basis": "objective 7637 has no marker: around the quest giver 16597: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 23758,
-   "entity_type": 10,
-   "position": [
-    5435.785,
-    -997.038,
-    -2804.725
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 23952,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 4516,
-   "role": "activate",
-   "basis": "objective 7638 has no marker: around the quest giver 16597: guess",
-   "provenance": "guess"
   },
   {
    "world_id": 51,

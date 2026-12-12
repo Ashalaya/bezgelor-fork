@@ -17,7 +17,8 @@ defmodule BezgelorWorld.Zone.HoldsFireTest do
   @exile 167
   @dominion 166
 
-  # Captain Thokov, "Finish Him!" (3770): placed by a guess in Tremor Ridge (designed_spawns.json).
+  # Captain Thokov, "Finish Him!" (3770): placed by a guess in Algoroc, where the Skull's Eye is boarded
+  # (designed_spawns.json).
   @thokov 13_147
   # Krag Studrok (Exile quest giver of 5529) and Huntress Kezzia (Dominion, 5716), Whitevale.
   @krag 24_654
@@ -50,7 +51,7 @@ defmodule BezgelorWorld.Zone.HoldsFireTest do
     do: CreatureCombat.aggro_target(c, %{1 => player(c, faction)}, c.entity.position)
 
   describe "a designed stand-in for a kill target" do
-    test "Captain Thokov holds his fire in Tremor Ridge, yet can be fought" do
+    test "Captain Thokov holds his fire, yet can be fought" do
       thokov = Enum.find(DesignedSpawns.for_world(@algoroc_world), &(&1.creature_id == @thokov))
       assert thokov, "no designed spawn of Captain Thokov"
       assert thokov.stand_in

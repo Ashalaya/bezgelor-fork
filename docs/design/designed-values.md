@@ -5031,6 +5031,13 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   designed spawn names.) Where: `tools/designed_spawns/generate.py` (`encounter_bosses`),
   `test/quest/designed_spawns_test.exs`, `test/bezgelor_world/designed_spawns_instance_bosses_test.exs`.
   Status: designed.
+  Since 2026-12-12 the guess also leaves out every other unit an instance spawns, whatever its `role`
+  (`instance_units`): "Boss Xagg's Due" (4516) is played in the Dust Stalker (`instances/dust-stalker.json`,
+  world 1138), whose Boss Xagg (16707, role `quest_target`), Bridge Controls (16733) and exit panel (23758) had
+  a second copy guessed round the quest giver in Camp Dustdevil (report 2052: a level 19 Boss Xagg in the
+  settlement). Jabbithole saw Boss Xagg only in world 1138 (87 sightings). An objective marker in the open world
+  still places such a unit; only the guess is refused. Those three were the only guessed spawns it removes. Test:
+  `test/bezgelor_world/misplaced_enemies_test.exs`.
 - **Creatures with no location of their own are listed unplaced, not guessed**
   (`unplaced` in `designed_spawns.json`, each entry one creature in one role
   with its reason; 25202, 56166 and 75865 appear in two roles, and 24982,
@@ -5209,6 +5216,14 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   apart (`KILL_APART`): Thokov stands at the Deadstar attack site north of the town (3847.5, -1013.9, -4605.2, where a
   Deceased Deadstar lies), 40 m from Brightland, so the exit's landing and the hand-in are in a quiet square. Status:
   guess (retail's Thokov was aboard his ship; where he stood here is not in the data).
+  Since 2026-12-12 (report 1200: Thokov, level 8, still stood in the town's road, 20 m from the reporter) he stands
+  out of the settlement, where the Skull's Eye is boarded: WorldLocation2 9377 (3343.7, -1045.1, -4294.5, the
+  Crystal Shards, among the Deadstar packs, 590 m west of Tremor Ridge), the place objective 7792 ("Meet Deadeye
+  Brightland aboard the Skull's Eye") links as the Skull's Eye, and 5 m from where Jabbithole saw the Skull's Eye
+  Access Panel (3348, -1044, -4297). The quest's Escape Pod Terminal (13306, objective 4871, also aboard in retail)
+  stands with him instead of round the quest giver. Jabbithole saw Thokov only in world 930 (10 sightings round
+  (0, -3, 86), WorldLocation2 9714). Status: guess, until the Skull's Eye (world 930) is run as an instance.
+  Test: `test/bezgelor_world/misplaced_enemies_test.exs`.
 - **Camp Icefury has one set of ship controls** (2026-11-30, a client test on a test server, build 799e2ec464: "please fix the
   duplicate ships and panels"). The capture holds two ship-control units (Creature2 27196, spawns 595 and 596, quest
   checklist indices 0 and 1, 36 m apart); the quest text says "inside one of the Dominion ships". The project reads the

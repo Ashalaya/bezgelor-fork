@@ -310,6 +310,23 @@ def encounter_bosses():
                 ids.update(v for v in (c.values() if isinstance(c, dict) else [c]) if isinstance(v, int))
     return ids
 
+def instance_units():
+    """The Creature2 ids an instance spawns in its own map, whatever their role (`spawns`): a quest's target or
+    object inside a quest map ("Boss Xagg's Due", 4516: Boss Xagg 16707, the Bridge Controls 16733 and the exit
+    panel 23758 of the Dust Stalker, world 1138). Their objectives have no marker in the open world, and the guess
+    round the quest giver put a second Boss Xagg, level 19, in the Camp Dustdevil settlement (report 2052) while the
+    instance had its own. Such a unit is never guessed into the open world; an objective marker there still places it."""
+    ids = set()
+    for f in sorted(os.listdir(DATA + 'instances')):
+        if not f.endswith('.json'):
+            continue
+        inst = json.load(open(DATA + 'instances/' + f))
+        for sp in inst.get('spawns', []) or []:
+            if isinstance(sp, dict):
+                c = sp.get('creature_id')
+                ids.update(v for v in (c.values() if isinstance(c, dict) else [c]) if isinstance(v, int))
+    return ids
+
 # The entity type a unit is created as: Creature2 CreationTypeEnum, as the retail captures
 # carry it (in all 97,188 captured creature and object spawns each creation type is one
 # entity type, the same number but for 20, SimpleCollidable 32, and 18, BindPoint 19). A designed spawn takes it when it is one of the
@@ -444,6 +461,7 @@ def main():
 
     any_spawned = set().union(*spawned_ids.values())
     bosses = encounter_bosses()
+    instance_spawned = instance_units()
 
     # How many live units the world data already has (captured live spawns), per creature:
     # the audit's `too_few_spawns` counts a creature's spawn places the same way, one per
@@ -703,11 +721,22 @@ def main():
     # rule below, beside the quest giver: in a town square that puts a hostile next to the NPC the player
     # must return to (Captain Thokov, quest 3770 "Finish Him!", beside Deadeye Brightland in Tremor Ridge:
     # the owner was attacked on arriving by the Camp Icefury exit, 2026-11-30). These stand apart instead:
-    # creature -> (position, reason).
+    # creature -> (position, reason). Any role: the quest's other units of the same missing instance go
+    # with it.
+    # "Finish Him!" (3770) is played aboard the Skull's Eye (world 930, Map/TheSkullsEye), which the server
+    # does not run. Its first objective (7792, "Meet Deadeye Brightland aboard the Skull's Eye") links
+    # WorldLocation2 9377 in Algoroc's Crystal Shards (zone 365, among the Deadstar packs), 590 m west of
+    # Tremor Ridge, and Jabbithole saw the Skull's Eye Access Panel 5 m from it (3348, -1044, -4297): the
+    # place the ship was boarded. Thokov and the Escape Pod Terminal stand there, out of the settlement
+    # (report 1200: Thokov, 40 m north of the giver, still stood in the town's road).
+    SKULLS_EYE_BOARDING = (3343.728, -1045.069, -4294.48)
     KILL_APART = {
-        13147: ((3847.5, -1013.9, -4605.2),
-                'Captain Thokov at the Deadstar attack site north of Tremor Ridge (a Deceased Deadstar lies there), '
-                '40 m from the quest giver'),
+        13147: (SKULLS_EYE_BOARDING,
+                'Captain Thokov where the Skull\'s Eye is boarded (WorldLocation2 9377, the Skull\'s Eye link of '
+                'objective 7792), out of Tremor Ridge'),
+        13306: (SKULLS_EYE_BOARDING,
+                'the Escape Pod Terminal where the Skull\'s Eye is boarded (WorldLocation2 9377, the Skull\'s Eye '
+                'link of objective 7792), out of Tremor Ridge'),
     }
 
     def ring(center, radius, j, n):
@@ -905,8 +934,10 @@ def main():
                     if not mk and all(placed[(world, i)] for i in ids):
                         continue
                     if not mk:
-                        # An instance's boss (`encounter_bosses`) is spawned by the instance, never guessed into this world.
-                        ids = [i for i in ids if not placed[(world, i)] and i not in bosses]
+                        # An instance's boss (`encounter_bosses`) is spawned by the instance, never guessed into this world;
+                        # nor is any other unit an instance spawns (`instance_units`: Boss Xagg 16707 and the Dust
+                        # Stalker's two panels of 4516 stood round the giver in Camp Dustdevil, report 2052).
+                        ids = [i for i in ids if not placed[(world, i)] and i not in bosses and i not in instance_spawned]
                         if not ids:
                             continue
                     if not mk and q['conLevel'] > UNGATED_LEVEL and markers(o):
