@@ -1593,5 +1593,178 @@ class LogTest(unittest.TestCase):
         self.assertNotIn(ITOKEN, text)                        # the interaction's token neither
 
 
+# -- /rescue and /restore ----------------------------------------------------------------------------------------
+
+ADMIN_TOKEN = 'admin-api-t0ken-' + 'x' * 24
+GM = '4300'
+
+
+class FakeAdmin:
+    """The admin API: records each request and answers from `answers[path]` (status, body), or raises."""
+
+    def __init__(self, answers=None, down=False):
+        self.answers = answers or {}
+        self.down = down
+        self.requests = []
+
+    def __call__(self, method, url, headers, body=None, timeout=10):
+        self.requests.append((method, url, dict(headers), json.loads(body) if body else None))
+        if self.down:
+            raise ConnectionRefusedError()
+        path = url.split('127.0.0.1:4004', 1)[1].split('?')[0]
+        status, answer = self.answers.get(path, (404, {'ok': False, 'error': 'not_found'}))
+        return status, {}, json.dumps(answer).encode()
+
+
+def gm_interaction(name, options, uid=GM, roles=None):
+    return interaction(name, member=member(uid, roles=roles or []),
+                       data={'id': '7001', 'name': name, 'type': 1, 'options': options})
+
+
+def opt(name, value, kind=3):
+    return {'name': name, 'type': kind, 'value': value}
+
+
+class GmCommandsTest(unittest.TestCase):
+    def bot(self, admin=None, **cfg):
+        values = dict(admin_api_token=ADMIN_TOKEN, gm_user_ids=frozenset({GM}), admin_user_ids=frozenset({USER}))
+        values.update(cfg)
+        rest = FakeRest()
+        b = sb.Bot(config(**values), rest, clock=Clock())
+        b.application_id = APP
+        b.admin_http = admin if admin is not None else FakeAdmin()
+        return b, rest
+
+    def answer(self, rest):
+        cb = rest.calls('/callback')
+        self.assertEqual(len(cb), 1)
+        body = cb[0][3]
+        if body['type'] == 5:
+            self.assertEqual(body['data']['flags'], 64)                     # ephemeral from the start
+            edit = rest.calls('/messages/@original')[0][3]
+            self.assertEqual(edit['allowed_mentions'], {'parse': []})
+            return edit['content']
+        self.assertEqual(body['data']['flags'], 64)
+        return body['data']['content']
+
+    def test_rescue_calls_the_admin_api_and_answers_from_its_answer(self):
+        admin = FakeAdmin({'/admin/v1/rescue': (200, {'ok': True, 'character': 'Stuckling', 'character_id': 9,
+                                                      'online': False, 'via': 'bind_point', 'world_id': 22})})
+        b, rest = self.bot(admin)
+        self.assertEqual(b.handle(gm_interaction('rescue', [opt('character', '  sTuCkLiNg '),
+                                                            opt('reason', '@everyone fell under the map')])), 'rescue')
+        [(method, url, headers, body)] = admin.requests
+        self.assertEqual((method, url), ('POST', 'http://127.0.0.1:4004/admin/v1/rescue'))
+        self.assertEqual(headers['Authorization'], f'Bearer {ADMIN_TOKEN}')
+        self.assertEqual(body, {'character': 'sTuCkLiNg', 'reason': '@everyone fell under the map'})
+        text = self.answer(rest)
+        self.assertEqual(text, 'Stuckling: moved to their bind point, at their next login (offline).')
+        self.assertNotIn('everyone', text)                                   # the caller's text is never echoed
+        self.assertNotIn('sTuCk', text)
+        for r in rest.requests:                                              # the admin token never goes to Discord
+            self.assertNotIn(ADMIN_TOKEN, json.dumps(r))
+
+    def test_only_the_gm_list_is_answered_not_roles_admins_or_the_owner(self):
+        for uid, roles in ((USER, [CONTRIBUTOR]), (OWNER_ID, []), ('4400', [CONTRIBUTOR])):
+            admin = FakeAdmin()
+            b, rest = self.bot(admin)
+            self.assertEqual(b.handle(gm_interaction('rescue', [opt('character', 'X')], uid=uid, roles=roles)),
+                             'denied')
+            self.assertEqual(self.answer(rest), sb.DENIED)
+            self.assertEqual(admin.requests, [])
+
+    def test_without_the_token_the_commands_do_not_exist(self):
+        admin = FakeAdmin()
+        b, rest = self.bot(admin, admin_api_token=None)
+        self.assertIsNone(b.handle(gm_interaction('rescue', [opt('character', 'X')])))
+        self.assertEqual(rest.requests, [])
+        self.assertEqual(admin.requests, [])
+
+    def test_refusals_are_fixed_words(self):
+        cases = [
+            ((404, {'ok': False, 'error': 'no_such_character'}), 'No character has that name.'),
+            ((422, {'ok': False, 'error': 'dead'}), 'They are dead; they must wake first.'),
+            ((422, {'ok': False, 'error': 'some_new_reason'}), 'Refused (some_new_reason).'),
+            ((422, {'ok': False, 'error': '<@123> **x**'}), 'Refused.'),
+            ((401, {'ok': False, 'error': 'unauthorized'}), sb.REFUSALS['unauthorized']),
+            ((500, None), sb.GM_UNAVAILABLE),
+        ]
+        for answer, expected in cases:
+            b, rest = self.bot(FakeAdmin({'/admin/v1/rescue': answer}))
+            b.handle(gm_interaction('rescue', [opt('character', 'X')]))
+            self.assertEqual(self.answer(rest), expected)
+        b, rest = self.bot(FakeAdmin(down=True))
+        b.handle(gm_interaction('rescue', [opt('character', 'X')]))
+        self.assertEqual(self.answer(rest), sb.GM_UNAVAILABLE)
+
+    def test_a_name_from_the_server_that_is_not_plain_text_is_not_shown(self):
+        b, rest = self.bot(FakeAdmin({'/admin/v1/rescue': (200, {'ok': True, 'character': '<@&99> `x`',
+                                                                 'online': True, 'via': 'capital'})}))
+        b.handle(gm_interaction('rescue', [opt('character', 'X')]))
+        self.assertEqual(self.answer(rest), "The character: moved to their faction's capital (no bind point), now.")
+
+    def test_restore_item(self):
+        admin = FakeAdmin({'/admin/v1/give-item': (200, {'ok': True, 'character': 'Lostit', 'item_id': 31,
+                                                         'item': 'Illium Transmat Coordinates', 'count': 1})})
+        b, rest = self.bot(admin)
+        options = [{'type': 1, 'name': 'item', 'options': [opt('character', 'lostit'), opt('item_id', 31, 4)]}]
+        self.assertEqual(b.handle(gm_interaction('restore', options)), 'restore')
+        self.assertEqual(admin.requests[0][3], {'character': 'lostit', 'item_id': 31, 'count': 1, 'reason': ''})
+        self.assertEqual(self.answer(rest),
+                         'Lostit: mailed 1 × Illium Transmat Coordinates (item 31) from the Game Master.')
+
+    def test_restore_mail_lists_without_subjects_then_restores_by_log_id(self):
+        mails = [{'log_id': 77, 'event': 'expired_deleted', 'at': '2026-12-10T04:00:00Z',
+                  'subject': 'secret plans <@1>', 'credits': 25000,
+                  'items': [{'item_id': 5, 'item': 'Sword', 'count': 2}], 'restored': True},
+                 {'log_id': 78, 'event': 'admin_deleted', 'at': '2026-12-11T04:00:00Z', 'subject': 'x',
+                  'credits': 0, 'items': [], 'restored': False}]
+        admin = FakeAdmin({'/admin/v1/removed-mail': (200, {'ok': True, 'character': 'Mailer', 'mails': mails}),
+                           '/admin/v1/restore-mail': (200, {'ok': True, 'log_id': 77, 'character_id': 9})})
+        b, rest = self.bot(admin)
+        b.handle(gm_interaction('restore', [{'type': 1, 'name': 'mail', 'options': [opt('character', 'Mailer')]}]))
+        self.assertIn('character=Mailer', admin.requests[0][1])
+        text = self.answer(rest)
+        self.assertIn('log 77 · 2026-12-10 · expired · 2 × Sword, 2 gold (restored before)', text)
+        self.assertIn('log 78 · 2026-12-11 · deleted by an admin', text)
+        self.assertNotIn('secret', text)
+
+        b, rest = self.bot(admin)
+        b.handle(gm_interaction('restore', [{'type': 1, 'name': 'mail', 'options': [
+            opt('character', 'Mailer'), opt('log_id', 77, 4), opt('again', True, 5)]}]))
+        self.assertEqual(admin.requests[-1][3], {'log_id': 77, 'again': True, 'reason': ''})
+        self.assertEqual(self.answer(rest), 'Log 77: its contents were mailed again from the Game Master.')
+
+    def test_gm_commands_cost_two(self):
+        b, rest = self.bot(FakeAdmin({'/admin/v1/rescue': (200, {'ok': True})}))
+        self.assertEqual(b.handle(gm_interaction('rescue', [opt('character', 'X')])), 'rescue')
+        self.assertEqual(b.handle(gm_interaction('rescue', [opt('character', 'X')])), 'limited')
+
+    def test_register_adds_them_only_with_the_token(self):
+        for token, names in ((None, ['players', 'records', 'status']),
+                             (ADMIN_TOKEN, ['players', 'records', 'rescue', 'restore', 'status'])):
+            rest = FakeRest()
+            with contextlib.redirect_stdout(io.StringIO()):
+                sb.register(config(admin_api_token=token), rest)
+            body = [r for r in rest.requests if r[0] == 'PUT'][0][3]
+            self.assertEqual(sorted(c['name'] for c in body), names)
+            for c in body:
+                self.assertEqual(c['default_member_permissions'], '0')
+
+    def test_config(self):
+        base = ConfigTest.BASE
+        env = ConfigTest.env_file
+        cfg = sb.load_config(env(None, base))
+        self.assertIsNone(cfg.admin_api_token)
+        self.assertEqual(cfg.admin_api_url, 'http://127.0.0.1:4004')
+        cfg = sb.load_config(env(None, base + f'BEZGELOR_ADMIN_API_TOKEN={ADMIN_TOKEN}\nDISCORD_GM_USER_IDS={GM}\n'))
+        self.assertEqual(cfg.gm_user_ids, frozenset({GM}))
+        self.assertNotIn(ADMIN_TOKEN, repr(cfg))
+        for bad in ('BEZGELOR_ADMIN_API_TOKEN=short\n', 'BEZGELOR_ADMIN_API_URL=https://example.com\n',
+                    'BEZGELOR_ADMIN_API_URL=http://10.0.0.5:4004\n', 'DISCORD_GM_USER_IDS=me\n'):
+            with self.assertRaises(sb.ConfigError):
+                sb.load_config(env(None, base + bad))
+
+
 if __name__ == '__main__':
     unittest.main()

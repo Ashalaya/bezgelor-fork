@@ -171,8 +171,9 @@ mistake in Discord's settings cannot open the commands to everyone.
 
 ### What it refuses
 
-* Anything but the three slash commands of this application: buttons, menus, autocomplete, modals, context menus and
-  unknown names are ignored, and there is no command that changes anything.
+* Anything but this application's slash commands: buttons, menus, autocomplete, modals, context menus and unknown
+  names are ignored. The only commands that change anything are `/rescue` and `/restore`, which exist only when the
+  admin API is configured and answer only the users listed for them (see "/rescue and /restore").
 * Any other Discord server, and direct messages (no reply at all).
 * Members who are not allowed (above).
 * More than 3 attempts per user per minute (`RATE_PER_USER`; a `/records` counts as 2) or 30 in all
@@ -328,3 +329,37 @@ refused.
 
 To switch it on: deploy the script, restart the service, check with `--check` (it prints the `/records` reply), run
 `--register` once more (step 4) and allow Contributor on `/records` in Integrations (step 5).
+
+### /rescue and /restore (game-master commands, owner only)
+
+Two commands for the everyday asks of a stuck player and a lost item. They call the server's **admin API**
+(`BezgelorApi.Admin.Router`, docs/deploy/README.md, "The admin API"), which listens on 127.0.0.1 only, does exactly
+these four things and audits each one under the owner's account in the portal's audit log:
+
+```
+/rescue character:<name> [reason]                       to the bind point, else the faction capital, else the
+                                                        starting place; online now, offline at the next login
+/restore item character:<name> item_id:<id> [count] [reason]    mail the item from the Game Master
+/restore mail character:<name>                          list the character's removed mail (log id, date, contents)
+/restore mail character:<name> log_id:<id> [again] [reason]     send that mail's contents again (once, unless again)
+```
+
+**Who:** only the Discord user ids in `DISCORD_GM_USER_IDS`. Roles, `DISCORD_ADMIN_USER_IDS` and the guild owner do
+not count for these two; with the list empty nobody is answered. Everyone else gets "You do not have access to this
+command." and the admin API is not called.
+
+**Answers** are ephemeral (only the caller sees them) and built from fixed words, numbers, and the character and item
+names the admin API returns (shown only when they are plain text). The caller's text, the reason and mail subjects
+are never repeated. Each costs 2 against the per-user rate limit; the admin API allows 30 requests a minute.
+
+**Switching them on:**
+
+1. On the server, a token: `openssl rand -hex 32`. Put it in the instance's env file as `ADMIN_API_TOKEN`, with
+   `ADMIN_API_ACCOUNT_ID=<the owner's account id>`, and restart the instance (the admin API starts only with both).
+2. In `/etc/bezgelor/discord-status-bot.env`: `BEZGELOR_ADMIN_API_TOKEN=<the same token>` and
+   `DISCORD_GM_USER_IDS=<your Discord user id>` (`BEZGELOR_ADMIN_API_URL` defaults to `http://127.0.0.1:4004`; it
+   must be http on a loopback address).
+3. `--register` once more (the two commands are registered only when the token is set), restart the bot. Leave the
+   two commands hidden in Integrations: the bot's own check is the one that counts.
+
+Without the token the bot registers and answers neither command, exactly as before.

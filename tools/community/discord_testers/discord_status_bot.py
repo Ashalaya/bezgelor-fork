@@ -18,7 +18,9 @@ Safety: answers only application commands named status, players or records, from
 guild (DMs and other guilds are ignored), and only to members holding a role in DISCORD_ALLOWED_ROLE_IDS, users in
 DISCORD_ADMIN_USER_IDS or the guild owner, checked here on every command (nobody when both lists are empty; anyone
 else gets an ephemeral "You do not have access to this command."); per-user and global rate limits; never echoes user input (replies are
-built from fixed text, whitelisted words and numbers, with mentions disabled); no write command exists; the token
+built from fixed text, whitelisted words and numbers, with mentions disabled); the only commands that change anything,
+/rescue and /restore, exist only with an admin API token, answer only DISCORD_GM_USER_IDS, and act through the server's
+loopback admin API (README.md, "/rescue and /restore"); the token
 comes from an env file that must be mode 600, and is never printed or logged; logs carry counts only.
 
 Standard library only: the websocket client (RFC 6455: handshake, masking, ping/pong, close, fragmentation) is
@@ -58,6 +60,7 @@ USER_AGENT = 'DiscordBot (https://github.com/jrimmer/bezgelor, 1.0) bezgelor-dis
 ENV_NAME = 'discord-status-bot.env'
 DEFAULT_ENV = os.path.expanduser('~/.config/bezgelor/' + ENV_NAME)
 DEFAULT_HEALTH = 'http://127.0.0.1:4002'
+DEFAULT_ADMIN_API = 'http://127.0.0.1:4004'
 CACHE_SECONDS = 10.0
 HEALTH_TIMEOUT = 2.0
 MAX_HEALTH_BYTES = 1 << 20
@@ -67,8 +70,44 @@ COMMANDS = {
     'players': 'How many players are online (and on the PTR).',
     'records': 'Daily numbers day over day and week over week, best days and all-time totals.',
 }
-# What a command costs against the per-user rate limit (/records runs database queries).
-COMMAND_COST = {'records': 2}
+# The game-master commands (README.md, "/rescue and /restore"): registered and answered only when the admin API
+# token is set, and only for DISCORD_GM_USER_IDS. Every answer is ephemeral.
+GM_COMMANDS = {
+    'rescue': {
+        'description': 'Move a character to safety: its bind point, else its capital, else its starting place.',
+        'options': [
+            {'type': 3, 'name': 'character', 'description': 'The character, by name', 'required': True,
+             'max_length': 32},
+            {'type': 3, 'name': 'reason', 'description': 'For the audit log', 'max_length': 300},
+        ],
+    },
+    'restore': {
+        'description': 'Give a character back an item, or send a removed mail again.',
+        'options': [
+            {'type': 1, 'name': 'item', 'description': 'Mail an item to a character from the Game Master',
+             'options': [
+                 {'type': 3, 'name': 'character', 'description': 'The character, by name', 'required': True,
+                  'max_length': 32},
+                 {'type': 4, 'name': 'item_id', 'description': 'The item id', 'required': True,
+                  'min_value': 1, 'max_value': 2147483647},
+                 {'type': 4, 'name': 'count', 'description': 'How many (default 1)', 'min_value': 1,
+                  'max_value': 1000},
+                 {'type': 3, 'name': 'reason', 'description': 'For the audit log', 'max_length': 300},
+             ]},
+            {'type': 1, 'name': 'mail', 'description': 'List removed mail, or send one again by its log id',
+             'options': [
+                 {'type': 3, 'name': 'character', 'description': 'The character, by name', 'required': True,
+                  'max_length': 32},
+                 {'type': 4, 'name': 'log_id', 'description': 'Send this one again (from the list)',
+                  'min_value': 1, 'max_value': 9007199254740991},
+                 {'type': 5, 'name': 'again', 'description': 'Send it even if it was restored before'},
+                 {'type': 3, 'name': 'reason', 'description': 'For the audit log', 'max_length': 300},
+             ]},
+        ],
+    },
+}
+# What a command costs against the per-user rate limit (/records runs database queries; the GM commands write).
+COMMAND_COST = {'records': 2, 'rescue': 2, 'restore': 2}
 # Close codes after which retrying cannot help (bad token, sharding, API version, intents).
 FATAL_CLOSES = {4004, 4010, 4011, 4012, 4013, 4014}
 # Close codes after which the session cannot be resumed.
@@ -144,6 +183,9 @@ class Config:
     records_database: str = 'bezgelor_production'        # to this database,
     records_role: str = 'bezgelor-discord'               # as this role: the bot's own OS user (peer authentication)
     records_psql: str = 'psql'
+    admin_api_url: str = DEFAULT_ADMIN_API                 # /rescue and /restore: the admin API on this host,
+    admin_api_token: str = field(default=None, repr=False)  # its token (off while unset),
+    gm_user_ids: frozenset = frozenset()                    # and the only Discord users they answer
 
 
 def _url(name, value):
@@ -227,7 +269,28 @@ def load_config(path):
         records_role=_records_setting('BEZGELOR_RECORDS_ROLE', v.get('BEZGELOR_RECORDS_ROLE'), 'bezgelor-discord',
                                       PG_NAME),
         records_psql=_records_setting('BEZGELOR_RECORDS_PSQL', v.get('BEZGELOR_RECORDS_PSQL'), 'psql', PSQL_PATH),
+        admin_api_url=_admin_url(v.get('BEZGELOR_ADMIN_API_URL') or DEFAULT_ADMIN_API),
+        admin_api_token=_admin_token(v.get('BEZGELOR_ADMIN_API_TOKEN')),
+        gm_user_ids=_ids('DISCORD_GM_USER_IDS', v.get('DISCORD_GM_USER_IDS')),
     )
+
+
+def _admin_url(value):
+    """The admin API's base URL: http on a loopback address only (the API listens on 127.0.0.1 alone)."""
+    value = _url('BEZGELOR_ADMIN_API_URL', value)
+    p = urllib.parse.urlparse(value)
+    if p.scheme != 'http' or p.hostname not in ('127.0.0.1', 'localhost', '::1') or p.path not in ('', '/'):
+        raise ConfigError('BEZGELOR_ADMIN_API_URL must be http://127.0.0.1:<port> (the admin API is loopback only)')
+    return value
+
+
+def _admin_token(value):
+    value = (value or '').strip()
+    if not value:
+        return None
+    if len(value) < 32 or not re.fullmatch(r'[\x21-\x7e]+', value):
+        raise ConfigError('BEZGELOR_ADMIN_API_TOKEN must be 32 or more printable characters (README.md, "/rescue")')
+    return value
 
 
 def log_access(cfg):
@@ -238,6 +301,8 @@ def log_access(cfg):
     else:
         LOG.info('answering the holders of %d role(s), %d admin user(s) and the guild owner',
                  len(cfg.allowed_role_ids), len(cfg.admin_user_ids))
+    if cfg.admin_api_token:
+        LOG.info('/rescue and /restore: on, for %d user(s)', len(cfg.gm_user_ids))
 
 
 def default_env_file():
@@ -1177,6 +1242,156 @@ def fit(lines):
     return '\n'.join(lines + ['\u2026'])
 
 
+# -- /rescue and /restore: the admin API ------------------------------------------------------------------------
+
+GM_UNAVAILABLE = 'The admin API is not answering; nothing was done.'
+CHAR_NAME = re.compile(r"[^\x00-\x1f\x7f@#<>`*_~|\\]{1,32}")
+SAFE_TEXT = re.compile(r"[^\x00-\x1f\x7f@<>`*_~|\\]{1,80}")
+REASON_CODE = re.compile(r'[a-z_]{1,40}( \d{1,12})?')
+DATE_PREFIX = re.compile(r'(\d{4}-\d{2}-\d{2})')
+REFUSALS = {
+    'no_such_character': 'No character has that name.',
+    'dead': 'They are dead; they must wake first.',
+    'pending': 'A teleport is already under way for them.',
+    'on_taxi': 'They are on a taxi; try again when they land.',
+    'not_in_world': 'They are between worlds (loading); try again in a moment.',
+    'timeout': "Their game did not answer; check where they are before trying again.",
+    'save_failed': 'Their saved place could not be changed.',
+    'invalid_count': 'The count must be 1 to 1000.',
+    'too_many_attachments': 'That is more than ten stacks; send fewer.',
+    'already_restored': 'That mail was restored before; set again:True to send it once more.',
+    'not_restorable': 'That log entry is not a removed mail.',
+    'nothing_to_restore': 'That mail held nothing.',
+    'not_found': 'No removed mail has that log id.',
+    'unauthorized': 'The admin API refused the bot (check BEZGELOR_ADMIN_API_TOKEN).',
+    'rate_limited': 'The admin API is busy; try again in a minute.',
+}
+VIA_WORDS = {'bind_point': 'their bind point', 'capital': "their faction's capital (no bind point)",
+             'start': "their faction's starting place"}
+
+
+def _options(options):
+    """{name: value} of a command's options, and the subcommand's name (or None)."""
+    if not isinstance(options, list):
+        return None, {}
+    if len(options) == 1 and isinstance(options[0], dict) and options[0].get('type') == 1:
+        sub = options[0]
+        return sub.get('name'), _options(sub.get('options'))[1]
+    return None, {o['name']: o.get('value') for o in options if isinstance(o, dict) and isinstance(o.get('name'), str)}
+
+
+def admin_call(http, cfg, method, path, payload=None):
+    """(status, parsed JSON or None) from the admin API, or (None, None) when it does not answer."""
+    headers = {'User-Agent': USER_AGENT, 'Authorization': f'Bearer {cfg.admin_api_token}'}
+    body = None
+    if payload is not None:
+        headers['Content-Type'] = 'application/json'
+        body = json.dumps(payload).encode()
+    try:
+        status, _h, data = http(method, cfg.admin_api_url.rstrip('/') + path, headers, body, 15)
+    except (OSError, urllib.error.URLError, ValueError):
+        return None, None
+    try:
+        parsed = json.loads(data) if data else None
+    except ValueError:
+        parsed = None
+    return status, parsed if isinstance(parsed, dict) else None
+
+
+def refusal(body):
+    error = body.get('error') if isinstance(body, dict) else None
+    if not isinstance(error, str):
+        return GM_UNAVAILABLE
+    if error in REFUSALS:
+        return REFUSALS[error]
+    if error.startswith('unknown_item'):
+        return 'No item has that id.'
+    return f'Refused ({error}).' if REASON_CODE.fullmatch(error) else 'Refused.'
+
+
+def _name(value):
+    """A name from the server's answer (a character or an item), shown only when it is plain text."""
+    return value if isinstance(value, str) and SAFE_TEXT.fullmatch(value) else None
+
+
+def _int(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+def gm_answer(http, cfg, name, options):
+    """The text of a /rescue or /restore answer. The caller's input goes to the admin API only; the reply is built
+    from fixed words and the API's answer (names checked as plain text, numbers as numbers)."""
+    sub, opts = _options(options)
+    character = opts.get('character')
+    if not isinstance(character, str) or not CHAR_NAME.fullmatch(character.strip() or '-'):
+        return 'Give the character by name.'
+    character = character.strip()
+    reason = opts.get('reason') if isinstance(opts.get('reason'), str) else ''
+    reason = reason[:300]
+
+    if name == 'rescue':
+        status, body = admin_call(http, cfg, 'POST', '/admin/v1/rescue', {'character': character, 'reason': reason})
+        if status != 200 or not body or body.get('ok') is not True:
+            return refusal(body) if status is not None else GM_UNAVAILABLE
+        who = _name(body.get('character')) or 'The character'
+        where = VIA_WORDS.get(body.get('via'), 'a safe place')
+        when = 'now' if body.get('online') is True else 'at their next login (offline)'
+        return f'{who}: moved to {where}, {when}.'
+
+    if name == 'restore' and sub == 'item':
+        item_id, count = _int(opts.get('item_id')), _int(opts.get('count', 1))
+        if not item_id or not count:
+            return 'Give the item id (and a count of 1 to 1000).'
+        status, body = admin_call(http, cfg, 'POST', '/admin/v1/give-item',
+                                  {'character': character, 'item_id': item_id, 'count': count, 'reason': reason})
+        if status != 200 or not body or body.get('ok') is not True:
+            return refusal(body) if status is not None else GM_UNAVAILABLE
+        who = _name(body.get('character')) or 'The character'
+        item = _name(body.get('item')) or 'item'
+        return f'{who}: mailed {num(_int(body.get("count")) or count)} × {item} (item {item_id}) from the Game Master.'
+
+    if name == 'restore' and sub == 'mail':
+        log_id = _int(opts.get('log_id'))
+        if log_id:
+            status, body = admin_call(http, cfg, 'POST', '/admin/v1/restore-mail',
+                                      {'log_id': log_id, 'again': opts.get('again') is True, 'reason': reason})
+            if status != 200 or not body or body.get('ok') is not True:
+                return refusal(body) if status is not None else GM_UNAVAILABLE
+            return f'Log {log_id}: its contents were mailed again from the Game Master.'
+        query = urllib.parse.urlencode({'character': character})
+        status, body = admin_call(http, cfg, 'GET', '/admin/v1/removed-mail?' + query)
+        if status != 200 or not body or body.get('ok') is not True:
+            return refusal(body) if status is not None else GM_UNAVAILABLE
+        return removed_mail_text(body)
+
+    return 'Unknown command.'
+
+
+def removed_mail_text(body):
+    """The removed mail list: per mail its log id, date, why it went, what it held. Never its subject or text
+    (players write those)."""
+    who = _name(body.get('character')) or 'The character'
+    mails = body.get('mails') if isinstance(body.get('mails'), list) else []
+    if not mails:
+        return f'{who}: no removed mail with items or money.'
+    lines = [f'{who}: removed mail, newest first. /restore mail log_id:<id> sends one again.']
+    for m in mails[:10]:
+        if not isinstance(m, dict) or not _int(m.get('log_id')):
+            continue
+        day = DATE_PREFIX.match(str(m.get('at') or ''))
+        held = []
+        for it in (m.get('items') if isinstance(m.get('items'), list) else [])[:10]:
+            if isinstance(it, dict) and _int(it.get('item_id')):
+                held.append(f"{num(_int(it.get('count')) or 1)} × {_name(it.get('item')) or 'item'}")
+        credits = _int(m.get('credits'))
+        if credits:
+            held.append(gold(credits))
+        why = {'expired_deleted': 'expired', 'admin_deleted': 'deleted by an admin'}.get(m.get('event'), 'removed')
+        done = ' (restored before)' if m.get('restored') is True else ''
+        lines.append(f"log {m['log_id']} · {day.group(1) if day else '?'} · {why} · {', '.join(held) or '—'}{done}")
+    return fit(lines)
+
+
 class RateLimiter:
     def __init__(self, user_limit, global_limit, clock):
         self.user_limit, self.global_limit, self.clock = user_limit, global_limit, clock
@@ -1213,6 +1428,7 @@ class Bot:
         self.cfg = cfg
         self.rest = http
         self.health_http = urllib_http
+        self.admin_http = urllib_http
         self.clock = clock
         self.verbose = verbose
         self.application_id = None
@@ -1250,12 +1466,15 @@ class Bot:
         if not SNOWFLAKE.fullmatch(str(d.get('id', ''))) or not ITOKEN.fullmatch(str(d.get('token', ''))):
             return None
         data = d.get('data') if isinstance(d.get('data'), dict) else {}
-        if data.get('type', 1) != 1 or data.get('name') not in COMMANDS:
+        if data.get('type', 1) != 1 or data.get('name') not in self.command_names():
             return None
         user = ((d.get('member') or {}).get('user') or {}).get('id')
         if not isinstance(user, str) or not SNOWFLAKE.fullmatch(user):
             return None
         return data['name'], user
+
+    def command_names(self):
+        return set(COMMANDS) | (set(GM_COMMANDS) if self.cfg.admin_api_token else set())
 
     def guild_owner(self):
         """The guild's owner id, fetched once (GET /guilds/{id}) and kept. A failed fetch is retried at most every
@@ -1307,6 +1526,8 @@ class Bot:
                 self._post(callback, {'type': 4, 'data': {'content': TOO_MANY, 'flags': 64,
                                                           'allowed_mentions': {'parse': []}}})
                 return 'limited'
+            if name in GM_COMMANDS:
+                return self.handle_gm(d, name, user, callback)
             if not self.authorized(d, user):
                 self.counts['denied'] += 1
                 if self.verbose:
@@ -1338,6 +1559,28 @@ class Bot:
             self.counts[name] += 1
             return name
 
+    def handle_gm(self, d, name, user, callback):
+        """/rescue and /restore: only DISCORD_GM_USER_IDS (no role, not the guild owner by default), ephemeral
+        answers built from the admin API's answer and fixed words, never the caller's text."""
+        if user not in self.cfg.gm_user_ids:
+            self.counts['denied'] += 1
+            if self.verbose:
+                LOG.info('denied user id %s', user)
+            self._post(callback, {'type': 4, 'data': {'content': DENIED, 'flags': 64,
+                                                      'allowed_mentions': {'parse': []}}})
+            return 'denied'
+        app = self.application_id or d.get('application_id')
+        self._post(callback, {'type': 5, 'data': {'flags': 64}})       # the admin API may take a few seconds
+        text = gm_answer(self.admin_http, self.cfg, name, (d.get('data') or {}).get('options'))
+        if SNOWFLAKE.fullmatch(str(app or '')):
+            self._call('PATCH', f"{API}/webhooks/{app}/{d['token']}/messages/@original",
+                       {'content': text, 'allowed_mentions': {'parse': []}})
+        else:
+            self.counts['errors'] += 1
+        self.counts[name] += 1
+        LOG.info('%s answered', name)
+        return name
+
     def _post(self, url, payload):
         self._call('POST', url, payload)
 
@@ -1356,8 +1599,9 @@ class Bot:
         with self.lock:
             c = dict(self.counts)
             self.counts.clear()
-        LOG.info('answered status %d, players %d, records %d; denied %d, limited %d, ignored %d, errors %d',
-                 c.get('status', 0), c.get('players', 0), c.get('records', 0), c.get('denied', 0), c.get('limited', 0),
+        LOG.info('answered status %d, players %d, records %d, rescue %d, restore %d; denied %d, limited %d, '
+                 'ignored %d, errors %d', c.get('status', 0), c.get('players', 0), c.get('records', 0),
+                 c.get('rescue', 0), c.get('restore', 0), c.get('denied', 0), c.get('limited', 0),
                  c.get('ignored', 0), c.get('errors', 0))
 
 
@@ -1407,12 +1651,14 @@ def register(cfg, http):
     # Server Settings > Integrations. A convenience only: the bot's own check (Bot.authorized) is the authority.
     commands = [{'name': n, 'description': text, 'type': 1, 'default_member_permissions': '0'}
                 for n, text in COMMANDS.items()]
+    if cfg.admin_api_token:
+        commands += [dict(spec, name=n, type=1, default_member_permissions='0') for n, spec in GM_COMMANDS.items()]
     status, body = rest_call(http, 'PUT', f"{API}/applications/{me['id']}/guilds/{cfg.guild_id}/commands",
                              token=cfg.token, payload=commands)
     if status != 200:
         raise GatewayError(f'registering the commands answered {status} (is the bot in the guild with the '
                            'applications.commands scope?)')
-    print(f'registered {len(commands)} commands in the guild: ' + ', '.join('/' + n for n in COMMANDS))
+    print(f'registered {len(commands)} commands in the guild: ' + ', '.join('/' + c['name'] for c in commands))
 
 
 def check(cfg, http=urllib_http):
