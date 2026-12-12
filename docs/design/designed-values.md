@@ -2963,6 +2963,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   or max(radius, **20**) when that is 0. Basis: the real trigger volumes are in
   map files we don't have. Where: `quest/objective_rules.ex` `@min_radius`,
   `@min_height`. Status: designed, ask for client feedback.
+  An EnterArea whose text says to move through its target ("by jumping through its energy core",
+  `pass_through_text?/1`) has no 15 m floor: horizontal distance <= max(radius, **1.0**) + **2.0**, the
+  pass-through reach (`zone/pass_through.ex`), so a 1 m marker is a 3 m column, the size of a default
+  pass-through unit's. Basis: Power Surge (4842) steps 6801, 6802 and 6804 have 1 m markers within 0.3 m
+  of the power centers they name (35250, 35267, 35268), and the floor completed them on walking up
+  (report 2249). It applies to the 14 EnterArea rows with such text: the three of Power Surge, 8083 (the
+  Exo-Lab 14 teleporter, whose arrival is on that marker), 15200 (Cleansing Station, 1 m marker), 9202 to
+  9204 (Eldan power pods, 4.7 to 5.8 m markers) and the six primal energy cores of 14085 to 14480 (10 m
+  markers, now 12 m). Where: `quest/objective_rules.ex` `marker_radius/2`. Status: designed.
 - **An ActivateEntity objective whose `data` names no unit is a place, like EnterArea's trigger volume, when it has
   no marker of its own: it is placed at its QuestDirection's first entry and done there** (bez-33ji, 2026-10-23). The
   test (`ObjectiveRules.volume_data?/1`): type 5, no TargetGroup, `data` neither a Creature2 nor a TargetGroup of

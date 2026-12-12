@@ -1470,7 +1470,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # holorings" (19019), "falling through Primal Energy Balls" (18558). Other verbs before
   # "through" are not movement into a unit ("Read through the Datacube", "Dig through
   # Darkloam Graves", "Sneak through Ivory Hall", "Make your way through the Alpha Sanctum").
-  @through ~r/\b(?:jump|jumping|move|moving|go|going|run|running|fly|flying|fall|falling)\s+through\b/i
+  # "though" is the client's misspelling in one row: "Disrupt ... by jumping though its energy core"
+  # (Power Surge 4842, QuestObjective 6801; its twins 6802 and 6804 say "through"). No other
+  # objective text has a movement verb before "though".
+  @through ~r/\b(?:jump|jumping|move|moving|go|going|run|running|fly|flying|fall|falling)\s+thr?ough\b/i
 
   @doc """
   Does QuestObjective `objective_id` say, in its full or short text, that the player
@@ -2061,7 +2064,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @doc """
   Whether `position` in world `world_id` is inside one of the objective's map
   markers: within the WorldLocation2 radius (at least #{@min_radius}, since most
-  markers are points with radius 1) horizontally, and within its
+  markers are points with radius 1; for an EnterArea that says to move through its
+  target, the radius plus the pass-through reach and no floor) horizontally, and within its
   maxVerticalDistance (or the radius, at least #{@min_height}) vertically; or
   inside one of its designed columns (`Quest.DesignedAreas`: the ground under a
   marker in the air).
@@ -2071,7 +2075,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       Enum.any?(Map.get(objective, :locations, []), fn id ->
         case Store.get_world_location(id) do
           {:ok, %{worldId: ^world_id} = l} ->
-            radius = max(l.radius || 0.0, @min_radius)
+            radius = marker_radius(objective, l.radius || 0.0)
             vertical = Map.get(l, :maxVerticalDistance) || 0.0
             height = if vertical > 0, do: vertical, else: max(radius, @min_height)
 
@@ -2084,6 +2088,21 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         end
       end)
   end
+
+  # An EnterArea step that says to move through its target (`pass_through_text?/1`) is the target's
+  # contact volume, not the area about it: the marker's radius (at least a unit's default hit radius,
+  # 1.0) plus the pass-through reach (`BezgelorWorld.Zone.PassThrough.reach/0`), with no 15 m floor.
+  # "Disrupt <power center> in Annihilator Silo 14 by jumping through its energy core" (Power Surge
+  # 4842, 6801, 6802, 6804): markers of radius 1.0 within 0.3 m of the power centers' spawns, which
+  # the floor made complete on walking up (report 2249). Designed (docs/design/designed-values.md,
+  # Quests, "Area objectives").
+  defp marker_radius(%{type: @enter_area, id: id}, radius) when is_integer(id) do
+    if pass_through_text?(id),
+      do: max(radius, 1.0) + BezgelorWorld.Zone.PassThrough.reach(),
+      else: max(radius, @min_radius)
+  end
+
+  defp marker_radius(_objective, radius), do: max(radius, @min_radius)
 
   defp in_column?(objective, world_id, {x, y, z}) do
     Enum.any?(Map.get(objective, :columns, []), fn column ->
