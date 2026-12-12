@@ -5,7 +5,9 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
   A kill is worth the creature's XpMultiplier / (0.27 * count). Retail evidence: "Choppin' Down
   Stumpkins" (4029, objective 5287, count 5) in a recording (https://youtu.be/a_QvfqBTmHo?t=1308): a
   Pinewrath Barktooth gives 22%, a Pinewrath Trunksplitter 37%, then 81% and Completed; "Burn It Down"
-  (4667, objective 7823, count 6), a community tester's observation: a Dominion Front Gunner about 62%.
+  (4667, objective 7823, count 6) and "Skywatch Must Hold" (4733, objective 6538, count 6), a community
+  tester's observations: a Dominion Front Gunner about 62%, a Stormwing Warrior 18%, a Stormwing
+  Eviscerator about 31%.
 
   The second half checks every dynamic kill objective of the client data (about 500, all of whose
   targets are known creatures): no kill is worth 0 or more than the objective, and no target needs
@@ -98,6 +100,19 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
       assert_in_delta KillCredit.weight(@front_gunner), 1.0, 1.0e-6
       assert KillCredit.permille(objective, @front_gunner) == 618
       assert kill_on(@burn_it_down, 7823, [@front_gunner, @front_gunner]) == [618, 1000]
+    end
+  end
+
+  describe "Skywatch Must Hold (retail observation)" do
+    test "a Stormwing Warrior is worth 18% and a Stormwing Eviscerator 31% of the count-6 objective" do
+      {:ok, info} = Info.get(4733)
+      objective = Enum.find(info.objectives, &(&1.id == 6538))
+      assert {objective.type, objective.count} == {8, 6}
+      assert Info.dynamic?(objective)
+
+      # Stormwing Warrior 17361 (Minion, 0.3) and Stormwing Eviscerator 17359 (Grunt, 0.5).
+      assert KillCredit.permille(objective, 17_361) == 186
+      assert KillCredit.permille(objective, 17_359) == 309
     end
   end
 

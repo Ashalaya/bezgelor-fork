@@ -19,14 +19,15 @@ defmodule BezgelorWorld.Quest.KillCredit do
       Pinewrath Trunksplitter (Grunt, 0.5) 37%; 0.3 / 1.35 and 0.5 / 1.35.
     * "Burn It Down" (Quest2 4667, objective 7823, count 6), observed by a community tester: a
       Dominion Front Gunner (Challenger, 1.0) gives about 62%; 1.0 / 1.62 = 61.7%.
+    * "Skywatch Must Hold" (Quest2 4733, objective 6538, count 6), the same tester: a Stormwing
+      Warrior (Minion, 0.3) 18%, a Stormwing Eviscerator (Grunt, 0.5) 32%; 18.5% and 30.9%.
     * The ratio of two ranks in one objective is the XpMultiplier ratio, not the cluster weight
       (`clusterContributionValueDifficulty`, Challenger 0.8): in "Indigenous Intelligence"
       (Quest2 3668, objective 4791, count 5) a Skeech Scratcher (Challenger) gave 40% and a Skeech
       Diviner (Minion) 12%, and on an older patch 17% and 5%, both 1.0 : 0.3. Its scale (100% =
-      2.5) does not fit 0.27 per count; it is one of seven dynamic kill objectives with flags 5
-      instead of 4, which may be the reason. Open.
+      2.5) does not fit 0.27 per count. Open.
 
-  The scale 0.27 per count is fitted to the first two quests. Designed value: docs/design/
+  The scale 0.27 per count is fitted to the first quest and holds for the next two. Designed value: docs/design/
   designed-values.md, Quests, "Tougher creatures advance kill objectives more".
 
   A creature with no XpMultiplier (difficulty 0, critters) counts as before: one kill is
