@@ -11168,16 +11168,16 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   was a guess. The Spell4 "W1319 - Encounter Scaling Buff" (34359) is not
   applied. Where: rorgh. Status: designed (to tune the cadence).
 - **The Hive Queen casts Creeping Poison (first 4 s, every 14 s, at a random
-  player) and Sticky Spit (9 s, 15 s, at her target), has 10489 health on
-  normal, and calls three Infected Miners (Creature2 23500, faction 513, level
-  14, attacking) at 66% and three more at 33%; the miners go when she resets or
-  dies; leash 60 m.** Basis: the Jabbithole captures
-  (https://datacube.nexus/#/creatures/20204) list Creeping Poison 53868 and
-  Sticky Spit 53425 on her at level 14 with 10489 health (the creature formula
-  gives 15528); the miners are what the mine's Hive Pods grow into (Spell4
-  30225), and the captures do not say whether she called them. It replaces the
-  old "[Brawler] Skug Queen" kit, which was a guess. Thirds and cadences are
-  guesses. Where: hive_queen. Status: designed (to tune).
+  player), Sticky Spit (9 s, 15 s, at her target) and Royal Offense (14 s, 20 s,
+  at her target), has 10489 health on normal, calls no adds and has one phase;
+  leash 60 m.** Basis: the Jabbithole captures
+  (https://datacube.nexus/#/creatures/20204, https://datacube.nexus/#/creatures/4440)
+  list Creeping Poison 53868, Sticky Spit 53425 and Royal Offense 53424 (4.4 s,
+  a 90 degree cone to 15 m) on her at level 14 with 10489 health (the creature
+  formula gives 15528); in retail she called no Infected Miners (a community
+  tester), so the earlier adds at 66% and 33% are gone. It replaces the old
+  "[Brawler] Skug Queen" kit, which was a guess. Cadences are guesses. Where:
+  hive_queen. Status: designed (to tune).
 - **No expedition boss has an enrage.** Basis: no source gives a time limit
   (the 20 minute medal is the clock). The format supports one (`enrage`). Where:
   `EncounterSpec`. Status: designed.
@@ -13837,6 +13837,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+  2026-12-12, Outpost M-13: achievement 1937 ("Bug Hunt: Save Outpost M-13 from alien parasites", type 12, zone
+  1582, title "The Bug Hunter") was never awarded (a community tester's run); `ScriptedAwards` awards it when the
+  Hive Queen (23513, 69078 on veteran), the run's last boss, dies. Status: derived (the achievement's text).
 - **AchievementAdvance spell effect** (2026-12-05). Spell4Effects type 0x5C (48 rows) advances an achievement of each
   player it hits: dataBits00 is the Achievement, dataBits01 the progress ("Snow Smash" 3504 from the Northern Wilds
   avalanche, "The Big Cheese" 4245, "Spines of Doom" 4217 with value 15, the emotes at capital NPCs 4778-4791). Read

@@ -100,7 +100,8 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
         34_131 => "Humanoid 2H Sword (Base - DPS) Hack and Slash",
         49_410 => "Humanoid 2H Sword (Base - DPS) - Overpower",
         53_868 => "Creeping Poison - DoT/Snare",
-        53_425 => "Skug Queen (Base - DPS) - Sticky Spit"
+        53_425 => "Skug Queen (Base - DPS) - Sticky Spit",
+        53_424 => "Skug Queen (Base - DPS) - Royal Offense"
       }
 
       spells =
@@ -539,28 +540,21 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
   # -- the Hive Queen ------------------------------------------------------------------------------
 
   describe "the Hive Queen" do
-    test "each phase after the first calls three more Infected Miners; a wipe sends them away" do
+    test "she calls no Infected Miners: one phase to the end (retail, a community tester)" do
       spec = spec(@hive_queen, abilities: ["Sticky Spit"])
       {zone, player, guid} = fight(@hive_queen, spec, {0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
-      assert creatures_of(zone, @infected_miner, {0.0, 0.0, 0.0}, 50.0) == []
-
-      health_pct(zone, guid, player, 60)
-      assert state_of(zone, guid).phase == 2
-      assert eventually(fn -> length(creatures_of(zone, @infected_miner, {0.0, 0.0, 0.0}, 50.0)) == 3 end, 3_000)
 
       health_pct(zone, guid, player, 30)
-      assert state_of(zone, guid).phase == 3
-      assert eventually(fn -> length(creatures_of(zone, @infected_miner, {0.0, 0.0, 0.0}, 50.0)) == 6 end, 3_000)
-
-      {:ok, _} = Instance.leave(zone, player)
-      assert eventually(fn -> creatures_of(zone, @infected_miner, {0.0, 0.0, 0.0}, 50.0) == [] end, 5_000)
+      assert state_of(zone, guid).phase == 1
+      Process.sleep(500)
+      assert creatures_of(zone, @infected_miner, {0.0, 0.0, 0.0}, 50.0) == []
     end
 
-    test "Creeping Poison and Sticky Spit (the retail captures' kit) from the pull" do
-      spec = spec(@hive_queen, abilities: ["Creeping Poison", "Sticky Spit"], every: 6_000)
+    test "Creeping Poison, Sticky Spit and Royal Offense (the retail captures' kit) from the pull" do
+      spec = spec(@hive_queen, abilities: ["Creeping Poison", "Sticky Spit", "Royal Offense"], every: 6_000)
       {zone, _player, _guid} = fight(@hive_queen, spec, {0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}) |> pull()
-      await_casts(zone, [53_868, 53_425], 8_000)
+      await_casts(zone, [53_868, 53_425, 53_424], 12_000)
     end
 
     test "she spawns with the captured 10489 health on normal" do

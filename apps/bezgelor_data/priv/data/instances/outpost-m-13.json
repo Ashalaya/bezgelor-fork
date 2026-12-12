@@ -2805,10 +2805,16 @@
      "spell4_id": 53425,
      "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/20204. Spell4 53425: 2.7 s cast, rectangle telegraph shape 7 [5, 20, 18.5], damage x3.465",
      "provenance": "reference"
+    },
+    {
+     "name": "Royal Offense",
+     "spell4_id": 53424,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/20204 and https://datacube.nexus/#/creatures/4440 (Datacube spell 6922). Spell4 53424 \"Skug Queen (Base - DPS) - Royal Offense\": 4.4 s cast, a 90 degree cone telegraph 3 to 15 m (TelegraphDamage 7534, shape 4 [3, 15, 90]), damage x1.208 and x2.678 and the Creeping Poison damage over time (53868)",
+     "provenance": "reference"
     }
    ],
    "script": {
-    "basis": "reference (spells) / derived (adds) / guess (thresholds, cadence); No Spell4 row names the Hive Queen, but the retail captures do: https://datacube.nexus/#/creatures/20204 lists Creeping Poison and Sticky Spit on her (level 14, 10489 health). Sticky Spit is the \"Skug Queen (Base - DPS)\" row, her model. The adds are derived: the mine's Hive Pods grow into Infected Miners (Spell4 30225 \"Growing - Hive Pods - Scale - W1319 - Cast\" summons Creature2 23500), so each phase after the first calls three more; the captures do not show whether she called them",
+    "basis": "reference (spells) / guess (cadence); No Spell4 row names the Hive Queen, but the retail captures do: https://datacube.nexus/#/creatures/20204 and https://datacube.nexus/#/creatures/4440 list Creeping Poison, Sticky Spit and Royal Offense on her (level 14, 10489 health). Sticky Spit and Royal Offense are \"Skug Queen (Base - DPS)\" rows, her model. She calls no adds (retail, a community tester), so there is one phase",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": true,
@@ -2818,55 +2824,11 @@
       }
      },
      "tuning_basis": "reference: the retail captures (https://datacube.nexus/#/creatures/20204) saw her at level 14 with 10489 health; the creature formula gives 15528. The veteran row has no capture",
-     "on_reset": [
-      {
-       "despawn": "adds"
-      }
-     ],
-     "on_death": [
-      {
-       "despawn": "adds"
-      }
-     ],
      "phases": [
       {
        "id": 1,
        "health_below": 100,
-       "basis": "Creeping Poison and Sticky Spit from the pull",
-       "provenance": "guess"
-      },
-      {
-       "id": 2,
-       "health_below": 66,
-       "basis": "thirds are a guess; three Infected Miners (Spell4 30225)",
-       "on_enter": [
-        {
-         "spawn": 23500,
-         "count": 3,
-         "radius": 8.0,
-         "tag": "adds",
-         "attack": true,
-         "faction": 513,
-         "level": 14
-        }
-       ],
-       "provenance": "guess"
-      },
-      {
-       "id": 3,
-       "health_below": 33,
-       "basis": "three more Infected Miners",
-       "on_enter": [
-        {
-         "spawn": 23500,
-         "count": 3,
-         "radius": 8.0,
-         "tag": "adds",
-         "attack": true,
-         "faction": 513,
-         "level": 14
-        }
-       ],
+       "basis": "Creeping Poison, Sticky Spit and Royal Offense from the pull; no adds (retail, a community tester)",
        "provenance": "guess"
       }
      ],
@@ -2889,6 +2851,16 @@
        "jitter_ms": 2000,
        "target": "target",
        "basis": "reference (spell) / guess (cadence); Spell4 53425 has no cooldown; 15 s is a guess",
+       "provenance": "guess"
+      },
+      {
+       "name": "Royal Offense",
+       "spell4_id": 53424,
+       "first_ms": 14000,
+       "every_ms": 20000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "basis": "reference (spell) / guess (cadence); Spell4 53424 has no cooldown (4.4 s cast, a cone in front of her); every 20 s, at her target, is a guess",
        "provenance": "guess"
       }
      ]
