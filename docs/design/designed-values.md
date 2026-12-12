@@ -13683,8 +13683,6 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   - **Other players in the circle.** Unchanged from the pad path: a kind 11 row is listed for the caster only
     (`lifts_player?`, the caster is the player), so a bystander in the circle is neither lifted nor credited. Checked by
     the bystander case in `waterspout_launch_test.exs` and by the second-player case in `waterspout_launch_zone_test.exs`.
-  - **Switch.** `config :bezgelor_world, :waterspout_launches`, default on. It indexes the two records. Off: nothing is
-    indexed, nothing launches and nothing is credited. The switch changes no other spell's rule.
   - **Not covered.** The Auger Enhancements geysers (6978) and the Pools of Vitara geysers named in #951 are other units
     and are not launched by this rule.
   - **Status: designed; to tune (the 82554 arc).** The zone test runs a zone instance with the real speed-pad index: the crossing fires the pad, the spell's

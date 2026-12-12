@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchZoneTest do
   the spout's launch spell 82854 (an existing pad jump) is cast on the rider, its self-target kind 11
   row lifts the rider, and the launch is the activation of the spout for the quest log, so Surf's Way
   Up 7028's step 13659 ("Use the Big Waterspout to get to the floating islands") is credited. Behaviour
-  in a real zone instance (GitHub #951). Behind `config :bezgelor_world, :waterspout_launches`.
+  in a real zone instance (GitHub #951).
 
   The test waits for events, not for quiet: a player's movement interrupts a pending cast, so a second
   crossing is only sent once the first cast has been seen, and the launch row is awaited by its message.
@@ -24,16 +24,6 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchZoneTest do
   @inside {2485.5, -798.6892, -3243.0}
   @facing {0.0, 0.0, 0.0}
   @wait 10_000
-
-  setup do
-    previous = Application.get_env(:bezgelor_world, :waterspout_launches)
-
-    on_exit(fn ->
-      Application.put_env(:bezgelor_world, :waterspout_launches, previous)
-    end)
-
-    :ok
-  end
 
   test "an on-foot player who crosses the Big Waterspout is launched, and the step is credited once" do
     id = character()
@@ -91,18 +81,6 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchZoneTest do
     assert Enum.all?(launched ++ lifts(3_000), fn {unit, _spell} -> unit == guid end)
     assert eventually(fn -> step_count(rider_id) == 1 end, 3_000)
     assert step_count(other_id) == 0
-  end
-
-  test "with the switch off, nothing is launched and nothing is credited" do
-    Application.put_env(:bezgelor_world, :waterspout_launches, false)
-    id = character()
-    save_step(id)
-    {zone, guid, via} = arrive(id, @before, pad: false)
-    trace_spells(via)
-
-    Instance.player_moved(zone, guid, @after_spout, @facing)
-    assert lifts(3_000) == []
-    assert step_count(id) == 0
   end
 
   # -- helpers ----------------------------------------------------------------------

@@ -4,8 +4,7 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
   Big Waterspout 34306 under Godsbreath Terrace, the smaller Waterspout 33102). Each is a speed pad
   record (`speed_pads.json`, kind "waterspout") whose spell is an existing hoverboard jump pad spell:
   the rider casts it on itself, as a pad does, and its kind 11 self-target row is the jump (designed,
-  docs/design/designed-values.md, "Waterspout launches"). Behind `config :bezgelor_world,
-  :waterspout_launches` (default on), which indexes the records.
+  docs/design/designed-values.md, "Waterspout launches").
   """
   use ExUnit.Case, async: false
 

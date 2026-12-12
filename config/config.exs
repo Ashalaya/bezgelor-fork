@@ -252,10 +252,6 @@ config :bezgelor_world,
   # speed_pads.json kind jump_pad). false: the rider passes through them, as in 1.1.6. JUMP_PADS
   # overrides it at the start (config/runtime.exs).
   jump_pads: true,
-  # The Celestion waterspouts launch a rider who crosses them (BezgelorWorld.Zone.SpeedPads, kind "waterspout" records;
-  # designed, docs/design/designed-values.md, "Waterspout launches"). false: the spouts are not indexed, so nothing launches
-  # and no quest step is credited. WATERSPOUT_LAUNCHES overrides it at the start (config/runtime.exs).
-  waterspout_launches: true,
   # Outpost M-13's bridge door (reports 1575, 1810): true spawns the door unit on the bridge's map
   # prop, open from the start (BezgelorData.Instances, outpost-m-13.json spawn p0-5). Derived place,
   # designed opening; whether the client draws it open needs a client look, so it is off until then

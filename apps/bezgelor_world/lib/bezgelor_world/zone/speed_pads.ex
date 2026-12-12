@@ -49,8 +49,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   jump of its apex, and the rider's client makes the jump from the ForcedMove row in ServerSpellGo
   (`BezgelorWorld.Spell.SupportEffects`).
 
-  **Waterspouts.** The Celestion waterspouts (records of kind "waterspout", behind
-  `:waterspout_launches`) are `on_foot`: any player who crosses one is launched by a jump spell of the existing
+  **Waterspouts.** The Celestion waterspouts (records of kind "waterspout") are `on_foot`: any player who crosses one is launched by a jump spell of the existing
   pad kind (82854 for the Big Waterspout 34306, 82554 for 33102), cast on the rider as a jump pad's is, so the
   spell's self-target kind 11 row is the jump. The telegraph trampoline of the spout (38247, 36349) is not used:
   its telegraph flags exclude the caster. A record with `activates: true` also has its launch counted as the
@@ -127,11 +126,6 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   # The jump pads (records of kind "jump_pad") have their own switch, `:jump_pads`.
   defp switched_on?(%{kind: "jump_pad"}),
     do: Application.get_env(:bezgelor_world, :jump_pads, true) == true
-
-  # The waterspouts (kind "waterspout") launch a rider who crosses them: `:waterspout_launches`, default on
-  # (designed, docs/design/designed-values.md, "Waterspout launches").
-  defp switched_on?(%{kind: "waterspout"}),
-    do: Application.get_env(:bezgelor_world, :waterspout_launches, true) == true
 
   defp switched_on?(_record), do: true
 
