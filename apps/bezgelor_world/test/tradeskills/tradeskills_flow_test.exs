@@ -111,7 +111,7 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       {:ok, _} = Registry.register(BezgelorWorld.Progress.Registry, cid, nil)
       {satchel, _, 0} = SupplySatchel.add(%{}, 14_781, 10)
       Db.put_satchel(cid, satchel)
-      give(cid, 14_426, 12)
+      give(cid, 14_426, 20)
 
       # schematic 2958 makes 5 of item 14_978 per craft
       assert {:ok, _} = Crafting.auto_craft(ctx(c), %{schematic_id: 2958, station_unit_id: 1, count: 1})
