@@ -3,6 +3,7 @@
  "teleporters": [
   {
    "basis": "The Squirg Cave (WorldZone 1283) is a pocket of world 51 600 m from the pit in Outbreak Fen that leads to it: QuestObjective 8529 / 8273 \"Find the entrance to the Squirg Cave\" is the EnterArea of WorldLocation2 17770 (the pit, radius 31.5, its centre 31 m below the ground round it), and the cave steps of 5719 / 5532 and the egg steps of 5723 / 5536 have WorldLocation2 17938 in WorldZone 1283 (QuestDirection 60: zone 1283 -> 17938, any other -> 17770). The far end is WorldZone 1283's exit marker, WorldLocation2 20738 (derived, as tools/teleporters/generate.py reads zone exits). The trigger is the pit's floor: the terrain (Eastern.bzt) is a funnel from the rim (about -975 at 10 to 12 m from 17770's centre) down to -1019 at the centre, where the capture's Water Geyser 'Squirg Cave Exit' (Creature2 35163) stands; a 6 m circle round it within the trigger band holds the bottom 8 m of the funnel, so a player who drops in (production reports 476, 663, 1850, 1853: 'jump into the pit') is carried in and one on the rim is not. The trigger is a guess; no table names it. Hand-written (rule designed, kept by the generator). Off by default (default_off, review 8: the landing 20738 stands 50 m above the cave-floor geyser 35163, so a player is likely stranded; the way out waits for the owner): config :bezgelor_world, :teleporters_on, [\"squirg-cave:in\", \"squirg-cave:out\"] turns the pair on.",
+   "default_off": true,
    "from": {
     "position": [
      3797.4,
@@ -18,7 +19,6 @@
     "zone_id": 1965
    },
    "from_marker": 17770,
-   "default_off": true,
    "id": "squirg-cave:in",
    "name": "Squirg Cave: in through the pit",
    "provenance": "guess",
@@ -54,6 +54,7 @@
   },
   {
    "basis": "The way out of the Squirg Cave: the pad inside is WorldZone 1283's exit marker, WorldLocation2 20738, where the way in lands (as tools/teleporters/generate.py reads zone exits: the exit marker is the pad inside). The capture has a Water Geyser 'Squirg Cave Exit' (Creature2 35163, no activate spell) on the cave's floor 50 m under it and the same unit at the pit's bottom (3797.4, -1020.9, -31.7), where retail's geyser brought the player out; how it moved the player is not in the data. The landing is the pit's rim where the player of report 476 stood (3784.8, -974.1, -35.3; the terrain there is -974.2), 13 m from the way in and 47 m above it: the pit's bottom would be the way in again, 44 m down a funnel the player could not climb. The landing is a guess. Hand-written (rule designed, kept by the generator). Off by default (default_off, review 8: the landing 20738 stands 50 m above the cave-floor geyser 35163, so a player is likely stranded; the way out waits for the owner): config :bezgelor_world, :teleporters_on, [\"squirg-cave:in\", \"squirg-cave:out\"] turns the pair on.",
+   "default_off": true,
    "from": {
     "position": [
      3791.77,
@@ -69,7 +70,6 @@
     "zone_id": 1283
    },
    "from_marker": 20738,
-   "default_off": true,
    "id": "squirg-cave:out",
    "name": "Squirg Cave: out from the landing",
    "provenance": "guess",
@@ -3560,6 +3560,100 @@
     ],
     "world_id": 1387
    }
+  },
+  {
+   "basis": "Report 2394 (also 1099, 1708): the two pads at the ends of Exo-Lab A37 - Augmentation Chamber (WorldZone 1478) do nothing and a player who walks into the chamber cannot get back. The pads are WorldLocation2 24939 (east end), the client's own markers; the zone's exit marker 22829 stands 0.5 m from the east pad, and the retail captures put a Creature2 21956 unit 33.9 m and 36.1 m (in 3D; 1.7 m above the pad) from the two pads, outside their ends (that it is invisible is inferred, not shown: its display, 22896, has hitRadius 0). No client table names where they lead: no QuestDirection, objective or Spell4 effect refers to 24939 or 24940. Designed: both lead to the Main Augmentation Area's arrival pad (WorldLocation2 20223, zone 1352), a pad players already land on and the main floor the reports ask for. The likelier retail target is WorldLocation2 24942 (zone 1352, 8.8 m from 20223 in 3D: 8.1 m horizontally, 3.4 m vertically; the one unpaired marker among the A37 pad markers 24935 to 24942), which a client check should confirm. Guess; off with config :bezgelor_world, :teleporters_off (ids listed).",
+   "from": {
+    "position": [
+     -5028.1,
+     -1211.0,
+     576.7
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1478
+   },
+   "from_marker": 24939,
+   "id": "a37-chamber-east:return",
+   "name": "Exo-Lab A37 - Augmentation Chamber (east pad): return to the main floor",
+   "one_way": "the main floor's arrival pad (wl24941-wl20223) leads out to the hall; the chamber is entered on foot, so there is no pad back in",
+   "provenance": "guess",
+   "quests": [
+    5907
+   ],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -5102.361,
+     -1220.112,
+     362.009
+    ],
+    "position": [
+     -5102.361,
+     -1220.112,
+     362.009
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1352
+   },
+   "to_marker": 20223
+  },
+  {
+   "basis": "Report 2394 (also 1099, 1708): the two pads at the ends of Exo-Lab A37 - Augmentation Chamber (WorldZone 1478) do nothing and a player who walks into the chamber cannot get back. The pads are WorldLocation2 24940 (west end), the client's own markers; the zone's exit marker 22829 stands 0.5 m from the east pad, and the retail captures put a Creature2 21956 unit 33.9 m and 36.1 m (in 3D; 1.7 m above the pad) from the two pads, outside their ends (that it is invisible is inferred, not shown: its display, 22896, has hitRadius 0). No client table names where they lead: no QuestDirection, objective or Spell4 effect refers to 24939 or 24940. Designed: both lead to the Main Augmentation Area's arrival pad (WorldLocation2 20223, zone 1352), a pad players already land on and the main floor the reports ask for. The likelier retail target is WorldLocation2 24942 (zone 1352, 8.8 m from 20223 in 3D: 8.1 m horizontally, 3.4 m vertically; the one unpaired marker among the A37 pad markers 24935 to 24942), which a client check should confirm. Guess; off with config :bezgelor_world, :teleporters_off (ids listed).",
+   "from": {
+    "position": [
+     -5177.6,
+     -1211.0,
+     576.7
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1478
+   },
+   "from_marker": 24940,
+   "id": "a37-chamber-west:return",
+   "name": "Exo-Lab A37 - Augmentation Chamber (west pad): return to the main floor",
+   "one_way": "the main floor's arrival pad (wl24941-wl20223) leads out to the hall; the chamber is entered on foot, so there is no pad back in",
+   "provenance": "guess",
+   "quests": [
+    5907
+   ],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -5102.361,
+     -1220.112,
+     362.009
+    ],
+    "position": [
+     -5102.361,
+     -1220.112,
+     362.009
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1352
+   },
+   "to_marker": 20223
   }
  ]
 }
