@@ -420,14 +420,25 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert {:delete_rank, 7, 4} in ops(e)
     end
 
-    test "rename and permissions only touch ranks below yours" do
+    test "rename and permissions only touch ranks below yours, but the leader renames their own" do
       s = setup_state()
       {s1, e} = Core.rank_rename(s, 1, 7, 9, "Recruit")
       assert guild_in(s1).ranks[9].name == "Recruit"
       assert :rank_renamed in results(broadcast(e))
 
-      {_, e} = Core.rank_rename(s, 1, 7, 0, "Boss")
-      assert refused?(e, 1, :can_only_modify_lower_ranks)
+      {s0, e} = Core.rank_rename(s, 1, 7, 0, "Boss")
+      assert guild_in(s0).ranks[0].name == "Boss"
+      assert :rank_renamed in results(broadcast(e))
+      assert {:rank, 7, 0, %{name: "Boss"}} in ops(e)
+
+      renamer = put_in(s.guilds[7].ranks[1].permissions, Permissions.bit(:rename_rank))
+      {_, e} = Core.rank_rename(renamer, 2, 7, 0, "Boss")
+      assert refused?(e, 2, :can_only_modify_lower_ranks)
+      {_, e} = Core.rank_rename(renamer, 2, 7, 1, "Officers")
+      assert refused?(e, 2, :can_only_modify_lower_ranks)
+      {s9, _} = Core.rank_rename(renamer, 2, 7, 9, "Recruit")
+      assert guild_in(s9).ranks[9].name == "Recruit"
+
       {_, e} = Core.rank_rename(s, 2, 7, 9, "Recruit")
       assert refused?(e, 2, :rank_lacks_rank_rename_permission)
 
