@@ -42,6 +42,12 @@
     "events"
    ]
   },
+  "creature_rest_cycles.json": {
+   "area": "Open world and spawns: Resting creatures",
+   "sections": [
+    "creature_rest_cycles"
+   ]
+  },
   "creature_abilities.json": {
    "area": "Combat and classes: Creature abilities",
    "sections": [

@@ -1277,7 +1277,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
               {@stat_level, @stat_type_integer, level},
               {@stat_sheathed, @stat_type_integer, 0}
             ] ++
-              case named_stand_state(creature_id) do
+              # A resting creature lying in its rest pose (`BezgelorWorld.Zone.CreatureRest`: StandState
+              # 2, `/sleep`), else the state its description names.
+              case Map.get(creature_state, :stand_state) || named_stand_state(creature_id) do
                 nil -> []
                 state -> [{@stat_stand_state, @stat_type_data, state}]
               end

@@ -26,6 +26,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     CreatureActivity,
     CreatureCombat,
     CreatureIndex,
+    CreatureRest,
     Hazards,
     SpawnOverlap,
     Sparring
@@ -924,6 +925,8 @@ defmodule BezgelorWorld.Zone.Creatures do
               ability_last_at: nil
             }
           )
+          # A resting creature comes back standing and lies down (Zone.CreatureRest).
+          |> CreatureRest.disturbed()
         )
     end
   end
@@ -1725,7 +1728,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       active?(creature_state.ai) ->
         before = creature_state.ai.state
-        creature_state = creature_state |> Map.delete(:next_emote_at) |> recharge_armor(now)
+        creature_state =
+          creature_state |> Map.delete(:next_emote_at) |> CreatureRest.disturbed() |> recharge_armor(now)
         {creature_state, new_casts} = CreatureCombat.tick(creature_state, players, now)
         cs = put(cs, creature_state)
 
@@ -1836,6 +1840,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     cs
     |> idle_ai_tick(creature_state, players, now, scan?)
     |> ambient_emote(creature_state.entity.guid, now)
+    |> rest(creature_state.entity.guid, now)
   end
 
   # An idle tick would leave this creature as it is: it stands (or is dead), does not look at the players, is
@@ -1844,6 +1849,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp quiet_idle?(%{ai: %{state: :idle} = ai} = c, scan?, now) do
     not scan? and not ai.patrol_enabled and not ai.wander_enabled and not Map.has_key?(c, :spar_partner) and
+      not CreatureRest.rests?(c) and
       ((is_integer(Map.get(c, :next_emote_at)) and c.next_emote_at > now) or
          BezgelorData.AmbientEmotes.get(c.entity.creature_id) == nil)
   end
@@ -1904,6 +1910,26 @@ defmodule BezgelorWorld.Zone.Creatures do
       if next_at == Map.get(c, :next_emote_at),
         do: cs,
         else: put(cs, Map.put(c, :next_emote_at, next_at))
+    else
+      _ -> cs
+    end
+  end
+
+  # A resting creature's cycle (Zone.CreatureRest): lie, get up, walk a few metres, lie down.
+  defp rest(cs, guid, now) do
+    with %{} = c <- Map.get(cs.creatures, guid),
+         {action, c} <- CreatureRest.step(c, now, may_emote?(c, now)) do
+      c =
+        case action do
+          {:walk, path} ->
+            broadcast_entity_commands(guid, CreatureMovement.path_commands(path, c.ai.wander_speed))
+            %{c | entity: path_end(c.entity, path)}
+
+          _ ->
+            c
+        end
+
+      put(cs, c)
     else
       _ -> cs
     end
@@ -2130,11 +2156,12 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # A door spawned open (an instance document's `open`: Fragment Zero's iris doors) is
         # created with StandState State1, as a script's `{:door, _, :open}` leaves it.
-        {:ok,
-         if(spawn_def[:door_open] == true,
-           do: Map.put(creature_state, :door_open, true),
-           else: creature_state
-         )}
+        creature_state =
+          if spawn_def[:door_open] == true,
+            do: Map.put(creature_state, :door_open, true),
+            else: creature_state
+
+        {:ok, CreatureRest.spawned(creature_state)}
     end
   end
 
@@ -2623,7 +2650,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   def autonomous?(%{ai: %AI{} = ai, entity: %{creature_id: creature_id}} = c) do
     ai.state in [:patrol, :wandering] or ai.patrol_enabled or ai.wander_enabled or
       Map.has_key?(c, :script_flags) or Map.has_key?(c, :spar_partner) or Hazards.hazard?(c) or
-      BezgelorData.AmbientEmotes.get(creature_id) != nil
+      BezgelorData.AmbientEmotes.get(creature_id) != nil or CreatureRest.rests?(c)
   end
 
   def autonomous?(_c), do: true
