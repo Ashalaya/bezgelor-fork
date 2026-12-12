@@ -9738,10 +9738,15 @@ stored, the conversation, the tracker, the replies) is our design.
   500 (`ErrorDialog.lua`), so `!bug` and the DB column use the same. Where:
   `BezgelorDb.Schema.BugReport.max_description/0`. Status: taken from the client.
 - **The `!bug` areas:** quest, combat or ability, item or vendor, NPC or creature,
-  housing, crafting, PvP or instance, other, in that order, with plain-language labels.
+  housing, crafting, PvP or instance, Challenges, other, in that order, with plain-language labels.
   Why: the project owner's list; the client's ten categories are about art, audio and UI
   too, which a player in a hurry does not need. Where: `BezgelorWorld.BugReport.Categories`.
   Status: user decision.
+- **Challenge picker.** Both chat and the Field Kit offer up to 15 unlocked Challenges, matching
+  the chat quest list limit. Running Challenges come first, followed by those on cooldown,
+  local unlocks and other unlocks. This keeps the list short and prioritizes runs the player
+  is likely to be reporting. Players can always skip it. The limit and order are design choices
+  in `BezgelorWorld.BugReport.Challenges`.
 - **Client subcategory to area:** each of the 38 BugSubcategory rows maps to one of our
   areas (Quest/* to quest, Creature/NPC to npc, Economy/Vendors to item, Economy/Tradeskills
   to crafting, UI/Quest Tracker to quest, UI/Action Bar to combat, everything about art,
