@@ -189,9 +189,10 @@ MINER_POINTS = [17261, 17262, 17263, 17264, 17265, 17266, 17267, 17268, 17129, 4
 M13_LOWER_EXIT = [9781.80, -945.25, 5186.51]
 M13_LOWER_EXIT_YAW = -89.53
 
-# The Exit Panel (Creature2 23470): the Jabbithole archive's one retail sighting, in whole metres.
-M13_EXIT_PANEL = [9687.0, -926.0, 5035.0]
-M13_EXIT_PANEL_YAW = 0.0
+# The Exit Panel (Creature2 23470): measured in the client (the Jabbithole archive's one retail sighting,
+# 9687 -926 5035, agrees), facing as measured.
+M13_EXIT_PANEL = [9687.39, -928.88, 5035.58]
+M13_EXIT_PANEL_YAW = 168.24
 
 
 # The 17 shards of the hold, read off a retail screenshot whose perspective was fitted to three points
@@ -243,7 +244,7 @@ def m13_spawns():
     # The Exit Panel: using it completes 262 "Go to the asteroid surface" and phase 2 takes the group
     # down to WorldLocation2 33042. No capture of the map places it; Jabbithole saw it once, in the ship.
     add(0, 23470, 'Exit Panel', M13_EXIT_PANEL, M13_EXIT_PANEL_YAW,
-        'Objective 262 "Go to the asteroid surface" (credit: activate Creature2 23470 "Exit Panel"); place from the one retail sighting in the Jabbithole archive (9687 -926 5035, whole metres, no facing: the facing is a guess)', 'reference')
+        'Objective 262 "Go to the asteroid surface" (credit: activate Creature2 23470 "Exit Panel"); the place measured in the client by a community tester (9687.39 -928.88 5036.08 facing the panel, the panel half a metre further north), the Jabbithole archive\'s one retail sighting agrees (9687 -926 5035); the facing as measured', 'reference')
 
     # The cargo hold: the Accelerite Shards lie on the floor and the marauders come for them
     # (BezgelorWorld.Scripts.OutpostM13Shards spawns the thieves at the exits); Rorgh comes in

@@ -11227,8 +11227,8 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   ours. Where: `Scripts.OutpostM13Shards`, `outpost-m-13.json` phases 1 and 7,
   `expedition_definitions.py`. Status: designed.
 - **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at
-  the Jabbithole archive's one retail sighting (9687 -926 5035, whole metres; its
-  facing is a guess); using it completes 262 "Go to the asteroid surface" and the
+  the place measured in the client (9687.39 -928.88 5035.58; the Jabbithole
+  archive's one retail sighting, 9687 -926 5035, agrees); using it completes 262 "Go to the asteroid surface" and the
   group goes down to the outpost.** Basis: retail screenshot (a green wall console,
   "Exit"), the event's credit for 262, the Jabbithole sighting. Where:
   `outpost-m-13.json` phase 0, `expedition_definitions.py`. Status: reference.

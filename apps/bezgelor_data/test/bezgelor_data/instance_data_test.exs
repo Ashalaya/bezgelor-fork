@@ -265,8 +265,8 @@ defmodule BezgelorData.InstancesTest do
     assert [%{"phase" => 7, "position" => [9781.8, -945.25, 5186.51]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_455))
 
     # The Exit Panel (262 "Go to the asteroid surface": activate 23470) stands in the ship from the start,
-    # where retail saw it (the Jabbithole archive's one sighting).
-    assert [%{"phase" => 0, "position" => [9687.0, -926.0, 5035.0]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_470))
+    # where it was measured in the client (the Jabbithole archive's one retail sighting agrees).
+    assert [%{"phase" => 0, "position" => [9687.39, -928.88, 5035.58]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_470))
 
     # The bridge door (reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013, open, behind
     # the switch m13_bridge_door, which is off unless configured on (review 9: the test server only). Spawned

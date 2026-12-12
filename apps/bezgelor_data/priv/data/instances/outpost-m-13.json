@@ -230,13 +230,13 @@
    "creature_id": 23470,
    "name": "Exit Panel",
    "position": [
-    9687.0,
-    -926.0,
-    5035.0
+    9687.39,
+    -928.88,
+    5035.58
    ],
-   "yaw": 0.0,
+   "yaw": 168.24,
    "phase": 0,
-   "basis": "Objective 262 \"Go to the asteroid surface\" (credit: activate Creature2 23470 \"Exit Panel\"); place from the one retail sighting in the Jabbithole archive (9687 -926 5035, whole metres, no facing: the facing is a guess)",
+   "basis": "Objective 262 \"Go to the asteroid surface\" (credit: activate Creature2 23470 \"Exit Panel\"); the place measured in the client by a community tester (9687.39 -928.88 5036.08 facing the panel, the panel half a metre further north), the Jabbithole archive's one retail sighting agrees (9687 -926 5035); the facing as measured",
    "faction1": 219,
    "faction2": 219,
    "provenance": "reference"
