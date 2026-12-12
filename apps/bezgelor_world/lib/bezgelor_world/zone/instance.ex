@@ -8997,7 +8997,14 @@ defmodule BezgelorWorld.Zone.Instance do
           "#{where}; no open objective calls for it"
 
         true ->
-          case nearest_zone_ability_unit(state, guid, position, @diagnosis_radius, objectives) do
+          case nearest_zone_ability_unit(
+                 state,
+                 guid,
+                 position,
+                 @diagnosis_radius,
+                 objectives,
+                 BezgelorWorld.Quest.ZoneAbilities.targets(spell4_id)
+               ) do
             {unit_id, creature_id} ->
               %{entity: %Entity{position: at}} =
                 Creatures.get(state.zone_creatures, unit_id, now())
