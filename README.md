@@ -156,8 +156,9 @@ make an account an administrator. Deployment scripts are in `deploy/` ([docs/dep
 
 ## Tests
 
-The [Exo-Lab Prime walking checks](tools/traversal/README.md) test headless routes against static
-geometry from your build 16042 client. They run separately from the server tests.
+The [Exo-Lab Prime walking checks](tools/traversal/README.md) compare Bot Kit and Day One movement
+with static geometry from your build 16042 client. An opt-in server test exports two Day One walks
+for offline replay.
 
 ```bash
 scripts/test_all.sh                    # every app, in order, with a summary table

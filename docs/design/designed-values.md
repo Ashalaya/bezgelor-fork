@@ -14328,3 +14328,9 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
 - **Offline Bot Kit comparison** in `tools/traversal/botkit_walk.py`. Request arrival within 1 cm to
   keep short control walks comparable and allow another 1 mm for encoding coordinates as 32-bit floats.
   The two test lines at X 0 and −30 cross a monitor and open floor respectively. Status is **designed**.
+- **Day One comparison** in `apps/bezgelor_world/test/e2e/exolab_prime_walk_test.exs` and
+  `tools/traversal/check_walk.py`. Use the same two Bot Kit lines from Z −168 to −160 at Y −151.9.
+  Day One walks at 9.6 m/s in 125 ms steps. Require forward progress of at most 1.2 m per message
+  and allow 1 mm for float32 error in the steps and positions. The test pumps messages for 500 ms
+  after each walk as in the existing bot walk session test. Allow 10 s for logout and the same
+  ten-minute test timeout as the Exo-Lab session test. Status is **designed**.

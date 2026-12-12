@@ -79,7 +79,35 @@ class TraceTest(unittest.TestCase):
         controls = [{"status": "clear", "matched": True}]
         for status, expected in [("blocked", "mismatch"), ("unknown", "unknown")]:
             approaches = [{"status": status, "matched": False}]
-            self.assertEqual(check_walk._pilot_status(controls, approaches), expected)
+            self.assertEqual(check_walk._baseline_status(controls + approaches), expected)
+
+    def test_day_one_requires_both_complete_control_walks(self):
+        files = self.path.parent
+        points = [[0, -151.9, z] for z in range(-168, -159)]
+        west = [[-30, y, z] for _, y, z in points]
+        wall = [(0.1, -152, -165), (-2, -152, -165), (0.1, -149, -165)]
+        floor = [[(x, -152, z) for x, _, z in face] for face in FLOOR]
+        self.loader.return_value = floor + [wall], [-1, -1, 4911]
+
+        def save(name, positions):
+            (files / (name + ".json")).write_text(json.dumps(TRACE | {"positions": positions}), encoding="utf-8")
+
+        def check(code, status):
+            actual, report = run_cli("day-one", str(files))
+            self.assertEqual((actual, report["status"]), (code, status), report)
+            return report
+
+        save("west", west)
+        check(2, "unknown")
+        for bad in (points[:-1], points[:2] + points[3:], west, points[::-1]):
+            save("center", bad)
+            check(2, "unknown")
+        save("center", points)
+        report = check(0, "matched")
+        self.assertFalse(report["client_confirmed"])
+        self.assertEqual([r["status"] for r in report["checks"]], ["blocked", "clear"])
+        self.loader.return_value = floor, [-1, -1]
+        check(1, "mismatch")
 
     @patch("asyncio.sleep")
     def test_botkit_checks_intermediate_positions_and_turns(self, _sleep):

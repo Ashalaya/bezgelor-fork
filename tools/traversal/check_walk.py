@@ -44,11 +44,10 @@ def read_trace(path):
     return points
 
 
-def _pilot_status(checks, approaches):
-    all_rows = checks + approaches
-    if any(row["status"] == "unknown" for row in all_rows):
+def _baseline_status(rows):
+    if any(row["status"] == "unknown" for row in rows):
         return "unknown"
-    return "matched" if all(row["matched"] for row in all_rows) else "mismatch"
+    return "matched" if all(row["matched"] for row in rows) else "mismatch"
 
 
 def pilot(scene):
@@ -79,7 +78,28 @@ def pilot(scene):
         measure("pad", [PAD_SIDE, (0, 0)], 0.60, reverse, {"status": "clear"}, group=approaches)
     measure("console", [ENTRY_SIDE, (-29.66, -187.13)], 0.60, False,
             {"status": "blocked", "reason": "body", "source": 4925})
-    return {"status": _pilot_status(checks, approaches), "checks": checks, "approaches": approaches}
+    return {"status": _baseline_status(checks + approaches), "checks": checks, "approaches": approaches}
+
+
+def day_one(scene, directory):
+    """Compare the two measured Day One walks, including their intermediate wire positions."""
+    rows = []
+    for route, x in (("center", 0), ("west", -30)):
+        points = read_trace(directory / (route + ".json"))
+        # Allow float32 roundoff in the server and packet positions. Reject
+        # swapped files, partial legs and shortcuts before looking for a hit.
+        if (len(points) < 3 or abs(points[0][2] + 168) > 0.001 or abs(points[-1][2] + 160) > 0.001
+                or any(abs(px - x) > 0.001 or abs(py + 151.9) > 0.001 for px, py, _ in points)
+                or any(not 0 < b[2] - a[2] <= 1.201 for a, b in zip(points, points[1:]))):
+            raise ValueError(f"expected a complete {route} Day One walk")
+        result = scene.check(points)
+        expected = ({"status": "blocked", "reason": "body", "source": 4911}
+                    if route == "center" else {"status": "clear"})
+        row = dict(route=route, positions_sent=len(points) - 1, last_sent=points[-1],
+                   expected=expected, **asdict(result))
+        row["matched"] = all(row[k] == v for k, v in expected.items())
+        rows.append(row)
+    return {"status": _baseline_status(rows), "checks": rows}
 
 
 def main(argv=None):
@@ -87,6 +107,8 @@ def main(argv=None):
     parser.add_argument("--index", required=True, help="build 16042 Patch/ClientData.index")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("pilot", help="compare the crossing with the static model baseline")
+    day = commands.add_parser("day-one", help="check the two exported Elixir Day One walks")
+    day.add_argument("directory", type=Path)
     trace = commands.add_parser("trace", help="validate one continuous XYZ walk")
     trace.add_argument("file", type=Path)
     trace.add_argument("--step", type=float, default=Body.step, help="maximum rise or drop in metres")
@@ -103,6 +125,8 @@ def main(argv=None):
         scene = Scene(*load(args.index), LOWER, UPPER)
         if args.command == "pilot":
             report.update(pilot(scene))
+        elif args.command == "day-one":
+            report.update(day_one(scene, args.directory))
         else:
             if args.command == "botkit":
                 from botkit_walk import simulate

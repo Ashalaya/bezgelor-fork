@@ -89,6 +89,38 @@ is the final encoded position. The `leg` field counts intervals between position
 stop messages. One `--to` can produce many intervals. There is no server acknowledgement or
 client physics in this run.
 
+## Compare Day One with the server
+
+1. In a checkout with the test database and build 16042 tables configured, run the opt-in test from
+   the repository root. Use a new empty output directory for each run.
+
+   ```sh
+   out=$(mktemp -d) || exit 1
+   echo "$out"
+   (cd apps/bezgelor_world && EXOLAB_WALK_DIR="$out" REQUIRE_DATABASE=1 REQUIRE_CLIENT_DATA=1 \
+     mix test test/e2e/exolab_prime_walk_test.exs --seed 0)
+   ```
+
+2. Verify one test ran and passed. With `EXOLAB_WALK_DIR` unset the test skips. Copy only
+   `center.json` and `west.json` from that directory to a fresh local folder if the archive is on
+   another machine. Keep both files outside Git.
+3. Run the comparison on the computer with the client archive. In PowerShell, using the environment
+   from the crossing checks and a local copy of the pair in `.tmp/day-one`, run
+
+   ```powershell
+   & $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX day-one .tmp/day-one
+   ```
+
+The [server test](../../apps/bezgelor_world/test/e2e/exolab_prime_walk_test.exs) creates a temporary
+character in the database sandbox. It positions the character before each walk and checks the start
+and finish in the same instance. Each trace contains the starting position and the coordinates decoded
+from Day One's outgoing movement packets. A correction or world change during a walk fails the test.
+
+The server currently accepts both eight-metre walks. Exit 0 (`matched`) requires the checker to
+block the center line at prop 4911 and clear the west line. Exit 1 means the model disagrees.
+Exit 2 means the comparison is incomplete. The two checks are separate so the test server can run
+without the client archive. The offline step cannot establish which server accepted a trace.
+
 ## Check positions sent by a headless client
 
 Save the initial XYZ position followed by each proposed XYZ position, in order, for one continuous
