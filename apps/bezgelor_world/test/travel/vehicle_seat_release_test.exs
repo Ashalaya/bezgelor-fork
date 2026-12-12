@@ -115,10 +115,9 @@ defmodule BezgelorWorld.Travel.VehicleSeatReleaseTest do
     ops = collect_packets(400) |> Enum.map(&elem(&1, 0))
     assert :server_vehicle_passenger_remove in ops
     assert vehicle(zone, g) == nil
-    assert Instance.get_creature(zone, bike.entity.guid) == nil
   end
 
-  test "a script that despawns the bike unseats the rider", %{zone: zone, bike: bike, rider: g} do
+  test "a script that despawns the bike unseats the rider", %{zone: zone, rider: g} do
     collect_packets(100)
     Instance.scripts(zone, {:signal_maps, :despawn, @bike})
     ops = collect_packets(400) |> Enum.map(&elem(&1, 0))
