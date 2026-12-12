@@ -2228,7 +2228,7 @@ defmodule BezgelorWorld.Spell.Caster do
     {cancelled, kept} =
       caster.pending
       |> Enum.map(fn {id, cast} ->
-        if interrupted_by_movement?(cast),
+        if interrupted_by_movement?(cast, motion),
           do: grace_moved(id, cast, motion),
           else: {:keep, id, cast}
       end)
@@ -2260,18 +2260,28 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Which pending casts movement interrupts: those whose spell has propertyFlags 0x200
   # ("Stationary"), a single cast only while it is still in its cast time (the wait for an
-  # instant's effect delay is not a cast bar). A unit's activate spell (its cast time may be
+  # instant's effect delay is not a cast bar). A single cast stays pending for its cast time plus
+  # the delay of its effect rows (`start/6`), so with `motion` the cast time is measured from
+  # `started_at`: a unit's activate spell whose Activate row lands 2 s after its 2 s bar (the
+  # Livingroot Menders of Mender Bender 6306, spell 44740) is no longer cancelled by the player
+  # walking off while the animation plays. Without `motion` there is no clock, and a single cast
+  # with a cast time is cancelled as before. A unit's activate spell (its cast time may be
   # the unit's) reads the spell's flag: the client's per-unit record (0x140561040) has the
   # cast time, text, ranges and visual group, no movement rule. A ClientSideInteraction
   # window still open waits for the client's answer, which fails it when the player strays.
-  defp interrupted_by_movement?(cast) do
+  defp interrupted_by_movement?(cast, motion) do
     cond do
       Map.get(cast, :csi) == :waiting -> false
       not CastMethod.moving_interrupted?(cast.spell4) -> false
-      Map.get(cast, :kind, :single) == :single -> cast.spell4.cast_time > 0
+      Map.get(cast, :kind, :single) == :single -> cast.spell4.cast_time > 0 and in_cast_time?(cast, motion)
       true -> true
     end
   end
+
+  defp in_cast_time?(cast, {now, _from, _to}),
+    do: now - Map.get(cast, :started_at, now) < cast.spell4.cast_time
+
+  defp in_cast_time?(_cast, _motion), do: true
 
   # A Stationary cast pressed while running goes off (bez-vzd, the owner's call): movement
   # in the first `stationary_grace_ms` of the cast doesn't cancel it (the run the player was
