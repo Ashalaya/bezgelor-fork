@@ -115,6 +115,13 @@ defmodule BezgelorWorld.Travel.VehicleSeatReleaseTest do
     ops = collect_packets(400) |> Enum.map(&elem(&1, 0))
     assert :server_vehicle_passenger_remove in ops
     assert vehicle(zone, g) == nil
+
+    # A unit with a respawn time is marked despawned and kept for its respawn
+    # (`Creatures.despawn_unit/2`); one without is removed.
+    case Instance.get_creature(zone, bike.entity.guid) do
+      nil -> :ok
+      creature -> assert Map.get(creature, :despawned) == true
+    end
   end
 
   test "a script that despawns the bike unseats the rider", %{zone: zone, rider: g} do
