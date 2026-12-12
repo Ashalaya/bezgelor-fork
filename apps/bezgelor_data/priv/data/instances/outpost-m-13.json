@@ -227,208 +227,254 @@
   },
   {
    "id": "p1-1",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9789.11,
-    -939.79,
-    5106.71
-   ],
-   "yaw": -90.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-2",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
-   "position": [
-    9788.18,
-    -939.79,
-    5110.21
-   ],
-   "yaw": -120.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-3",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
-   "position": [
-    9785.61,
-    -939.79,
-    5112.78
-   ],
-   "yaw": -150.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-4",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
-   "position": [
-    9782.11,
-    -939.79,
-    5113.71
-   ],
-   "yaw": 180.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-5",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
-   "position": [
-    9778.61,
-    -939.79,
-    5112.78
-   ],
-   "yaw": 150.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-6",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
-   "position": [
-    9776.05,
-    -939.79,
-    5110.21
-   ],
-   "yaw": 120.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-7",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
-   "position": [
-    9775.11,
-    -939.79,
-    5106.71
-   ],
-   "yaw": 90.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-8",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
-   "position": [
-    9776.05,
-    -939.79,
-    5103.21
-   ],
-   "yaw": 60.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-9",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
-   "position": [
-    9778.61,
-    -939.79,
-    5100.65
-   ],
-   "yaw": 30.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-10",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
-   "position": [
-    9782.11,
+    9768.36,
     -939.79,
     5099.71
    ],
    "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-2",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9773.86,
+    -939.79,
+    5099.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-3",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9779.36,
+    -939.79,
+    5099.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-4",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9784.86,
+    -939.79,
+    5099.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-5",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9790.36,
+    -939.79,
+    5099.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-6",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9795.86,
+    -939.79,
+    5099.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-7",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9771.11,
+    -939.79,
+    5106.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-8",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9776.61,
+    -939.79,
+    5106.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-9",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9782.11,
+    -939.79,
+    5106.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-10",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9787.61,
+    -939.79,
+    5106.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
    "provenance": "guess"
   },
   {
    "id": "p1-11",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9785.61,
+    9793.11,
     -939.79,
-    5100.65
+    5106.71
    ],
-   "yaw": -30.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
    "provenance": "guess"
   },
   {
    "id": "p1-12",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9788.18,
+    9768.36,
     -939.79,
-    5103.21
+    5113.71
    ],
-   "yaw": -60.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
    "provenance": "guess"
   },
   {
    "id": "p1-13",
-   "creature_id": 23455,
-   "name": "\"Ransacker\" Rorgh",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9782.11,
+    9773.86,
     -939.79,
-    5092.71
+    5113.71
    ],
    "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 254 (derived, boss: Creature2 difficulty 5); behind his marauders at the anchor of 253 (guess)",
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-14",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9779.36,
+    -939.79,
+    5113.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-15",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9784.86,
+    -939.79,
+    5113.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-16",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9790.36,
+    -939.79,
+    5113.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p1-17",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9795.86,
+    -939.79,
+    5113.71
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective's anchor: the places are a guess",
+   "provenance": "guess"
+  },
+  {
+   "id": "p7-1",
+   "creature_id": 23455,
+   "name": "\"Ransacker\" Rorgh",
+   "position": [
+    9781.8,
+    -945.25,
+    5186.51
+   ],
+   "yaw": -89.53,
+   "phase": 7,
+   "basis": "designed; Objective 254 \"Kill $(creature=23455)\" (derived, boss: Creature2 difficulty 5); retail: he comes in through the hold's lower exit when the twelfth marauder of 253 is dead, the place measured in the client (designed)",
    "faction1": 383,
    "faction2": 383,
    "role": "boss",
@@ -1550,12 +1596,13 @@
   "basis": "Designed rooms (expedition_definitions.py): see public_event_definitions.json phase_on",
   "counts": {
    "0": 5,
-   "1": 13,
+   "1": 17,
    "2": 11,
    "3": 9,
    "4": 30,
    "5": 1,
-   "6": 2
+   "6": 2,
+   "7": 1
   }
  },
  "notes": [

@@ -294,9 +294,13 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       move(zone, player, wl(33_115))
       await_status(zone, 108, 1442, :succeeded)
 
-      # The raiders aboard and their captain (phase 1).
-      assert eventually(fn -> count_of(zone, 23_453) + count_of(zone, 23_454) == 12 and count_of(zone, 23_455) == 1 end, 10_000)
+      # The cargo hold (phase 1): the shards on the floor; the marauders come in at the exits
+      # (Scripts.OutpostM13Shards, not loaded here). Rorgh only after the twelfth kill (phase 7).
+      assert eventually(fn -> count_of(zone, 23_451) == 17 end, 10_000)
+      assert count_of(zone, 23_455) == 0
       advance(zone, 108, 253, 12)
+      await_status(zone, 108, 254, :active)
+      assert eventually(fn -> count_of(zone, 23_455) == 1 end, 10_000)
       advance(zone, 108, 254)
       await_status(zone, 108, 262, :active)
 

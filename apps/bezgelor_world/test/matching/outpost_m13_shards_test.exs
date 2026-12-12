@@ -1,0 +1,112 @@
+defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
+  @moduledoc """
+  Outpost M-13's cargo hold in a real zone instance (ScriptCase): the
+  Accelerite Shards lie on the floor, Novaburn marauders come in at the west
+  and east exits, take a shard (Spell4 30191) and run for an exit with it; a
+  thief killed on the way drops its shard (`BezgelorWorld.Scripts.OutpostM13Shards`).
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorWorld.Scripts.{OutpostM13, OutpostM13Shards}
+
+  @shard 23_451
+  @thieves [23_453, 23_454]
+
+  defp wl(id) do
+    {:ok, w} = BezgelorData.get_world_location(id)
+    {w.position0 / 1, w.position1 / 1, w.position2 / 1}
+  end
+
+  defp m13_zone,
+    do:
+      start_zone(
+        scripts: [
+          {:map, :all, OutpostM13, nil},
+          {:map, :all, OutpostM13Shards, nil},
+          {:public_event, [108], OutpostM13.Event, nil}
+        ]
+      )
+
+  defp everywhere(zone, creature_id), do: creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0)
+
+  defp thieves(zone), do: Enum.flat_map(@thieves, &everywhere(zone, &1))
+
+  defp shards_state(zone) do
+    %{id: id} = Enum.find(script_list(zone), &(&1.module == OutpostM13Shards))
+    with {:ok, state} <- Instance.scripts(zone, {:state, id}), do: state
+  end
+
+  defp carrier(zone) do
+    case shards_state(zone) do
+      %{thieves: thieves} -> Enum.find_value(thieves, fn {guid, t} -> if t.state == :carrying, do: guid end)
+      _ -> nil
+    end
+  end
+
+  # Into the hold: objective 253 opens, the shards are spawned (phase 1).
+  defp to_the_hold(zone) do
+    conn = connection()
+    _player = enter(zone, conn, position: wl(16_970), id: 7_701, health: 100_000_000)
+    assert eventually(fn -> public_events(zone)[108] end, 3_000)
+    assert :ok = activity(zone, {:advance, 108, 1441, 1})
+    assert eventually(fn -> objective_active?(zone, 1442) end, 10_000)
+    Instance.player_moved(zone, player_guid(7_701), wl(33_115), {0.0, 0.0, 0.0})
+    assert eventually(fn -> objective_active?(zone, 253) end, 10_000)
+    assert eventually(fn -> length(everywhere(zone, @shard)) == 17 end, 10_000)
+  end
+
+  defp objective_active?(zone, id) do
+    case public_events(zone)[108] do
+      nil -> false
+      e -> Enum.any?(e.objective_states, &(&1.id == id and &1.status == :active))
+    end
+  end
+
+  test "marauders come in at the west or east exit, never more than four" do
+    zone = m13_zone()
+    to_the_hold(zone)
+
+    assert eventually(fn -> thieves(zone) != [] end, 12_000), "no marauder came in"
+    [first | _] = thieves(zone)
+    entries = OutpostM13Shards.entries()
+
+    assert Enum.any?(entries, &(BezgelorWorld.Script.Context.distance(&1, first.entity.position) < 15.0)),
+           "the first marauder is not at an exit: #{inspect(first.entity.position)}"
+
+    Process.sleep(1_000)
+    assert length(thieves(zone)) <= 4
+  end
+
+  test "a marauder takes a shard and carries it off; killed, it drops the shard where it fell" do
+    zone = m13_zone()
+    to_the_hold(zone)
+
+    # The theft: 30191 cast at a shard, which leaves the floor.
+    assert_action(zone, {:cast, _, 30_191, _}, 40_000)
+    assert eventually(fn -> length(everywhere(zone, @shard)) == 16 end, 5_000)
+    guid = eventually(fn -> carrier(zone) end, 5_000) || flunk("nobody carries the shard: #{inspect(shards_state(zone))}")
+
+    # Killed on its way out: the shard is back on the floor, where the thief was.
+    thief = Enum.find(thieves(zone), &(&1.entity.guid == guid)).entity
+    damage(zone, guid, player_guid(7_701), 100_000_000)
+    assert eventually(fn -> length(everywhere(zone, @shard)) == 17 end, 5_000)
+
+    dropped = Enum.min_by(everywhere(zone, @shard), &BezgelorWorld.Script.Context.distance(&1.entity.position, thief.position))
+    assert BezgelorWorld.Script.Context.distance(dropped.entity.position, thief.position) < 5.0
+  end
+
+  test "a marauder that reaches an exit with its shard vanishes with it" do
+    zone = m13_zone()
+    to_the_hold(zone)
+
+    guid = eventually(fn -> carrier(zone) end, 45_000) || flunk("nobody took a shard")
+    # From the shards to the nearest exit is about 80 m at 4.2 m/s.
+    assert eventually(fn -> not Enum.any?(thieves(zone), &(&1.entity.guid == guid)) end, 45_000),
+           "the carrier is still in the hold"
+
+    assert %{lost: lost} = shards_state(zone)
+    assert lost >= 1
+    # One shard of 17 lost: the optional objective holds until the last one is gone.
+    assert objective_active?(zone, 252)
+  end
+end

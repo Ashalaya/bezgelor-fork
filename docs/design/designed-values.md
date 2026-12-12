@@ -11193,6 +11193,22 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   the boss (`name`, `creature_id`), where (`world_id`, `instance_id`) and the
   fight (`phase`, `health_pct`, `fight_ms`, `players`; the phase event also
   `from_phase`).** Where: `Script.Encounter.emit/3`. Status: designed.
+- **Outpost M-13's cargo hold (2026-12-12): 17 Accelerite Shards (Creature2
+  23451) in three rows around WorldLocation2 23113; a Novaburn marauder comes
+  in at the west or east exit every 6 to 10 s while fewer than four are about,
+  walks (7 m/s) to the nearest free shard, casts Stealing Accelerite (30191),
+  and carries the shard at 0.6 of its pace (the spell's own modifier) to the
+  nearest of three exits, where it vanishes; a thief killed with a shard drops
+  it where it died; with no shard left on the floor the newcomers attack the
+  group; the shards cannot be hurt; "Defend the Accelerite Shards" (252) fails
+  when the last shard has left; Rorgh comes in at the lower exit when 253
+  succeeds (phase 7), and 254 opens only then.** Basis: retail screenshots and
+  footage (17 and 15 shards, thieves carrying them to the exits, Rorgh at the
+  lower exit after the kills, 8 % per kill), the client tables (23451, 30191,
+  objective 253 counts 12, 252 has no count), the exits measured in the client.
+  The number of shards, their places, the wave timing and the failure rule are
+  ours. Where: `Scripts.OutpostM13Shards`, `outpost-m-13.json` phases 1 and 7,
+  `expedition_definitions.py`. Status: designed.
 - **Outpost M-13's spawns carry the Creature2 faction (Novaburn Corsair 448,
   Plunderer 395, Rorgh 383, hive 513/514/245, crew and miners 466).** Basis: a
   spawn with no faction stands neutral (219) and the pirates did not fight;

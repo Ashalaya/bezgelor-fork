@@ -143,7 +143,7 @@ M13 = {
     "hold_unless_failed": [252],
     "enter": [1439],
     "counts": {"1441": 1, "1440": 1, "4697": 8},
-    "sequence": [[1441], [1442], [253, 254], [262], [1440], [656], [4701], [4697, 4700], [1439], [256, 257], [5134]],
+    "sequence": [[1441], [1442], [253], [254], [262], [1440], [656], [4701], [4697, 4700], [1439], [256], [257], [5134]],
     "credit": {
         "1441": {"interact": [41201, 23532]},
         "253": {"kill": [23453, 23454]},
@@ -162,7 +162,8 @@ M13 = {
         {"phase": 3, "on": "active:4697"},
         {"phase": 4, "on": "active:256"},
         {"phase": 5, "on": "active:257"},
-        {"phase": 6, "on": "active:5134"}
+        {"phase": 6, "on": "active:5134"},
+        {"phase": 7, "on": "succeeded:253"}
     ]
 }
 
@@ -176,6 +177,20 @@ M13_FACTIONS = {41201: 466, 23532: 466, 29428: 466, 29432: 466, 29447: 466, 2946
                 23453: 448, 23454: 395, 23455: 383, 23500: 513, 23514: 514, 23536: 513, 23513: 245, 11470: 219}
 CAMP_POINTS = [17257, 17258, 17259, 17260, 17313, 17314, 17315, 17316]
 MINER_POINTS = [17261, 17262, 17263, 17264, 17265, 17266, 17267, 17268, 17129, 49828]
+
+
+# The hold's lower exit (towards the stores), measured in the client: where Rorgh comes in.
+M13_LOWER_EXIT = [9781.80, -945.25, 5186.51]
+M13_LOWER_EXIT_YAW = -89.53
+
+
+def shard_points(anchor):
+    """17 shards in three rows (6, 5, 6) across the floor at the anchor, 5.5 m apart (guess)."""
+    points = []
+    for dz, count in ((-7.0, 6), (0.0, 5), (7.0, 6)):
+        x0 = anchor[0] - (count - 1) * 5.5 / 2
+        points += [[x0 + i * 5.5, anchor[1], anchor[2] + dz] for i in range(count)]
+    return points
 
 
 def m13_spawns():
@@ -210,14 +225,15 @@ def m13_spawns():
         pos = [bridge[0] + off[0], bridge[1], bridge[2] + off[1]]
         add(0, cid, nm, pos, deg_facing(pos, start), 'Crew of the Steady Traveler (Creature2 %d) on the bridge: flavor, a guess' % cid)
 
+    # The cargo hold: the Accelerite Shards lie on the floor and the marauders come for them
+    # (BezgelorWorld.Scripts.OutpostM13Shards spawns the thieves at the exits); Rorgh comes in
+    # through the lower exit when the twelfth marauder is dead (phase 7, "succeeded:253").
     hold = wl(23113)
-    marauders = ring(hold, 7.0, 12)
-    for i, p in enumerate(marauders):
-        cid, nm = (23453, 'Novaburn Corsair') if i % 2 == 0 else (23454, 'Novaburn Plunderer')
-        add(1, cid, nm, p, deg_facing(p, hold),
-            'Objective 253 "Kill Novaburn Marauders aboard the Steady Traveler" (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess', 'guess')
-    add(1, 23455, '"Ransacker" Rorgh', [hold[0], hold[1], hold[2] - 14.0], 0.0,
-        'Objective 254 "Kill $(creature=23455)" (derived, boss: Creature2 difficulty 5); behind his marauders at the anchor of 253 (guess)', 'guess', role='boss', encounter='rorgh')
+    for p in shard_points(hold):
+        add(1, 23451, 'Accelerite Fragment', p, 0.0,
+            'Objective 252 "Defend the Accelerite Shards" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 "Accelerite Fragment - W1319 - Quest Object" (derived). Laid in three rows on the floor around WorldLocation2 23113, the objective\'s anchor: the places are a guess')
+    add(7, 23455, '"Ransacker" Rorgh', M13_LOWER_EXIT, M13_LOWER_EXIT_YAW,
+        'Objective 254 "Kill $(creature=23455)" (derived, boss: Creature2 difficulty 5); retail: he comes in through the hold\'s lower exit when the twelfth marauder of 253 is dead, the place measured in the client (designed)', 'designed', role='boss', encounter='rorgh')
 
     krause = wl(33042)
     add(2, 29468, 'Foreman Krause', krause, 0.0,

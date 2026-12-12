@@ -1,0 +1,264 @@
+defmodule BezgelorWorld.Scripts.OutpostM13Shards do
+  @moduledoc """
+  Outpost M-13's cargo hold: the Novaburn Marauders steal the Accelerite
+  Shards (objective 253 "Kill Novaburn Marauders aboard the Steady Traveler",
+  12 kills, and the optional 252 "Defend the Accelerite Shards").
+
+  What retail did (screenshots and a community tester's account of the
+  footage): the shards lie in the hold when the group comes down; marauders
+  appear at the hold's exits, walk to a shard, take it (it is then carried over
+  the thief's head), and run for an exit, where they vanish with it. Killing a
+  thief drops its shard where it fell. When the twelfth marauder dies, Rorgh
+  comes in through the lower exit (the event's phase 7, its spawn).
+
+  What the client tables give (derived): the shard is Creature2 23451
+  "Accelerite Fragment - W1319 - Quest Object" (TargetGroup 2447); the theft is
+  Spell4 30191 "Stealing Accelerite - W1319 - Quest Spell" (2 s cast, 5 m; it
+  slows the thief to 0.6 of its pace and sends a ravel signal to the shard and
+  one to the thief, the carry look); objective 253 counts 12. The number of
+  shards is not in the tables (footage shows 17 and 15). Where the shards lie
+  is the instance document's phase 1 spawns; the exits are positions measured
+  in the client (designed).
+
+  Designed (guess): a new thief every 6 to 10 s at the west or east exit while
+  fewer than 4 are about; a thief is passive on its way (it only fights back);
+  when no shard is left on the floor the newcomers attack the group instead,
+  so the twelve kills can always be made. The shards cannot be hurt. The
+  optional objective fails when the last shard has left the hold (the tracker
+  counted the shards down, "[17 remaining]").
+  """
+  use BezgelorWorld.Script, map: 1319
+
+  alias BezgelorWorld.Script.Context
+
+  @event 108
+  @kill_objective 253
+  @defend_objective 252
+  @shard 23_451
+  @steal 30_191
+  @corsair 23_453
+  @plunderer 23_454
+  @thieves [@corsair, @plunderer]
+  @level 14
+
+  # Where the marauders come in (west and east) and where a thief with a shard
+  # vanishes (those and the lower exit, Rorgh's door): measured in the client.
+  @west {9686.97, -932.62, 5104.11}
+  @east {9848.92, -939.89, 5108.34}
+  @south {9781.80, -945.25, 5186.51}
+  @entries [@west, @east]
+  @exits [@west, @east, @south]
+
+  @tick_ms 500
+  @max_thieves 4
+  @wave_ms {6_000, 10_000}
+  @run_speed 7.0
+  # Spell4 30191's UnitPropertyModifier: the thief carries at 0.6 of its pace.
+  @carry_speed @run_speed * 0.6
+  @steal_reach 3.0
+  @exit_reach 2.5
+  @steal_ms 2_100
+
+  @doc "The exits a thief runs for (west, east, lower)."
+  def exits, do: @exits
+
+  @doc "Where marauders come in."
+  def entries, do: @entries
+
+  @impl true
+  def on_load(_ctx), do: {[], initial()}
+
+  defp initial, do: %{active: false, thieves: %{}, lost: 0, failed: false, next_kind: 0}
+
+  @impl true
+  def on_public_event_objective(@event, @kill_objective, :active, _count, ctx) do
+    s = state(ctx)
+
+    if s.active,
+      do: :ok,
+      else: {[{:timer, :wave, 1_000}, {:timer, :tick, @tick_ms}] ++ guard_shards(), %{s | active: true}}
+  end
+
+  def on_public_event_objective(@event, @kill_objective, :succeeded, _count, ctx),
+    do: {[{:cancel_timer, :wave}], %{state(ctx) | active: false}}
+
+  def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
+
+  @impl true
+  def on_timer(:wave, _data, ctx) do
+    s = state(ctx)
+    live = live_thieves(ctx)
+    free = free_shards(ctx, s)
+
+    spawn =
+      if s.active and map_size(live) < @max_thieves do
+        kind = Enum.at(@thieves, rem(s.next_kind, 2))
+        at = Enum.random(@entries)
+        # Nothing left to steal: it comes for the group.
+        opts = %{tag: :thieves, level: @level, faction: faction(kind)}
+        opts = if free == [], do: Map.put(opts, :aggro, true), else: opts
+        [{:spawn, kind, at, opts}]
+      else
+        []
+      end
+
+    {lo, hi} = @wave_ms
+    next = if s.active, do: [{:timer, :wave, lo + :rand.uniform(hi - lo)}], else: []
+    {spawn ++ next ++ guard_shards(), %{s | next_kind: s.next_kind + length(spawn)}}
+  end
+
+  def on_timer(:tick, _data, ctx) do
+    s = state(ctx)
+    live = live_thieves(ctx)
+
+    # Thieves this script spawned that it has not sent anywhere yet.
+    {actions, s} =
+      Enum.reduce(live, {[], s}, fn {guid, view}, {acc, s} ->
+        case s.thieves[guid] do
+          nil -> send_for_shard(guid, view, s, ctx, acc)
+          t -> step(guid, view, t, s, ctx, acc)
+        end
+      end)
+
+    # Thieves that are gone without dying here (despawned) leave the books.
+    s = %{s | thieves: Map.take(s.thieves, Map.keys(live) ++ carrying_guids(s))}
+    keep = if s.active or map_size(live) > 0, do: [{:timer, :tick, @tick_ms}], else: []
+    {actions ++ keep, s}
+  end
+
+  # The theft's cast ran its course: the shard is the thief's.
+  def on_timer({:stolen, guid}, shard, ctx) do
+    s = state(ctx)
+
+    case s.thieves[guid] do
+      %{state: :stealing} = t ->
+        exit = nearest(t.at || @west, @exits)
+        thief = %{t | state: :carrying, exit: exit}
+
+        {[{:despawn, shard}, {:set_flags, guid, %{passive: true}}, {:move_to, guid, exit, @carry_speed}],
+         %{s | thieves: Map.put(s.thieves, guid, thief)}}
+
+      _ ->
+        :ok
+    end
+  end
+
+  def on_timer(:guard, _data, _ctx), do: guard_shards()
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  @impl true
+  def on_unit_death(%{type: :creature, guid: guid} = unit, _killer, ctx) do
+    s = state(ctx)
+
+    case s.thieves[guid] do
+      %{state: :carrying} ->
+        # The shard falls where its thief died.
+        {[{:spawn, @shard, unit.position, %{tag: :dropped}}, {:timer, :guard, 100}], %{s | thieves: Map.delete(s.thieves, guid)}}
+
+      %{} ->
+        {[], %{s | thieves: Map.delete(s.thieves, guid)}}
+
+      nil ->
+        :ok
+    end
+  end
+
+  def on_unit_death(_unit, _killer, _ctx), do: :ok
+
+  # -- the steps -------------------------------------------------------------------------
+
+  defp send_for_shard(guid, %{in_combat?: true}, s, _ctx, acc),
+    do: {acc, %{s | thieves: Map.put(s.thieves, guid, %{state: :fighting, shard: nil, exit: nil, at: nil})}}
+
+  defp send_for_shard(guid, view, s, ctx, acc) do
+    case nearest_free(view.position, free_shards(ctx, s)) do
+      nil ->
+        {acc, s}
+
+      {shard, pos} ->
+        thief = %{state: :to_shard, shard: shard, shard_pos: pos, exit: nil, at: view.position}
+
+        {acc ++ [{:set_flags, guid, %{passive: true}}, {:move_to, guid, pos, @run_speed}],
+         %{s | thieves: Map.put(s.thieves, guid, thief)}}
+    end
+  end
+
+  defp step(guid, view, %{state: :to_shard} = t, s, ctx, acc) do
+    cond do
+      view.in_combat? ->
+        # Attacked on its way: it fights (the creature's own AI); the shard is free again.
+        {acc, %{s | thieves: Map.put(s.thieves, guid, %{t | state: :fighting, shard: nil})}}
+
+      not shard_there?(ctx, t.shard) ->
+        # Someone else took it: look for another.
+        send_for_shard(guid, view, %{s | thieves: Map.delete(s.thieves, guid)}, ctx, acc)
+
+      Context.distance(view.position, t.shard_pos) <= @steal_reach ->
+        {acc ++ [{:cast, guid, @steal, t.shard}, {:timer, {:stolen, guid}, @steal_ms, t.shard}],
+         %{s | thieves: Map.put(s.thieves, guid, %{t | state: :stealing, at: view.position})}}
+
+      true ->
+        {acc, s}
+    end
+  end
+
+  defp step(guid, view, %{state: :carrying} = t, s, ctx, acc) do
+    cond do
+      Context.distance(view.position, t.exit) <= @exit_reach ->
+        thieves = Map.delete(s.thieves, guid)
+        # The last shard gone (none on the floor, no other thief carrying one): the optional objective fails.
+        all_gone? = Context.creatures(ctx, @shard) == [] and carrying_guids(%{s | thieves: thieves}) == []
+        fail = if all_gone? and not s.failed, do: [{:public_event, :fail, @event, @defend_objective}], else: []
+
+        {acc ++ [{:despawn, guid}] ++ fail,
+         %{s | thieves: thieves, lost: s.lost + 1, failed: s.failed or fail != []}}
+
+      view.in_combat? ->
+        {acc, s}
+
+      true ->
+        # (out of a fight, or stopped: on to the exit again)
+        {acc ++ [{:move_to, guid, t.exit, @carry_speed}], s}
+    end
+  end
+
+  defp step(guid, view, %{state: :fighting}, s, ctx, acc) do
+    if view.in_combat?,
+      do: {acc, s},
+      else: send_for_shard(guid, view, %{s | thieves: Map.delete(s.thieves, guid)}, ctx, acc)
+  end
+
+  defp step(_guid, _view, _t, s, _ctx, acc), do: {acc, s}
+
+  # -- queries ---------------------------------------------------------------------------
+
+  defp state(ctx), do: Context.state(ctx) || initial()
+
+  defp live_thieves(ctx) do
+    mine = MapSet.new(Context.spawned(ctx, :thieves))
+
+    for cid <- @thieves, c <- Context.creatures(ctx, cid), c.guid in mine, c.alive?, into: %{}, do: {c.guid, c}
+  end
+
+  defp carrying_guids(s), do: for({g, %{state: :carrying}} <- s.thieves, do: g)
+
+  # Shards on the floor that no thief is after.
+  defp free_shards(ctx, s) do
+    claimed = for {_, %{shard: shard}} <- s.thieves, shard != nil, into: MapSet.new(), do: shard
+    for c <- Context.creatures(ctx, @shard), c.guid not in claimed, do: {c.guid, c.position}
+  end
+
+  defp shard_there?(ctx, guid), do: Enum.any?(Context.creatures(ctx, @shard), &(&1.guid == guid))
+
+  defp nearest_free(_from, []), do: nil
+  defp nearest_free(from, shards), do: Enum.min_by(shards, fn {_, pos} -> Context.distance(from, pos) end)
+
+  defp nearest(from, points), do: Enum.min_by(points, &Context.distance(from, &1))
+
+  # The shards are quest objects: only a thief's theft takes them, no blow.
+  defp guard_shards, do: [{:set_flags, {:creature_id, @shard}, %{invulnerable: true}}]
+
+  defp faction(@corsair), do: 448
+  defp faction(@plunderer), do: 395
+end

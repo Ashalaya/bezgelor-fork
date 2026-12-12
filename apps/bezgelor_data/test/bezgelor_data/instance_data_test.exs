@@ -244,7 +244,7 @@ defmodule BezgelorData.InstancesTest do
     assert Instances.for_world(1319) == m13
     assert Instances.validate(m13) == []
     assert %{world_location_id: 16_970} = Instances.start(m13)
-    assert Instances.phases(m13) == [0, 1, 2, 3, 4, 5, 6]
+    assert Instances.phases(m13) == [0, 1, 2, 3, 4, 5, 6, 7]
     assert Instances.encounter_creatures(m13) == %{23_455 => "rorgh", 23_513 => "hive_queen", 69_078 => "hive_queen"}
 
     # Four open-world doors (Creature2 "Transport to Steady Traveler", InstancePortal 15 and 29).
@@ -253,7 +253,15 @@ defmodule BezgelorData.InstancesTest do
     assert %{instance_portal_id: 15} = Instances.portals()[23_765]
 
     # Every spawn has the faction of its Creature2 row (without one a creature stands neutral, faction 219).
-    for s <- Instances.spawns(m13, :normal), s.creature_id != 11_470, s.entity_type != 4, do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466], "#{s.id} #{s.creature_id}")
+    # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt.)
+    for s <- Instances.spawns(m13, :normal), s.creature_id not in [11_470, 23_451], s.entity_type != 4,
+        do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466], "#{s.id} #{s.creature_id}")
+
+    # The cargo hold (retail): 17 shards on the floor, no marauders waiting (they come in at the exits,
+    # Scripts.OutpostM13Shards), and Rorgh in phase 7 at the lower exit.
+    assert Enum.count(m13["spawns"], &(&1["phase"] == 1 and &1["creature_id"] == 23_451)) == 17
+    refute Enum.any?(m13["spawns"], &(&1["phase"] == 1 and &1["creature_id"] in [23_453, 23_454, 23_455]))
+    assert [%{"phase" => 7, "position" => [9781.8, -945.25, 5186.51]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_455))
 
     # The bridge door (reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013, open, behind
     # the switch m13_bridge_door, which is off unless configured on (review 9: the test server only). Spawned
