@@ -16,8 +16,8 @@ defmodule BezgelorWorld.Challenge do
     * the messages and their meaning from the client's handlers:
       ServerChallengeUpdate (the state; `*Dt` are ms remaining), ServerChallengeResult
       (Unlock 0, Activate 1, Abandon 3, TimerExpired 4, LeftArea 5,
-      AreaRestriction 7, Completed 8 with the tiers 1-based, TierAchieved 9
-      with the tier 0-based, TypeAlreadyActive 10, CooldownActive 11,
+      AreaRestriction 7, Completed 8 and TierAchieved 9 with the tier
+      0-based, TypeAlreadyActive 10, CooldownActive 11,
       LeftAreaWarning 12), ClientChallengeChoice (Activate 1, Abandon 2,
       AcceptShared 14, RejectShared 15);
     * one active challenge per type (the client keeps one slot per type);
@@ -1010,13 +1010,18 @@ defmodule BezgelorWorld.Challenge do
     # challenge log got the points (production report 15, bez-gdfd). The update after Completed
     # (the cooldown) keeps the tier too: the Complete button reads GetCurrentTier() from the
     # client's copy when pressed, and a tier-0 update there showed 0 points (#1442).
+    # Completed carries the tier 0-based, like TierAchieved: the client takes Data + 1 as the tier
+    # reached and, when that is the last tier (or the challenge is time-tiered), fires
+    # ChallengeTierAchieved with it, whose sound is the bronze, silver or gold voice line
+    # (WildStar64.exe 0x14048e2b0 case 8). Sent 1-based, a silver run that the timer ended announced
+    # gold and a gold run announced nothing (#1816).
     final = %{s | active: Map.put(s.active, id, %{run | tier: tiers})}
     s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
 
     {s,
      [
        update_packet(final, id, now),
-       result(id, :completed, tiers),
+       result(id, :completed, tiers - 1),
        completed_update(s, id, now, tiers),
        {:save, id,
         Map.merge(changes, %{

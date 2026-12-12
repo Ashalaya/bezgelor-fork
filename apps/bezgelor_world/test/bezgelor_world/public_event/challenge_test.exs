@@ -103,7 +103,7 @@ defmodule BezgelorWorld.ChallengeTest do
         Challenge.event(s, kill, 4_000, %{zones: [786]})
       end)
 
-    assert {8, 3} in results(out)
+    assert {8, 2} in results(out)
     assert {:reward, @gronyx, 3, true} in out
     refute Challenge.active?(s, @gronyx)
     # An update with the run's final tier goes before Completed (the pop-up reads the tier then),
@@ -137,7 +137,7 @@ defmodule BezgelorWorld.ChallengeTest do
       end)
 
     {s2, out} = Challenge.tick(s, 300_000, %{})
-    assert [{4, 0}, {8, 1} | _] = results(out)
+    assert [{4, 0}, {8, 0} | _] = results(out)
     assert {:reward, @gronyx, 1, false} in out
     refute Challenge.active?(s2, @gronyx)
 
@@ -197,7 +197,7 @@ defmodule BezgelorWorld.ChallengeTest do
     {s, _} = Challenge.activate(s, @supply_run, 0, %{force: true})
     {_s, out} = Challenge.progress(s, @supply_run, 1, 170_000)
     # 130 s left: silver (90 s) and gold (120 s).
-    assert {8, 3} in results(out)
+    assert {8, 2} in results(out)
   end
 
   test "sharing: an offer, accept starts it; an unanswered offer times out" do
@@ -268,7 +268,7 @@ defmodule BezgelorWorld.ChallengeTest do
 
     assert [
              %ServerChallengeUpdate{} = before,
-             %ServerChallengeResult{result: :completed, data: 1} | _
+             %ServerChallengeResult{result: :completed, data: 0} | _
            ] = sends
 
     assert written_progress(before) == {100, 1}
@@ -297,7 +297,7 @@ defmodule BezgelorWorld.ChallengeTest do
         Challenge.event(s, use, 1_000 + n, %{zones: [1305]})
       end)
 
-    assert {8, 1} in results(out)
+    assert {8, 0} in results(out)
     assert Enum.any?(out, &match?({:reward, @pearls, 1, _}, &1))
     refute Challenge.active?(s, @pearls)
   end
