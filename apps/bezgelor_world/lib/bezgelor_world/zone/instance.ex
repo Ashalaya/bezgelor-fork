@@ -6770,12 +6770,13 @@ defmodule BezgelorWorld.Zone.Instance do
     state = update_player_info(state, guid, &Mobility.release_key/1)
 
     # Death ends its timed auras and its pets (designed: lasting-until-removed
-    # auras, stance passives, stay; NexusForever keeps no auras).
+    # auras, stance passives, stay, and so do reward bonuses such as a Flask of Experience,
+    # `Spell.Auras.ends_on_death?/1`; NexusForever keeps no auras).
     state =
       state
       |> change_player_auras(
         guid,
-        &PlayerAuras.remove(&1, guid, fn a -> is_integer(a[:expires_at]) end, :death)
+        &PlayerAuras.remove(&1, guid, fn a -> BezgelorWorld.Spell.Auras.ends_on_death?(a) end, :death)
       )
       |> Pets.dismiss_all(guid)
 
