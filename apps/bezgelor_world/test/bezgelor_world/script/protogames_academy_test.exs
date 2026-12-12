@@ -2860,7 +2860,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert eventually(fn -> 76_806 in casts(zone) end, 3_000), "no leap after it"
     end
 
-    test "Inevitable Destruction's bombs: 91 over the nine rings, just enough at 1.1% each for all of a player's health" do
+    test "Inevitable Destruction's bombs: 91 over the twelve rings, just enough at 1.1% each for all of a player's health" do
       d = wrathbone_extra()["destruction"]
       counts = for k <- 0..(d["rings"] - 1), do: BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone.ring_count(d["total"], d["rings"], k)
       assert d["total"] == 91 and Enum.sum(counts) == 91
@@ -3204,6 +3204,19 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       end
     end
 
+    # (76975's signals at 0.5 s and 28 s; the veteran storm's meteors run 28 s: to the cast's end, the last ones landed
+    # while he leapt)
+    test "Meteor Storm's meteors fall from 0.5 s to 28 s, not to the end of the 30 s cast" do
+      assert %{"first_ms" => 500, "every_ms" => 100, "last_ms" => 28_000} = wrathbone_extra()["meteors"]
+      {zone, player, guid} = wrathbone_fight()
+      wrathbone_transition(zone, guid, player, 65, 76_975)
+      # (meteor n falls at 0.5 s + (n - 1) x 0.1 s: the 276th at 28 s is the last)
+      trigger(zone, script_name(zone, guid), :on_timer, [{:meteor, 275}, nil])
+      assert_action(zone, {:timer, {:meteor, 276}, 100})
+      trigger(zone, script_name(zone, guid), :on_timer, [{:meteor, 276}, nil])
+      refute Enum.any?(actions(zone), &match?({_, {:timer, {:meteor, 277}, _}}, &1)), "a meteor after 28 s"
+    end
+
     test "below 66%: Meteor Storm. A leap to the Leap Target at his spawn point; meteors at random points; no disarm; a leap to the middle" do
       {zone, player, guid} = wrathbone_fight()
       # (somewhere else in the room when his health reaches the step)
@@ -3365,16 +3378,16 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert eventually(fn -> weary.() == 6 end, 1_000), "Growing Weary does not stack: #{inspect(weary.())}"
       refute 83_872 in casts(zone), "Growing Weary cast on its own (it ends his cast)"
 
-      # nine rings, one every 1.5 s from 4.5 s in, the last 1.5 s before the end (a tester's review of reference videos,
-      # 2026-12-11); the first at the edge (20 m here), the next nearer the middle
-      assert %{"rings" => 9, "first_ring_ms" => 4_500, "ring_ms" => 1_500, "cast_ms" => 18_000, "total" => 91} = wrathbone_extra()["destruction"]
-      assert_action(zone, {:timer, {:ring, 0}, 4_500})
-      assert_action(zone, {:timer, {:ring, 8}, 16_500})
+      # twelve rings, one every 1.5 s from the start, the last 1.5 s before the end (76991's twelve summon phases, a
+      # tester's choice, 2026-12-12); the first at the edge (20 m here), the next nearer the middle
+      assert %{"rings" => 12, "first_ring_ms" => 0, "ring_ms" => 1_500, "cast_ms" => 18_000, "total" => 91} = wrathbone_extra()["destruction"]
+      assert_action(zone, {:timer, {:ring, 0}, 1})
+      assert_action(zone, {:timer, {:ring, 11}, 16_500})
       trigger(zone, script_name(zone, guid), :on_timer, [{:ring, 0}, nil])
       assert eventually(fn -> creatures_of(zone, 68_079, @wrathbone_middle, 21.0) != [] end, 2_000), "no fireballs"
       assert Enum.all?(creatures_of(zone, 68_079, @wrathbone_middle, 21.0), &(abs(distance(&1.entity.position, @wrathbone_middle) - 20.0) < 0.1))
       trigger(zone, script_name(zone, guid), :on_timer, [{:ring, 3}, nil])
-      assert eventually(fn -> Enum.any?(creatures_of(zone, 68_079, @wrathbone_middle, 21.0), &(abs(distance(&1.entity.position, @wrathbone_middle) - 40.0 / 3) < 0.1)) end, 2_000)
+      assert eventually(fn -> Enum.any?(creatures_of(zone, 68_079, @wrathbone_middle, 21.0), &(abs(distance(&1.entity.position, @wrathbone_middle) - 15.0) < 0.1)) end, 2_000)
 
       before = player_health(zone, player)
       health_pct(zone, guid, player, 5)

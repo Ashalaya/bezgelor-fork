@@ -14578,8 +14578,9 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   bar did not show on the perch, a tester, 2026-12-11). When the cast ends the shield goes and he leaps (76806 again) to
   the room's middle; a step reached during a transition begins when he has landed. Meteor Storm (76975, 30 s;
   veteran 82201): Phineas "Dodge this!" (657165), the panel "Wrathbone shields himself as fire rains down from above!"
-  (633488); a meteor (Meteor Unit 68025 casting Meteor Strike 76820) falls on a random point of the room every 0.1 s for
-  the whole cast; nobody is disarmed. A meteor plays its hit reaction only at its second phase, when it hurts: its
+  (633488); a meteor (Meteor Unit 68025 casting Meteor Strike 76820) falls on a random point of the room every 0.1 s from
+  0.5 s to 28 s (76975's two signals; the veteran storm 81723's meteors run for 28 s; revised 2026-12-12: before, to
+  the end of the cast, and the last landed while he leapt); nobody is disarmed. A meteor plays its hit reaction only at its second phase, when it hurts: its
   first (0.5 s) lands only a Fluff on who stands in it, and the reaction there looked like a hit not yet taken (a
   tester, 2026-12-10; `meteors.hit_phases`, the script cast option `target_visuals` given as a list of phases). Elemental Swarm (76982, 33 s;
   veteran 82213): Phineas "Another challenger appears!" (657170), the panel "Destroy the Flamelings before they
@@ -14600,7 +14601,8 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
 - **Wrathbone's Inevitable Destruction: one cast at 15% (2026-12-08; revised 2026-12-12).** After both transitions, when
   his health reaches 15% he casts Inevitable Destruction (76991, 18 s) once; Phineas says "This should make things more
   interesting." (657168) and the urgent panel shows "Kill Wrathbone before the spell Inevitable Destruction finishes!"
-  (633491). While it runs nine rings of Summoned Bombs (68079) appear, one every 1.5 s from 4.5 s in, the last 1.5 s
+  (633491). While it runs twelve rings of Summoned Bombs (68079) appear, one every 1.5 s from the start (76991's twelve summon
+  phases; revised 2026-12-12: before, nine from 4.5 s in, from the reference videos), the last 1.5 s
   before the end, from the room's walls in to its middle (`room.landing`, a tester's mark, 2026-12-10): ring k the share
   (rings - k) / rings of the way from the middle to the walls less 2 m, turned by the golden angle from the one before;
   91 bombs in all, each ring's share by its radius, and their places worked out once (`positions`); and he takes

@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
       Target (Creature2 68009, at his spawn point; Leap 76806, 1 s, a pose along an arc) and turns to the middle of
       the room (`room.landing`, where he lands after; `room.center` without one), then casts the transition holding that facing.
       Meteor Storm (76975, 30 s): a meteor (Meteor Unit 68025 casting Meteor Strike 76820) falls on a random point of
-      the room every `meteors.every_ms` while it lasts. Nobody is disarmed.
+      the room every `meteors.every_ms` from `first_ms` to `last_ms` (0.5 s to 28 s). Nobody is disarmed.
       Elemental Swarm (76982, 33 s): Flamelings appear around him (`swarm`) and take a stack of Instability (76777)
       every 3 s from 6 s in; 6 s before the end the warning says they are about to detonate; when the last is killed
       the cast ends early; any alive when it completes detonate (`Scripts.ProtogamesAcademy.Flameling`).
@@ -405,8 +405,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
     end
   end
 
-  # Meteor Storm: a meteor at a random point of the room every `meteors.every_ms` from `first_ms` for the whole cast (a
-  # tester, 2026-12-10: random places around the room; the cadence is ours, to tune).
+  # Meteor Storm: a meteor at a random point of the room every `meteors.every_ms` from `first_ms` to `last_ms` (76975's
+  # signals at 0.5 s and 28 s; the veteran storm's meteors run 28 s. A tester, 2026-12-10: random places around the
+  # room; the cadence is ours, to tune). To the cast's end, the last ones landed while he leapt.
   defp meteor_storm(ctx, _k), do: [{:timer, {:meteor, 1}, max(cfg(ctx, "meteors")["first_ms"], 1)}]
 
   # Meteor n: a Meteor Unit (68025) at a random point casts Meteor Strike (76820: its 5 m circle, 1.5 s) on its spot and
@@ -419,7 +420,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
       slot = rem(n, m["slots"])
       tag = {:meteor, slot}
       at = random_in_room(ctx)
-      next = if m["first_ms"] + n * m["every_ms"] < cast_ms, do: [{:timer, {:meteor, n + 1}, m["every_ms"]}], else: []
+      next = if m["first_ms"] + n * m["every_ms"] <= (m["last_ms"] || cast_ms), do: [{:timer, {:meteor, n + 1}, m["every_ms"]}], else: []
 
       [{:despawn, {:spawned, tag}}] ++
         hazard_unit(ctx, tag, at, m) ++
