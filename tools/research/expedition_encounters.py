@@ -20,7 +20,8 @@ guess about which kit a boss used. Cooldowns, cast times, damage multipliers
 and telegraphs are the spell's own (derived). The order of the abilities, the
 first cast and the health thresholds are not in any table (guess).
 
-    python3 tools/research/expedition_encounters.py        # patches evil-from-the-ether.json
+    python3 tools/research/expedition_encounters.py        # patches evil-from-the-ether.json and outpost-m-13.json
+    python3 tools/research/expedition_encounters.py m13    # only outpost-m-13.json
 
 expedition_definitions.py imports ENCOUNTERS_M13 for outpost-m-13.json.
 """
@@ -166,6 +167,11 @@ ENCOUNTERS_EFTE = [KONDOVICH, CREW_CHIEF, KATJA]
 # Outpost M-13 (world 1319, level 14)
 # ---------------------------------------------------------------------------------------
 
+JH = 'Jabbithole retail combat captures (casts seen on the creature)'
+RORGH_DC = 'https://datacube.nexus/#/creatures/4416'
+QUEEN_DC = 'https://datacube.nexus/#/creatures/20204'
+RORGH_VIDEO = 'https://youtu.be/Apu-KKkyl9w?t=164'
+
 RORGH = {
     'id': 'rorgh',
     'name': '"Ransacker" Rorgh',
@@ -175,44 +181,41 @@ RORGH = {
     'source': 'derived',
     'basis': 'Creature2 23455 \'"Ransacker" Rorgh - Boss - 2H Sword - W1319\' (difficulty 5, race 119 Grund, archetype 11), objective 254',
     'abilities': [
-        {'name': 'Crushing Blow', 'spell4_id': 24775, 'label': 'derived (spell) / guess (kit)',
-         'basis': 'Spell4 24775 "[Juggernaut] Grund - Melee Charge Up" D4-7: 3 s cast, damage x3.0, cooldown 30 s'},
-        {'name': 'Bash', 'spell4_id': 24778, 'label': 'derived (spell) / guess (kit)',
-         'basis': 'Spell4 24778 "[Juggernaut] Grund - Stun" D4-7: damage x3.0, stun (CCState 0) 4 s, cooldown 30 s'},
-        {'name': 'Sunder Armor', 'spell4_id': 24776, 'label': 'derived (spell) / guess (kit)',
-         'basis': 'Spell4 24776 "[Juggernaut] Grund - Debuff" D4-7: UnitProperty 159 x1.2 for 12 s, cooldown 15 s'},
-        {'name': 'Grab', 'spell4_id': 24777, 'label': 'derived (spell) / guess (kit)',
-         'basis': 'Spell4 24777 "[Juggernaut] Grund - Pull to Me": ForcedMove pull, range 30, cooldown 30 s'},
-        {'name': 'Sweeping Strike', 'spell4_id': 25713, 'label': 'derived (spell) / guess (kit)',
-         'basis': 'Spell4 25713 "[Juggernaut] Grund - Special Telegraph": 3 s cast, damage x4.5, knockback 7 m and knockdown 3 s'},
+        {'name': 'Double Strike', 'spell4_id': 49350, 'label': 'reference',
+         'basis': '%s: %s. Spell4 49350: instant, cooldown 7 s, damage x2.166 and a bleed (via 43759, x0.209 per 2 s for 6 s), three 60 degree ring telegraphs ahead. Retail footage %s' % (JH, RORGH_DC, RORGH_VIDEO)},
+        {'name': 'Onslaught', 'spell4_id': 35727, 'label': 'reference',
+         'basis': '%s: %s. Spell4 35727: 2.4 s cast, 180 degree 6 m telegraph, four hits x0.574/0.634/0.694/1.026' % (JH, RORGH_DC)},
+        {'name': 'Hack and Slash', 'spell4_id': 34131, 'label': 'reference',
+         'basis': '%s: %s. Spell4 34131: 2.6 s cast, telegraph shape 7 [1, 10, 8], hits x0.68 and x1.1' % (JH, RORGH_DC)},
+        {'name': 'Overpower', 'spell4_id': 49410, 'label': 'reference',
+         'basis': '%s: %s. Spell4 49410: 1.1 s cast, range 15, damage x1.969, no telegraph' % (JH, RORGH_DC)},
+        {'name': 'Slice', 'spell4_id': 32867, 'label': 'reference',
+         'basis': '%s: %s. Spell4 32867: instant melee swing, x0.55 and x0.8' % (JH, RORGH_DC)},
+        {'name': 'Slash', 'spell4_id': 32868, 'label': 'reference',
+         'basis': '%s: %s. Spell4 32868: instant melee swing, x0.55 and x0.8' % (JH, RORGH_DC)},
     ],
     'script': {
-        'label': 'derived (spells, texts) / guess (which kit, thresholds, cadence)',
-        'basis': 'No Spell4 row names Rorgh. He is a Grund with a two-handed sword ("Boss - 2H Sword"), and the old Grund kit for that weapon is "[Juggernaut] Grund" (D4-7 variants for a difficulty 5 creature): that he used it is a guess. Texts are his Creature2ActionText 44 (derived). The Spell4 "W1319 - Encounter Scaling Buff" 34359 (health x2.25, assault and support power x4, applied by the retail map script to the bosses?) is not applied: what it was applied to is not in the tables',
+        'label': 'reference (spells) / derived (texts) / guess (order, cadence)',
+        'basis': 'No Spell4 row names Rorgh, but the retail captures do: %s lists Hack and Slash, Slice, Bleed (from Double Strike), Onslaught, Overpower, Slash and Double Strike on him (the same kit as the level 14 "Augmented Bladesman", same health and assault power). Retail footage (%s) and screenshots show Onslaught (red half circle, "I aim to break ye in two!") and Double Strike as his opener. His stats match the captures (4813 health, 1135 shield, assault power 288). The tables agree: the four abilities are the "Humanoid 2H Sword (Base - DPS)" kit and Slice/Slash its "Humanoid Shared 2H Sword - Auto-Attack" rows, the weapon of his Creature2 row ("Boss - 2H Sword"). Texts are his Creature2ActionText 44 (derived). The captures give no health thresholds: one phase. The Spell4 "W1319 - Encounter Scaling Buff" 34359 is not applied: what it was applied to is not in the tables' % (RORGH_DC, RORGH_VIDEO),
         'encounter': {
             'leash_range': 50.0,
-            'auto_attack': True,
+            'auto_attack': [32867, 32868],
             'on_aggro': [{'yell': [253288, 253289, 253290, 253291]}],
             'on_death': [{'yell': [253292, 253293, 253294, 253295]}],
             'phases': [
                 {'id': 1, 'health_below': 100, 'label': 'guess',
-                 'basis': 'the opening: Crushing Blow, Sunder Armor, Bash'},
-                {'id': 2, 'health_below': 50, 'label': 'guess',
-                 'basis': 'a second kit half (Grab, Sweeping Strike) joins at half health; no table gives thresholds',
-                 'on_enter': [{'yell': 253291}]},
+                 'basis': 'the captures show no phase change; all abilities from the pull'},
             ],
             'abilities': [
-                ability('Sunder Armor', 24776, 4000, 15000, 'target', jitter_ms=1000,
-                        label='derived (spell, cooldown 15 s) / guess (first cast)', basis='cooldown 15000 ms of Spell4 24776'),
-                ability('Crushing Blow', 24775, 9000, 30000, 'target', jitter_ms=2000,
-                        label='derived (spell, cooldown 30 s) / guess (first cast)', basis='cooldown 30000 ms of Spell4 24775'),
-                ability('Bash', 24778, 16000, 30000, 'target', jitter_ms=2000,
-                        label='derived (spell, cooldown 30 s) / guess (first cast)', basis='cooldown 30000 ms of Spell4 24778'),
-                ability('Grab', 24777, 6000, 30000, 'farthest', phases=[2], jitter_ms=2000,
-                        label='derived (spell, cooldown 30 s, range 30) / guess (first cast, target)',
-                        basis='pulls the player furthest away (within 40 m) to him'),
-                ability('Sweeping Strike', 25713, 12000, 25000, 'target', phases=[2], jitter_ms=2000,
-                        label='derived (spell) / guess (cadence)', basis='Spell4 25713 has no cooldown; 25 s is a guess'),
+                ability('Double Strike', 49350, 2000, 12000, 'target', jitter_ms=1000,
+                        label='reference (spell, opener) / guess (cadence)',
+                        basis='a retail screenshot shows it as his first cast; cooldown 7 s (Spell4 49350), 12 s keeps room for the casts'),
+                ability('Onslaught', 35727, 6000, 16000, 'target', jitter_ms=2000,
+                        label='reference (spell) / guess (cadence)', basis='Spell4 35727 has no cooldown; 16 s is a guess'),
+                ability('Hack and Slash', 34131, 11000, 16000, 'target', jitter_ms=2000,
+                        label='reference (spell) / guess (cadence)', basis='Spell4 34131 has no cooldown; 16 s is a guess'),
+                ability('Overpower', 49410, 15000, 20000, 'target', jitter_ms=2000,
+                        label='reference (spell) / guess (cadence)', basis='Spell4 49410 has no cooldown; 20 s is a guess'),
             ],
             'text_basis': 'Creature2ActionText 44 (derived): 100% chance per line in the table, so he always speaks',
         },
@@ -228,41 +231,36 @@ HIVE_QUEEN = {
     'source': 'derived',
     'basis': 'Creature2 23513 \'Hive Queen - Standard - W1319 Shiphand\' (difficulty 5, race 203 = the Skug Queen model, archetype 31), objective 257; the veteran row 69078',
     'abilities': [
-        {'name': 'Belly Flop', 'spell4_id': 24543, 'label': 'derived (spell) / guess (kit)',
-         'basis': 'Spell4 24543 "[Brawler] Skug Queen - PBAE Melee" D4-7: damage x1.5, cooldown 20 s'},
-        {'name': 'Toxic Spew', 'spell4_id': 24544, 'label': 'derived (spell) / guess (kit)',
-         'basis': 'Spell4 24544 "[Brawler] Skug Queen - Cone Damage" D4-7: 3 s cast, damage x3.0, cooldown 30 s'},
-        {'name': 'Toxic Sludge', 'spell4_id': 24545, 'label': 'derived (spell) / guess (kit)',
-         'basis': 'Spell4 24545 "[Brawler] Skug Queen - Stacking DOT Cone" D4-7: 3 s cast, damage x0.75 per 2 s for 4 s, cooldown 45 s'},
-        {'name': 'Royal Flop', 'spell4_id': 24551, 'label': 'derived (spell) / guess (kit)',
-         'basis': 'Spell4 24551 "[Brawler] Skug Queen - PBAE Knockback" D4-7: damage x1.75, knockback 5-10 m, cc 4 s, cooldown 40 s'},
+        {'name': 'Creeping Poison', 'spell4_id': 53868, 'label': 'reference',
+         'basis': '%s: %s. Spell4 53868: instant, range 30, damage over time x0.209 per 2 s for 10 s' % (JH, QUEEN_DC)},
+        {'name': 'Sticky Spit', 'spell4_id': 53425, 'label': 'reference',
+         'basis': '%s: %s. Spell4 53425: 2.7 s cast, rectangle telegraph shape 7 [5, 20, 18.5], damage x3.465' % (JH, QUEEN_DC)},
     ],
     'script': {
-        'label': 'derived (spells, adds) / guess (which kit, thresholds, cadence)',
-        'basis': 'No Spell4 row names the Hive Queen. Her model is the Skug Queen and the old Skug Queen kit that matches a difficulty 5 boss is "[Brawler] Skug Queen" (D4-7): that she used it is a guess. The adds are derived: the mine\'s Hive Pods grow into Infected Miners (Spell4 30225 "Growing - Hive Pods - Scale - W1319 - Cast" summons Creature2 23500), so each phase after the first calls three more',
+        'label': 'reference (spells) / derived (adds) / guess (thresholds, cadence)',
+        'basis': 'No Spell4 row names the Hive Queen, but the retail captures do: %s lists Creeping Poison and Sticky Spit on her (level 14, 10489 health). Sticky Spit is the "Skug Queen (Base - DPS)" row, her model. The adds are derived: the mine\'s Hive Pods grow into Infected Miners (Spell4 30225 "Growing - Hive Pods - Scale - W1319 - Cast" summons Creature2 23500), so each phase after the first calls three more; the captures do not show whether she called them' % QUEEN_DC,
         'encounter': {
             'leash_range': 60.0,
             'auto_attack': True,
+            'tuning': {'normal': {'health': 10489}},
+            'tuning_basis': 'reference: the retail captures (%s) saw her at level 14 with 10489 health; the creature formula gives 15528. The veteran row has no capture' % QUEEN_DC,
             'on_reset': [{'despawn': 'adds'}],
             'on_death': [{'despawn': 'adds'}],
             'phases': [
-                {'id': 1, 'health_below': 100, 'label': 'guess', 'basis': 'melee phase: Belly Flop and Toxic Spew'},
+                {'id': 1, 'health_below': 100, 'label': 'guess', 'basis': 'Creeping Poison and Sticky Spit from the pull'},
                 {'id': 2, 'health_below': 66, 'label': 'guess',
-                 'basis': 'thirds are a guess; three Infected Miners (Spell4 30225) and Toxic Sludge join',
+                 'basis': 'thirds are a guess; three Infected Miners (Spell4 30225)',
                  'on_enter': [{'spawn': 23500, 'count': 3, 'radius': 8.0, 'tag': 'adds', 'attack': True, 'faction': 513, 'level': 14}]},
                 {'id': 3, 'health_below': 33, 'label': 'guess',
-                 'basis': 'three more Infected Miners and Royal Flop join',
+                 'basis': 'three more Infected Miners',
                  'on_enter': [{'spawn': 23500, 'count': 3, 'radius': 8.0, 'tag': 'adds', 'attack': True, 'faction': 513, 'level': 14}]},
             ],
             'abilities': [
-                ability('Belly Flop', 24543, 8000, 20000, 'target', jitter_ms=2000,
-                        label='derived (spell, cooldown 20 s) / guess (first cast)', basis='cooldown 20000 ms of Spell4 24543'),
-                ability('Toxic Spew', 24544, 14000, 30000, 'target', jitter_ms=3000,
-                        label='derived (spell, cooldown 30 s) / guess (first cast)', basis='cooldown 30000 ms of Spell4 24544'),
-                ability('Toxic Sludge', 24545, 10000, 45000, 'target', phases=[2, 3], jitter_ms=3000,
-                        label='derived (spell, cooldown 45 s) / guess (first cast)', basis='cooldown 45000 ms of Spell4 24545'),
-                ability('Royal Flop', 24551, 12000, 40000, 'self', phases=[3], jitter_ms=3000,
-                        label='derived (spell, cooldown 40 s) / guess (first cast)', basis='cooldown 40000 ms of Spell4 24551'),
+                ability('Creeping Poison', 53868, 4000, 14000, 'random_player', jitter_ms=2000,
+                        label='reference (spell) / guess (cadence, target)',
+                        basis='Spell4 53868 reaches 30 m; a 10 s poison every 14 s, on any player, is a guess'),
+                ability('Sticky Spit', 53425, 9000, 15000, 'target', jitter_ms=2000,
+                        label='reference (spell) / guess (cadence)', basis='Spell4 53425 has no cooldown; 15 s is a guess'),
             ],
         },
     },
@@ -276,7 +274,8 @@ def _sources():
     the longer `label` stays on the script's own abilities."""
     for e in ENCOUNTERS_EFTE + ENCOUNTERS_M13:
         for a in e['abilities']:
-            a['source'] = 'derived' if a.pop('label') == 'derived' else 'guess'
+            label = a.pop('label')
+            a['source'] = label if label in ('derived', 'reference') else 'guess'
 
 
 _sources()
@@ -293,5 +292,20 @@ def patch_efte():
     print('patched evil-from-the-ether.json: %d encounters' % len(doc['encounters']))
 
 
+def patch_m13():
+    """Outpost M-13's encounters in place (expedition_definitions.py writes the whole
+    document but needs the client tables; this swaps only the encounters)."""
+    path = os.path.join(DATA, 'instances', 'outpost-m-13.json')
+    doc = json.load(open(path))
+    doc['encounters'] = ENCOUNTERS_M13
+    json.dump(canonicalise(doc), open(path, 'w'), indent=1, ensure_ascii=False)
+    print('patched outpost-m-13.json: %d encounters' % len(doc['encounters']))
+
+
 if __name__ == '__main__':
-    patch_efte()
+    import sys
+    if sys.argv[1:] == ['m13']:
+        patch_m13()
+    else:
+        patch_efte()
+        patch_m13()

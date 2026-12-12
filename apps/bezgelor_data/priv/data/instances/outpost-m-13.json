@@ -1310,41 +1310,50 @@
    "basis": "Creature2 23455 '\"Ransacker\" Rorgh - Boss - 2H Sword - W1319' (difficulty 5, race 119 Grund, archetype 11), objective 254",
    "abilities": [
     {
-     "name": "Crushing Blow",
-     "spell4_id": 24775,
-     "basis": "Spell4 24775 \"[Juggernaut] Grund - Melee Charge Up\" D4-7: 3 s cast, damage x3.0, cooldown 30 s",
-     "provenance": "guess"
+     "name": "Double Strike",
+     "spell4_id": 49350,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 49350: instant, cooldown 7 s, damage x2.166 and a bleed (via 43759, x0.209 per 2 s for 6 s), three 60 degree ring telegraphs ahead. Retail footage https://youtu.be/Apu-KKkyl9w?t=164",
+     "provenance": "reference"
     },
     {
-     "name": "Bash",
-     "spell4_id": 24778,
-     "basis": "Spell4 24778 \"[Juggernaut] Grund - Stun\" D4-7: damage x3.0, stun (CCState 0) 4 s, cooldown 30 s",
-     "provenance": "guess"
+     "name": "Onslaught",
+     "spell4_id": 35727,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 35727: 2.4 s cast, 180 degree 6 m telegraph, four hits x0.574/0.634/0.694/1.026",
+     "provenance": "reference"
     },
     {
-     "name": "Sunder Armor",
-     "spell4_id": 24776,
-     "basis": "Spell4 24776 \"[Juggernaut] Grund - Debuff\" D4-7: UnitProperty 159 x1.2 for 12 s, cooldown 15 s",
-     "provenance": "guess"
+     "name": "Hack and Slash",
+     "spell4_id": 34131,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 34131: 2.6 s cast, telegraph shape 7 [1, 10, 8], hits x0.68 and x1.1",
+     "provenance": "reference"
     },
     {
-     "name": "Grab",
-     "spell4_id": 24777,
-     "basis": "Spell4 24777 \"[Juggernaut] Grund - Pull to Me\": ForcedMove pull, range 30, cooldown 30 s",
-     "provenance": "guess"
+     "name": "Overpower",
+     "spell4_id": 49410,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 49410: 1.1 s cast, range 15, damage x1.969, no telegraph",
+     "provenance": "reference"
     },
     {
-     "name": "Sweeping Strike",
-     "spell4_id": 25713,
-     "basis": "Spell4 25713 \"[Juggernaut] Grund - Special Telegraph\": 3 s cast, damage x4.5, knockback 7 m and knockdown 3 s",
-     "provenance": "guess"
+     "name": "Slice",
+     "spell4_id": 32867,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 32867: instant melee swing, x0.55 and x0.8",
+     "provenance": "reference"
+    },
+    {
+     "name": "Slash",
+     "spell4_id": 32868,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 32868: instant melee swing, x0.55 and x0.8",
+     "provenance": "reference"
     }
    ],
    "script": {
-    "basis": "derived (spells, texts) / guess (which kit, thresholds, cadence); No Spell4 row names Rorgh. He is a Grund with a two-handed sword (\"Boss - 2H Sword\"), and the old Grund kit for that weapon is \"[Juggernaut] Grund\" (D4-7 variants for a difficulty 5 creature): that he used it is a guess. Texts are his Creature2ActionText 44 (derived). The Spell4 \"W1319 - Encounter Scaling Buff\" 34359 (health x2.25, assault and support power x4, applied by the retail map script to the bosses?) is not applied: what it was applied to is not in the tables",
+    "basis": "reference (spells) / derived (texts) / guess (order, cadence); No Spell4 row names Rorgh, but the retail captures do: https://datacube.nexus/#/creatures/4416 lists Hack and Slash, Slice, Bleed (from Double Strike), Onslaught, Overpower, Slash and Double Strike on him (the same kit as the level 14 \"Augmented Bladesman\", same health and assault power). Retail footage (https://youtu.be/Apu-KKkyl9w?t=164) and screenshots show Onslaught (red half circle, \"I aim to break ye in two!\") and Double Strike as his opener. His stats match the captures (4813 health, 1135 shield, assault power 288). The tables agree: the four abilities are the \"Humanoid 2H Sword (Base - DPS)\" kit and Slice/Slash its \"Humanoid Shared 2H Sword - Auto-Attack\" rows, the weapon of his Creature2 row (\"Boss - 2H Sword\"). Texts are his Creature2ActionText 44 (derived). The captures give no health thresholds: one phase. The Spell4 \"W1319 - Encounter Scaling Buff\" 34359 is not applied: what it was applied to is not in the tables",
     "encounter": {
      "leash_range": 50.0,
-     "auto_attack": true,
+     "auto_attack": [
+      32867,
+      32868
+     ],
      "on_aggro": [
       {
        "yell": [
@@ -1369,76 +1378,49 @@
       {
        "id": 1,
        "health_below": 100,
-       "basis": "the opening: Crushing Blow, Sunder Armor, Bash",
-       "provenance": "guess"
-      },
-      {
-       "id": 2,
-       "health_below": 50,
-       "basis": "a second kit half (Grab, Sweeping Strike) joins at half health; no table gives thresholds",
-       "on_enter": [
-        {
-         "yell": 253291
-        }
-       ],
+       "basis": "the captures show no phase change; all abilities from the pull",
        "provenance": "guess"
       }
      ],
      "abilities": [
       {
-       "name": "Sunder Armor",
-       "spell4_id": 24776,
-       "first_ms": 4000,
-       "every_ms": 15000,
+       "name": "Double Strike",
+       "spell4_id": 49350,
+       "first_ms": 2000,
+       "every_ms": 12000,
        "jitter_ms": 1000,
        "target": "target",
-       "basis": "derived (spell, cooldown 15 s) / guess (first cast); cooldown 15000 ms of Spell4 24776",
+       "basis": "reference (spell, opener) / guess (cadence); a retail screenshot shows it as his first cast; cooldown 7 s (Spell4 49350), 12 s keeps room for the casts",
        "provenance": "guess"
       },
       {
-       "name": "Crushing Blow",
-       "spell4_id": 24775,
-       "first_ms": 9000,
-       "every_ms": 30000,
-       "jitter_ms": 2000,
-       "target": "target",
-       "basis": "derived (spell, cooldown 30 s) / guess (first cast); cooldown 30000 ms of Spell4 24775",
-       "provenance": "guess"
-      },
-      {
-       "name": "Bash",
-       "spell4_id": 24778,
-       "first_ms": 16000,
-       "every_ms": 30000,
-       "jitter_ms": 2000,
-       "target": "target",
-       "basis": "derived (spell, cooldown 30 s) / guess (first cast); cooldown 30000 ms of Spell4 24778",
-       "provenance": "guess"
-      },
-      {
-       "name": "Grab",
-       "spell4_id": 24777,
+       "name": "Onslaught",
+       "spell4_id": 35727,
        "first_ms": 6000,
-       "every_ms": 30000,
+       "every_ms": 16000,
        "jitter_ms": 2000,
-       "target": "farthest",
-       "phases": [
-        2
-       ],
-       "basis": "derived (spell, cooldown 30 s, range 30) / guess (first cast, target); pulls the player furthest away (within 40 m) to him",
+       "target": "target",
+       "basis": "reference (spell) / guess (cadence); Spell4 35727 has no cooldown; 16 s is a guess",
        "provenance": "guess"
       },
       {
-       "name": "Sweeping Strike",
-       "spell4_id": 25713,
-       "first_ms": 12000,
-       "every_ms": 25000,
+       "name": "Hack and Slash",
+       "spell4_id": 34131,
+       "first_ms": 11000,
+       "every_ms": 16000,
        "jitter_ms": 2000,
        "target": "target",
-       "phases": [
-        2
-       ],
-       "basis": "derived (spell) / guess (cadence); Spell4 25713 has no cooldown; 25 s is a guess",
+       "basis": "reference (spell) / guess (cadence); Spell4 34131 has no cooldown; 16 s is a guess",
+       "provenance": "guess"
+      },
+      {
+       "name": "Overpower",
+       "spell4_id": 49410,
+       "first_ms": 15000,
+       "every_ms": 20000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "basis": "reference (spell) / guess (cadence); Spell4 49410 has no cooldown; 20 s is a guess",
        "provenance": "guess"
       }
      ],
@@ -1460,35 +1442,29 @@
    "basis": "Creature2 23513 'Hive Queen - Standard - W1319 Shiphand' (difficulty 5, race 203 = the Skug Queen model, archetype 31), objective 257; the veteran row 69078",
    "abilities": [
     {
-     "name": "Belly Flop",
-     "spell4_id": 24543,
-     "basis": "Spell4 24543 \"[Brawler] Skug Queen - PBAE Melee\" D4-7: damage x1.5, cooldown 20 s",
-     "provenance": "guess"
+     "name": "Creeping Poison",
+     "spell4_id": 53868,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/20204. Spell4 53868: instant, range 30, damage over time x0.209 per 2 s for 10 s",
+     "provenance": "reference"
     },
     {
-     "name": "Toxic Spew",
-     "spell4_id": 24544,
-     "basis": "Spell4 24544 \"[Brawler] Skug Queen - Cone Damage\" D4-7: 3 s cast, damage x3.0, cooldown 30 s",
-     "provenance": "guess"
-    },
-    {
-     "name": "Toxic Sludge",
-     "spell4_id": 24545,
-     "basis": "Spell4 24545 \"[Brawler] Skug Queen - Stacking DOT Cone\" D4-7: 3 s cast, damage x0.75 per 2 s for 4 s, cooldown 45 s",
-     "provenance": "guess"
-    },
-    {
-     "name": "Royal Flop",
-     "spell4_id": 24551,
-     "basis": "Spell4 24551 \"[Brawler] Skug Queen - PBAE Knockback\" D4-7: damage x1.75, knockback 5-10 m, cc 4 s, cooldown 40 s",
-     "provenance": "guess"
+     "name": "Sticky Spit",
+     "spell4_id": 53425,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/20204. Spell4 53425: 2.7 s cast, rectangle telegraph shape 7 [5, 20, 18.5], damage x3.465",
+     "provenance": "reference"
     }
    ],
    "script": {
-    "basis": "derived (spells, adds) / guess (which kit, thresholds, cadence); No Spell4 row names the Hive Queen. Her model is the Skug Queen and the old Skug Queen kit that matches a difficulty 5 boss is \"[Brawler] Skug Queen\" (D4-7): that she used it is a guess. The adds are derived: the mine's Hive Pods grow into Infected Miners (Spell4 30225 \"Growing - Hive Pods - Scale - W1319 - Cast\" summons Creature2 23500), so each phase after the first calls three more",
+    "basis": "reference (spells) / derived (adds) / guess (thresholds, cadence); No Spell4 row names the Hive Queen, but the retail captures do: https://datacube.nexus/#/creatures/20204 lists Creeping Poison and Sticky Spit on her (level 14, 10489 health). Sticky Spit is the \"Skug Queen (Base - DPS)\" row, her model. The adds are derived: the mine's Hive Pods grow into Infected Miners (Spell4 30225 \"Growing - Hive Pods - Scale - W1319 - Cast\" summons Creature2 23500), so each phase after the first calls three more; the captures do not show whether she called them",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": true,
+     "tuning": {
+      "normal": {
+       "health": 10489
+      }
+     },
+     "tuning_basis": "reference: the retail captures (https://datacube.nexus/#/creatures/20204) saw her at level 14 with 10489 health; the creature formula gives 15528. The veteran row has no capture",
      "on_reset": [
       {
        "despawn": "adds"
@@ -1503,13 +1479,13 @@
       {
        "id": 1,
        "health_below": 100,
-       "basis": "melee phase: Belly Flop and Toxic Spew",
+       "basis": "Creeping Poison and Sticky Spit from the pull",
        "provenance": "guess"
       },
       {
        "id": 2,
        "health_below": 66,
-       "basis": "thirds are a guess; three Infected Miners (Spell4 30225) and Toxic Sludge join",
+       "basis": "thirds are a guess; three Infected Miners (Spell4 30225)",
        "on_enter": [
         {
          "spawn": 23500,
@@ -1526,7 +1502,7 @@
       {
        "id": 3,
        "health_below": 33,
-       "basis": "three more Infected Miners and Royal Flop join",
+       "basis": "three more Infected Miners",
        "on_enter": [
         {
          "spawn": 23500,
@@ -1543,50 +1519,23 @@
      ],
      "abilities": [
       {
-       "name": "Belly Flop",
-       "spell4_id": 24543,
-       "first_ms": 8000,
-       "every_ms": 20000,
+       "name": "Creeping Poison",
+       "spell4_id": 53868,
+       "first_ms": 4000,
+       "every_ms": 14000,
+       "jitter_ms": 2000,
+       "target": "random_player",
+       "basis": "reference (spell) / guess (cadence, target); Spell4 53868 reaches 30 m; a 10 s poison every 14 s, on any player, is a guess",
+       "provenance": "guess"
+      },
+      {
+       "name": "Sticky Spit",
+       "spell4_id": 53425,
+       "first_ms": 9000,
+       "every_ms": 15000,
        "jitter_ms": 2000,
        "target": "target",
-       "basis": "derived (spell, cooldown 20 s) / guess (first cast); cooldown 20000 ms of Spell4 24543",
-       "provenance": "guess"
-      },
-      {
-       "name": "Toxic Spew",
-       "spell4_id": 24544,
-       "first_ms": 14000,
-       "every_ms": 30000,
-       "jitter_ms": 3000,
-       "target": "target",
-       "basis": "derived (spell, cooldown 30 s) / guess (first cast); cooldown 30000 ms of Spell4 24544",
-       "provenance": "guess"
-      },
-      {
-       "name": "Toxic Sludge",
-       "spell4_id": 24545,
-       "first_ms": 10000,
-       "every_ms": 45000,
-       "jitter_ms": 3000,
-       "target": "target",
-       "phases": [
-        2,
-        3
-       ],
-       "basis": "derived (spell, cooldown 45 s) / guess (first cast); cooldown 45000 ms of Spell4 24545",
-       "provenance": "guess"
-      },
-      {
-       "name": "Royal Flop",
-       "spell4_id": 24551,
-       "first_ms": 12000,
-       "every_ms": 40000,
-       "jitter_ms": 3000,
-       "target": "self",
-       "phases": [
-        3
-       ],
-       "basis": "derived (spell, cooldown 40 s) / guess (first cast); cooldown 40000 ms of Spell4 24551",
+       "basis": "reference (spell) / guess (cadence); Spell4 53425 has no cooldown; 15 s is a guess",
        "provenance": "guess"
       }
      ]

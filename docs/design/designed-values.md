@@ -11154,23 +11154,30 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   AI, with its Creature2ActionText 1103 lines and the encounter events.** Basis:
   no Spell4 row names the Zarkhov crew and no Mordesh engineer kit exists in the
   tables. Where: crew_chief. Status: designed.
-- **"Ransacker" Rorgh uses the old "[Juggernaut] Grund" kit (the D4-7 rows, for
-  a difficulty 5 creature): Sunder Armor (first 4 s, then its 15 s cooldown),
-  Crushing Blow (9 s, 30 s), Bash (16 s, 30 s); from 50% health also Grab at
-  the player furthest away (6 s, 30 s) and Sweeping Strike (12 s, 25 s);
-  leash 50 m.** Basis: Rorgh is a Grund with a two-handed sword ("Boss - 2H
-  Sword") and that is the kit for it; nothing links the creature to the spells.
-  The Spell4 "W1319 - Encounter Scaling Buff" (34359: health x2.25, assault and
-  support power x4) is not applied: what it was applied to is not in the tables.
-  Where: rorgh. Status: designed (to tune; the kit is a guess).
-- **The Hive Queen uses the old "[Brawler] Skug Queen" kit (D4-7 rows): Belly
-  Flop (first 8 s, 20 s cooldown), Toxic Spew (14 s, 30 s); from 66% health
-  Toxic Sludge (10 s, 45 s) and three Infected Miners (Creature2 23500, faction
-  513, level 14, attacking); from 33% Royal Flop (12 s, 40 s) and three more
-  miners; the miners go when she resets or dies; leash 60 m.** Basis: her
-  model is the Skug Queen; the miners are what the mine's Hive Pods grow into
-  (Spell4 30225). Thirds and cadences are guesses. Where: hive_queen. Status:
-  designed (to tune).
+- **"Ransacker" Rorgh uses the kit the retail captures saw on him: Double
+  Strike (first 2 s, then every 12 s), Onslaught (6 s, 16 s), Hack and Slash
+  (11 s, 16 s), Overpower (15 s, 20 s), all at his target; Slice and Slash are
+  his swings; one phase; leash 50 m.** Basis: the Jabbithole captures
+  (https://datacube.nexus/#/creatures/4416) list Hack and Slash 34131, Slice
+  32867, Bleed (from Double Strike), Onslaught 35727, Overpower 49410, Slash
+  32868 and Double Strike 49350 on him, with his health, shield and assault
+  power as the server has them; retail footage
+  (https://youtu.be/Apu-KKkyl9w?t=164) and screenshots show Onslaught and
+  Double Strike as his opener. Cadences are guesses (the spells have no cooldown
+  but Double Strike's 7 s). It replaces the old "[Juggernaut] Grund" kit, which
+  was a guess. The Spell4 "W1319 - Encounter Scaling Buff" (34359) is not
+  applied. Where: rorgh. Status: designed (to tune the cadence).
+- **The Hive Queen casts Creeping Poison (first 4 s, every 14 s, at a random
+  player) and Sticky Spit (9 s, 15 s, at her target), has 10489 health on
+  normal, and calls three Infected Miners (Creature2 23500, faction 513, level
+  14, attacking) at 66% and three more at 33%; the miners go when she resets or
+  dies; leash 60 m.** Basis: the Jabbithole captures
+  (https://datacube.nexus/#/creatures/20204) list Creeping Poison 53868 and
+  Sticky Spit 53425 on her at level 14 with 10489 health (the creature formula
+  gives 15528); the miners are what the mine's Hive Pods grow into (Spell4
+  30225), and the captures do not say whether she called them. It replaces the
+  old "[Brawler] Skug Queen" kit, which was a guess. Thirds and cadences are
+  guesses. Where: hive_queen. Status: designed (to tune).
 - **No expedition boss has an enrage.** Basis: no source gives a time limit
   (the 20 minute medal is the clock). The format supports one (`enrage`). Where:
   `EncounterSpec`. Status: designed.
