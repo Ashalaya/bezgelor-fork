@@ -278,19 +278,6 @@ config :bezgelor_world,
   # 0x14046a890 does (designed-values.md, ModifySpellCooldown). false: only running cooldowns change, as
   # before. LASTING_COOLDOWN_MODS overrides it at the start (config/runtime.exs).
   lasting_cooldown_mods: true,
-  # A General challenge with a target and a reward pane also counts the uses of the pane's units
-  # (Help Wanted 708: its wine glasses and bottles), unless its target is a cast spell (one use, one
-  # count). Designed: a pane the target does not name is read as the objects the challenge is about,
-  # as Frantic Field Medicine's pane already was. CHALLENGE_PANE_WITH_TARGET overrides it at the start
-  # (config/runtime.exs). false restores the target-only reading (BezgelorWorld.Challenge).
-  challenge_pane_with_target: true,
-  # A challenge that fails with no tier reached (timed out, or left its area before bronze) gets no
-  # cooldown, so the failed-challenge panel's Retry button starts it again at once (player report
-  # 1078). Designed: the cooldown is NexusForever's "typically 30 minutes" and the retail rule for a
-  # failure is not captured. Failures after a tier, and completions, keep the 30-minute cooldown.
-  # CHALLENGE_RETRY_WITHOUT_TIER overrides it at the start (config/runtime.exs). false restores the
-  # cooldown after every failure (BezgelorWorld.Challenge.fail/4).
-  challenge_retry_without_tier: true,
   # A trampoline's ForcedMove (kind 11) lifts any player it lands on, as the hoverboard pads'
   # does (BezgelorWorld.Spell.SupportEffects): the Celestion waterspouts, the Grimvault jump pads, the
   # Heat Vent. Off, only the six hoverboard pad spells are listed. Designed; the client's jump is not

@@ -168,8 +168,7 @@ defmodule BezgelorWorld.Challenge do
   virtual item's name, else none. "Grim Cargo" (1047) collects virtual item 970 "Grimvoid Shipping
   Manifest", the name of Creature2 54220 alone (reports 1021, 1466, 1697, 1745); Scrap Yard (80)
   and Roan Skulls (576) likewise. A name shared by several collectables (996 "Eldan Artifact")
-  takes none. Designed (the tables give no source for the item): `config :bezgelor_world,
-  :challenge_collect_by_name, false` counts none (`counts?/2`).
+  takes none. Designed (the tables give no source for the item).
   """
   @spec collect_creatures(non_neg_integer()) :: [non_neg_integer()]
   def collect_creatures(virtual_item_id) do
@@ -217,9 +216,6 @@ defmodule BezgelorWorld.Challenge do
 
   defp plain_name(_text_id), do: nil
 
-  defp collect_by_name?,
-    do: Application.get_env(:bezgelor_world, :challenge_collect_by_name, true)
-
   @doc """
   The challenge NPCs of challenge `id`: the Creature2 rows the designers labelled with it, a
   description that opens with `CH<id>` and says "Challenge NPC" ("CH410 - Everstar Butterfly -
@@ -260,7 +256,6 @@ defmodule BezgelorWorld.Challenge do
   @doc """
   Is challenge `id` a retired row: no name text and no progress text in the client's text table
   (66 rows, the strings are gone), which no area unlocks. A game master can still unlock one by id.
-  `config :bezgelor_world, challenge_skip_retired: false` says none is retired.
   """
   @spec retired?(non_neg_integer()) :: boolean()
   def retired?(id) do
@@ -271,8 +266,7 @@ defmodule BezgelorWorld.Challenge do
   end
 
   defp retired_row?(c) do
-    Application.get_env(:bezgelor_world, :challenge_skip_retired, true) and
-      blank?(BezgelorData.Names.text(c.localizedTextIdName)) and
+    blank?(BezgelorData.Names.text(c.localizedTextIdName)) and
       blank?(BezgelorData.Names.text(c.localizedTextIdProgress))
   end
 
@@ -361,10 +355,9 @@ defmodule BezgelorWorld.Challenge do
   # (TargetGroup types 1, 9, 11 with a member): the nine challenges that never counted (253, 442,
   # 482, 488, 963, 968, 985, 987, 991) name such units in their progress text, and every Spell4 row
   # of those ids is deprecated, a test or unrelated. A target with no creature group stays a spell
-  # (Radish Pull 521, Roan Tipping 138). `challenge_group_targets: false` restores the old reading.
+  # (Radish Pull 521, Roan Tipping 138).
   defp creature_group_target?(id, groups) do
-    Application.get_env(:bezgelor_world, :challenge_group_targets, true) and
-      group_members(id, groups, MapSet.new()) != []
+    group_members(id, groups, MapSet.new()) != []
   end
 
   defp group_members(id, groups, seen) do
@@ -780,7 +773,7 @@ defmodule BezgelorWorld.Challenge do
 
   # A pane-less Collect challenge: the use of its collectable (`collect_creatures/1`).
   defp counts?(%{type: @type_collect, collect: [_ | _] = creatures}, {:activate, cid, _groups}),
-    do: collect_by_name?() and cid in creatures
+    do: cid in creatures
 
   defp counts?(%{type: @type_checklist, target: tg}, {:activate, _cid, groups}), do: tg in groups
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
@@ -1028,14 +1021,14 @@ defmodule BezgelorWorld.Challenge do
      ]}
   end
 
-  # A failure with no tier reached carries no cooldown when `:challenge_retry_without_tier` is on
+  # A failure with no tier reached carries no cooldown
   # (designed, player report 1078): the failed-challenge panel's Retry button starts it again.
   defp fail(s, id, reason, now, data \\ 0) do
     r = record(s, id)
     reached = if run = s.active[id], do: run.tier, else: 0
 
     until =
-      if reached == 0 and retry_without_tier?(), do: nil, else: now + @cooldown_ms
+      if reached == 0, do: nil, else: now + @cooldown_ms
 
     changes = %{failure_count: r.failure_count + 1, cooldown_until: until}
     s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
@@ -1055,9 +1048,6 @@ defmodule BezgelorWorld.Challenge do
       do: fail(s, @careful_descent, :generic_fail, now, @careful_descent_objective),
       else: {s, []}
   end
-
-  defp retry_without_tier?,
-    do: Application.get_env(:bezgelor_world, :challenge_retry_without_tier, true)
 
   defp from_ms(ms), do: DateTime.from_unix!(ms, :millisecond)
 
@@ -1153,8 +1143,7 @@ defmodule BezgelorWorld.Challenge do
   # 0 (Grounding the Storm 743, Top of the World 753, Diagnostic Tests 1078) keep the indicator.
   # With a target that is not a cast spell, the pane counts as well (Help Wanted 708, Junk Collector
   # 674, Heart and Souls 742); a target that is a Spell4 is counted by its cast, and its pane is not
-  # counted too, so one use is one count (Roan Tipping 138, Road Rage 263). Unless
-  # `config :bezgelor_world, :challenge_pane_with_target, false` says the target alone counts.
+  # counted too, so one use is one count (Roan Tipping 138, Road Rage 263).
   defp pane_counts?(
          %{
            type: @type_general,
@@ -1164,14 +1153,9 @@ defmodule BezgelorWorld.Challenge do
          } = info
        )
        when tg > 0 and n > 0,
-       do: info.target == 0 or pane_with_target?(info)
+       do: info.target == 0 or not Map.get(info, :spell_target, false)
 
   defp pane_counts?(_info), do: false
-
-  defp pane_with_target?(info),
-    do:
-      not Map.get(info, :spell_target, false) and
-        Application.get_env(:bezgelor_world, :challenge_pane_with_target, true)
 
   # -- sharing ----------------------------------------------------------------------------------
 
