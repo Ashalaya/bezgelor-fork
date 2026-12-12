@@ -302,7 +302,12 @@ defmodule BezgelorCore.Movement do
 
   # Every coordinate a float: as `sum_segments/3`, the arithmetic stays in float registers.
   # `dx` is `x2 - x1`, the value the clause below computes again.
-  defp find_position_at_distance({x1, y1, z1}, [{x2, y2, z2} = next | rest], target, accumulated)
+  defp find_position_at_distance(
+         {x1, y1, z1} = current,
+         [{x2, y2, z2} = next | rest],
+         target,
+         accumulated
+       )
        when is_float(x1) and is_float(y1) and is_float(z1) and is_float(x2) and is_float(y2) and
               is_float(z2) and is_float(target) and is_float(accumulated) do
     dx = x2 - x1
@@ -310,32 +315,48 @@ defmodule BezgelorCore.Movement do
     dz = z2 - z1
     segment_length = :math.sqrt(dx * dx + dy * dy + dz * dz)
 
-    if accumulated + segment_length >= target do
-      segment_progress = (target - accumulated) / segment_length
-      {x1 + dx * segment_progress, y1 + dy * segment_progress, z1 + dz * segment_progress}
-    else
-      find_position_at_distance(next, rest, target, accumulated + segment_length)
+    cond do
+      accumulated + segment_length < target ->
+        find_position_at_distance(next, rest, target, accumulated + segment_length)
+
+      # See the clause below.
+      segment_length == 0.0 ->
+        current
+
+      true ->
+        segment_progress = (target - accumulated) / segment_length
+        {x1 + dx * segment_progress, y1 + dy * segment_progress, z1 + dz * segment_progress}
     end
   end
 
   # Any coordinate an integer.
   defp find_position_at_distance(
-         {x1, y1, z1} = _current,
+         {x1, y1, z1} = current,
          [{x2, y2, z2} = next | rest],
          target,
          accumulated
        ) do
     segment_length = segment_length(x1, y1, z1, x2, y2, z2)
 
-    if accumulated + segment_length >= target do
-      # Target is in this segment. `Vector3.add(v1, Vector3.multiply(Vector3.subtract(v2, v1), p))`
-      # worked out on the coordinates, with the same operations in the same order.
-      segment_progress = (target - accumulated) / segment_length
+    cond do
+      accumulated + segment_length < target ->
+        find_position_at_distance(next, rest, target, accumulated + segment_length)
 
-      {x1 + (x2 - x1) * segment_progress, y1 + (y2 - y1) * segment_progress,
-       z1 + (z2 - z1) * segment_progress}
-    else
-      find_position_at_distance(next, rest, target, accumulated + segment_length)
+      # The target falls in a segment of length 0. That happens only at the start of a path whose
+      # first points are the same, with the target at distance 0.0: every point the same, or a
+      # progress so small that length * progress rounds to 0.0. The division below would be
+      # 0.0 / 0.0, which raises ArithmeticError; the position there is the path's first point, as
+      # at progress 0. Every other segment divides as before.
+      segment_length == 0.0 ->
+        current
+
+      true ->
+        # Target is in this segment. `Vector3.add(v1, Vector3.multiply(Vector3.subtract(v2, v1), p))`
+        # worked out on the coordinates, with the same operations in the same order.
+        segment_progress = (target - accumulated) / segment_length
+
+        {x1 + (x2 - x1) * segment_progress, y1 + (y2 - y1) * segment_progress,
+         z1 + (z2 - z1) * segment_progress}
     end
   end
 

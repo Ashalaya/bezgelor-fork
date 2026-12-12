@@ -13,6 +13,11 @@ defmodule BezgelorCore.MovementInterpolateTest do
   `x1 + (x2 - x1) * p` for each coordinate), and IEEE 754 arithmetic on the same operands in the
   same order gives the same bits. A tolerance would hide a reordering of the sum, which could
   move a creature by a rounding step and change which segment a progress falls in.
+
+  One outcome differs on purpose: where the old code divided 0.0 by 0.0 (a target at distance 0.0
+  inside a segment of length 0, at the start of a path) and raised ArithmeticError, the new code
+  gives the path's first point. `before/2` is the old outcome with that one case replaced, and
+  every other outcome, other errors included, must match the old one exactly.
   """
   use ExUnit.Case, async: true
 
@@ -139,16 +144,35 @@ defmodule BezgelorCore.MovementInterpolateTest do
            z0 + i * uniform(1.0e-6, 1.0e-3)}
   end
 
+  # One point repeated, sometimes written with integers, -0.0 or a mix (equal as numbers).
+  defp one_point_path(n) do
+    {x, y, z} = {uniform(-100.0, 100.0), uniform(-10.0, 10.0), uniform(-100.0, 100.0)}
+    forms = [{x, y, z}, {0, 0, 0}, {0.0, 0.0, 0.0}, {-0.0, 0.0, -0.0}, {0, -0.0, 0.0}]
+    p = Enum.random(forms)
+
+    if elem(p, 0) == 0,
+      do: for(_ <- 1..n, do: Enum.random(Enum.drop(forms, 1))),
+      else: List.duplicate(p, n)
+  end
+
+  # A walk whose first point is repeated: a zero-length segment at the start.
+  defp leading_repeat_path(n) do
+    [first | _] = path = walk_path(max(2, n - 1))
+    [first | path]
+  end
+
   defp random_path do
     n = Enum.random([2, 2, 3, 4, 5, 8, 10, 16, 30, 64, 150])
 
-    case :rand.uniform(6) do
+    case :rand.uniform(8) do
       1 -> walk_path(n)
       2 -> scattered_path(n)
       3 -> integer_path(n)
       4 -> repeating_path(n)
       5 -> far_tiny_path(n)
       6 -> mixed_path(n)
+      7 -> one_point_path(n)
+      8 -> leading_repeat_path(n)
     end
   end
 
@@ -174,7 +198,9 @@ defmodule BezgelorCore.MovementInterpolateTest do
 
     random = for _ <- 1..8, do: :rand.uniform_real()
 
-    [0.0, 1.0, 0, 1, -0.25, 1.5, 1.0e-12, 1.0 - 1.0e-12, 0.5] ++ random ++ breakpoints
+    # (5.0e-324 and 1.0e-320: so small that length * progress can round to 0.0.)
+    [0.0, 1.0, 0, 1, -0.25, 1.5, 1.0e-12, 1.0 - 1.0e-12, 0.5, 5.0e-324, 1.0e-320] ++
+      random ++ breakpoints
   end
 
   # The value and its exact bits (so 0.0 and -0.0, or a last-bit difference, show).
@@ -188,6 +214,22 @@ defmodule BezgelorCore.MovementInterpolateTest do
     e -> {:raised, e.__struct__}
   end
 
+  # The old outcome, with the 0.0 / 0.0 case given the path's first point. That case is a target
+  # of 0.0 (length * progress rounds to 0) with the path's first segment of length 0.
+  defp before(path, progress) do
+    case outcome(fn -> Reference.interpolate_path(path, progress) end) do
+      {:raised, ArithmeticError} = raised ->
+        [a, b | _] = path
+
+        if Reference.path_length(path) * progress == 0.0 and Reference.path_length([a, b]) == 0.0,
+          do: {:ok, exact(a)},
+          else: raised
+
+      other ->
+        other
+    end
+  end
+
   # -- tests --------------------------------------------------------------------------
 
   test "interpolate_path/2 gives the same position, bit for bit, as before on random paths" do
@@ -198,7 +240,7 @@ defmodule BezgelorCore.MovementInterpolateTest do
         path = random_path()
 
         Enum.reduce(progresses(path), count, fn progress, count ->
-          expected = outcome(fn -> Reference.interpolate_path(path, progress) end)
+          expected = before(path, progress)
           actual = outcome(fn -> Movement.interpolate_path(path, progress) end)
 
           # (The message is built only for a difference.)
@@ -245,16 +287,54 @@ defmodule BezgelorCore.MovementInterpolateTest do
     assert Movement.interpolate_path(path, 0.75) === {3.0, 0.0, 0.0}
   end
 
-  test "a path of one point repeated raises as before (0.0 / 0.0) between its ends" do
-    for path <- [[{1.0, 2.0, 3.0}, {1.0, 2.0, 3.0}], List.duplicate({5, 5, 5}, 4)] do
-      assert outcome(fn -> Movement.interpolate_path(path, 0.5) end) ==
-               outcome(fn -> Reference.interpolate_path(path, 0.5) end)
+  test "a path of one point repeated gives that point between its ends (before: 0.0 / 0.0 raised)" do
+    for path <- [
+          [{1.0, 2.0, 3.0}, {1.0, 2.0, 3.0}],
+          List.duplicate({5, 5, 5}, 4),
+          # Equal as numbers, written differently: the first point comes back as it is written.
+          [{0, -0.0, 0.0}, {0.0, 0.0, -0.0}, {0, 0, 0}],
+          [{-0.0, 0.0, 0.0}, {0, 0, 0}]
+        ],
+        progress <- [0.5, 5.0e-324, 0.9999999999999999] do
+      assert {:raised, ArithmeticError} =
+               outcome(fn -> Reference.interpolate_path(path, progress) end)
 
-      assert {:raised, ArithmeticError} = outcome(fn -> Movement.interpolate_path(path, 0.5) end)
+      assert outcome(fn -> Movement.interpolate_path(path, progress) end) ==
+               {:ok, exact(hd(path))}
+
       # Its ends are its point, as before.
       assert Movement.interpolate_path(path, 0.0) === hd(path)
       assert Movement.interpolate_path(path, 1.0) === List.last(path)
     end
+  end
+
+  test "a first segment of length 0 with a target of 0.0 gives the first point (before: raised)" do
+    # A length under 0.5 times 5.0e-324 rounds to 0.0: the target is at the start, in the
+    # zero-length first segment.
+    for path <- [
+          [{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}, {0.1, 0.0, 0.0}],
+          [{0, 0, 0}, {0.0, -0.0, 0.0}, {0.1, 0.0, 0.0}, {0.3, 0.1, 0.0}]
+        ] do
+      assert {:raised, ArithmeticError} =
+               outcome(fn -> Reference.interpolate_path(path, 5.0e-324) end)
+
+      assert outcome(fn -> Movement.interpolate_path(path, 5.0e-324) end) ==
+               {:ok, exact(hd(path))}
+
+      # A target past 0.0 skips the zero-length segment and divides in the next, as before.
+      assert exact(Movement.interpolate_path(path, 0.25)) ==
+               exact(Reference.interpolate_path(path, 0.25))
+    end
+  end
+
+  test "a target of 0.0 in a segment longer than 0 divides as before (no shortcut to the first point)" do
+    # 0.5 * 5.0e-324 rounds to 0.0, so the target is 0.0, but the first segment is 0.5 long:
+    # 0.0 / 0.5 gives {0.0, 1.0, 2.0}, not the first point {-0.0, 1, 2} as written.
+    path = [{-0.0, 1, 2}, {0.5, 1, 2}]
+    assert exact(Movement.interpolate_path(path, 5.0e-324)) == exact({0.0, 1.0, 2.0})
+
+    assert exact(Movement.interpolate_path(path, 5.0e-324)) ==
+             exact(Reference.interpolate_path(path, 5.0e-324))
   end
 
   test "a segment too long for a float raises as before" do
