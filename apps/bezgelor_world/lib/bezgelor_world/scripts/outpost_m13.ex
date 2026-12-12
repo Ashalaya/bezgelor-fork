@@ -65,15 +65,25 @@ end
 defmodule BezgelorWorld.Scripts.OutpostM13.Event do
   @moduledoc """
   Outpost M-13's public event 108: phase spawns, and the airlock (phase 2
-  begins when the Exit Panel is used: the group is taken to the outpost,
-  WorldLocation2 33042).
+  begins when the Exit Panel is used: the group is taken down to the asteroid's
+  surface, where retail set it down, and wears the mission's flashlight helmet in
+  the asteroid's low gravity).
   """
   use BezgelorWorld.Script, public_event: 108
 
   alias BezgelorWorld.Scripts.Expedition
 
   @world 1319
-  @outpost_arrival 33042
+  # Where the Exit Panel sets the group down on the surface (measured in the client, facing as measured):
+  # not on Foreman Krause's marker (WorldLocation2 33042), the group walks to him (1440).
+  @krause_marker 33042
+  @arrival_position {-121.55, -520.33, -158.35}
+  @arrival_yaw 112.35 * :math.pi() / 180
+
+  # On the surface every player wears the mission's helmet (Spell4 34077 "W1319 Shiphand Mission - Flashlight
+  # Helmet": a DisguiseOutfit 9286, the Shiphand bubble helmet, as Fragment Zero's 78215) and the asteroid's low
+  # gravity (30398 "Low Gravity - W1319 Zone Applied").
+  @surface_auras [34_077, 30_398]
 
   # Phase 3 is the raiders' camp outside the mine: veteran only (`Scripts.OutpostM13`).
   @veteran_phases [3]
@@ -83,7 +93,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13.Event do
     if BezgelorWorld.Scripts.OutpostM13.veteran?(ctx), do: Expedition.phase_actions(@world, phase), else: []
   end
 
-  def on_public_event_phase(phase, _ctx), do: scatter(Expedition.phase_actions(@world, phase)) ++ special(phase)
+  def on_public_event_phase(phase, ctx), do: scatter(Expedition.phase_actions(@world, phase)) ++ special(phase, ctx)
 
   # The Accelerite Shards lie a little differently each run: up to 1.5 m from their places in the
   # instance document, never closer than 2.5 m to another shard (designed; the places follow
@@ -115,6 +125,17 @@ defmodule BezgelorWorld.Scripts.OutpostM13.Event do
 
   defp clear?({x, _, z}, placed), do: Enum.all?(placed, fn {px, _, pz} -> :math.sqrt((x - px) ** 2 + (z - pz) ** 2) >= @apart end)
 
-  defp special(2), do: [{:teleport, :players, {:world_location, @outpost_arrival}}]
-  defp special(_), do: []
+  defp special(2, ctx) do
+    [{:teleport, :players, outpost_arrival()}] ++
+      for p <- BezgelorWorld.Script.Context.players(ctx), spell <- @surface_auras, do: {:apply_aura, p.guid, spell}
+  end
+
+  defp special(_, _ctx), do: []
+
+  # The marker's world and zone (the surface), the measured place and facing.
+  @doc false
+  def outpost_arrival do
+    {:ok, loc} = BezgelorProtocol.Teleport.world_location(@krause_marker)
+    %{loc | position: @arrival_position, rotation: {@arrival_yaw, 0.0, 0.0}}
+  end
 end

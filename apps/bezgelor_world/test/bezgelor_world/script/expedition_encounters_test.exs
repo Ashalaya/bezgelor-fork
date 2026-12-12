@@ -162,20 +162,22 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
       end
     end
 
-    test "Outpost M-13's raiders and dead miners stand on WorldLocation2 rows of its world that no objective uses" do
+    test "Outpost M-13's raiders stand on WorldLocation2 rows of its world that no objective uses; the dead miners where retail saw them" do
       spawns = Instances.for_world(1319)["spawns"]
       raiders = Enum.filter(spawns, &(&1["phase"] == 3 and &1["creature_id"] == 23_453))
       miners = Enum.filter(spawns, &(&1["phase"] == 2 and &1["name"] == "Dead Miner"))
-      assert length(raiders) == 8 and length(miners) == 10
+      assert length(raiders) == 8
 
       rows = for id <- [17_257, 17_258, 17_259, 17_260, 17_313, 17_314, 17_315, 17_316], do: wl(id)
       assert Enum.sort(Enum.map(raiders, &position/1)) == Enum.sort(rows)
 
-      mine = for id <- [17_261, 17_262, 17_263, 17_264, 17_265, 17_266, 17_267, 17_268, 17_129, 49_828], do: wl(id)
-      assert Enum.sort(Enum.map(miners, &position/1)) == Enum.sort(mine)
+      # The 16 places of the Jabbithole archive's "Dead M-13 Miner" (10 datachrons are needed), not the
+      # unused WorldLocation2 rows near Foreman Krause (where retail saw mercenaries and fraz instead).
+      assert length(miners) == 16
+      assert Enum.all?(miners, &(&1["provenance"] == "reference"))
+      assert {-330.0, -506.0, 118.0} in Enum.map(miners, &position/1)
 
-      # All of them in world 1319 (the evidence is the table's own world column).
-      for id <- [17_257, 17_261, 17_265, 17_129, 49_828], do: assert({:ok, %{worldId: 1319}} = BezgelorData.get_world_location(id))
+      for id <- [17_257, 17_313], do: assert({:ok, %{worldId: 1319}} = BezgelorData.get_world_location(id))
     end
   end
 

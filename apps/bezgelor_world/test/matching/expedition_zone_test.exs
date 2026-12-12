@@ -318,7 +318,9 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       # The Exit Panel: through the airlock to the outpost (phase 2).
       advance(zone, 108, 262)
       outpost = await_teleport(zone)
-      assert_in_delta elem(outpost.position, 0), elem(wl(33_042), 0), 1.0
+      # (set down where retail set the group down, not on Foreman Krause's marker 33042)
+      assert_in_delta elem(outpost.position, 0), -121.55, 1.0
+      assert_in_delta elem(outpost.position, 2), -158.35, 1.0
       assert eventually(fn -> count_of(zone, 29_468) == 1 end, 10_000)
       advance(zone, 108, 1440)
       advance(zone, 108, 656, 10)

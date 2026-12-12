@@ -179,10 +179,22 @@ M13 = {
 # 49536) and ten points that match the ten dead miners.
 # Creature2.factionId of the creatures placed here (derived): the pirates and the hive are hostile to
 # both factions, the Steady Traveler's crew and the miners friendly.
-M13_FACTIONS = {41201: 466, 23532: 466, 29428: 466, 29432: 466, 29447: 466, 29468: 466,
+M13_FACTIONS = {23626: 858, 23539: 859, 23560: 843, 23511: 843, 29471: 466, 29477: 466, 29469: 466, 29470: 466, 41201: 466, 23532: 466, 29428: 466, 29432: 466, 29447: 466, 29468: 466,
                 23453: 448, 23454: 395, 23455: 383, 23500: 513, 23514: 514, 23536: 513, 23513: 245, 11470: 219, 23470: 219}
+# The surface's own folk (Jabbithole archive, retail sightings in Outpost M-13 at level 13, merged within 4 m):
+# name -> (Creature2 ids, faction, Jabbithole creature, [x, y, z]).
+M13_SURFACE = {
+    'Space Fraz': ([23626], 858, 12022, [[-206.5, -499.0, -24.0], [-231.5, -498.0, 10.5], [-202.0, -523.0, -89.0], [-218.0, -498.0, 4.0], [-223.5, -498.0, 3.0], [-207.3, -498.0, -15.3], [-228.0, -498.0, 8.0], [-212.0, -498.0, -10.5], [-247.0, -498.0, 6.0], [-216.0, -498.0, 22.5], [-186.0, -523.0, -101.0], [-207.0, -499.0, -31.0], [-196.0, -523.0, -82.0], [-234.0, -498.0, 16.0], [-206.0, -500.0, -36.0], [-232.0, -508.0, -56.0], [-212.0, -498.0, -6.0], [-230.0, -498.0, 22.0], [-174.0, -522.0, -104.0], [-220.0, -507.0, -50.0], [-198.0, -523.0, -93.0], [-218.0, -512.0, -57.0], [-146.0, -450.0, -11.0], [-141.0, -460.0, -31.0], [-225.0, -498.0, 17.0], [-214.0, -498.0, 19.0], [-139.0, -498.0, -78.0]]),
+    'Space Frizlet': ([23539], 859, 11872, [[-352.0, -511.7, 196.0], [-353.0, -511.0, 191.0], [-356.0, -513.0, 197.0], [-196.0, -523.0, -79.0], [-199.0, -523.0, -89.0], [-192.0, -523.0, -91.0], [-198.0, -523.0, -99.0], [-378.0, -517.0, 208.0], [-384.0, -517.0, 209.0]]),
+    'Steady Traveler Mercenary': ([23560, 23511], 843, 11697, [[-233.0, -503.0, 122.0], [-259.0, -505.5, 108.8], [-266.0, -506.0, 105.0], [-214.0, -501.0, 106.0], [-327.5, -503.0, 149.5], [-219.0, -498.0, 73.0], [-326.0, -502.5, 156.0], [-257.0, -505.0, 110.0], [-205.0, -498.0, 82.0], [-238.0, -498.0, 66.0], [-336.0, -502.0, 152.0], [-206.0, -499.0, -26.0], [-304.0, -506.0, 118.0], [-278.0, -506.0, 104.0], [-200.0, -499.0, -23.0], [-244.6, -503.0, 117.0], [-248.0, -498.0, 54.0], [-227.0, -503.0, 120.0], [-320.0, -503.0, 138.0], [-208.0, -498.0, 79.0]]),
+    'M-13 Security Guard': ([29471, 29477], 466, 5739, [[-228.0, -498.0, 33.0], [-201.0, -498.0, 36.0], [-234.0, -498.0, 27.0]]),
+    'M-13 Miner': ([29469, 29470], 466, 6106, [[-251.5, -498.0, -3.0], [-194.0, -498.0, 17.0], [-241.0, -498.0, 16.0], [-197.0, -497.0, 34.0]]),
+}
+
 CAMP_POINTS = [17257, 17258, 17259, 17260, 17313, 17314, 17315, 17316]
 MINER_POINTS = [17261, 17262, 17263, 17264, 17265, 17266, 17267, 17268, 17129, 49828]
+# The dead miners' retail places (Jabbithole creature 4419 "Dead M-13 Miner" in Outpost M-13): x, y, z.
+M13_DEAD_MINERS = [[-330.0, -506.0, 118.0], [-329.0, -503.0, 151.0], [-314.0, -506.0, 90.0], [-292.0, -506.0, 137.0], [-280.0, -506.0, 103.0], [-265.0, -496.0, 78.0], [-259.0, -506.0, 135.0], [-254.0, -498.0, 63.0], [-235.0, -498.0, 74.0], [-234.0, -503.0, 105.0], [-230.0, -503.0, 121.0], [-224.0, -503.0, 151.0], [-214.0, -503.0, 114.0], [-211.0, -498.0, 61.0], [-196.0, -498.0, 85.0], [-194.0, -498.0, 18.0]]
 
 
 # The hold's lower exit (towards the stores), measured in the client: where Rorgh comes in.
@@ -261,11 +273,18 @@ def m13_spawns():
     krause = wl(33042)
     add(2, 29468, 'Foreman Krause', krause, 0.0,
         'Objective 1440 "Find $(creature=29468) on Outpost M-13" at WorldLocation2 33042 (derived); TargetGroup 5295 = Creature2 29468 (derived)', 'derived')
-    miners = [29512, 29578, 29579, 29581, 29582, 29583, 29585, 29586, 29587, 29512]
-    for i, (cid, loc) in enumerate(zip(miners, MINER_POINTS)):
-        p = wl(loc)
-        add(2, cid, 'Dead Miner', p, wl_yaw(loc) if wl_yaw(loc) is not None else round((i * 36.0) % 360, 1),
-            'Objective 656 "Collect Datachrons from the dead miners on M-13" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)')
+    # The dead miners where the retail captures saw them (Jabbithole creature 4419, 16 places; 10 datachrons
+    # are needed), each in one of the nine poses by turns.
+    poses = [29512, 29578, 29579, 29581, 29582, 29583, 29585, 29586, 29587]
+    for i, p in enumerate(M13_DEAD_MINERS):
+        add(2, poses[i % len(poses)], 'Dead Miner', p, round((i * 36.0) % 360, 1),
+            'Objective 656 "Collect Datachrons from the dead miners on M-13" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 "Dead M-13 Miner" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess', 'reference')
+
+    # The surface's creatures and folk where the retail captures saw them (phase 2, with the group's arrival).
+    for name, (cids, _faction, jh, points) in M13_SURFACE.items():
+        for i, p in enumerate(points):
+            add(2, cids[i % len(cids)], name, p, round((i * 137.5) % 360 - 180, 1),
+                'Retail sightings of Jabbithole creature %d "%s" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess' % (jh, name), 'reference')
 
     camp = wl(49536)
     for i, loc in enumerate(CAMP_POINTS):

@@ -256,7 +256,7 @@ defmodule BezgelorData.InstancesTest do
     # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt;
     # the Exit Panel, 23470, is a console.)
     for s <- Instances.spawns(m13, :normal), s.creature_id not in [11_470, 23_451, 23_470], s.entity_type != 4,
-        do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466], "#{s.id} #{s.creature_id}")
+        do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466, 858, 859, 843], "#{s.id} #{s.creature_id}")
 
     # The cargo hold (retail): 17 shards on the floor, no marauders waiting (they come in at the exits,
     # Scripts.OutpostM13Shards), and Rorgh in phase 7 at the lower exit.

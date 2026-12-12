@@ -11226,6 +11226,20 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   The number of shards, their places, the wave timing and the failure rule are
   ours. Where: `Scripts.OutpostM13Shards`, `outpost-m-13.json` phases 1 and 7,
   `expedition_definitions.py`. Status: designed.
+- **Outpost M-13's surface.** The Exit Panel sets the group down where retail did
+  (-121.55 -520.33 -158.35, measured in the client), not on Foreman Krause's marker
+  (WorldLocation2 33042); every player then wears the mission's flashlight helmet
+  (Spell4 34077, a DisguiseOutfit 9286) and the asteroid's low gravity (30398). The
+  Space Fraz (23626), Space Frizlets (23539), Steady Traveler Mercenaries (23560/23511),
+  M-13 Security Guards and Miners stand at the Jabbithole archive's retail sightings in
+  Outpost M-13 (level 13, merged within 4 m), and the 16 dead miners at its sightings of
+  "Dead M-13 Miner" (10 datachrons are needed). Asteroids fall: every 6 to 12 s, 2 to
+  10 m from a random living player outside the mine (north of z 290), Creature2 30936
+  casts Spell4 34578 and goes 6 s later. Basis: the client tables (34077, 30398, 30936,
+  34578), the Jabbithole sightings, retail play by a community tester. The facings, the
+  strike's timing and distance and the mine's edge are ours. Where: `Scripts.OutpostM13.Event`,
+  `Scripts.OutpostM13Asteroids`, `outpost-m-13.json` phase 2, `expedition_definitions.py`.
+  Status: designed.
 - **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at
   the place measured in the client (9687.39 -926.88 5035.08, on the wall: `keep_height`, new for instance spawns; the Jabbithole
   archive's one retail sighting, 9687 -926 5035, agrees); using it completes 262 "Go to the asteroid surface" and the
