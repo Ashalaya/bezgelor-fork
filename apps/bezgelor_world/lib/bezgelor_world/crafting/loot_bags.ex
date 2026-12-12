@@ -24,11 +24,11 @@ defmodule BezgelorWorld.Crafting.LootBags do
   account. The amounts are designed, the owner's call: 30 and 140, the small and
   moderate service-token bundles of the client's AccountItem table.
 
-  Listed behind `config :bezgelor_world, omnibit_bags: true` (off by default): the three Daily Reward
+  Listed: the three Daily Reward
   OmniBits bags, Packet 84948 ("a moderate sum"), Satchel 84947 ("a goodly amount") and Bag 84623 ("a random
   amount"), which hold OmniBits, the account currency (AccountCurrencyType 6). The client holds no amount, so
-  the amounts are designed, the owner's call: 25, 50 and (the random one, fixed) 20. With the switch off they
-  stay refused and kept, as before (reports 1514, 1800).
+  the amounts are designed, the owner's call: 25, 50 and (the random one, fixed) 20. They were refused and kept
+  before (reports 1514, 1800).
   """
 
   @bag_types [449, 450, 451]
@@ -72,16 +72,12 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @spec omnibit() :: pos_integer()
   def omnibit, do: @omnibit
 
-  # The OmniBits a designed OmniBits bag gives, or nil (also when the switch is off).
-  defp omnibits_of(item_id) do
-    if Application.get_env(:bezgelor_world, :omnibit_bags, false),
-      do: Map.get(@omnibit_bags, item_id),
-      else: nil
-  end
+  # The OmniBits a designed OmniBits bag gives, or nil.
+  defp omnibits_of(item_id), do: Map.get(@omnibit_bags, item_id)
 
   @doc """
   The contents of a loot bag, or nil when no rule names them: a designed bag (the rucksacks, the token
-  sacks, the OmniBits bags when their switch is on) or a voucher (`voucher/1`) or a dye bag (`dye_bag/1`).
+  sacks, the OmniBits bags) or a voucher (`voucher/1`) or a dye bag (`dye_bag/1`).
   """
   @spec contents(non_neg_integer()) :: contents() | nil
   def contents(item_id) do

@@ -435,11 +435,8 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
     # The Daily Rewards' OmniBits bags (Packet 84948 "a moderate sum", Satchel 84947 "a goodly amount", Bag 84623
     # "a random amount") were refused, so the daily reward could not be used (reports 1514, 1800). OmniBits are the
-    # account currency 6. The amounts are designed (the owner's call), behind `omnibit_bags` (off by default).
-    test "the OmniBits bags open into OmniBits on the account when omnibit_bags is on", %{c: c, cid: cid} do
-      Application.put_env(:bezgelor_world, :omnibit_bags, true)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :omnibit_bags) end)
-
+    # account currency 6. The amounts are designed (the owner's call).
+    test "the OmniBits bags open into OmniBits on the account", %{c: c, cid: cid} do
       account_id = BezgelorDb.Characters.get_character(cid).account_id
       before = Currencies.balances(account_id)[6] || 0
 
@@ -454,14 +451,6 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert Currencies.balances(account_id)[6] == before + 25 + 50 + 20
 
       assert SupplySatchel.load(cid) == %{}
-    end
-
-    test "with omnibit_bags off (the default) the OmniBits bags stay refused and kept", %{c: c, cid: cid} do
-      for bag <- [84_948, 84_947, 84_623] do
-        give(cid, bag)
-        assert {:error, :not_openable} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
-        assert count(cid, bag) == 1
-      end
     end
 
     test "a quest's salvage item gives the items the quest collects (9048: Unusable Crafting Prototype)", %{c: c, cid: cid} do

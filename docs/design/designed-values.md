@@ -9210,12 +9210,11 @@ Nexus Survival Kit, had been salvaged into materials).
   `Crafting.LootBags`, `Crafting.Salvage`. Status: token and size derived,
   amounts designed.
 - **The three OmniBits bags (Packet 84948, Satchel 84947, Bag 84623) give OmniBits
-  on the account (AccountCurrencyType 6): 25, 50 and 20, behind
-  `config :bezgelor_world, omnibit_bags: true` (off by default).** The tooltips
+  on the account (AccountCurrencyType 6): 25, 50 and 20.** The tooltips
   name the currency and the size ("a moderate sum", "a goodly amount", "a random
   amount"); no amount is in the client, so the amounts are designed and the
-  owner's call (the random bag is fixed). With the switch off they stay refused
-  and kept, as before (reports 1514, 1800). Where: `Crafting.LootBags`,
+  owner's call (the random bag is fixed). They were refused and kept
+  before (reports 1514, 1800). Where: `Crafting.LootBags`,
   `Crafting.Salvage`. Status: currency and size derived, amounts designed.
 - **Not designed, so refused:** the other loot bags of the login days
   (Plump Purse, Crafting Vouchers, Elder Gem
