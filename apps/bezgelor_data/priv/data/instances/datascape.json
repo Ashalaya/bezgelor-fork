@@ -46,9 +46,9 @@
     -54.2
    ],
    "yaw": 0.0,
-   "world_location_id": 47472,
+   "world_location_id": 19279,
    "world_id": 1333,
-   "basis": "WorldLocation2 47472 in the Halls of the Infinite Mind, the destination of the client's own \"Teleport to Halls of the Infinite Mind - Progression Teleporters\" (Spell4 75090, Teleport effect); the same floor (y -227) as the System Daemons anchor 23393 (derived). That the raid starts here and not at WorldLocation2 19279 (the zone origin) is a guess.",
+   "basis": "WorldLocation2 19279 is the nearest location i found that match videos in youtube. Unless my notes are wrong or I missed something, this likely the only location that gives you that classic DS drop into the instance.",
    "provenance": "derived"
   },
   {
