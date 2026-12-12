@@ -278,6 +278,15 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("JUMP_P
   value -> raise "JUMP_PADS is not true or false: #{inspect(value)}"
 end
 
+# WATERSPOUT_LAUNCHES: false turns the Celestion waterspouts' launches off (BezgelorWorld.Zone.SpeedPads).
+# Unset keeps config.exs (on).
+case config_env() != :test && String.downcase(String.trim(System.get_env("WATERSPOUT_LAUNCHES", ""))) do
+  value when value in [false, ""] -> :ok
+  value when value in ~w(1 true on yes) -> config :bezgelor_world, waterspout_launches: true
+  value when value in ~w(0 false off no) -> config :bezgelor_world, waterspout_launches: false
+  value -> raise "WATERSPOUT_LAUNCHES is not true or false: #{inspect(value)}"
+end
+
 # POUNCE_WITHOUT_FOE: true lets the Stalker's Pounce leap forward with no foe in reach (designed;
 # BezgelorWorld.Spell.DesignedLinks). Unset keeps config.exs (on); false turns the leap off.
 case config_env() != :test && String.downcase(String.trim(System.get_env("POUNCE_WITHOUT_FOE", ""))) do

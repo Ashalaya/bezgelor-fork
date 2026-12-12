@@ -2070,7 +2070,8 @@ defmodule BezgelorWorld.Zone.Instance do
                 entity.position,
                 position,
                 &speed_pad_cast(&1, guid, &2),
-                &apply_state_action(&1, guid, {:despawn_unit, &2, 0})
+                &apply_state_action(&1, guid, {:despawn_unit, &2, 0}),
+                &launched_by_spout(&1, guid, &2)
               )
               |> inert_units_moved(guid, entity.position, position)
               |> motion_procs_moved(guid, entity.position, position),
@@ -6480,6 +6481,12 @@ defmodule BezgelorWorld.Zone.Instance do
     Logger.debug("[SpeedPad] #{guid} boosted by spell #{spell4_id}")
     cast_for(state, guid, %{spell4_id: spell4_id, target_id: guid, user_initiated: false}, now())
   end
+
+  # A rider a waterspout (`Zone.SpeedPads`, record `activates`) launched has activated that spout: the
+  # launch is the activation of its unit, as a press of it is, so the quest credit is the same one
+  # ("Use the Big Waterspout to get to the floating islands", 13659, TargetGroup 7664 = 34306).
+  # Through `use_unit/3`, as a press is: the spout must be in the rider's view (`@quest_view_range`).
+  defp launched_by_spout(state, guid, %{guid: unit_guid}), do: use_unit(state, guid, unit_guid)
 
   # An Eldan Teleporter's effect on the player it carries (Zone.TeleporterHooks), cast as a
   # speed pad's boost is.
