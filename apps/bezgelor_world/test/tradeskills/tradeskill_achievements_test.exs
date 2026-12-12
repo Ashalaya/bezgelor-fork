@@ -26,6 +26,43 @@ defmodule BezgelorWorld.Tradeskills.TradeskillAchievementsTest do
   defp done?(state, id), do: Achievements.completed?(state.achievements, id)
   defp have(state, id), do: state.achievements.rows |> Map.get(id, %{data0: 0}) |> Map.fetch!(:data0)
 
+  describe "tiers reached (37)" do
+    # 2708: Cooking tier 1 (TradeskillTier 65). Cooking comes with level 1, so it is held from world entry.
+    test "a character given Cooking at world entry completes its tier-1 achievement" do
+      assert handle(state(), {:tradeskill_tiers, %{2 => 1}}) |> done?(2708)
+    end
+
+    # 3193: Runecrafting tier 1 (TradeskillTier 76), granted at level 15.
+    test "a tier reached before the refresh completes at the next refresh" do
+      state = handle(state(), {:tradeskill_tiers, %{2 => 1}})
+      refute done?(state, 3193)
+
+      assert handle(state, {:tradeskill_tiers, %{2 => 1, 22 => 1}}) |> done?(3193)
+    end
+
+    test "a repeat refresh awards nothing" do
+      {state, _effects} = Engine.handle(state(), {:tradeskill_tiers, %{2 => 1, 22 => 1}}, @now)
+      {again, effects} = Engine.handle(state, {:tradeskill_tiers, %{2 => 1, 22 => 1}}, @now)
+
+      assert again.achievements == state.achievements
+      assert effects == []
+    end
+
+    # Technologist (16): tier 1 is 1470 (a talent point), tier 2 is 1481. Only the tiers reached count.
+    test "a refresh credits every tier reached and none above it" do
+      state = handle(state(), {:tradeskill_tiers, %{16 => 1}})
+      assert done?(state, 1470)
+      refute done?(state, 1481)
+
+      assert handle(state, {:tradeskill_tiers, %{16 => 2}}) |> done?(1481)
+    end
+
+    test "a completed tier achievement pays its tradeskill reward" do
+      {_state, effects} = Engine.handle(state(), {:tradeskill_tiers, %{16 => 1}}, @now)
+      assert {:tradeskill_reward, 1470} in effects
+    end
+  end
+
   describe "crafting counts (76)" do
     # 1198: craft 4 of Item2 14079 or 14080 (a count over the checklist, not one bit each)
     test "every craft of a listed item counts, and nothing else does" do
