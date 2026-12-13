@@ -6040,6 +6040,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   descriptions (derived). It shuts 10 minutes after the last use (our choice). Where:
   `scripts/nanite_repository_door.ex`.
 
+- **Exo-Lab 22's Dreg Room Door** (2026-12-13, issue 1550). Crimson Isle's Dreg Room Door (Creature2 33410,
+  captured on map prop 1408750353303) is spawned shut. The keypad outside (33408, ClientSideInteraction 407,
+  code 3734, the code in the journal "Dead Men Tell No Tales") opens it when the client answers the right code,
+  and the panel inside (33409, no code) opens it when its cast completes. That these panels open this door is
+  read from the unit descriptions, the journal's text ("The inner lab is locked") and their places: the door
+  stands between the two panels, about 12 m from each, and is the only door within 40 m (derived; both panels'
+  spells send RavelSignal 28959, which no client table resolves). It shuts 60 seconds after the last use (our
+  choice). Where: `scripts/exo_lab_22_door.ex`.
+
 - **Moving platforms** (2026-12-05, player reports 1000, 1015, 1188, 1288, 1290). Every captured Platform unit
   with a captured spline (`entity_splines.json`: 93 units of 23 kinds in worlds 22, 51 and 1061) is spawned and
   moves all the time (our choice; whether retail started some of them on use or on an event is not in the data).
