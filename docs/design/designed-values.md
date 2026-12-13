@@ -5185,6 +5185,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   line of sight". The server refuses no use by distance (`Zone.ReachLog` logs, with a reach of at least 5 m), so the
   refusal was the client's, by distance or line of sight into the wreck; the new spot is within 0.6 m (3D) of each
   reporting player. Status: designed, not checked in a client.
+- **Corrigan Doon's private copy stands at the crash site** (2026-12-13, GitHub #1957, report 2543). "Locating the
+  Crash Site" (6613, Ellevar) is taken in by Corrigan Doon - Private Spawn (Creature2 30560), who also gives "Identifying
+  the Deceased" (6617, at the shuttle crash site in the Burning Wood) and "Copperworth Village" (6644). The rule stood
+  him on 6613's receiver location, WorldLocation2 23597, which is the bar of Lightreach Mission, beside the bar's own
+  Corrigan Doon (30140, shown again once 6613 is no longer Accepted): players saw two. The quest text has him go with
+  the player ("Summon him ... to assist you", "Speak to Corrigan Doon at the Emerald Plains"), and retail summoned the
+  private copy by script, which the server does not have. A correction (`CORRECTED_PLACES` in
+  `tools/designed_spawns/generate.py`) stands him 3 m from the captured Sensor Array Scrap (30312) of the last step
+  (10538, marker 24544), at its height, 90 m from 6617's corpses (marker 23609). The exact spot is ours, not the
+  client's. Status: designed, not checked in a client.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.
