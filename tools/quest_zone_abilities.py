@@ -85,6 +85,20 @@ the spell has a cast group, the creature must be in it. The reach is the spell's
 finds Cosmoling Chaser, Cosmotail on the Rocks (Q6250), Call Out the Code (Q8170, "Inspire with
 the Code") and the Confusion Ray of Q6948 (Captain Haku, First Mate Or'tham, Bosun Gaman).
 
+A seventh rule links a spell cast at the units of an ActivateEntity objective that names no unit
+of its own. "Use the Aurin Frost Melter to thaw frozen animals" (Thawing Out the Wildlife 5061,
+QuestObjective 7231) is ActivateEntity (5) with no `data` on TargetGroup 4127: the Warm-Weather
+Jabbit, Pumera, Girrok and Razortail (19950, 19968-19970). Spell4 28356 "Aurin Frost Melter Q5061
+Q5062 - ..." (tooltip "Aurin magic that melts the ice in mere seconds.", a 4 s cast, 10 m, one
+RavelSignal) is granted by no table, and its Spell4Base `targetGroupIdCastGroup` is TargetGroup 2023,
+the same four creatures. The rule: a tooltip-bearing, ungranted Spell4 tagged with a quest anywhere in
+its description (one or more "Q5061" words), whose effects are all RavelSignals and which has no cast
+prerequisite, is the ability of each ActivateEntity objective with no `data` of a tagged quest whose
+TargetGroup's creatures are all in the spell's cast group; the reach is the spell's targetMaxRange.
+It also finds "Shock the Plumclaw Prowlers" (A Shocking Solution 5924, QuestObjective 8920) with
+Spell4 31756 "Q5924 - Shock Collar". A spell with a cast prerequisite is left out: Throw Splorg Bait
+(36683, Raving Ravenok 6597) waits on one and its step is a capture and a return, not a cast.
+
 The server then puts it on the quest tracker for that objective while the objective is unfinished,
 as for SpellSuccess objectives (`BezgelorWorld.Quest.Abilities`); what a cast does is designed there.
 
@@ -382,6 +396,47 @@ def activate_effect_abilities(spells, bases, effects_of, granted, quests, object
     return [{k: v for k, v in a.items() if v is not None} for a in found]
 
 
+# Every quest tag in a description: "Aurin Frost Melter Q5061 Q5062 - ..." (the seventh rule).
+QUEST_TAG_ANY = re.compile(r'(?<![A-Za-z0-9])Q(\d{3,5})(?!\d)')
+ACTIVATE_ENTITY = 5
+
+
+def unit_group_abilities(spells, bases, effects_of, granted, quests, objectives, groups):
+    """Ability entries for a spell whose cast group holds the units of an ActivateEntity objective with no
+    `data` (the seventh rule)."""
+    found = []
+    for spell in spells:
+        own = effects_of.get(spell['ID'], [])
+        base = bases.get(spell.get('spell4BaseIdBaseSpell') or 0) or {}
+        cast_group = group_creatures(groups, base.get('targetGroupIdCastGroup'))
+        if (not cast_group or not spell.get('localizedTextIdActionBarTooltip') or spell['ID'] in granted
+                or not own or any(e['effectType'] != RAVEL_SIGNAL for e in own)
+                or spell.get('prerequisiteIdCasterCast')):
+            continue
+        tags = sorted({int(t) for t in QUEST_TAG_ANY.findall(spell.get('description') or '')} & set(quests))
+        for quest_id in tags:
+            for key in OBJECTIVE_KEYS:
+                objective = objectives.get(quests[quest_id][key] or 0)
+                if not objective or objective['type'] != ACTIVATE_ENTITY or objective['data']:
+                    continue
+                units = group_creatures(groups, objective.get('targetGroupIdRewardPane'))
+                if units and units <= cast_group:
+                    found.append({
+                        'quest_id': quest_id,
+                        'objective_id': objective['ID'],
+                        'spell4_id': spell['ID'],
+                        'provenance': 'derived',
+                        'basis': ('Spell4 %d is tagged Q%d, has a player tooltip, is granted by no table and only '
+                                  'sends RavelSignals; its cast group (TargetGroup %d) holds the creatures of '
+                                  'ActivateEntity objective %d (TargetGroup %d), which names no unit of its own'
+                                  % (spell['ID'], quest_id, base['targetGroupIdCastGroup'], objective['ID'],
+                                     objective['targetGroupIdRewardPane'])),
+                        'radius': float(spell.get('targetMaxRange') or 0) or None,
+                        'radius_basis': 'Spell4 %d targetMaxRange' % spell['ID'],
+                    })
+    return [{k: v for k, v in a.items() if v is not None} for a in found]
+
+
 def build(db):
     effects = load(db, 'Spell4Effects')
     creatures = by_id(load(db, 'Creature2'))
@@ -463,6 +518,10 @@ def build(db):
     linked = {a['objective_id'] for a in abilities}
     abilities.extend(a for a in activate_effect_abilities(load(db, 'Spell4'), bases, effects_of, granted, quests,
                                                           objectives, groups, with_activate)
+                     if a['objective_id'] not in linked)
+    linked = {a['objective_id'] for a in abilities}
+    abilities.extend(a for a in unit_group_abilities(load(db, 'Spell4'), bases, effects_of, granted, quests,
+                                                     objectives, groups)
                      if a['objective_id'] not in linked)
     abilities.sort(key=lambda a: (a['quest_id'], a['objective_id'], a['spell4_id']))
     return {

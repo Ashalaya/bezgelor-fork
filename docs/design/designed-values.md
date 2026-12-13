@@ -3849,6 +3849,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   not fill, so the zone counts the cast for the nearest unit in reach unless the effect did use the
   unit it hit (`Zone.Instance.activated_own_unit?/4` now checks the unit was used, not only that the
   spell has the effect).
+- **Quest abilities cast at an ActivateEntity objective's units (2026-12-13, #1236).**
+  `tools/quest_zone_abilities.py`'s seventh rule (derived): a tooltip-bearing Spell4 granted by no
+  table, tagged with a quest anywhere in its description, with only RavelSignal effects and no cast
+  prerequisite, is the ability of each ActivateEntity objective with no `data` of a tagged quest whose
+  TargetGroup's creatures are all in the spell's cast group. It links the Aurin Frost Melter (28356,
+  "Aurin Frost Melter Q5061 Q5062 - ...", cast group 2023) to "Use the Aurin Frost Melter to thaw
+  frozen animals" (Thawing Out the Wildlife 5061, objective 7231, TargetGroup 4127: the same four
+  Warm-Weather creatures) and the Shock Collar (31756) to "Shock the Plumclaw Prowlers" (A Shocking
+  Solution 5924, objective 8920); nothing else in the tables has the shape. The reach is each spell's
+  targetMaxRange (10 m, 16 m). A cast counts for the nearest unused unit in reach, which then leaves
+  the player's view, as for the other zone abilities. Not modelled: the melter's target prerequisite
+  7900 (the target wears Deep Freeze 28262, "This creature is frozen in suspended animation"), which
+  no spawn of these creatures carries; the server does not check it, and whether the client does
+  before it sends the cast is not known. Status: derived link, client check pending.
 
 - **Quest abilities a zone calls for (bez-c57, bez-tk6): a quest-tagged spell
   nothing grants is the ability of the objective whose marker zone its cast
