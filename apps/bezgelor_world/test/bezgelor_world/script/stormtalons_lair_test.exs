@@ -280,6 +280,36 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> objective(zone, 2380) == :failed end, 2_000)
   end
 
+  # Lightning Strike (38751) proxies 63331 at its player, whose circle proxies the opening 63171 ("Static Barrier -
+  # MOO", CCStateSet 9 for 8.5 s, targetFlags 2) at each unit it hits. The opening is for the units under the strike,
+  # never Blade-Wind: on him it held his rotation for 8.5 s after every strike.
+  test "Lightning Strike's opening lands under the strike, not on Blade-Wind, and his rotation goes on" do
+    zone = start_lair()
+    [post | _] = BladeWind.posts()
+    player = warrior(zone, 1, post)
+    bw = one!(zone, @blade_wind).entity.guid
+    {:ok, :damaged, _} = damage(zone, bw, player, 1)
+    assert eventually(fn -> state_of(zone, bw).phase == 1 end, 2_000)
+    %{id: id} = Enum.find(script_list(zone), &(&1.owner == bw and &1.module == BladeWind))
+    hold_timers(zone, id, 5_000)
+
+    strike = fn ->
+      since = System.system_time(:millisecond)
+      trigger(zone, "Blade-Wind the Invoker", :on_timer, [{:ability, 0}, nil])
+
+      eventually(
+        fn -> Enum.any?(Instance.scripts(zone, :log), &(&1.at >= since and match?({:cast, :self, 38_751, _}, &1.action))) end,
+        3_000
+      )
+    end
+
+    assert strike.()
+    # The 2 s cast and the proxies' 1.5 s casts.
+    Process.sleep(4_000)
+    refute eventually(fn -> 63_171 in auras(zone, bw) end, 1_000)
+    assert strike.(), "Blade-Wind's next Lightning Strike did not start within 3 s"
+  end
+
   test "Aethros's Thunderbolt: none before the first Gusts, 10 s after each Gust phase, then about every 32 s (retail logs)" do
     doc = BezgelorData.Instances.for_world(382)
     aethros = Enum.find(doc["encounters"], &(&1["id"] == "aethros"))
