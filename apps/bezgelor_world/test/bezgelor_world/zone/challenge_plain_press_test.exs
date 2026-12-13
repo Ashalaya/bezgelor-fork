@@ -91,6 +91,13 @@ defmodule BezgelorWorld.Zone.ChallengePlainPressTest do
     Instance.activate_unit(zone, guid, beacon.entity.guid, :plain, 0)
     _ = Instance.info(zone)
     assert count(zone, guid) == 1, "the press did not start Record Time"
+
+    # The press is the run's: the beacon is spent for it, as for a run already going (it leaves
+    # the player's view, and a second press counts nothing).
+    assert MapSet.member?(Instance.hidden_units(zone, guid), beacon.entity.guid)
+    Instance.activate_unit(zone, guid, beacon.entity.guid, :plain, 0)
+    _ = Instance.info(zone)
+    assert count(zone, guid) == 1
   end
 
   test "with challenge_event_starts off, a beacon counts nothing while Record Time is not running",
