@@ -106,13 +106,20 @@ defmodule BezgelorWorld.Shiphand.InfestationTest do
     end
 
     test "closing a vent brings a few Virulent Parasites out of it, once" do
-      zone = zone()
+      # World 1232 as an instance: its document's phase 0, the three vents among it, stands from the start.
+      zone =
+        start_zone(
+          world_id: 1232,
+          instance_id: 900_000 + System.unique_integer([:positive]),
+          scripts: [{:map, :all, Infestation, nil}, {:public_event, [@event], Infestation.Event, nil}],
+          instance: %{kind: :expedition, owner: nil, difficulty: 0, defeated: []}
+        )
+
       at = wl(33_178)
       player = enter_sturdy(zone, connection(), position: at, id: 7_701)
       flush()
       assert eventually(fn -> event(zone, @event) end, 3_000)
-      # (the test zone is not world 1232: the document's phase 0, the three vents among it, is not loaded, so one is put here)
-      {:ok, vent} = Instance.spawn_creature(zone, 22_493, at)
+      assert [%{entity: %{guid: vent}}] = creatures_of(zone, 22_493, at, 3.0)
       out = fn -> length(creatures_of(zone, 22_670, at, 12.0)) end
       assert out.() == 0
 
