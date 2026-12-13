@@ -19,6 +19,11 @@ defmodule BezgelorWorld.Zone.Lifts do
   end it has reached. With nobody aboard it goes back to the bottom after `return_ms`, so the pit
   always has a lift.
 
+  A lift may also have controls (the record's `controls`, Creature2 ids): a panel whose activate spell
+  brings nothing itself, retail's server having moved the platform. Using one sends a lift that is not
+  on a trip to its other end (`control_used/4`). The Elder Vault's Platform Control Panel (48259, "Hacking
+  the Grid", Levian Bay) sends its platform (48235) up spline 14767.
+
   ## How it moves
 
   One SetPositionSpline command to the unit's viewers (mode 0 up, mode 3 down, speed -1: timed by the
@@ -62,6 +67,7 @@ defmodule BezgelorWorld.Zone.Lifts do
   @type lift :: %{
           guid: non_neg_integer(),
           creature_id: non_neg_integer(),
+          controls: [non_neg_integer()],
           bottom: vec(),
           top: vec(),
           yaw: float(),
@@ -171,6 +177,7 @@ defmodule BezgelorWorld.Zone.Lifts do
        %{
          guid: guid,
          creature_id: record["creature_id"],
+         controls: record["controls"] || [],
          bottom: Spline.position_at_offset(up, 0.0),
          top: Spline.position_at_offset(up, 1.0),
          yaw: (record["rotation"] || [0.0]) |> hd() |> Kernel./(1),
@@ -274,6 +281,22 @@ defmodule BezgelorWorld.Zone.Lifts do
           apply_action(state, lift, action, now, broadcast)
         end)
     end
+  end
+
+  @doc """
+  A unit of Creature2 `creature_id` was used (its activation counted): every lift it controls that is not
+  on a trip goes to its other end. `broadcast` as for `tick/3`.
+  """
+  @spec control_used(map(), non_neg_integer(), integer(), (non_neg_integer(), [map()] -> any())) ::
+          map()
+  def control_used(state, creature_id, now, broadcast \\ &broadcast/2) do
+    lifts(state)
+    |> Map.values()
+    |> Enum.filter(&(creature_id in &1.controls and &1.moving == nil))
+    |> Enum.reduce(state, fn lift, state ->
+      to = if lift.at == :bottom, do: :top, else: :bottom
+      apply_action(state, lift, {:go, to}, now, broadcast)
+    end)
   end
 
   defp player_positions(state) do

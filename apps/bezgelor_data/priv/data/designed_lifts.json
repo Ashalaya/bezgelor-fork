@@ -17,6 +17,24 @@
    "reach": 2.5,
    "provenance": "guess",
    "basis": "Creature2 36162 is described 'Everstar Grove - Exolab lift platform elevator' and is a Platform unit; the capture (NexusForever world data, 'Eldan Lift') has one at the pit floor, parked and with no spline. The client's Spline2 10881 (world 990) starts 0.15 m from that capture, rises 35.2 m to the lab floor (y -1119.6; the lab floor stands at -1119.1) in 3.87 s, and its facing (quaternion 0, 0.987, 0, -0.162, yaw -2.816) is the capture's rotation to the digit; Spline2 10883 is the same path facing the other way. What is not in any data: what makes the lift move and how long it waits. Chosen: it rests at the bottom, a player standing on it (or at its landing) for 1.5 s calls it, it waits 4 s after arriving and goes back to the bottom after 15 s with nobody aboard."
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 48235,
+   "name": "Levian Bay, The Elder Vault: the platform of Hacking the Grid",
+   "entity_type": 11,
+   "area_id": 1306,
+   "display_info": 27225,
+   "position": [-2746.72, -1329.72, -6113.14],
+   "rotation": [0.0, 0.0, 0.0],
+   "spline": 14767,
+   "controls": [48259],
+   "dwell_ms": 4000,
+   "board_ms": 1500,
+   "return_ms": 15000,
+   "reach": 2.5,
+   "provenance": "guess",
+   "basis": "Creature2 48235 ('Eldan Platform - Levian Bay - Act 2 - m1340 - Explorer Vista') is a Platform unit of the Explorer vista 'SURVEILLANCE: Hacking the Grid' (1340) that no capture has; the Platform Control Panel of the same mission (48259, captured at -2746.7 -1330.5 -6122.9) has an activate spell (Spell4 46659) of Activate, SetBusy and RavelSignal rows, nothing that brings a platform, so retail's server did. The client's Spline2 14767 (world 1387) starts 9.8 m from the panel on the vault floor, waits 5 s, rises 19.6 m to the upper floor (y -1310.1; the vista, WorldLocation2 20055, is at y -1309.2) and waits 5 s; its facing is the identity. Chosen: the platform rests at the start of that spline, using the panel sends it to the other end, and the Arboretum lift's rules (standing on it or at its landing for 1.5 s, the 4 s wait, the return after 15 s) apply as well, so a player at the top can call it down."
   }
  ]
 }

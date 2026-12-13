@@ -8111,6 +8111,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> activity_used(guid, :activate, unit_id)
     |> virtual_item_drops(guid, unit_id)
     |> ScriptHooks.unit_used(guid, :activate, unit_id, &script_effect/2)
+    |> lift_control_used(unit_id)
     # (After the scripts: a unit its script set casting, such as an armed mine going off, stays.)
     |> hide_after_activation(guid, unit_id, hide_delay)
     |> BezgelorWorld.Zone.HousingExit.used(guid, unit_id)
@@ -8121,6 +8122,14 @@ defmodule BezgelorWorld.Zone.Instance do
     |> discovery_uncovered(guid, unit_id)
     |> tag_auras(guid, unit_id, quests)
     |> discovery_stash_opened(guid, unit_id)
+  end
+
+  # A panel that moves a lift (Zone.Lifts, a record's `controls`): the Elder Vault's Platform Control Panel.
+  defp lift_control_used(state, unit_id) do
+    case creature_id_of(Creatures.get(state.zone_creatures, unit_id, now())) do
+      nil -> state
+      creature_id -> Lifts.control_used(state, creature_id, now())
+    end
   end
 
   # The quest update opens this client's cage. Play the co-located captive's escape before its
