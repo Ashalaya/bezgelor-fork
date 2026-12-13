@@ -20,6 +20,9 @@ where the quest says they are, from the client's own tables:
     too, else the first objective's marker;
   * a receiver captured or placed only out of view (more than 200 m, or in another world)
     of its quest's receiver location: a second spawn there (report 35's question);
+  * a quest whose completion QuestDirection is one of its objectives' and has the receiver
+    location among its entries (the way in): a receiver at the direction's first entry, where the
+    last step is done, when none stands within 50 m of it (Search and Rescue 8129);
   * a quest with no receiver location of its own: a receiver at each alternate
     receiver location that has none within 50 m (Getting a Head 5863);
   * a giver whose quest's accept prerequisite is an InSubZone (type 26, Equal)
@@ -1507,6 +1510,50 @@ def main():
         return len(out) - before
 
     place_far_receivers()
+
+    # A quest handed in where its last step is done, deep inside a place whose way in is the receiver location. The
+    # quest's completion direction (Quest2 questDirectionIdCompletion, the client's arrow to the hand-in) is the
+    # direction of one of its own objectives, and the receiver location is one of that direction's entries: the
+    # place a player outside is sent to first. The direction's first entry is where the step is done, and where the
+    # receiver is found. Search and Rescue (8129, report 1719): "Look for Micah in the core of the Ethereal Hollow"
+    # (objective 14747) and the hand-in share QuestDirection 675, whose first entry (zone 2695, the core) is
+    # WorldLocation2 39790, where the Shivering Box Micah hides in stands, and whose last (any other zone) is the
+    # receiver location 39350, the cave's mouth, 376 m away; "you've reached the end of the Ethereal Hollow and found
+    # Micah". When no receiver of the quest stands within MARKER_RANGE of that first entry, the receiver the client
+    # shows there (no visibility prerequisite, or one naming the quest) gets a spawn on it. The one at the receiver
+    # location stays: the map marks the hand-in there.
+    def place_completion_receivers():
+        before = len(out)
+        for qid in sorted(quests):
+            q = quests[qid]
+            if (beyond_band(q) or q['type'] == 5 or repeats(q)
+                    or (q.get('flags', 0) & 0x80000) or (q.get('flags', 0) & 0x0008)
+                    or not in_scope_with_designed(qid, q)):
+                continue
+            d = directions.get(q.get('questDirectionIdCompletion', 0))
+            primary = wl.get(q.get('WorldLocation2IdReceiver', 0))
+            if not d or not primary or primary['worldId'] not in spawn_worlds:
+                continue
+            if not any(o.get('questDirectionId') == d['ID'] for o in quest_objectives(q)):
+                continue
+            entries = [direction_entries.get(d.get('questDirectionEntryId%02d' % i, 0)) for i in range(16)]
+            entries = [e for e in entries if e]
+            if not entries or primary['ID'] not in [e['worldLocation2Id'] for e in entries]:
+                continue
+            w = wl.get(entries[0]['worldLocation2Id'])
+            if not w or w['ID'] == primary['ID'] or w['worldId'] != primary['worldId']:
+                continue
+            qrec = [c for c in receivers.get(qid, []) if c in creatures and c not in TRAINING_ROOM]
+            shown = [c for c in qrec if not creatures[c].get('prerequisiteIdVisibility') or gate_names_quest(c, qid)]
+            if not shown or receiver_in_view(qrec, w, MARKER_RANGE):
+                continue
+            place_on(w['worldId'], receiver_for(qid, shown), [w], 0, 1, qid, 'receiver',
+                     'quest %d hand-in where its last step is done: completion QuestDirection %d (an objective\'s too) '
+                     'entry %d, WorldLocation2 %d; the receiver location %d is the way in'
+                     % (qid, d['ID'], entries[0]['ID'], w['ID'], primary['ID']), 0)
+        return len(out) - before
+
+    place_completion_receivers()
 
     # The copy of a unit a step is done on, which the capture never saw, stands at the step's map marker when the
     # copies it did see stand far from it. Against All Odds (6605): "Confront Toric Antevian" (objective 10314, marker
