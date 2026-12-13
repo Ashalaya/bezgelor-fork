@@ -504,7 +504,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
       cast_id = next_cast_id()
       {caster, actions} = start(caster, spell4, cast_request, unit, now, cast_id)
-      {caster, charge_actions} = use_charge(caster, spell4, cast_request)
+      {caster, charge_actions} = use_charge(caster, spell4, cast_request, now)
 
       threshold =
         with {:open_charge, s, rows} <- threshold, do: {:open_charge, s, rows, cast_request}
@@ -792,10 +792,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
   @doc "An ability charge's recharge timer fired (`{:schedule_recharge, ...}`)."
   @spec recharge(t(), non_neg_integer(), integer()) :: {t(), [action()]}
-  def recharge(%__MODULE__{} = caster, spell4_id, _now) do
+  def recharge(%__MODULE__{} = caster, spell4_id, now) do
     case Store.get(:spells, spell4_id) do
       {:ok, spell4} ->
-        {charges, actions} = Charges.recharge(caster.charges, spell4)
+        {charges, actions} = Charges.recharge(caster.charges, spell4, now)
         {%{caster | charges: charges}, actions}
 
       :error ->
@@ -2201,7 +2201,10 @@ defmodule BezgelorWorld.Spell.Caster do
                  time_remaining_ms: remaining
                })}
 
-      {%{caster | cooldowns: cooldowns}, acc ++ packets}
+      # Running ability charge recharges change too, as the client's do (Spell.Charges.modify/6).
+      {charges, recharges} = Charges.modify(caster.charges, selector, id, mode, value, now)
+
+      {%{caster | cooldowns: cooldowns, charges: charges}, acc ++ packets ++ recharges}
     end)
   end
 
@@ -2518,9 +2521,9 @@ defmodule BezgelorWorld.Spell.Caster do
   defp caster_condition(unit, field), do: Map.get(unit, field) == true
 
   # A player-started cast of an ability with charges uses one.
-  defp use_charge(caster, spell4, request) do
+  defp use_charge(caster, spell4, request, now) do
     if user_initiated?(request) do
-      {charges, actions} = Charges.use(caster.charges, spell4)
+      {charges, actions} = Charges.use(caster.charges, spell4, now)
       {%{caster | charges: charges}, actions}
     else
       {caster, []}
