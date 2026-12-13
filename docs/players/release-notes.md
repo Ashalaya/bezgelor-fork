@@ -5,6 +5,194 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-13: 1.2.3: 1.2.3 release candidate
+
+### ✨ New Features
+
+**Everyone**
+
+- Dungeons and adventures: Rally to Group Level, and every normal run from the Group Finder, now scale higher-level players down to the instance level, and Mentor scales you down to a lower group member. (Community contribution)
+- You can now report Challenges in the Field Kit or chat. Pick a Challenge from the list or describe one that never started.
+- Testers on the Arboria test world have a Testing tab in the Field Kit. It lists the cases that still need their result, most important first, sets a case up with one press and takes a Pass or a Fail with a note.
+
+**Website**
+
+- Chat Moderation has a new shadow mode for mutes.
+
+- Field Kit 1.1.14: Testers on the Arboria test world have a Testing tab: the cases that still need their result, most important first, a Set up button for each step, and Pass or Fail with a note.
+- Field Kit 1.1.14: The bug report wizard can report a challenge, with an optional list to pick it from.
+
+### ⬆️ Improvements
+
+**Everyone**
+
+- A suspended account now says so when you log in, and the website signs it out and tells you where to ask about it.
+- falling from a height while mounted now causes fall damage, as it does on foot.
+- Guilds can now have up to 500 members. (Community contribution)
+
+**Quests**
+
+- `/c why` on a creature now says which emote to type when a quest step is done with an emote, such as /shout at the Tempest Refuge citizens.
+- Quest items collected from objects in the world now fly to your character with a sound, as they did in retail.
+
+**World**
+
+- Farside: creatures, objects and gathering nodes now stand where players saw them in the original game. (Community contribution)
+
+### 🔧 Fixes
+
+**Everyone**
+
+- Auction house: the listing fee for a stack of low-priced items now matches the fee the window shows. (Community contribution)
+- Bio Shell, Mortar Strike, Unstable Anomaly, Unsteady Miasma, Pyrokinetic Flame and Telekinetic Storm now detonate at the end of their range when they hit no foe.
+- Account-bound items, such as AMPs and tier gear, can now be mailed to your other characters. They stay bound, and other accounts still can't receive them. (Community contribution)
+- Challenger's Gear Bags and Gear Crates now give gear for your class, and a message tells you when a bag cannot be opened and stays in your inventory.
+- The Soldier holdout timer no longer restarts with each wave and reaches zero when the holdout ends.
+- Experience and reputation boosts such as the Flask of Experience are no longer lost when you die.
+- Other players now see your weapons come out and go away when you draw or sheathe them.
+- A creature's ground-targeted attack no longer hits a player who stepped out of its marked area before it landed.
+- Tradeskill vendors sell the power cores that crafting recipes accept, so vendor-bought cores can be used at a crafting station.
+- Stormtalon's Lair: Lightning Strike breaks a Channeler's shield where its circle is dropped, and Eye of the Storm disorients on veteran.
+- the Skeech Slayer challenge no longer starts and fails over and over while you stand near its start.
+- the whirlwind in Bride Vultura's nest now carries you back down beside Bloodtalon Tower.
+- the Eldan Teleporter into Exo-Lab 83 in Galeras now lands inside the lab instead of below the map, and its pad inside takes you back out.
+- patrolling creatures you come across mid-route are now shown where they really are, so you can target and hit them.
+- holding the Flak Cannon key no longer fires two channels at once.
+- Lieutenant Jareus and other bodies the game shows lying dead no longer attack players while lying dead.
+- kneeling before the hidden cheese shrine in Thayd now awards The Big Cheese.
+- a neutral creature you attack now shows as hostile while it fights you, and as neutral again once it gives up or respawns.
+- cactoids in Deradune and The Defile now poison and snare players who walk into them.
+- closing a ship vent in the Infestation expedition now releases a few parasites to fight.
+- other players riding a hoverboard are now shown on their board, not floating, when you come across them.
+- in Fragment Zero, Crewmate Syrus's corpse can always be searched once the group reaches the Biomatics Chamber.
+- using Atomize no longer cancels a running Discharge.
+- Punish is ready as soon as its recharge bar fills, also after Impale shortens the recharge.
+- 42 datacubes that were missing, including Manual Override in Levian Bay, now appear in the world.
+- in Xenophobia, killing Spineridge Agents and their minions now collects bio-phage samples.
+- the Osun Door in Kel Ulgar opens when used.
+- in Cutting the Power, the timed explosives can be placed at each Corrupted Generator.
+- Whiplash and other abilities that strike several foes now hit every target in their area, not only the closest.
+- Search and Rescue can be handed in to Micah Ferrystone in the core of the Ethereal Hollow.
+- in A Loyal Subject, the forcefield around Scientist Bizi drops for Dominion players when its controls are deactivated.
+- the Spider Burrow in Sylvan Glade takes players into Shadow Queen's Den and back.
+
+**Spellslinger**
+
+- Rapid Fire draws its telegraph on its target, plays its gunfire, and still fires ahead when no foe is in range.
+- Chill no longer leaves a permanent "Chill" debuff on the creatures it hits, or a second one on the creature it slows.
+- Void Slip now drops the Spellslinger from creatures' threat lists and out of combat, as its tooltip says.
+
+**Warrior**
+
+- Warrior Grapple pulls its target to the Warrior, and knockback, pushback and pull abilities move enemies.
+
+**Quests**
+
+- Walking up to the wedding caravan in Whitevale now grants discovery credit for Where Have All the Groomsmen Gone?
+- Northern Wilds no longer gives Ability Training 101, a quest retired before launch; if you already have it, you can still hand it in at the M.A.C. in Settler's Reach. (Reported by players, community contribution)
+- The Storm's Power can be finished: all 13 storm emitters now stand where players can reach them.
+- The Strange Lever at the Explorer Door in First Strike Mine now stays in view after use, so the door can be opened again during The Final Showdown.
+- Motherly Love: the Ravenok Eggs now show and can be collected. Accepting the quest uses up the starting egg, and abandoning it gives the egg back.
+- Scientific Recovery: the Abandoned Scanbots at the Galeras excavation site now stand on the ground, so they can be seen and activated.
+- An Eerie Eldan Glow: entering the Prototype Recombination Wing in Bio-Mech Complex AH47 Level Two now completes the step to find it.
+- Show and Tell: returning the captive buzzbing to Mesmer Radu now counts when you stop to talk to him, not only when you walk right up to him.
+- The Celestion waterspouts launch players into the air again, and the Big Waterspout takes you up to the floating islands for Surf's Way Up.
+- Show and Tell: Mesmer Radu's illusions now appear on your action bar near the Captured Crimson Airman, and threatening him with the buzzbing counts toward learning his greatest fear.
+- Walking away while a quest object finishes its animation no longer cancels the interaction, so the Mender Bender menders count on the first try.
+- Storm the Gates: the rocket bike's barrage now hits the Murgh and the huts where it is aimed. (Community contribution)
+- Artemis Zin now waits at each photograph spot in Everpool Escapade, so the quest can be completed.
+- In The Emissary, meeting Avra Darkos in the Black Hoods Secret Hideout now counts when you reach her.
+- In Walking on Eggshells, squashing the Squirg Eggs in the Squirg Cave now counts toward the quest.
+- In Too Important to Die, Master Scribe Ernust no longer stands inside the wrecked tank, so he can be rescued.
+- Storm the Gates: the rocket bike no longer disappears when an enemy hits you.
+- System Sweep now gives you the deletion grenade the quest asks you to use.
+- Breaching Security: the Avatar Control Panel and the Purifiers now stand inside the lab instead of on the surface above it.
+- The door to Equalizer Zyrio in The Dominion Did It now opens from its control panels.
+- No Refunds no longer completes after talking to Watti; each prototype veggie cannon is used from the quest tracker.
+- Groundswell Drills now appear at the Chua tunnel entrances in Tempest Refuge during Defense Breach.
+- After you take a repeatable quest such as Mining Opportunity again, you can still turn it in after logging back in or changing zones.
+- In Trial of Purity, lighting the Flames of the Righteous while standing in them now counts without having to move or use them again.
+- In Survey Says, the search objective now stays visible after you log back in with surveyors left to find. Fallen surveyors disappear for you after you search them.
+- Vital Harvest quest help now explains how to use Bingberry Toss on the quest tracker within 5 m of an unfed Famished Farmer.
+- In Power Surge, the power centers now complete only when you jump through their energy cores, not when you walk up to them.
+- The "Expedition: Prime" quests, such as They Came from Fragment Zero!, now complete when you succeed in the Prime version of their expedition.
+- Sylvan Test of Courage: Spirit Guardian Bohumir now appears after the Stone of Courage is used, so the stone can no longer be lost by killing him first.
+- Into the Flames can now be handed in inside Ruins of Kel Voreth.
+- Side Effects, and eight other quests with a hidden notes step, can be completed once their visible steps are done.
+- finishing a quest step that uses a quest ability no longer raises an error in the quest log.
+- Locating the Crash Site: Corrigan Doon now waits at the crash site instead of standing twice in the Lightreach Mission bar.
+- Bug Zapper now asks for the EDP stations in the order its objective gives, instead of completing after the first one.
+- In Too Deep, Field Study, Heresy Cubed, the Overlord quests and other open-world quests no longer wait for a dungeon or adventure run: their defend and survive steps are done at the place the quest marks.
+- the Big Bored Barrel in Southern Grimvault, and five other quest objects that floated out of reach, now stand on the ground.
+- vendors no longer sell retired items that no recipe or quest can use, such as the old Iron Chunk.
+
+**World**
+
+- Record Time counts the Data Beacons you collect, and Everything's Coming Up Radishes counts every radish you pull, not only the first.
+- The two return teleporters in Exo-Lab A37's Augmentation Chamber now take you back to the main floor.
+- Boss Xagg no longer stands in Camp Dustdevil, and Captain Thokov no longer stands in Tremor Ridge; Thokov now waits where the Skull's Eye is boarded.
+- Birds and other creatures no longer get stuck repeating a noisy animation.
+- Walking into the Pikefall Expedition area in Algoroc no longer crashes the game. The event stays switched off until it has been checked in the game.
+- The elevators at Exo-Site N22 in Celestion and on the excavation cliff in Algoroc are back and carry players up and down.
+
+**Website**
+
+- Admin pop-ups (ban, teleport, rename, level, currency, item) open again.
+
+**Challenges**
+
+- Everything's Coming Up Radishes: pulling a Wiggleroot Radish now counts toward the challenge.
+- Challenges now announce the rank you finished on instead of the next one up.
+
+**Combat**
+
+- Interrupting a creature's multi-phase cast now gives a Moment of Opportunity and ends its cast bar.
+- Medic AMP Danger Zone now gives its Empower near a foe, and the Warrior AMPs Fortitude, No Escape and Recklessness now give their bonuses.
+- Charged Shot and other charge-and-release abilities now fire the moment the key is released, without a short delay.
+
+**Crafting**
+
+- A craft the server cannot finish, such as a rune craft without its materials, now ends with a failure instead of leaving the crafting window stuck, so you can craft again.
+- Tech tree entries that need other entries finished, such as Elemental Logic Theory, now complete, and characters who already finished them are credited at their next login.
+- Tradeskills you are given with a level, such as Cooking and Runecrafting, now complete their first entry in the tech tree, and characters who already have them are credited at their next login.
+
+**Creatures**
+
+- An NPC at Exo-Site N22 in Celestion, and the fleeing settlers in an Everstar quest, no longer vanish a moment after appearing.
+
+**Death**
+
+- Waking at a Holo-Crypt or using unstuck in Galeras now places the player at a Holo-Crypt or Transmat Terminal in Galeras, not one in Algoroc.
+
+**Guilds**
+
+- A guild leader can now rename their own rank.
+
+**Housing**
+
+- Visiting another player's house from inside your own house now takes you to their house.
+
+**Interface**
+
+- The friends list no longer shows an addon error when a friend logs in or changes zone.
+
+**Paths**
+
+- Scientist scanbots now recognise scan targets that come into view after the bot is summoned.
+- A Scientist's scanbot is now cleared when the player dies, so the next press summons a new one.
+
+**Store**
+
+- Store packs that contain several of an item, such as key and flask packs, now deliver every item in the pack.
+
+**Vehicles**
+
+- Players are no longer left attached to an invisible vehicle when it is destroyed or despawns while they ride it.
+
+**Vendors**
+
+- The Deradune Watch reputation vendor Mika can now be interacted with and sells items.
+
 ## 2026-12-12: 1.2.2: Stylists open, Soldier SWAT missions finish, and 49 quest and combat fixes
 
 ### ✨ New Features
