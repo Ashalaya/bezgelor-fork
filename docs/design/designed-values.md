@@ -14230,6 +14230,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   NexusForever casts a learned passive again at login. Disembark takes the player off its mount (63 rows: the licences,
   the vehicles' dismount spell, the power maps' collect buffs). Status: derived from the rows and the item texts; that
   the passive counts only while riding is the riding skill's own rule here.
+- **Auras at death** (2026-12-12, GitHub #1828). A player's death ends their timed auras (lasting-until-removed
+  auras and stance passives stay), except a reward bonus: an aura carrying a RewardPropertyModifier
+  (`reward_bonus`, Spell4Effects 50), such as the Flask of Experience (Item2 31443, Spell4 52848, +0.1 experience for
+  4 hours), a Settler's Experience Station or a store boost (`Spell.Auras.ends_on_death?/1`). Report 2421: a used
+  flask was gone after the player died. No client table or function settles what retail did; Spell4 propertyFlags
+  0x8000000 is set on the flasks, the housing and settler buffs and the store boosts, but also on class abilities, so
+  it is not read as "survives death". Status: designed.
 - **Experience spell effects** (2026-12-05). RewardPropertyModifier (Spell4Effects 50, 197 rows) on a player lasts as an
   aura carrying its RewardProperty (dataBits00) and the float dataBits02; the experience one (RewardProperty 1) is added
   to the player's XP gains while it lasts (`Zone.PlayerQuests.grant_xp/3`): the Settler's Experience Stations, +0.1 for

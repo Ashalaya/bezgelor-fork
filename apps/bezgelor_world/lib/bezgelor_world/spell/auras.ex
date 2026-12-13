@@ -55,6 +55,16 @@ defmodule BezgelorWorld.Spell.Auras do
   @ungrouped_types [4, 5]
   @default_group 2
 
+  @doc """
+  Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
+  `reward_bonus`: the experience or reputation boost of a Flask of Experience, 4 hours, a Settler's
+  Experience Station or a store boost). GitHub #1828: a used Flask of Experience was gone after the
+  player died. Designed (docs/design/designed-values.md, "Auras at death"); a lasting-until-removed aura
+  stays, as before.
+  """
+  @spec ends_on_death?(aura()) :: boolean()
+  def ends_on_death?(aura), do: is_integer(aura[:expires_at]) and not Map.has_key?(aura, :reward_bonus)
+
   @doc "An empty container."
   @spec new() :: t()
   def new, do: %{}
