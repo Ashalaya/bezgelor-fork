@@ -14395,3 +14395,15 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   Give the stationary stop one second to finish, eight normal update intervals, so a
   blocked socket cannot hold up timeout cleanup indefinitely.
   Status is **designed**.
+- **World geometry lookup** in `tools/traversal/world_tiles.py`, `ground.py`,
+  `placements.py` and `structures.py`. Resolve `World.tbl` asset paths to the full
+  512 m area tiles using the same ZZXX coordinates as the terrain extractor. Use
+  the server terrain interpolator's diagonal on each 2 m square. As in the floor
+  survey, omit heights at or below −2047 m. Also omit triangles touching a vertex
+  with the high bit set, whose meaning is uncertain. The four 16-bit values at
+  placement offset 0x3C bound the object in 32 m cells. Resolve parent transforms
+  by record key, and load the structure's declared sectors and dressing. Type 4
+  groups have child records. Unnamed type 2 records appear to be sound emitters.
+  In the Eastern map all 84 with an event ID matched its radius in `SoundEvent.tbl`.
+  These records supply no model. Status is **derived** for file interpretation
+  and **designed** for conservative terrain exclusions.
