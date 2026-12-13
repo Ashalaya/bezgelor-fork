@@ -216,15 +216,22 @@ Within each area the most gameplay-relevant entries come first.
   `test/combat/telegraph_rows_test.exs`, `test/spell/telegraph_rows_test.exs`.
   Status: NF deviation (derived from the client's draw code; the server rule
   itself is not in the client).
-- **Without a hidden row, rows of identical geometry are one target** (shape,
-  parameters, placement and facing): two preview decals (displayFlags 1 and
-  2), a placement reticle (0x100) and its decal, duplicated data (Precision
-  Strike, Whirling Dervish, Artillery Pulse). Rows of different geometry still
-  hit separately, as in NF (Gamma Rays' three lanes). 820 of 7,753 multi-row
-  executions need this. Basis: the classes' builders being tuned alike; no
-  client code or retail source states it. Where: `spell/telegraph_rows.ex`
-  `geometry_key/1`, `merge_identical?/1`. Status: guess (stop-gap), to confirm
-  in the client.
+- **A unit inside several hit areas of one execution is one target**, whatever
+  their geometry: two preview decals (displayFlags 1 and 2), a placement
+  reticle (0x100) and its decal, duplicated data (Precision Strike, Whirling
+  Dervish, Artillery Pulse), and areas drawn with several shapes (Paralytic
+  Surge and Atomize: a square turned 45 degrees and a cone, rows 2888 and 2889;
+  Collider: two crossed squares). NF adds one target per row and unit; this
+  replaces the identical-geometry stop-gap, under which a foe in both of
+  Paralytic Surge's rows took its damage and Stun twice and lost 2 interrupt
+  armor at tier 1. Basis: Paralytic Surge's tooltips deal the damage once,
+  Stun "$(spell=42352.aoeTc) foes" and destroy the Stun row's dataBits03
+  interrupt armor (1 to tier 4, 2 from tier 5); the shapes of those spells
+  are parts of one drawn area. Lanes a Proxy child hits with its own row stay
+  the child's (Gamma Rays). No client code states the server's selection.
+  Where: `spell/caster.ex` `select_targets/5`; tests
+  `test/combat/paralytic_surge_armor_test.exs`. Status: derived (tooltips and
+  shapes), to confirm in the client.
 - **Caster vital requirements and costs are checked** (Spell4
   `casterInnateRequirement`, innate costs) before the global cooldown, so an
   unaffordable cast is not queued. NF doesn't check them. Where:
@@ -755,9 +762,18 @@ Within each area the most gameplay-relevant entries come first.
   designed (from how the tables use the kinds).
 - **Interrupting crowd control** (Stun, Sleep, Silence, Polymorph, Fear,
   Hold, Knockdown, Disorient, Disable, Blind, Knockback, Pushback, Pull,
-  PositionSwitch, Interrupt, Subdue) uses a point of interrupt armor and is
-  blocked while any is left; the rest never uses armor. Where:
-  `spell/interrupt_armor.ex` `@interrupts`. Status: designed.
+  PositionSwitch, Interrupt, Subdue) uses interrupt armor and is blocked while
+  any is left; the rest never uses armor. Where: `spell/interrupt_armor.ex`
+  `@interrupts`. Status: designed.
+- **A blocked crowd control takes its CCStateSet row's dataBits03 points of
+  interrupt armor**, at most what is left, and stays blocked when it takes
+  the last point. Basis: 154 tooltips print the column as "Destroys
+  $(eff=N.data03rawInt) Interrupt Armor" (Paralytic Surge: 1 to tier 4, 2
+  from tier 5, "Now destroys 2 Interrupt Armor"). 0 (199 Stun rows) and -1
+  (57 rows) are not established and take 1, as every CC did before; a CC
+  that destroys more than is left still being blocked is our choice. Where:
+  `spell/interrupt_armor.ex` `points/1`, `hit/3`. Status: derived (the
+  count), designed (0, -1 and the overflow).
 - **Interrupt armor recharges a point every InterruptArmor_RechargeTime
   (property 45) after the last point was taken, RechargeCount (46) points
   at a time; 5000 ms when the creature has no value** (CreatureLevel leaves
@@ -1372,9 +1388,8 @@ Within each area the most gameplay-relevant entries come first.
   it in these entries was not found). The other results are the enum's: 0 a
   state that landed, 4 infinite interrupt armor, 5 armor that took a point
   (Target_InterruptArmorReduced), 7 a stacking refusal, 9 the Taunt and Pacify
-  cap. The interrupt armor field is 1 on a hit armor blocked (the server takes
-  one point per hit; CCStateSet `dataBits03` gives other counts, not read) and
-  0 otherwise. Where: `spell/aura_packets.ex` `cc_result/1`, `cc_log/5`;
+  cap. The interrupt armor field is the points a hit armor blocked took
+  (CCStateSet `dataBits03`, at most what was left) and 0 otherwise. Where: `spell/aura_packets.ex` `cc_result/1`, `cc_log/5`;
   `zone/instance.ex` `:interrupt_armor_hit`. Status: designed (10 and 8),
   client (the rest).
 

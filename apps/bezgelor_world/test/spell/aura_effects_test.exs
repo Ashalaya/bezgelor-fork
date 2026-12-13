@@ -254,7 +254,7 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     warrior = player(1, vitals: %{6 => 1000.0})
     armored = creature(1, %{interrupt_armor: 1})
     blocked = run(%{spell4_base_id: 38017}, warrior, [armored])
-    assert Enum.any?(blocked, &match?({:interrupt_armor_hit, 0x4000_0001, _, _, 8}, &1))
+    assert Enum.any?(blocked, &match?({:interrupt_armor_hit, 0x4000_0001, _, _, 8, _}, &1))
     refute Enum.any?(auras(blocked), fn {_, a} -> a.cc_state == 8 end)
 
     plain = run(%{spell4_base_id: 38017}, warrior, [creature(1)])

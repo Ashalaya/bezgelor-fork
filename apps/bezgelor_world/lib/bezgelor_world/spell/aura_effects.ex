@@ -13,7 +13,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   are like that: stance passives, toggles such as Spell Surge's buff).
 
     * CCStateSet (4), UnitPropertyModifier (11), Fluff (17), as before; CC
-      is blocked by interrupt armor (`BezgelorWorld.Spell.InterruptArmor`).
+      is blocked by interrupt armor (`BezgelorWorld.Spell.InterruptArmor`) and
+      takes dataBits03 points of it.
       (Creature2.ccStateImmunitiesFlags isn't extracted yet: no immunities.)
     * Heal (10) and Proxy (26) with a tickTime: a HoT (Mending Probes) and a
       periodic proxy (Volatile Injection's Volatility gain, the Juggernaut
@@ -303,10 +304,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         acc
 
       InterruptArmor.interrupt?(cc) and InterruptArmor.blocks?(t.unit) ->
-        # Blocked: a point of interrupt armor goes instead (the target's
+        # Blocked: the row's points of interrupt armor go instead (the target's
         # SpellGo entry is left out, so the client shows no CC).
         {targets, actions, proxies} = acc
-        {targets, actions ++ [{:interrupt_armor_hit, t.unit.guid, caster.guid, spell4.id, cc}], proxies}
+        hit = {:interrupt_armor_hit, t.unit.guid, caster.guid, spell4.id, cc, InterruptArmor.points(effect)}
+        {targets, actions ++ [hit], proxies}
 
       lasting?(effect) ->
         # A Tether holds the unit to its anchor (Spell.Tether).

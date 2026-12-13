@@ -2258,7 +2258,7 @@
         },
         "dataBits03": {
           "name": "interrupt armor removed",
-          "meaning": "Interrupt armor points this CC removes (1 in 4,424 rows; 0, 2, 5, -1 in others). Our InterruptArmor takes one point for a fixed list of CC states instead.",
+          "meaning": "Interrupt armor points this CC removes (1 in 4,424 rows; 0, 2, 5, -1 in others). Our InterruptArmor takes this many points (1 for 0 and -1, not established) when a CC of its fixed list of interrupting states is blocked.",
           "status": "probable",
           "hypotheses": [
             {
@@ -2287,8 +2287,12 @@
               "note": "154 tooltips print it: \"Destroys $(eff=53673.data03rawint) Interrupt Armor\""
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.InterruptArmor"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/combat/paralytic_surge_armor_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": "On a yeti with 2 interrupt armor, use an ability whose tooltip says \"Destroys 2 Interrupt Armor\": both pips should go (#234)."
         },

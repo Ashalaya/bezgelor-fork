@@ -6040,8 +6040,8 @@ defmodule BezgelorWorld.Zone.Instance do
       }
   end
 
-  # An interrupting CC met interrupt armor: a point goes, the CC is blocked.
-  defp aura_action(state, _guid, {:interrupt_armor_hit, target, caster, spell4_id, cc}) do
+  # An interrupting CC met interrupt armor: its points go (as many as are left), the CC is blocked.
+  defp aura_action(state, _guid, {:interrupt_armor_hit, target, caster, spell4_id, cc, points}) do
     Logger.debug(
       "[InterruptArmor] #{target}: CC #{cc} from #{caster} (spell #{spell4_id}) blocked"
     )
@@ -6049,12 +6049,17 @@ defmodule BezgelorWorld.Zone.Instance do
     :telemetry.execute([:bezgelor, :spell, :interrupt_armor], %{count: 1}, %{cc: cc})
 
     # The combat log: blocked by infinite armor (Target_InfiniteInterruptArmor, no point taken),
-    # or by armor that took a point (Target_InterruptArmorReduced, 1: the server takes one per
-    # hit). Sent where the unit's CC packets go: a player's to all, a creature's to its viewers.
+    # or by armor that took points (Target_InterruptArmorReduced, the points taken: the row's,
+    # at most what was left). Sent where the unit's CC packets go: a player's to all, a
+    # creature's to its viewers.
     player? = Map.has_key?(state.player_info, target)
 
-    infinite? =
-      not player? and elem(Creatures.interrupt_armor(state.zone_creatures, target), 0) < 0
+    armor =
+      if player?,
+        do: PlayerAuras.interrupt_armor(state.player_info[target]),
+        else: elem(Creatures.interrupt_armor(state.zone_creatures, target), 0)
+
+    infinite? = not player? and armor < 0
 
     {opcode, data} =
       AuraPackets.cc_log(target, caster, spell4_id, cc,
@@ -6065,7 +6070,7 @@ defmodule BezgelorWorld.Zone.Instance do
               else: :target_interrupt_armor_reduced
             )
           ),
-        interrupt_armor: if(infinite?, do: 0, else: 1)
+        interrupt_armor: if(infinite?, do: 0, else: min(points, max(armor, 1)))
       )
 
     if player?,
@@ -6077,14 +6082,16 @@ defmodule BezgelorWorld.Zone.Instance do
         )
 
     if Map.has_key?(state.player_info, target) do
-      case PlayerAuras.interrupt_armor_hit(state.player_info[target], target) do
+      case PlayerAuras.interrupt_armor_hit(state.player_info[target], target, points) do
         {_result, info, outbound} ->
           state = put_in(state.player_info[target], info)
           deliver(state, target, outbound)
           state
       end
     else
-      {_result, zone_creatures} = Creatures.interrupt_armor_hit(state.zone_creatures, target)
+      {_result, zone_creatures} =
+        Creatures.interrupt_armor_hit(state.zone_creatures, target, points)
+
       %{state | zone_creatures: zone_creatures}
     end
   end

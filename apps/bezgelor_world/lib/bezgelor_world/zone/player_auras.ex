@@ -102,12 +102,13 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   end
 
   @doc """
-  An interrupting CC hit the player: an aura's interrupt armor point goes
-  (`:blocked`), or there was none (`:applies`).
+  An interrupting CC that destroys `points` armor hit the player: up to that many of its auras'
+  interrupt armor points go (`:blocked`), or there was none (`:applies`).
   """
-  @spec interrupt_armor_hit(map(), non_neg_integer()) :: {:blocked | :applies, map(), outbound()}
-  def interrupt_armor_hit(info, guid) do
-    case InterruptArmor.hit(0, auras(info)) do
+  @spec interrupt_armor_hit(map(), non_neg_integer(), pos_integer()) ::
+          {:blocked | :applies, map(), outbound()}
+  def interrupt_armor_hit(info, guid, points \\ 1) do
+    case InterruptArmor.hit(0, auras(info), points) do
       {:blocked, _base, auras} ->
         info = Map.put(info, :auras, auras)
         {:blocked, info, [armor_stat(guid, Auras.interrupt_armor(auras))]}

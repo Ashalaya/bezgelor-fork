@@ -22,10 +22,10 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
   phase, not with the decal in every phase. Per execution, not per spell: Trample's last phase has
   only its impact circle (a decal-like row without 0x40) and its damage runs in that phase.
 
-  Spells without a 0x40 row sometimes still repeat one geometry (two preview rows for the two
-  targeting previews, a placement reticle and its decal, duplicated data); there the rows of identical
-  geometry stay one target (`geometry_key/1`), the stop-gap from before the flag rule, which no client
-  code confirms (docs/research/2026-10-13-telegraph-rows.md).
+  Spells without a 0x40 row sometimes repeat one geometry (two preview rows for the two targeting
+  previews, a placement reticle and its decal, duplicated data) or draw one area with several shapes
+  (Paralytic Surge's square and cone). `BezgelorWorld.Spell.Caster` takes a unit once per execution
+  however many hit areas hold it, so both are one target (docs/research/2026-10-13-telegraph-rows.md).
   """
 
   import Bitwise
@@ -158,15 +158,15 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
   end
 
   @doc """
-  What makes two hit areas the same area: shape, its parameters, placement and facing. Only used
-  when an execution has no hidden row (`merge_identical?/1`).
+  What makes two hit areas the same area: shape, its parameters, placement and facing. The caster
+  no longer needs it (it takes a unit once per execution whatever the geometry).
   """
   @spec geometry_key(Telegraph.t()) :: term()
   def geometry_key(%Telegraph{telegraph_damage: td, position: position, yaw: yaw}) do
     {Map.get(td, :damageShapeEnum), for(i <- 0..5, do: Map.get(td, :"param0#{i}")), position, yaw}
   end
 
-  @doc "Do the rows of identical geometry count as one target (no hidden row in the execution)?"
+  @doc "Has the execution no hidden row (the case the identical-geometry stop-gap was for)?"
   @spec merge_identical?([Telegraph.t()]) :: boolean()
   def merge_identical?(hit_areas), do: not Enum.any?(hit_areas, &hidden?(&1.telegraph_damage))
 

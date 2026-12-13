@@ -1292,17 +1292,17 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   @doc """
-  An interrupting CC hit a creature: a point of armor goes (`:blocked`; its
-  viewers get Stat 21) or it had none (`:applies`).
+  An interrupting CC that destroys `points` armor (`InterruptArmor.points/1`) hit a creature:
+  up to that many points go (`:blocked`; its viewers get Stat 21) or it had none (`:applies`).
   """
-  @spec interrupt_armor_hit(t(), non_neg_integer()) :: {:blocked | :applies, t()}
-  def interrupt_armor_hit(%__MODULE__{} = cs, guid) do
+  @spec interrupt_armor_hit(t(), non_neg_integer(), pos_integer()) :: {:blocked | :applies, t()}
+  def interrupt_armor_hit(%__MODULE__{} = cs, guid, points \\ 1) do
     case Map.get(cs.creatures, guid) do
       nil ->
         {:applies, cs}
 
       c ->
-        case InterruptArmor.hit(base_armor(c), Map.get(c, :auras, %{})) do
+        case InterruptArmor.hit(base_armor(c), Map.get(c, :auras, %{}), points) do
           {:blocked, base, auras} ->
             c =
               c

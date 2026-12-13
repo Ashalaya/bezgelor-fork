@@ -3297,8 +3297,8 @@ defmodule BezgelorWorld.Spell.Caster do
     # A spell often has several Spell4Telegraph rows: hit areas and decals for the client to draw.
     # Rows with TelegraphDamageFlags 0x40 are never drawn by the client; when an execution has any,
     # they are its hit areas and the rest are decals (Telekinetic Strike: one hidden row, two decals,
-    # one hit). Without one, every row is a hit area, and rows of identical geometry are one target
-    # (a stop-gap: two preview decals, a placement reticle and its decal). See
+    # one hit). Without one, every row is a hit area. A unit is one target however many of an
+    # execution's hit areas hold it (below). See
     # BezgelorWorld.Spell.TelegraphRows and docs/research/2026-10-13-telegraph-rows.md.
     # Lanes a Proxy child hits with its own hidden row are that child's, not the cast's (Gamma Rays).
     hit_areas =
@@ -3325,16 +3325,14 @@ defmodule BezgelorWorld.Spell.Caster do
             ),
           do: {t, candidate.guid, target(@target_telegraph, candidate)}
 
-    # A unit inside two different hit areas is selected twice, as in NexusForever.
+    # The hit areas of one execution are one area: a unit inside several of them is one target
+    # (NexusForever adds one per row). Paralytic Surge's square and cone (rows 2888, 2889) draw one
+    # shape, and its tooltip deals its damage and Stun once and destroys the Stun row's dataBits03
+    # interrupt armor (1 at tier 1): selected per row, a foe in both took both twice (issue 1559).
     telegraphed =
-      if TelegraphRows.merge_identical?(hit_areas),
-        do:
-          Enum.uniq_by(telegraphed, fn {t, guid, _target} ->
-            {TelegraphRows.geometry_key(t), guid}
-          end),
-        else: telegraphed
-
-    telegraphed = Enum.map(telegraphed, fn {_t, _guid, target} -> target end)
+      telegraphed
+      |> Enum.uniq_by(fn {_t, guid, _target} -> guid end)
+      |> Enum.map(fn {_t, _guid, target} -> target end)
 
     # An area spell takes at most its AoE target count of the units in its hit areas (Mending
     # Probes: "yourself and 4 allies"), the ones it is for, by its selection rule (Spell.AoeTargets).
