@@ -638,9 +638,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # The quests a designed call started (`designed_calls/2`) that the creature receives and the player has
   # Achieved: completed as a talk to the receiver does. The client's own hand-in dialog is not offered for
   # them (Prerequisite 6232 on the quest and its M.A.C.; the M.A.C. answers as a Trainer, type 0x2A), and
-  # the interaction reaches the zone whatever its type.
+  # the interaction reaches the zone whatever its type. A call taken out keeps this for the players who
+  # already hold its quest (`DesignedCalls.retired_quest_ids/0`: 8944, started in 1.2.1 and 1.2.2).
   defp hand_in_designed(info, creature_id) do
-    for quest_id <- DesignedCalls.quest_ids(),
+    for quest_id <- DesignedCalls.quest_ids() ++ DesignedCalls.retired_quest_ids(),
         creature_id in Relations.receivers(quest_id),
         QuestLog.quest_state(log(info), quest_id) == QuestLog.state(:achieved),
         reduce: {info, []} do

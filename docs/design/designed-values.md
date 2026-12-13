@@ -4011,25 +4011,26 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/communicator.ex` (`in_progress_deliveries/3`), `zone/player_quests.ex`
   (`mention_missed_calls/3`), `zone/quest_commands.ex`. Status: designed
   (a tester command).
-- **8944 "Ability Training 101" is Mentioned by a designed call** (an Exile of level 4 or more in Northern Wilds,
-  WorldZone 35, who does not have the quest). Its Quest2 flag 0x400 hides it at its giver (the M.A.C. 54658 at
-  Settler's Reach) until the client holds it as Mentioned. Retail Mentioned it with a Northern Wilds call
-  (Jabbithole: "Started by: Call in Northern Wilds"), and our client has no such row (ID 5109, between 5108 and
-  5110, is missing); its three siblings 9018, 9034 and 9166 each have one (5110, 5130, 5417). The server now
-  does what that call did: `designed_calls.json` holds the record, with the fields of a CommunicatorMessages row
-  modelled on 5417 (WorldZone, level 4, the quest not yet taken, Exile), and the server sends
-  ServerQuestStateChange Mentioned and stores it, so a relog's ServerQuestInit carries it. It is checked on zone
-  entry, level up and every quest change, and rings once. The quest's own Prerequisite 6232 ("level < 1", which no
-  character meets) is replaced by none: the record's `questPrerequisiteId` 0 (`quest/designed_calls.ex`,
-  `quest/info.ex`), so the quest can be answered from its call. Only this quest's gate changes; a
-  Mentioned quest is still checked against its own Prerequisite (a spoofed call proves nothing), and
-  the other quests with 6232 stay as the data has them (issue 986). The zone and the level are a guess, and the
-  owner can remove the record at any time (decision 2026-10-21). Basis: the record's `basis`,
-  docs/research/2026-10-10-quest-objectives.md, "Flag-0x400 quests that no call delivers". Where:
-  `quest/designed_calls.ex`, `zone/player_quests.ex` (`designed_calls/2`), `zone/instance.ex`
-  (`update_quests`). Status: guess (8944's zone and level).
+- **8944 "Ability Training 101" has no call: its designed call is taken out** (2026-12-12, issue 986). From
+  2026-10-21 to 1.2.2 `designed_calls.json` held a call for it (an Exile of level 4 or more in Northern Wilds,
+  WorldZone 35), a guess modelled on its siblings' calls 5110, 5130 and 5417 after Jabbithole's "Started by: Call
+  in Northern Wilds"; 1.2.1 made the call start the quest and replace its Prerequisite 6232 ("Level < 1") with
+  none. The quest was off before launch, and the server now rings nothing for it, as the client has no call for it
+  (ID 5109 is missing) and gives the quest, its siblings 9018, 9034 and 9166 and their four M.A.C.s (Mechanized
+  Ability Coach, trainers: interaction type 0x2A) Prerequisite 6232. Basis: Jabbithole last saw the quest in the
+  winter beta (web.archive.org 20260207154511); the beta patch of April 2014 moved the purchase of abilities from
+  the trainers to the Action Set Builder ([Ten Ton Hammer, 2014-04-09](https://www.tentonhammer.com/articles/wildstar-burst-ui-2-0-patch-analysis.amp));
+  a recording of an Exile in Northern Wilds three weeks after launch ([AyinMaiden, Exiled Aurin Esper Gameplay 5,
+  0:54](https://www.youtube.com/watch?v=IBZ_Nj4V4Us&t=54s), with parts 4 and 6) reaches level 4 beside Settler's
+  Reach, buys abilities in the Action Set Builder, and in levels 3 to 6 hears calls from Scientist Pristan,
+  Commander Durek, Deadeye Brightland and the Exile Rescue Pilot, none from the M.A.C.; a guide to every quest of
+  Northern Wilds of 2016 ([CutenessDoom](https://www.youtube.com/watch?v=2aACq9Zg0KE), 26 quests) does not list
+  it. A player who holds it from 1.2.1 or 1.2.2 hands it in at the M.A.C. 54658 as before (`retired` in
+  `designed_calls.json`, `DesignedCalls.retired_quest_ids/0`, `PlayerQuests.interacted/4`), so no one is left
+  with a quest they cannot finish. Where: `quest/designed_calls.ex`, `zone/player_quests.ex`. Status: reference
+  (the quest off at launch); designed (the hand-in for those who hold it).
 - **A designed call starts its quest (Accepted) instead of Mentioning it, and talking to the receiver hands
-  it in** (every record of `designed_calls.json`, today 8944). The 22:31 client test of 2026-12-10 showed the
+  it in** (every record of `designed_calls.json`; none since issue 986, which took out 8944's). The 22:31 client test of 2026-12-10 showed the
   Mention was never offered: the M.A.C. answered the click with interaction type 0x2A (Trainer, which the client
   opens as the Abilities window itself) while the server held 8944 as Mentioned. The quest, its giver and its
   receiver (54658) all carry Prerequisite 6232 ("Level < 1": the three siblings 9018, 9034 and 9166 and their
