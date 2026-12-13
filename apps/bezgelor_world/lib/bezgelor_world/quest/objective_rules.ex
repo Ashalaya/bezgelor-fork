@@ -1598,9 +1598,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   marker stands in for it (a designed stand-in, see designed-values.md); an
   event with a definition (`BezgelorWorld.PublicEvent.Definitions`) credits the
   objective when it ends in success (`Zone.PublicEvents`) instead, unless the
-  definition does not serve the quest: its event is on another map than the
-  quest's level is below its entry level (see `unserved?/1` below); the marker
-  stands in then.
+  definition does not serve the quest: an instance's event in a world that is
+  none of the quest's, or an open-world event whose level is above the quest's
+  (see `unserved?/1` below); the marker stands in then.
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and
@@ -1993,14 +1993,25 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     if unserved?(objective), do: false, else: event_runs_for_quest_in_reach?(objective)
   end
 
-  # A quest never waits for content its level cannot enter. A CompleteEvent whose defined event has an entry level above
-  # the quest's own is **unserved**, and the objective's marker stands in for it, as for an event the server does not
-  # run. For an event of an adventure, dungeon or arena (an instanced definition in a world other than the quest's) the
-  # entry level is the instance's: Dark Moodie Magic (level 8, Deradune) names the Skullcano dungeon (35) and
-  # Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure (40), while their objective texts
-  # describe open-world tasks at the objective's marker. For an open-world event it is the table's minimum level:
-  # Sample the Brew (level 38, Wilderrun) names Aggregor the Dust Eater (45), a level 50 zone's event. A quest at or
-  # above the entry level waits for the run. Designed, docs/design/designed-values.md, Quests; issue #343.
+  # A CompleteEvent whose defined event the quest's players cannot run for it is **unserved**, and the objective's marker
+  # stands in for it, as for an event the server does not run:
+  #
+  #   * an event of an adventure, dungeon or arena (an instanced definition) in a world that is none of the quest's
+  #     own, at any level (GitHub #2020; before, only when the quest's level was below the instance's entry level,
+  #     #343). The run that starts it is in another world, and the objectives that name one describe an open-world
+  #     task at a marker of the quest's world: Dark Moodie Magic (level 8, Deradune) names the Skullcano dungeon and
+  #     Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure; In Too Deep (7670, level 46,
+  #     Grimvault) "Defend the Locked Cryo Pod" names Leveling the Field (422), a step of the Hycrest Insurrection
+  #     (world 1149), while its Exile twin 8127 names an event the server does not run (451), so its marker did the
+  #     step. The 2015-05-05 patch notes call 7670 an open-world holdout ("the number of holdout waves for the quest
+  #     'In Too Deep' in Southern Grimvault has been reduced from five to three"); no source names its attackers, so
+  #     none spawn. 13 quests had waited for such a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075,
+  #     8095, 9493, 9494);
+  #   * an open-world event whose minimum level (the table's) is above the quest's own ("a quest never waits for
+  #     content its level cannot enter"): Sample the Brew (level 38, Wilderrun) names Aggregor the Dust Eater (45), a
+  #     level 50 zone's event. A quest at or above it waits for the event.
+  #
+  # Designed, docs/design/designed-values.md, Quests.
   defp unserved?(objective) do
     with %{} = definition <- Map.get(BezgelorWorld.PublicEvent.Definitions.all(), objective.data),
          %{world_id: world} = template <- BezgelorData.PublicEvents.template(objective.data),
@@ -2009,8 +2020,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         %{scope: :instance} ->
           worlds = Map.get(objective, :quest_worlds, [])
 
-          worlds != [] and world not in worlds and
-            below?(level, entry_level(BezgelorData.Instances.for_world(world)))
+          worlds != [] and world not in worlds
 
         _open_world ->
           below?(level, Map.get(template, :min_level))
@@ -2022,13 +2032,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp below?(level, min) when is_integer(min) and min > 0, do: level < min
   defp below?(_level, _min), do: false
-
-  defp entry_level(%{"level" => %{"queue_min" => min}}) when is_integer(min), do: min
-
-  defp entry_level(%{"level" => %{"portal_level_range" => [min | _]}}) when is_integer(min),
-    do: min
-
-  defp entry_level(_), do: nil
 
   defp event_runs_for_quest_in_reach?(objective) do
     case Map.get(BezgelorWorld.PublicEvent.Definitions.all(), objective.data) do

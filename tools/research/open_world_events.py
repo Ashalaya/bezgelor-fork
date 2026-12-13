@@ -821,7 +821,7 @@ def render(ctx, events):
     names = [('run', 'a run of the event (open-world, or instanced in the world the quest is done in)'),
              ('stand-in', 'a map marker standing in for an event the server does not run'),
              ('paired', 'the step before it (no event, no marker)'),
-             ('instance', 'only a run of an adventure, dungeon or arena of another world (a quest at or above its entry level)')]
+             ('instance', 'only a run of an adventure, dungeon or arena of another world')]
     for k, text in names:
         L.append('| %s | %d | %d |' % (text, eq.summary(b)[k], eq.summary(a)[k]))
     L.append('')
@@ -832,9 +832,9 @@ def render(ctx, events):
              'Whitevale adventure (PublicEvent type 11, map AdventureWhitevale, entry level 40) and 148 "No Merrier Place Than '
              'Hell" is the Skullcano dungeon (type 1, entry level 35). The objective texts ("Protect the Provisions from enraged '
              'wildlife", "Eliminate Ancient Skeletons in caverns near ...") describe open-world tasks at the objective\'s marker '
-             'in Deradune, and the quests are level 6 and 8. A quest never waits for content its level cannot enter (below): '
-             'both are completed at their markers now, with %d more quests of the same kind. See [#343](%s343).\n' % (
-                 sum(1 for q in b if b[q] == 'instance' and a.get(q) != 'instance'), ISSUES))
+             'in Deradune, and the quests are level 6 and 8. A quest is not held by a run of another world (below): '
+             'both are completed at their markers now, with %d more quests of the same kind. See [#343](%s343) and '
+             '[#2020](%s2020).\n' % (sum(1 for q in b if b[q] == 'instance' and a.get(q) != 'instance'), ISSUES, ISSUES))
 
     # --- mechanics built -----------------------------------------------------------------------
     L.append('## Mechanics added with the generated definitions\n')
@@ -848,9 +848,9 @@ def render(ctx, events):
                  1 for e in main if e.definition and e.definition.get('not_required')))
     L.append('* **Plain activation counts for events**: pressing the key on a unit with no activate spell credited quests and '
              'paths but not public events or challenges (`Zone.Instance`); it does now.')
-    L.append('* **A quest never waits for content its level cannot enter** (`ObjectiveRules.out_of_reach?/1`): a CompleteEvent '
-             'that names an event of an adventure, dungeon or arena of another world, entered at a level above the quest\'s, is '
-             'stood in for by the objective\'s marker like an event the server does not run (designed). %d quests.' % sum(
+    L.append('* **A quest is not held by a run of another world** (`ObjectiveRules.unserved?/1`): a CompleteEvent that names '
+             'an event of an adventure, dungeon or arena of a world that is none of the quest\'s is stood in for by the '
+             'objective\'s marker like an event the server does not run, at any level (designed; #343, then #2020). %d quests.' % sum(
                  1 for q in b if b[q] == 'instance' and a.get(q) != 'instance'))
     L.append('* **A quest that waits for an event restarts it**: an event resting after a run starts again for a player in its '
              'area (or zone) whose quest has an unfinished CompleteEvent objective naming it (`QuestLog.waiting_for_event?/2`).')
@@ -923,13 +923,12 @@ def render(ctx, events):
         L.append('')
 
     # --- instanced quests ----------------------------------------------------------------------------
-    L.append('## Quests that still wait for an instance run (#343)\n')
-    L.append('The server completes a CompleteEvent objective whose event is defined and instanced in another world only by a '
-             'run of that instance (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`), unless the quest\'s level is below '
-             'the instance\'s entry level. These quests are at or above it, have a marker in the open world and an objective '
-             'text that describes an open-world task, but name a step of an adventure, a dungeon or an arena. Their events '
-             'are the instances\' own, so a run completes them; whether the open-world task should too is for the quest '
-             'owner to say:\n')
+    L.append('## Quests that still wait for an instance run (#343, #2020)\n')
+    L.append('A CompleteEvent objective whose event is defined and instanced in a world that is none of the quest\'s is '
+             'stood in for by its marker (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`): the 15 quests listed '
+             'here until #2020 (In Too Deep, Field Study, the Overlord quests, Heresy Cubed and others) have a marker in the '
+             'open world and an objective text that describes an open-world task. Any left below have no marker, or name '
+             'an instance of their own world:\n')
     L.append('| Quest | Level | Zone | Event | Its map | Objective text |')
     L.append('|---:|---:|---|---|---|---|')
     for qid, lvl, zone, eid, ename, emap, text in ctx.instance_blocked:

@@ -10,15 +10,15 @@ Shared by `tools/community/fidelity_map.py` and `tools/research/open_world_event
   paired    no event and no marker: the objective completes with the one before it;
   instance  the event is defined but belongs to an adventure, dungeon or arena map that the quest is not done in,
             and the objective has a marker: only a run of that instance completes it;
-            a quest never waits for content its level cannot enter (`unserved`: the quest's level is below the
-            instance's entry level): Dark Moodie Magic (level 8) names the Skullcano dungeon (35), Recognition of
-            Faith (level 6) a step of the Crimelords of Whitevale adventure (40); with a marker such a quest is
-            stood in for like an event the server does not run, without one it is paired (issue #343).
+            the quest's players never run that instance for it (`unserved`, issues #343 and #2020): an instance's
+            event in a world that is none of the quest's is stood in for by the marker like an event the server
+            does not run, at any level (In Too Deep names a step of the Hycrest Insurrection; Dark Moodie Magic
+            the Skullcano dungeon), and without a marker it is paired; so with a definition this status is not
+            reached. An open-world event above the quest's level is unserved too.
 
 Reads only apps/bezgelor_data/priv/data; no network.
 """
 import collections
-import glob
 import json
 import os
 import sys
@@ -80,34 +80,12 @@ class Tables:
         return any(o.get(m) for m in MARKERS)
 
 
-def entry_levels():
-    """World id -> the entry level of its instance (queue_min, else the first of portal_level_range)."""
-    out = {}
-    for path in glob.glob(os.path.join(g.DATA, 'instances', '*.json')):
-        with open(path, encoding='utf8') as f:
-            d = json.load(f)
-        level = d.get('level') or {}
-        low = level.get('queue_min')
-        if not isinstance(low, int) and isinstance(level.get('portal_level_range'), list):
-            low = level['portal_level_range'][0]
-        if isinstance(low, int) and d.get('world_id') and d.get('kind') != 'world_boss':
-            out[d['world_id']] = low
-    return out
-
-
-_ENTRY = None
-
-
 def unserved(t, quest, pe, worlds, instanced):
-    """BezgelorWorld.Quest.ObjectiveRules.unserved?/1: the quest's level is below the event's entry level, which is the
-    instance's for an event of another world's instance and the table's minimum level for an open-world event."""
-    global _ENTRY
-    if _ENTRY is None:
-        _ENTRY = entry_levels()
-    level = quest.get('conLevel') or 0
+    """BezgelorWorld.Quest.ObjectiveRules.unserved?/1: an instanced event of a world that is none of the quest's (at any
+    level, #2020), or an open-world event whose table minimum level is above the quest's level (#343)."""
     if instanced:
-        low = _ENTRY.get(pe['worldId'])
-        return bool(worlds) and pe['worldId'] not in worlds and low is not None and low > 0 and level < low
+        return bool(worlds) and pe['worldId'] not in worlds
+    level = quest.get('conLevel') or 0
     low = pe.get('minPlayerLevel') or 0
     return low > 0 and level < low
 
