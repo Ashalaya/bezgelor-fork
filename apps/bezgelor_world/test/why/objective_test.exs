@@ -91,6 +91,16 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
              "internals stay out of the player's words"
     end
 
+    test "Vital Harvest explains how to feed the farmers after collecting the berries" do
+      {:ok, result} = Objective.explain(6215, 1, snap(%{log: in_progress(6215, 1), world_id: 22}))
+      [step] = Objective.data(result).objectives
+
+      assert step.counts =~ "Bingberry Toss"
+      assert step.counts =~ "quest tracker"
+      assert step.counts =~ "target an unfed Famished Farmer within 5 m"
+      assert Enum.any?(Objective.lines(result), &(&1 =~ step.counts))
+    end
+
     test "the units' places: elsewhere in the area, defeated for now, another world, nowhere" do
       {id, _title, info} = kill_quest()
       creature = hd(info.objectives).data
