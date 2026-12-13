@@ -33,8 +33,9 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       `gap_ms` after the one before is dead; `waves` is a list of waves, each a list of `%{creature, count}`; `variants` is a list of such
       lists, one of which is drawn when the holdout begins); each wave cleared advances `advance`'s objective (Space Madness's
       lab waves and air scrubbers);
-    * `auras` - `[%{id, points, range, spell, every_ms, start, stop}]`: every `every_ms` each player within `range` of a point gets the
-      spell, from `start` until `stop` (Infestation's open vents: Bio Contamination);
+    * `auras` - `[%{id, points, range, spell, every_ms, start, stop}]`: every `every_ms` a player who has come within `range` of a point
+      gets the spell and one who has left loses it, from `start` until `stop`, when it comes off everybody (Infestation's open
+      vents: Bio Contamination, which lasts until removed);
     * `escort` - a creature that runs along a path, waits for the group and is met by waves on the way (Captain Hugo);
     * `guide` - the same walk for a creature the phase already spawned (`adopt`), which stays where it ends (Fragment Zero's
       friendly Skeech leads the group to the ambush, the objective that starts the ambush counts the group there);
@@ -250,7 +251,10 @@ defmodule BezgelorWorld.Scripts.Shiphand do
              Map.put(auras, a["id"], %{running: true})}
 
           trigger?(a["stop"], event, objective, status) and state.running ->
-            {acc ++ [{:cancel_timer, {:aura, a["id"]}}],
+            # (the spell lasts until removed: it comes off whoever still has it)
+            off = for guid <- Map.get(state, :inside, []), do: {:remove_aura, guid, a["spell"]}
+
+            {acc ++ [{:cancel_timer, {:aura, a["id"]}}] ++ off,
              Map.put(auras, a["id"], %{running: false})}
 
           true ->
@@ -487,13 +491,22 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       points = Enum.map(a["points"], &position/1)
       range = (a["range"] || 10.0) / 1
 
-      hit =
+      # The spell lasts until removed (Bio Contamination, 42376: until-removed rows that tick every second):
+      # a player gets it on coming within range and loses it on leaving (or dying, or when the aura stops).
+      was = MapSet.new(get_in(s, [:auras, id, :inside]) || [])
+
+      now_in =
         for p <- Context.players(ctx),
             p.alive?,
             Enum.any?(points, &(Context.distance(p.position, &1) <= range)),
-            do: {:apply_aura, p.guid, a["spell"]}
+            into: MapSet.new(),
+            do: p.guid
 
-      {hit ++ [{:timer, {:aura, id}, a["every_ms"]}], s}
+      on = for guid <- MapSet.difference(now_in, was), do: {:apply_aura, guid, a["spell"]}
+      off = for guid <- MapSet.difference(was, now_in), do: {:remove_aura, guid, a["spell"]}
+      s = put_in(s, [:auras, id], %{running: true, inside: MapSet.to_list(now_in)})
+
+      {on ++ off ++ [{:timer, {:aura, id}, a["every_ms"]}], s}
     else
       _ -> :ok
     end

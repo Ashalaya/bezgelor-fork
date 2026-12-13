@@ -455,12 +455,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
          [{:carry_unit, t.unit.guid, launch(caster_unit, primary_target(targets, caster_unit), distance), flight}],
        proxies}
     else
-      instant_forced_move(effect, effect_id, t, index, caster_unit, acc)
+      instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, acc)
     end
   end
 
-  defp forced_move_action(effect, effect_id, t, index, _spell4, caster_unit, acc),
-    do: instant_forced_move(effect, effect_id, t, index, caster_unit, acc)
+  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, acc),
+    do: instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, acc)
 
   # Fired the way the launcher faces (the activated unit: the cannon), not the way the player faces
   # (client test 2026-12-10); the player's own facing when no unit was used. The zone picks the
@@ -476,7 +476,22 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     }
   end
 
-  defp instant_forced_move(effect, effect_id, t, index, caster_unit, acc) do
+  # A creature whose script moves it through this spell itself (`scripted_moves` in its script flags): its own
+  # ForcedMove rows move nothing, on the server or the client (not listed), and the script moves and turns it (the
+  # Cyclopean Parasite's Splattering Slime and Burrowing Assault, Scripts.InfestationCyclopean). Listed, the
+  # Splattering Slime's kind 5 rows turned it half a turn where retail turns it a whole one (a client test).
+  defp instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, acc) do
+    if scripted_move?(t, spell4, caster_unit),
+      do: acc,
+      else: move_unit(effect, effect_id, t, index, caster_unit, acc)
+  end
+
+  defp scripted_move?(t, spell4, caster_unit) do
+    t.unit.guid == caster_unit.guid and
+      Map.get(spell4 || %{}, :id) in Map.get(caster_unit, :scripted_moves, [])
+  end
+
+  defp move_unit(effect, effect_id, t, index, caster_unit, acc) do
     {targets, actions, proxies} = acc
 
     bits =

@@ -66,9 +66,13 @@ def spell_class(sid):
     return 'special', info
 
 
-def rotation(slug, label_basis, phases=None, skip=(), extra_first=0, level=None, only=None, first=None, step=None, floor=6000):
-    """The ability entries of a creature's rotation from its archived page. Returns (abilities, notes)."""
-    abil = J.ABIL.get(slug, [])
+def rotation(slug, label_basis, phases=None, skip=(), extra_first=0, level=None, only=None, first=None, step=None, floor=6000, add=()):
+    """The ability entries of a creature's rotation from its archived page. Returns (abilities, notes).
+
+    `add` names (name, Spell4 id) the page does not list but the creature casts: a page lists the spells whose hits it saw, so for
+    a spell that hits only through a proxy it lists the proxy (e.g. Repugnant Flow 57311), and the spell the creature casts is the
+    root of that proxy chain in the client tables."""
+    abil = list(J.ABIL.get(slug, [])) + list(add)
     specials = []
     seen = set()
     for name, sid in abil:
@@ -101,11 +105,17 @@ def rotation(slug, label_basis, phases=None, skip=(), extra_first=0, level=None,
     return out
 
 
+def scale_basis(scale):
+    if scale is None or scale == 0.08:
+        return 'the damage scale is the dungeons\' 0.08 (guess, designed-values.md)'
+    return 'the damage scale is %s (retail damage)' % scale
+
+
 def boss(eid, name, objective, creature, slug, slug_vet=None, level=None, phases=None, notes=None, role='boss', abilities=None, extra=None,
          leash=70.0, scale=None, label_extra='', phases_basis='one phase: the archived page lists abilities, not health thresholds', yells=None, auto=True,
-         skip=(), only=None, tune=True, record_basis=None, hp_normal=None):
+         skip=(), only=None, tune=True, record_basis=None, hp_normal=None, add=()):
     """A boss's encounter block from its archived page(s)."""
-    abil = abilities if abilities is not None else rotation(slug, '', skip=skip, only=only, level=level)
+    abil = abilities if abilities is not None else rotation(slug, '', skip=skip, only=only, level=level, add=add)
     cite = jh_cite(slug)
     if slug_vet and slug_vet in J.JH:
         cite += '; ' + jh_cite(slug_vet)
@@ -113,7 +123,7 @@ def boss(eid, name, objective, creature, slug, slug_vet=None, level=None, phases
     if hp_normal:
         hp = hp_normal
     basis = ('%s. Abilities: the archived page lists them (reference), the client tables give each spell\'s numbers (derived); the rotation is ours (guess, '
-             'tools/research/shiphand_kits.py). Health is the page\'s (reference); the damage scale is the dungeons\' 0.08 (guess, designed-values.md)%s' % (cite, label_extra))
+             'tools/research/shiphand_kits.py). Health is the page\'s (reference); %s%s' % (cite, scale_basis(scale), label_extra))
     enc_extra = {}
     if yells:
         enc_extra.update(yells)
@@ -125,16 +135,16 @@ def boss(eid, name, objective, creature, slug, slug_vet=None, level=None, phases
                      record_basis=record_basis or 'Creature2 %s %s; archived page %s' % (creature if isinstance(creature, int) else creature[N], cname(creature if isinstance(creature, int) else creature[N]), slug))
 
 
-def trash(eid, name, creature, slug, level=None, first=3000, step=3500, floor=4000, notes=None):
+def trash(eid, name, creature, slug, level=None, first=3000, step=3500, floor=4000, notes=None, add=(), add_basis=''):
     """A trash creature's kit from its archived page (a `trash` entry of the instance document: the same encounter runner, no phases of its own).
 
     Returns None when the page lists no spell of a rotation (swings only)."""
-    abil = rotation(slug, '', level=level, first=first, step=step, floor=floor)
+    abil = rotation(slug, '', level=level, first=first, step=step, floor=floor, add=add)
     if not abil:
         return None
     cite = jh_cite(slug)
     basis = ('%s. Abilities: the archived page lists them (reference), the client tables give each spell\'s numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at %d s, one special every %.1f s)'
-             % (cite, first // 1000, step / 1000))
+             % (cite, first // 1000, step / 1000)) + add_basis
     cid = creature
     return encounter(eid, name, None, cid, abil, [ph(1, 100, 'derived', 'one phase: trash')], 'guess', basis, role='trash', notes=notes,
                      leash=40.0, auto_attack=True,

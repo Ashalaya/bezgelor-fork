@@ -23,6 +23,10 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
 
   @moduletag :database
   @moduletag timeout: 900_000
+  # Objective 1005 "Proceed onto the cargo ship" completes within 5 m of this point, a few metres ahead of the start (measured in the client).
+  @proceed {0.03, -499.88, 20.49}
+  @cargo_bay {-57.87, -497.28, 139.00}
+  @medbay_door {-34.41, -522.47, 87.21}
 
   @lair 382
   @lair_event 145
@@ -293,25 +297,25 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     killer = hd(group)
 
     # The way to the medical bay, as `infestation_session_test.exs` takes it: the vents, the airlock (a walk),
-    # the breaches and the shiphands advanced, the Lumbering Parasites killed, the supplies advanced, the bay
-    # reached by a walk.
-    advance(zone, 228, 3)
-    clients = Enum.map(clients, &GroupRun.move(&1, wl(33_174)))
+    # the walk into the Cargo Bay that brings the breaches, the breaches and the shiphands advanced, the bay found
+    # at its door (a walk), the supplies advanced.
+    clients = Enum.map(clients, &GroupRun.move(&1, @proceed))
     infestation_status(zone, 1005, :succeeded)
+    infestation_status(zone, 228, :active)
+    advance(zone, 228, 3)
+    infestation_status(zone, 228, :succeeded)
+    infestation_status(zone, 1438, :active)
+    clients = Enum.map(clients, &GroupRun.move(&1, @cargo_bay))
     infestation_status(zone, 1007, :active)
     advance(zone, 1007, 6)
     advance(zone, 1006)
-    wait_alive(zone, [22_669], 4)
-
-    for c <- GroupRun.alive(zone, 22_669),
-        do: Instance.damage_creature(zone, c.entity.guid, killer, 100_000_000)
-
+    clients = Enum.map(clients, &GroupRun.move(&1, @medbay_door))
+    infestation_status(zone, 1438, :succeeded)
     infestation_status(zone, 230, :active)
     advance(zone, 230)
-    advance(zone, 231, 4)
-    infestation_status(zone, 1438, :active)
+    # (the attack on the medbay is the veteran mission's: activated here to meet its fiends on normal)
+    :ok = Instance.activity(zone, {:activate, @infestation_event, 4698})
     clients = Enum.map(clients, &GroupRun.move(&1, wl(16_400)))
-    infestation_status(zone, 1438, :succeeded)
 
     # -- The Lashing Fiends (the Lashing Terror pack of the normal mode): Slashing Frenzy (5 s), Tainted Frenzy
     # (9.5 s), Fetid Gnash (14 s), each a telegraph at the one it fights.
@@ -334,18 +338,13 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     infestation_status(zone, 4698, :succeeded)
 
     # -- The Cyclopean Parasite: Corrosive Filth (5 s), Muck Rake (9.5 s), Splattering Slime (14 s) at the one it
-    # fights, and Burrowing Assault (18.5 s): a unit (56572) comes up under a player and casts it there.
+    # fights, and Burrowing Assault (18.5 s), its own, at a player; Splattering Slime lands through a unit (56572).
     infestation_status(zone, 1500, :active)
     [parasite] = wait_alive(zone, [@parasite])
     p_guid = parasite.entity.guid
-    kit = [57_878, 57_744, 57_008]
+    kit = [57_878, 57_744, 57_008, 38_501]
 
-    done? = fn per_client ->
-      Enum.all?(
-        per_client,
-        &(kit -- BossWire.cast_ids(&1, p_guid) == [] and 38_501 in BossWire.cast_ids(&1))
-      )
-    end
+    done? = fn per_client -> Enum.all?(per_client, &(kit -- BossWire.cast_ids(&1, p_guid) == [])) end
 
     clients = BossWire.gather(clients, parasite.entity.position, 4.0)
     [leader | members] = clients
@@ -354,8 +353,7 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     {clients, more} = BossWire.watch(clients, 4_000)
     seen = Enum.zip_with(seen, more, &(&1 ++ &2))
     BossWire.assert_cast(seen, p_guid, kit, "the Cyclopean Parasite")
-    BossWire.assert_cast(seen, :any, [38_501], "Burrowing Assault")
-    BossWire.assert_created(seen, [56_572], "Burrowing Assault's unit")
+    BossWire.assert_created(seen, [56_572], "Splattering Slime's landing")
     BossWire.assert_hurt(seen, p_guid, group, "the Cyclopean Parasite", BossWire.autos(@parasite))
 
     advance(zone, 4699, 6)

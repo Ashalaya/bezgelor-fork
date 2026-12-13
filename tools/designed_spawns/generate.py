@@ -286,6 +286,12 @@ TERRAIN_MARKERS = {
 # Creatures of the Combat Training Room (an instanced map, #103): placed by its
 # instance definition, not in the open world.
 TRAINING_ROOM = {70966, 70967, 70968, 70975, 71382, 71386}
+# Quest NPCs that stand in an expedition of their own and only there: Captain Tolben (71764), who gives and takes
+# "Expedition: Infestation" (10127) at its start and is the receiver the client names for the open world's calls to it
+# (5346, 7583). No receiver location in Quest2, so he was guessed beside the callers' givers in worlds 51 and 22, where
+# retail has nobody (a community tester on retail). The instance spawns him (instances/infestation.json).
+EXPEDITION_NPCS = {71764}
+NOT_OPEN_WORLD = TRAINING_ROOM | EXPEDITION_NPCS
 
 
 def encounter_bosses():
@@ -858,7 +864,7 @@ def main():
                 giver_cid = offered[qid][0][0]
 
                 # receivers
-                rec = [r for r in receivers.get(qid, []) if r in creatures and r not in TRAINING_ROOM]
+                rec = [r for r in receivers.get(qid, []) if r in creatures and r not in NOT_OPEN_WORLD]
                 if rec and not any(r in spawned_ids[world] for r in rec) and not (q.get('flags', 0) & 0x8):
                     locs = [wl.get(q.get('WorldLocation2IdReceiver', 0))] + [wl.get(q.get('worldLocation2IdAltReceiver0%d' % i, 0)) for i in range(3)]
                     locs = [w for w in locs if w and w['worldId'] == world]
@@ -881,7 +887,7 @@ def main():
                     role, ids = targets(o)
                     if not role or not ids:
                         continue
-                    ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in TRAINING_ROOM]
+                    ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in NOT_OPEN_WORLD]
                     if qid in OWN_MARKER_QUESTS:
                         # The units of this quest's own markers: those of its creatures with none near them.
                         own = [m for m in markers(o) if m['worldId'] == world]
@@ -993,7 +999,7 @@ def main():
             if (beyond_band(q) or not faction_ok(q, world) or q['type'] == 5
                     or repeats(q) or not q.get('preq_quest0') or zone_family(q.get('worldZoneId') or 0) is None):
                 continue
-            gs = [g for g in givers.get(qid, []) if g in recv_of[qid] and g in creatures and g not in TRAINING_ROOM]
+            gs = [g for g in givers.get(qid, []) if g in recv_of[qid] and g in creatures and g not in NOT_OPEN_WORLD]
             loc = wl.get(q.get('WorldLocation2IdReceiver', 0))
             if not gs or not loc or loc['worldId'] != world or any(g in spawned_ids[world] or g in any_spawned for g in givers.get(qid, [])):
                 continue
@@ -1137,7 +1143,7 @@ def main():
             first_markers = first_objective_markers(q)
 
             # Receivers: the quest's receiver location.
-            qrec = [c for c in receivers.get(qid, []) if c in creatures and c not in TRAINING_ROOM]
+            qrec = [c for c in receivers.get(qid, []) if c in creatures and c not in NOT_OPEN_WORLD]
             if qrec and none_spawned(qrec):
                 if recv_locs:
                     # (One of them, `receiver_for`: the receivers are alternatives.)
@@ -1153,7 +1159,7 @@ def main():
                                       else 'no receiver location in Quest2, and no other source row')
 
             # Givers: the chain location, the same-creature receiver location, else the first marker.
-            qgiv = [c for c in givers.get(qid, []) if c in creatures and c not in TRAINING_ROOM]
+            qgiv = [c for c in givers.get(qid, []) if c in creatures and c not in NOT_OPEN_WORLD]
             if qgiv and none_spawned(qgiv):
                 for cid in qgiv:
                     if cid in designed_ids:
@@ -1179,7 +1185,7 @@ def main():
                 role, ids = targets(o)
                 if not role or not ids:
                     continue
-                ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in TRAINING_ROOM]
+                ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in NOT_OPEN_WORLD]
                 if ids and not none_spawned(ids) and none_spawned(usable(role, ids)):
                     # Only look-alikes that cannot be activated stand (`usable`): place the members that can.
                     ids = usable(role, ids)
@@ -1254,7 +1260,7 @@ def main():
             if (beyond_band(q) or q['type'] == 5 or repeats(q)
                     or (q.get('flags', 0) & 0x80000) or not quest_in_sweep_scope(qid, q)):
                 continue
-            qgiv = [c for c in givers.get(qid, []) if c in creatures and c not in TRAINING_ROOM]
+            qgiv = [c for c in givers.get(qid, []) if c in creatures and c not in NOT_OPEN_WORLD]
             if not qgiv:
                 continue
             for zone in prerequisite_zones(q):
@@ -1366,7 +1372,7 @@ def main():
                     or (q.get('flags', 0) & 0x80000) or (q.get('flags', 0) & 0x0008)
                     or not in_scope_with_designed(qid, q)):
                 continue
-            qrec = [c for c in receivers.get(qid, []) if c in creatures and c not in TRAINING_ROOM]
+            qrec = [c for c in receivers.get(qid, []) if c in creatures and c not in NOT_OPEN_WORLD]
             locs = receiver_locations(q)
             if not qrec or not locs:
                 continue
@@ -1454,7 +1460,7 @@ def main():
                 # other rules (the top-up to count), and the copies of a named character are what this is about.
                 if o['type'] not in (3, 5) or max(o.get('count', 1), 1) != 1 or not mk or not tg:
                     continue
-                ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in TRAINING_ROOM]
+                ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in NOT_OPEN_WORLD]
                 unseen = [i for i in dict.fromkeys(members(tg)) if i in ids and i not in any_spawned and i not in designed_ids]
                 seen_names = {name(i) for i in ids if i in any_spawned or i in designed_ids}
                 # Only another copy of a unit the capture saw (the same name): the step's one character, standing elsewhere.
@@ -1578,7 +1584,7 @@ def main():
         locs = [wl.get(m.get('worldLocation2Id0%d' % i, 0)) for i in range(4)]
         locs = [w for w in locs if w and w['worldId'] in spawn_worlds]
         ids = list(dict.fromkeys([row.get('creature2Id', 0)] + members(row.get('targetGroupId', 0))))
-        ids = [i for i in ids if i in creatures and i not in TRAINING_ROOM]
+        ids = [i for i in ids if i in creatures and i not in NOT_OPEN_WORLD]
         if not ids or any(i in any_spawned or i in designed_ids for i in ids):
             continue
         ids = [i for i in ids if i not in designed_ids]
@@ -1692,7 +1698,7 @@ def main():
                 count = max(o.get('count', 1), 1)
                 if count <= 1:
                     continue
-                ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in TRAINING_ROOM]
+                ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in NOT_OPEN_WORLD]
                 if not ids:
                     continue
                 target = min(count, MAX_SPAWNS_PER_OBJECTIVE)

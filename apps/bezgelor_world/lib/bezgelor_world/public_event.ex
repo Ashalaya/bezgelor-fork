@@ -503,24 +503,53 @@ defmodule BezgelorWorld.PublicEvent do
   (activated a unit), `{:interact, creature_id, groups}` (talked to or
   interacted with it), `{:collect, item_id, count}` (looted an item),
   `{:depot, creature_id}` (used a depot). The objectives in `except` are left
-  alone (a unit that already counted for them, `Zone.Instance`).
-  """
-  @spec credit(t(), non_neg_integer() | nil, tuple(), integer(), [non_neg_integer()]) :: {t(), out()}
-  def credit(e, guid, what, now, except \\ [])
+  alone (a unit that already counted for them, `Zone.Instance`). `entry`: the used unit's own
+  checklist entry (0 to 31, its QuestChecklistIdx), or nil.
 
-  def credit(%__MODULE__{status: :active} = e, guid, what, now, except) do
+  A checklist objective (types 4 and 18) is a bitmask on the client, one bit per entry, and a unit
+  whose Creature2 asks about its own entry (PrerequisiteType 119, `Quest.ChecklistIndex`) is drawn by
+  that bit: Infestation's three vents (22493, prerequisite 7393) stand open while objective 228 is
+  active and their bit is clear, and close when it is set. When the unit that counted has an entry, the
+  objective keeps the bits of the entries done (`:entries`) and the client is sent those
+  (`status_view/1`); without one it is sent as many low bits as entries done, as before.
+  """
+  @spec credit(t(), non_neg_integer() | nil, tuple(), integer(), [non_neg_integer()], 0..31 | nil) :: {t(), out()}
+  def credit(e, guid, what, now, except \\ [], entry \\ nil)
+
+  def credit(%__MODULE__{status: :active} = e, guid, what, now, except, entry) do
     matches =
       for {id, o} <- e.objectives,
           o.status == :active,
           id not in except,
+          not entry_done?(o, entry),
           n = credit_amount(e, o.def, what),
           n > 0,
           do: {id, n}
 
-    Enum.reduce(matches, {e, []}, fn {id, n}, acc -> then_progress(acc, id, n, guid, now) end)
+    Enum.reduce(matches, {e, []}, fn {id, n}, {e, out} ->
+      then_progress({mark_entry(e, id, entry), out}, id, n, guid, now)
+    end)
   end
 
-  def credit(e, _guid, _what, _now, _except), do: {e, []}
+  def credit(e, _guid, _what, _now, _except, _entry), do: {e, []}
+
+  # The entry's bit in a checklist objective (before its progress, so the transition sent carries it).
+  defp mark_entry(e, id, entry) when is_integer(entry) and entry in 0..31 do
+    case e.objectives[id] do
+      %{status: :active, busy: false, def: %{type: type}} = o when type in [:activate_target_group_checklist, :talk_to_checklist] ->
+        o = Map.put(o, :entries, bor(Map.get(o, :entries, 0), 1 <<< entry))
+        %{e | objectives: Map.put(e.objectives, id, o)}
+
+      _ ->
+        e
+    end
+  end
+
+  defp mark_entry(e, _id, _entry), do: e
+
+  # An entry already done counts once for the whole group: the second player at a closed vent adds nothing.
+  defp entry_done?(o, entry) when is_integer(entry) and entry in 0..31, do: (Map.get(o, :entries, 0) &&& 1 <<< entry) != 0
+  defp entry_done?(_o, _entry), do: false
 
   @doc "The ids of the active objectives that `what` (as for `credit/5`) would advance."
   @spec crediting(t(), tuple()) :: [non_neg_integer()]
@@ -623,6 +652,31 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   def activate(e, _objective_id, _now, _max), do: {e, []}
+
+  @doc """
+  A script takes an active objective off the tracker again (back to inactive, its count kept): Infestation's "Find the
+  Medical Bay" (1438) while the hull breaches hold the group in the Cargo Bay. `activate/4` brings it back. The
+  sequence moves on only from successes, so an inactive objective of an earlier step waits for that.
+  """
+  @spec deactivate(t(), non_neg_integer(), integer()) :: {t(), out()}
+  def deactivate(%__MODULE__{status: :active} = e, objective_id, _now) do
+    case e.objectives[objective_id] do
+      %{status: :active} = o ->
+        o = %{o | status: :inactive}
+        e = %{e | objectives: Map.put(e.objectives, objective_id, o), dirty: MapSet.delete(e.dirty, objective_id)}
+
+        {e,
+         [
+           {:members, %World.ServerPublicEventObjectiveStatusUpdate{objective_id: objective_id, status: status_view(o)}},
+           {:transition, {:objective, objective_id, :inactive, o.count}}
+         ]}
+
+      _ ->
+        {e, []}
+    end
+  end
+
+  def deactivate(e, _objective_id, _now), do: {e, []}
 
   @doc """
   An objective succeeds whatever it counts (a tester starting an instance at a later boss,
@@ -1371,8 +1425,9 @@ defmodule BezgelorWorld.PublicEvent do
   # client's GetCount counts its set bits (WildStar64.exe 1.7.8.16042, objective vtable
   # +0x98 = 0x1405F76F0, for types 4 and 18 only). The engine counts the entries done, so
   # send that many low bits; a plain count of 3 would read as 2 entries, 4 as 1.
+  # Where the units that counted had their own entries (`credit/6`), those entries' bits.
   defp status_view(%{def: %{type: type}} = o) when type in [:activate_target_group_checklist, :talk_to_checklist],
-    do: %{status: o.status, count: checklist_mask(o.count), dynamic_max: o.dynamic_max, ratio: o.ratio}
+    do: %{status: o.status, count: entries_mask(o), dynamic_max: o.dynamic_max, ratio: o.ratio}
 
   defp status_view(o), do: %{status: o.status, count: o.count, dynamic_max: o.dynamic_max, ratio: o.ratio}
 
@@ -1380,6 +1435,26 @@ defmodule BezgelorWorld.PublicEvent do
   @doc false
   def checklist_mask(n) when n <= 0, do: 0
   def checklist_mask(n), do: (1 <<< min(n, 32)) - 1
+
+  # The bits of the entries done: the units' own entries where they had them, low bits for the rest
+  # (a script's advance, a unit with no entry), so the client counts the same number.
+  defp entries_mask(o) do
+    entries = Map.get(o, :entries, 0)
+    missing = max(o.count - popcount(entries), 0)
+    fill_low(entries, missing, 0)
+  end
+
+  defp fill_low(mask, 0, _bit), do: mask
+  defp fill_low(mask, _left, 32), do: mask
+
+  defp fill_low(mask, left, bit) do
+    if (mask &&& 1 <<< bit) == 0,
+      do: fill_low(mask ||| 1 <<< bit, left - 1, bit + 1),
+      else: fill_low(mask, left, bit + 1)
+  end
+
+  defp popcount(0), do: 0
+  defp popcount(n), do: (n &&& 1) + popcount(n >>> 1)
 
   @doc "A summary for the portal and tests."
   def summary(%__MODULE__{} = e, now) do

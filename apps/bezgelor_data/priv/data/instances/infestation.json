@@ -97,50 +97,107 @@
  "objectives": [],
  "spawns": [
   {
-   "id": "p0-1",
+   "id": "p7-1",
    "creature_id": 22493,
    "name": "Vent",
    "position": [
-    -5.25,
+    -5.15,
     -500.0,
-    30.87
+    30.84
+   ],
+   "yaw": 58.75,
+   "phase": 7,
+   "provenance": "derived",
+   "basis": "Objective 228 \"Close the ship vents on the Blue Sparrow\" (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); on area prop 1070943, the map's hinged vent of the same model (derived: the client's area files), where a community tester measured it in the client (reference); checklist entry 0 (designed)",
+   "faction1": 219,
+   "faction2": 219,
+   "quest_checklist_idx": 0,
+   "active_prop_id": 1070943,
+   "stand_state": 4
+  },
+  {
+   "id": "p7-2",
+   "creature_id": 22493,
+   "name": "Vent",
+   "position": [
+    11.23,
+    -500.0,
+    67.81
+   ],
+   "yaw": -112.39,
+   "phase": 7,
+   "provenance": "derived",
+   "basis": "Objective 228 \"Close the ship vents on the Blue Sparrow\" (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); on area prop 1070942, the map's hinged vent of the same model (derived: the client's area files), where a community tester measured it in the client (reference); checklist entry 1 (designed)",
+   "faction1": 219,
+   "faction2": 219,
+   "quest_checklist_idx": 1,
+   "active_prop_id": 1070942,
+   "stand_state": 4
+  },
+  {
+   "id": "p7-3",
+   "creature_id": 22493,
+   "name": "Vent",
+   "position": [
+    -10.99,
+    -500.0,
+    78.82
+   ],
+   "yaw": 121.62,
+   "phase": 7,
+   "provenance": "derived",
+   "basis": "Objective 228 \"Close the ship vents on the Blue Sparrow\" (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); on area prop 1070941, the map's hinged vent of the same model (derived: the client's area files), where a community tester measured it in the client (reference); checklist entry 2 (designed)",
+   "faction1": 219,
+   "faction2": 219,
+   "quest_checklist_idx": 2,
+   "active_prop_id": 1070941,
+   "stand_state": 4
+  },
+  {
+   "id": "p0-1",
+   "creature_id": 69877,
+   "name": "Cargo Container",
+   "position": [
+    -22.0,
+    -515.0,
+    131.0
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 228 (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); a vent on the unreferenced Blue Sparrow anchor 33178 is a guess",
+   "provenance": "reference",
+   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
   {
    "id": "p0-2",
-   "creature_id": 22493,
-   "name": "Vent",
+   "creature_id": 69877,
+   "name": "Cargo Container",
    "position": [
-    10.95,
-    -500.0,
-    67.29
+    -88.0,
+    -497.0,
+    101.0
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 228 (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); a vent on the unreferenced Blue Sparrow anchor 33177 is a guess",
+   "provenance": "reference",
+   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
   {
    "id": "p0-3",
-   "creature_id": 22493,
-   "name": "Vent",
+   "creature_id": 69877,
+   "name": "Cargo Container",
    "position": [
-    -10.94,
-    -499.7,
-    78.58
+    -89.0,
+    -494.0,
+    134.0
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 228 (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); a vent on the unreferenced Blue Sparrow anchor 33179 is a guess",
+   "provenance": "reference",
+   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
@@ -149,14 +206,14 @@
    "creature_id": 69877,
    "name": "Cargo Container",
    "position": [
-    -117.7,
-    -509.96,
-    138.92
+    -120.0,
+    -498.0,
+    180.0
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); a container on the unreferenced Cargo Bay anchor 29049 is a guess",
+   "provenance": "reference",
+   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
@@ -165,14 +222,14 @@
    "creature_id": 69877,
    "name": "Cargo Container",
    "position": [
-    -130.04,
-    -510.28,
-    145.71
+    13.0,
+    -497.0,
+    138.0
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); a container on the unreferenced Cargo Bay anchor 29082 is a guess",
+   "provenance": "reference",
+   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
@@ -181,1063 +238,489 @@
    "creature_id": 69877,
    "name": "Cargo Container",
    "position": [
-    -122.75,
-    -503.46,
-    126.84
+    -11.0,
+    -497.0,
+    113.0
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); a container on the unreferenced Cargo Bay anchor 29086 is a guess",
+   "provenance": "reference",
+   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
   {
    "id": "p0-7",
-   "creature_id": 69877,
-   "name": "Cargo Container",
+   "creature_id": 22494,
+   "name": "Expedition Door",
    "position": [
-    -121.84,
-    -510.26,
-    131.28
+    0.01,
+    -497.2,
+    100.75
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); a container on the unreferenced Cargo Bay anchor 29088 is a guess",
+   "provenance": "derived",
+   "basis": "Creature2 22494 \"Shiphand Door - W1232\" bound to area prop 1070889 (PRP_Shiphand_Door_000.m3, identity rotation), the airlock from the Blue Sparrow to the cargo ship (derived: the client's area files); shut until Scripts.InfestationDoors opens it",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1070889
   },
   {
    "id": "p0-8",
-   "creature_id": 69877,
-   "name": "Cargo Container",
+   "creature_id": 22494,
+   "name": "Expedition Door",
    "position": [
-    -131.09,
-    -505.38,
-    131.1
+    -72.39,
+    -512.68,
+    139.18
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); a container on the unreferenced Cargo Bay anchor 29089 is a guess",
+   "provenance": "derived",
+   "basis": "Creature2 22494 \"Shiphand Door - W1232\" bound to area prop 2209465 (PRP_Shiphand_Door_000.m3, identity rotation), from the Cargo Bay to the Medical Hallway (derived: the client's area files); shut until Scripts.InfestationDoors opens it",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2209465
   },
   {
    "id": "p0-9",
-   "creature_id": 69877,
-   "name": "Cargo Container",
+   "creature_id": 22494,
+   "name": "Expedition Door",
    "position": [
-    -99.76,
-    -512.96,
-    127.28
+    -34.13,
+    -522.84,
+    86.57
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); a container on the unreferenced Cargo Bay anchor 29091 is a guess",
+   "provenance": "derived",
+   "basis": "Creature2 22494 \"Shiphand Door - W1232\" bound to area prop 1070904 (PRP_Shiphand_Door_000.m3, identity rotation), from the Medical Hallway to the Medical Bay (derived: the client's area files); shut until Scripts.InfestationDoors opens it",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1070904
   },
   {
    "id": "p0-10",
-   "creature_id": 22778,
-   "name": "Dead Shiphand",
+   "creature_id": 22780,
+   "name": "Captain Lairdell's Log",
    "position": [
-    5.46,
-    -500.0,
-    -12.14
+    12.0,
+    -498.0,
+    79.0
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Creature2 22778 \"Dead Shiphand\" (W1232: \"Shiphand Corpse\") on the Blue Sparrow: flavour, a guess",
-   "faction1": 219,
-   "faction2": 219
+   "provenance": "reference",
+   "basis": "Creature2 22780 (W1232 journal object, activate 1817, Datacube volume) (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "faction1": 466,
+   "faction2": 466,
+   "quest_checklist_idx": 0
   },
   {
    "id": "p0-11",
-   "creature_id": 22778,
-   "name": "Dead Shiphand",
+   "creature_id": 22780,
+   "name": "Captain Lairdell's Log",
    "position": [
-    4.41,
-    -500.0,
-    14.01
+    -13.0,
+    -496.0,
+    120.0
    ],
    "yaw": 0.0,
    "phase": 0,
-   "provenance": "guess",
-   "basis": "Creature2 22778 \"Dead Shiphand\" (W1232: \"Shiphand Corpse\") on the Blue Sparrow: flavour, a guess",
+   "provenance": "reference",
+   "basis": "Creature2 22780 (W1232 journal object, activate 1817, Datacube volume) (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "faction1": 466,
+   "faction2": 466,
+   "quest_checklist_idx": 1
+  },
+  {
+   "id": "p0-12",
+   "creature_id": 22780,
+   "name": "Captain Lairdell's Log",
+   "position": [
+    -95.0,
+    -492.0,
+    140.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 22780 (W1232 journal object, activate 1817, Datacube volume) (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "faction1": 466,
+   "faction2": 466,
+   "quest_checklist_idx": 2
+  },
+  {
+   "id": "p0-13",
+   "creature_id": 22780,
+   "name": "Captain Lairdell's Log",
+   "position": [
+    -41.0,
+    -512.0,
+    146.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 22780 (W1232 journal object, activate 1817, Datacube volume) (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "faction1": 466,
+   "faction2": 466,
+   "quest_checklist_idx": 3
+  },
+  {
+   "id": "p0-14",
+   "creature_id": 41188,
+   "name": "Shipping Manifest Cassette",
+   "position": [
+    -73.0,
+    -495.0,
+    103.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 41188 (W1232 journal object, activate 1817, Datacube volume) (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
   {
-   "id": "p1-1",
-   "creature_id": 36844,
-   "name": "Hull Breach",
+   "id": "p0-15",
+   "creature_id": 41190,
+   "name": "Medical Log",
    "position": [
-    3.4,
-    -497.08,
-    112.08
+    -23.5,
+    -524.35,
+    34.0
    ],
    "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Objective 1007 (6, TargetGroup 4516 = Creature2 36844 \"Hull Breach\") (derived); a breach on the unreferenced Cargo Dock / Cargo Bay anchor 33169 is a guess",
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 41190 (W1232 journal object, activate 1817, Datacube volume) (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "faction1": 219,
+   "faction2": 219,
+   "roll": -90.0,
+   "keep_height": true
+  },
+  {
+   "id": "p0-16",
+   "creature_id": 22686,
+   "name": "Ensign Bardlet",
+   "position": [
+    -34.0,
+    -522.0,
+    57.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 22686 \"Ensign Bardlet\" (W1232) (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
   {
-   "id": "p1-2",
-   "creature_id": 36844,
-   "name": "Hull Breach",
+   "id": "p0-17",
+   "creature_id": 22806,
+   "name": "Return to Nexus",
    "position": [
-    -0.35,
-    -497.14,
-    104.02
+    5.68,
+    -498.0,
+    -12.35
    ],
-   "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Objective 1007 (6, TargetGroup 4516 = Creature2 36844 \"Hull Breach\") (derived); a breach on the unreferenced Cargo Dock / Cargo Bay anchor 49449 is a guess",
+   "yaw": 98.25,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 22806 \"Return to Nexus\" (W1232 instance exit, InstancePortal 8 type 3, activate 29644) (derived); the place is measured in the client by a community tester on retail",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 14,
+   "keep_height": true
+  },
+  {
+   "id": "p0-18",
+   "creature_id": 71764,
+   "name": "Captain Tolben",
+   "position": [
+    4.27,
+    -499.99,
+    13.61
+   ],
+   "yaw": 55.83,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 71764 \"Captain Tolben\" (W1232, quest giver of 10127); the place is measured in the client by a community tester on retail",
    "faction1": 219,
    "faction2": 219
   },
   {
-   "id": "p1-3",
-   "creature_id": 36844,
-   "name": "Hull Breach",
-   "position": [
-    -43.23,
-    -497.28,
-    138.58
-   ],
-   "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Objective 1007 (6, TargetGroup 4516 = Creature2 36844 \"Hull Breach\") (derived); a breach on the unreferenced Cargo Dock / Cargo Bay anchor 33173 is a guess",
-   "faction1": 219,
-   "faction2": 219
-  },
-  {
-   "id": "p1-4",
-   "creature_id": 36844,
-   "name": "Hull Breach",
-   "position": [
-    -56.33,
-    -497.28,
-    138.59
-   ],
-   "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Objective 1007 (6, TargetGroup 4516 = Creature2 36844 \"Hull Breach\") (derived); a breach on the unreferenced Cargo Dock / Cargo Bay anchor 49450 is a guess",
-   "faction1": 219,
-   "faction2": 219
-  },
-  {
-   "id": "p1-5",
-   "creature_id": 36844,
-   "name": "Hull Breach",
-   "position": [
-    -71.53,
-    -497.18,
-    114.63
-   ],
-   "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Objective 1007 (6, TargetGroup 4516 = Creature2 36844 \"Hull Breach\") (derived); a breach on the unreferenced Cargo Dock / Cargo Bay anchor 33167 is a guess",
-   "faction1": 219,
-   "faction2": 219
-  },
-  {
-   "id": "p1-6",
-   "creature_id": 36844,
-   "name": "Hull Breach",
-   "position": [
-    -99.65,
-    -512.37,
-    147.62
-   ],
-   "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Objective 1007 (6, TargetGroup 4516 = Creature2 36844 \"Hull Breach\") (derived); a breach on the unreferenced Cargo Dock / Cargo Bay anchor 33168 is a guess",
-   "faction1": 219,
-   "faction2": 219
-  },
-  {
-   "id": "p1-7",
-   "creature_id": {
-    "normal": 36852,
-    "veteran": 69089
-   },
-   "name": "Blue Sparrow Shiphand",
-   "position": [
-    5.9,
-    -497.08,
-    114.58
-   ],
-   "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Objective 1006 (derived); Creature2 36852 \"Hull Breach Victim\" (faction 843, level 18-19: derived) beside a breach is a guess",
-   "faction1": 843,
-   "faction2": 843
-  },
-  {
-   "id": "p1-8",
-   "creature_id": {
-    "normal": 36852,
-    "veteran": 69089
-   },
-   "name": "Blue Sparrow Shiphand",
-   "position": [
-    2.15,
-    -497.14,
-    106.52
-   ],
-   "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Objective 1006 (derived); Creature2 36852 \"Hull Breach Victim\" (faction 843, level 18-19: derived) beside a breach is a guess",
-   "faction1": 843,
-   "faction2": 843
-  },
-  {
-   "id": "p1-9",
-   "creature_id": {
-    "normal": 36852,
-    "veteran": 69089
-   },
-   "name": "Blue Sparrow Shiphand",
-   "position": [
-    -40.73,
-    -497.28,
-    141.08
-   ],
-   "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Objective 1006 (derived); Creature2 36852 \"Hull Breach Victim\" (faction 843, level 18-19: derived) beside a breach is a guess",
-   "faction1": 843,
-   "faction2": 843
-  },
-  {
-   "id": "p1-10",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
-   "position": [
-    -39.23,
-    -497.28,
-    138.58
-   ],
-   "yaw": -90.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 22670 \"Virulent Parasite\" (faction 849, \"Horde\", level 19-20: derived), the horde of the cargo ship; a pack at the Cargo Dock is a guess",
-   "faction1": 849,
-   "faction2": 849
-  },
-  {
-   "id": "p1-11",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
-   "position": [
-    -43.23,
-    -497.28,
-    142.58
-   ],
-   "yaw": 180.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 22670 \"Virulent Parasite\" (faction 849, \"Horde\", level 19-20: derived), the horde of the cargo ship; a pack at the Cargo Dock is a guess",
-   "faction1": 849,
-   "faction2": 849
-  },
-  {
-   "id": "p1-12",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
-   "position": [
-    -47.23,
-    -497.28,
-    138.58
-   ],
-   "yaw": 90.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 22670 \"Virulent Parasite\" (faction 849, \"Horde\", level 19-20: derived), the horde of the cargo ship; a pack at the Cargo Dock is a guess",
-   "faction1": 849,
-   "faction2": 849
-  },
-  {
-   "id": "p1-13",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
-   "position": [
-    -43.23,
-    -497.28,
-    134.58
-   ],
-   "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 22670 \"Virulent Parasite\" (faction 849, \"Horde\", level 19-20: derived), the horde of the cargo ship; a pack at the Cargo Dock is a guess",
-   "faction1": 849,
-   "faction2": 849
-  },
-  {
-   "id": "p1-14",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
-   "position": [
-    -67.53,
-    -497.18,
-    114.63
-   ],
-   "yaw": -90.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 22670 \"Virulent Parasite\" (faction 849, \"Horde\", level 19-20: derived); a pack in the Cargo Bay is a guess",
-   "faction1": 849,
-   "faction2": 849
-  },
-  {
-   "id": "p1-15",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
-   "position": [
-    -71.53,
-    -497.18,
-    118.63
-   ],
-   "yaw": 180.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 22670 \"Virulent Parasite\" (faction 849, \"Horde\", level 19-20: derived); a pack in the Cargo Bay is a guess",
-   "faction1": 849,
-   "faction2": 849
-  },
-  {
-   "id": "p1-16",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
-   "position": [
-    -75.53,
-    -497.18,
-    114.63
-   ],
-   "yaw": 90.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 22670 \"Virulent Parasite\" (faction 849, \"Horde\", level 19-20: derived); a pack in the Cargo Bay is a guess",
-   "faction1": 849,
-   "faction2": 849
-  },
-  {
-   "id": "p1-17",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
-   "position": [
-    -71.53,
-    -497.18,
-    110.63
-   ],
-   "yaw": 0.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 22670 \"Virulent Parasite\" (faction 849, \"Horde\", level 19-20: derived); a pack in the Cargo Bay is a guess",
-   "faction1": 849,
-   "faction2": 849
-  },
-  {
-   "id": "p1-18",
+   "id": "p0-19",
    "creature_id": {
     "normal": 36505,
     "veteran": 69020
    },
    "name": "Scuttling Shredder",
    "position": [
-    -96.15,
-    -512.37,
-    147.62
+    -124.0,
+    -510.21,
+    137.88
    ],
    "yaw": -90.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 36505 \"Scuttling Shredder\" (faction 218, level 20-21: derived) and 22670 Virulent Parasite; a pack in the Cargo Bay is a guess",
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 36505 \"Scuttling Shredder\" (faction 218: derived): four in the Cargo Bay (a community tester on retail: the place, reference); in a ring of 2.5 m (guess)",
    "faction1": 218,
    "faction2": 218
   },
   {
-   "id": "p1-19",
+   "id": "p0-20",
    "creature_id": {
     "normal": 36505,
     "veteran": 69020
    },
    "name": "Scuttling Shredder",
    "position": [
-    -101.4,
-    -512.37,
-    150.65
-   ],
-   "yaw": 150.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 36505 \"Scuttling Shredder\" (faction 218, level 20-21: derived) and 22670 Virulent Parasite; a pack in the Cargo Bay is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p1-20",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
-   "position": [
-    -101.4,
-    -512.37,
-    144.59
-   ],
-   "yaw": 30.0,
-   "phase": 1,
-   "provenance": "guess",
-   "basis": "Creature2 36505 \"Scuttling Shredder\" (faction 218, level 20-21: derived) and 22670 Virulent Parasite; a pack in the Cargo Bay is a guess",
-   "faction1": 849,
-   "faction2": 849
-  },
-  {
-   "id": "p2-1",
-   "creature_id": {
-    "normal": 22669,
-    "veteran": 69018
-   },
-   "name": "Lumbering Parasite",
-   "position": [
-    -113.52,
-    -510.27,
-    132.22
-   ],
-   "yaw": -90.0,
-   "phase": 2,
-   "provenance": "guess",
-   "basis": "Objective 229 (Exterminate; Creature2 22669 \"Lumbering Parasite\", faction 218, level 21-22, difficulty 4: derived); four round the centre of the Cargo Bay (anchor 49445, r53) is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p2-2",
-   "creature_id": {
-    "normal": 22669,
-    "veteran": 69018
-   },
-   "name": "Lumbering Parasite",
-   "position": [
-    -124.52,
-    -510.27,
-    143.22
+    -126.5,
+    -510.21,
+    140.38
    ],
    "yaw": 180.0,
-   "phase": 2,
-   "provenance": "guess",
-   "basis": "Objective 229 (Exterminate; Creature2 22669 \"Lumbering Parasite\", faction 218, level 21-22, difficulty 4: derived); four round the centre of the Cargo Bay (anchor 49445, r53) is a guess",
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 36505 \"Scuttling Shredder\" (faction 218: derived): four in the Cargo Bay (a community tester on retail: the place, reference); in a ring of 2.5 m (guess)",
    "faction1": 218,
    "faction2": 218
   },
   {
-   "id": "p2-3",
+   "id": "p0-21",
    "creature_id": {
-    "normal": 22669,
-    "veteran": 69018
+    "normal": 36505,
+    "veteran": 69020
    },
-   "name": "Lumbering Parasite",
+   "name": "Scuttling Shredder",
    "position": [
-    -135.52,
-    -510.27,
-    132.22
+    -129.0,
+    -510.21,
+    137.88
    ],
    "yaw": 90.0,
-   "phase": 2,
-   "provenance": "guess",
-   "basis": "Objective 229 (Exterminate; Creature2 22669 \"Lumbering Parasite\", faction 218, level 21-22, difficulty 4: derived); four round the centre of the Cargo Bay (anchor 49445, r53) is a guess",
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 36505 \"Scuttling Shredder\" (faction 218: derived): four in the Cargo Bay (a community tester on retail: the place, reference); in a ring of 2.5 m (guess)",
    "faction1": 218,
    "faction2": 218
   },
   {
-   "id": "p2-4",
+   "id": "p0-22",
    "creature_id": {
-    "normal": 22669,
-    "veteran": 69018
+    "normal": 36505,
+    "veteran": 69020
    },
-   "name": "Lumbering Parasite",
+   "name": "Scuttling Shredder",
    "position": [
-    -124.52,
-    -510.27,
-    121.22
+    -126.5,
+    -510.21,
+    135.38
    ],
    "yaw": 0.0,
-   "phase": 2,
-   "provenance": "guess",
-   "basis": "Objective 229 (Exterminate; Creature2 22669 \"Lumbering Parasite\", faction 218, level 21-22, difficulty 4: derived); four round the centre of the Cargo Bay (anchor 49445, r53) is a guess",
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 36505 \"Scuttling Shredder\" (faction 218: derived): four in the Cargo Bay (a community tester on retail: the place, reference); in a ring of 2.5 m (guess)",
    "faction1": 218,
    "faction2": 218
   },
   {
-   "id": "p2-5",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
+   "id": "p0-23",
+   "creature_id": {
+    "normal": 36505,
+    "veteran": 69020
+   },
+   "name": "Scuttling Shredder",
    "position": [
-    -129.16,
-    -505.35,
-    90.78
+    -129.84,
+    -510.26,
+    106.77
    ],
    "yaw": -90.0,
-   "phase": 2,
-   "provenance": "guess",
-   "basis": "Creature2 22670 Virulent Parasite; a pack in the Cargo Bay is a guess",
-   "faction1": 849,
-   "faction2": 849
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 36505 \"Scuttling Shredder\" and 36506 \"Lashing Horror\" (faction 218: derived): two and one in the Cargo Bay (a community tester on retail: the place, reference); in a ring of 2.5 m (guess)",
+   "faction1": 218,
+   "faction2": 218
   },
   {
-   "id": "p2-6",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
+   "id": "p0-24",
+   "creature_id": {
+    "normal": 36505,
+    "veteran": 69020
+   },
+   "name": "Scuttling Shredder",
    "position": [
-    -134.41,
-    -505.35,
-    93.81
+    -133.59,
+    -510.26,
+    108.94
    ],
-   "yaw": 150.0,
-   "phase": 2,
-   "provenance": "guess",
-   "basis": "Creature2 22670 Virulent Parasite; a pack in the Cargo Bay is a guess",
-   "faction1": 849,
-   "faction2": 849
+   "yaw": 150.1,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 36505 \"Scuttling Shredder\" and 36506 \"Lashing Horror\" (faction 218: derived): two and one in the Cargo Bay (a community tester on retail: the place, reference); in a ring of 2.5 m (guess)",
+   "faction1": 218,
+   "faction2": 218
   },
   {
-   "id": "p2-7",
-   "creature_id": 22670,
-   "name": "Virulent Parasite",
+   "id": "p0-25",
+   "creature_id": {
+    "normal": 36506,
+    "veteran": 69021
+   },
+   "name": "Lashing Horror",
    "position": [
-    -134.41,
-    -505.35,
-    87.75
+    -133.59,
+    -510.26,
+    104.6
    ],
-   "yaw": 30.0,
-   "phase": 2,
-   "provenance": "guess",
-   "basis": "Creature2 22670 Virulent Parasite; a pack in the Cargo Bay is a guess",
-   "faction1": 849,
-   "faction2": 849
+   "yaw": 29.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 36505 \"Scuttling Shredder\" and 36506 \"Lashing Horror\" (faction 218: derived): two and one in the Cargo Bay (a community tester on retail: the place, reference); in a ring of 2.5 m (guess)",
+   "faction1": 218,
+   "faction2": 218
   },
   {
-   "id": "p3-1",
+   "id": "p0-26",
+   "creature_id": 22662,
+   "name": "Control Panel",
+   "position": [
+    -28.65,
+    -520.41,
+    88.66
+   ],
+   "yaw": 158.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 22662 \"Control Panel - W1232 - Quest NPC\" (activate spell 1817, 2 s) (derived); by the door to the Medical Bay at the distances of Outpost M-13's Door Controls from their gate (a community tester; derived from the two maps' area props), the Jabbithole sighting agrees within 1.5 m (reference); Scripts.InfestationShip opens the door",
+   "faction1": 219,
+   "faction2": 219,
+   "keep_height": true
+  },
+  {
+   "id": "p0-27",
+   "creature_id": 22662,
+   "name": "Control Panel",
+   "position": [
+    -39.85,
+    -520.41,
+    84.54
+   ],
+   "yaw": -21.599999999999994,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 22662 \"Control Panel - W1232 - Quest NPC\" (derived); the inside panel of the Medical Bay door: placed by a community tester in the client (x), mirrored from the outside panel through the door (height and distance from the door, turned 180 degrees) (designed); Scripts.InfestationShip opens the door",
+   "faction1": 219,
+   "faction2": 219,
+   "keep_height": true
+  },
+  {
+   "id": "p0-28",
    "creature_id": 22489,
    "name": "Medical Supplies",
    "position": [
-    -64.71,
-    -512.9,
-    138.77
+    -81.64,
+    -525.28,
+    46.19
+   ],
+   "yaw": 183.2,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Objective 230 \"Find Medical Supplies aboard the X-82 Cargo Ship\" (TargetGroup 2323 = Creature2 22489 \"Medical Supplies\") (derived); there from the start (the client lets it be used only while 230 is active and 4698 is not: prerequisite 7404, derived); in the Medical Bay where a community tester measured it in the client (the archived Jabbithole sighting -78 -525 51 is 4 m off)",
+   "faction1": 219,
+   "faction2": 219,
+   "keep_height": true
+  },
+  {
+   "id": "p3-1",
+   "creature_id": 23837,
+   "name": "Contaminated Shiphand",
+   "position": [
+    -33.0,
+    -515.0,
+    139.0
    ],
    "yaw": 0.0,
    "phase": 3,
-   "provenance": "guess",
-   "basis": "Objective 230 (TargetGroup 2323 = Creature2 22489 \"Medical Supplies\") (derived); on the Medical Hallway anchor 45841 (r5) is a guess",
-   "faction1": 219,
-   "faction2": 219
+   "provenance": "reference",
+   "basis": "Objective 231 \"Use medicine to heal Contaminated Shiphands\" (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "faction1": 843,
+   "faction2": 843
   },
   {
    "id": "p3-2",
-   "creature_id": 22864,
-   "name": "Medical Supply Carton",
+   "creature_id": 23837,
+   "name": "Contaminated Shiphand",
    "position": [
-    -26.25,
-    -521.0,
-    88.99
+    -100.0,
+    -512.0,
+    147.0
    ],
    "yaw": 0.0,
    "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 22864 \"Medical Supply Carton\" (W1232): flavour beside the supplies, a guess",
-   "faction1": 219,
-   "faction2": 219
+   "provenance": "reference",
+   "basis": "Objective 231 \"Use medicine to heal Contaminated Shiphands\" (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "faction1": 843,
+   "faction2": 843
   },
   {
    "id": "p3-3",
-   "creature_id": 22864,
-   "name": "Medical Supply Carton",
+   "creature_id": 23837,
+   "name": "Contaminated Shiphand",
    "position": [
-    -33.75,
-    -521.14,
-    97.23
+    -53.0,
+    -514.0,
+    146.0
    ],
    "yaw": 0.0,
    "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 22864 \"Medical Supply Carton\" (W1232): flavour beside the supplies, a guess",
-   "faction1": 219,
-   "faction2": 219
+   "provenance": "reference",
+   "basis": "Objective 231 \"Use medicine to heal Contaminated Shiphands\" (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "faction1": 843,
+   "faction2": 843
   },
   {
    "id": "p3-4",
-   "creature_id": 22864,
-   "name": "Medical Supply Carton",
+   "creature_id": 23837,
+   "name": "Contaminated Shiphand",
    "position": [
-    -37.7,
-    -514.26,
-    120.63
+    -71.0,
+    -497.0,
+    114.0
    ],
    "yaw": 0.0,
    "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 22864 \"Medical Supply Carton\" (W1232): flavour beside the supplies, a guess",
-   "faction1": 219,
-   "faction2": 219
+   "provenance": "reference",
+   "basis": "Objective 231 \"Use medicine to heal Contaminated Shiphands\" (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "faction1": 843,
+   "faction2": 843
   },
   {
    "id": "p3-5",
    "creature_id": 23837,
    "name": "Contaminated Shiphand",
    "position": [
-    -30.25,
-    -521.0,
-    90.99
+    3.0,
+    -497.0,
+    111.0
    ],
    "yaw": 0.0,
    "phase": 3,
-   "provenance": "guess",
-   "basis": "Objective 231 (derived; Exterminate, optional); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); four along the Medical Hallway is a guess",
+   "provenance": "reference",
+   "basis": "Objective 231 \"Use medicine to heal Contaminated Shiphands\" (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 843,
    "faction2": 843
-  },
-  {
-   "id": "p3-6",
-   "creature_id": 23837,
-   "name": "Contaminated Shiphand",
-   "position": [
-    -37.75,
-    -521.14,
-    99.23
-   ],
-   "yaw": 0.0,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Objective 231 (derived; Exterminate, optional); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); four along the Medical Hallway is a guess",
-   "faction1": 843,
-   "faction2": 843
-  },
-  {
-   "id": "p3-7",
-   "creature_id": 23837,
-   "name": "Contaminated Shiphand",
-   "position": [
-    -41.7,
-    -514.26,
-    122.63
-   ],
-   "yaw": 0.0,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Objective 231 (derived; Exterminate, optional); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); four along the Medical Hallway is a guess",
-   "faction1": 843,
-   "faction2": 843
-  },
-  {
-   "id": "p3-8",
-   "creature_id": 23837,
-   "name": "Contaminated Shiphand",
-   "position": [
-    -66.71,
-    -512.9,
-    140.77
-   ],
-   "yaw": 0.0,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Objective 231 (derived; Exterminate, optional); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); four along the Medical Hallway is a guess",
-   "faction1": 843,
-   "faction2": 843
-  },
-  {
-   "id": "p3-9",
-   "creature_id": {
-    "normal": 36506,
-    "veteran": 69021
-   },
-   "name": "Lashing Horror",
-   "position": [
-    -49.63,
-    -514.27,
-    147.1
-   ],
-   "yaw": -90.0,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" (faction 218, level 20-21: derived); a pack in the Medical Hallway is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p3-10",
-   "creature_id": {
-    "normal": 36506,
-    "veteran": 69021
-   },
-   "name": "Lashing Horror",
-   "position": [
-    -54.88,
-    -514.27,
-    150.13
-   ],
-   "yaw": 150.0,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" (faction 218, level 20-21: derived); a pack in the Medical Hallway is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p3-11",
-   "creature_id": {
-    "normal": 36505,
-    "veteran": 69020
-   },
-   "name": "Scuttling Shredder",
-   "position": [
-    -54.88,
-    -514.27,
-    144.07
-   ],
-   "yaw": 30.0,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" (faction 218, level 20-21: derived); a pack in the Medical Hallway is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p3-12",
-   "creature_id": {
-    "normal": 36506,
-    "veteran": 69021
-   },
-   "name": "Lashing Horror",
-   "position": [
-    -65.91,
-    -512.9,
-    138.46
-   ],
-   "yaw": -90.0,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" (faction 218, level 20-21: derived); a pair in the Medical Hallway is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p3-13",
-   "creature_id": {
-    "normal": 36506,
-    "veteran": 69021
-   },
-   "name": "Lashing Horror",
-   "position": [
-    -71.91,
-    -512.9,
-    138.46
-   ],
-   "yaw": 90.0,
-   "phase": 3,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" (faction 218, level 20-21: derived); a pair in the Medical Hallway is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-1",
-   "creature_id": {
-    "normal": 36506,
-    "veteran": 69021
-   },
-   "name": "Lashing Horror",
-   "position": [
-    -33.58,
-    -525.59,
-    6.06
-   ],
-   "yaw": -90.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-2",
-   "creature_id": {
-    "normal": 36505,
-    "veteran": 69020
-   },
-   "name": "Scuttling Shredder",
-   "position": [
-    -39.58,
-    -525.59,
-    6.06
-   ],
-   "yaw": 90.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-3",
-   "creature_id": {
-    "normal": 36506,
-    "veteran": 69021
-   },
-   "name": "Lashing Horror",
-   "position": [
-    -74.44,
-    -525.41,
-    34.43
-   ],
-   "yaw": -90.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-4",
-   "creature_id": {
-    "normal": 36505,
-    "veteran": 69020
-   },
-   "name": "Scuttling Shredder",
-   "position": [
-    -78.94,
-    -525.41,
-    37.03
-   ],
-   "yaw": 150.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-5",
-   "creature_id": {
-    "normal": 53820,
-    "veteran": 69023
-   },
-   "name": "Lashing Terror",
-   "position": [
-    -78.94,
-    -525.41,
-    31.83
-   ],
-   "yaw": 30.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-6",
-   "creature_id": {
-    "normal": 36506,
-    "veteran": 69021
-   },
-   "name": "Lashing Horror",
-   "position": [
-    -31.44,
-    -522.66,
-    83.38
-   ],
-   "yaw": -90.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-7",
-   "creature_id": {
-    "normal": 36505,
-    "veteran": 69020
-   },
-   "name": "Scuttling Shredder",
-   "position": [
-    -37.44,
-    -522.66,
-    83.38
-   ],
-   "yaw": 90.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-8",
-   "creature_id": {
-    "normal": 36506,
-    "veteran": 69021
-   },
-   "name": "Lashing Horror",
-   "position": [
-    -73.78,
-    -524.58,
-    28.57
-   ],
-   "yaw": -90.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-9",
-   "creature_id": {
-    "normal": 36505,
-    "veteran": 69020
-   },
-   "name": "Scuttling Shredder",
-   "position": [
-    -78.28,
-    -524.58,
-    31.17
-   ],
-   "yaw": 150.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-10",
-   "creature_id": {
-    "normal": 53820,
-    "veteran": 69023
-   },
-   "name": "Lashing Terror",
-   "position": [
-    -78.28,
-    -524.58,
-    25.97
-   ],
-   "yaw": 30.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-11",
-   "creature_id": {
-    "normal": 36506,
-    "veteran": 69021
-   },
-   "name": "Lashing Horror",
-   "position": [
-    -73.67,
-    -524.6,
-    38.76
-   ],
-   "yaw": -90.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-12",
-   "creature_id": {
-    "normal": 36505,
-    "veteran": 69020
-   },
-   "name": "Scuttling Shredder",
-   "position": [
-    -79.67,
-    -524.6,
-    38.76
-   ],
-   "yaw": 90.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-13",
-   "creature_id": {
-    "normal": 36506,
-    "veteran": 69021
-   },
-   "name": "Lashing Horror",
-   "position": [
-    -62.9,
-    -525.54,
-    7.69
-   ],
-   "yaw": -90.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-14",
-   "creature_id": {
-    "normal": 36505,
-    "veteran": 69020
-   },
-   "name": "Scuttling Shredder",
-   "position": [
-    -67.4,
-    -525.54,
-    10.29
-   ],
-   "yaw": 150.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p4-15",
-   "creature_id": {
-    "normal": 53820,
-    "veteran": 69023
-   },
-   "name": "Lashing Terror",
-   "position": [
-    -67.4,
-    -525.54,
-    5.09
-   ],
-   "yaw": 30.0,
-   "phase": 4,
-   "provenance": "guess",
-   "basis": "Creature2 36506 \"Lashing Horror\" / 36505 \"Scuttling Shredder\" / 53820 \"Lashing Terror\" (faction 218, level 20-21: derived); a pack on the unreferenced Medical Bay anchor is a guess",
-   "faction1": 218,
-   "faction2": 218
   },
   {
    "id": "p5-1",
@@ -1254,7 +737,7 @@
    "yaw": 180.0,
    "phase": 5,
    "provenance": "derived",
-   "basis": "Objective 4698 (TargetGroup 12905 = Creature2 69871 \"Lashing Fiend (Veteran) - Infestation Shiphand Holdout\", at WorldLocation2 16400 r25) (derived); the tables hold only the veteran fiend and veteran \"Lashing Spawn\" (69870): the normal version has none, so the normal mission uses three Lashing Terrors as the attack (designed, guess)",
+   "basis": "Objective 4698 \"Defeat the attack on medbay\" (TargetGroup 12905 = Creature2 69871 \"Lashing Fiend (Veteran) - Infestation Shiphand Holdout\", at WorldLocation2 16400 r25) (derived); the tables hold only the veteran fiend and veteran \"Lashing Spawn\" (69870): the normal version has none, so the normal mission uses three Lashing Terrors as the attack (designed, guess)",
    "faction1": 218,
    "faction2": 218,
    "role": "boss",
@@ -1363,14 +846,14 @@
    },
    "name": "Cyclopean Parasite",
    "position": [
-    -34.46,
-    -522.66,
-    69.11
+    0.58,
+    -499.98,
+    32.55
    ],
-   "yaw": -143.0,
+   "yaw": 178.75,
    "phase": 6,
    "provenance": "derived",
-   "basis": "Objective 1500 (Exterminate, flags 0x2000020; Creature2 26833, faction 845, level 21, difficulty 5: derived); in the middle of the Medical Bay (anchor 32902, r16) is a guess",
+   "basis": "Objective 1500 \"Kill the Cyclopean Parasite aboard the X-82 Cargo Ship\" (Exterminate, flags 0x2000020; Creature2 26833, faction 845, level 21, difficulty 5: derived); on the Blue Sparrow by the entrance, where a community tester placed it in the client (retail; the 166 Jabbithole sightings lie around it) and \"grab the medical supplies and make your way back to the entrance\" (reference: https://wildstar.fandom.com/wiki/Infestation)",
    "faction1": 845,
    "faction2": 845,
    "role": "boss",
@@ -1390,7 +873,7 @@
    "basis": "Creature2 26833 Cyclopean Parasite; archived page cyclopean-parasite-25",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20210410/http://www.jabbithole.com/npcs/cyclopean-parasite-25 (health 32993-117596, 50 Superior, last seen in Drop 5, snapshot 20210410); http://web.archive.org/web/20230930/http://www.jabbithole.com/npcs/cyclopean-parasite-25-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20230930). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20210410/http://www.jabbithole.com/npcs/cyclopean-parasite-25 (health 32993-117596, 50 Superior, last seen in Drop 5, snapshot 20210410); http://web.archive.org/web/20230930/http://www.jabbithole.com/npcs/cyclopean-parasite-25-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20230930). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0 (retail damage)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1432,15 +915,8 @@
        "every_ms": 24000,
        "jitter_ms": 1500,
        "target": "random_player",
-       "hazard": {
-        "creature": 56572,
-        "linger_ms": 7000,
-        "faction": 691,
-        "level": 21,
-        "damage_scale": 0.08
-       },
        "provenance": "guess",
-       "basis": "Spell4 38501 \"Burrowing Assault\" ([TELEGRAPH](ct) Dracus Boss (Base - Tank) - Burrowing Assault - GTAE -): cast 3.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of cyclopean-parasite-25 (reference); the order and the timing are ours (guess)"
+       "basis": "Spell4 38501 \"Burrowing Assault\" ([TELEGRAPH](ct) Dracus Boss (Base - Tank) - Burrowing Assault - GTAE -): cast 3.0 s, cooldown 0 s, cast by the boss at a random player: it burrows to the player and comes up there (derived); listed on the archived page of cyclopean-parasite-25 (reference); the order and the timing are ours (guess)"
       }
      ],
      "phases": [
@@ -1454,13 +930,14 @@
      "tuning": {
       "normal": {
        "health": 32993,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 117596
       }
      }
-    }
+    },
+    "module": "InfestationCyclopean"
    },
    "objective_id": 1500,
    "notes": "The final boss of the cargo ship: a Dracus parasite the size of the medical bay."
@@ -1477,7 +954,7 @@
    "basis": "Creature2 69871 Lashing Fiend (Veteran) - Infestation Shiphand Holdout; archived pages lashing-fiend-25-veteran (health) and lashing-terror-25 (abilities, normal health); 53820 Lashing Terror stands in on normal (designed)",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20200108/http://www.jabbithole.com/npcs/lashing-terror-25 (health 9106-34821, 50 Challenger, last seen in Drop 5, snapshot 20200108); http://web.archive.org/web/20231003/http://www.jabbithole.com/npcs/lashing-fiend-25-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20231003). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20200108/http://www.jabbithole.com/npcs/lashing-terror-25 (health 9106-34821, 50 Challenger, last seen in Drop 5, snapshot 20200108); http://web.archive.org/web/20231003/http://www.jabbithole.com/npcs/lashing-fiend-25-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20231003). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0 (retail damage)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1524,7 +1001,7 @@
      "tuning": {
       "normal": {
        "health": 9106,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 117596
@@ -1541,19 +1018,17 @@
   "provenance": "guess",
   "basis": "Designed rooms (tools/research/infestation.py): see public_event_expeditions.json phase_on",
   "counts": {
-   "0": 11,
-   "1": 20,
-   "2": 7,
-   "3": 13,
-   "4": 15,
+   "0": 28,
+   "3": 5,
    "5": 6,
-   "6": 1
+   "6": 1,
+   "7": 3
   }
  },
  "notes": [
   "Infestation is a shiphand (renamed expedition by the 2015 Reloaded patch). Matching maps 74 (normal), 81 (veteran), 117 (Prime); entered through the group finder, the Transport to Blue Sparrow doors of the Galeras (Exile) and Auroria (Dominion) quests, or !instance enter 1232.",
   "The retail spawn list does not survive; creatures stand on the client's anchors of the Blue Sparrow and the X-82 (objective anchors and the unreferenced rows between them). The positions are guesses.",
-  "Not built: the Bartlett vignette (a Lumbering Parasite kills Ensign Bartlett), the toxic fumes sky change, the explosive decompression of the hull breaches (Spell4 39978), the corrupt vending machine boss (Creature2 36472, in no objective), journals."
+  "Not built: the corrupt vending machine boss (Creature2 36472, in no objective). The ship's lights going down (at the lockdown and after the supplies) are the black vignette FullScreenEffect 19 (designed): no table names the retail effect."
  ],
  "sources": [
   "http://web.archive.org/web/20140804035723/http://www.jabbithole.com/public-events/shiphand-infestation-95 (event page: objectives and NPCs)",
@@ -1565,10 +1040,7 @@
    "id": "lumbering_parasite",
    "name": "Lumbering Parasite",
    "role": "trash",
-   "creature_id": {
-    "normal": 22669,
-    "veteran": 69018
-   },
+   "creature_id": 22669,
    "provenance": "derived",
    "basis": "Creature2 22669 Lumbering Parasite; archived page lumbering-parasite-25",
    "script": {
@@ -1607,6 +1079,72 @@
        "target": "self",
        "provenance": "guess",
        "basis": "Spell4 56818 \"Whirling Sludge\" ([TELEGRAPH](ct) Dracus (Base - Tank) - Whirling Sludge - PBAE - Tier 1): cast 5.0 s, cooldown 0 s (derived); listed on the archived page of lumbering-parasite-25 (reference); the order and the timing are ours (guess)"
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "derived",
+       "basis": "one phase: trash"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "lumbering_parasite_veteran",
+   "name": "Lumbering Parasite (veteran)",
+   "role": "trash",
+   "creature_id": 69018,
+   "provenance": "derived",
+   "basis": "Creature2 69018 Lumbering Parasite; archived page lumbering-parasite-25-veteran",
+   "script": {
+    "provenance": "guess",
+    "basis": "http://web.archive.org/web/20250909/http://www.jabbithole.com/npcs/lumbering-parasite-25-veteran (health 43440, 50 Superior, last seen in Drop 5, snapshot 20250909). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s)",
+    "encounter": {
+     "leash_range": 40.0,
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Muck Rake",
+       "spell4_id": 57744,
+       "first_ms": 3000,
+       "every_ms": 18000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 57744 \"Muck Rake\" ([TELEGRAPH](ct) Dracus (Shared) - Muck Rake - Prog - Tier 1): cast 3.2 s, cooldown 0 s (derived); listed on the archived page of lumbering-parasite-25-veteran (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Hard Water",
+       "spell4_id": 74922,
+       "first_ms": 6500,
+       "every_ms": 18000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 74922 \"Hard Water\" ([TELEGRAPH](ct) Dracus (Water - Support) - Hard Water - Prog - Tier 1): cast 3.1 s, cooldown 0 s (derived); listed on the archived page of lumbering-parasite-25-veteran (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Sludge Expulsion",
+       "spell4_id": 56630,
+       "first_ms": 10000,
+       "every_ms": 18000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 56630 \"Sludge Expulsion\" ([TELEGRAPH](ct) Dracus (Base - DPS) - Sludge Expulsion - Complex - Tie): cast 2.0 s, cooldown 0 s (derived); listed on the archived page of lumbering-parasite-25-veteran (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Gurgling Splash",
+       "spell4_id": 57711,
+       "first_ms": 13500,
+       "every_ms": 18000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 57711 \"Gurgling Splash\" ([TELEGRAPH](ct) Dracus (Base - DPS) - Gurgling Splash - CAE - Tier 1): cast 0.0 s, cooldown 0 s (derived); listed on the archived page of lumbering-parasite-25-veteran (reference); the order and the timing are ours (guess)"
       }
      ],
      "phases": [
@@ -1678,67 +1216,44 @@
      ]
     }
    }
-  },
-  {
-   "id": "scuttling_shredder",
-   "name": "Scuttling Shredder",
-   "role": "trash",
-   "creature_id": {
-    "normal": 36505,
-    "veteran": 69020
-   },
-   "provenance": "derived",
-   "basis": "Creature2 36505 Scuttling Shredder; archived page scuttling-shredder-25",
-   "script": {
-    "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scuttling-shredder-25 (health 4887-25115, 50 Minion, last seen in Drop 5, snapshot 20170902). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s)",
-    "encounter": {
-     "leash_range": 40.0,
-     "auto_attack": true,
-     "abilities": [
-      {
-       "name": "Careful Coating",
-       "spell4_id": 57287,
-       "first_ms": 3000,
-       "every_ms": 7500,
-       "jitter_ms": 1500,
-       "target": "target",
-       "provenance": "guess",
-       "basis": "Spell4 57287 \"Careful Coating\" ([TELEGRAPH](ct) Spikehorde (Base) - Careful Coating - Prog - Tier 1): cast 0.0 s, cooldown 0 s (derived); listed on the archived page of scuttling-shredder-25 (reference); the order and the timing are ours (guess)"
-      }
-     ],
-     "phases": [
-      {
-       "id": 1,
-       "health_below": 100,
-       "provenance": "derived",
-       "basis": "one phase: trash"
-      }
-     ]
-    }
-   }
   }
  ],
  "shiphand": {
   "auras": [
    {
-    "id": "fumes",
+    "id": "toxic_sky",
     "points": [
-     33178,
-     33177,
-     33179
+     [
+      -5.154,
+      -500.0,
+      30.836
+     ],
+     [
+      11.23,
+      -500.0,
+      67.815
+     ],
+     [
+      -10.986,
+      -500.0,
+      78.821
+     ]
     ],
-    "range": 12.0,
-    "spell": 42376,
-    "every_ms": 3000,
-    "start": "load",
+    "range": 60.0,
+    "spell": 30461,
+    "every_ms": 1000,
+    "start": {
+     "event": 95,
+     "objective": 228,
+     "status": "active"
+    },
     "stop": {
      "event": 95,
      "objective": 228,
      "status": "succeeded"
     },
     "provenance": "guess",
-    "basis": "Objective 228 (3) and the spells \"Toxic Fumes - Sky Change\" (Spell4 30461) and \"Bio Contamination - Infestation\" (42376: damage every second, tooltip \"Inflicts around... damage every...s\") and \"Closing Vent\" (42366: a 4 s cast within 2 m) (derived); the vents leak the contamination onto whoever stands within 12 m of an open one, every 3 s, until all three are closed: how far and how often are guesses"
+    "basis": "Spell4 30461 \"Toxic Fumes - Sky Change - W1232\" (visual group 4662: the fumes seen) (derived) on whoever is aboard the Blue Sparrow (within 60 m of its vents) while they are open (guess: no table says who casts it)"
    }
   ],
   "waves": [
@@ -1776,7 +1291,7 @@
      "status": "succeeded"
     },
     "provenance": "guess",
-    "basis": "Objective 4698 (at WorldLocation2 16400 r25) is the veteran \"Infestation Shiphand Holdout\": Creature2 69870 \"Lashing Spawn (Veteran)\" are the fiend's waves and the 2015-09-29 notes say \"(Veteran) The final boss of the medbay holdout will always properly spawn\" (reference: https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded; derived: the rows); the normal mission has no rows of its own, so Lashing Horrors and Shredders attack in packs of three every 14 s while fewer than nine stand, until the fiend (a Lashing Terror on normal) is dead (guess)"
+    "basis": "Objective 4698 \"Defeat the attack on medbay\" (at WorldLocation2 16400 r25) is the veteran \"Infestation Shiphand Holdout\": Creature2 69870 \"Lashing Spawn (Veteran)\" are the fiend's waves and the 2015-09-29 notes say \"(Veteran) The final boss of the medbay holdout will always properly spawn\" (reference: https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded; derived: the rows); the normal mission has no rows of its own, so Lashing Horrors and Shredders attack in packs of three every 14 s while fewer than nine stand, until the fiend (a Lashing Terror on normal) is dead (guess)"
    }
   ],
   "provenance": "guess",

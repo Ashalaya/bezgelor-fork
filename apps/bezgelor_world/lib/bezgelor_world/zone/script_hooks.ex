@@ -1024,32 +1024,36 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       {:place_target, guid, op, pick} ->
         with target when is_integer(target) <- pick || get_in(state.player_info, [guid, :target]),
              %{entity: %{position: {x, y, z}} = entity} <- creature(state, target) do
-          yaw = elem(entity.rotation || {0.0, 0.0, 0.0}, 0)
+          {yaw, pitch, roll} = entity.rotation || {0.0, 0.0, 0.0}
 
-          {position, yaw} =
+          {position, {yaw, pitch, roll}} =
             case op do
-              {:to, position, to_yaw} -> {position, to_yaw || yaw}
-              {:nudge, :x, by} -> {{x + by, y, z}, yaw}
-              {:nudge, :y, by} -> {{x, y + by, z}, yaw}
-              {:nudge, :z, by} -> {{x, y, z + by}, yaw}
-              {:nudge, :yaw, by} -> {{x, y, z}, yaw + by}
-              _ -> {{x, y, z}, yaw}
+              {:to, position, to_yaw} -> {position, {to_yaw || yaw, pitch, roll}}
+              {:nudge, :x, by} -> {{x + by, y, z}, {yaw, pitch, roll}}
+              {:nudge, :y, by} -> {{x, y + by, z}, {yaw, pitch, roll}}
+              {:nudge, :z, by} -> {{x, y, z + by}, {yaw, pitch, roll}}
+              {:nudge, :yaw, by} -> {{x, y, z}, {yaw + by, pitch, roll}}
+              {:nudge, :pitch, by} -> {{x, y, z}, {yaw, pitch + by, roll}}
+              {:nudge, :roll, by} -> {{x, y, z}, {yaw, pitch, roll + by}}
+              _ -> {{x, y, z}, {yaw, pitch, roll}}
             end
 
-          {px, py, pz} = position
-          look = {px - :math.sin(yaw), py, pz - :math.cos(yaw)}
+          # (`state <n>`: its StandState sent to every viewer, nothing moved)
+          with {:stand_state, n} <- op,
+               do: to_viewers(target, %World.ServerEntityStandState{unit_id: target, stand_state: n})
 
+          # (a unit keeps its pitch and roll: a tipped hull breach moved stays tipped)
           state =
-            if op == :show,
+            if op == :show or match?({:stand_state, _}, op),
               do: state,
               else:
                 update_creatures(
                   state,
                   [target],
-                  &CreatureCombat.script_pose(&1, [{0, position, look}], now())
+                  &CreatureCombat.place(&1, position, {yaw / 1, pitch / 1, roll / 1})
                 )
 
-          {{:ok, %{guid: target, creature_id: entity.creature_id, position: position, yaw: yaw}},
+          {{:ok, %{guid: target, creature_id: entity.creature_id, position: position, yaw: yaw, pitch: pitch, roll: roll}},
            state}
         else
           _ -> {{:error, :no_target}, state}
@@ -1908,7 +1912,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         state
 
       spell ->
-        Enum.reduce(units(state, key, who), state, fn guid, state ->
+        guids = units(state, key, who)
+
+        Logger.info("[Script] FullScreenEffect #{id} (Spell4 #{spell}) on #{inspect(guids)}", zone_id: state.zone_id)
+
+        Enum.reduce(guids, state, fn guid, state ->
           if Map.has_key?(state.player_info, guid),
             do:
               effect.(
@@ -1934,6 +1942,22 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       if who == :self or Map.has_key?(state.player_info, guid),
         do: effect.(state, {:remove_aura, guid, spell4_id}),
+        else: state
+    end)
+  end
+
+  # `{:remove_aura, who, spell4_id, :any}`: off every unit named, creatures included (a contaminated
+  # shiphand of Infestation a player healed). Opt-in, so the three-element form above keeps its rule.
+  defp apply_action(state, key, {:remove_aura, who, spell4_id, :any}, effect) do
+    Enum.reduce(units(state, key, who), state, &effect.(&2, {:remove_aura, &1, spell4_id}))
+  end
+
+  # A public event objective's ability on the players' tracker (`{:event_ability, who, spell4_id,
+  # objective_id, add?}`): the button beside the objective, cast with the quest ability key.
+  defp apply_action(state, key, {:event_ability, who, spell4_id, objective_id, add?}, effect) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      if Map.has_key?(state.player_info, guid),
+        do: effect.(state, {:event_ability, guid, spell4_id, objective_id, add?}),
         else: state
     end)
   end
@@ -2138,6 +2162,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # A list of lines (a boss's pool of cries): one at random.
   defp text([_ | _] = lines), do: lines |> Enum.random() |> text()
 
+  # Movement mode Free (ServerEntityCommand SetMode 3), as `CreatureCombat` tilts a unit in.
+  @mode_free 3
+
+  defp tipped?(opts), do: abs(Map.get(opts, :pitch, 0.0)) > 0.001 or abs(Map.get(opts, :roll, 0.0)) > 0.001
+
   defp spawn(state, key, creature_id, where, opts, effect) do
     count = Map.get(opts, :count, 1)
     positions = spawn_positions(state, key, where, count)
@@ -2149,8 +2178,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         %{
           creature_id: creature_id,
           position: [x, y, z],
-          rotation: {Map.get(opts, :yaw, 0.0) / 1, 0.0, 0.0}
+          # (`pitch`: a unit tipped over, a hull breach lying on the floor; `roll`: turned about the way it looks)
+          rotation: {Map.get(opts, :yaw, 0.0) / 1, Map.get(opts, :pitch, 0.0) / 1, Map.get(opts, :roll, 0.0) / 1}
         }
+        # A unit placed tipped over is created in the Free movement mode (3): in the Walk mode the client
+        # keeps it upright and applies the yaw alone (a tester saw the pitch of a hull breach ignored).
+        |> then(&if(tipped?(opts), do: Map.put(&1, :mode, @mode_free), else: &1))
         |> then(
           &if(f = opts[:faction] || table_faction(creature_id, opts),
             do: Map.merge(&1, %{faction1: f, faction2: f}),
@@ -2167,10 +2200,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         # its entity type, display and outfit.
         # `active_prop_id`: the prop of the client's own map the unit stands for (a door's gate,
         # ServerEntityCreate's WorldPlacement type 1); the client draws and animates that prop as the unit.
+        # `scale`: ServerEntityCreate's SetScale, on top of the Creature2 modelScale.
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale])
           )
         )
         # `only_for`: the player the unit is for, shown to no one else (`CreatureView.shown_to?/2`).
@@ -2181,6 +2215,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               opts[:level] || owner_level(state, key) ||
                 captured_level(state, creature_id, position),
             do: Map.put(&1, :stat_overrides, [%{stat_id: 10, value: l}]),
+            else: &1
+          )
+        )
+        # `stand_state`: the StandState it is created in (an animated prop's look: 3 State0, 4 State1, 5 State2;
+        # Infestation's hinged vents open).
+        |> then(
+          &if(is_integer(opts[:stand_state]),
+            do: Map.update(&1, :stat_overrides, [%{stat_id: 12, value: opts[:stand_state]}], fn o -> o ++ [%{stat_id: 12, value: opts[:stand_state]}] end),
             else: &1
           )
         )
@@ -2371,6 +2413,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             {nil, {_, p, r}} -> {p, r}
             _ -> {0.0, 0.0}
           end
+
+        # A unit placed tipped over (created in the Free mode) keeps the way it was placed: a hull breach
+        # pulling its victim does not turn to it.
+        {yaw, pitch, roll} =
+          if get_in(c, [Access.key(:spawn_def, %{}), :mode]) == @mode_free,
+            do: c.entity.rotation,
+            else: {yaw, pitch, roll}
 
         busy = spell_busy_ms(spell4_id)
 

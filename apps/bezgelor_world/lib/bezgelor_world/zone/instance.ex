@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorProtocol.{AbilityPackets, Connection, PacketWriter}
 
   alias BezgelorProtocol.Packets.World.{
+    ServerQuestSpellShortcut,
     ServerReputationOverrideAdd,
     ServerReputationOverrideRemove,
     ServerEmote,
@@ -2158,7 +2159,11 @@ defmodule BezgelorWorld.Zone.Instance do
     info = state.player_info[guid]
     # A quest objective's spell, or a started path mission's tool (a SWAT gun on the path tracker)
     source = info && PlayerQuests.quest_cast_source(info, spell4_id)
-    allowed = info != nil and (source != nil or PlayerPaths.mission_ability?(info, spell4_id))
+    # ... or a public event objective's ability a script put on the tracker (`{:event_ability, ...}`)
+    allowed =
+      info != nil and
+        (source != nil or PlayerPaths.mission_ability?(info, spell4_id) or
+           MapSet.member?(Map.get(info, :event_abilities, MapSet.new()), spell4_id))
 
     # A zone ability (Quest.ZoneAbilities) is for one of its objective's units in reach; the
     # client checks only the subzone, so a press with none in reach is refused here, before the
@@ -6910,6 +6915,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp spell_unit(state, entity, info) do
     entity
     |> player_unit(info)
+    |> with_instance_difficulty(state)
     |> Map.put(:in_combat?, MapSet.member?(state.players_in_combat, entity.guid))
     |> Map.put(:world_id, state.zone_id)
     # When the Esper's newest Illusion stack came (`Spell.Illusion`).
@@ -6924,6 +6930,16 @@ defmodule BezgelorWorld.Zone.Instance do
     # The clue units of its started scavenger hunts (prerequisite 171).
     |> Map.put(:hunt_units, BezgelorWorld.Zone.PathHooks.hunt_units(state, entity.guid))
     |> Map.merge(BezgelorWorld.Zone.PublicEvents.unit_view(state, entity.guid))
+  end
+
+  # The difficulty of the instance the player is in (0 normal, 1 veteran), for Prerequisite type 143 when
+  # neither unit of a check has an encounter's difficulty: a spell a script puts on a player in an instance
+  # (Infestation's Bio Contamination, 42376, whose damage rows are gated by 143 = 0 and 143 = 1).
+  defp with_instance_difficulty(unit, state) do
+    case state |> Map.get(:zone_data, %{}) |> Kernel.||(%{}) |> Map.get(:instance) do
+      %{difficulty: d} when is_integer(d) -> Map.put(unit, :instance_difficulty, d)
+      _ -> unit
+    end
   end
 
   defp player_unit(entity, info) do
@@ -7459,7 +7475,8 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     players_near = fn position, radius ->
-      for {entity, info} <- nearby_players.(position, radius), do: player_unit(entity, info)
+      for {entity, info} <- nearby_players.(position, radius),
+          do: entity |> player_unit(info) |> with_instance_difficulty(state)
     end
 
     %{
@@ -7494,7 +7511,7 @@ defmodule BezgelorWorld.Zone.Instance do
         players =
           for {entity, info} <- nearby_players.(position, radius),
               keep?.(Unit.light_from_player(entity)),
-              do: player_unit(entity, info)
+              do: entity |> player_unit(info) |> with_instance_difficulty(state)
 
         creatures ++ players
       end,
@@ -7521,7 +7538,7 @@ defmodule BezgelorWorld.Zone.Instance do
       unit: fn guid ->
         case Map.get(state.player_info, guid) do
           %{character: _} = info ->
-            player_unit(Map.fetch!(state.entities, guid), info)
+            state.entities |> Map.fetch!(guid) |> player_unit(info) |> with_instance_difficulty(state)
 
           nil ->
             # A despawned creature (DespawnUnit, waiting for its respawn) is not in the world.
@@ -9785,6 +9802,32 @@ defmodule BezgelorWorld.Zone.Instance do
   # Channeler's barrier a strike broke).
   defp script_effect(state, {:remove_aura, guid, spell4_id}),
     do: aura_action(state, guid, {:remove_auras, guid, {:spell4, spell4_id}, :script, []})
+
+  # A public event objective's ability (Infestation's Administering Medicine for "Heal Contaminated
+  # Shiphands"): ServerQuestSpellShortcut with reason 3, whose source is the objective id. The client
+  # files it under that key and PublicEventObjective:GetSpell reads it (0x14068dc10 asks its
+  # shortcut store, 0x1403ba420, for reason 3 and the objective id). The player may then cast the
+  # spell with the quest ability key (`cast_objective_ability`).
+  defp script_effect(state, {:event_ability, guid, spell4_id, objective_id, add?}) do
+    case state.player_info[guid] do
+      nil ->
+        state
+
+      info ->
+        abilities = Map.get(info, :event_abilities, MapSet.new())
+        abilities =
+          if add?, do: MapSet.put(abilities, spell4_id), else: MapSet.delete(abilities, spell4_id)
+
+        send_packet_to_player(state, guid, %ServerQuestSpellShortcut{
+          spell4_id: spell4_id,
+          reason: ServerQuestSpellShortcut.reason_public_event_objective(),
+          source_id: objective_id,
+          add: add?
+        })
+
+        put_in(state.player_info[guid], Map.put(info, :event_abilities, abilities))
+    end
+  end
 
   # A scripted achievement a script awards (`{:award, player, id}`).
   defp script_effect(state, {:award, guid, achievement_id}) do

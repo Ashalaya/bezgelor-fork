@@ -167,6 +167,9 @@ defmodule BezgelorData.Instances do
         creature_id: creature_id,
         position: {x / 1, y / 1, z / 1},
         yaw: (s["yaw"] || 0) * :math.pi() / 180,
+        # (a unit placed tipped over, degrees in the file: a journal lying flat on a desk)
+        pitch: (s["pitch"] || 0) * :math.pi() / 180,
+        roll: (s["roll"] || 0) * :math.pi() / 180,
         role: s["role"],
         encounter: s["encounter"],
         phase: s["phase"] || 0,
@@ -181,7 +184,12 @@ defmodule BezgelorData.Instances do
         active_prop_id: s["active_prop_id"],
         open: s["open"] == true,
         # (the StandState the unit is created in: an animated prop's look, 3 State0, 4 State1, 5 State2)
-        stand_state: s["stand_state"]
+        stand_state: s["stand_state"],
+        # (the unit's entry of a checklist objective, ServerEntityCreate's QuestChecklistIdx: 0 to 31; the client draws
+        # the unit by whether the objective's bitmask holds that bit, Infestation's vents open or closed)
+        quest_checklist_idx: s["quest_checklist_idx"],
+        # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
+        keep_height: s["keep_height"] == true
       }
     end
   end

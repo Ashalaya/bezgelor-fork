@@ -76,6 +76,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       without one (a gather objective: the Hycrest Insurrection's "Go into the Basement");
     * `radii` - `%{objective_id => metres}`: the radius of a gather or `enter` objective's area where it is not its
       WorldLocation2's (the area is marked on the ground by a ring that is smaller than the location's radius);
+    * `centers` - `%{objective_id => [x, y, z]}`: the centre of a gather or `enter` objective's area where it is not
+      its WorldLocation2's (Infestation's \"Proceed onto the cargo ship\": the table's marker lies at the far end of the
+      Blue Sparrow, retail completes the step a few metres ahead of the start, measured in the client);
     * `faction_teams` - `%{faction id => public event team}`: which team a
       member joins by its faction (a battleground's temporary team factions,
       391 Red -> team 6 and 392 Blue -> team 7);
@@ -197,6 +200,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       thresholds: e["thresholds"] || [25, 50, 100],
       points: int_map(e["points"], & &1),
       radii: int_map(e["radii"], &num/1),
+      centers: int_map(e["centers"], &vec/1),
       locations: int_map(e["locations"], & &1),
       faction_teams: int_map(e["faction_teams"], & &1),
       no_reward: e["no_reward"] == true,

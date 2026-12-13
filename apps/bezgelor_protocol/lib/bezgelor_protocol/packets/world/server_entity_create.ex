@@ -312,7 +312,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
             initial_commands: :explicit,
             # The movement mode the create sets (SetMode) in place of ModeDefault: 2 (hover) for a
             # hover creature (`creature_mode/2`); nil leaves ModeDefault, which the client makes 0
-            mode: nil
+            mode: nil,
+            # SetScale: the client's scale on top of the Creature2 modelScale (1.0 as it is)
+            scale: 1.0
 
   @type stat :: {stat_id :: non_neg_integer(), stat_type :: 0 | 1, value :: number()}
   @type property :: {property_id :: non_neg_integer(), base_value :: float(), value :: float()}
@@ -351,7 +353,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
           position: {float(), float(), float()},
           rotation: {float(), float(), float()},
           initial_commands: :explicit | :client_defaults,
-          mode: non_neg_integer() | nil
+          mode: non_neg_integer() | nil,
+          scale: float()
         }
 
   @impl true
@@ -735,7 +738,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     end)
     |> write_command(@cmd_set_scale, fn w ->
       w
-      |> PacketWriter.write_packed_float(1.0)
+      |> PacketWriter.write_packed_float(packet.scale || 1.0)
       |> PacketWriter.write_bits(0, 1)
     end)
     # Strafe = false
@@ -778,10 +781,10 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       |> PacketWriter.write_vector3(packet.rotation)
       |> PacketWriter.write_bits(0, 1)
     end)
-    # SetScale (22) - Scale = 1.0 + Blend=false
+    # SetScale (22) - Scale (1.0 unless the spawn says) + Blend=false
     |> write_command(@cmd_set_scale, fn w ->
       w
-      |> PacketWriter.write_packed_float(1.0)
+      |> PacketWriter.write_packed_float(packet.scale || 1.0)
       |> PacketWriter.write_bits(0, 1)
     end)
     # SetState (24) - StateFlags = 0
@@ -1328,7 +1331,11 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # `keep_height` (a scene prop, BezgelorWorld.Zone.SceneProps): the explicit state 0,
       # without the Walk bit 0x100 the client lowers a unit onto the terrain with.
       initial_commands: if(spawn_def[:keep_height], do: :explicit, else: :client_defaults),
-      mode: creature_mode(creature_state, creature_id)
+      # (a spawn's own `mode`: 3, Free, for a unit placed tipped over, whose pitch and roll the client
+      # applies only outside the Walk mode, BezgelorWorld.Zone.ScriptHooks)
+      mode: spawn_def[:mode] || creature_mode(creature_state, creature_id),
+      # (a spawn's own `scale`: a stand-in drawn at another creature's size, Scripts.InfestationShip's sealed breach)
+      scale: spawn_def[:scale] || 1.0
     }
   end
 

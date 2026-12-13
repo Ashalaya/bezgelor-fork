@@ -256,6 +256,14 @@ defmodule BezgelorWorld.Spell.Unit do
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
       delay_proxies:
         get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true,
+      # A creature script's opt-in: the Proxy rows that would cast these spells cast nothing, the script
+      # casts them itself where and when they land (Spell.Caster; the Cyclopean Parasite's Splattering Slime).
+      scripted_proxies:
+        get_in(creature_state, [Access.key(:script_flags, %{}), :scripted_proxies]) || [],
+      # A creature script's opt-in: these spells' ForcedMove rows on the creature itself move nothing on the
+      # server, the script moves it (Spell.SupportEffects; the Cyclopean Parasite's Splattering Slime).
+      scripted_moves:
+        get_in(creature_state, [Access.key(:script_flags, %{}), :scripted_moves]) || [],
       # The difficulty of the encounter it belongs to (0 normal, 1 veteran; nil outside one): Prerequisite type 143.
       difficulty: get_in(creature_state, [Access.key(:script_flags, %{}), :difficulty]),
       # Counters an encounter script keeps on it (`{:set_flags, who, %{counters: %{id => n}}}`),

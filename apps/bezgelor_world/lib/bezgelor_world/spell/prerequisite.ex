@@ -526,6 +526,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :public_event_teams,
         :creature_difficulty,
         :difficulty,
+        :instance_difficulty,
         :creature_id,
         :faction,
         :health,
@@ -847,9 +848,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_difficulty, @equal, _object_id, value}, unit) do
     other = Map.get(unit, :prerequisite_other_unit) || %{}
 
-    case {Map.get(unit, :difficulty), Map.get(other, :difficulty)} do
-      {d, _} when is_integer(d) -> d == value
-      {_, d} when is_integer(d) -> d == value
+    case {Map.get(unit, :difficulty), Map.get(other, :difficulty), Map.get(unit, :instance_difficulty)} do
+      {d, _, _} when is_integer(d) -> d == value
+      {_, d, _} when is_integer(d) -> d == value
+      # Neither unit is an encounter's: a player in an instance reads the instance's difficulty
+      # (`Zone.Instance` puts it on a player's unit; a spell a script puts on a player).
+      {_, _, d} when is_integer(d) -> d == value
       _ -> :unhandled
     end
   end

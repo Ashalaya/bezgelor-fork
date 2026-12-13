@@ -892,7 +892,6 @@ Creatures we placed for quest objectives the client names but does not locate. 2
 | `spawns[314]` | Cortex Prime Whitewater | objective 10438 has no marker: around the quest giver 31943: guess |
 | `spawns[315]` | Corrigan Doon | beside the quest giver 31943 (no receiver location in Quest2): guess |
 | `spawns[324]` | Recombinated Canimid | objective 12614 has no marker: around the quest giver 32509: guess |
-| `spawns[356]` | Captain Tolben | beside the quest giver 45254 (no receiver location in Quest2): guess |
 | `spawns[391–398]` (8) | Astrovoid Prisoner, Rioting Prisoner | objective 15863 has no marker: around the quest giver 47366: guess |
 | `spawns[404]` | Chancellor Juro Takigurian | beside the quest giver 48664 (no receiver location in Quest2): guess |
 | `spawns[412]` | Sylphia Barkberry | beside the quest giver 51921 (no receiver location in Quest2): guess |
@@ -918,7 +917,6 @@ Creatures we placed for quest objectives the client names but does not locate. 2
 | `spawns[921–923]` (3) | Snowshadow Saboteur | objective 7781 has no marker: around the quest giver 19935: guess |
 | `spawns[931]` | Axis Venin | objective 7334 has no marker: around the quest giver 20093: guess |
 | `spawns[932]` | Bunker Entrance | objective 7704 has no marker: around the quest giver 20093: guess |
-| `spawns[974]` | Captain Tolben | beside the quest giver 22455 (no receiver location in Quest2): guess |
 | `spawns[1201]` | Captain Milo | beside the quest giver 23532 (no receiver location in Quest2): guess |
 | `spawns[1541]` | Power Generator | objective 15366 has no marker: around the quest giver 43325: guess |
 | `spawns[1559]` | Odd Squirg | beside the quest giver 46520 (no receiver location in Quest2): guess |

@@ -8914,31 +8914,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 71764,
-   "entity_type": 0,
-   "position": [
-    -1343.241,
-    -898.84,
-    -1153.816
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 28578,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 20,
-   "respawn_time_ms": 0,
-   "quest_id": 7583,
-   "role": "receiver",
-   "basis": "beside the quest giver 45254 (no receiver location in Quest2): guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 22,
    "creature_id": 58789,
    "entity_type": 0,
    "position": [
@@ -24384,31 +24359,6 @@
    "role": "activate",
    "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715)",
    "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 71764,
-   "entity_type": 0,
-   "position": [
-    5842.338,
-    -861.464,
-    -2274.934
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 28578,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 20,
-   "respawn_time_ms": 0,
-   "quest_id": 5346,
-   "role": "receiver",
-   "basis": "beside the quest giver 22455 (no receiver location in Quest2): guess",
-   "provenance": "guess"
   },
   {
    "world_id": 51,
