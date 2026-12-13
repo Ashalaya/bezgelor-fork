@@ -110,10 +110,11 @@ journalctl --user -u bezgelor-discord-testers.service
 
 Run a dry run by hand first and read it; the service applies.
 
-## Status bot (/status, /player-count, /player-details and /records)
+## Status bot (/status, /player-count, /player-details, /records and /datacube)
 
 `discord_status_bot.py` lets the owner and the members holding the **Contributor** role in the Bezgelor Discord ask
-the bot four things (`/records` has its own section below). It is the same bot (same application, same token) as the scripts above, and an operator script,
+the bot four things (`/records` has its own section below), and lets **anyone** in the server look things up with
+`/datacube` (next section). It is the same bot (same application, same token) as the scripts above, and an operator script,
 not a server feature. Standard library only.
 
 ```
@@ -139,6 +140,55 @@ python3 discord_status_bot.py --register    # create /status, /player-count, /pl
 python3 discord_status_bot.py               # run (the systemd service does this)
 ```
 
+### Private by default, `public` to post
+
+Every answer is **private**: only the member who asked sees it (Discord's "Only you can see this"), so asking
+never fills the channel. Each command has an optional `public` option; `public:True` posts the answer in the channel
+for everyone instead. A private answer carries a **Post in channel** button (in the card's language for
+`/datacube`): pressing it posts the same answer publicly, read fresh, with no button. The button's id names only the
+command, or for `/datacube` the entry's type, id and language, never anything typed, and the press goes through the
+same checks as the command: the role check for the restricted commands (a button passed on cannot reach someone
+without the role), the per-member rate limits, and for `/datacube` the checked type and id. Errors, refusals and
+"too many requests" stay private and have no button. `/rescue` and `/restore` are always private.
+
+### /datacube (open to everyone)
+
+```
+/datacube query:<what to look up>  [type:<items, quests, creatures, spells, ...>]  [language:<English, Deutsch, Français>]  [public:True]
+```
+
+Looks the words up in [Datacube](https://datacube.nexus), the public WildStar database, and answers with one embed
+(private unless `public:True`, see above): the entry's name linked to its Datacube page, its description, every fact Datacube's own page shows for
+that kind of entry, and its related entries. Items: quality (also the colour), family, category, type, slot,
+required and item level, power, armor, weapon damage, assault power, binding (bind on pickup or equip), stack,
+durability, sell price (platinum, gold, silver, copper), unique, classes, game ID, stats. Creatures: zone, level,
+rank, group size, health, shield, interrupt armor, assault and support power, vendor, rare. Quests: level, minimum
+level, category, episode, faction, XP, money reward, game ID. Spells: class, tier, cast, range, cooldown, cost,
+target, mobility, school, game ID. Schematics, decor, skies and the rest have theirs (tradeskill, price, path, goals,
+points, ...). Then the lists, up to six names each with "+N more": dropped by, sold by, quest reward, salvages into,
+objectives, rewards, quest givers, targets, zones, materials, and so on. Up to four other matches close the card:
+for typed text the next search results, for a picked suggestion other entries with the same name. The card stops
+adding fields before Discord's limits (25 fields, 6,000 characters).
+
+* **Autocomplete:** while typing `query`, Discord lists up to 10 matching names (in the chosen language, narrowed by
+  `type` when it is set). Picking one shows exactly that entry; submitting plain text shows the best match.
+* **Language:** optional. Left out, the reply is in English. `Deutsch` and `Français` use Datacube's translated
+  names and texts and the bot's translated labels; whatever Datacube has no translation for stays English.
+* **Who:** every member of the configured guild, with no role check (the other commands stay restricted to Contributors).
+  `--register` creates it without the hide-from-everyone default the others get.
+* **What leaves the machine:** only the search words, sent to `https://api.datacube.nexus/v1` (no key; the API is
+  free for non-commercial use and asks for a link back, which every embed carries). Never a user, channel, guild or
+  token. The reply is built from fixed text and fields read from Datacube's answer: markup tags are removed, Discord
+  formatting is escaped, text is cut to length, the page link is rebuilt from a checked type and id, and mentions are
+  disabled. The footer says the data comes from datacube.nexus with no guarantee of accuracy; Datacube's data is the
+  WildStar archive and can differ from what Bezgelor serves.
+* **Politeness:** answers are kept for 10 minutes, at most 60 requests a minute go to Datacube, each waits at most
+  2.5 seconds, and after any failure (down, 429, bad answer) Datacube is left alone for 30 seconds while replies say
+  it is not answering. Per member: 3 lookups per minute (the same `RATE_PER_USER` as the other commands) and 30
+  suggestion requests per 10 seconds. It runs on its own thread, so it never waits behind a health check.
+* **Reply limits:** the answer appears a second or two later ("thinking..." first); a lookup that finds nothing says
+  so without repeating what was typed.
+
 ### Where the answers come from
 
 The server's health API on the same machine, `GET http://127.0.0.1:4002/health` (`BEZGELOR_HEALTH_URL`; loopback
@@ -153,8 +203,8 @@ mentions are disabled on every reply. The player count is already public on the 
 `/player-details` adds the names of the characters in the world, from `GET http://127.0.0.1:4002/api/v1/players/online`
 on the same loopback API (kept 10 seconds too). Only each row's `character_name` is read, and only a name made of
 letters with single spaces, hyphens or apostrophes between them is shown; the account id and anything else in a row
-are dropped. Names are sorted and cut at about 1,500 characters per realm ("+N more"). The reply is public in the
-channel, like the others, and answers only the members allowed below. If that endpoint does not answer, the count
+are dropped. Names are sorted and cut at about 1,500 characters per realm ("+N more"). The reply is private unless
+`public:True` or the button posts it, like the others, and answers only the members allowed below. If that endpoint does not answer, the count
 is shown with "(names unavailable)".
 
 ### How it connects (nothing listens)
@@ -184,9 +234,9 @@ mistake in Discord's settings cannot open the commands to everyone.
 
 ### What it refuses
 
-* Anything but this application's slash commands: buttons, menus, autocomplete, modals, context menus and unknown
-  names are ignored. The only commands that change anything are `/rescue` and `/restore`, which exist only when the
-  admin API is configured and answer only the users listed for them (see "/rescue and /restore").
+* Anything but this application's slash commands (and `/datacube`'s autocomplete): buttons, menus, modals, context
+  menus and unknown names are ignored. The only commands that change anything are `/rescue` and `/restore`, which
+  exist only when the admin API is configured and answer only the users listed for them (see "/rescue and /restore").
 * Any other Discord server, and direct messages (no reply at all).
 * Members who are not allowed (above).
 * More than 3 attempts per user per minute (`RATE_PER_USER`; a `/records` counts as 2) or 30 in all
@@ -218,9 +268,11 @@ mistake in Discord's settings cannot open the commands to everyone.
 4. **Register the commands once:**
    `python3 /opt/bezgelor-tools/discord_status_bot.py --register --env-file /etc/bezgelor/discord-status-bot.env`.
    They are guild commands, so they appear at once. It replaces this application's commands in that guild with
-   exactly these three (the list is replaced as a whole); run it again only when they change. If it answers 403, open the bot's invite URL again with
+   exactly these (`/status`, `/player-count`, `/player-details`, `/records`, `/datacube`, and `/rescue` and `/restore` with the admin API; the
+   list is replaced as a whole); run it again only when they change. If it answers 403, open the bot's invite URL again with
    the scopes `bot` and `applications.commands` and permissions 0 (that adds no permission).
-5. **Show them to Contributors.** The commands start hidden from everyone but administrators. In Discord: Server
+5. **Show them to Contributors.** `/status`, `/player-count`, `/player-details` and `/records` start hidden from everyone but administrators (`/datacube`
+   is visible to all). In Discord: Server
    Settings, Integrations, the bot, Manage; under Roles & Members add **Contributor** (for both commands, or for
    each). Skipping this only hides them; it never lets anyone else in.
 6. **Start it:** copy `systemd/bezgelor-discord-status-bot.service` to `/etc/systemd/system/`, then
@@ -234,7 +286,7 @@ mistake in Discord's settings cannot open the commands to everyone.
 
 ### /records
 
-A public reply comparing the last complete UTC day with the day before (day-over-day, DoD) and with the same
+A reply (private unless posted, as above) comparing the last complete UTC day with the day before (day-over-day, DoD) and with the same
 weekday a week earlier (week-over-week, WoW), each line with the best day since that count began (🏆), then
 all-time totals. Counts and dates
 only, never a name or an id. Days are **UTC** days (the login streak counts UTC days too). It looks like this
