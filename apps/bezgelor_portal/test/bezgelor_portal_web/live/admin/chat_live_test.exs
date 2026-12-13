@@ -212,7 +212,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLiveTest do
         |> render_submit()
 
       assert html =~ "#{target.name} is muted"
-      assert html =~ "badge-shadow"
+      assert html =~ "data-shadow"
       assert {:shadow, %{reason: "gold spam"}} = Moderation.check(target.id, target.account_id)
       assert [%{mode: "shadow"}] = ChatModeration.active_mutes()
       refute_receive {:"$gen_cast", {:send_packet, _, _}}, 300
@@ -228,7 +228,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLiveTest do
       {:ok, view, _html} = live(conn, ~p"/admin/chat")
       html = view |> element("button", "Mutes") |> render_click()
       assert html =~ target.name
-      refute html =~ "badge-shadow"
+      refute html =~ "data-shadow"
     end
 
     @tag permissions: @all
@@ -287,7 +287,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLiveTest do
         |> render_submit()
 
       assert html =~ "swallowed line"
-      assert html =~ "badge-shadow"
+      assert html =~ "data-shadow"
     end
 
     @tag permissions: ["chat.view_logs"]
