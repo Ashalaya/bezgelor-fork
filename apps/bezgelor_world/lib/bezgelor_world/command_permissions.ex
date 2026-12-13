@@ -21,7 +21,7 @@ defmodule BezgelorWorld.CommandPermissions do
   it targets (the target kill hits creatures only), or on the tester's own account (`store coins`,
   testing server only), and nothing else. `item add`, `item fill` and `item clear-filler` change only
   the typing character's own bags; they are tester forms because the tester replication steps
-  need items and full bags, and only the testing realm gives its accounts the Tester role. An account that holds `tester.tools` (the Tester role, every account
+  need items and full bags, and `teleport coordinates` and `teleport location` move only the typing character; only the testing realm gives its accounts the Tester role. An account that holds `tester.tools` (the Tester role, every account
   on the testing realm) may run them without the form's own key. The key is restricted and not
   staff (`BezgelorDb.Authorization.Registry.staff_keys/0`), so a tester gets no admin page and no
   other command.
@@ -211,6 +211,8 @@ defmodule BezgelorWorld.CommandPermissions do
     ["teleport", "next"],
     ["teleport", "npc"],
     ["teleport", "challenge"],
+    ["teleport", "coordinates"],
+    ["teleport", "location"],
     ["character", "level"],
     ["character", "xp"],
     ["death", "revive"],
