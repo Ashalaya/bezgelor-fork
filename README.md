@@ -156,11 +156,16 @@ make an account an administrator. Deployment scripts are in `deploy/` ([docs/dep
 
 ## Tests
 
-The [Exo-Lab Prime walking checks](tools/traversal/README.md) compare Bot Kit and Day One movement
-with static geometry from your build 16042 client. An opt-in server test exports two Day One walks
-for offline replay.
-The [Explorer Door comparison](tools/traversal/README.md#compare-the-explorer-door-in-first-strike-mine)
-checks whether the door blocks a proposed crossing before, during and after a lever activation.
+The [headless walking tests](tools/traversal/README.md) compare Bot Kit and Day One movement
+with collision geometry from your build 16042 client. The server can accept a walk through
+scenery. A comparison passes when it catches the known obstructions and clears the controls.
+Check the individual walk's result before using a route. Treat `unknown` as unverified.
+
+The opt-in tests cover [Exo-Lab Prime](tools/traversal/README.md#compare-day-one-with-the-server)
+and [First Strike Mine](tools/traversal/README.md#compare-connected-day-one-walks-through-the-mine).
+The mine test compares movement with the door shut and open. The separate
+[door test](tools/traversal/README.md#compare-the-explorer-door-in-first-strike-mine)
+also checks reclosure. Movement during the animation remains untested.
 
 ```bash
 scripts/test_all.sh                    # every app, in order, with a summary table
