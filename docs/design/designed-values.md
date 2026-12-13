@@ -321,9 +321,11 @@ Within each area the most gameplay-relevant entries come first.
   share added damage and a shield could absorb a negative amount (found by
   `test/combat/damage_properties_test.exs`). Where: `spell/damage_calculator.ex`
   `rating_percent/2`, `crit/3`, `calculate/4`. Status: NF deviation.
-- **Absorption:** same formula without crit; one pool per player (the largest
-  unexpired grant), `durationTime` ms, taken before health. Where:
-  `spell/support_effects.ex`. Status: designed.
+- **Absorption:** same formula without crit, `durationTime` ms, taken before health. One pool is
+  active at a time (the grant with the larger remainder); each surviving absorb aura keeps its own
+  remainder and deadline when another grant takes over, and becomes active again when the active one
+  ends (2026-12-12, #1597). Where: `spell/support_effects.ex`, `zone/player_resources.ex`
+  `add_absorb/3`, `retain_absorbs/2`. Status: designed.
 - **ForcedMove (Gate):** moves the caster `dataBits02` metres (20) along its
   facing, height kept. Where: `spell/support_effects.ex`. Status: designed
   (data value, behaviour ours).
@@ -3003,6 +3005,35 @@ table or NF data has drop rates) and **to tune**.
   `BezgelorProtocol.CreatureView.shown_to?/2`; logs `[Discovery]`. Status: designed.
 
 ## Classes and resources
+
+- **Class combat rules restored in the 1.2.3 combat stack** (2026-12-12, #1591, #1604, #1681). The amounts come
+  from client rows and tooltips; when each applies is our reading of them:
+  - *Focus on revival:* a revived player has at least half Focus, or full Focus in PvP instances and warplots.
+    Basis: the WildStar: Reloaded update notes (2015-09-29). Where: `zone/instance.ex` revive,
+    `PlayerResources.restore_focus/3`. Status: reference (amounts), designed (which instances count as PvP).
+  - *Intensity:* raises outgoing healing and scales Focus costs by GameFormula 1243 from properties 56 (rating)
+    and 158 (BaseIntensity, client default 0, so a unit with neither is unchanged). Text 711607 describes the
+    healing increase. Scaled Focus costs are rounded to whole points as the client does (0x1403b3320), and
+    the same cost is checked and charged. Where: `DamageCalculator.intensity/1`, `Spell.Vital.costs/2`.
+    Status: derived.
+  - *Power Hitter:* five percentage points of critical severity per Empower stack (Spell4 147730's row and
+    tooltip). Where: `spell/property_modifiers.ex`. Status: derived.
+  - *Analyze Weakness:* the marking Stalker deals 20 % more damage to the target; projectiles and damage over time
+    read the mark when they land. Its damage rows are 231591-231617 and its nine ranked death-reset listeners
+    231582-231590 in Spell4Effects (build 16042); a marked player's death resets the cooldown only for a living
+    owner in the zone, not after a duel defeat. Where: `spell/aura_effects.ex` `@analyze_weakness_damage_rows`,
+    `spell/procs.ex` `@player_death_rows`. Status: derived (rows, amount), designed (duel and zone rules).
+  - *Multi-Hit Severity from Critical Hit Severity:* Eradicate adds 25 % and Power Converter 50 % of the current
+    Critical Hit Severity Rating (their rows' dataBits02; tooltips 450095 and 533141) while active. Where:
+    `spell/property_modifiers.ex`. Status: derived.
+  - *Shield disable:* Tier 4 and higher Ripsaw disables an eligible target's normal shield absorption for 3 s,
+    Tier 8 Dematerialize for 4 s (their rows and tooltips). Where: `spell/aura_effects.ex`, the shield
+    overload rows. Status: derived.
+  - *Armor pierce:* a damage row's dataBits04 pierces armor only for the damage owners listed in
+    `@armor_pierce_bases` (owners whose tooltips state a pierce: Breaching Strikes 20 %, Bellow 50 %, surged
+    Charged Shot, True Shot, Blade Dance and others), and full pierce only for the Risen Murder Rune's
+    damage over time (228151); other rows keep their bits unread, since many carry values no tooltip states.
+    Where: `spell/damage_calculator.ex`. Status: derived (amounts), designed (the tooltip-backed list).
 
 - **Psi Charge's point comes when the third stack lands** (2026-12-08). The proc of the tier 8 Telekinetic Strike and
   Psychic Frenzy (51963) names proc trigger 27, whose meaning no source gives. Its condition (22150) is three stacks of
