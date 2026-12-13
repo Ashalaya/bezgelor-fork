@@ -2610,6 +2610,16 @@ table or NF data has drop rates) and **to tune**.
   19). **Starting full** for Suit Power, Spell Power and Focus is ours; NF has
   no vitals. Where: `spell/vital.ex` `@regenerating`, `initial/1`. Status:
   NF-default (rate), designed (start full).
+- **Class resources refill every 500 ms** (2026-12-13, GitHub #2012, report
+  2571): Focus, Suit Power, Spell Power, Endurance, Dash, a Medic's Actuators and
+  the builder drains are applied every two zone ticks, in half-size steps, so the
+  rates per second above are unchanged and a bar moves twice a second (before:
+  once a second, one step, so Suit Power looked slow). 500 ms is the shields' own
+  step (ShieldTickTime, property 177); the client tables give none for class
+  resources, and the client draws a bar from the last value it received. Twice the
+  resource stat packets. Where: `zone/instance.ex` `@resource_ticks`. Status:
+  designed (a presentation choice; a retail recording of the Suit Power bar
+  refilling would settle the step and the rate).
 - **Kinetic Energy, Volatility and Psi Points start at 0 and never
   regenerate**; NF's "Warrior kinetic regen 1.0" seed (property 17) is ignored.
   Where: `spell/vital.ex`. Status: designed.

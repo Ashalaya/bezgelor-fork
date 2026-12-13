@@ -173,6 +173,12 @@ defmodule BezgelorWorld.Zone.Instance do
   # (ClientVehicleDisembark) is the same toggle, not a new summon. Designed value.
   @mount_key_toggle_ms 1_000
   @idle_ticks 4
+  # Class resources (Focus, Suit Power, Spell Power, Endurance, Dash; builder drains) refill every
+  # @resource_ticks ticks, 500 ms, in half-size steps: the per-second totals are unchanged and the bar
+  # moves twice a second, as shields do (ShieldTickTime, property 177: 500 ms). Designed (GitHub #2012):
+  # the client tables give no interval for class resources, and a once-a-second step made Suit Power
+  # look slow.
+  @resource_ticks 2
 
   # ResurrectionType
   @rez_spell_caster_location 0x04
@@ -5002,7 +5008,7 @@ defmodule BezgelorWorld.Zone.Instance do
       |> regenerate_shields(now)
 
     if rem(n, @idle_ticks) == 0, do: GroupHooks.report(state)
-    state = if rem(n, @idle_ticks) == 0, do: regenerate_resources(state), else: state
+    state = if rem(n, @resource_ticks) == 0, do: regenerate_resources(state), else: state
     state = if rem(n, @idle_ticks) == 0, do: Loot.tick(state, now), else: state
     # Who has whom, once a second (Zone.PlayerViews).
     state = if rem(n, @idle_ticks) == 0, do: sync_all_player_views(state), else: state
@@ -7072,7 +7078,7 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # Focus, Suit Power and Spell Power refill, builder resources drain out of
-  # combat (each second).
+  # combat (every @resource_ticks ticks, 500 ms).
   defp regenerate_resources(state) do
     now = now()
 
@@ -7092,7 +7098,7 @@ defmodule BezgelorWorld.Zone.Instance do
             info,
             guid,
             in_combat?,
-            @creature_tick_ms * @idle_ticks,
+            @creature_tick_ms * @resource_ticks,
             now - calm_since
           )
 
