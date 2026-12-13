@@ -3052,6 +3052,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `undriven?/1`; `quest/quest_log.ex` `complete_paired_events/3`; `account/items.ex` `take/2`, `zone/player_quests.ex`
   `redeemed/2`. Audit: docs/design/quest-objective-coverage.md. Status: designed stand-in; client check: each quest
   completes in game and the next one is offered.
+- **Show and Tell: the return to Radu counts from talk distance** (2026-12-12). Basis: talk range against the bug
+  reports. The return to Mesmer Radu (7525, Show and Tell 4766) is a stand-in: coming to his personal unit 22274
+  counts while the step is open (`stand_in_steps`). The column of his model is 3.2 m (hit radius 1.2 plus 2.0 m),
+  but players who talked to him stood 3.9 to 4.2 m from him when they filed their reports, so a stop to talk never
+  entered it. The column is widened to 5.0 m for this NPC return only, which covers those stops. The flames of
+  Trial of Purity (40448) and the totem of A Meeting in Darkness (33624) are not talk steps, and a wider column
+  there would credit walking near them (reports 617, 936, 1839), so they keep their own columns. Where:
+  `quest/objective_rules.ex` `@wide_stand_ins` and `stand_in_radius/2`, read by `zone/instance.ex`
+  `stand_in_trigger/2`. Status:
+  designed; client check: a stop at Radu's camp at talk distance completes the return in game.
 - **More `follow_up` stand-ins: the scene after a step** (2026-12-06). Our design choice, not retail evidence, in the
   class of "The cure worked!" (above): each row is a visible, required, sequential ActivateEntity step with nothing to
   use, the scene retail's script played once the step before it was done, and it now completes with that step.

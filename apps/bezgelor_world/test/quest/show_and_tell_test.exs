@@ -34,6 +34,18 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
            inspect(objectives(id))
   end
 
+  # Talk range: the reported stops at Radu were 3.9 to 4.2 m away (bug reports), outside the 3.2 m column
+  # of his model. A stop at 4 m, reached from outside, counts while the switch is on (the default).
+  @talk_stop {4555.92, -856.825, -2261.439}
+
+  test "a stop at talk distance from Radu returns the buzzbing", %{id: id, zone: zone} do
+    guid = at(zone, id, [1, 1, 1, 0, 0])
+    Instance.player_moved(zone, guid, @talk_stop, nil)
+
+    assert eventually(fn -> Enum.take(objectives(id) || [], 4) == [1, 1, 1, 1] end, 3_000),
+           inspect(objectives(id))
+  end
+
   # The last step, "Listen to Radu" (7551), is a place step at its marker WorldLocation2 12971, 3 m west of Radu.
   test "after the return, listening to Radu at his marker finishes the steps", %{
     id: id,

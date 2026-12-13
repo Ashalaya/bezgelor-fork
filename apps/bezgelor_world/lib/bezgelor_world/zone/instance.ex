@@ -8559,7 +8559,14 @@ defmodule BezgelorWorld.Zone.Instance do
       not MapSet.member?(hidden, unit_id) and
         touch_open?(creature_id) and
         stand_in_open?(state, guid, creature_id) and
-        crossed_inert_unit?(state, unit_id, unit_position, trigger, from, to)
+        crossed_inert_unit?(
+          state,
+          unit_id,
+          unit_position,
+          stand_in_trigger(creature_id, trigger),
+          from,
+          to
+        )
     end)
     |> Enum.reduce(state, fn {unit_position, {unit_id, creature_id, _}}, state ->
       spent_before? = unit_done?(state, guid, unit_id, creature_id)
@@ -8604,6 +8611,13 @@ defmodule BezgelorWorld.Zone.Instance do
       end
     end)
   end
+
+  # A stand-in unit's column is read now, not at zone load, so its switch takes effect in a running zone
+  # (`ObjectiveRules.stand_in_radius/2`: the NPC return of Show and Tell, widened to 5.0 m).
+  defp stand_in_trigger(creature_id, {radius, height}),
+    do: {ObjectiveRules.stand_in_radius(creature_id, radius), height}
+
+  defp stand_in_trigger(_creature_id, trigger), do: trigger
 
   defp crossed_inert_unit?(state, unit_id, position, {:sphere, radius}, from, to) do
     SpeedPads.crossed_sphere?(PassThrough.movement_start(from, to), to, position, radius) and
