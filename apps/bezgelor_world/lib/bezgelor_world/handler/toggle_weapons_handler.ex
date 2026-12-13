@@ -36,8 +36,11 @@ defmodule BezgelorWorld.Handler.ToggleWeaponsHandler do
         guid
       )
     else
-      {:error, reason} -> Logger.warning("Failed to parse ClientToggleWeapons: #{inspect(reason)}")
-      _ -> :ok
+      {:error, reason} ->
+        Logger.warning("Failed to parse ClientToggleWeapons: #{inspect(reason)}")
+
+      _ ->
+        :ok
     end
 
     {:ok, state}
