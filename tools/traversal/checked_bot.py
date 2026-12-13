@@ -1,14 +1,10 @@
-"""Opt-in, geometry-checked Bot Kit walks for the two build 16042 test areas."""
+"""Opt-in Bot Kit walks checked against the connected world's client geometry."""
 
 import asyncio
 import math
-from pathlib import Path
 
 from botkit_walk import _OfflineBot
-from check_walk import LOWER, UPPER, WORLD, load
-from door_check import IDENTITY, MESH
-from mine import corridor
-from walk import Scene
+from world_geometry import WorldGeometry
 
 from bezgelor_botkit import Bot, BotError, EntityType, Stat
 from bezgelor_botkit import client_messages as cm, events as ev, opcodes as op
@@ -46,30 +42,36 @@ class _Preview(_OfflineBot):
         await super()._send_movement(commands)
         self.frames.append(commands)
 
-    async def plan(self, scene, target, speed, within):
+    async def plan(self, geometry, target, speed, within, states, watched):
         await self._walk(target, speed, within, pace=False)
         if self.frames:
-            result = await asyncio.to_thread(scene.check, self.positions)
+            result = await asyncio.to_thread(geometry.check, self.world.world_id, self.positions,
+                                             states=states, watched=watched)
             if result.status != "clear":
-                raise WalkRejected(f"{result.reason} at {result.position} (source {result.source})", result)
+                detail = result.reason
+                if result.position is not None:
+                    detail += f" at {result.position} (source {result.source})"
+                raise WalkRejected(detail, result)
 
 
 class CheckedBot(Bot):
-    """Preload one area before login. Only move_to and the walking part of move_near are checked."""
+    """Use the current world, optionally restricting walks to one specified world."""
 
-    def __init__(self, host="127.0.0.1", *, index, world_id, **options):
+    def __init__(self, host="127.0.0.1", *, index, world_id=None, **options):
         super().__init__(host, **options)
         self._area = world_id
-        if world_id == WORLD:
-            self._scenes = (Scene(*load(Path(index)), LOWER, UPPER),)
-        elif world_id == IDENTITY["world_id"]:
-            self._scenes = corridor(Path(index))
-        else:
-            raise ValueError("only the upper Exo-Lab and the Explorer Door crossing are modeled")
+        self._geometry = WorldGeometry(index)
         self._control = None
         self._uncertain = False
-        self._motion = self._door_changes = 0
-        self._watched = None
+        self._motion = 0
+        self._watched = {}
+        self._changed = set()
+
+    async def close(self):
+        try:
+            await super().close()
+        finally:
+            await asyncio.to_thread(self._geometry.close)
 
     def _publish(self, event):
         # Notice invalidations even if a second update restores the original value
@@ -77,49 +79,49 @@ class CheckedBot(Bot):
         if isinstance(event, ev.WorldChanged):
             self._uncertain = False
             self._control = None
-            self._watched = None
+            self._watched.clear()
+            self._changed.clear()
             self._motion += 1
         elif isinstance(event, ev.MessageReceived):
             code = event.opcode
             if code in (op.ServerMovementControlRemove, op.ServerLoadingScreen, op.ServerMovementControl):
                 self._control = getattr(event.decoded, "unit_id", 0)
                 self._motion += 1
-            if event.decoded is None and (code in _MOVEMENT or (self._area != WORLD and code in _PLACEMENT)):
+            if event.decoded is None and (code in _MOVEMENT or code in _PLACEMENT):
                 self._uncertain = True
         elif isinstance(event, (ev.UnitMoved, ev.UnitDied)) and event.guid == self.world.guid:
             self._motion += 1
         elif (isinstance(event, ev.VitalsChanged) and event.stat == Stat.STAND_STATE
-              and self._watched is not None):
-            guid, state = self._watched
-            if event.guid == guid and event.value != state:
-                self._door_changes += 1
+              and event.guid in self._watched):
+            uid, state = self._watched[event.guid]
+            if event.value != state:
+                self._changed.add(uid)
         super()._publish(event)
 
-    def _scene(self):
-        if self._area == WORLD:
-            return self._scenes[0], None
-        matches = [u for u in self.world.units.values()
-                   if u.model.get("active_prop_id") == IDENTITY["active_prop_id"]]
-        if len(matches) != 1:
-            raise WalkRejected("expected exactly one visible Explorer Door")
-        door = matches[0]
-        state = door.stats.get(Stat.STAND_STATE)
-        if (door.entity_type != EntityType.DOOR or door.creature_id != IDENTITY["creature_id"]
-                or state not in MESH):
-            raise WalkRejected("unknown Explorer Door identity or state")
-        return self._scenes[MESH[state]], door
+    def _doors(self):
+        # Resolve a placement only when bound to exactly one visible door.
+        bindings = {}
+        for unit in self.world.units.values():
+            uid = unit.model.get("active_prop_id")
+            if uid:
+                if uid in bindings or unit.entity_type != EntityType.DOOR:
+                    bindings[uid] = None
+                else:
+                    bindings[uid] = (unit, unit.stats.get(Stat.STAND_STATE))
+        return {uid: item for uid, item in bindings.items() if item is not None}
 
     async def _walk(self, target, speed, within):
         me, conn = self.world.me, self._conn
         if me is None:
             raise WalkRejected("no player in view")
         expected = me.position
-        motion, changes = self._motion, self._door_changes
+        motion, world = self._motion, self.world.world_id
         interval = self.world.update_interval_ms
 
         def current():
             return (self.in_world and self._conn is conn and conn is not None
-                    and self.world.world_id == self._area and self.world.me is me and me.alive
+                    and world and self.world.world_id == world and self._area in (None, world)
+                    and self.world.me is me and me.alive
                     and me.is_player and self._control == me.guid and self._motion == motion
                     and me.position == expected and not self._uncertain)
 
@@ -131,18 +133,23 @@ class CheckedBot(Bot):
                 or speed <= 0 or within < 0):
             raise ValueError("expected finite XYZ, positive speed and nonnegative arrival radius")
 
-        scene, door = self._scene()
-        if door is not None:
-            self._watched = (door.guid, door.stats[Stat.STAND_STATE])
-        preview = _Preview(self._area, expected, interval)
-        await preview.plan(scene, target, speed, within)
+        doors = self._doors()
+        self._watched = {u.guid: (uid, state) for uid, (u, state) in doors.items()}
+        self._changed.clear()
+        watched = set()
+        preview = _Preview(world, expected, interval)
+        await preview.plan(self._geometry, target, speed, within,
+                           {uid: state for uid, (_, state) in doors.items()}, watched)
 
         def check():
             if not current() or self.world.update_interval_ms != interval:
                 raise WalkRejected("player, control or world changed during walk")
-            active, visible = self._scene()
-            if changes != self._door_changes or active is not scene or visible is not door:
-                raise WalkRejected("Explorer Door changed during walk")
+            if watched:
+                visible = self._doors()
+                for uid in watched:
+                    unit, state = visible.get(uid, (None, None))
+                    if uid in self._changed or unit is not doors[uid][0] or state != doors[uid][1]:
+                        raise WalkRejected(f"Door changed during walk (prop {uid})")
 
         check()
         moved = False

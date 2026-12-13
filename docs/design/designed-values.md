@@ -14407,3 +14407,13 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   In the Eastern map all 84 with an event ID matched its radius in `SoundEvent.tbl`.
   These records supply no model. Status is **derived** for file interpretation
   and **designed** for conservative terrain exclusions.
+- **General walk checks** in `tools/traversal/world_geometry.py`. Load each area touched
+  by the moving footprint, up to 16 tiles per leg. This bounds diagonal and long-distance
+  requests, which can load many structures. Cache up to 192 MiB of area data and local
+  collision arrays plus the 16 most recent structure manifests. Clip to the body radius,
+  height and two steps above and below the encoded feet for the floor interpolation check.
+  Add 1 mm to the clipping window for numerical roundoff. For a two-state door interpret
+  server stand states 3 and 4 as mesh indices 0 and 1. This convention follows State0
+  and State1 and agrees with the four mine walks. Its use for other doors is an estimate.
+  Without a usable state, return unknown if any alternative could meet the walk.
+  Status is **designed**.

@@ -30,8 +30,8 @@ class Body:
 class Result:
     status: str
     reason: str
-    leg: int  # zero-based waypoint pair
-    position: tuple[float, float, float]
+    leg: int | None  # zero-based pair, absent for a scene-wide failure
+    position: tuple[float, float, float] | None
     # One contact in the first failing sample interval, not exact impact order.
     source: int | None = None  # positive prop id, negative sector id
 

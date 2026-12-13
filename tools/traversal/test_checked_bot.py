@@ -52,7 +52,16 @@ class GuardTest(unittest.IsolatedAsyncioTestCase):
         self.shut, self.open = Mock(), Mock()
         self.shut.check.return_value = Result("blocked", "body", 0, CHAMBER_SIDE, 884629)
         self.open.check.return_value = Result("clear", "static geometry", 0, MINE_SIDE)
-        with patch("checked_bot.corridor", return_value=(self.shut, self.open)):
+        def check(world_id, positions, *, states, watched):
+            self.assertEqual(world_id, 51)
+            state = states.get(884629)
+            if state not in (3, 4):
+                return Result("unknown", "unresolved collision state", 0, CHAMBER_SIDE)
+            watched.add(884629)
+            return (self.open if state == 4 else self.shut).check(positions)
+
+        with patch("checked_bot.WorldGeometry") as loader:
+            loader.return_value.check.side_effect = check
             self.bot = CheckedBot(index="test.index", world_id=51)
         self.wire = place(self.bot, CHAMBER_SIDE)
         self.door = self.bot.world.units[2]
@@ -85,7 +94,7 @@ class GuardTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(5 < math.dist(final, MINE_SIDE) <= 6)
 
     async def test_unreliable_door_or_world_never_guesses(self):
-        for field, value in (("creature_id", 1), ("entity_type", EntityType.PLAYER),
+        for field, value in (("entity_type", EntityType.PLAYER),
                              ("stats", {}), ("stats", {12: 5}), ("model", {})):
             with patch.object(self.door, field, value), self.assertRaises(WalkRejected):
                 await self.bot.move_to(MINE_SIDE)
@@ -107,6 +116,18 @@ class GuardTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.wire.positions), 3)
         self.assertEqual(self.wire.positions[-1], self.wire.positions[-2])
 
+    async def test_other_doors_do_not_interrupt_the_active_crossing(self):
+        self.bot.world.units[7] = Unit(7, EntityType.DOOR, model={"active_prop_id": 77},
+                                       stats={Stat.STAND_STATE: 4})
+
+        def close_other():
+            for event in self.bot.world.apply(sm.ServerEntityStandState(7, 3, 0)):
+                self.bot._publish(event)
+
+        self.wire.on_send = close_other
+        final = await self.bot.move_to(MINE_SIDE, speed=150)
+        self.assertEqual(self.wire.positions[-2:], [final, final])
+
     async def test_timeout_during_drain_stops_at_the_written_position(self):
         send = self.wire.send
 
@@ -127,10 +148,10 @@ class GuardTest(unittest.IsolatedAsyncioTestCase):
         self.bot._control = 1
         entered, resume = asyncio.Event(), asyncio.Event()
 
-        async def pause(check, positions):
+        async def pause(check, *args, **kwargs):
             entered.set()
             await resume.wait()
-            return check(positions)
+            return check(*args, **kwargs)
 
         with patch("checked_bot.asyncio.to_thread", pause):
             walk = asyncio.create_task(self.bot.move_to(MINE_SIDE))
@@ -232,10 +253,11 @@ class GuardTest(unittest.IsolatedAsyncioTestCase):
 class InstalledGuardTest(unittest.IsolatedAsyncioTestCase):
     async def test_lab_control_and_wall(self):
         bot = await asyncio.to_thread(CheckedBot, index=os.environ["WILDSTAR_CLIENT_INDEX"], world_id=2173)
+        self.addCleanup(bot._geometry.close)
         wire = place(bot, (0, -151.9, -168), None)
         with self.assertRaises(WalkRejected) as caught:
             await bot.move_to((0, -151.9, -160))
-        self.assertEqual(caught.exception.result.source, 4911)
+        self.assertEqual(caught.exception.result.source >> 32, 4911)
         self.assertFalse(wire.written.is_set())
         wire = place(bot, (-30, -151.9, -168), None)
         await bot.move_to((-30, -151.9, -160), within=.01)
@@ -243,6 +265,7 @@ class InstalledGuardTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_mine_in_both_states_and_directions(self):
         bot = await asyncio.to_thread(CheckedBot, index=os.environ["WILDSTAR_CLIENT_INDEX"], world_id=51)
+        self.addCleanup(bot._geometry.close)
         for a, b in ((CHAMBER_SIDE, MINE_SIDE), (MINE_SIDE, CHAMBER_SIDE)):
             wire = place(bot, a, 3)
             with self.assertRaises(WalkRejected) as caught:
@@ -252,3 +275,17 @@ class InstalledGuardTest(unittest.IsolatedAsyncioTestCase):
             bot.world.apply(sm.ServerEntityStandState(2, 4, 0))
             await bot.move_to(b, speed=75, within=.01)
             self.assertLess(math.dist(wire.positions[-1], b), .001)
+
+    async def test_unpinned_bot_follows_the_world_without_a_named_route(self):
+        bot = await asyncio.to_thread(CheckedBot, index=os.environ["WILDSTAR_CLIENT_INDEX"])
+        self.addCleanup(bot._geometry.close)
+        wire = place(bot, (510, -853.125, 2), None)
+        bot.world.world_id = 3335
+        await bot.move_to((514, -852.75, 2), within=.01, speed=35)
+        self.assertEqual(wire.positions[-1][0], 514)
+        wire = place(bot, (-184, -1015.25, -1326), None)
+        bot.world.world_id = 22
+        with self.assertRaises(WalkRejected) as caught:
+            await bot.move_to((-176, -1014.625, -1326))
+        self.assertEqual(caught.exception.result.source, 4470956)
+        self.assertFalse(wire.written.is_set())
