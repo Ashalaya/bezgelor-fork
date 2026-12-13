@@ -67,7 +67,9 @@ refused, and the placement moves to the next ring slot of the same marker
 (`place_on`), so a rule does not lose its unit to a taken spot. A unit set off its
 marker onto the ring stands on the terrain there when the marker itself stands on the
 terrain (`grounded`): the ring keeps the marker's height, which on a slope floated the unit
-out of the client's 5 m reach or buried it (A Healing Hand 6575). Only the 40 m
+out of the client's 5 m reach or buried it (A Healing Hand 6575). A unit more than that
+reach above the terrain, where the captured creatures around it all stand on the terrain,
+stands on it too (`on_floor`: a wide marker's centre is not a floor, #1271). Only the 40 m
 same-creature spacing keeps unrelated units apart. The result,
 `apps/bezgelor_data/priv/data/designed_spawns.json`, is checked in so that the
 placements can be read, argued with and edited; docs/design/designed-values.md
@@ -306,6 +308,8 @@ PLACE_ATTEMPTS = 24              # ring places tried before a unit is dropped fo
 STACK_RADIUS = 5.0               # two receivers of one quest this close are one hand-in, one too many
 GOLDEN_ANGLE = math.pi * (3 - math.sqrt(5))   # a retry turns this far round the ring from the place before
 ON_GROUND = 1.0                  # a marker this close to the terrain stands on it; its ring units do too
+REACH = 5.0                      # the client's reach: a unit higher than this over the ground cannot be used from it
+FLOOR_NEAR = 20.0                # captured creatures this close (across the ground) show the floor a unit stands on
 # Markers whose units stand on the terrain under them, whatever the marker's own height (`grounded`). A marker off the
 # ground by more than ON_GROUND keeps its units at its height, which put them underground or in the air; these are
 # the ones the reports show, each with the ground the players stood on. Marker id -> why.
@@ -839,6 +843,26 @@ def main():
             return pos
         return [pos[0], here, pos[2]]
 
+    def on_floor(world, pos):
+        """`pos` on the terrain when it stands more than REACH above it and the captured creatures
+        within FLOOR_NEAR of it (at least two) all stand on the terrain (within ON_GROUND): the floor
+        there is the ground they stand on, and nothing holds the unit up. A wide marker's centre is
+        the middle of an area, not a floor (Big Bored Barrel 38720 of 7668 stood on the centre of
+        WorldLocation2 49372, 70 m wide, 8.8 m above the ground of Radiant Beta Down, where the
+        captured creatures 5 to 8 m from it stand and the player of report 2080 stood, out of reach:
+        #1271). A unit under the terrain is left: it may be in a cave the capture saw no one in."""
+        here = ground_height(world, pos[0], pos[2])
+        if here is None or pos[1] - here <= REACH:
+            return pos
+        near = [p for p in captured_creatures[world] if math.hypot(p[0] - pos[0], p[2] - pos[2]) <= FLOOR_NEAR]
+        if len(near) < 2:
+            return pos
+        for p in near:
+            ground = ground_height(world, p[0], p[2])
+            if ground is None or abs(p[1] - ground) > ON_GROUND:
+                return pos
+        return [pos[0], here, pos[2]]
+
     def marker_slot(markers, slot, count, attempt):
         """(position, marker) for the unit at `slot` of `count` across `markers`, after
         `attempt` earlier positions for that unit were refused.
@@ -879,7 +903,7 @@ def main():
         """
         for attempt in range(PLACE_ATTEMPTS):
             pos, m = marker_slot(markers, slot, count, attempt)
-            pos = grounded(m.get('worldId', world), m, pos)
+            pos = on_floor(m.get('worldId', world), grounded(m.get('worldId', world), m, pos))
             text = label(m) if callable(label) else label
             if place(m.get('worldId', world), cid, pos, m.get('worldZoneId', 0), quest_id, role, text, respawn, repeat):
                 return True
