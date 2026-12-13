@@ -13751,6 +13751,22 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   awarding events from the achievement text and quest data); the gate is read from the client and matches production,
   not yet seen in a client (GM test: `/c achievement grant 1730` beside the controls).
 
+- **Public event units from Jabbithole** (2026-12-06). An open-world event's Exterminate or KillEventObjectiveUnit
+  objective whose text names no creature ("Wipe out your Enemies", "Destroy the strange Meteorite Creatures") takes
+  the creatures Jabbithole's players recorded in that event (`public_event_units_reference.json`, written by
+  `tools/ground_truth/jabbithole_event_units.py` from public_event_creatures, matched to Creature2 by name and world;
+  provenance reference for the list). `tools/research/open_world_events.py` reads them after the objective's own
+  text, name matches, TargetGroup and captured creatures of the area, and before the nearest far-away creature of a
+  word of the text, which it replaced in 5 events (Hidden Mine, Hidden DRED Lab, Buzzbing Hive, Overrun Exo-Lab). A
+  creature another objective of the event names (its boss) is left out. Designed: when none stands in the area the
+  event spawns the weakest recorded kind (Creature2Difficulty, then the most captured in the world). Seven events
+  gain a definition: Security Avatar Shutdown, Hidden Mine (263), the four Hidden Caverns of Galeras and Meteorite
+  Crash.
+  When a word of the objective text names some of the recorded kinds (in their name or Creature2 description), only
+  those are taken ("Exterminate Skeech": the Duskfall Scratcher, a Skeech, not the Duskfall Gnasher, a skug). When it
+  names none and every recorded kind was also recorded in another event (the three Hidden Mines of Algoroc record
+  each other's units), the creature of the text's word is kept ("Exterminate Marauders": the Marauder
+  Electroscanner).
 - **AchievementAdvance spell effect** (2026-12-05). Spell4Effects type 0x5C (48 rows) advances an achievement of each
   player it hits: dataBits00 is the Achievement, dataBits01 the progress ("Snow Smash" 3504 from the Northern Wilds
   avalanche, "The Big Cheese" 4245, "Spines of Doom" 4217 with value 15, the emotes at capital NPCs 4778-4791). Read
