@@ -287,6 +287,44 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
     CreatureViewers.remove(guid, conn)
   end
 
+  # Void Slip (Spell4 58428, the Spellslinger's, Spell4Base 37920). Its tooltip: "Transition into
+  # the Void for 3.5s. Removes all CC effects and drops the caster from any creature threat lists."
+  # Its rows are CCStateBreak, ChangePlane (planes 4 and 4 for 3.5 s), a Proxy and a 250 ms
+  # SpellEffectImmunity: no ThreatModification, so leaving the creatures' plane is what sheds the
+  # fight. Before, ChangePlane was only listed for the client: the player saw the Void's ring and
+  # stayed in the fight. A creature fighting the player forgets it, the player leaves combat, the
+  # creature does not take it back while the Void lasts, and does once it has ended.
+  test "Void Slip takes the player out of a fight while it lasts", %{zone: zone, world_id: w} do
+    conn = connection()
+    guid = snowstalker(w, {1012.0, 10.0, 1000.0})
+    CreatureViewers.add(guid, conn)
+    enter(zone, conn, @player_pos, %{class: 7})
+    await(:server_entity_aggro_switch)
+    assert eventually(fn -> on_threat_list?(guid) and player_in_combat?(zone) end, 3_000)
+
+    :ok = Instance.cast_spell(zone, @player, %{spell4_id: 58_428, user_initiated: false})
+    cast_at = System.monotonic_time(:millisecond)
+
+    assert eventually(fn -> not on_threat_list?(guid) and not player_in_combat?(zone) end, 2_000),
+           "still on the creature's threat list or in combat after Void Slip"
+
+    # 3 s into the 3.5 s Void, the creature 12 units away still leaves the player alone.
+    Process.sleep(max(3_000 - (System.monotonic_time(:millisecond) - cast_at), 0))
+    refute on_threat_list?(guid)
+
+    # Out of the Void, the player is within its aggro range again.
+    assert eventually(fn -> on_threat_list?(guid) end, 8_000)
+    CreatureViewers.remove(guid, conn)
+  end
+
+  defp on_threat_list?(guid),
+    do: Map.has_key?(CreatureManager.get_creature(guid).ai.threat_table, @player)
+
+  defp player_in_combat?({world_id, instance}) do
+    state = GenServer.call(Instance.via_tuple(world_id, instance), :get_state)
+    MapSet.member?(state.players_in_combat, @player)
+  end
+
   defp immune?({world_id, instance}) do
     state = GenServer.call(Instance.via_tuple(world_id, instance), :get_state)
     BezgelorWorld.Zone.PlayerAuras.aggro_immune?(state.player_info[@player])
