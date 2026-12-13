@@ -14804,11 +14804,18 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   or faster (under 90 m/s, under 30 m/s sideways, no more than 1.5 s apart), at least 5 m above the terrain somewhere,
   ending within 2 m of the terrain. Its height is measured from the start of the first 10 m/s step to the last
   position, so it reads a few metres less than the drop (a free fall from rest takes about 5 m to reach 10 m/s at
-  9.8 m/s², and the landing may be counted up to 2 m above the ground). Exempt, with 5 s of grace: mount, taxi,
-  vehicle, platform, ghost, any aura on JumpHeight, GravityMultiplier or SlowFallMultiplier, an aura on
+  9.8 m/s², and the landing may be counted up to 2 m above the ground). Exempt, with 5 s of grace: taxi, vehicle,
+  platform, ghost, any aura on JumpHeight, GravityMultiplier or SlowFallMultiplier, an aura on
   FallingDamageMultiplier with no value (an immunity), a cast of the player's own, a move by the server. Landings off
   the terrain (floors, bridges, water) cost nothing. Where: `BezgelorCore.Fall`, `BezgelorWorld.Zone.FallDamage`.
   Status: designed (detection), from positions because the client sends no fall.
+- **Fall damage: mounts** (2026-12-13). A mounted player takes falls like one on foot; the earlier mount exemption had
+  no evidence. **Client data**: riders have immunities of their own, which an exempt rider would not need. The
+  hoverboard zTrack's launches (Spell4 82933 and 82934, "Mount Spell Mega Jump", the quest's "orange jumps") and
+  88-Proof Boardwax (82341, a MountSpeedMultiplier boost) carry a FallingDamageMultiplier with no value, as do the
+  zTrack's hidden safe falls (82501, 82582, 82860); the mount summon (Hoverboard (Flux) 38544: SummonMount only), the
+  Riding License (52539) and Mount Sprint (80530, MountSpeedMultiplier only) carry none. No archive or patch note
+  says it outright.
 - **Fall damage: the curve** (2026-12-07, the owner's decision of that day: adopt the best retail evidence, adjust as
   more arrives). Damage = maximum health x min((metres - 15) x 2.5 %, 100 %) x FallingDamageMultiplier, truncated,
   at most the player's health; a fall that takes all of it kills. Each number's evidence:
