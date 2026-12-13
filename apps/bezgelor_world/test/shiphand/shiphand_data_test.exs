@@ -165,7 +165,7 @@ defmodule BezgelorWorld.Shiphand.DataTest do
           assert {:ok, _} = BezgelorData.get_world_location(next["teleport"])
         end
 
-        for entry <- (block["waves"] || []) ++ (block["auras"] || []) ++ (block["holdouts"] || []) ++ List.wrap(block["escort"]) ++ (block["death_spawns"] || []) do
+        for entry <- (block["waves"] || []) ++ (block["auras"] || []) ++ (block["holdouts"] || []) ++ List.wrap(block["escort"]) ++ (block["death_spawns"] || []) ++ (block["activate_spawns"] || []) do
           assert entry["provenance"] in @classes and is_binary(entry["basis"]) and entry["basis"] != "", "#{slug}: #{inspect(entry["id"])} provenance"
 
           for trigger <- [entry["start"], entry["stop"]], is_map(trigger) do

@@ -12768,6 +12768,11 @@ how the steps are ordered where the tables do not say, every wave size and caden
 - **Infestation (Level 2): open vents contaminate (Bio Contamination, Spell4 42376) whoever stands within 12 m of one, every 3 s, until all three are closed; the medical bay is attacked by Lashing Horrors and
   Shredders in packs of three every 14 s while fewer than nine of the attackers stand, until the fiend is dead.** Basis: derived (the spells), guess (range, interval, cap, pack). Where: `infestation.json`
   `shiphand`. Status: guess.
+- **Infestation: closing a vent brings three Virulent Parasites (Creature2 22670) out of it, which attack; once per vent** (#1430). Client data does not say: the vent's activate spell
+  "Closing Vent" (Spell4 42366) has one Activate effect and nothing else, no SummonCreature effect of the client names a creature of world 1232, NexusForever's map script only runs the event,
+  and no capture or archived page shows a closed vent. Chosen by the next sources in order: a player's recall of retail ("a few enemies spawn"), then the playable choice that is easiest to change
+  later (one data entry). Virulent Parasite is the ship's weak swarm creature (difficulty 2, "Horde", level 19-20; derived); the count of three, the 3 m ring and that they attack at once are
+  guesses. Where: `infestation.json` `shiphand.activate_spawns` (written by `tools/research/shiphand_infestation.py`), `Scripts.Shiphand.activated/5`. Status: guess (player recall).
 - **Fragment Zero's way out: the client's exit object (Creature2 69013 "Transport from Fragment Zero", InstancePortal 185, type 3) stands on the surface when the mission's event has ended, in
   success or failure.** Players had no exit after finishing (production reports 2093 and 2162, #1081; `/c leave` was the only way). Derived: the object, its activate spell (78154, an effect of type 17,
   as 35940 of Rage Logic's "Transport to Nexus") and its portal row are the client's. Guess: no spawn of it survives, so it stands at (9859.7, -766.0, -5832.5), 4 m from Captain Hugo's place at the
