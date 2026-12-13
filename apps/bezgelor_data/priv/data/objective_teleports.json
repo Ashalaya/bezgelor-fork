@@ -317,6 +317,26 @@
    "derived": "WorldLocation2 38412, the map marker of 8853's 'Free Trapped Exiles from Thrashing Cocoon in Shadow Queen's Den' (15889) at the burrow, 3.3 m from the entrance (Creature2 47690). Activate only (Spell4 116). No quest gate, so nobody is kept inside."
   },
   {
+   "creature": 48214,
+   "quest": null,
+   "label": "Sylvan Glade: the 'Spider Burrow' (Spider Burrow - Surface Entrace - DJU) into Shadow Queen's Den",
+   "to": {
+    "world_location": 38759
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 38759 (zone 2540, Shadow Queen's Den), which no table uses, stands 5.8 m from the den's exit unit 'Spider Burrow' (Creature2 48215, 'Spider Burrow - Micro Exit - DJU'), the pair of this surface unit (the same description but for its end; activate texts 'Entering' and 'Exiting'), and carries a facing as an arrival does. Its neighbour WorldLocation2 38760, also unused and faced, stands 4.2 m from this unit: the two ends of the burrow. Not the client's exit marker of WorldZone 2540 (WorldLocation2 38400): it is tagged zone 2539 and stands 200 m from the micro exit. The den's zone 2540 holds the 'Kill Shadow Spiders' marker of Invading Arachnids 8842 (WorldLocation2 38406). The burrow's activate spell (Spell4 1817) is Activate only, so nothing moved the player (player report 2138). Its prerequisite (4992, level 1 or more) lets anyone use it, so no quest gate."
+  },
+  {
+   "creature": 48215,
+   "quest": null,
+   "label": "Shadow Queen's Den, the way back to Sylvan Glade: 'Spider Burrow' (Spider Burrow - Micro Exit - DJU)",
+   "to": {
+    "world_location": 38760
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 38760 (zone 300, Sylvan Glade), which no table uses, stands 4.2 m from the surface entrance (Creature2 48214) and carries a facing as an arrival does; its neighbour 38759 is the landing inside, beside this unit. Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
    "creature": 62142,
    "quest": null,
    "label": "Thayd: the 'Lever' to the Exile War Room (Secret Ops Center) on Pilgrim's Promenade",
