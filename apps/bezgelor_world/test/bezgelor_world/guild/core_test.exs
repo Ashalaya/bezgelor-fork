@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Guild.CoreTest do
   import BezgelorWorld.GuildFixtures
 
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
+  alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.Guild.{Core, Permissions, Types}
 
   # Characters: 1 leader, 2 council, 3 member of guild 7; 4, 5 outsiders; 6 other faction.
@@ -20,6 +21,15 @@ defmodule BezgelorWorld.Guild.CoreTest do
   end
 
   defp target(cid, faction \\ 166), do: %{character_id: cid, name: "Char#{cid}", faction: faction}
+
+  # Members 1..n of one guild: 1 the leader, the rest at the lowest rank. Ids from 1000 up
+  # stand in for characters the core has no facts about (the size checks need none).
+  defp members(n),
+    do:
+      Map.new(
+        Enum.concat(1..min(n, 40), 1000..(1000 + n - 41)//1),
+        &{&1, if(&1 == 1, do: 0, else: 9)}
+      )
 
   defp refused?(effects, cid, result), do: result in results(sent(effects, cid))
 
@@ -131,8 +141,11 @@ defmodule BezgelorWorld.Guild.CoreTest do
       {_, e} = Core.invite(s2, 1, 7, target(4), false, now())
       assert refused?(e, 1, :character_already_has_a_guild_invite)
 
-      members = Map.new(1..40, &{&1, if(&1 == 1, do: 0, else: 9)})
-      full = Core.new() |> Core.put_chars(chars(50)) |> Core.add_guild(guild(7, members: members))
+      full =
+        Core.new()
+        |> Core.put_chars(chars(50))
+        |> Core.add_guild(guild(7, members: members(Types.max_members(1))))
+
       {_, e} = Core.invite(full, 1, 7, target(45), false, now())
       assert refused?(e, 1, :cannot_invite_guild_full)
     end
@@ -210,12 +223,107 @@ defmodule BezgelorWorld.Guild.CoreTest do
     end
 
     test "the guild filling up while the invite waited" do
-      members = Map.new(1..39, &{&1, if(&1 == 1, do: 0, else: 9)})
-      s = Core.new() |> Core.put_chars(chars(50)) |> Core.add_guild(guild(7, members: members))
+      s =
+        Core.new()
+        |> Core.put_chars(chars(50))
+        |> Core.add_guild(guild(7, members: members(Types.max_members(1) - 1)))
+
       {s, _} = Core.invite(s, 1, 7, target(45), false, now())
       s = put_in(s.guilds[7].members[46], %{rank: 9, note: "", plot: -1, recruitment: 0, joined_at: now(), withdraw: nil})
       {_, e} = Core.respond_invite(s, 45, true, now())
       assert refused?(e, 45, :cannot_invite_guild_full)
+    end
+
+    test "a guild of 41 is not full: a 42nd member is invited and joins" do
+      s =
+        Core.new() |> Core.put_chars(chars(50)) |> Core.add_guild(guild(7, members: members(41)))
+
+      {s, e} = Core.invite(s, 1, 7, target(45), false, now())
+      assert :invite_sent in results(sent(e, 1))
+      refute refused?(e, 1, :cannot_invite_guild_full)
+
+      {s, e} = Core.respond_invite(s, 45, true, now())
+      assert :you_joined in results(sent(e, 45))
+      assert map_size(guild_in(s).members) == 42
+
+      assert %P.MemberChange{member_count: 42} =
+               Enum.find(broadcast(e), &match?(%P.MemberChange{}, &1))
+    end
+
+    test "a guild fills up to 500 members and no further" do
+      assert Types.max_members(1) == 500
+
+      s =
+        Core.new()
+        |> Core.put_chars(chars(50))
+        |> Core.add_guild(guild(7, members: members(499)))
+
+      {s, e} = Core.invite(s, 1, 7, target(45), false, now())
+      assert :invite_sent in results(sent(e, 1))
+
+      {s, e} = Core.respond_invite(s, 45, true, now())
+      assert :you_joined in results(sent(e, 45))
+      assert map_size(guild_in(s).members) == 500
+
+      assert %P.MemberChange{member_count: 500} =
+               Enum.find(broadcast(e), &match?(%P.MemberChange{}, &1))
+
+      {s, e} = Core.invite(s, 1, 7, target(46), false, now())
+      assert refused?(e, 1, :cannot_invite_guild_full)
+      assert s.invites == %{}
+      assert map_size(guild_in(s).members) == 500
+    end
+
+    # The client silently drops a roster over about 89,700 bytes (in game: 89,680 bytes
+    # showed, 89,754 did not). Encoded here as the server sends it.
+    test "a full guild's roster fits the client's limit with the longest names and notes" do
+      full = Types.max_members(1)
+
+      name = fn id ->
+        "Longestnamesix" <> for(k <- 9..0//-1, into: "", do: <<?a + rem(div(id, 26 ** k), 26)>>)
+      end
+
+      chars =
+        Map.new(
+          1..full,
+          &{&1,
+           %{
+             name: name.(&1),
+             sex: 0,
+             class: 1,
+             path: 0,
+             level: 50,
+             faction: 166,
+             last_online: nil
+           }}
+        )
+
+      g = guild(7, members: Map.new(1..full, &{&1, if(&1 == 1, do: 0, else: 9)}))
+
+      g = %{
+        g
+        | members:
+            Map.new(g.members, fn {cid, m} -> {cid, %{m | note: String.duplicate("n", 32)}} end)
+      }
+
+      s = Core.new() |> Core.put_chars(chars) |> Core.add_guild(g)
+
+      assert Enum.all?(Map.values(chars), &(String.length(&1.name) == 24))
+      roster = Core.roster(s, guild_in(s), now())
+      assert length(roster.members) == full
+      {:ok, writer} = P.Roster.write(roster, PacketWriter.new())
+      bytes = byte_size(PacketWriter.to_binary(writer))
+      assert bytes < 89_600, "a #{full}-member roster is #{bytes} bytes"
+    end
+
+    test "other guild types keep their sizes" do
+      s =
+        Core.new()
+        |> Core.put_chars(chars(50))
+        |> Core.add_guild(guild(7, type: 2, name: "Social", members: members(20)))
+
+      {_, e} = Core.invite(s, 1, 7, target(45), false, now())
+      assert refused?(e, 1, :cannot_invite_guild_full)
     end
   end
 
