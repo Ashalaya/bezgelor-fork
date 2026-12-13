@@ -178,7 +178,14 @@ Within each area the most gameplay-relevant entries come first.
   aimed at the player's current target; a refused repeat sends no
   ServerSpellCastResult, and the release drops a repeat still queued. A repeat
   waits while a press of the player's own is queued or another ability's cast
-  bar runs, so a click (the mount's button) is not cut short. Mount and recall
+  bar runs, so a click (the mount's button) is not cut short. It waits as well
+  while a Channeled (castMethod 1) cast the held ability's own press set off
+  through a proxy still runs: Flak Cannon's press (Spell4Base 25623) is instant
+  and proxies its 2.5 s channel (41090, Spell4Base 25293), and a repeat after
+  the press's 1.25 s global cooldown started a second channel beside the
+  first, since a repeat ends no channel (below), so two channels pulsed at
+  once. A held key now runs the channel out and then presses again, as it
+  does for a spell that is a channel itself. Mount and recall
   slots are not repeated. Basis: the client sends ClientCastSpellContinuous
   once when the key goes down and once when it comes up, and nothing in
   between: its press function (0x1403bd3d0) returns early for a key already
