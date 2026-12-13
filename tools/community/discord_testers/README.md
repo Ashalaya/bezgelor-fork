@@ -5,7 +5,7 @@ lose the role. It is an operator script, not part of the server: it reads the Di
 and changes role assignments on the production instance with `bezgelor-release --instance production eval`.
 Python 3 standard library only.
 
-The same bot also runs `discord_status_bot.py`, which answers `/status` and `/players` in the server: see
+The same bot also runs `discord_status_bot.py`, which answers `/status`, `/player-count` and `/player-details` in the server: see
 "Status bot". Each script works without the other.
 
 ```
@@ -110,19 +110,24 @@ journalctl --user -u bezgelor-discord-testers.service
 
 Run a dry run by hand first and read it; the service applies.
 
-## Status bot (/status and /players)
+## Status bot (/status, /player-count and /player-details)
 
 `discord_status_bot.py` lets the owner and the members holding the **Contributor** role in the Bezgelor Discord ask
-the bot two things. It is the same bot (same application, same token) as the scripts above, and an operator script,
+the bot three things. It is the same bot (same application, same token) as the scripts above, and an operator script,
 not a server feature. Standard library only.
 
 ```
-/status    Bezgelor: online (ok)            /players    Bezgelor: 12 players online
-           Build: 1a2b3c4d5e                            PTR: 3 players online
+/status    Bezgelor: online (ok)            /player-count    Bezgelor: 12 players online
+           Build: 1a2b3c4d5e                                 PTR: 3 players online
            Uptime: 2 d 3 h 7 min
            Listeners: auth up, realm up, world up
            Players: 12 players online
            PTR: online (ok), 3 players online
+
+/player-details    Bezgelor: 12 players online
+                   Aurin Name, Draken Name, ... (every character in the world, by name)
+                   PTR: 3 players online
+                   Another Name, ...
 ```
 
 When the health API does not answer, the reply is "the server is not answering": that is the status. The PTR lines
@@ -130,7 +135,7 @@ appear only when `BEZGELOR_PTR_HEALTH_URL` is set.
 
 ```
 python3 discord_status_bot.py --check       # print both answers from the health API; does not touch Discord
-python3 discord_status_bot.py --register    # once: create /status and /players in the guild
+python3 discord_status_bot.py --register    # once: create /status, /player-count and /player-details in the guild
 python3 discord_status_bot.py               # run (the systemd service does this)
 ```
 
@@ -144,6 +149,13 @@ for 10 seconds, so a burst of commands reads the API once. Nothing else in the r
 from fixed words, the whitelisted status words, a build id of letters and digits, and numbers. No name, account,
 position, alert text or error text can reach a reply (a test plants them in the report and in the command), and
 mentions are disabled on every reply. The player count is already public on the website.
+
+`/player-details` adds the names of the characters in the world, from `GET http://127.0.0.1:4002/api/v1/players/online`
+on the same loopback API (kept 10 seconds too). Only each row's `character_name` is read, and only a name made of
+letters with single spaces, hyphens or apostrophes between them is shown; the account id and anything else in a row
+are dropped. Names are sorted and cut at about 1,500 characters per realm ("+N more"). The reply is public in the
+channel, like the others, and answers only the members allowed below. If that endpoint does not answer, the count
+is shown with "(names unavailable)".
 
 ### How it connects (nothing listens)
 

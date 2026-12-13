@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Answer /status and /players in the Bezgelor Discord. README.md in this folder ("Status bot") is the runbook.
+"""Answer /status, /player-count and /player-details in the Bezgelor Discord. README.md in this folder ("Status bot") is the runbook.
 
-    python3 discord_status_bot.py --register    # once: create the two slash commands in the guild
-    python3 discord_status_bot.py --check       # print the two answers from the health API; no Discord
+    python3 discord_status_bot.py --register    # once: create the slash commands in the guild
+    python3 discord_status_bot.py --check       # print the answers from the health API; no Discord
     python3 discord_status_bot.py               # run: connect to the gateway and answer (the systemd service)
 
 It reads the server's loopback health API (`GET <BEZGELOR_HEALTH_URL>/health`, and the PTR's when
 BEZGELOR_PTR_HEALTH_URL is set) and answers with the status, build, uptime, the three listeners and the number of
-players in the world. Counts only: no name, account, position or anything else about a player is ever read into a
-reply. Nothing listens: the bot keeps one outbound websocket to Discord's gateway (intents 0, no privileged intent)
+players in the world. /player-details also reads `<BEZGELOR_HEALTH_URL>/api/v1/players/online` on the same loopback
+API and lists the online characters' names: only `character_name`, and only names made of letters; no account,
+position or anything else about a player is ever read into a reply. Nothing listens: the bot keeps one outbound websocket to Discord's gateway (intents 0, no privileged intent)
 and answers each command with the interaction callback over REST.
 
-Safety: answers only application commands named status or players, from its own application, in the configured
+Safety: answers only application commands named status, player-count or player-details, from its own application, in the configured
 guild (DMs and other guilds are ignored), and only to members holding a role in DISCORD_ALLOWED_ROLE_IDS, users in
 DISCORD_ADMIN_USER_IDS or the guild owner, checked here on every command (nobody when both lists are empty; anyone
 else gets an ephemeral "You do not have access to this command."); per-user and global rate limits; never echoes user input (replies are
@@ -59,7 +60,8 @@ MAX_HEALTH_BYTES = 1 << 20
 MAX_MESSAGE = 8 << 20
 COMMANDS = {
     'status': 'Is the Bezgelor server up? Status, build, uptime and listeners.',
-    'players': 'How many players are online (and on the PTR).',
+    'player-count': 'How many players are online (and on the PTR).',
+    'player-details': 'Who is online: the count and the character names (and the PTR\'s).',
 }
 # Close codes after which retrying cannot help (bad token, sharding, API version, intents).
 FATAL_CLOSES = {4004, 4010, 4011, 4012, 4013, 4014}
@@ -718,11 +720,62 @@ def players_line(label, snap):
     return f'{label}: {player_count(snap)}'
 
 
+# A character name as the game allows it: letters, with single spaces, hyphens or apostrophes between them.
+CHARACTER_NAME = re.compile(r"[^\W\d_](?:[^\W\d_]|['\- ](?=[^\W\d_])){0,31}")
+NAMES_LIMIT = 1500       # characters of names per realm in one reply (Discord allows 2000 in all)
+
+
+def fetch_names(http, base_url):
+    """The sorted character names of `<base>/api/v1/players/online` (the same loopback API as /health), or None when
+    it does not answer with a list. Only `character_name` is read, and only names of letters (CHARACTER_NAME): an
+    account id, a position or anything else in a row never reaches a reply."""
+    try:
+        status, _h, body = http('GET', base_url + '/api/v1/players/online',
+                                {'User-Agent': USER_AGENT, 'Accept': 'application/json'}, None, HEALTH_TIMEOUT)
+    except (OSError, ValueError, urllib.error.URLError):
+        return None
+    if status != 200 or len(body) > MAX_HEALTH_BYTES:
+        return None
+    try:
+        rows = json.loads(body).get('players')
+    except (ValueError, AttributeError):
+        return None
+    if not isinstance(rows, list):
+        return None
+    names = {r.get('character_name') for r in rows if isinstance(r, dict)}
+    return sorted((n for n in names if isinstance(n, str) and CHARACTER_NAME.fullmatch(n)), key=str.casefold)
+
+
+def names_line(snap, names):
+    """'Aria, Borin, ...' cut to NAMES_LIMIT characters with '+N more'; '' when nobody is on."""
+    if snap is None or not snap['players'] and not names:
+        return ''
+    if names is None:
+        return '(names unavailable)'
+    shown, size = [], 0
+    for n in names:
+        if size + len(n) + 2 > NAMES_LIMIT:
+            break
+        shown.append(n)
+        size += len(n) + 2
+    rest = len(names) - len(shown)
+    return ', '.join(shown) + (f' +{rest} more' if rest else '')
+
+
 def players_text(live, ptr, ptr_configured):
+    """/player-count: counts only."""
     lines = [players_line('Bezgelor', live)]
     if ptr_configured:
         lines.append(players_line('PTR', ptr))
     return '\n'.join(lines)
+
+
+def player_details_text(live, ptr, ptr_configured, live_names, ptr_names):
+    """/player-details: each count followed by the character names."""
+    lines = [players_line('Bezgelor', live), names_line(live, live_names)]
+    if ptr_configured:
+        lines += [players_line('PTR', ptr), names_line(ptr, ptr_names)]
+    return '\n'.join(line for line in lines if line)
 
 
 class RateLimiter:
@@ -781,6 +834,16 @@ class Bot:
         snap = fetch_health(self.health_http, base_url)
         self.cache[base_url] = (self.clock(), snap)
         return snap, False
+
+    def names(self, base_url):
+        """The online character names of one instance (fetch_names), kept CACHE_SECONDS like the report."""
+        key = base_url + '#names'
+        hit = self.cache.get(key)
+        if hit and self.clock() - hit[0] < CACHE_SECONDS:
+            return hit[1]
+        names = fetch_names(self.health_http, base_url)
+        self.cache[key] = (self.clock(), names)
+        return names
 
     def _cached(self, base_url):
         hit = self.cache.get(base_url)
@@ -861,12 +924,20 @@ class Bot:
                                                           'allowed_mentions': {'parse': []}}})
                 return 'denied'
             urls = [self.cfg.health_url] + ([self.cfg.ptr_health_url] if self.cfg.ptr_health_url else [])
-            deferred = not all(self._cached(u) for u in urls)
+            keys = urls + ([u + '#names' for u in urls] if name == 'player-details' else [])
+            deferred = not all(self._cached(u) for u in keys)
             if deferred:
                 self._post(callback, {'type': 5})
             live, _ = self.snapshot(self.cfg.health_url)
             ptr = self.snapshot(self.cfg.ptr_health_url)[0] if self.cfg.ptr_health_url else None
-            text = (status_text if name == 'status' else players_text)(live, ptr, bool(self.cfg.ptr_health_url))
+            ptr_on = bool(self.cfg.ptr_health_url)
+            if name == 'status':
+                text = status_text(live, ptr, ptr_on)
+            elif name == 'player-count':
+                text = players_text(live, ptr, ptr_on)
+            else:
+                text = player_details_text(live, ptr, ptr_on, self.names(self.cfg.health_url),
+                                           self.names(self.cfg.ptr_health_url) if ptr_on else None)
             data = {'content': text, 'allowed_mentions': {'parse': []}}
             if deferred:
                 app = self.application_id or d.get('application_id')
@@ -897,8 +968,9 @@ class Bot:
         with self.lock:
             c = dict(self.counts)
             self.counts.clear()
-        LOG.info('answered status %d, players %d; denied %d, limited %d, ignored %d, errors %d',
-                 c.get('status', 0), c.get('players', 0), c.get('denied', 0), c.get('limited', 0),
+        LOG.info('answered status %d, player-count %d, player-details %d; denied %d, limited %d, ignored %d, errors %d',
+                 c.get('status', 0), c.get('player-count', 0), c.get('player-details', 0), c.get('denied', 0),
+                 c.get('limited', 0),
                  c.get('ignored', 0), c.get('errors', 0))
 
 
@@ -939,7 +1011,7 @@ class Worker:
 # -- commands --------------------------------------------------------------------------------------------------
 
 def register(cfg, http):
-    """Create (or replace) the guild's commands of this application with exactly /status and /players."""
+    """Create (or replace) the guild's commands of this application with exactly /status, /player-count and /player-details."""
     status, me = rest_call(http, 'GET', f'{API}/applications/@me', token=cfg.token)
     if status != 200 or not isinstance(me, dict) or not SNOWFLAKE.fullmatch(str(me.get('id', ''))):
         raise GatewayError(f'GET /applications/@me answered {status}; check the token')
@@ -952,14 +1024,17 @@ def register(cfg, http):
     if status != 200:
         raise GatewayError(f'registering the commands answered {status} (is the bot in the guild with the '
                            'applications.commands scope?)')
-    print(f'registered {len(commands)} commands in the guild: /status, /players')
+    print(f'registered {len(commands)} commands in the guild: ' + ', '.join('/' + c['name'] for c in commands))
 
 
 def check(cfg, http=urllib_http):
     live = fetch_health(http, cfg.health_url)
     ptr = fetch_health(http, cfg.ptr_health_url) if cfg.ptr_health_url else None
     print('/status:\n' + status_text(live, ptr, bool(cfg.ptr_health_url)))
-    print('\n/players:\n' + players_text(live, ptr, bool(cfg.ptr_health_url)))
+    print('\n/player-count:\n' + players_text(live, ptr, bool(cfg.ptr_health_url)))
+    print('\n/player-details:\n' + player_details_text(
+        live, ptr, bool(cfg.ptr_health_url), fetch_names(http, cfg.health_url),
+        fetch_names(http, cfg.ptr_health_url) if cfg.ptr_health_url else None))
 
 
 def main(argv=None):

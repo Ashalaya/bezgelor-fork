@@ -1,4 +1,4 @@
-# The Discord status bot (tools/community/discord_testers/README.md, "Status bot"): answers /status and /players.
+# The Discord status bot (tools/community/discord_testers/README.md, "Status bot"): answers /status, /player-count and /player-details.
 # A system unit, like bezgelor@.service, running as its own unprivileged user. It opens no port: it keeps one
 # outbound websocket to Discord and reads the loopback health API.
 # Install (as root):
@@ -12,7 +12,7 @@
 # With both empty it answers nobody and logs a warning at start: journalctl -u bezgelor-discord-status-bot.
 # Add --verbose to ExecStart to log the Discord user id of each denied attempt (counts only otherwise).
 [Unit]
-Description=Bezgelor: Discord status bot (/status, /players)
+Description=Bezgelor: Discord status bot
 Documentation=https://github.com/jrimmer/bezgelor/blob/main/tools/community/discord_testers/README.md
 Wants=network-online.target
 After=network-online.target
