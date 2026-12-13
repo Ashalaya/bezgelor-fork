@@ -381,7 +381,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       end
 
     if spell > 0 do
-      periodic = periodic(:proxy, effect, spell4, caster) |> Map.put(:spell4_id, spell)
+      periodic =
+        periodic(:proxy, effect, spell4, caster)
+        |> Map.put(:spell4_id, spell)
+        # A pulse on its caster (`Caster.pulse_targets/4`): each tick takes the units round it.
+        |> then(&if(Map.get(effect, :pulse), do: Map.put(&1, :pulse, true), else: &1))
       # Not listed in ServerSpellGo (proxies aren't, NexusForever SendSpellGo).
       aura = aura(effect, effect_id, spell4, caster, %{periodic: periodic})
       {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}

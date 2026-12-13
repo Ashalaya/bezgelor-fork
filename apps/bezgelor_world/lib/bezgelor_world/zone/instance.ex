@@ -4001,6 +4001,7 @@ defmodule BezgelorWorld.Zone.Instance do
     :summon_pet,
     :pets_go_to,
     :proxy_tick,
+    :proxy_pulse,
     :avoided,
     :glanced,
     :cast_started,
@@ -5317,6 +5318,9 @@ defmodule BezgelorWorld.Zone.Instance do
             {:proxy_tick, caster_guid, request}, state ->
               cast_for(state, caster_guid, request, now)
 
+            {:proxy_pulse, caster_guid, pulse}, state ->
+              proxy_pulse(state, caster_guid, pulse, now)
+
             _other, state ->
               state
           end)
@@ -5360,6 +5364,29 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A cast by a player or a creature that isn't the one acting now (a
   # periodic proxy, a proc): through its own caster.
+  # A pulse's tick (`Caster.periodic_tick/3`, Danger Zone): its spell is cast at each unit round the
+  # caster that the pulse takes now (`Caster.pulse_targets/4`), and the spells its tooltip says
+  # come with it on the caster (`Spell.DesignedLinks.pulse_links/1`: the Empower).
+  defp proxy_pulse(state, caster_guid, %{spell4_id: id, effect: effect, spell4: spell4}, now) do
+    case unit_of(state, caster_guid, now) do
+      nil ->
+        state
+
+      caster ->
+        effect
+        |> Caster.pulse_targets(spell4, caster, spell_world(state))
+        |> Enum.reduce(state, fn target, state ->
+          state = cast_for(state, caster_guid, %{spell4_id: id, target_id: target.guid}, now)
+
+          Enum.reduce(
+            BezgelorWorld.Spell.DesignedLinks.pulse_links(id),
+            state,
+            &cast_for(&2, caster_guid, %{spell4_id: &1}, now)
+          )
+        end)
+    end
+  end
+
   defp cast_for(state, caster_guid, request, now) do
     request = Map.put_new(request, :user_initiated, false)
 
@@ -6215,6 +6242,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp aura_action(state, _guid, {:proxy_tick, caster, request}),
     do: cast_for(state, caster, request, now())
+
+  defp aura_action(state, _guid, {:proxy_pulse, caster, pulse}),
+    do: proxy_pulse(state, caster, pulse, now())
 
   # An attack was avoided (deflected): the victim's procs (51), and a creature
   # out of combat turns on the player it deflected (designed: a deflected

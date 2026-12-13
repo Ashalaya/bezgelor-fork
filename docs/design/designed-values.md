@@ -420,6 +420,22 @@ Within each area the most gameplay-relevant entries come first.
 
 ## Spells: auras and effects
 
+- **A lasting spell's periodic Proxy at the units round its holder; the proximity AMPs give their buff** (2026-12-12,
+  player report 2504). The Medic AMP Danger Zone's augment spell (58912, tooltip 533200: "While within 8m of a foe gain
+  an Empower for 8s. Can only be triggered by the same foe every 15s") lasts until removed and has one Proxy row
+  (147851: targetFlags 4, a tick every 500 ms) casting "Danger Zone - Cooldown" (60920, Fluff on the foe, 15 s) at the
+  foes its AoE constraints take (299: 5 foes, 0-8 m) that do not carry it (target prerequisite 24549). It is put on the
+  player once, with no foe near, so its telegraph took no unit and the row never ran; and "Danger Zone - Buff" (60918,
+  Assault Power x1.1 for 8 s, the Empower of effect 147846) is cast by no row. The Warrior AMPs Fortitude (59166, CD
+  80009, Beacon 60930), No Escape (59121, CD 61012, Swiftness 61013) and Recklessness (59122, CD 61015, Empower
+  61016) have the same shape. Ours: a player's spell of endless duration whose periodic Proxy row aims at telegraph
+  targets only and that has AoE constraints puts the row on the player, and each tick casts the row's spell at the
+  units the constraints take round the player then (foes by the spell's disposition, the row's target prerequisite
+  and cap); each such cooldown cast at a foe casts the AMP's buff on the player (`pulse_links/1`). Creatures' spells
+  of that shape are not changed. Where: `BezgelorWorld.Spell.Caster` (`pulse_row/3`, `pulse_targets/4`),
+  `Spell.AuraEffects`, `Spell.DesignedLinks`, `Zone.Instance`. Status: client (spells, ranges, durations, the
+  prerequisite), designed (the tick's reselection and the buff link).
+
 - **A snared creature chases slower** (2026-12-08). The share is the client's (CCStateAdditionalData `dataFloat00` of
   the row the Snare names; Chill's tooltip, text 405870, prints it as the Movement Speed it takes off). Ours: the
   strongest Snare counts (they do not add up), never under 0.5 m a second. The chase of a fight is slowed, and a snared

@@ -3630,7 +3630,8 @@ defmodule BezgelorWorld.Spell.Caster do
     |> Enum.map(
       &(&1
         |> bound_periodic_damage(spell4)
-        |> cap_duration(Map.get(params, :aura_duration_ms)))
+        |> cap_duration(Map.get(params, :aura_duration_ms))
+        |> pulse_row(spell4, caster_unit))
     )
     |> Enum.reduce({targets, [], []}, &run_effect(&1, spell4, caster_unit, &2, world, params))
   end
@@ -3661,6 +3662,58 @@ defmodule BezgelorWorld.Spell.Caster do
        do: AuraEffects.bounded(effect, spell4),
        else: effect
   end
+
+  # A player's spell that lasts until removed (an AMP's augment spell) with a periodic Proxy row
+  # aimed at telegraph targets and AoE target constraints: Danger Zone 58912 ("While within 8m of
+  # a foe gain an Empower", every 500 ms, constraints 299: 5 foes within 8 m), the Warrior's
+  # Fortitude 59166, No Escape 59121 and Recklessness 59122 (the item special Speed Burst 82165
+  # has the same shape). The spell is put on its caster once, when no foe is near, so its telegraph
+  # took no unit and the row never ran. Designed (docs/design/designed-values.md, "A lasting spell's periodic Proxy at the
+  # units round its holder"): the row goes on the caster (`:pulse`), and each tick casts its spell
+  # at the units the constraints take round the caster then (`pulse_targets/4`).
+  defp pulse_row(row, %{duration: @endless_duration} = spell4, %{type: :player}) do
+    flags = Map.get(row, :targetFlags, 0) || 0
+
+    with @effect_proxy <- Map.get(row, :effectType),
+         true <- (Map.get(row, :tickTime) || 0) > 0,
+         true <-
+           Bitwise.band(flags, @target_telegraph) != 0 and
+             Bitwise.band(flags, @target_caster) == 0,
+         %{maxRange: max} when is_number(max) and max > 0 <-
+           Store.spell4_aoe_target_constraints(spell4.id) do
+      row |> Map.put(:targetFlags, @target_caster) |> Map.put(:pulse, true)
+    else
+      _ -> row
+    end
+  end
+
+  defp pulse_row(row, _spell4, _caster_unit), do: row
+
+  @doc """
+  The units a tick of a pulse (a periodic Proxy row put on its caster, `:pulse`) casts its
+  spell at: the units `spell4`'s AoE target constraints take round `caster_unit` now (foes, by
+  the spell's disposition, `Spell.AoeTargets`), that meet the row's target prerequisite
+  (dataBits07) with the caster as the other unit, at most dataBits04 of them; none when the
+  caster misses the row's caster prerequisite (dataBits06).
+  """
+  @spec pulse_targets(map(), map(), map(), world()) :: [map()]
+  def pulse_targets(effect, spell4, %{position: {_, _, _} = at} = caster_unit, world) do
+    if Prerequisite.met?(Map.get(effect, :dataBits06, 0), caster_unit) do
+      %{ground_position: at, spell4: spell4}
+      |> AoeTargets.select(caster_unit, world, &can_damage?/2)
+      |> Enum.filter(&proxy_target_holds?(Map.get(effect, :dataBits07, 0), &1, caster_unit))
+      |> then(fn units ->
+        case proxy_limit(effect) do
+          :infinity -> units
+          n -> Enum.take(units, n)
+        end
+      end)
+    else
+      []
+    end
+  end
+
+  def pulse_targets(_effect, _spell4, _caster_unit, _world), do: []
 
   # Damage, DistanceDependentDamage and Transference: what a damage immunity (SpellEffectImmunity
   # dataBits00 8, "Immune to Damage") is shown for.
@@ -5248,6 +5301,17 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @spec periodic_tick(map(), map(), keyword()) :: [action()]
   def periodic_tick(aura, victim, opts \\ [])
+
+  # A pulse (`pulse_row/3`) on its holder, the caster: the zone takes the units round it
+  # (`pulse_targets/4`) and casts the spell at each.
+  def periodic_tick(%{periodic: %{kind: :proxy, pulse: true} = p} = aura, victim, _opts) do
+    if Map.get(victim, :alive?, true),
+      do: [
+        {:proxy_pulse, aura.caster_guid,
+         %{spell4_id: p.spell4_id, effect: p.effect, spell4: p.spell4}}
+      ],
+      else: []
+  end
 
   def periodic_tick(%{periodic: %{kind: :proxy} = p} = aura, victim, _opts) do
     target = if victim.guid == aura.caster_guid, do: %{}, else: %{target_id: victim.guid}
