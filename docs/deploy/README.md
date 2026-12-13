@@ -350,6 +350,20 @@ configured it only logs, so the journal is then the only record. Test it with
 `ALERT_COMMAND=/path/to/command` in `/etc/bezgelor/alert.env` (every instance) or `/etc/bezgelor/<i>.alert.env`
 (one); it is called as `command <state> <previous state> <summary>`.
 
+### The admin API (game-master actions for the Discord bot)
+
+A second listener of the API app, `BezgelorApi.Admin.Router`, offers four actions to tools on the same host and
+nothing else: move a character to safety (its bind point, else its faction's capital, else its starting place),
+mail a character an item from the Game Master, list a character's removed mail, and send a removed mail's contents
+again. It listens on **127.0.0.1 only** (`ADMIN_API_PORT`, 4004) and only when `ADMIN_API_TOKEN` (32 or more
+characters) and `ADMIN_API_ACCOUNT_ID` (the account every action is audited under, in the portal's audit log) are
+set in the instance's env file; without them it does not start. Requests carry `authorization: Bearer <token>`;
+30 a minute. The Discord status bot's owner commands are its client (`tools/community/discord_testers/README.md`).
+
+```
+openssl rand -hex 32        # the token: into the env file here and the bot's env file, nowhere else
+```
+
 ## 7. Players: connecting a client
 
 We distribute no client files. Players use their own WildStar client (build 16042) and point it at the
