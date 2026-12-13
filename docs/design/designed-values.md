@@ -6923,6 +6923,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   activate spell only (a unit with one moves the player on its cast, never twice). No quest gate. Provenance
   derived. Where: `objective_teleports.json` (hand-written entries), `Zone.Instance` (`plain_exit_unit/3`),
   `Zone.ProsperityCavernsTunnelTest`. Status: designed.
+- **Objective teleports: the Sylvan Glade Spider Burrow into Shadow Queen's Den** (2026-12-13). The same shape as
+  the doors above (player report 2138: the burrow did nothing). The surface unit (Creature2 48214, "Spider Burrow -
+  Surface Entrace - DJU", activate text "Entering") and the den's unit (48215, "Spider Burrow - Micro Exit - DJU",
+  "Exiting") both cast Spell4 1817, which is Activate only. The entrance lands on WorldLocation2 38759 (zone 2540,
+  Shadow Queen's Den), 5.8 m from 48215; the exit lands on 38760 (zone 300, Sylvan Glade), 4.2 m from 48214. The two
+  markers are consecutive, unused by any table and carry a facing, as arrivals do. Not the zone's exit marker: WorldZone
+  2540's (38400) is tagged zone 2539 and stands 200 m from the micro exit. The units' prerequisite (4992, level 1 or
+  more) lets anyone use them, so no quest gate. Provenance derived. Where: `objective_teleports.json` (hand-written
+  entries), `Zone.QuestDoorsTest`. Status: designed.
 - **The capital ships to Whitevale** (2026-12-04, replaces the exit units of 2026-12-03). Illium's ship (Creature2
   67494) and Thayd's (67490) are entries of `transport_ships.json` (see "Transport ships"): WorldLocation2 32543 and
   37803, the arrivals of the client's older spells for the same trips. The 1.1.2 `objective_teleports.json` entries,
