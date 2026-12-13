@@ -3298,13 +3298,15 @@ defmodule BezgelorWorld.Spell.Caster do
     # Rows with TelegraphDamageFlags 0x40 are never drawn by the client; when an execution has any,
     # they are its hit areas and the rest are decals (Telekinetic Strike: one hidden row, two decals,
     # one hit). Without one, every row is a hit area, and rows of identical geometry are one target
-    # (a stop-gap: two preview decals, a placement reticle and its decal). See
-    # BezgelorWorld.Spell.TelegraphRows and docs/research/2026-10-13-telegraph-rows.md.
+    # (a stop-gap: two preview decals, a placement reticle and its decal). In a phase of a multiphase
+    # cast, a row of every phase beside the phase's own rows is the lane they advance in, a decal
+    # (Crushing Rush, #1999). See BezgelorWorld.Spell.TelegraphRows and
+    # docs/research/2026-10-13-telegraph-rows.md.
     # Lanes a Proxy child hits with its own hidden row are that child's, not the cast's (Gamma Rays).
     hit_areas =
       telegraphs
       |> TelegraphRows.without_proxy_lanes(spell4_id_of(cast), phase)
-      |> TelegraphRows.hit_areas()
+      |> TelegraphRows.hit_areas(phase)
 
     telegraphed =
       for t <- hit_areas,

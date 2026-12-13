@@ -113,7 +113,7 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
         Enum.filter(rows, &Telegraph.inside?(&1, target.position, target.hit_radius))
       end
 
-      %{all: inside.(active), hit_areas: inside.(TelegraphRows.hit_areas(active))}
+      %{all: inside.(active), hit_areas: inside.(TelegraphRows.hit_areas(active, step.phase))}
     end
   end
 

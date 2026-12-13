@@ -212,10 +212,25 @@ Within each area the most gameplay-relevant entries come first.
   0x40 row has bit 0x20 and 77% of the other rows of those spells do, and the
   hidden rows never repeat a geometry (docs/research/2026-10-13-telegraph-rows.md).
   NF adds one target per row and unit. Where: `spell/telegraph_rows.ex`
-  `hit_areas/1`, called by `spell/caster.ex` `select_targets/4`; tests
+  `hit_areas/2`, called by `spell/caster.ex` `select_targets/4`; tests
   `test/combat/telegraph_rows_test.exs`, `test/spell/telegraph_rows_test.exs`.
   Status: NF deviation (derived from the client's draw code; the server rule
   itself is not in the client).
+- **Without a hidden row, a lane of every phase beside the phase's own rows is
+  drawn only** (2026-12-13, GitHub #1999, report 2566). In a phase of a
+  multiphase cast whose rows include both rows of that phase and a row of every
+  phase (phaseFlags 0xFFFFFFFF), the phase's rows are the hit areas and the
+  every-phase row is a decal. Crushing Rush (Spell4 46797, the Soulcore
+  Vindicator of Augment Facility X426) has a 15 m lane (TelegraphDamage 4890, all
+  phases, drawn only during the cast bar) and one 10 m segment per phase (4886
+  to 4889, then the end circle 4891): a player inside the lane and the current
+  segment was selected twice, two hits of about 5.4k in one step that read as a
+  one-shot for a level 31 player of about 6.2k health. Now one hit per segment.
+  It is the reading the hidden-row rule above gives the same layout with the
+  flag set (Ice Field, Trample). 97 multiphase spells have this layout. Basis:
+  that analogy; no client code or retail record says which rows retail hit with.
+  Where: `spell/telegraph_rows.ex` `hit_areas/2`. Status: designed (a retail
+  recording or combat log of Crushing Rush would settle it).
 - **Without a hidden row, rows of identical geometry are one target** (shape,
   parameters, placement and facing): two preview decals (displayFlags 1 and
   2), a placement reticle (0x100) and its decal, duplicated data (Precision

@@ -92,6 +92,33 @@ defmodule BezgelorWorld.Spell.TelegraphRowsTest do
     end
   end
 
+  describe "hit_areas/2: a lane of every phase beside the phase's own rows (#1999)" do
+    test "in a phase, the phase's rows hit and the every-phase lane is drawn only" do
+      lane = row(4890, 3_428_384, damageShapeEnum: 7)
+      segment = row(4886, 17_567_744, damageShapeEnum: 2, phaseFlags: 1)
+      assert [4886] = [segment, lane] |> placed() |> TelegraphRows.hit_areas(0) |> ids()
+      # Outside a multiphase execution, or with only one kind of row, nothing changes.
+      assert [4886, 4890] = [segment, lane] |> placed() |> TelegraphRows.hit_areas() |> ids()
+      assert [4890] = [lane] |> placed() |> TelegraphRows.hit_areas(0) |> ids()
+      # A hidden row still decides first.
+      hidden = row(1, 64, phaseFlags: 0xFFFF_FFFF)
+      assert [1] = [segment, lane, hidden] |> placed() |> TelegraphRows.hit_areas(0) |> ids()
+    end
+
+    test "Crushing Rush (46797) hits with one segment per phase, not with its lane too" do
+      rows = Store.get_spell4_telegraphs(46_797)
+      {:ok, spell4} = Store.get(:spells, 46_797)
+
+      per_phase =
+        for step <- executions(spell4) do
+          active = rows |> Enum.filter(&CastMethod.in_phase?(&1, step.phase)) |> placed()
+          active |> TelegraphRows.hit_areas(step.phase) |> ids() |> Enum.sort()
+        end
+
+      assert per_phase == [[4886], [4887], [4888], [4889], [4891]]
+    end
+  end
+
   describe "classify/1" do
     test "single, flag rule, distinct, identical geometry" do
       assert TelegraphRows.classify([row(1, 64)]) == :single
