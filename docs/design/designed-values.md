@@ -6790,6 +6790,23 @@ stated.
   vendbots sold which tier, is our inference. Where:
   `priv/data/designed_vendor_stock.json`, added by `BezgelorData.Store` on top of
   `vendor_stock.json`. Status: designed (which vendors sell them).
+- **The vendors that sold the old Weak power cores also sell the five current
+  ones**: Weak Ferrocite, Coranium, Exogen, Ignium and Dynamic Power Core
+  (84106-84110) at the client's vendor price (10, 50, 250, 1250 and 6250
+  copper), at every vendor whose archived list sells Weak Quartz to Weak
+  Starshard Power Core (31461-31465): the U-Craft vendbots 35997, 36130, 36131
+  and 36133 and the tradeskill supply vendors 36411, 36428, 36430, 36432,
+  36452, 36454, 36466, 36467 and 36469. Basis: the crafting window's core list
+  (`CraftingLib.GetAvailablePowerCores`, native `0x14059c630`) offers only
+  items of Item2Category 143 (the `GetItemCategory` field, `+0x148`); the old
+  cores are category 109 and flagged deprecated (0x4000) in Item2, have no
+  Item2VendorPrice, and the archived lists date from before the cores were
+  replaced, while the five new Weak cores carry a client vendor price. Which
+  vendors sold them in retail is our inference; the old cores stay on sale as
+  the archives list them. Where: `priv/data/designed_vendor_stock.json` (a
+  creature may have several entries; `BezgelorData.Store` joins them). Status:
+  designed (which vendors sell them; the price and the category rule are the
+  client's).
 - **Container sizes:** equipped **31**, inventory 16, bank 32; bag slots 17-20,
   bank bags 21-30. NF uses 30 equipped slots, with which EquippedItem 30
   (BankBag9) is out of range, so the tenth bank bag slot cannot be used; 31 brings it in range.

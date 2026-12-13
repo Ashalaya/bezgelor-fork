@@ -3932,14 +3932,19 @@ defmodule BezgelorData.Store do
 
   # `designed_vendor_stock.json`: items we add to a vendor on top of its list in vendor_stock.json
   # (kept apart so the generated file can be rebuilt or replaced without losing them). Appended
-  # after the vendor's own items; an item it already sells is not added again.
+  # after the vendor's own items, in file order (a creature may have several entries, each with its
+  # own basis); an item it already sells is not added again.
   defp add_designed_stock(inventories) do
     path = Path.join(DataDir.designed(), "designed_vendor_stock.json")
 
     additions =
       with true <- File.exists?(path),
            {:ok, data} <- load_json_raw(path) do
-        Map.new(Map.get(data, :additions) || [], &{&1.creature_id, &1.item_ids})
+        (Map.get(data, :additions) || [])
+        |> Enum.group_by(& &1.creature_id, & &1.item_ids)
+        |> Map.new(fn {creature_id, lists} ->
+          {creature_id, lists |> Enum.concat() |> Enum.uniq()}
+        end)
       else
         false -> %{}
         {:error, reason} ->
