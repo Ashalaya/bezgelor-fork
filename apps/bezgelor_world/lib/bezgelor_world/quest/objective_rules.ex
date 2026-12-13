@@ -682,6 +682,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
                            7_911 => [{[:kill], 23_301}, {[:kill], 23_302}]
                          })
 
+  # "Walking on Eggshells" (5536 objective 8282, and 5723 objective 8538), Whitevale, Squirg Cave: an ActivateEntity
+  # with no `data` and no TargetGroup. Its text says "Squash $m(creature=24352) in the Squirg Cave", and the Squirg
+  # Egg 24352 has no activate spell, prompt or datacube, so nothing credits the step (players stop at it). A squash is
+  # a kill of the egg: our reading of the text, not a client row (docs/design/designed-values.md, Quests). The
+  @squirg_egg 24_352
+  @designed_credit_units Map.merge(@designed_credit_units, %{
+                           8_282 => [{[:kill], @squirg_egg}],
+                           8_538 => [{[:kill], @squirg_egg}]
+                         })
+
   # "Activate the Genetic Analysis Probe" (7753 objective 14398, 8075 objective 14588, Wilderrun): CompleteEvent
   # rows whose `data` 419 is the Hycrest Insurrection adventure (world 1149), which no step of these quests
   # enters, so nothing did them (reports 670 and 1996). The objective text names the probe 39208, and the
