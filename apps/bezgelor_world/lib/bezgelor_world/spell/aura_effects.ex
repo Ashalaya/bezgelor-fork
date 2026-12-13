@@ -56,7 +56,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     * Visual lasting effects listed for the client: DisguiseOutfit (112),
       Scale (18), ItemVisualSwap (76), FacilityModification (71), ChangePlane (133),
       Disguise (31) and FullScreenEffect (95) (client looks: the server keeps no display
-      change). ItemVisualSwap: the client's effect factory (0x140718120) builds an effect
+      change). A timed ChangePlane into the Void (dataBits00 4, Void Slip) also drops its
+      holder from every creature's threat list and gives `aggro_immune: true` while it lasts. ItemVisualSwap: the client's effect factory (0x140718120) builds an effect
       object of its own for type 76 (case 11, vtable 0x140b6df10), so it draws the swap.
 
   **Acting on auras** (`{:remove_auras, guid, selector, reason, opts}`):
@@ -112,6 +113,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_summon_pet 0x62
   @effect_disguise_outfit 0x70
   @effect_change_plane 0x85
+  # ChangePlane dataBits00: the Void (Void Slip, Dimensional Rift).
+  @void_plane 4
   @effect_spell_counter 0x02
   @effect_reward_property_modifier 0x32
   @effect_faction_set 0x09
@@ -209,6 +212,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @doc "Does the effect last (a duration, or until removed)?"
   def lasting?(effect),
     do: (Map.get(effect, :durationTime) || 0) > 0 or Bitwise.band(Map.get(effect, :flags) || 0, @flag_until_removed) != 0
+
+  @doc "Is the ChangePlane row a stay in the Void (dataBits00 4) for a time (Void Slip, Dimensional Rift)?"
+  @spec void_row?(map()) :: boolean()
+  def void_row?(effect),
+    do:
+      Map.get(effect, :effectType) == @effect_change_plane and Map.get(effect, :dataBits00) == @void_plane and
+        (Map.get(effect, :durationTime) || 0) > 0
 
   @doc """
   Does an AggroImmune (77) row, once bounded by its spell's duration, keep creatures off its
@@ -472,9 +482,25 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     lasting(effect, effect_id, t, index, spell4, caster, acc, %{action_bar: bar})
   end
 
+  # ChangePlane (133) into the Void (dataBits00 4) for a time: Void Slip ("Transition into the Void for
+  # 3.5 s. Removes all CC effects and drops the caster from any creature threat lists", Spell4 58428-58444)
+  # and Avatus's Dimensional Rift. The client draws the plane; the server drops the holder from every
+  # creature's threat list as it lands and, while it lasts, no creature starts a fight with it
+  # (`aggro_immune`). GitHub #1989: before, only the golden ring was drawn and the fight went on.
+  # The dungeon "Add Boss to Void" rows (dataBits00 5, no duration) stay looks.
+  defp run(@effect_change_plane, effect, effect_id, t, index, spell4, caster, acc) do
+    if void_row?(effect) do
+      acc
+      |> then(&lasting(effect, effect_id, t, index, spell4, caster, &1, %{aggro_immune: true}))
+      |> add_action({:threat, :all, t.unit.guid, :drop})
+    else
+      lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
+    end
+  end
+
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [@effect_fluff, @effect_scale, @effect_item_visual_swap, @effect_facility_modification,
-                     @effect_disguise_outfit, @effect_change_plane],
+                     @effect_disguise_outfit],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
 
   # Disguise (31) and FullScreenEffect (95): NexusForever's Disguise sets the target's display

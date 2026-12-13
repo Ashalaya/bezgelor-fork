@@ -994,6 +994,19 @@ Within each area the most gameplay-relevant entries come first.
   nothing. Where: `spell/aura_effects.ex` `aggro_immune_row?/1`,
   `zone/creature_combat.ex` `aggro_target/3`. Status: designed (fights under
   way, endless rows), from the tables (meaning, labels only).
+- **Into the Void (ChangePlane 133, dataBits00 4, with a duration)** (2026-12-13,
+  GitHub #1989, report 2559): the holder is dropped from every creature's threat
+  list as the row lands, and no creature starts a fight with it while it lasts
+  (the AggroImmune rule above). Void Slip's tooltip says so ("Transition into the
+  Void for 3.5 s. Removes all CC effects and drops the caster from any creature
+  threat lists"; Spell4 58428-58444, 37218, 43923, 56975; the CC break is its own
+  CCStateBreak row), and Avatus's Dimensional Rift (70511, 70512) puts units there
+  the same way. Before, the client drew the golden ring and the fight went on.
+  The dungeon "Add Boss to Void" rows (79236, 79237: plane 5 and 1, no duration)
+  stay looks. Not modelled: the second press that ends the Void early, and
+  whether a unit in the Void can be targeted. Where: `spell/aura_effects.ex`
+  `void_row?/1`, `zone/instance.ex` (`{:threat, :all, unit, :drop}`). Status:
+  designed (from the tooltip).
 - **Spell Surge:** the surged spell is cast while the caster is under a spell
   of spell group 615 (Spell Surge's buff); its own innate cost is the 25 Spell
   Power. Surged and normal versions keep separate cooldowns (their own

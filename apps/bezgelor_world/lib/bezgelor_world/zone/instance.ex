@@ -6089,6 +6089,25 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # Into the Void (Void Slip): every creature forgets the unit.
+  defp aura_action(state, _guid, {:threat, :all, unit, :drop}) do
+    Logger.debug("[Threat] every creature drops #{unit}")
+
+    holders =
+      for c <- Creatures.list(state.zone_creatures),
+          Map.has_key?(c.ai.threat_table, unit),
+          do: c.entity.guid
+
+    zone_creatures =
+      Enum.reduce(holders, state.zone_creatures, fn creature, acc ->
+        Creatures.update(acc, creature, fn c ->
+          put_in(c.ai.threat_table, Map.delete(c.ai.threat_table, unit))
+        end)
+      end)
+
+    %{state | zone_creatures: zone_creatures}
+  end
+
   # ThreatModification "drop": the creature forgets the caster.
   defp aura_action(state, _guid, {:threat, creature, player, :drop}) do
     Logger.debug("[Threat] #{creature} drops #{player}")
