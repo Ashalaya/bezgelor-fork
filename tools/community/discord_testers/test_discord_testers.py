@@ -42,6 +42,8 @@ class FakeDiscord:
         if self.throttle > 0:
             self.throttle -= 1
             return 429, {'Retry-After': '1.5'}, json.dumps({'retry_after': 1.5, 'global': False}).encode()
+        if method in ('PUT', 'DELETE'):
+            return self._role_write(method, url)
         if self.status != 200:
             return self.status, {}, json.dumps({'message': '401: Unauthorized', 'code': 0}).encode()
         from urllib.parse import parse_qs, urlparse
@@ -52,13 +54,36 @@ class FakeDiscord:
         body = [{'user': {'id': uid, 'username': 'name-' + uid}, 'roles': roles} for uid, roles in page]
         return 200, {}, json.dumps(body).encode()
 
+    # PUT/DELETE /guilds/{guild}/members/{user}/roles/{role}: 204, or `write_status` (403 without Manage Roles
+    # or with the bot's role below the one it edits).
+    write_status = 204
+
+    def _role_write(self, method, url):
+        from urllib.parse import urlparse
+        parts = urlparse(url).path.split('/')
+        user, role = parts[-3], parts[-1]
+        if self.write_status != 204:
+            return self.write_status, {}, json.dumps({'message': 'Missing Permissions', 'code': 50013}).encode()
+        for i, (uid, roles) in enumerate(self.members):
+            if uid == user:
+                roles = [r for r in roles if r != role] + ([role] if method == 'PUT' else [])
+                self.members[i] = (uid, roles)
+        return 204, {}, b''
+
+    def writes(self):
+        return [(m, u) for m, u, _ in self.requests if m in ('PUT', 'DELETE')]
+
 
 class FakeStore:
     """The Bezgelor side: linked accounts, the role's assignments and the protected accounts."""
 
     def __init__(self, linked=(), holders=(), staff=(), role=True, role_staff_keys=(), realm_id=1,
-                 label='production'):
+                 label='production', live_linked=None):
         self.linked = [{'id': a, 'discord_id': d} for a, d in linked]
+        # The accounts that get the Linked role: linked, not deleted, not banned, badge shown (the store's
+        # query decides; the fake takes the answer). Defaults to every linked account.
+        self.live_linked = ([{'id': a, 'discord_id': d} for a, d in live_linked] if live_linked is not None
+                            else list(self.linked))
         self.holders = [{'account_id': a, 'realm_id': r, 'assigned_by': b} for a, r, b in holders]
         self.staff = list(staff)
         self.role = {'id': 9, 'name': 'PTR Tester', 'protected': False,
@@ -70,6 +95,9 @@ class FakeStore:
     def snapshot(self):
         return {'role': self.role, 'linked': self.linked, 'holders': list(self.holders), 'staff_ids': self.staff,
                 'realm_id': self.realm_id, 'label': self.label, 'owner_exists': True}
+
+    def linked_snapshot(self):
+        return {'linked': list(self.live_linked)}
 
     def apply(self, grants, revokes):
         self.applied.append((sorted(grants), sorted(revokes)))
@@ -294,6 +322,159 @@ class TokenNeverPrinted(SyncCase):
         self.assertNotIn(TOKEN, str(cfg))
 
 
+LINKED = '3000'
+
+
+class LinkedCase(SyncCase):
+    """The Linked role: Discord members whose id is on a live account with the badge shown hold it."""
+
+    def setUp(self):
+        super().setUp()
+        self.env = write_env(self.tmp.name, DISCORD_LINKED_ROLE_ID=LINKED)
+
+
+class LinkedRole(LinkedCase):
+    def test_dry_run_adds_nothing(self):
+        discord = FakeDiscord([('501', []), ('502', [])])
+        code, out, _ = self.run_sync(discord, FakeStore(linked=[(10, '501')]))
+        self.assertEqual(code, 0)
+        self.assertEqual(discord.writes(), [])
+        self.assertIn('+ linked role  account 10', out)
+
+    def test_adds_the_role_to_a_linked_member(self):
+        discord = FakeDiscord([('501', []), ('502', [])])
+        code, out, _ = self.run_sync(discord, FakeStore(linked=[(10, '501')]), '--apply')
+        self.assertEqual(code, 0)
+        self.assertEqual(discord.writes(),
+                         [('PUT', f'https://discord.com/api/v10/guilds/{GUILD}/members/501/roles/{LINKED}')])
+
+    def test_removes_the_role_from_members_who_no_longer_qualify(self):
+        # 502 unlinked (or deleted, banned, badge hidden: the store leaves them out); 503 never linked.
+        discord = FakeDiscord([('501', [LINKED]), ('502', [LINKED]), ('503', [LINKED])])
+        store = FakeStore(linked=[(10, '501'), (11, '502')], live_linked=[(10, '501')])
+        code, out, _ = self.run_sync(discord, store, '--apply')
+        self.assertEqual(code, 0)
+        self.assertEqual(sorted(discord.writes()),
+                         [('DELETE', f'https://discord.com/api/v10/guilds/{GUILD}/members/502/roles/{LINKED}'),
+                          ('DELETE', f'https://discord.com/api/v10/guilds/{GUILD}/members/503/roles/{LINKED}')])
+        self.assertIn('- linked role  account 11', out)
+        self.assertIn('- linked role  (no qualifying account)', out)
+
+    def test_idempotent(self):
+        discord = FakeDiscord([('501', []), ('502', [LINKED])])
+        store = FakeStore(linked=[(10, '501')])
+        self.run_sync(discord, store, '--apply')
+        n = len(discord.writes())
+        code, out, _ = self.run_sync(discord, store, '--apply')
+        self.assertEqual(code, 0)
+        self.assertEqual(len(discord.writes()), n)
+        self.assertIn('Linked role: no changes', out)
+
+    def test_a_linked_account_not_in_the_guild_is_left_alone(self):
+        discord = FakeDiscord([('501', [])])
+        code, _, _ = self.run_sync(discord, FakeStore(linked=[(10, '501'), (11, '999')]), '--apply')
+        self.assertEqual([u.split('/')[-3] for _, u in discord.writes()], ['501'])
+
+    def test_role_writes_carry_an_audit_log_reason_and_bot_auth(self):
+        discord = FakeDiscord([('501', [])])
+        self.run_sync(discord, FakeStore(linked=[(10, '501')]), '--apply')
+        method, url, headers = [r for r in discord.requests if r[0] == 'PUT'][0]
+        self.assertEqual(headers['Authorization'], 'Bot ' + TOKEN)
+        self.assertEqual(headers['X-Audit-Log-Reason'], 'Bezgelor linked account sync')
+
+    def test_without_the_linked_role_id_the_linked_job_does_not_run(self):
+        env = write_env(self.tmp.name)
+        discord = FakeDiscord([('501', [])])
+        store = FakeStore(linked=[(10, '501')])
+        store.linked_snapshot = None  # would fail if called
+        code, out, _ = self.run_sync(discord, store, '--apply', env=env)
+        self.assertEqual(code, 0)
+        self.assertEqual(discord.writes(), [])
+        self.assertNotIn('Linked role', out)
+
+    def test_tester_sync_still_runs_beside_it(self):
+        discord = FakeDiscord([('501', [ROLE])])
+        store = FakeStore(linked=[(10, '501')])
+        code, _, _ = self.run_sync(discord, store, '--apply')
+        self.assertEqual(code, 0)
+        self.assertEqual(store.applied, [([10], [])])
+        self.assertEqual(len(discord.writes()), 1)
+
+
+class LinkedSafety(LinkedCase):
+    def test_refuses_more_than_the_limit(self):
+        members = [(str(500 + i), []) for i in range(30)]
+        discord = FakeDiscord(members)
+        store = FakeStore(linked=[(100 + i, str(500 + i)) for i in range(30)])
+        code, _, err = self.run_sync(discord, store, '--apply')
+        self.assertEqual(code, 1)
+        self.assertEqual(discord.writes(), [])
+        self.assertIn('--force-large', err)
+
+    def test_refuses_when_discord_shows_nobody_with_the_role_but_many_qualify(self):
+        members = [(str(500 + i), []) for i in range(30)]
+        discord = FakeDiscord(members)
+        store = FakeStore(linked=[(100 + i, str(500 + i)) for i in range(30)])
+        code, _, err = self.run_sync(discord, store, '--apply', '--max-changes', '40')
+        self.assertEqual(code, 1)
+        self.assertEqual(discord.writes(), [])
+        self.assertIn('nobody holds the Linked role', err)
+
+    def test_force_large_allows_the_first_run(self):
+        members = [(str(500 + i), []) for i in range(30)]
+        discord = FakeDiscord(members)
+        store = FakeStore(linked=[(100 + i, str(500 + i)) for i in range(30)])
+        code, _, _ = self.run_sync(discord, store, '--apply', '--force-large')
+        self.assertEqual(code, 0)
+        self.assertEqual(len(discord.writes()), 30)
+
+    def test_refuses_when_the_database_shows_nobody_while_members_hold_the_role(self):
+        discord = FakeDiscord([('501', [LINKED]), ('502', [LINKED])])
+        store = FakeStore(linked=[(10, '501')], live_linked=[])
+        code, _, err = self.run_sync(discord, store, '--apply', '--force-large')
+        self.assertEqual(code, 1)
+        self.assertEqual(discord.writes(), [])
+        self.assertIn('no account qualifies', err)
+
+    def test_a_write_refused_by_discord_stops_with_exit_2(self):
+        discord = FakeDiscord([('501', []), ('502', [])])
+        discord.write_status = 403
+        code, _, err = self.run_sync(discord, FakeStore(linked=[(10, '501'), (11, '502')]), '--apply')
+        self.assertEqual(code, 2)
+        self.assertIn('Manage Roles', err)
+        self.assertEqual(len(discord.writes()), 1)
+
+    def test_the_linked_role_cannot_be_the_tester_role(self):
+        env = write_env(self.tmp.name, DISCORD_LINKED_ROLE_ID=ROLE)
+        code, _, err = self.run_sync(FakeDiscord([]), FakeStore(), env=env)
+        self.assertEqual(code, 2)
+        self.assertIn('DISCORD_LINKED_ROLE_ID', err)
+
+    def test_a_tester_refusal_does_not_stop_the_linked_role(self):
+        # The tester role does not exist: that job refuses (exit 1); the Linked role is still kept.
+        discord = FakeDiscord([('501', [])])
+        code, _, err = self.run_sync(discord, FakeStore(linked=[(10, '501')], role=False), '--apply')
+        self.assertEqual(code, 1)
+        self.assertIn('does not exist', err)
+        self.assertEqual(len(discord.writes()), 1)
+
+
+class LinkedPrivacy(LinkedCase):
+    def test_discord_ids_only_with_verbose_and_never_names_or_the_token(self):
+        discord = FakeDiscord([('501', []), ('777', [LINKED])])
+        store = FakeStore(linked=[(10, '501')])
+        code, out, err = self.run_sync(discord, store, '--apply')
+        self.assertNotIn('501', out + err)
+        self.assertNotIn('777', out + err)
+        discord = FakeDiscord([('501', []), ('777', [LINKED])])
+        code, out, err = self.run_sync(discord, store, '--apply', '--verbose')
+        self.assertIn('discord id 501', out)
+        self.assertIn('discord id 777', out)
+        for text in (out, err):
+            self.assertNotIn('name-', text)
+            self.assertNotIn(TOKEN, text)
+
+
 class ReleaseStoreCommand(unittest.TestCase):
     def make(self, stdout):
         calls = []
@@ -326,6 +507,17 @@ class ReleaseStoreCommand(unittest.TestCase):
         code = calls[0][0][6]
         for needle in ('Authorization.assign_role(', 'Authorization.remove_role(', 'Authorization.log_action(',
                        '"user.assign_role"', '"user.remove_role"', 'realm_id: 2', 'is_nil(ar.assigned_by)'):
+            self.assertIn(needle, code)
+
+    def test_linked_snapshot_reads_live_unbanned_accounts_with_the_badge_shown(self):
+        store, calls = self.make(dt.MARK + json.dumps({'linked': [{'id': 10, 'discord_id': '501'}]}) + '\n')
+        self.assertEqual(store.linked_snapshot(), {'linked': [{'id': 10, 'discord_id': '501'}]})
+        argv, kw = calls[0]
+        self.assertEqual(argv[5], 'eval')
+        self.assertFalse(kw.get('shell'))
+        code = argv[6]
+        for needle in ('not is_nil(a.discord_id)', 'is_nil(a.deleted_at)', 'a.discord_badge_hidden == false',
+                       'AccountSuspension', 'is_nil(s.end_time)'):
             self.assertIn(needle, code)
 
     def test_missing_result_line_is_an_error(self):
