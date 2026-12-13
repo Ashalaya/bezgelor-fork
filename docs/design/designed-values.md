@@ -1380,6 +1380,17 @@ Within each area the most gameplay-relevant entries come first.
 
 ## Combat: creatures
 
+- **Stormtalon's Lair: Blade-Wind's Lightning Strike and Stormtalon's Lightning Rod (2026-12-13, #1946, #1947).**
+  The strike (Spell4 38751) is dropped where its player stands when the 2 s cast ends and lands 1.5 s later, when
+  its proxies 39935 and 63331 (SpellForceRemove of the Channeler barrier 26613) execute: a Channeler under the
+  dropped circle then loses its barrier. Basis: the spells' cast times (derived) and the veteran guide ("the
+  circle will stop follow you and will be dropped at your last position", Dulfy 2014). On veteran each Lightning
+  Rod also casts 63801 "(V) Lightning Rod - Proxy Disorient" (Disorient, CCState 11, 15 s) at the rod's player;
+  no client table links 63801, so the encounter casts it (the guide: "That player will be disoriented"). Normal
+  has no such spell and is not disoriented. Where: `Scripts.StormtalonsLair.BladeWind` (`:strike_drop`,
+  `:strike_land`), `Scripts.StormtalonsLair.Stormtalon` (`rod_disorient/2`). Status: derived (timings, spells),
+  reference (the guide).
+
 - **Corpses never fight (2026-12-02).** Dead bodies spawned as creatures aggroed and fought back (a "Fallen
   Soldier" attacked a player; the Landing Site's Dead Crash Victims hit back and dropped loot). The client
   tables have no "drawn dead" field the server can read; the designers' names have: a corpse word (corpse,
