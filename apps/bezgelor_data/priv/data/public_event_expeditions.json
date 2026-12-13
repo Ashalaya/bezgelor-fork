@@ -282,10 +282,6 @@
           "on": "active:4697"
         },
         {
-          "phase": 4,
-          "on": "active:256"
-        },
-        {
           "phase": 5,
           "on": "active:257"
         },

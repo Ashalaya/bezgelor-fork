@@ -11270,9 +11270,10 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   pods where each was seen. Objective 256's 30 weigh by creature (retail, a community tester): a Hive Pod
   counts 3 (10 %), a Hive Infector 5 (17 %), an Infected Miner 1 (four about 13 %); the veteran rows the same
   (event credit `amounts`, new). A broken pod lets out a Rescued Miner (23571, 69126 on veteran, faction 219)
-  where it stood (retail); that he stays there is ours. Where: `outpost-m-13.json` phase 4,
+  where it stood (retail), who runs out of the mine (see the hall's young below). The hive now stands from the
+  landing on (phase 2, placed in the client; phase 4 is gone). Where: `outpost-m-13.json` phase 2,
   `public_event_expeditions.json` event 108 credit 256, `Scripts.OutpostM13`, `expedition_definitions.py`.
-  Status: reference (places, weights), designed (the rescued miner staying).
+  Status: reference (places, weights), designed (the rescued miner's run).
 - **Outpost M-13's Lonely Lost Larvae.** Three Lonely Lost Larvae (Creature2 29718, friendly to all, activate
   spell 31722) stand where a community tester measured them in the client (-466.58 -504.69 434.60, -478.99 -504.78
   437.44, -479.85 -504.73 424.88), from the landing on (phase 2); activating one counts for achievement 1922 "Love of
