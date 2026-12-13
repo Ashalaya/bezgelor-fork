@@ -26,11 +26,16 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
     flush()
     assert eventually(fn -> event(zone, @event) end, 3_000)
 
-    for {id, n} <- [{4397, 1}, {4422, 1}, {4425, 8}, {4426, 1}, {4421, 1}],
-        do: advance(zone, @event, id, n)
-
-    await_status(zone, @event, 4423, :active)
-    for id <- [4423, 4449, 4450, 4424, 4427], do: advance(zone, @event, id)
+    for id <- [4397, 4422, 4425], do: advance(zone, @event, id, 8)
+    await_status(zone, @event, 4426, :active)
+    move(zone, player, wl(48_711))
+    await_status(zone, @event, 4426, :succeeded)
+    move(zone, player, wl(48_521))
+    await_status(zone, @event, 4421, :succeeded)
+    for id <- [4423, 4449, 4450, 4424], do: advance(zone, @event, id)
+    await_status(zone, @event, 4427, :active)
+    move(zone, player, wl(48_717))
+    await_status(zone, @event, 4427, :succeeded)
 
     await_status(zone, @event, 4429, :active)
     assert eventually(fn -> count_of(zone, @syrus) == 1 end, 10_000)
