@@ -111,6 +111,33 @@ defmodule BezgelorDb.DiscordLinkTest do
     assert {:error, :not_linked} = Accounts.unlink_discord(account)
   end
 
+  test "a staff unlink is audited under the staff account and starts no cooldown" do
+    first = create_account("discord")
+    second = create_account("discord")
+    staff = create_account("staff")
+    assert {:ok, first} = Accounts.link_discord(first, @alice)
+    assert {:ok, first} = Accounts.unlink_discord(first, by: staff)
+
+    assert reload(first).discord_id == nil
+    assert audit(first, "account.discord_unlink") == []
+    assert [row] = audit(first, "user.discord_unlink")
+    assert row.admin_account_id == staff.id
+    assert row.details["discord_id"] == @alice.id
+    assert row.details["discord_username"] == @alice.username
+
+    # The new account takes the Discord user, and the old one may link another, at once
+    assert {:ok, _} = Accounts.link_discord(second, @alice)
+    assert {:ok, _} = Accounts.link_discord(first, @bob)
+  end
+
+  test "a staff unlink works on a closed account" do
+    account = create_account("discord")
+    assert {:ok, account} = Accounts.link_discord(account, @alice)
+    assert {:ok, account} = Accounts.soft_delete_account(account)
+    assert {:ok, _} = Accounts.unlink_discord(account, by: create_account("staff"))
+    assert reload(account).discord_id == nil
+  end
+
   describe "the cooldown after an unlink" do
     test "the account cannot link a different Discord user until it ends" do
       account = create_account("discord")

@@ -71,6 +71,47 @@ defmodule BezgelorPortalWeb.Admin.DiscordAdminTest do
     end
   end
 
+  describe "the staff unlink" do
+    @describetag permissions: ["users.view", "users.reset_2fa"]
+
+    test "removes the link of a closed account and audits it", %{conn: conn, admin: admin} do
+      account = linked_player()
+      {:ok, account} = Accounts.soft_delete_account(account)
+      {:ok, view, _} = live(conn, ~p"/admin/users/#{account.id}")
+
+      html = view |> element("#discord-staff-unlink") |> render_click()
+      assert html =~ "Discord link removed"
+      assert view |> element("#discord-link-status") |> render() =~ "Not linked"
+      assert Repo.get!(BezgelorDb.Schema.Account, account.id).discord_id == nil
+
+      row =
+        Repo.one!(
+          from(l in AdminAuditLog,
+            where: l.action == "user.discord_unlink" and l.target_id == ^account.id
+          )
+        )
+
+      assert row.admin_account_id == admin.id
+      assert row.details["discord_id"] == @discord_id
+      refute has_element?(view, "#discord-staff-unlink")
+    end
+
+    test "is not offered when the account is not linked", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/admin/users/#{player().id}")
+      refute has_element?(view, "#discord-staff-unlink")
+    end
+
+    @tag permissions: ["users.view"]
+    test "needs users.reset_2fa", %{conn: conn} do
+      account = linked_player()
+      {:ok, view, _} = live(conn, ~p"/admin/users/#{account.id}")
+      refute has_element?(view, "#discord-staff-unlink")
+
+      render_click(view, "discord_unlink", %{})
+      assert Repo.get!(BezgelorDb.Schema.Account, account.id).discord_id == @discord_id
+    end
+  end
+
   describe "the character page" do
     test "shows the owner's Discord link", %{conn: conn} do
       c = character(linked_player())
