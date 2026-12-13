@@ -1825,7 +1825,7 @@
    ],
    "yaw": -103.07,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-331.9 -537.92 360.73, facing -103.07: one infector); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-331.9 -537.92 360.73, facing -103.07: one infector); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1839,9 +1839,9 @@
     -540.59,
     399.48
    ],
-   "yaw": 140.54,
+   "yaw": 128.95,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1855,9 +1855,9 @@
     -540.59,
     401.48
    ],
-   "yaw": 140.54,
+   "yaw": -173.94,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1871,9 +1871,9 @@
     -540.59,
     399.48
    ],
-   "yaw": 140.54,
+   "yaw": 89.26,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1887,9 +1887,9 @@
     -540.59,
     397.48
    ],
-   "yaw": 140.54,
+   "yaw": 134.88,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1905,7 +1905,7 @@
    ],
    "yaw": 137.86,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-367.74 -540.67 432.48, facing 137.86: one infector); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-367.74 -540.67 432.48, facing 137.86: one infector); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1919,9 +1919,9 @@
     -541.36,
     403.84
    ],
-   "yaw": -84.5,
+   "yaw": -53.78,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1935,9 +1935,9 @@
     -541.36,
     405.84
    ],
-   "yaw": -84.5,
+   "yaw": -104.5,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1951,9 +1951,9 @@
     -541.36,
     403.84
    ],
-   "yaw": -84.5,
+   "yaw": -52.57,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1967,9 +1967,9 @@
     -541.36,
     401.84
    ],
-   "yaw": -84.5,
+   "yaw": -95.95,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1983,9 +1983,9 @@
     -540.54,
     356.28
    ],
-   "yaw": 72.62,
+   "yaw": 115.07,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -1999,9 +1999,9 @@
     -540.54,
     358.28
    ],
-   "yaw": 72.62,
+   "yaw": 124.43,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -2015,9 +2015,9 @@
     -540.54,
     356.28
    ],
-   "yaw": 72.62,
+   "yaw": 22.22,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -2031,9 +2031,9 @@
     -540.54,
     354.28
    ],
-   "yaw": 72.62,
+   "yaw": 116.17,
    "phase": 2,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"

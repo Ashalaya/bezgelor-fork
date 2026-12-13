@@ -17,6 +17,7 @@ import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'provenance'))
 from canon import canonicalise  # noqa: E402  (provenance + basis, docs/design/provenance.md)
 import math
+import random
 import os
 import re
 import sys
@@ -366,13 +367,16 @@ def m13_spawns():
     for i, pos in enumerate(M13_HIVE_PODS):
         add(2, 23514, 'Hive Pod', pos, round((i * 137.5) % 360 - 180, 1),
             hive_basis + 'Retail sightings of Jabbithole creature 4432 "Hive Pod", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess', 'reference')
+    # The miners face their group's way give or take 60 degrees, drawn once (seed 1319) so the data stays the same.
+    turn = random.Random(1319)
     for pos, yaw, kind, n in M13_HIVE_GROUPS:
         cid, nm = (23536, 'Hive Infector') if kind == 'infector' else (23500, 'Infected Miner')
         for j in range(n):
             a = j * 2 * math.pi / n
             p = pos if n == 1 else [pos[0] + 2.0 * math.cos(a), pos[1], pos[2] + 2.0 * math.sin(a)]
-            add(2, cid, nm, p, yaw,
-                hive_basis + 'Placed in the client by a community tester (%s %s %s, facing %s: %s); four miners stand 2 m round the place (guess); from the landing on (retail)' % (pos[0], pos[1], pos[2], yaw, 'one infector' if n == 1 else 'four infected miners'), 'reference')
+            face = yaw if n == 1 else round(((yaw + turn.uniform(-60, 60) + 180) % 360) - 180, 2)
+            add(2, cid, nm, p, face,
+                hive_basis + 'Placed in the client by a community tester (%s %s %s, facing %s: %s); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)' % (pos[0], pos[1], pos[2], yaw, 'one infector' if n == 1 else 'four infected miners'), 'reference')
     add(5, 23513, 'Hive Queen', [b[0], b[1], b[2] - 4.0], 180.0,
         'Objective 257 "Kill the $(creature=23513) in the Abandoned Space Mine" at WorldLocation2 17235 (derived); TargetGroup 5318 = Creature2 23455/23513/69078 (derived); at the end of the mine (guess)', 'guess', role='boss', encounter='hive_queen')
 
