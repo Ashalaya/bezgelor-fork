@@ -38,7 +38,8 @@ defmodule BezgelorWorld.Testing do
 
     case TestPlans.active_plan() do
       nil ->
-        {:ok, %{plan: nil, cases: []}, ["No test plan is active on this server."]}
+        {:ok, %{plan: nil, cases: [], max_note: TestResult.max_note()},
+         ["No test plan is active on this server."]}
 
       plan ->
         rows = TestPlans.list_for(account_id, owner: owner?(account_id))
@@ -48,7 +49,8 @@ defmodule BezgelorWorld.Testing do
           ["Test plan #{plan.title}: #{length(cases)} case(s) for you."] ++
             Enum.map(cases, &"P#{&1.priority} #{&1.key}: #{&1.title} (#{&1.state})")
 
-        {:ok, %{plan: plan.key, cases: cases}, lines}
+        {:ok, %{plan: plan.key, title: plan.title, cases: cases, max_note: TestResult.max_note()},
+         lines}
     end
   end
 
