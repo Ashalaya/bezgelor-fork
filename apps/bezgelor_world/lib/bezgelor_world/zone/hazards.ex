@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   Such a unit is at peace with players, is drawn as an object or has no attack of its own, so it
   never enters a fight, and a creature casts only in one: an idle hazard did nothing unless a
-  script drove it (reports 551, 1058 and 1448).
+  script drove it (reports 551, 1058 and 1152).
 
   The rule is ours (designed; docs/design/designed-values.md, Hazards): the client tables hold
   the spells but not which unit casts one when. Each entry of the list was checked on its own:
