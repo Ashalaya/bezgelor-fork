@@ -628,6 +628,52 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       refute Enum.any?(actions, &match?({:schedule_recharge, _, _}, &1))
       assert Caster.charges_left(c, %{id: 44641, ability_charge_count: 2}) == 2
     end
+
+    # Punish (Stalker, level 5), Spell4Base 32336, tier 1 Spell4 48584: two charges, 15 s recharge.
+    # Impale proxies "Punish - Fluff" (70775), whose row 180712 is a ModifySpellCooldown of
+    # Spell4Base 32336, mode 2, -1500 ms. The client applies it to Punish's running charge recharge
+    # timer as well as to cooldowns (WildStar64.exe 0x1405a7380), so its recharge bar fills 1.5 s
+    # sooner for each Impale; the server's charge must come back at the same moment.
+    @punish 32336
+
+    test "a ModifySpellCooldown shortens Punish's running charge recharge, as the client's bar does" do
+      unit = player(5, %{})
+      {c, actions} = Caster.cast(Caster.new(), %{spell4_base_id: @punish}, unit, 0)
+      assert {:schedule_recharge, 15_000, 48584} in actions
+      assert Caster.charges_left(c, %{id: 48584, ability_charge_count: 2}) == 1
+
+      # Impale's 70775 lands at 5 s: 10 s were left, 8.5 s are.
+      {c, _unit, timed} = run(c, %{spell4_id: 70775}, unit, 5_000, world([]))
+      assert {5_000, {:schedule_recharge, 8_500, 48584}} in timed
+
+      # The charge is back at 13.5 s, when the client's bar is full.
+      {c, actions} = Caster.recharge(c, 48584, 13_500)
+      Enum.each(actions, &check/1)
+      assert Caster.charges_left(c, %{id: 48584, ability_charge_count: 2}) == 2
+      refute Enum.any?(actions, &match?({:schedule_recharge, _, _}, &1))
+
+      # The first timer, still due at 15 s, gives nothing more.
+      assert {_c, []} = Caster.recharge(c, 48584, 15_000)
+    end
+
+    test "a stale recharge timer does not cut short the next charge's recharge" do
+      unit = player(5, %{})
+      {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @punish}, unit, 0)
+      {c, _unit, _timed} = run(c, %{spell4_id: 70775}, unit, 5_000, world([]))
+      {c, _} = Caster.recharge(c, 48584, 13_500)
+
+      # A charge spent again at 14 s: its recharge is due at 29 s.
+      {c, _} = Caster.cast(c, %{spell4_base_id: @punish}, unit, 14_000)
+      assert Caster.charges_left(c, %{id: 48584, ability_charge_count: 2}) == 1
+
+      # The first, superseded timer fires at 15 s: no charge.
+      {c, actions} = Caster.recharge(c, 48584, 15_000)
+      assert actions == []
+      assert Caster.charges_left(c, %{id: 48584, ability_charge_count: 2}) == 1
+
+      {c, _} = Caster.recharge(c, 48584, 29_000)
+      assert Caster.charges_left(c, %{id: 48584, ability_charge_count: 2}) == 2
+    end
   end
 
   describe "costs" do
