@@ -10374,6 +10374,13 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   nearest-unit reading for an untargeted emote are ours: the client's range for an emote is not
   in its tables. Where: `EmoteHandler`, `Zone.Instance` `entity_emote/4`, `Zone.PlayerQuests`
   `emoted/5`. Status: designed.
+- **The emote hint in `/c why`** (5207: nothing said that "Shout at Tempest Refuge
+  Citizens" is done with the /shout emote). Targeting a creature that an unfinished emote objective of an
+  accepted quest counts (`ObjectiveRules.emote_matches?/4`), `/c why` says "type /shout while you target it. Each one counts once." (only for a step the player can advance
+  now: accepted, unfinished, not behind an earlier step; whether that unit already counted is not known there), and the
+  "Still to do" line of such a step ends "(type /shout at them)", unless its text already names the command. The command is the one the objective text names,
+  checked against the Emotes table. The wording and the placement are ours. Where: `Why.Target`, `Why.Quest.unfinished/2`,
+  `ObjectiveRules.emote_command/1`. Status: designed.
 - **Item rewards:** none exist. Achievement.tbl has a title (`characterTitleId`)
   and points only; TradeskillAchievementReward gives schematics and talent
   points to tradeskill achievements (unreachable). Status: nothing to design.
