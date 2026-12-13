@@ -2154,8 +2154,9 @@ Within each area the most gameplay-relevant entries come first.
 ## Hazards
 
 - **Idle hazard units cast while a player is in reach.** Lasers, traps and
-  falling rock are at peace with players or drawn as objects, so they never enter
-  a fight and never cast (reports 551, 1058). A designed list gives each one its
+  falling rock are at peace with players or drawn as objects, and cactoids are
+  hostile but have no attack of their own, so they never enter a fight and never
+  cast (reports 551, 1058, 1448). A designed list gives each one its
   spell, its reach (ground distance plus the player's hit radius, at most 3 m up
   or down) and the least time between casts. The spell is the unit's recorded
   ability; the client tables do not say when a unit casts it.
@@ -2168,9 +2169,13 @@ Within each area the most gameplay-relevant entries come first.
   | Falling rock (39598) | 38114 | 2.5 m | 8 s |
   | Lightning strike (38674) | 41004 | 2.5 m | 8 s |
   | Bee Swarm (46431) | 45211 | 3 m | 6 s |
+  | Cactoid, Deradune (23155) | 29862 | 4 m | 8 s |
+  | Cactoid, The Defile (48281) | 46676 | 4 m | 8 s |
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
-  every period, are ours. The Exile Mine (24251) has no trigger: one would also
+  every period, are ours. The cactoids' period is the Spell4 cooldown of the
+  Defile's Spines of Shezka (8 s; the Deradune one's row says 1 s), inside the
+  10 s its poison lasts, so a player who stays beside one stays poisoned. The Exile Mine (24251) has no trigger: one would also
   catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 
