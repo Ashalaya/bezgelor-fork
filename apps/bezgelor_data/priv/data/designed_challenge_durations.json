@@ -3,16 +3,471 @@
   "How long each challenge runs (BezgelorWorld.Challenge.duration_ms/1). The client tables have no column for it: the",
   "retail server sent it in ServerChallengeUpdate (TimeTotalActive), and NexusForever's captures note it 'varies, most",
   "commonly 5 minutes'. A challenge not listed here runs 5 minutes (docs/design/designed-values.md, Challenges).",
-  "Add a challenge when a retail source shows its time: a recording of the challenge's timer at the start, with the",
-  "video's URL and the moment in `basis`."
+  "The times come from retail recordings: the challenge timer on the first frame after 'Challenge Active!' appears.",
+  "Add a challenge when a retail source shows its time, with the video's URL and the moment in `basis`."
  ],
  "challenges": [
+  {
+   "id": 18,
+   "name": "Savannah Slayer",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 03 - Moodies!', 2018-10-18, https://www.youtube.com/watch?v=Kgm7kpQ9ILA&t=1013. Timer at the start: 4:00; 4:00 at the first HUD frame (3:59 a second later)."
+  },
+  {
+   "id": 20,
+   "name": "Deadwind Slayer",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 03 - Moodies!', 2018-10-18, https://www.youtube.com/watch?v=Kgm7kpQ9ILA&t=2158. Timer at the start: 5:00; 5:00 on two frames, percentage goal."
+  },
+  {
+   "id": 21,
+   "name": "Stonetusk Slayer",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 03 - Moodies!', 2018-10-18, https://www.youtube.com/watch?v=Kgm7kpQ9ILA&t=2050. Timer at the start: 5:00; 5:00 on two frames, percentage goal."
+  },
+  {
+   "id": 236,
+   "name": "Defusing the Situation",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 23 - Claiming the Frozen Lands', 2018-10-25, https://www.youtube.com/watch?v=5i0SZPn5AGw&t=2419. Timer at the start: 2:30; 2:30 on two frames, 1/8 (the first mine started it)."
+  },
+  {
+   "id": 251,
+   "name": "Dreg Destroyer",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 02 - The Great Hunt', 2018-10-18, https://www.youtube.com/watch?v=ofQteqN0Kms&t=368. Timer at the start: 6:00; 6:00 on two frames."
+  },
+  {
+   "id": 252,
+   "name": "Arachnicide",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 02 - The Great Hunt', 2018-10-18, https://www.youtube.com/watch?v=ofQteqN0Kms&t=121. Timer at the start: 6:00; 6:00 on two frames; the objective text is 252's."
+  },
+  {
+   "id": 263,
+   "name": "Road Rage",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 27 - The Terraformer Apocalypse', 2018-10-28, https://www.youtube.com/watch?v=uueIsInCGe8&t=1790. Timer at the start: 3:00; 3:00 on two frames, 2/20."
+  },
+  {
+   "id": 268,
+   "name": "Ice the Icetooths",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 26 - Here Comes the Lopp', 2018-10-28, https://www.youtube.com/watch?v=3aV00w4TjXI&t=1258. Timer at the start: 4:00; 4:00 on two frames (33%: the kill that started it counted)."
+  },
+  {
+   "id": 269,
+   "name": "Race for the Cure",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1004. Timer at the start: 2:00; 2:00 on two frames."
+  },
+  {
+   "id": 271,
+   "name": "Cellar Dwellers",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=865. Timer at the start: 5:00; 5:00 on two frames; time-tiered: the medal times 2:30 / 4:00 are 5:00 minus the tiers 150000 / 60000 ms."
+  },
+  {
+   "id": 272,
+   "name": "Vandarin Vandalizer",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1905. Timer at the start: 3:00; 3:00 on two frames."
+  },
+  {
+   "id": 273,
+   "name": "Bringin' the Bingberries",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1527. Timer at the start: 6:00; 6:00 on two frames; time-tiered: the medal times shown, 3:00 / 4:20 / 6:00, are 6:00 minus the tiers 180000 / 100000 / 0 ms."
+  },
+  {
+   "id": 274,
+   "name": "Greystone Rumble",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=85. Timer at the start: 4:00; 4:00 on two frames."
+  },
+  {
+   "id": 275,
+   "name": "Poxbrew Punisher",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=1510. Timer at the start: 3:59 at +1.5 s; the start HUD is behind an NPC window; 3:59 1.5 s after the banner, so 4:00."
+  },
+  {
+   "id": 276,
+   "name": "Surveying Device Says...",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=632. Timer at the start: 4:00; 4:00 on two frames; time-tiered: the medal times 2:00 / 3:15 are 4:00 minus the tiers 120000 / 45000 ms."
+  },
+  {
+   "id": 284,
+   "name": "Snuff the Snoglug",
+   "duration_ms": 210000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 26 - Here Comes the Lopp', 2018-10-28, https://www.youtube.com/watch?v=3aV00w4TjXI&t=1441. Timer at the start: 3:30; 3:30 on two frames; 87% already at the first frame (the kill that started it counted; the banner was not on screen before)."
+  },
+  {
+   "id": 285,
+   "name": "Squish the Squirg",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 27 - The Terraformer Apocalypse', 2018-10-28, https://www.youtube.com/watch?v=uueIsInCGe8&t=974. Timer at the start: 5:00; 5:00 on two frames (25%: the kill that started it counted)."
+  },
+  {
+   "id": 300,
+   "name": "A Tangled Mess",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 04 - Spider Problem', 2018-10-19, https://www.youtube.com/watch?v=jlQiniGVWnU&t=2121. Timer at the start: 1:54 at +4.5 s; computed: an NPC window hides the start; 1:54 left 4.5 s after the banner (2121.5), and 1:03 at 2178, both fit a 120 s run."
+  },
+  {
+   "id": 301,
+   "name": "Terminite Troubles",
+   "duration_ms": 270000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 04 - Spider Problem', 2018-10-19, https://www.youtube.com/watch?v=jlQiniGVWnU&t=2366. Timer at the start: 4:30; 4:30 on two frames (34%: the kill that started it counted)."
+  },
+  {
+   "id": 302,
+   "name": "Explosive Beginnings",
+   "duration_ms": 225000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 04 - Spider Problem', 2018-10-19, https://www.youtube.com/watch?v=jlQiniGVWnU&t=3040. Timer at the start: 3:45; 3:45 on two frames, 1/5 (the first egg started it)."
+  },
+  {
+   "id": 309,
+   "name": "Falkrin War Banners",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 06 - Falkrin Diplomacy', 2018-10-19, https://www.youtube.com/watch?v=rbgoos4ydQk&t=961. Timer at the start: 5:00; 5:00 on two frames, 0/6 (checklist)."
+  },
   {
    "id": 315,
    "name": "Record Time",
    "duration_ms": 240000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 05 - Feralplain Testing Range', 2018-10-19, https://www.youtube.com/watch?v=DApHEKFYoEk&t=1190. The timer reads 4:00 when the challenge comes up (19:51.1), 3:59 a second later, and 1:50 at 22:00, 129 s after the start, as a 240 s timer would."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 05 - Feralplain Testing Range', 2018-10-19, https://www.youtube.com/watch?v=DApHEKFYoEk&t=1191. Timer at the start: 4:00; first HUD frame 4:00, 1/5 (the first beacon started it)."
+  },
+  {
+   "id": 326,
+   "name": "Grimvoid Rampage",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=583. Timer at the start: 4:00; 4:00 on two frames, percentage goal."
+  },
+  {
+   "id": 328,
+   "name": "Pilfering Pearls",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 00 - Intro', 2018-10-17, https://www.youtube.com/watch?v=6pbJg81Xss8&t=1966. Timer at the start: 3:00; first HUD frame 3:00, count 1/6 (the first mollusk started it)."
+  },
+  {
+   "id": 330,
+   "name": "Cuboar Deprecation",
+   "duration_ms": 140000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=2326. Timer at the start: 2:20; 2:20 on two frames at the start (32%: the kill that started it counted, one of the first tier's 3); the banner came back at 2398 with 1:09, as a 140 s run started at 2326 would show."
+  },
+  {
+   "id": 333,
+   "name": "Pulling Wings off Buzzbings",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 17 - The Great Honey Spill', 2018-10-23, https://www.youtube.com/watch?v=VLYvHBS30GM&t=1702. Timer at the start: 5:00; 5:00 on two frames, 1/4 (the first kill started it)."
+  },
+  {
+   "id": 335,
+   "name": "Construct Crusher",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 01 - Escape the Exiles', 2018-10-18, https://www.youtube.com/watch?v=rwjCAW1ji4w&t=202. Timer at the start: 6:00; 6:00 on two frames."
+  },
+  {
+   "id": 336,
+   "name": "Skeech Slayer",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 01 - Escape the Exiles', 2018-10-18, https://www.youtube.com/watch?v=rwjCAW1ji4w&t=1195. Timer at the start: 6:00; 6:00 on two frames."
+  },
+  {
+   "id": 338,
+   "name": "Doomtide Destroyer",
+   "duration_ms": 210000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 29 - Ascended Disciples', 2018-10-29, https://www.youtube.com/watch?v=F2_qgcXwiBA&t=1181. Timer at the start: 3:30; 3:30 on two frames; the banner came back at 1272.5 with 1:59 and at 1373 with 0:18, both as a 210 s run started at 1181 would show."
+  },
+  {
+   "id": 343,
+   "name": "Longear Thrashing",
+   "duration_ms": 450000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 18 - The Skeech Invasion', 2018-10-23, https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=559. Timer at the start: 7:30; 7:30 on two frames (11%: the kill that started it counted)."
+  },
+  {
+   "id": 349,
+   "name": "Rock Biting",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 17 - The Great Honey Spill', 2018-10-23, https://www.youtube.com/watch?v=VLYvHBS30GM&t=772. Timer at the start: 4:00; 4:00 on two frames."
+  },
+  {
+   "id": 356,
+   "name": "The Culling of Owanee Basin",
+   "duration_ms": 480000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=1276. Timer at the start: 8:00; 8:00 on two frames, percentage goal."
+  },
+  {
+   "id": 359,
+   "name": "Stinger Extraction",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 17 - The Great Honey Spill', 2018-10-23, https://www.youtube.com/watch?v=VLYvHBS30GM&t=2227. Timer at the start: 5:00; 5:00 on two frames, 1/4."
+  },
+  {
+   "id": 397,
+   "name": "Rock Breaker",
+   "duration_ms": 200000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 04 - Spider Problem', 2018-10-19, https://www.youtube.com/watch?v=jlQiniGVWnU&t=86. Timer at the start: 3:20; 3:20 on two frames (38% at the start)."
+  },
+  {
+   "id": 426,
+   "name": "Pinchers of Peril",
+   "duration_ms": 540000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 34 - The Derelict Silo', 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=3193. Timer at the start: 9:00; 9:00 on two frames (15%)."
+  },
+  {
+   "id": 430,
+   "name": "Blackheart Annihilator",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 18 - The Skeech Invasion', 2018-10-23, https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=1428. Timer at the start: 5:00; 5:00 on two frames."
+  },
+  {
+   "id": 431,
+   "name": "Summoning Lessons",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 18 - The Skeech Invasion', 2018-10-23, https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=1927. Timer at the start: 5:00; 5:00 on two frames, 0/5."
+  },
+  {
+   "id": 432,
+   "name": "Krogg Slog",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 18 - The Skeech Invasion', 2018-10-23, https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=2399. Timer at the start: 3:00; 3:00 on two frames (31% at the start)."
+  },
+  {
+   "id": 440,
+   "name": "Splorg Stomp",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=1947. Timer at the start: 3:00; 3:00 on two frames (24% at the start); 441 has the same name, text and tiers at Fort Vigilance (440 is Fool's Hope): which one this is cannot be told from the HUD."
+  },
+  {
+   "id": 441,
+   "name": "Splorg Stomp",
+   "duration_ms": 180000,
+   "provenance": "derived",
+   "basis": "The twin of 440 (the same name, objective text and tiers, another start place), whose time a retail recording shows; the HUD cannot tell the two apart. 440: Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=1947. Timer at the start: 3:00; 3:00 on two frames (24% at the start); 441 has the same name, text and tiers at Fort Vigilance (440 is Fool's Hope): which one this is cannot be told from the HUD."
+  },
+  {
+   "id": 457,
+   "name": "Hear Ye, Hear Ye",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 09 - A Tour of Illium', 2018-10-20, https://www.youtube.com/watch?v=Umk6iB4Wt4s&t=2061. Timer at the start: 1:00; 1:00 on two frames, 0/12."
+  },
+  {
+   "id": 460,
+   "name": "What's on Tap?",
+   "duration_ms": 90000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 09 - A Tour of Illium', 2018-10-20, https://www.youtube.com/watch?v=Umk6iB4Wt4s&t=2196. Timer at the start: 1:23 at +6 s; computed: the challenge's own drink bar hides the timer at the start; 1:23 left 6 s after the banner (2196 to 2202) gives 89 s, so 1:30."
+  },
+  {
+   "id": 464,
+   "name": "Haymaker",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 21 - CAUTION: Falling Drop Pods', 2018-10-24, https://www.youtube.com/watch?v=GNLUegs5t2Y&t=90. Timer at the start: 1:59 at the first frame; the first HUD frame reads 1:59 (18%: the use that started it counted), 1:58 a second later: 2:00 inferred."
+  },
+  {
+   "id": 468,
+   "name": "Drowning in Pell",
+   "duration_ms": 200000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 11 - The Spider's Web', 2018-10-21, https://www.youtube.com/watch?v=jcd16h1UZfw&t=88. Timer at the start: 3:20; 3:20 on two frames at the start, 3:19 after."
+  },
+  {
+   "id": 485,
+   "name": "Shiny Snacks",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 10 - The Rising Storm', 2018-10-21, https://www.youtube.com/watch?v=vq1BMLZoYXg&t=181. Timer at the start: 5:00; 5:00 on two frames, 1/15 (the first pickup started it)."
+  },
+  {
+   "id": 487,
+   "name": "Fell the Forge Thralls",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 20 - The Fires of Kel'Voreth', 2018-10-24, https://www.youtube.com/watch?v=ClWySlrnkuU&t=1913. Timer at the start: 3:00; 3:00 on two frames."
+  },
+  {
+   "id": 488,
+   "name": "Ride the Updraft",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 20 - The Fires of Kel'Voreth', 2018-10-24, https://www.youtube.com/watch?v=ClWySlrnkuU&t=2382. Timer at the start: 2:00; 2:00 on two frames, 0/8."
+  },
+  {
+   "id": 491,
+   "name": "Voreth Vanquisher",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 22 - Assault on Kel'Voreth', 2018-10-25, https://www.youtube.com/watch?v=uLFs1lDMA-s&t=97. Timer at the start: 4:59 at the first frame; 4:59 on the first two frames (31%: the kill that started it counted), 4:58 after: 5:00 inferred."
+  },
+  {
+   "id": 496,
+   "name": "Getting into the Flow",
+   "duration_ms": 25000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 11 - The Spider's Web', 2018-10-21, https://www.youtube.com/watch?v=jcd16h1UZfw&t=596. Timer at the start: 0:25; 0:25 on two frames, 0/4."
+  },
+  {
+   "id": 503,
+   "name": "Wrecking the Bio-Mech",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=42. Timer at the start: 2:30; 2:30 on two frames."
+  },
+  {
+   "id": 504,
+   "name": "Dig Site Security",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=569. Timer at the start: 2:00; 2:00 on two frames, 0/4."
+  },
+  {
+   "id": 505,
+   "name": "Lowland Lavender Eggs",
+   "duration_ms": 160000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=31. Timer at the start: 2:40; 2:40 on two frames, 1/6 (the first egg started it), 2:38 after."
+  },
+  {
+   "id": 507,
+   "name": "Augmented Menaces",
+   "duration_ms": 210000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=1673. Timer at the start: 3:30; 3:30 on two frames (34%: the kill that started it counted)."
+  },
+  {
+   "id": 515,
+   "name": "Shock to Your Systems",
+   "duration_ms": 90000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=1982. Timer at the start: 1:30; 1:30 on two frames; time-tiered: the medal time 0:45 is 1:30 minus the 45000 ms tier."
+  },
+  {
+   "id": 527,
+   "name": "A Quick Snog(lug)",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 11 - The Spider's Web', 2018-10-21, https://www.youtube.com/watch?v=jcd16h1UZfw&t=1722. Timer at the start: 3:00; 3:00 on two frames, percentage goal."
+  },
+  {
+   "id": 662,
+   "name": "View From a Hill",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 33 - The Ekose's Elegy', 2018-10-30, https://www.youtube.com/watch?v=l3DeahmxNIg&t=260. Timer at the start: 2:00; 2:00 on two frames; time-tiered: the medal times 0:45 / 1:00 are 2:00 minus the tiers 75000 / 60000 ms."
+  },
+  {
+   "id": 682,
+   "name": "Tending the Garden",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 39 - The Luminai Project', 2018-11-01, https://www.youtube.com/watch?v=Gm4G7fytg0g&t=99. Timer at the start: 5:00; 5:00 on two frames (42%: the kill that started it counted)."
+  },
+  {
+   "id": 710,
+   "name": "Capital Trash",
+   "duration_ms": 160000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 09 - A Tour of Illium', 2018-10-20, https://www.youtube.com/watch?v=Umk6iB4Wt4s&t=634. Timer at the start: 2:40; 2:40 at the first HUD frame (1/6: the first pickup started it), 2:38 a second later; an uncommon value, read twice."
+  },
+  {
+   "id": 948,
+   "name": "Full of Life",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 31 - Scientific Methods', 2018-10-29, https://www.youtube.com/watch?v=5VBcHQuKVWI&t=80. Timer at the start: 2:30; 2:30 at the first frame, 1/10 (the first mote started it); 953 has the same name, text and tiers with another start place: which one this is cannot be told."
+  },
+  {
+   "id": 953,
+   "name": "Full of Life",
+   "duration_ms": 150000,
+   "provenance": "derived",
+   "basis": "The twin of 948 (the same name, objective text and tiers, another start place), whose time a retail recording shows; the HUD cannot tell the two apart. 948: Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 31 - Scientific Methods', 2018-10-29, https://www.youtube.com/watch?v=5VBcHQuKVWI&t=80. Timer at the start: 2:30; 2:30 at the first frame, 1/10 (the first mote started it); 953 has the same name, text and tiers with another start place: which one this is cannot be told."
+  },
+  {
+   "id": 958,
+   "name": "Shipside Delivery",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 14 - Into the Diluvian Depths', 2018-10-22, https://www.youtube.com/watch?v=K2AMgW7wcU4&t=1872. Timer at the start: 3:00; 3:00 on two frames, 0/3."
+  },
+  {
+   "id": 980,
+   "name": "Bird Watching",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=3163. Timer at the start: 3:00; 3:00 on two frames, 0/2."
+  },
+  {
+   "id": 1046,
+   "name": "The Gooed, the Bad, and the Ugly",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=3343. Timer at the start: 3:11 at +108 s; computed: the start HUD is behind an NPC window; 3:11 left 108 s after the banner came up (3343 to 3451) gives 299 s, so 5:00."
+  },
+  {
+   "id": 1047,
+   "name": "Grim Cargo",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=1531. Timer at the start: 4:00; 4:00 on two frames, 1/3 (tiers 3/5/7)."
+  },
+  {
+   "id": 1086,
+   "name": "Face Off",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 34 - The Derelict Silo', 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=836. Timer at the start: 3:59 at the first frame; 3:59 on the first three frames (16%: the kill that started it counted), 3:58 after: 4:00 inferred."
+  },
+  {
+   "id": 1087,
+   "name": "Plasma Donors",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 34 - The Derelict Silo', 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=2313. Timer at the start: 5:00; 5:00 on two frames, 1/5 (the first kill started it)."
   }
  ]
 }

@@ -11,8 +11,8 @@ defmodule BezgelorWorld.ChallengeDurationTest do
   alias BezgelorWorld.Challenge
 
   @record_time 315
-  # Pilfering Pearls: no retail time known.
-  @pearls 328
+  # Everything's Coming Up Radishes: no retail time known.
+  @radishes 521
 
   defp started(id, now) do
     {s, _} = Challenge.unlock(%Challenge{}, id, 0)
@@ -32,10 +32,15 @@ defmodule BezgelorWorld.ChallengeDurationTest do
   end
 
   test "a challenge with no retail time keeps 5 minutes" do
-    assert Challenge.duration_ms(@pearls) == 300_000
+    assert Challenge.duration_ms(@radishes) == 300_000
 
-    {s, _out} = started(@pearls, 1_000)
-    assert s.active[@pearls].duration == 300_000
+    {s, _out} = started(@radishes, 1_000)
+    assert s.active[@radishes].duration == 300_000
+  end
+
+  test "times vary by challenge: Pilfering Pearls 3 minutes, Pinchers of Peril 9" do
+    assert Challenge.duration_ms(328) == 180_000
+    assert Challenge.duration_ms(426) == 540_000
   end
 
   test "every listed time is a positive whole number of ms with its source" do
