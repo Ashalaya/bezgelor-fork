@@ -318,7 +318,12 @@ Within each area the most gameplay-relevant entries come first.
   (selector, mode): 0/0 53, 0/2 37, 0/3 178, 1/0 11, 1/2 22, 1/3 47, 2/0 10,
   2/1 13, 2/2 76, 2/3 6, 3/0 26, 3/2 10, 3/3 32, and one malformed row (29191,
   mode 219). The new cooldowns are sent after ServerSpellGo, since the client
-  applies the effect itself when the Go lists it. A row with a duration or Spell4Effects flags 0x2 (Well Equipped,
+  applies the effect itself when the Go lists it. A running ability charge recharge
+  changes the same way: the action bar's copy walks the charge map that
+  ServerSpellAbilityCharges fills (0x1405a6c90) and restarts each matching timer
+  below its maximum with the new remaining time, so the server moves its own
+  recharge too and sends nothing (Impale's 70775 takes 1.5 s off Punish's;
+  `spell/charges.ex` `modify/6`). A row with a duration or Spell4Effects flags 0x2 (Well Equipped,
   Stalwart, Technician, timed GCD reductions) also stays on the unit while it
   lasts and changes cooldowns as they start (0x14046a890, also used by
   `Spell:GetCooldownTime`; the client folds the unit's modifiers in order over
