@@ -15,10 +15,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   alias BezgelorProtocol.PacketWriter
 
   alias BezgelorProtocol.Packets.World.{
+    LootItem,
     ServerCombatReward,
     ServerCommunicatorMessage,
     ServerEntityStatUpdateInteger,
     ServerGenericError,
+    ServerLootGrant,
     ServerQuestStateChange
   }
 
@@ -575,14 +577,48 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp imbuement_worn?(info, quest_id),
     do: not Imbuements.quest?(quest_id) or Map.has_key?(Imbuements.wanted(worn(info)), quest_id)
 
-  defp give_drops(info, creature_id) do
+  # `owner`: the guid of the unit the items were collected from (an activation), nil for a kill.
+  defp give_drops(info, creature_id, owner \\ nil) do
     info
     |> quest_drops(creature_id)
     |> Enum.reduce({info, []}, fn {item_id, count}, {info, acc} ->
       {info, more} = perform(info, {:quest_drop, item_id, count})
-      {info, acc ++ more}
+      {info, acc ++ more ++ collected_flight(info, owner, item_id, count, more)}
     end)
   end
+
+  # A quest item collected from a unit flies from the unit to the player (issue 1666): the
+  # client draws the flight in its ServerLootGrant handler (WildStar64.exe 0x1403db050, which
+  # calls 0x1403dab40 with the owner unit and the looter). When no unit has the grant's
+  # LootUnitId it flies a Spell4ClientMissile from the owner to the looter: 3956
+  # (Icon_Missle_Collectable, a VisualEffect with sounds) for a CollectableUnit (EntityType 8),
+  # else 3898 carrying the item's LootPinataInfo model. The LootUnitId is a fresh object id that
+  # no unit has: a unit with that id would be destroyed by the client. The handler also fires
+  # LootTakenBy for that id, which the stock LootConfirm ignores (no such row), and the item
+  # itself still arrives by ServerItemAdd. Sent only when the item went in (no ServerItemError).
+  defp collected_flight(info, owner, item_id, count, packets)
+       when is_integer(owner) and owner > 0 do
+    with looter when is_integer(looter) <- Map.get(info, :guid),
+         false <- Enum.any?(packets, &match?({:player, :server_item_error, _}, &1)),
+         true <- packets != [] do
+      [
+        player(%ServerLootGrant{
+          owner_unit_id: owner,
+          looter_unit_id: looter,
+          item: %LootItem{
+            loot_unit_id: BezgelorWorld.WorldManager.generate_guid(:object),
+            type: :static_item,
+            item_id: item_id,
+            amount: count
+          }
+        })
+      ]
+    else
+      _ -> []
+    end
+  end
+
+  defp collected_flight(_info, _owner, _item_id, _count, _packets), do: []
 
   @doc """
   The player interacted with a visible creature (NexusForever
@@ -635,14 +671,21 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   knows this unit is done (`QuestLog.wire_progress/3`), and a unit whose bit is set
   credits it nothing more.
   """
-  @spec activated(map(), non_neg_integer(), term(), non_neg_integer() | nil) ::
+  @spec activated(
+          map(),
+          non_neg_integer(),
+          term(),
+          non_neg_integer() | nil,
+          non_neg_integer() | nil
+        ) ::
           {map(), outbound()}
-  def activated(info, creature_id, unit_guid \\ nil, checklist_bit \\ nil) do
+  def activated(info, creature_id, unit_guid \\ nil, checklist_bit \\ nil, owner \\ nil) do
     {info, out} = creature_event(info, {:activate, creature_id}, unit_guid, checklist_bit)
     # Collecting from a source is also a way to get its quest item: the
     # Loftite Crystals of "By Leaps and Bounds" (faction 219, not attackable)
-    # are collected "by jumping through" them, never killed.
-    {info, drops} = give_drops(info, creature_id)
+    # are collected "by jumping through" them, never killed. `owner`, the used
+    # unit's guid, is where the item flies from (`collected_flight/5`).
+    {info, drops} = give_drops(info, creature_id, owner)
     {info, defence} = credit_exo_lab_defence(info, creature_id)
     {info, out ++ drops ++ defence}
   end

@@ -185,4 +185,55 @@ defmodule BezgelorWorld.Quest.CollectItemTest do
 
     assert fragments(character.id) == 2
   end
+
+  test "a collected fragment flies from the crystal to the player", %{
+    character: character,
+    zone: zone
+  } do
+    # Issue 1666: in retail a collected quest item flew to the character as a small icon with a
+    # sound. The client draws that flight in its ServerLootGrant handler (WildStar64.exe
+    # 0x1403db050 -> 0x1403dab40): when no unit has the grant's LootUnitId it flies a
+    # Spell4ClientMissile from the owner unit to the looter, 3956 (Icon_Missle_Collectable) for a
+    # CollectableUnit owner, else 3898 with the item's LootPinataInfo model. Nothing was sent.
+    MemoryStore.save_quest(character.id, %{
+      id: @quest,
+      state: 1,
+      flags: 2,
+      objectives: [1, 1, 0],
+      reset: nil
+    })
+
+    player = %Entity{
+      guid: EntityId.player(character.id),
+      type: :player,
+      name: character.name,
+      level: 6,
+      position: @pos,
+      rotation: {0.0, 0.0, 0.0},
+      health: 600,
+      max_health: 600
+    }
+
+    char = %{id: character.id, class: 1, race: 1, level: 6, total_xp: 5000, faction_id: 167}
+    :ok = Instance.enter(zone, player, char, fake_connection())
+
+    crystal = spawn_creature(zone, @crystal, 916, 219)
+    Instance.activate_unit(zone, player.guid, crystal)
+    assert {@quest, 2, 1} = objective_update()
+
+    data = receive_packet(:server_loot_grant)
+    {:ok, owner, r} = PacketReader.read_bits(PacketReader.new(data), 32)
+    {:ok, looter, r} = PacketReader.read_bits(r, 32)
+    {:ok, loot_unit_id, r} = PacketReader.read_bits(r, 32)
+    {:ok, type, r} = PacketReader.read_bits(r, 32)
+    {:ok, item_id, r} = PacketReader.read_bits(r, 32)
+    {:ok, amount, _} = PacketReader.read_bits(r, 32)
+
+    assert owner == crystal
+    assert looter == player.guid
+    # StaticItem, the fragment, one of it.
+    assert {type, item_id, amount} == {0, @fragment, 1}
+    # A LootUnitId no unit has: the client would otherwise destroy that unit.
+    refute loot_unit_id in [0, crystal, player.guid]
+  end
 end
