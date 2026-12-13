@@ -67,4 +67,15 @@ defmodule BezgelorPortalWeb.LoginSuspendedTest do
     assert html =~ "This account is closed."
     refute html =~ "Questions? Email"
   end
+
+  test "the address is gone when the next attempt is refused for another reason" do
+    a = account()
+    {:ok, _} = Accounts.create_suspension(a, "test", nil)
+    {:ok, view, _} = live(build_conn(), ~p"/login")
+    html = render_submit(view, "login", %{"login" => %{"email" => a.email, "password" => @password}})
+    assert html =~ "help@bezgelor.com"
+    html = render_submit(view, "login", %{"login" => %{"email" => a.email, "password" => "wrong-password-1"}})
+    assert html =~ "Invalid email or password."
+    refute html =~ "help@bezgelor.com"
+  end
 end

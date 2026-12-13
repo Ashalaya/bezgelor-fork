@@ -57,6 +57,7 @@ defmodule BezgelorPortalWeb.LoginLive do
          client_ip: ClientIp.from_socket(socket),
          form: form,
          error: nil,
+         error_help: false,
          page_title: "Sign in",
          show_resend: false,
          resend_form: resend_form(""),
@@ -92,7 +93,14 @@ defmodule BezgelorPortalWeb.LoginLive do
 
       <div :if={@error} class="alert alert-error" id="login-error">
         <.icon name="hero-exclamation-circle" class="size-5" />
-        <span>{@error}</span>
+        <span>
+          {@error}
+          <span :if={@error_help} id="login-error-help">
+            Questions? Email
+            <a href={"mailto:" <> BezgelorPortalWeb.Community.contact_email()} class="link">
+              {BezgelorPortalWeb.Community.contact_email()}</a>.
+          </span>
+        </span>
       </div>
 
       <div class="form-control mt-6">
@@ -171,6 +179,8 @@ defmodule BezgelorPortalWeb.LoginLive do
   # limit is per client so that a guesser cannot lock the owner out: the game login's per-account
   # count (BezgelorAuth.LoginThrottle) is not shared with the website.
   def handle_event("login", %{"login" => %{"email" => email, "password" => password}}, socket) do
+    socket = assign(socket, error_help: false)
+
     case RateLimiter.check_sign_in(email, socket.assigns.client_ip) do
       :ok ->
         sign_in(email, password, socket)
@@ -239,13 +249,17 @@ defmodule BezgelorPortalWeb.LoginLive do
         {:noreply, assign(socket, error: "This account is closed.")}
 
       {:error, :account_banned} ->
-        {:noreply, assign(socket, error: "This account has been permanently banned.")}
+        {:noreply,
+         assign(socket, error: "This account has been permanently banned.", error_help: true)}
 
       {:error, {:account_suspended, days}} ->
         days_text = if days < 1, do: "less than a day", else: "#{Float.round(days, 1)} days"
 
         {:noreply,
-         assign(socket, error: "This account is suspended. Time remaining: #{days_text}.")}
+         assign(socket,
+           error: "This account is suspended. Time remaining: #{days_text}.",
+           error_help: true
+         )}
 
       {:error, :email_not_verified} ->
         {:noreply,
