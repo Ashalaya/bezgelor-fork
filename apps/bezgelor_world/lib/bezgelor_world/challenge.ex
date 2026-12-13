@@ -43,8 +43,9 @@ defmodule BezgelorWorld.Challenge do
       activations of the TargetGroup `target`;
     * unlocking on entering the challenge's area (`worldZoneIdRestriction`,
       else its zone); starting from the log (Activate), within 30 units of
-      `worldLocation2IdStartLocation` when it has one, or on a qualifying
-      kill for Combat challenges with flag 0x20;
+      `worldLocation2IdStartLocation` when it has one, on a qualifying
+      kill for Combat challenges with flag 0x20, or on the use of one of an
+      Item or Collect challenge's objects (Record Time's Data Beacons);
     * designed times (NexusForever's capture notes: "most commonly 5
       minutes", cooldown "typically 30 minutes", area fail "typically 10
       seconds").
@@ -759,7 +760,8 @@ defmodule BezgelorWorld.Challenge do
   @doc """
   Something happened that may count: `{:kill, creature_id, groups}`,
   `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. Combat challenges
-  with flag 0x20 start on a qualifying kill in their area (`ctx`). The running
+  with flag 0x20 start on a qualifying kill in their area (`ctx`), Item and
+  Collect challenges on a qualifying use. The running
   challenges in `except` are left alone (a unit that already counted for them).
   """
   def event(%__MODULE__{} = s, what, now, ctx \\ %{}, except \\ []) do
@@ -907,7 +909,40 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
+  # Using one of an Item or Collect challenge's objects starts the unlocked challenge, as a log
+  # Activate would, anywhere in its area; the use then counts. A retail recording of Record Time
+  # (315: FlamingGnats, "Wildstar Dominion Playthrough - 05", 2018-10-19, at 19:50-19:51) shows the
+  # first Data Beacon pressed bringing up the challenge at once with its full timer and 1/5.
+  # `config :bezgelor_world, :challenge_use_starts, false` leaves the start to the log and the
+  # start place.
+  defp maybe_auto_start(s, {:activate, _cid, _groups} = what, now, ctx) do
+    candidates =
+      if use_starts?() do
+        for {id, %{unlocked: true}} <- s.records,
+            not Map.has_key?(s.active, id),
+            info = info(id),
+            info != nil,
+            info.type in [@type_item, @type_collect],
+            counts?(info, what),
+            active_of_type(s, info.type) == nil,
+            in_area?(info, Map.get(ctx, :zones)),
+            off_cooldown?(s, id, now),
+            under_limit?(s, id, info),
+            do: id
+      else
+        []
+      end
+
+    case candidates do
+      # Anywhere in its area: the objects are spread over it, not at its start place.
+      [id | _] -> activate(s, id, now, ctx |> Map.put(:auto, true) |> Map.put(:touched, true))
+      [] -> {s, []}
+    end
+  end
+
   defp maybe_auto_start(s, _what, _now, _ctx), do: {s, []}
+
+  defp use_starts?, do: Application.get_env(:bezgelor_world, :challenge_use_starts, true)
 
   defp off_cooldown?(s, id, now) do
     case record(s, id) do

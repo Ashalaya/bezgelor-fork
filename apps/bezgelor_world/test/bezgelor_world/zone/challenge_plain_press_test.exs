@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Zone.ChallengePlainPressTest do
   @moduledoc """
   "Record Time" (315, issue #982, reports 887, 1620, 1664): its reward pane (5336) holds the Data
   Beacon (33085) alone, a CollectableUnit (creation type 8) with no activate spell, activation prompt
-  or datacube, so the server counted neither a press nor a run into one.
+  or datacube, so the server counted neither a press nor a run into one. A press also starts the
+  unlocked challenge, as on retail.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -78,7 +79,25 @@ defmodule BezgelorWorld.Zone.ChallengePlainPressTest do
     assert count(zone, guid) == 1
   end
 
-  test "a beacon counts nothing while Record Time is not running", %{zone: zone, beacon: beacon} do
+  # The retail recording (FlamingGnats, 2018-10-19, 19:50-19:51): the first beacon pressed brings up
+  # Record Time with its full timer and 1/5.
+  test "pressing a beacon starts an unlocked Record Time, and the press counts", %{
+    zone: zone,
+    beacon: beacon
+  } do
+    guid = join(zone, beside(beacon), false)
+    assert count(zone, guid) == nil
+
+    Instance.activate_unit(zone, guid, beacon.entity.guid, :plain, 0)
+    _ = Instance.info(zone)
+    assert count(zone, guid) == 1, "the press did not start Record Time"
+  end
+
+  test "with challenge_use_starts off, a beacon counts nothing while Record Time is not running",
+       %{zone: zone, beacon: beacon} do
+    Application.put_env(:bezgelor_world, :challenge_use_starts, false)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_use_starts) end)
+
     far = beside(beacon)
     guid = join(zone, far, false)
 
