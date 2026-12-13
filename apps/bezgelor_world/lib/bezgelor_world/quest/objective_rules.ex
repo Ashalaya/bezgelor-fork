@@ -668,7 +668,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # with no `data` and no TargetGroup. Its text says "Squash $m(creature=24352) in the Squirg Cave", and the Squirg
   # Egg 24352 has no activate spell, prompt or datacube, so nothing credits the step (players stop at it). A squash is
   # a kill of the egg: our reading of the text, not a client row (docs/design/designed-values.md, Quests). The
-  # Switch: `config :bezgelor_world, squirg_egg_credit: false`.
   @squirg_egg 24_352
   @designed_credit_units Map.merge(@designed_credit_units, %{
                            8_282 => [{[:kill], @squirg_egg}],
@@ -708,9 +707,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     14_398 => :genetic_probe_credit,
     14_588 => :genetic_probe_credit,
     7_898 => :toxin_feeder_credit,
-    7_911 => :toxin_feeder_credit,
-    8_282 => :squirg_egg_credit,
-    8_538 => :squirg_egg_credit
+    7_911 => :toxin_feeder_credit
   }
 
   defp designed_credit?(objective_id, {kind, creature_id}) do

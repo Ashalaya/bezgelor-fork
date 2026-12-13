@@ -7,8 +7,7 @@ defmodule BezgelorWorld.Quest.SquirgEggTest do
   to deal with: "Squash $m(creature=24352) in the Squirg Cave". The Squirg Egg 24352 (Creature2 row
   "Squirg Egg - Whitevale Tract 3.2 - BB2") has no activate spell, so nothing on the unit can be used,
   and no rule of the client rows credits a squash. Players stop at this step. Designed reading: a
-  squash is a kill of the egg (`ObjectiveRules`, `@designed_credit_units`). Switch:
-  `config :bezgelor_world, squirg_egg_credit: false`.
+  squash is a kill of the egg (`ObjectiveRules`, `@designed_credit_units`).
   """
   use ExUnit.Case, async: false
 
@@ -60,12 +59,5 @@ defmodule BezgelorWorld.Quest.SquirgEggTest do
 
   test "the Squirg Egg is a kill target, so the player can fight it" do
     assert Faction.kill_target?(@squirg_egg)
-  end
-
-  test "with the switch off, a kill of a Squirg Egg does not advance the objective" do
-    Application.put_env(:bezgelor_world, :squirg_egg_credit, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :squirg_egg_credit) end)
-
-    refute matches_kill?(objective(5536, 8282), @squirg_egg)
   end
 end
