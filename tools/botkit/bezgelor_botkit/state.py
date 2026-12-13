@@ -350,6 +350,7 @@ _HANDLERS: dict[type, Callable[[World, Any], list[ev.Event]]] = {
     sm.ServerEntityCreate: World._entity_create,
     sm.ServerEntityDestroy: World._entity_destroy,
     sm.ServerEntityCommand: World._entity_command,
+    sm.ServerEntityStandState: lambda w, m: w._stat(sm.ServerEntityStatUpdate(m.unit_id, Stat.STAND_STATE, m.stand_state)),
     sm.ServerEntityHealthUpdate: World._health,
     sm.ServerPlayerHealthUpdate: World._health,
     sm.ServerEntityStatUpdate: World._stat,

@@ -266,10 +266,11 @@
         "unit_id": 536870926
       },
       "function": "resurrect_accept",
-      "hex": "0e00002001000000",
+      "hex": "0e0000200100000000",
       "name": "ClientResurrectAccept",
       "opcode": 346,
       "read": {
+        "rez_data": 0,
         "rez_type": 1,
         "unit_id": 536870926
       }
@@ -364,6 +365,7 @@
     "ServerEntityDestroy": 853,
     "ServerEntityHealthUpdate": 2359,
     "ServerEntityPropertiesUpdate": 2362,
+    "ServerEntityStandState": 2364,
     "ServerEntityStatUpdateFloat": 2357,
     "ServerEntityStatUpdateInteger": 2360,
     "ServerEntityTargetUnit": 2312,
@@ -639,6 +641,28 @@
       "hex": "41000060d27504831c0000020000000000000000005000000000100030764500e02bc400c0a3c510000000000080050000000000c0010000000000000000000000b0003c30000000c006000000000000000000000000000000000000000000000000000000000000000000",
       "name": "ServerEntityCreate (pinata)",
       "opcode": 610
+    },
+    {
+      "expect": {
+        "entity_type": 4,
+        "guid": 1073744452,
+        "model.active_prop_id": 884629,
+        "model.creature_id": 17462,
+        "stats.12": 3
+      },
+      "hex": "440a0040840d11000210000000c01c0000000000000000000000400100000040c42dd615ed0c03126b4ec1154300000000000016000000000000070000000000000000000000c002f0c0000000001b00000000000000000000c014300500000000000000000000000050e55f0300000000000000000000000000",
+      "name": "ServerEntityCreate (door)",
+      "opcode": 610
+    },
+    {
+      "expect": {
+        "emote_id": 0,
+        "stand_state": 4,
+        "unit_id": 1073744452
+      },
+      "hex": "440a0040040000",
+      "name": "ServerEntityStandState",
+      "opcode": 2364
     },
     {
       "expect": {

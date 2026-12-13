@@ -254,6 +254,15 @@ entity = %W.ServerEntityCreate{
   outfit_info: 56
 }
 
+door = %W.ServerEntityCreate{
+  guid: 1_073_744_452,
+  entity_type: 4,
+  creature_id: 17_462,
+  active_prop_id: 884_629,
+  stats: [{0, 0, 1}, {12, 2, 3}],
+  position: {3928.715, -1030.101, -3845.225}
+}
+
 player_entity = %W.ServerEntityCreate{
   guid: 536_870_926,
   entity_type: 20,
@@ -337,6 +346,10 @@ server = [
     %{guid: 536_870_926, entity_type: 20, "model.name": "Botkitsample", "model.character_id": 14, "model.guild_name": "Guild", "model.title": 9, "stats.0": 1200, faction1: 167,
       "commands.1.fields.vector": [4110.5, -658.25, -5145.75]}),
   Golden.server("ServerEntityCreate (pinata)", pinata, %{guid: 1_610_612_801, entity_type: 18, "model.creature_id": 4567, "model.item_id": 7299, "model.item_count": 2, "model.loot_type": 0}),
+  Golden.server("ServerEntityCreate (door)", door,
+    %{guid: door.guid, entity_type: 4, "model.creature_id": 17_462, "model.active_prop_id": 884_629, "stats.12": 3}),
+  Golden.server("ServerEntityStandState", %W.ServerEntityStandState{unit_id: door.guid, stand_state: 4, emote_id: 0},
+    %{unit_id: door.guid, stand_state: 4, emote_id: 0}),
   Golden.server("ServerEntityDestroy", %W.ServerEntityDestroy{guid: 1_073_744_451}, %{guid: 1_073_744_451}),
   Golden.server("ServerEntityCommand", commands,
     %{guid: 1_073_744_451, time: 4242, time_reset: false, server_controlled: true, "commands.0.fields.value": 1, "commands.2.fields.positions": [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]],
@@ -398,6 +411,7 @@ opcode_names = [
   {"ServerChangeWorld", :server_change_world}, {"ClientEnteredWorld", :client_entered_world}, {"ServerPlayerEnteredWorld", :server_player_entered_world},
   {"ServerPlayerChanged", :server_player_changed}, {"ServerInstanceSettings", :server_instance_settings}, {"ServerMovementControl", :server_movement_control},
   {"Server0635", :server0635}, {"ServerEntityCreate", :server_entity_create}, {"ServerEntityDestroy", :server_entity_destroy},
+  {"ServerEntityStandState", :server_entity_stand_state},
   {"ServerEntityCommand", :server_entity_command}, {"ClientEntityCommand", :client_entity_command}, {"ServerEntityHealthUpdate", :server_entity_health_update},
   {"ServerPlayerHealthUpdate", :server_player_health_update}, {"ServerEntityStatUpdateInteger", :server_entity_stat_update_integer},
   {"ServerEntityStatUpdateFloat", :server_entity_stat_update_float}, {"ServerEntityPropertiesUpdate", :server_entity_properties_update},

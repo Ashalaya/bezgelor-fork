@@ -7,8 +7,10 @@ import unittest
 from pathlib import Path
 
 from bezgelor_botkit import events as ev
+from bezgelor_botkit import opcodes as op
 from bezgelor_botkit import server_messages as sm
-from bezgelor_botkit.state import QuestState, World
+from bezgelor_botkit.bitstream import BitWriter, EndOfMessage
+from bezgelor_botkit.state import QuestState, Stat, World
 
 VECTORS = {v["name"]: v for v in json.loads((Path(__file__).parent / "golden/vectors.json").read_text())["server"]}
 
@@ -63,6 +65,28 @@ class WorldModel(unittest.TestCase):
         (gone,) = self.world.apply(message("ServerEntityDestroy"))
         self.assertIs(gone.unit, yeti)
         self.assertNotIn(yeti.guid, self.world.units)
+
+    def test_door_placement_and_stand_state_follow_the_visible_unit(self) -> None:
+        update = message("ServerEntityStandState")
+        self.assertEqual(self.world.apply(update), [])
+        appeared, = self.world.apply(message("ServerEntityCreate (door)"))
+        door = appeared.unit
+        self.assertEqual(door.model["active_prop_id"], 884629)
+        self.assertEqual(door.stats[Stat.STAND_STATE], 3)
+        changed, = self.world.apply(update)
+        self.assertEqual((changed.guid, changed.stat, changed.value), (door.guid, Stat.STAND_STATE, 4))
+        self.assertEqual(door.stats[Stat.STAND_STATE], 4)
+        self.assertNotIn(Stat.STAND_STATE, self.world.me.stats)
+        raw = BitWriter().u32(door.guid).bits(3, 4).bits(16383, 14).to_bytes()
+        close = sm.decode(op.ServerEntityStandState, raw)
+        self.assertEqual(close.emote_id, 16383)
+        self.world.apply(close)
+        self.assertEqual(door.stats[Stat.STAND_STATE], 3)
+        self.world.apply(sm.ServerEntityDestroy(door.guid))
+        self.assertEqual(self.world.apply(update), [])
+        self.assertNotIn(door.guid, self.world.units)
+        with self.assertRaises(EndOfMessage):
+            sm.decode(op.ServerEntityStandState, raw[:-1])
 
     def test_movement_updates_positions(self) -> None:
         self.world.apply(message("ServerEntityCreate (creature)"))
