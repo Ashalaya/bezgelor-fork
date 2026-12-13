@@ -7318,7 +7318,8 @@
      "421,424": 427,
      "420,425": 427,
      "421,425": 428,
-     "420,423": 426
+     "420,423": 426,
+     "422,423": 427
     },
     "pool": [
      426,
@@ -7326,7 +7327,7 @@
      428
     ],
     "provenance": "reference",
-    "basis": "GameSkinny (2014) (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). Elijaa and Wildstar Life call the third task random. A community tester who played the adventure on retail adds The Farmer's Daughter, then The Great Escape: Breach of Protocol. The five documented pairs are the table; the other four (any pair with Leveling the Field, and The Science of Revenge, then The Great Escape) draw one of the three (guess)"
+    "basis": "GameSkinny (2014) (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). Elijaa and Wildstar Life call the third task random. A community tester who played the adventure on retail adds The Farmer's Daughter, then The Great Escape: Breach of Protocol; and Leveling the Field, then The Great Escape: The Thresher Initiative. The six documented pairs are the table; the other three (Leveling the Field, then The Keymaster or Jailbreak, and The Science of Revenge, then The Great Escape) draw one of the three (guess)"
    },
    "fourth": {
     "426": 48,

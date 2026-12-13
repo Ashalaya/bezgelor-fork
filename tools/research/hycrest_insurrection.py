@@ -885,13 +885,14 @@ def main():
         'branches': {
             'votes': {},
             'third': {
-                'table': {'420,424': 426, '421,424': 427, '420,425': 427, '421,425': 428, '420,423': 426},
+                'table': {'420,424': 426, '421,424': 427, '420,425': 427, '421,425': 428, '420,423': 426, '422,423': 427},
                 'pool': [426, 427, 428],
                 'provenance': 'reference',
                 'basis': ('GameSkinny (2014): "The Thresher Initiative comes after The Science of Revenge, then The Keymaster, or after The Farmer\'s Daughter, then Jailbreak; Breach of Protocol after The Farmer\'s Daughter, then The Keymaster; Midnight Counterstrike '
                           'after The Science of Revenge, then Jailbreak. There are several possible outcomes and some may be missing" (' + GS + '). Elijaa and Wildstar Life call the third task random. A community tester who played the adventure on retail adds The Farmer\'s '
-                          'Daughter, then The Great Escape: Breach of Protocol. The five documented pairs are the table; the other four (any pair with '
-                          'Leveling the Field, and The Science of Revenge, then The Great Escape) draw one of the three (guess)')},
+                          'Daughter, then The Great Escape: Breach of Protocol; and Leveling the Field, then The Great Escape: The Thresher Initiative. The six '
+                          'documented pairs are the table; the other three (Leveling the Field, then The Keymaster or Jailbreak, and The Science of Revenge, '
+                          'then The Great Escape) draw one of the three (guess)')},
             'fourth': {'426': 48, '427': 47, '428': 49},
             'finale': {'429': 432, '430': 433, '431': 434},
             'finale_basis': 'GameSkinny: "Raid Warning leads to Priority Target (Arsenax Severus, easiest); The Underground leads to Coup de Grace (Lieutenant Feraakh); Clearance leads to All Aboard (Suppressionbot Mk. II, hardest)" (' + GS + '); '

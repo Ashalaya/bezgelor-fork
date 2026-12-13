@@ -197,13 +197,14 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
       assert Adventure.third(420, 425) == 427
       assert Adventure.third(421, 425) == 428
       assert Adventure.third(420, 423) == 426
+      assert Adventure.third(422, 423) == 427
 
-      drawn = for _ <- 1..60, do: Adventure.third(422, 423)
+      drawn = for _ <- 1..60, do: Adventure.third(422, 424)
       assert Enum.all?(drawn, &(&1 in [426, 427, 428])) and length(Enum.uniq(drawn)) > 1
 
       Application.put_env(:bezgelor_world, :hycrest_third, 428)
       on_exit(fn -> Application.delete_env(:bezgelor_world, :hycrest_third) end)
-      assert Adventure.third(422, 423) == 428
+      assert Adventure.third(422, 424) == 428
     end
 
     test "stage 4's vote follows stage 3 and the finale follows stage 4" do

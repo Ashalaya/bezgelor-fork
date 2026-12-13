@@ -13,7 +13,7 @@ generator is `tools/research/hycrest_insurrection.py` (it patches `hycrest-insur
 |---|---|---|
 | Entry (`!instance enter 1149`, the Simulation Entrance 53117), start at the barn, exit portal 36869 beside it and after the finale, no lockout | 1 | exit positions and display are guesses |
 | Intro (event 418: Dawson, the 20 s briefing, Vesna) and the bypass vote 54 | 2 | the drop ship has no map data: Dawson stands at the barn; vote 54's tie to this event is a guess |
-| The run: votes 45-49, the branch table, regroups (event 445), stage restart, medal clocks, deaths and wipes | 2 | stage 3 for four undocumented pairs is a draw (#272) |
+| The run: votes 45-49, the branch table, regroups (event 445), stage restart, medal clocks, deaths and wipes | 2 | stage 3 for three undocumented pairs is a draw (#272) |
 | The Farmer's Daughter, The Science of Revenge (Groo), Leveling the Field | 2 | positions; the Shield Malfunction payoff (#271) |
 | The Great Escape, The Keymaster (Field Intelligence Agent and two waves), Jailbreak | 2 | the CSI minigame of the stabilizers, the jetpack is a push (#271) |
 | Breach of Protocol (Arsenax in the ambush), The Thresher Initiative, Midnight Counterstrike | 2 | the basement is an area at WL38797; no buff to dispel |
@@ -69,7 +69,7 @@ Telemetry and game events: `encounter.phase`, `encounter.defeated`, `encounter.r
 40 zone and data tests (client oracle on every packet) and one headless end-to-end test; the full world suite was run once at the end.
 
 * `apps/bezgelor_world/test/bezgelor_world/script/hycrest_insurrection_test.exs`: the data (labels, spells, creatures, anchors, every stage trigger against the
-  events' objectives and the client's TargetGroups, health against the archived figures), the branches (the vote options in the client's order, the five documented
+  events' objectives and the client's TargetGroups, health against the archived figures), the branches (the vote options in the client's order, the six documented
   pairs, the draw, every path reaches a finale) and the medal rule.
 * `.../hycrest_insurrection_boss_test.exs`: zone tests with the client oracle on every packet for the bosses and mines (Arsenax's Onslaught and mines and his flight,
   the end boss not leaving, the mines, Rhadman's seals, Feraakh's Razordisk, Groo, Twilo Pim and his mines, the Field Intelligence Agent, the Suppressionbot's phases
