@@ -4440,7 +4440,7 @@ defmodule BezgelorData.Store do
 
   # Check if enriched ETF cache is newer than all source files
   # Must check ALL files that contribute to enriched data:
-  # - creature_spawns.json (spawn positions)
+  # - creature_spawns.json and creature_spawns_jabbithole.json (spawn positions)
   # - entity_splines.json (creature->spline mappings)
   # - Spline2.json (spline definitions)
   # - Spline2Node_part1..4.json (spline waypoints)
@@ -4449,6 +4449,7 @@ defmodule BezgelorData.Store do
     Logger.debug("  ETF path: #{etf_path}")
 
     json_path = DataDir.resolve("creature_spawns.json")
+    jabbithole_path = DataDir.resolve("creature_spawns_jabbithole.json")
     entity_splines_path = DataDir.resolve("entity_splines.json")
     spline2_path = DataDir.resolve("Spline2.json")
 
@@ -4460,6 +4461,7 @@ defmodule BezgelorData.Store do
            {:ok, json_stat} <- File.stat(json_path),
            true <- etf_stat.mtime >= json_stat.mtime,
            # Check all optional source files
+           true <- file_not_newer?(jabbithole_path, etf_stat.mtime),
            true <- file_not_newer?(entity_splines_path, etf_stat.mtime),
            true <- file_not_newer?(spline2_path, etf_stat.mtime),
            true <- Enum.all?(spline2_nodes_paths, &file_not_newer?(&1, etf_stat.mtime)) do
@@ -4552,6 +4554,10 @@ defmodule BezgelorData.Store do
         # Load zone spawn data, keyed by world_id
         zone_spawns = Map.get(data, :zone_spawns, [])
 
+        # Worlds the capture has none of, placed from the Jabbithole archive's sightings
+        # (tools/spawn_importer/jabbithole_spawns.py); a world the capture holds stays as captured.
+        zone_spawns = zone_spawns ++ jabbithole_zone_spawns(zone_spawns)
+
         for zone_data <- zone_spawns do
           # Gathering nodes are HarvestUnit (5) object spawns (BezgelorWorld.Zone.Harvest).
           :ets.insert(
@@ -4575,6 +4581,15 @@ defmodule BezgelorData.Store do
       {:error, reason} ->
         Logger.warning("Failed to load creature spawns: #{inspect(reason)}")
         :error
+    end
+  end
+
+  defp jabbithole_zone_spawns(captured) do
+    held = MapSet.new(captured, & &1.world_id)
+
+    case load_json_raw(DataDir.resolve("creature_spawns_jabbithole.json")) do
+      {:ok, data} -> data |> Map.get(:zone_spawns, []) |> Enum.reject(&(&1.world_id in held))
+      {:error, _} -> []
     end
   end
 
