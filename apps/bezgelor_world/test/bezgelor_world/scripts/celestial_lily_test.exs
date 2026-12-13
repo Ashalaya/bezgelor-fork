@@ -55,6 +55,36 @@ defmodule BezgelorWorld.Scripts.CelestialLilyTest do
       guid
     end
 
+    # F "Collect" in the real client: ClientLootItem (owner 32, loot 32, request 1) naming the lily, inside
+    # ClientPackedWorld, through the connection's handler.
+    test "Collect, the loot request the client sends, awards Celestial Tender and the lily leaves the player's view",
+         %{zone: zone, lily: lily} do
+      guid = player(zone)
+      {world_id, instance_id} = zone
+
+      body =
+        BezgelorProtocol.PacketWriter.new()
+        |> BezgelorProtocol.PacketWriter.write_bits(lily, 32)
+        |> BezgelorProtocol.PacketWriter.write_bits(lily, 32)
+        |> BezgelorProtocol.PacketWriter.write_bits(0, 1)
+        |> BezgelorProtocol.PacketWriter.to_binary()
+
+      inner = <<0x014F::little-16, body::binary>>
+      state = %{
+        connection_type: :world,
+        session_data: %{world_id: world_id, instance_id: instance_id, entity_guid: guid}
+      }
+
+      assert {:ok, _} =
+               BezgelorProtocol.Handler.PackedWorldHandler.handle(
+                 <<0, byte_size(inner) + 4::little-32, inner::binary>>,
+                 state
+               )
+
+      assert_receive {:progress, {:scripted_grant, @tender}}, 3_000
+      assert eventually(fn -> hidden?(zone, guid, lily) end, 3_000)
+    end
+
     # One zone for both packets: world 51 is slow to start.
     test "using it, by either activation packet, awards Celestial Tender and the lily leaves the player's view",
          %{zone: zone, lily: lily} do

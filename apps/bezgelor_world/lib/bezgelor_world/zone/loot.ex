@@ -737,6 +737,9 @@ defmodule BezgelorWorld.Zone.Loot do
   defp in_reach?(%{drop: %{kind: :cash}}, _position, _config, :vacuum), do: true
   defp in_reach?(entry, position, config, _how), do: distance(position, entry.position) <= config.loot_range
 
+  @doc "Whether `loot_id` names a drop of this instance."
+  def drop?(state, loot_id), do: Map.has_key?(loot(state).drops, loot_id)
+
   defp fetch(state, loot_id) do
     case Map.fetch(loot(state).drops, loot_id) do
       {:ok, entry} -> {:ok, entry}

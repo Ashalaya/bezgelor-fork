@@ -12,7 +12,9 @@ defmodule BezgelorWorld.Scripts.CelestialLily do
   is held, so its use is what awards 2366. Achievement type 12 is a scripted counter, completed by no
   event of the stream (`BezgelorData.AchievementTypes`), so the award is this script's.
 
-  A use, by either activation packet: 2366 for the player (once; `{:award, ...}` leaves a completed one
+  A use: F "Collect" in the real client sends ClientLootItem naming the lily (no activation packet; seen
+  in a client run on the PR, see `Zone.Instance`'s loot handling), and either activation packet is taken
+  too. Each gives 2366 for the player (once; `{:award, ...}` leaves a completed one
   as it is), and the lily leaves that player's view. Logs `[CelestialLily]`.
   """
   use BezgelorWorld.Script, creature: [34_558]

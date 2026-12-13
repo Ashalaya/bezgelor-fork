@@ -13754,9 +13754,11 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   spawns in world 51) has no activate spell, a 2 s activation and an interact context; its visibility prerequisite 13029
   is achievement 2366 ("Celestial Tender: Find and gather a Celestial Lily from the forests around Sylvan Glade", type
   12, value 1) not completed. Nothing awarded 2366, so the lily was usable and did nothing. `Scripts.CelestialLily`
-  awards it on a use by either activation packet and takes that lily out of the player's view. Status: derived (the
-  achievement from the lily's description, visibility prerequisite and the achievement text); the activation's 2 s
-  cast bar is not played (the unit has no spell to cast).
+  awards it on a use and takes that lily out of the player's view. F "Collect" in the real client sends ClientLootItem
+  naming the lily, not an activation packet (a client run on the PR); a loot request that names no drop but a creature
+  is told to that creature's own scripts as a use (`Zone.Instance`), and either activation packet is taken too.
+  Status: derived (the achievement from the lily's description, visibility prerequisite and the achievement text); the
+  activation's 2 s cast bar is not played (the unit has no spell to cast).
 
 - **AchievementAdvance spell effect** (2026-12-05). Spell4Effects type 0x5C (48 rows) advances an achievement of each
   player it hits: dataBits00 is the Achievement, dataBits01 the progress ("Snow Smash" 3504 from the Northern Wilds

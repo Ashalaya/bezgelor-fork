@@ -1786,6 +1786,22 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:activity, guid, request}, state),
     do: {:noreply, ActivityHooks.request(state, guid, request, &script_effect/2)}
 
+  # A loot request that names no drop but a creature is a use of that creature, told to its scripts as an
+  # activation of kind :loot. The client sends ClientLootItem naming the unit itself, and neither activation
+  # packet, for a unit it offers to "Collect": the Celestial Lily (Creature2 34558, GitHub #1862), seen in the
+  # real client by its server trace. Quest, harvest and map-script activation are not run for it.
+  def handle_cast({:loot, guid, {:loot_item, unit_id} = request}, state) do
+    # (A unit with no creature script is left alone by ScriptHooks.unit_used/5.)
+    collect? = not Loot.drop?(state, unit_id)
+    state = Loot.request(state, guid, request)
+
+    if collect? do
+      {:noreply, ScriptHooks.unit_used(state, guid, :loot, unit_id, &script_effect/2)}
+    else
+      {:noreply, state}
+    end
+  end
+
   def handle_cast({:loot, guid, request}, state),
     do: {:noreply, Loot.request(state, guid, request)}
 
