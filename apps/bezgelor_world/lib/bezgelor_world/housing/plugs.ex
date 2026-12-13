@@ -119,7 +119,10 @@ defmodule BezgelorWorld.Housing.Plugs do
       {:garden, tier} ->
         housing = %{residence_id: residence_id, plot: plot_index, plug_id: plug_id, kind: :garden, tier: tier}
 
+        # Each ground has its own slot: a sowing is stored under "plot:slot" (Zone.HousingPlugs).
         for row <- 0..(@garden_rows - 1), col <- 0..(@garden_cols - 1) do
+          housing = Map.put(housing, :slot, row * @garden_cols + col)
+
           %{
             entity_type: 35,
             creature_id: @garden_ground,

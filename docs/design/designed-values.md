@@ -8664,11 +8664,10 @@ are not listed.
   `config :bezgelor_world, :housing_upkeep_seconds` overrides the period.
   Where: `Housing.Plugs.upkeep/1`, `Zone.HousingPlugs`, migration
   `20261019090000`. Status: designed; client check (the plot detail panel).
-- **Harvest plug nodes: 4 HarvestUnits (6 for gardens) in a ring of 6 m around
+- **Harvest plug nodes: 4 HarvestUnits in a ring of 6 m around
   the plot's anchor, of the plug tier's gathering creature** (Mining: Iron to
   Galactium nodes; Relic: Standard to Kinetic relic nodes; Thicket:
-  Azure Ash to Grimgrove trees; Garden: Spirovine and Honeywheat alternating;
-  Elite = tier 5). The client's plug worlds hold the real nodes and no
+  Azure Ash to Grimgrove trees; Elite = tier 5; gardens: see the next entry). The client's plug worlds hold the real nodes and no
   server table has their positions, so the set and the **anchors are designed:
   plot `i`'s anchor is on an arc 14 m in front of the property entrance, one
   every 40 degrees** (`config :bezgelor_world, :housing_plot_anchors` overrides
@@ -8676,6 +8675,20 @@ are not listed.
   flow (yields, XP, 3 to 5 min respawn). Where: `Housing.Plugs.node_spawns/4`,
   `anchor/3`, `Zone.HousingPlugs`. Status: designed; client check (where the
   nodes stand relative to the plug).
+- **Garden plugs: plantable ground, sown seeds that grow** (2026-12-13, GitHub PR 1760). A garden plug lays six
+  "Fertile Ground - Private Plug Gardens" units (Creature2 5086, entity type 35, on the plot's WorldSocket) in a
+  **3 x 2 grid 5 m apart** around the anchor. A seed's spell (effect 135 HousingPlantSeed, dataBits00 the plant id)
+  sows its plant on the ground it lands on; the plant shows its Sprouting stage, its **Adolescent stage from half its
+  growth time**, then the harvestable Housing plant, which is gathered by the ordinary harvest flow and leaves the
+  ground free again. Sowings are stored on the residence (`garden`, "plot:slot" => [plant, sown at]) and shown again
+  after a restart. Plant ids 1..20 to plants: derived, from the seed spells' descriptions (Spell4 32695..32719,
+  "Plant Seeds - Octopod (signal) - Tier 1") and the Creature2 descriptions ("Sprouting Octopod - ... Low-Level Plant",
+  "Adolescent Octopod - ... Mid-Level Plant", "Octopod - Harvesting - Farming - Housing"). Three seed spells name plants
+  with no housing creatures (Candleflower 6, Clawblossom 10, Scorchweed 19); they grow the three housing plants no seed
+  names (Logicleaf, Coralscale, Glowmelon): guess. The growth minutes per plant (20 to 120) have no source found in
+  the client tables or texts checked: guess. The grid, the spacing and the half-time stage: guess. Where:
+  `Housing.Plugs.node_spawns/5`, `plant/1`, `stage/2`, `Zone.HousingPlugs.plant/4`, migration `20261210180000`.
+  Status: guess; client check (the ground's model packet, entity types 34 and 35, is not yet checked by the oracle).
 - **Who may harvest, and the neighbour split.** The owner, roommates and
   neighbours may harvest a residence's nodes, a plain visitor may not; a
   neighbour's yield is divided by the residence's split: harvest 0..4 = owner
