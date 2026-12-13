@@ -306,24 +306,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("LASTIN
   value -> raise "LASTING_COOLDOWN_MODS is not true or false: #{inspect(value)}"
 end
 
-# CHALLENGE_PANE_WITH_TARGET: false restores the target-only reading of a General challenge with a
-# target and a reward pane (BezgelorWorld.Challenge, designed). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("CHALLENGE_PANE_WITH_TARGET", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, challenge_pane_with_target: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, challenge_pane_with_target: false
-  value -> raise "CHALLENGE_PANE_WITH_TARGET is not true or false: #{inspect(value)}"
-end
-
-# CHALLENGE_RETRY_WITHOUT_TIER: false gives a failed challenge with no tier reached the 30-minute
-# cooldown again (BezgelorWorld.Challenge.fail/4, designed). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("CHALLENGE_RETRY_WITHOUT_TIER", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, challenge_retry_without_tier: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, challenge_retry_without_tier: false
-  value -> raise "CHALLENGE_RETRY_WITHOUT_TIER is not true or false: #{inspect(value)}"
-end
-
 # TRAMPOLINE_JUMPS_FOR_ALL: false lists the trampoline (kind 11) jumps only for the hoverboard pads
 # (BezgelorWorld.Spell.SupportEffects). Unset keeps config.exs (on).
 case config_env() != :test && String.downcase(String.trim(System.get_env("TRAMPOLINE_JUMPS_FOR_ALL", ""))) do

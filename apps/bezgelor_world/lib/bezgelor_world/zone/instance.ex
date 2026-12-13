@@ -8766,12 +8766,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # The player's running challenges and public events count a unit passed through as a use of it
   # (Loftite Collector 40: its crystals are collected by jumping through them; `activity_used/4`
-  # keeps the once-per-unit rule). `config :bezgelor_world, :challenge_pass_through, false` leaves
-  # them out.
+  # keeps the once-per-unit rule).
   defp pass_through_activity(state, guid, unit_id) do
-    if Application.get_env(:bezgelor_world, :challenge_pass_through, true),
-      do: activity_used(state, guid, :activate, unit_id),
-      else: state
+    activity_used(state, guid, :activate, unit_id)
   end
 
   # bez-jcf (player report 44, "the NPCs don't animate ... they still appear trapped"): a

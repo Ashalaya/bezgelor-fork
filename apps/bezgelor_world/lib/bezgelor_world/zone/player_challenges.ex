@@ -52,11 +52,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   end
 
   defp load_records(character_id) when is_integer(character_id) do
-    if Application.get_env(:bezgelor_world, :challenge_persistence, true) do
-      BezgelorDb.Challenges.load(character_id)
-    else
-      %{}
-    end
+    BezgelorDb.Challenges.load(character_id)
   rescue
     error ->
       Logger.warning(
@@ -331,8 +327,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   defp apply_item(state, guid, {:save, id, attrs}, _effect) do
     character_id = players(state)[guid] && players(state)[guid].character_id
 
-    if is_integer(character_id) and
-         Application.get_env(:bezgelor_world, :challenge_persistence, true) do
+    if is_integer(character_id) do
       Task.start(fn ->
         try do
           case BezgelorDb.Challenges.upsert(character_id, id, attrs) do
