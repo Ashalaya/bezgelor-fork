@@ -9475,8 +9475,10 @@ salvaged (Salvage and SalvageException) and the crit chance
 - **The Salvage button and a loot bag's right-click are read as
   ClientItemUseLootBag (0x015E: ItemLocation, then a 64-bit field taken as the
   item guid).** The name is the message table's; the NexusForeverBots review
-  reads it as the Salvage button; the item is taken from the location, or by
-  the guid when that slot is empty. `!tradeskill salvage <itemId>` still works.
+  reads it as the Salvage button. A zero guid uses the location alone. A
+  nonzero guid must match the slot's item so a repeated request cannot
+  salvage the gear that replaced a bag. An empty slot still falls back to
+  the guid. `!tradeskill salvage <itemId>` still works.
   Where: `Crafting.Salvage.use_item/2`, `Handler.TradeskillHandler`. Status:
   derived; client check (what the button sends for ordinary gear, and what the
   64-bit field holds).
@@ -9488,6 +9490,19 @@ the bags below have contents. A loot bag with no contents is never salvaged
 into crafting materials: it is refused and stays in the bags (Daily Rewards
 report: 13 login-day bags, such as 84949 Hefty Sack of Service Tokens and 83615
 Nexus Survival Kit, had been salvaged into materials).
+
+- **Challenger's Gear Bags (85149–85236) and Gear Crates (85237–85244)
+  each give one item for the opener's class.** The tooltips specify the
+  slot for named bags and the quality for both kinds. A named bag has a
+  10% chance to upgrade one quality, matching the gold challenge chance.
+  Crates always give their listed quality. The bag's Item2 power level
+  sets the reward's required level. `Crafting.LootBags.roll_gear/3` picks
+  uniformly from class-usable world drops at that level and the base power
+  tier (level plus 0 for good, 2 for excellent or 4 for superb).
+  The world-drop table lacks accessories, so the four accessory bags use
+  the matching Item2 sets for the class's weapons. At level six the
+  attachments and support systems are in separate blocks in weapon order.
+  The pools, level rule and upgrade chance are designed.
 
 - **The two Sacks of Service Tokens (84946 small, 84949 hefty) give service
   tokens on the account (AccountCurrencyType 9): 30 and 140.** The tooltips
