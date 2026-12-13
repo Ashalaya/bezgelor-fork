@@ -38,6 +38,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
 
   alias BezgelorWorld.BugReport.{
     Categories,
+    Challenges,
     Chat,
     Context,
     Conversation,
@@ -221,6 +222,12 @@ defmodule BezgelorWorld.FieldKit.Requests do
     else
       error -> no_state(error, state)
     end
+  end
+
+  # Only the Challenge picker needs to read this player's live zone state.
+  defp run("bug.context", %{"area" => "challenge"}, state) do
+    data = %{challenges: Challenges.choices(state.session_data)}
+    {{:ok, data, []}, [], [], state}
   end
 
   defp run("bug.context", _args, state) do
@@ -632,6 +639,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
     issues = for {id, _} <- Conversation.issues(), do: Atom.to_string(id)
 
     with {:ok, area} <- one_of(args, "area", areas),
+         {:ok, challenge_id} <- report_challenge(area, args),
          {:ok, issue} <- optional_one_of(args, "issue", issues),
          {:ok, quest_id} <- optional_int(args, "quest_id", @max_quest_id),
          {:ok, unit_id} <- optional_int(args, "unit_id", @max_unit_id),
@@ -648,6 +656,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
         area: String.to_existing_atom(area),
         issue: issue && String.to_existing_atom(issue),
         quest_id: quest_id,
+        challenge_id: challenge_id,
         target_creature_id: BugReportHandler.unit_creature_id(session, unit_id),
         ability_id: ability_id,
         description: description,
@@ -689,6 +698,29 @@ defmodule BezgelorWorld.FieldKit.Requests do
       {:error, _, _, _} = error -> {error, [], [], state}
     end
   end
+
+  # A run can end between opening the picker and sending. Validate the table id, not
+  # membership in a fresh list. A Challenge must never acquire a quest's retest actions.
+  defp report_challenge("challenge", args) do
+    id = args["challenge_id"]
+
+    cond do
+      Enum.any?(~w(quest_id ability_id unit_id), &(args[&1] not in [nil, 0])) or
+        args["issue"] != nil or args["objective"] != nil or args["origin"] not in [nil, "wizard"] ->
+        bad_request("Only a challenge and a description belong in a Challenge report.")
+
+      is_nil(id) or Challenges.valid_id?(id) ->
+        {:ok, id}
+
+      true ->
+        bad_request("Choose a known challenge or leave it unselected.")
+    end
+  end
+
+  defp report_challenge(_area, %{"challenge_id" => id}) when not is_nil(id),
+    do: bad_request("A challenge_id belongs only in a Challenge report.")
+
+  defp report_challenge(_area, _args), do: {:ok, nil}
 
   # A report of another account is "not found"; the other refusals keep their reason.
   defp verdict_refused(:not_found), do: {:error, "not_found", Retest.refusal(:not_found), %{}}

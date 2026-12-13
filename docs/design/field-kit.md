@@ -78,8 +78,8 @@ Error codes: `bad_request` (not JSON, a field missing or of the wrong type), `to
 |---|---|---|---|---|
 | `hello` | `version`, `protocols` | `protocol`, `versions`, `character`, `realm` (`id`, `name`, `instance`), `gm`, `ops`, `bug`, `retest_waiting`, `limits` | (none) | anyone |
 | `client.error` | `message`, `where`?, `stack`?, `step`?, `version`?, `count`?, `debug`?, `restored`?, `trimmed`? (ignored by the server) | `report_id` | (none) | anyone |
-| `bug.context` | | `quests`, `abilities`, `target` (what `/c bug` would offer) | `/c bug` | anyone |
-| `bug.submit` | `area`, `issue`?, `quest_id`?, `unit_id`?, `ability_id`?, `objective`?, `origin`?, `description` | `report_id`, `status`, `status_text` | `/c bug` | anyone |
+| `bug.context` | `area`? | `challenges` for `area: "challenge"`, otherwise `quests`, `abilities`, `target` | `/c bug` | anyone |
+| `bug.submit` | `area`, `issue`?, `quest_id`?, `challenge_id`?, `unit_id`?, `ability_id`?, `objective`?, `origin`?, `description` | `report_id`, `status`, `status_text` | `/c bug` | anyone |
 | `bug.status` | | `reports` (each with `id`, `summary`, `quest_id`, `status`, `status_text`, `retest`, `filed_at`, and the facts below) | `/c bug status` | anyone |
 | `bug.retest` | | `entries` (`kind` report or bead, `report_id`, `bead_id`, `quest_id`, `about`, `state`, `status_text`, `note`, `setup`, `setup_plan`; a report also has the facts below), `tester`, `teleport` | `/c bug retest` | anyone; beads and setups: quests.modify |
 | `bug.confirm` | `report_id` | `report_id`, `retest` | `/c bug confirm <n>` | anyone, own reports |
@@ -114,10 +114,17 @@ Pushes:
 `target`, `why`) says where a report was started; with `tracker` or `why` the server files its
 own why answer for that quest and step in the report's context, never text from the add-on.
 
+The Challenge picker requests the character's unlocked Challenges only when opened. Each choice
+has `id`, `title` and `active`. The wizard sends the selected `challenge_id` or omits it. The server
+accepts a known 14-bit Challenge ID even if the run ends before submission. The description is
+required either way. Older add-ons that skip this step can still file under **Challenges**.
+If the connection drops, the native report uses **Other** (37) and starts the description with
+`[Challenge #77]` for a selection such as 77, or `[Challenge]` without one.
+
 The report rows (`bug.status`, `bug.retest`, `news`) carry the same facts as the chat lines, so a
 player can recall what they reported (`BezgelorWorld.BugReport.Chat.facts/1`, one map per report):
 
-* `target`: the quest title, else the creature's name (`target_creature_id`), else the ability's name
+* `target`: for Challenges, the chosen title or nil. Otherwise the quest title, else the creature's name (`target_creature_id`), else the ability's name
   (`ability_id`), from the client data; nil when none is known. A quest report with no title of its own
   is named by its quest.
 * `category`: the area's label (*A character in the world (NPC or creature)*), then the client
