@@ -3,7 +3,7 @@ defmodule BezgelorPortalWeb.DiscordLinkTest do
   Linking a Discord account from the settings page (issue #2048): a fresh password (or a
   two-factor code) starts it, the OAuth2 authorization-code flow with `state` bound to the session
   and PKCE finishes it, and the access token is used once for `/users/@me`. Discord is a fake
-  (`config :bezgelor_portal, :discord_oauth, req_options: [adapter: ...]`); no test reaches the
+  (`config :bezgelor_portal, :discord_oauth, req_options: [plug: ...]`); no test reaches the
   network. Without a Discord application configured the section is hidden and the routes are 404.
   """
   use BezgelorPortalWeb.AdminLiveCase, async: false
@@ -36,47 +36,46 @@ defmodule BezgelorPortalWeb.DiscordLinkTest do
     test = self()
     user = Keyword.get(opts, :user, @discord_user)
 
-    fake = fn request ->
-      body = IO.iodata_to_binary(request.body || "")
-      send(test, {:discord, request.method, request.url.path, request.headers, body})
+    # A function plug (Req's `plug:` option): Req calls it in place, and ConnTest dispatches in
+    # place, so it runs in the test process and the authorize URL's challenge is in its dictionary.
+    fake = fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      method = conn.method |> String.downcase() |> String.to_atom()
+      headers = Enum.group_by(conn.req_headers, &elem(&1, 0), &elem(&1, 1))
+      send(test, {:discord, method, conn.request_path, headers, body})
 
-      response =
-        case {request.method, request.url.path} do
+      {status, response} =
+        case {method, conn.request_path} do
           {:post, "/api/v10/oauth2/token"} ->
             form = URI.decode_query(body)
-            # The fake runs in the test process (Req calls the adapter in place, and ConnTest
-            # dispatches in place), so the challenge of the authorize URL is in its dictionary.
             challenge = Process.get(:challenge)
 
             if form["code_verifier"] && pkce(form["code_verifier"]) == challenge &&
                  form["code"] == "good-code" do
-              Req.Response.new(
-                status: 200,
-                body:
-                  Jason.encode!(%{
-                    access_token: "access-123",
-                    token_type: "Bearer",
-                    scope: "identify"
-                  })
-              )
+              {200,
+               Jason.encode!(%{
+                 access_token: "access-123",
+                 token_type: "Bearer",
+                 scope: "identify"
+               })}
             else
-              Req.Response.new(status: 400, body: Jason.encode!(%{error: "invalid_grant"}))
+              {400, Jason.encode!(%{error: "invalid_grant"})}
             end
 
           {:get, "/api/v10/users/@me"} ->
-            Req.Response.new(status: 200, body: Jason.encode!(user))
+            {200, Jason.encode!(user)}
 
           {:post, "/api/v10/oauth2/token/revoke"} ->
-            Req.Response.new(status: 200, body: "")
+            {200, ""}
         end
 
-      {request, response}
+      Plug.Conn.send_resp(conn, status, response)
     end
 
     Application.put_env(:bezgelor_portal, :discord_oauth,
       client_id: @client_id,
       client_secret: @client_secret,
-      req_options: [adapter: fake]
+      req_options: [plug: fake]
     )
   end
 
@@ -249,7 +248,13 @@ defmodule BezgelorPortalWeb.DiscordLinkTest do
 
     test "a callback without a link started in this session is refused" do
       {account, _} = player()
-      conn = callback(login_as(account), %{"code" => "good-code", "state" => "anything"})
+
+      conn =
+        get(
+          login_as(account),
+          ~p"/settings/discord/callback?#{%{"code" => "good-code", "state" => "anything"}}"
+        )
+
       assert redirected_to(conn) == ~p"/settings"
       assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Start again"
       refute_received {:discord, _, _, _, _}

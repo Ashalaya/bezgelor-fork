@@ -20,7 +20,7 @@ defmodule BezgelorPortal.Discord do
   set from `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` (`config/runtime.exs`): the client id
   and secret of the community bot's Discord application. Without both, `configured?/0` is false,
   the settings page shows no Discord section and the link routes are 404. `req_options: [...]`
-  adds options to every request (tests route the calls to a fake with `adapter: ...`).
+  adds options to every request (tests route the calls to a fake with `plug: ...`).
 
   Every call is short and never retried (5 seconds to connect and 5 to answer).
   """
