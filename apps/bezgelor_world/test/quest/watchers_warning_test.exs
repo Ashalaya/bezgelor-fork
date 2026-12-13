@@ -1,10 +1,10 @@
 defmodule BezgelorWorld.Quest.WatchersWarningTest do
   use BezgelorDb.DataCase
 
-  import BezgelorWorld.CombatCase, only: [spawn_creature: 3]
+  import BezgelorWorld.CombatCase, only: [ahead: 3, spawn_creature: 3]
 
   import BezgelorWorld.ScriptCase,
-    only: [start_zone: 0, connection: 0, enter: 3, await_packet: 2]
+    only: [start_zone: 0, connection: 0, enter: 3, await_packet: 2, activity: 2]
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.DayOne.Wire
@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Quest.WatchersWarningTest do
   @quest 6629
   @awaken 10_304
   @horn 34_573
+  @challenge 480
   @jabbit 31_562
   @dawngrazer 31_561
 
@@ -57,16 +58,36 @@ defmodule BezgelorWorld.Quest.WatchersWarningTest do
   end
 
   test "the full horn channel counts each nearby animal once and leaves distant animals alone" do
-    id = 94_900 + System.unique_integer([:positive])
-    on_exit(fn -> MemoryStore.reset(id) end)
-    MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: [0, 0], reset: nil})
-
-    {world, instance} = zone = start_zone()
+    {world, _} = zone = start_zone()
     jabbit = spawn_creature(world, {4.0, 0.0, 0.0}, creature_id: @jabbit, faction: 219)
     grazer = spawn_creature(world, {0.0, 0.0, 11.0}, creature_id: @dawngrazer, faction: 219)
     spawn_creature(world, {0.0, 0.0, 13.0}, creature_id: @jabbit, faction: 219)
-    guid = enter(zone, connection(), id: id, character: [level: 7, class: 3])
+
+    assert cast_horn(zone) == {[2, 0], 0}
+    assert_receive {:connection_message, {:hide_creature, ^jabbit}}
+    assert_receive {:connection_message, {:hide_creature, ^grazer}}
+  end
+
+  test "the challenge counts each Dazeroot in the horn's telegraph once per channel" do
+    {world, _} = zone = start_zone()
+    spawn_creature(world, ahead({0.0, 0.0, 0.0}, 0.0, 8.0), creature_id: 30_322, faction: 1400)
+    spawn_creature(world, ahead({0.0, 0.0, 0.0}, 0.0, 10.0), creature_id: 31_738, faction: 1400)
+    # Behind the player, within range but outside the horn's telegraph.
+    spawn_creature(world, {0.0, 0.0, 8.0}, creature_id: 31_738, faction: 1400)
+
+    assert cast_horn(zone) == {[0, 0], 2}
+  end
+
+  defp cast_horn({world, instance} = zone) do
+    {_account, %{id: id}} = account_with_character(%{level: 7, class: 3})
+    on_exit(fn -> MemoryStore.reset(id) end)
+    MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: [0, 0], reset: nil})
+
+    conn = connection()
+    guid = enter(zone, conn, id: id, character: [level: 7, class: 3])
     state = %{session_data: %{world_id: world, instance_id: instance, entity_guid: guid}}
+
+    assert :ok = activity(zone, {:challenge, guid, :activate, @challenge, 1})
 
     payload = Wire.cast_objective_ability(7, @horn, 0)
     assert {:ok, ^state} = QuestHandler.CastObjectiveAbility.handle(payload, state)
@@ -75,10 +96,11 @@ defmodule BezgelorWorld.Quest.WatchersWarningTest do
              Decode.confirm(await_packet(:server_spell_confirm_cast, 10_000))
 
     assert_receive {:sent, :server_spell_finish, <<^cast_id::little-32>>, :ok}, 10_000
-    assert_receive {:connection_message, {:hide_creature, ^jabbit}}
-    assert_receive {:connection_message, {:hide_creature, ^grazer}}
-    assert MemoryStore.dump(id).quests[@quest].objectives == [2, 0]
+    challenges = activity(zone, {:player_challenges, guid}).challenges
     Instance.leave(zone, guid)
+    BezgelorWorld.SocialCase.logout(%{id: id}, conn)
+    assert %{count: count} = challenges.active[@challenge]
+    {MemoryStore.dump(id).quests[@quest].objectives, count}
   end
 
   defp assert_shortcut(data, add) do

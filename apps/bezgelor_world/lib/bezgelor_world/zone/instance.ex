@@ -186,6 +186,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Catapult in Point Firestorm", as the server judges it; `refuse_cast/4`).
   @cast_result_spell_prerequisites 0x11
 
+  @horn 34_573
   @aggression_enhancer 30_849
   @unmodified_pumera 24_268
   @enhanced_pumera 24_266
@@ -3417,10 +3418,22 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:spell_execute, guid, cast_id}, state) do
     now = System.monotonic_time(:millisecond)
 
-    {:noreply,
-     update_caster(state, guid, fn caster, unit ->
-       Caster.execute(caster, cast_id, unit, now, spell_world(state))
-     end)}
+    execute = fn state ->
+      update_caster(state, guid, fn caster, unit ->
+        Caster.execute(caster, cast_id, unit, now, spell_world(state))
+      end)
+    end
+
+    case state.player_info[guid] do
+      %{caster: %{pending: %{^cast_id => %{spell4: %{id: @horn}}}}} ->
+        # Share one live query between the cone and the 12 m awakening circle for this pulse.
+        # TelegraphDamage 2520 reaches 13 m with a 1 m offset, plus Caster's 20 m search margin.
+        state = state |> horn_area(guid, 35.0) |> execute.()
+        {:noreply, Map.delete(state, :horn_area)}
+
+      _ ->
+        {:noreply, execute.(state)}
+    end
   end
 
   # A cast's effects ran their course: ServerSpellFinish once its auras are gone (Zone.SpellFinish).
@@ -7754,8 +7767,8 @@ defmodule BezgelorWorld.Zone.Instance do
       # the units near it). The same units in the same order.
       units_near_where: fn position, radius, keep? ->
         {creatures, _radii} =
-          state.zone_creatures
-          |> Creatures.in_range(position, radius, false, now)
+          state
+          |> spell_creatures(position, radius, now)
           |> Enum.flat_map_reduce(%{}, fn creature, radii ->
             id = creature.entity.creature_id
             {hit_radius, radii} = kept_hit_radius(radii, id)
@@ -9112,6 +9125,13 @@ defmodule BezgelorWorld.Zone.Instance do
   # May `guid` press zone ability `spell4_id` here, aimed at `target_id`? True for any other spell.
   # Not at a unit of its objectives the player has used already: Rowsdower Roundup's target
   # prerequisite 12467 "That rowsdower has already been rounded up!".
+  defp zone_ability_in_reach?(state, guid, @horn, target_id) do
+    state = horn_area(state, guid, BezgelorWorld.Quest.ZoneAbilities.radius(@horn))
+
+    not spent_target?(state, guid, @horn, target_id) and
+      (zone_ability_unit(state, guid, @horn) != nil or horn_challenge_in_reach?(state, guid))
+  end
+
   defp zone_ability_in_reach?(state, guid, @aggression_enhancer, target_id),
     do: enhancement_target(state, guid, target_id) != nil
 
@@ -9119,6 +9139,36 @@ defmodule BezgelorWorld.Zone.Instance do
     BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id) == [] or
       (not spent_target?(state, guid, spell4_id, target_id) and
          zone_ability_unit(state, guid, spell4_id) != nil)
+  end
+
+  # The tracker still requires an open awakening step. During challenge 480 a Dazeroot
+  # alone is also a reason to blow the horn. Its proxy checks the actual cone hit.
+  defp horn_challenge_in_reach?(state, guid) do
+    {_position, _radius, nearby} = state.horn_area
+    hidden = Map.get(state.player_info[guid], :hidden_units) || MapSet.new()
+
+    player = BezgelorWorld.Zone.PlayerChallenges.get(state, guid)
+
+    match?(%{challenges: %{active: %{480 => _}}}, player) and
+      Enum.any?(nearby, fn %{entity: unit} ->
+        not MapSet.member?(hidden, unit.guid) and
+          BezgelorWorld.Spell.Prerequisite.met?(11_463, unit)
+      end)
+  end
+
+  defp horn_area(state, guid, radius) do
+    position = state.entities[guid].position
+    nearby = Creatures.in_range(state.zone_creatures, position, radius, false, now())
+    Map.put(state, :horn_area, {position, radius, nearby})
+  end
+
+  defp spell_creatures(state, position, radius, now) do
+    with %{horn_area: {origin, reach, nearby}} <- state,
+         true <- distance(origin, position) + radius <= reach do
+      Enum.filter(nearby, &(distance(&1.entity.position, position) <= radius))
+    else
+      _ -> Creatures.in_range(state.zone_creatures, position, radius, false, now)
+    end
   end
 
   defp spent_target?(state, guid, spell4_id, target_id)
@@ -9414,8 +9464,8 @@ defmodule BezgelorWorld.Zone.Instance do
     info = state.player_info[guid]
     hidden = Map.get(info, :hidden_units) || MapSet.new()
 
-    state.zone_creatures
-    |> Creatures.in_range(position, radius, false, now())
+    state
+    |> spell_creatures(position, radius, now())
     |> Enum.filter(fn %{entity: %Entity{guid: unit_id, creature_id: creature_id}} ->
       is_integer(creature_id) and not MapSet.member?(hidden, unit_id) and
         zone_ability_wants?(objectives, targets, creature_id) and

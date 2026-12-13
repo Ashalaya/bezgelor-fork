@@ -151,7 +151,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     selection = Map.get(constraints, :targetSelection) || @closest
     origin = origin(cast, caster)
     preferred = Store.spell4_aoe_preferred_target(spell4.id)
-    disposition = disposition(spell4)
+    disposition = if spell4.id == 34_573, do: :horn, else: disposition(spell4)
 
     {first, rest} =
       units
@@ -164,6 +164,12 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   # A foe running home (evading) is still one: the damage rows show it immune (Spell.Caster).
   defp for?(:foes, unit, caster, can_hurt), do: can_hurt.(Map.put(unit, :evading?, false), caster)
+
+  # Horn of Heralding has an ally mechanic, but its Buzzbing proxy (71332) also targets
+  # hostile Dazeroots. Use that row's own InTargetGroup prerequisite.
+  defp for?(:horn, unit, caster, _can_hurt),
+    do: SupportEffects.healable?(unit, caster) or Prerequisite.met?(11_463, unit)
+
   defp for?(:allies, unit, caster, _can_hurt), do: SupportEffects.healable?(unit, caster)
   defp for?(:any, _unit, _caster, _can_hurt), do: true
 

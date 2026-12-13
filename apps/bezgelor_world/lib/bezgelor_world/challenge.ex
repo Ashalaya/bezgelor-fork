@@ -836,6 +836,11 @@ defmodule BezgelorWorld.Challenge do
     do: cid in creatures
 
   defp counts?(%{type: @type_checklist, target: tg}, {:activate, _cid, groups}), do: tg in groups
+
+  # Horn of Heralding: only the Dazeroot proxy (Spell4Effects 71332) counts.
+  # The parent spell pulses even when the player is only waking animals.
+  defp counts?(%{id: 480, target: 34_573}, {:cast, spell}), do: spell == 35_485
+
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
 

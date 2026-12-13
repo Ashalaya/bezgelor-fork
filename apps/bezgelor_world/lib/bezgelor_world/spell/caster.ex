@@ -1586,6 +1586,16 @@ defmodule BezgelorWorld.Spell.Caster do
                 do: @target_telegraph |> target(FieldUnit.unit(field)) |> Map.put(:target_shown, true)
         proxies = at_marker(proxies, marker)
 
+        # A Dazeroot hit by the horn's Buzzbing proxy counts once for challenge 480.
+        # Spare that unit on later pulses of this channel, as for a scripted telegraph.
+        caster =
+          if spell4.id == 34_573 and not last? and proxies != [] do
+            hit = for %{spell4_id: 35_485, target_id: id} <- proxies, do: id
+            update_in(caster.pending[cast_id].spared, &(hit ++ &1))
+          else
+            caster
+          end
+
         effect_actions =
           Enum.map(effect_actions, fn
             {:apply_aura, target, aura} ->
