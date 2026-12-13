@@ -129,6 +129,18 @@ defmodule BezgelorWorld.Marketplace.Rules do
     end
   end
 
+  @doc """
+  Is `item_id` a retired item: Item2 `flags` 0x4000, the client's `Item:IsDeprecated()`? Never on
+  the marketplace, in a drop pool or in a vendor's stock. False for an unknown item.
+  """
+  @spec retired_item?(non_neg_integer()) :: boolean()
+  def retired_item?(item_id) do
+    case Store.get(:items, item_id) do
+      {:ok, item} -> depreciated?(item)
+      :error -> false
+    end
+  end
+
   defp depreciated?(item), do: band(Map.get(item, :flags) || 0, @flag_depreciated) != 0
   defp destroyed?(item), do: band(Map.get(item, :flags) || 0, @flags_destroyed) != 0
 

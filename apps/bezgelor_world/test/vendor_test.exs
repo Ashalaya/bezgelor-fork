@@ -88,6 +88,21 @@ defmodule BezgelorWorld.VendorTest do
     assert Vendor.selected_unit() == 91
   end
 
+  test "a vendor never sells a retired item (Item2 flags 0x4000), and keeps the others (issue 1264)" do
+    # U-Craft Lite Vendbot (Creature2 35997): its archived page lists Iron Chunk 12542 (flags
+    # 16385, retired; the quest material is 81821) and item 12631 (flags 0).
+    {:ok, inventory} = BezgelorData.Store.get_vendor_inventory_for_creature(35997)
+    page = Enum.map(inventory.items, & &1.item_id)
+    assert 12542 in page, inspect({inventory.vendor_id, inventory.provenance, page})
+    assert 12631 in page
+
+    assert {:ok, %{items: items}} = Vendor.stock(35997)
+    sold = Enum.map(items, & &1.item_id)
+    refute 12542 in sold
+    assert 12631 in sold
+    assert Enum.map(items, & &1.index) == Enum.to_list(1..length(items))
+  end
+
   test "a guessed vendor opens its filtered generated stock, not an empty shop (issue 213)" do
     guessed =
       BezgelorData.Store.get_all_vendors()
@@ -112,9 +127,15 @@ defmodule BezgelorWorld.VendorTest do
     assert {:ok, %ServerVendorItemsUpdated{guid: 92} = packet} =
              Vendor.open(guessed.creature_id, 92)
 
+    # A retired item (Item2 flags 0x4000) is never offered (issue 1264).
+    offered =
+      inventory.items
+      |> Enum.map(& &1.item_id)
+      |> Enum.reject(&BezgelorWorld.Marketplace.Rules.retired_item?/1)
+
     assert packet.categories == []
-    assert Enum.map(packet.items, & &1.item_id) == Enum.map(inventory.items, & &1.item_id)
-    assert Enum.map(packet.items, & &1.index) == Enum.to_list(1..length(inventory.items))
+    assert Enum.map(packet.items, & &1.item_id) == offered
+    assert Enum.map(packet.items, & &1.index) == Enum.to_list(1..length(offered))
     assert Enum.all?(packet.items, &(&1.category_index == 0))
     assert Vendor.selected_unit() == 92
   end

@@ -7482,6 +7482,13 @@ stated.
   creature may have several entries; `BezgelorData.Store` joins them). Status:
   designed (which vendors sell them; the price and the category rule are the
   client's).
+- **Vendors never sell a retired item** (#1264): an item whose Item2 `flags` has
+  the 0x4000 bit (the client's `Item:IsDeprecated()`) is dropped from every
+  vendor's stock when it is served, whatever `vendor_stock.json` lists (the
+  archived pages keep them; Iron Chunk 12542 at the U-Craft Lite Vendbot is one).
+  Basis: client flag 0x4000, the same rule as the loot tables and the
+  marketplace; owner decision 2026-12-13. Where: `vendor.ex` `stock/1`,
+  `marketplace/rules.ex` `retired_item?/1`. Status: designed.
 - **Container sizes:** equipped **31**, inventory 16, bank 32; bag slots 17-20,
   bank bags 21-30. NF uses 30 equipped slots, with which EquippedItem 30
   (BankBag9) is out of range, so the tenth bank bag slot cannot be used; 31 brings it in range.
