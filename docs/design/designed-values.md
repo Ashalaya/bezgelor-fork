@@ -6573,6 +6573,20 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `EntityCommandHandler`. Provenance guess (the movement), reference and derived (the unit, its place and its path).
   Status: designed; not yet tried in a client.
 
+- **Lifts: the Elder Vault's platform, "Hacking the Grid" (2026-12-13, player report 2515).** The Explorer vista
+  "SURVEILLANCE: Hacking the Grid" (1340, Levian Bay, world 1387) needs the upper floor of The Elder Vault (the vista,
+  WorldLocation2 20055, at y -1309.2), about 21 m above its Platform Control Panel (Creature2 48259, captured at
+  -2746.7 -1330.5 -6122.9). The panel's activate spell (Spell4 46659) is an Activate, two SetBusy rows (the second
+  at 34 s) and a RavelSignal: nothing that brings a platform, and no capture has the platform, Creature2 48235
+  ("Eldan Platform - Levian Bay - Act 2 - m1340 - Explorer Vista"), so retail's server placed and moved it. Its path
+  is taken to be the client's Spline2 14767 (world 1387): it starts on the vault floor 9.8 m from the panel, waits
+  5 s, rises 19.6 m to the upper floor (y -1310.1) and waits 5 s; no table names the platform's spline. Chosen: the
+  platform is a lift of `designed_lifts.json` that rests at the start of the spline, visible before the panel is
+  used (retail probably showed it only after); using the panel sends it to its other end (a lift record's
+  `controls`, `Zone.Lifts.control_used/4`); the Arboretum lift's rules above apply as well, so a player standing on
+  it also takes it up and a player at the top can call it down. Provenance guess (that this spline is the platform's,
+  and when it moves), reference (the unit, the panel and the spline). Status: designed; not yet tried in a client.
+
 ## Groups
 
 - **Mixed-faction groups are on by default, as a server setting** (2026-12-04). Groups, join requests and PvE
