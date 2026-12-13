@@ -352,6 +352,51 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   # A privileged command is written to the admin audit log (who, the character, the command line,
   # the permission and the outcome) whether it ran or was refused. Commands let through only by the
   # development switch are not: on such a server everyone is an administrator.
+  @doc """
+  Run a command line (its words, as typed after `/c`) as if typed, through the door `via`: the
+  command's own permission check and admin audit entry, then the command. `{packets, state}`.
+  A test plan's setup line (`BezgelorWorld.Testing`) runs this way from either door.
+  """
+  @spec run_typed([String.t()], atom(), map()) :: {list(), map()}
+  def run_typed(parts, via, state), do: execute(parts, nil, via, state)
+
+  # -- /c test (BezgelorWorld.Testing) ----------------------------------------------------------
+
+  @test_usage "Usage: /c test list | /c test setup <case> <step> <line> | " <>
+                "/c test report <case> pass|fail|comment [words]"
+
+  defp test_plan(["list"], state), do: test_lines(BezgelorWorld.Testing.list(state.session_data), state)
+
+  defp test_plan(["setup", key, step, line], state) do
+    with {s, ""} when s > 0 <- Integer.parse(step),
+         {l, ""} when l > 0 <- Integer.parse(line) do
+      case BezgelorWorld.Testing.setup_line(key, s, l) do
+        {:ok, words} ->
+          {packets, state} = run_typed(words, :chat, state)
+          {system("#{key} step #{s}: /c #{Enum.join(words, " ")}") ++ packets, state}
+
+        {:error, reason} ->
+          reply(state, BezgelorWorld.Testing.refusal(reason))
+      end
+    else
+      _ -> reply(state, @test_usage)
+    end
+  end
+
+  defp test_plan(["report", key, verdict | words], state),
+    do:
+      test_lines(
+        BezgelorWorld.Testing.report(state.session_data, key, verdict, Enum.join(words, " ")),
+        state
+      )
+
+  defp test_plan(_args, state), do: reply(state, @test_usage)
+
+  defp test_lines({:ok, _data, lines}, state), do: {Enum.flat_map(lines, &system/1), state}
+
+  defp test_lines({:error, reason}, state),
+    do: reply(state, BezgelorWorld.Testing.refusal(reason))
+
   defp execute(parts, access, via, state) do
     case authorize(parts, access, via, state, fn -> dispatch(parts, state) end) do
       {:ok, result} -> result
@@ -493,6 +538,10 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
 
       ["quest" | args] ->
         quest(args, state)
+
+      # The test plan (BezgelorWorld.Testing; the Field Kit's tests.* ops run the same functions).
+      ["test" | args] ->
+        test_plan(args, state)
 
       # The storefront economy (BezgelorWorld.Storefront.Commands): account currencies,
       # the store, reward tracks and the daily login.

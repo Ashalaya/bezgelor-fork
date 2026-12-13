@@ -99,6 +99,9 @@ Error codes: `bad_request` (not JSON, a field missing or of the wrong type), `to
 | `death.revive`, `death.kill` | | | `/c death revive\|kill` | characters.revive, characters.kill |
 | `target.kill` | | | `/c loot pinata kill` | loot.pinata |
 | `store.coins` | `amount`? (1 to 10,000,000, the default) | `amount` | `/c store coins [<amount>]` (refused on production) | economy.grant_currency |
+| `tests.list` | | `plan`, `title`, `max_note`, `cases` (`key`, `title`, `priority`, `area`, `who`, `state`, `steps` with `label`, `commands`, `check`) | `/c test list` | quests.modify or tester.tools, on a world with a test plan ([field-kit-testing.md](field-kit-testing.md)) |
+| `tests.setup` | `case`, `step`, `line` | `key`, `step`, `line`, `command` | `/c test setup <case> <step> <line>` | as `tests.list`, and the line's own |
+| `tests.report` | `case`, `verdict` (pass, fail, comment), `note`? | `key`, `verdict`, `state`, `bug_report_id` | `/c test report <case> pass\|fail\|comment [words]` | as `tests.list` |
 
 Pushes:
 
@@ -211,14 +214,14 @@ its recent setups, the window position and its hotkey in the client's own saved 
 
 `addons/BezgelorFieldKit/`: `toc.xml`, `Config.lua` (names, channel, timeouts: the one place to rename
 it, with the folder and the toc), `Json.lua`, `Link.lua` (the channel), `Tester.lua`, `Wizard.lua`,
-`Quests.lua` (the Quests page, Take me there), `Retest.lua` (fixes to check), `Tracker.lua` (the
+`Quests.lua` (the Quests page, Take me there), `Retest.lua` (fixes to check), `Testing.lua` (the test plan, for testers), `Tracker.lua` (the
 entries in the stock tracker and target menu, known issues), `FieldKit.lua` (the window, the tabs,
 the title logo, opening, saved settings), `FieldKit.xml`, `FieldKitSprites.xml` and `FieldKitLogo.tga`
 (the title logo). APIVersion 16, the client's own (`Apollo.GetAPIVersion`), and no `NoDefaultLoad`: the client
 loads an addon it has no setting for, so there is nothing to tick (the Addons entry of the options menu is
 greyed out until the player is in the world; docs/research/2026-10-22-addon-channel.md). Opened from the Interface
 Menu, `/fk` (`/fk bug`, `/fk quests`, `/fk why`, `/fk test`, `/fk retry`, `/fk key <letter>`) and
-Ctrl+Shift+F. The tabs are Tester (testers only), Quests, Report a bug, News and Settings. Until the server has answered the hello
+Ctrl+Shift+F. The tabs are Tester and Testing (testers only), Quests, Report a bug, News and Settings. Until the server has answered the hello
 the Tester tab shows disabled, its tooltip saying *Waiting for the server: testers' quest setup
 appears here once connected.*; it is enabled for an account the hello says may use it and hidden for
 the others. Other things that need the server say so in their place while it has not answered: the

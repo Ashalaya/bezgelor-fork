@@ -21,7 +21,7 @@ defmodule BezgelorWorld.CommandPermissions do
   it targets (the target kill hits creatures only), or on the tester's own account (`store coins`,
   testing server only), and nothing else. `item add`, `item fill` and `item clear-filler` change only
   the typing character's own bags; they are tester forms because the tester replication steps
-  need items and full bags, and only the testing realm gives its accounts the Tester role. An account that holds `tester.tools` (the Tester role, every account
+  need items and full bags, and `teleport coordinates` and `teleport location` move only the typing character; only the testing realm gives its accounts the Tester role. An account that holds `tester.tools` (the Tester role, every account
   on the testing realm) may run them without the form's own key. The key is restricted and not
   staff (`BezgelorDb.Authorization.Registry.staff_keys/0`), so a tester gets no admin page and no
   other command.
@@ -100,6 +100,10 @@ defmodule BezgelorWorld.CommandPermissions do
 
     # Quests and paths
     {"quest", "quests.modify", [{["list"], "characters.view"}, {["info"], "characters.view"}]},
+    # The test plan (BezgelorWorld.Testing): list, run a case's setup line (which also needs that
+    # line's own permission), report a result. Tester forms, so testers on a testing realm may.
+    # Whose verdict settles a case alone is a permission of its own (testing.decide), not a form.
+    {"test", "quests.modify", []},
     {"path", "characters.manage_paths",
      [{[:end], "characters.view"}, {["info"], "characters.view"}]},
     {"datacube", "characters.modify_lore", [{["list"], "characters.view"}]},
@@ -205,10 +209,15 @@ defmodule BezgelorWorld.CommandPermissions do
     ["quest", "reset"],
     ["quest", "step"],
     ["quest", "setup"],
+    ["test", "list"],
+    ["test", "setup"],
+    ["test", "report"],
     ["teleport", "quest"],
     ["teleport", "next"],
     ["teleport", "npc"],
     ["teleport", "challenge"],
+    ["teleport", "coordinates"],
+    ["teleport", "location"],
     ["character", "level"],
     ["character", "xp"],
     ["death", "revive"],
