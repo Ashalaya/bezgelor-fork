@@ -14352,7 +14352,8 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   `ServerEntityStandState` names them State0 and State1. The second mesh of the local rock model
   is about 46 m lower. Check the initial closed state, the open state after lever use and the
   closed state after triggering the timer. Allow three seconds for a viewer update, matching the
-  existing close assertion. Status is **to tune** against Windows observations.
+  existing close assertion. The [Windows mine walks](../../tools/traversal/README.md#windows-mine-walks-on-2026-12-13)
+  support the two settled states. The state mapping remains **derived**.
 - **First Strike Mine walk** in `tools/traversal/mine.py` and `mine_check.py`. Pick a straight
   line clear of other rocks through the opening of 884629 from XZ (3937.5, −3844.5) to
   (3920, −3850). Starting heights come from the supporting triangles. Allow 1 cm of lateral
@@ -14364,7 +14365,15 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   sectors 1 and 2, dressing 1 with the lab's static prop rules, and the two settled door
   states. For a prop whose quaternion squared length differs from one by more than 0.001,
   require clearance even at the larger of the raw and normalized rotation bounds.
-  Status is **to tune** against Windows observations.
+  The four Windows approaches agreed on contact or passage. Sliding and movement away from the line
+  remain outside this check. Status is **derived** for this line only.
+- **Mine approach regression** in `tools/traversal/test_mine.py`. Check the first blocked
+  sample on the straight plan against forward travel between the first two changed positions
+  of each closed Windows walk. Round the measured intervals outwards to centimetres, giving
+  0.06–1.70 m from the chamber and 0.91–2.07 m from the mine. Also check a segment from each
+  open walk, rounded to millimetres, against both door meshes in isolation. These observations
+  constrain contact on the intended approach. They do not establish a sliding model.
+  Status is **designed**.
 - **Connected mine walks** in `tools/traversal/mine_check.py` and the Day One mine test.
   Compare a round trip with the door shut and another with it open. Use one setup teleport.
   Day One formats its coordinates to two decimal places, so only the first start uses the

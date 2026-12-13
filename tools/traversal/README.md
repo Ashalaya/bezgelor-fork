@@ -287,8 +287,8 @@ quest phasing, animation and any other route through the mine.
 
 Each row gives the first failing sample or the final position, plus the number of positions
 Bot Kit sent for the whole walk. A blocked row means the bot would have kept sending positions
-through the rock. The server observation establishes the door sequence only. A player still
-needs to try walking from both sides in the Windows client to verify the prediction.
+through the rock. The server observation establishes the door sequence only. The
+[Windows walks](#windows-mine-walks-on-2026-12-13) checked the two settled states separately.
 
 ## Compare connected Day One walks through the mine
 
@@ -296,8 +296,8 @@ The [mine walk test](../../apps/bezgelor_world/test/e2e/mine_walk_test.exs) uses
 straight line. It puts a disposable character on the chamber side once. The bot walks to the
 mine and back with the door closed. The test checks that the chamber lever is within the
 client's activation range, activates it through the zone and repeats the round trip with
-the door open. It checks the server's door state
-and character position at each end. It exports coordinates from the movement messages.
+the door open. It checks the server's door state and character position at each end.
+It exports coordinates from the movement messages.
 
 1. On the test server with build 16042 data and the test database, run
 
@@ -321,6 +321,41 @@ differ. Exit 2 means the four walks were incomplete, inconsistent or outside kno
 The replay checks all 16 movement messages per leg, even those beyond a predicted collision.
 The connected test uses the zone's door state. Use the separate `door` check for the viewer's
 packet sequence and reclosure. Neither test exercises the Windows client's response to the door.
+
+## Windows mine walks on 2026-12-13
+
+On a private realm, a player used the build 16042 Windows client for four separate walks in
+world 51. Each started at one of the two modeled endpoints facing the other. The player held
+W without steering or jumping and reported contact or passage. The server sampled changing
+positions about four times a second and checked the door state around each walk.
+
+| Start | Door | Player observation | Forward progress | Largest sideways offset |
+| --- | --- | --- | --- | --- |
+| Chamber | Shut | Hit the rock and slid | 3.64 m | 3.34 m |
+| Mine | Shut | Hit the rock and slid | 3.64 m | 3.04 m |
+| Chamber | Open | Walked through | 16.12 m | 0.30 m |
+| Mine | Open | Walked through | 20.11 m | 0.33 m |
+
+Progress is the final displacement along the intended horizontal line. Offset is measured
+perpendicular to that line. The two closed walks used a level 3 Warrior. The player reported
+dying to enemies near the second approach. The operator returned the character to the starting
+world, then equipped and leveled it to 50 before the open walks. The chamber lever opened the
+door. The operator reset the facing after lever use and placed the character for each walk.
+The open walks crossed the opening, with one ending short of the far endpoint and the other
+continuing beyond it.
+
+On the shut approaches, the second changed position already showed lateral movement of
+0.33 m from the chamber and 0.49 m from the mine. The first two changed positions bracket
+0.06–1.70 m and 0.91–2.07 m of forward travel respectively. Day One's first blocked samples
+at 1.43 m and 1.91 m fall within those intervals. These are coarse comparisons of the change
+in course. The samples do not pinpoint the first contact.
+
+All four outcomes agreed with the predictions for the intended directions. The full recorded
+paths all leave the model's 1 cm corridor and return `unknown`. Replaying just the door
+against the two open paths found that both would intersect the raised rock and neither
+intersects the lowered rock. Replaying the already deflected closed paths missed contact
+from the mine side. Preserve the attempted direction when evaluating a slide. The offline
+tests still report `client_confirmed: false` for new runs.
 
 ## Lab scope and assumptions
 

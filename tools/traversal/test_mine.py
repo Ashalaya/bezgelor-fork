@@ -7,7 +7,8 @@ from unittest.mock import patch
 import numpy as np
 
 import mine
-from explorer_door import PROP_ID
+from door_check import contact
+from explorer_door import PROP_ID, load_states
 from mine import CHAMBER_SIDE, MINE_SIDE
 from walk import Body
 
@@ -52,6 +53,21 @@ class MineTest(unittest.TestCase):
             mine.corridor("fake.index")
 
     @unittest.skipUnless(os.environ.get("WILDSTAR_CLIENT_INDEX"), "set WILDSTAR_CLIENT_INDEX for build 16042")
+    def test_windows_approaches_cross_the_raised_rock_only(self):
+        # A segment from each open Windows walk, rounded to millimetres.
+        # Check the door in isolation because the player can drift off the
+        # line. See the 2026-12-13 observations in README.md.
+        raised, lowered = load_states(os.environ["WILDSTAR_CLIENT_INDEX"])
+        for a, b in (
+            ((3920.000, -1044.878, -3850.000), (3921.626, -1044.977, -3849.497)),
+            ((3937.467, -1045.166, -3844.511), (3935.573, -1045.119, -3845.149)),
+        ):
+            with self.subTest(start=a):
+                self.assertFalse(contact(raised, a, a, Body()))
+                self.assertTrue(contact(raised, a, b, Body()))
+                self.assertFalse(contact(lowered, a, b, Body()))
+
+    @unittest.skipUnless(os.environ.get("WILDSTAR_CLIENT_INDEX"), "set WILDSTAR_CLIENT_INDEX for build 16042")
     def test_local_mine_with_both_floors_rock_piles_and_settled_door(self):
         index = os.environ["WILDSTAR_CLIENT_INDEX"]
         shut, lowered = mine.corridor(index)
@@ -65,7 +81,12 @@ class MineTest(unittest.TestCase):
                     if scene is shut:
                         self.assertEqual((result.status, result.reason, result.source),
                                          ("blocked", "body", PROP_ID))
-                        self.assertGreater(np.linalg.norm(np.subtract(a, result.position)), 1)
+                        # Predicted first blocked sample should fall within
+                        # the observed change of course, not at the end of
+                        # the slide. Bounds are along the intended XZ line.
+                        low, high = (0.91, 2.07) if a == MINE_SIDE else (0.06, 1.70)
+                        distance = np.linalg.norm(np.subtract(a[::2], result.position[::2]))
+                        self.assertTrue(low <= distance <= high, result)
                     else:
                         self.assertEqual(result.status, "clear")
                         np.testing.assert_allclose(result.position, b, atol=1e-5, rtol=0)
