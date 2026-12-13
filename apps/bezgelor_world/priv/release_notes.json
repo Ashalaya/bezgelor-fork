@@ -1779,10 +1779,6 @@
     ],
     "fixed": [
       {
-        "text": "More quest steps that ask you to collect something now count when you kill or use what Jabbithole's records say gives it, among them Lucido's Last Nap, Refrigerator Raiders and Scrolls of Flamedancer Lore.",
-        "credit": "Community contribution, with thanks to Jabbithole"
-      },
-      {
         "text": "The Stuck window's Resurrect button now works: after a 10 second cast you die, and the death window offers only Wake at Holo-Crypt, which takes you away. It cannot be used in combat, and it is greyed for 20 minutes after use.",
         "credit": "Community contribution"
       },
@@ -1948,10 +1944,6 @@
       "Features pages on the website are rebuilt, one each for races, classes, combat, housing, paths and dungeons, with a picture for every race, class, path and instance and a label on every part that says honestly how far it has been tested."
     ],
     "improved": [
-      {
-        "text": "Quests: steps that ask you to collect something from a creature only their text names, such as in Tresayne's Late Arrival, now count when you use or defeat it.",
-        "credit": "Community contribution"
-      },
       {
         "text": "Many quests of levels 31 to 50 in Wilderrun, Murkmire, Malgrave and Grimvault now have the characters and objects they need where the marker points. Some inside caves and buildings cannot be reached yet.",
         "credit": "Reported by players"
