@@ -2740,7 +2740,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state = sync_player_view(state, entity.guid)
 
     if others != [] and PlayerViews.settings() == nil do
-      case player_create_packet(entity, character) do
+      case player_create_packet(entity, character, info) do
         {:ok, data} ->
           Enum.each(others, fn {_guid, other} ->
             Connection.send_packet(other.connection, :server_entity_create, data)
@@ -2752,7 +2752,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       Enum.each(others, fn {guid, other} ->
         with %Entity{} = other_entity <- Map.get(state.entities, guid),
-             {:ok, data} <- player_create_packet(other_entity, other.character) do
+             {:ok, data} <- player_create_packet(other_entity, other.character, other) do
           Connection.send_packet(connection, :server_entity_create, data)
 
           # One already in stealth stays stealthed for the newcomer (the client takes the state
@@ -3909,7 +3909,7 @@ defmodule BezgelorWorld.Zone.Instance do
     with %{connection: connection} <- state.player_info[viewer],
          %{character: character} = info <- state.player_info[subject],
          %Entity{} = entity <- state.entities[subject],
-         {:ok, data} <- player_create_packet(entity, character) do
+         {:ok, data} <- player_create_packet(entity, character, info) do
       Connection.send_packet(connection, :server_entity_create, data)
 
       if PlayerAuras.stealthed?(info) do
@@ -3959,7 +3959,11 @@ defmodule BezgelorWorld.Zone.Instance do
   # ServerEntityCreate for a player as other players see it, at its current position.
   # A dead one is created dead (health 0), so a player who arrives later sees the
   # corpse lying, not standing.
-  defp player_create_packet(entity, character) do
+  # The player's create for a viewer, with the visuals it has in the zone now: a rider's hoverboard is its item
+  # visual in ItemSlot.Mount (`Mounts.pilot_visual/1`), kept in the player's visual set while it rides (NexusForever
+  # MountEntity.OnPassengerAdd, AddVisual; WorldEntity.BuildEntityCreatePacket sends the set), so a player who
+  # comes into view of a rider sees the board under them (issue 1817).
+  defp player_create_packet(entity, character, info) do
     packet =
       character
       |> ServerEntityCreate.from_character(%{
@@ -3970,6 +3974,12 @@ defmodule BezgelorWorld.Zone.Instance do
         dead: entity.health == 0
       })
       |> Map.put(:group_id, GroupHooks.group_id(character))
+
+    packet =
+      case Mounts.pilot_visual(Map.get(info, :mount)) do
+        nil -> packet
+        visual -> %{packet | visible_items: packet.visible_items ++ [visual]}
+      end
 
     {:ok, writer} = ServerEntityCreate.write(packet, PacketWriter.new())
     {:ok, PacketWriter.to_binary(writer)}
