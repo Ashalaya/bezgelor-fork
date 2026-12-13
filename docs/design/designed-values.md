@@ -7818,6 +7818,17 @@ environment in `config/runtime.exs`.
 - **The sign-in page gives the support address with the banned and suspended messages.** The same
   address as the community pages (`BezgelorPortalWeb.Community.contact_email/0`), as a mailto link.
   Where: `BezgelorPortalWeb.LoginLive`. Status: designed.
+- **A ban or suspension in force, or closing the account, ends its website sessions.** Its open
+  pages are disconnected at once: `[:bezgelor, :account, :suspended]` and `[:bezgelor, :account,
+  :closed]` broadcast `"disconnect"` on the account's live socket id, the one a password reset
+  uses. The next page or event signs the browser out (the session's account keys go) and the
+  sign-in page shows the banned, suspended or closed message, with the support address for a ban
+  or suspension. Only the account's own sessions are named, so the admin who issued the ban keeps
+  theirs. A password change on the settings page broadcasts nothing: the account's other sessions
+  already end at their next page or event, and a broadcast would cut the changing page before it
+  signs its own browser in again. Where: `BezgelorPortal.SessionEnd`,
+  `BezgelorPortalWeb.Plugs.FetchCurrentAccount`, `BezgelorPortalWeb.Live.Hooks`,
+  `BezgelorPortal.Auth.end_refused_session/2`. Status: designed.
 - **An unknown email gets a made-up salt and B at LoginStart and the 3002 refusal at KeyData.**
   The salt (16 bytes, as an account's) and a verifier for a password nobody has are HMACs of the
   email under a server secret, so the salt is the same at every try, as an account's is; B is new
