@@ -284,11 +284,14 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
   # player then stands (proxies 39935 / 63331, cast 1.5 s, at the target); the Channeler's barrier breaks when the
   # dropped strike lands on it ([DU]: "the circle will stop follow you and will be dropped at your last position").
   defp lightning_strike(zone, player, from, to) do
-    strikes = fn -> Enum.count(actions(zone), &match?({_, {:cast, :self, 38_751, _}}, &1)) end
-    before = strikes.()
+    # (The action log keeps the last 100 actions: look for one logged since the trigger.)
+    since = System.system_time(:millisecond)
+    strike? = &(&1.at >= since and match?({:cast, :self, 38_751, _}, &1.action))
+    cast? = fn -> Enum.any?(Instance.scripts(zone, :log), strike?) end
     Instance.player_moved(zone, player, from, {0.0, 0.0, 0.0})
     trigger(zone, "Blade-Wind the Invoker", :on_timer, [{:ability, 0}, nil])
-    assert eventually(fn -> strikes.() > before end, 8_000)
+    # (12 s: after a strike he is held 8.5 s by the Vulnerability 63171 his strike's proxy puts on him.)
+    assert eventually(cast?, 12_000)
     Instance.player_moved(zone, player, to, {0.0, 0.0, 0.0})
   end
 
