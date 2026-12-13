@@ -69,6 +69,7 @@ defmodule BezgelorPortal.MixProject do
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
+      {:peep, "~> 6.0"},
 
       # Umbrella dependencies (all servers must be listed to start them)
       {:bezgelor_db, in_umbrella: true},

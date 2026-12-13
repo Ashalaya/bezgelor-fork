@@ -29,6 +29,7 @@
 #   --realm-id N           the realm row's id (default: one more than the highest used here)
 #   --portal-port N        the website on loopback (default: 4000, 4010, ...)
 #   --api-port N           the health API on loopback (default: 4002, 4012, ...)
+#   --metrics-port N       the Prometheus endpoint on loopback (default: 9568, 9569, ...)
 #   --world-port N         the world server (default: 24000, 24001, ...)
 #   --auth                 this instance runs the login and realm servers (ports 6600, 23115,
 #                          or --auth-port and --realm-port). Only one instance per port pair.
@@ -171,7 +172,7 @@ cmd_add() {
   [ -n "$name" ] || usage
   shift
   valid_instance "$name"
-  local host="" www=0 public_address="" realm_name="" realm_id="" portal_port="" api_port="" \
+  local host="" www=0 public_address="" realm_name="" realm_id="" portal_port="" api_port="" metrics_port="" \
     world_port="" auth=0 auth_port=6600 realm_port=23115 db_name="" cpu_weight="" memory_max="" \
     caddy=1 firewall=1 website=1 disposable=0
   while [ $# -gt 0 ]; do
@@ -183,6 +184,7 @@ cmd_add() {
       --realm-id) realm_id="${2:-}"; shift 2 ;;
       --portal-port) portal_port="${2:-}"; shift 2 ;;
       --api-port) api_port="${2:-}"; shift 2 ;;
+      --metrics-port) metrics_port="${2:-}"; shift 2 ;;
       --world-port) world_port="${2:-}"; shift 2 ;;
       --auth) auth=1; shift ;;
       --auth-port) auth_port="${2:-}"; shift 2 ;;
@@ -213,9 +215,11 @@ cmd_add() {
   [[ "$realm_id" =~ ^[0-9]+$ ]] || die "--realm-id is not a number: $realm_id"
   [ -n "$portal_port" ] || portal_port="$(next_free PORT 4000 10)"
   [ -n "$api_port" ] || api_port="$(next_free API_PORT 4002 10)"
+  [ -n "$metrics_port" ] || metrics_port="$(next_free METRICS_PORT 9568 1)"
   [ -n "$world_port" ] || world_port="$(next_free WORLD_PORT 24000 1)"
   valid_port --portal-port "$portal_port"
   valid_port --api-port "$api_port"
+  valid_port --metrics-port "$metrics_port"
   valid_port --world-port "$world_port"
   valid_port --auth-port "$auth_port"
   valid_port --realm-port "$realm_port"
@@ -228,7 +232,7 @@ cmd_add() {
   fi
   # No two instances on one port.
   local key value other
-  for key in PORT:"$portal_port" API_PORT:"$api_port" WORLD_PORT:"$world_port"; do
+  for key in PORT:"$portal_port" API_PORT:"$api_port" METRICS_PORT:"$metrics_port" WORLD_PORT:"$world_port"; do
     other="$(used_values "${key%%:*}" | grep -x "${key##*:}" || true)"
     [ -z "$other" ] || die "${key%%:*}=${key##*:} is already used by another instance"
   done
@@ -240,7 +244,7 @@ cmd_add() {
     done
   fi
 
-  log "instance $name: host $host, website port $portal_port, health port $api_port, world port $world_port, realm $realm_id \"$realm_name\", database $db_name$([ "$auth" = 1 ] && echo ", login servers $auth_port/$realm_port")"
+  log "instance $name: host $host, website port $portal_port, health port $api_port, metrics port $metrics_port, world port $world_port, realm $realm_id \"$realm_name\", database $db_name$([ "$auth" = 1 ] && echo ", login servers $auth_port/$realm_port")"
 
   # Directories.
   make_dir 0755 root root "$INSTALL_ROOT/$name"
@@ -263,8 +267,8 @@ cmd_add() {
     if [ "$DRY_RUN" = 1 ]; then
       db_password="<generated>"
       printf '[dry-run] write %s from %s/env.example with these values:\n' "$ENV_FILE" "$TEMPLATE_DIR"
-      printf '[dry-run]   INSTANCE=%s PHX_HOST=%s PORT=%s API_PORT=%s WORLD_PORT=%s REALM_ID=%s REALM_NAME="%s"\n' \
-        "$name" "$host" "$portal_port" "$api_port" "$world_port" "$realm_id" "$realm_name"
+      printf '[dry-run]   INSTANCE=%s PHX_HOST=%s PORT=%s API_PORT=%s METRICS_PORT=%s WORLD_PORT=%s REALM_ID=%s REALM_NAME="%s"\n' \
+        "$name" "$host" "$portal_port" "$api_port" "$metrics_port" "$world_port" "$realm_id" "$realm_name"
       printf '[dry-run]   RELEASE_NODE=bezgelor_%s START_AUTH/START_REALM=%s WORLD_PUBLIC_ADDRESS=%s\n' \
         "${name//-/_}" "$([ "$auth" = 1 ] && echo on || echo off)" "$public_address"
       printf '[dry-run]   DATABASE_URL=ecto://%s:<generated>@127.0.0.1:5432/%s SECRET_KEY_BASE, CLOAK_KEY <generated>\n' "$db_user" "$db_name"
@@ -287,6 +291,7 @@ cmd_add() {
         -e "s|@PUBLIC_IPV4@|$public_address|g" \
         -e "s|@PORTAL_PORT@|$portal_port|g" \
         -e "s|@API_PORT@|$api_port|g" \
+        -e "s|@METRICS_PORT@|$metrics_port|g" \
         -e "s|@WORLD_PORT@|$world_port|g" \
         -e "s|@AUTH_PORT@|$auth_port|g" \
         -e "s|@REALM_PORT@|$realm_port|g" \

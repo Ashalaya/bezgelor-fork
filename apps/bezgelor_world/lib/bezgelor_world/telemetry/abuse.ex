@@ -94,6 +94,22 @@ defmodule BezgelorWorld.Telemetry.Abuse do
   end
 
   @doc """
+  Each detector's highest window count over all its keys and its threshold:
+  `[{detector, value, threshold}]` (0 with no counts). The metrics exporter's
+  view: it never carries a key (an account, character or IP hash).
+  """
+  @spec levels() :: [{atom(), number(), number()}]
+  def levels do
+    s = settings()
+    totals = window_totals(counts(), s, now_minute())
+
+    for {detector, {threshold, _minutes}} <- s, Map.has_key?(@rules, detector) do
+      value = for({{^detector, _key}, n} <- totals, do: n) |> Enum.max(fn -> 0 end)
+      {detector, value, threshold}
+    end
+  end
+
+  @doc """
   The pure evaluation: bucket counts `[{{detector, key, minute}, n}]`,
   settings, the current minute (unix minutes) in; alerts out.
   """

@@ -14299,3 +14299,19 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   the server uses at most); a file regenerated under a running server is read after a restart or `ZoneMap.reload/0`.
   Basis: our choice; a lookup that found no file used to retry on every call, and the files are generated once, by
   hand. Where: `BezgelorData.ZoneMap`. Status: designed.
+
+## Metrics endpoint
+
+- **Histogram bounds of the exported duration metrics.** Zone tick (ms): 5, 10, 25, 50, 100, 125, 175, 250, 500, 1000,
+  so the 125 ms alert threshold and the 250 ms period are bucket edges. Creature tick (ms): 0.5 to 250. Phoenix request
+  (ms): 5 to 5000. Ecto query time (ms): 1 to 5000; queue time (ms): 0.5 to 1000, with the 50 ms pool alert threshold
+  as an edge. Packet encode (us): 10 to 10000. Script hook and progress event (us): 10 to 250000. Basis: our choice,
+  spread over the range the zone and database numbers have been seen in (zone ticks of 210 to 240 ms in production);
+  the full lists are in `docs/observability.md`. Where: `BezgelorPortalWeb.Telemetry.Buckets`. Status: to tune once
+  there is a week of data.
+- **Labels of the exported metrics are a fixed list** (`zone_id`, `server`, `tier`, `channel`, `kind`, `reason`,
+  `match_type`, `result`, `type`, `hook`, `route`, `detector`, `rule`); a metric with another label is not exported.
+  Basis: Peep keeps every series for the life of the node, and instance ids are never reused. Where:
+  `BezgelorPortalWeb.Telemetry.Export`. Status: designed.
+- **Default `METRICS_PORT` of a new instance:** 9568, then 9569 and up (`bezgelor-instance add`). Basis: our choice.
+  Status: designed.

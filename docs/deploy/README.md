@@ -369,7 +369,7 @@ them reach 6600, 23115 and the world port over TCP.
 [`deploy/env.example`](../../deploy/env.example) lists every variable the release reads at runtime
 (`config/runtime.exs` and the apps), with what each does. Required: `DATABASE_URL`, `SECRET_KEY_BASE`,
 `CLOAK_KEY`, `PHX_HOST`, `WORLD_PUBLIC_ADDRESS` (an IPv4 address) and `RESEND_API_KEY`; the release refuses
-to start without them. The per-instance ones, filled in by `bezgelor-instance add`: `PORT`, `API_PORT`, `WORLD_PORT`,
+to start without them. The per-instance ones, filled in by `bezgelor-instance add`: `PORT`, `API_PORT`, `METRICS_PORT`, `WORLD_PORT`,
 `AUTH_PORT`, `REALM_PORT`, `START_AUTH` and `START_REALM` (`off` leaves the login and realm servers to another
 instance), `REALM_ID`, `REALM_NAME` and `RELEASE_NODE`.
 

@@ -878,6 +878,18 @@ if config_env() == :prod do
     ciphers: [default: {Cloak.Ciphers.AES.GCM, tag: "AES.GCM.V1", key: cloak_key}]
 end
 
+# The Prometheus endpoint (GET /metrics on 127.0.0.1): off unless METRICS_PORT is set.
+case config_env() != :test && String.trim(System.get_env("METRICS_PORT", "")) do
+  value when value in [false, ""] ->
+    :ok
+
+  value ->
+    case Integer.parse(value) do
+      {n, ""} when n in 1..65_535 -> config :bezgelor_portal, :metrics_port, n
+      _ -> raise "METRICS_PORT is not a port number: #{inspect(value)}"
+    end
+end
+
 if config_env() == :prod do
   # The game servers and the health API. config/config.exs reads the same variables, but in a
   # release config.exs is evaluated when the release is built, so the values that differ per
