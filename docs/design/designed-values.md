@@ -3399,9 +3399,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   spawned world; these two are written by hand and its rule is unchanged. Facing: not in the data (0). Status:
   derived (the place), not checked in a client.
 - **Standing in the Flames of the Righteous** (2026-12-08, reports 617, 936, 1839): while "Stand in the Flames"
-  (Trial of Purity 6341, 9749) is the open step, a movement into the column of the Flames 40448 (the pass-through
-  radius and height) counts it. Before the flames are lit (18108, on the same unit) movement counts nothing. A
-  second use of the flames still counts as before. Switch `stand_in_steps: false`. Where:
+  (Trial of Purity 6341, 9749) is the open step, moving into the column of the Flames 40448 (the pass-through
+  radius and height) counts it. A player already inside when ignition (18108) succeeds gets credit then.
+  Movement before ignition counts nothing. A second use still counts. Switch `stand_in_steps: false`. Where:
   `Quest.ObjectiveRules.stand_in_step/1`, `Zone.Instance`. Status: designed, not checked in a client.
 - **Standing at the totem of Laveka's demonstration** (2026-12-09, reports 1665, 1476, 1790, 1804, 1833): while
   "Survive Apprentice Laveka's demonstration" (A Meeting in Darkness 5925, 12905, sequential after the holdout 8924) is
