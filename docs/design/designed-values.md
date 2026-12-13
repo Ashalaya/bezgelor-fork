@@ -3298,14 +3298,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   there got nothing. It is the only EnterArea among the ride objectives; the other nine stay ride only. Where:
   `Quest.ObjectiveRules.location_objective?/1`. Status: derived (the type's own rule), no switch.
 - **Hidden virtual items with no source** (2026-12-13, GitHub #1958, report 2547): a hidden VirtualCollect (32) with no
-  TargetGroup, no map marker and no creature in its text, that no unit drops as loot, finishes with the quest's other
-  steps, as a hidden objective with no data does (`Quest.Info.undriven?/1`). Its `data` is a VirtualItem, a name and an
-  icon, and nothing in the client data says what hands it over. "Side Effects" (7752 and 8076): 18062 and 18061, 4
-  "Researcher Anton's Field Journal Notes" (VirtualItem 1060), beside the visible "Collect Field Journal Pages" (4); the
-  report had every visible step done and the quest did not finish. 29 objectives of the client data have this shape, 15
-  of them not optional (also Lucido's Last Nap 7148, Scrolls of Flamedancer Lore 7380, Lifecaller Initiation 6369,
-  Refrigerator Raiders 8025 and 8848, Absence Makes the Parts Grow Fonder 9149 and 9161, All Broke Up 9958); none is a
-  quest's only required step. No switch. Status: designed, not checked in a client.
+  TargetGroup, no map marker, no creature in its text and no unit Jabbithole recorded for it
+  (`virtual_collect_reference.json`, #878), that no unit drops as loot, finishes with the quest's other steps, as a
+  hidden objective with no data does (`Quest.Info.undriven?/1`). Its `data` is a VirtualItem, a name and an icon, and
+  nothing says what hands it over. 11 objectives have this shape, one of them not optional: Lifecaller Initiation
+  (6369), 14698 "Makes the Staff" (VirtualItem 552), beside the steps that forge the staff. The case that found the
+  rule, "Side Effects" (7752 and 8076: 18062 and 18061, 4 "Researcher Anton's Field Journal Notes"), has the Field
+  Journal Pages (48500) as its Jabbithole units, so the pages count the notes. No switch. Status: designed, not checked
+  in a client.
 - **The wait for Horizon's teleporter** (2026-12-08, reports 1151, 1844, 1935, 1983, 1995, 2113, 2131): "Wait as the
   Teleporter is constructed" (6959, 13760, sequential after the materials) is done by being within the approach column
   of the invisible Building Teleporter 36601: its hit radius plus a 12 m reach, where other approach units use 4 m. The

@@ -632,10 +632,11 @@ defmodule BezgelorWorld.Quest.Info do
       not retail evidence (bez-8fzv);
     * a hidden VirtualCollect (32) with no TargetGroup, no map marker and no unit in its text: its
       `data` is a virtual item, a name and an icon, and no unit hands it over (not a looted one,
-      `ObjectiveRules.looted?/1`). "Side Effects" (7752 and 8076, GitHub #1958, report 2547):
-      18062 and 18061, 4 "Researcher Anton's Field Journal Notes" (VirtualItem 1060), beside the
-      visible "Collect Field Journal Pages" (4); players had every visible step done and the quest
-      did not finish. Our reading (docs/design/designed-values.md, Quests).
+      `ObjectiveRules.looted?/1`, and none Jabbithole recorded for it,
+      `ObjectiveRules.virtual_collect_reference/1`). Lifecaller Initiation (6369): 14698 "Makes the
+      Staff" (VirtualItem 552), beside the visible steps that forge it. "Side Effects" (GitHub #1958:
+      18062, the Field Journal Notes) was the first case found; the pages Jabbithole recorded for it
+      count it now, so it is not one. Our reading (docs/design/designed-values.md, Quests).
   """
   def undriven?(objective) do
     (hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
@@ -649,7 +650,11 @@ defmodule BezgelorWorld.Quest.Info do
   defp unsourced_virtual_collect?(%{type: @virtual_collect} = objective),
     do:
       not BezgelorWorld.Quest.ObjectiveRules.looted?(objective) and
-        BezgelorWorld.Quest.ObjectiveRules.virtual_collect_text_units(objective) == []
+        BezgelorWorld.Quest.ObjectiveRules.virtual_collect_text_units(objective) == [] and
+        BezgelorWorld.Quest.ObjectiveRules.virtual_collect_reference(objective) == %{
+          kill: [],
+          use: []
+        }
 
   defp unsourced_virtual_collect?(_objective), do: false
 

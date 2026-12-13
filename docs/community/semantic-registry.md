@@ -10,7 +10,7 @@ Statuses: **established** (the client's code or several independent sources agre
 
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7814 of 10031 (78%) | 27 |
+| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7824 of 10031 (78%) | 27 |
 | Prerequisites | 273 | 35 | 21 | 172 | 45 | 36737 of 49184 (75%) | 1 |
 | Spell effects | 151 | 16 | 40 | 17 | 78 | 124037 of 131010 (95%) | 19 |
 | Public event objectives | 33 | 11 | 16 | 6 | 0 | 1291 of 3703 (35%) | 162 |
@@ -29,8 +29,8 @@ Registry: [`apps/bezgelor_data/priv/semantics/quest_objectives.json`](../../apps
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **7814 of 10031** (78%);
-* rows of established or probable values: **7732 of 9648** (80%);
+* all rows: **7824 of 10031** (78%);
+* rows of established or probable values: **7742 of 9648** (80%);
 * special cases: **27** registered; the lint finds 27 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -63,7 +63,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 28 | Unknown28 | hypothesis | 5 | 60% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 29 | Unknown29 | unknown | 2 | 0% |  |
 | 31 | Unknown31 | unknown | 260 | 0% |  |
-| 32 | VirtualCollect | probable | 709 | 89% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3` +1 |
+| 32 | VirtualCollect | probable | 709 | 90% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3` +1 |
 | 33 | CraftSchematic | probable | 215 | 34% | `BezgelorWorld.Tradeskills.QuestHooks` |
 | 35 | SpellSuccess3 | hypothesis | 10 | 100% | `BezgelorWorld.Zone.PlayerQuests.spell_succeeded/4`, `BezgelorWorld.Quest.Abilities` |
 | 36 | SpellSuccess4 | hypothesis | 6 | 100% | `BezgelorWorld.Zone.PlayerQuests.spell_succeeded/4`, `BezgelorWorld.Quest.Abilities` |
@@ -97,7 +97,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 21 | GatheResource | 1 of 10 | 0 | 8774 |
 | 22 | EnterArea | 3 of 511 | 0 | 6652, 6656, 13975 |
 | 23 | ActivateTargetGroup | 7 of 96 | 0 | 6653, 6657, 8323, 9393, 9819, 12978, 12979 |
-| 32 | VirtualCollect | 79 of 709 | 0 | 6807, 8037, 8584, 8832, 9554, 12655, 12656, 12663 |
+| 32 | VirtualCollect | 69 of 709 | 0 | 6807, 8037, 8584, 8832, 9554, 12655, 12656, 12663 |
 | 33 | CraftSchematic | 141 of 215 | 0 | 8054, 8055, 8056, 8057, 8058, 8059, 8062, 8063 |
 | 38 | ObtainSchematic | 972 of 2520 | 0 | 10615, 10616, 10617, 10618, 10619, 10620, 10621, 10622 |
 | 41 | PvPKills | 2 of 2 | 0 | 18918, 19379 |
