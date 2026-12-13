@@ -81,6 +81,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   alias BezgelorWorld.Zone.EmptyZone
   alias BezgelorWorld.Zone.SlowMessages
+  alias BezgelorWorld.Zone.TickPhases
   alias BezgelorWorld.Zone.BoardTrail
   alias BezgelorWorld.Zone.Mobility
   alias BezgelorWorld.Zone.PassThrough
@@ -1514,10 +1515,20 @@ defmodule BezgelorWorld.Zone.Instance do
       services: ServiceHooks.new(),
       loot: Loot.new(),
       # Which players have which others (Zone.PlayerViews); only filled with a view range set.
-      player_views: %{}
+      player_views: %{},
+      # A tick this long or longer (µs) is logged with its parts (Zone.TickPhases); nil when off.
+      slow_tick_us: TickPhases.threshold_us(),
+      # At most one such line this often (µs); when the last was, how many slow ticks since had none
+      # and when the last of those ended (Zone.TickPhases).
+      slow_tick_log_us: TickPhases.log_every_us(),
+      slow_tick_logged_us: nil,
+      slow_ticks_unlogged: 0,
+      slow_tick_unlogged_us: nil
     }
 
     Logger.metadata(zone_id: zone_id, instance_id: instance_id)
+    # Each message's time by kind, for a slow tick's line (Zone.SlowMessages, Zone.TickPhases).
+    SlowMessages.count_messages()
     Logger.info("Zone instance started: #{zone_data[:name] || zone_id} (instance #{instance_id})")
     BezgelorWorld.Zone.EventHooks.zone_started(state)
 
@@ -3436,7 +3447,9 @@ defmodule BezgelorWorld.Zone.Instance do
     )
 
     # An empty, quiet zone rests between its idle ticks (Zone.EmptyZone).
-    if EmptyZone.rest?(state, n), do: {:noreply, state}, else: run_creature_tick(n, state)
+    if EmptyZone.rest?(state, n),
+      do: {:noreply, state},
+      else: run_creature_tick(n, started_us, state)
   end
 
   # A creature's cast time elapsed.
@@ -4945,9 +4958,11 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # The zone's players as creature combat sees them.
-  # The work of creature tick `n` (`{:creature_tick_run, n, started_us}`).
-  defp run_creature_tick(n, state) do
+  # The work of creature tick `n` (`{:creature_tick_run, n, started_us}`). The clock is read between
+  # its parts; a slow tick is logged with each part's time (Zone.TickPhases).
+  defp run_creature_tick(n, started_us, state) do
     now = now()
+    t0 = TickPhases.now_us()
 
     {zone_creatures, casts} =
       Observe.creature_tick(state.zone_id, fn ->
@@ -4957,6 +4972,7 @@ defmodule BezgelorWorld.Zone.Instance do
       end)
 
     state = %{state | zone_creatures: zone_creatures}
+    t1 = TickPhases.now_us()
 
     # Class pets follow or attack (Zone.Pets).
     {state, pet_casts} = Pets.tick(state, now)
@@ -4970,6 +4986,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # The lifts go where the players on them want (Zone.Lifts).
     state = Lifts.tick(state, now)
     state = BezgelorWorld.Zone.Platforms.tick(state, now)
+    t2 = TickPhases.now_us()
 
     state =
       Enum.reduce(trap_casts, state, fn {owner, request}, state ->
@@ -4987,13 +5004,20 @@ defmodule BezgelorWorld.Zone.Instance do
           |> update_creature_caster(guid, &Caster.cast(&1, request, &2, now))
       end)
 
+    t3 = TickPhases.now_us()
     state = ScriptHooks.creatures_ticked(state, @creature_tick_ms, now, &script_effect/2)
     state = PathHooks.tick(state, now, &script_effect/2)
+    t4 = TickPhases.now_us()
 
     state =
       state
       |> run_periodic_auras(now)
       |> then(&%{&1 | zone_creatures: Creatures.expire_auras(&1.zone_creatures, now)})
+
+    t5 = TickPhases.now_us()
+
+    state =
+      state
       # Before the persistence check, which takes a stopped rider's trail.
       |> settle_board_riders()
       |> expire_player_auras(now)
@@ -5003,11 +5027,20 @@ defmodule BezgelorWorld.Zone.Instance do
 
     if rem(n, @idle_ticks) == 0, do: GroupHooks.report(state)
     state = if rem(n, @idle_ticks) == 0, do: regenerate_resources(state), else: state
+    t6 = TickPhases.now_us()
     state = if rem(n, @idle_ticks) == 0, do: Loot.tick(state, now), else: state
+    t7 = TickPhases.now_us()
     # Who has whom, once a second (Zone.PlayerViews).
     state = if rem(n, @idle_ticks) == 0, do: sync_all_player_views(state), else: state
-    # Whether the zone is empty and quiet, looked at once a second (Zone.EmptyZone).
-    state = if rem(n, @idle_ticks) == 0, do: EmptyZone.looked(state), else: state
+    t8 = TickPhases.now_us()
+    # Whether the zone is empty and quiet, looked at once a second (Zone.EmptyZone); the slow-tick
+    # threshold read again (Zone.TickPhases).
+    state =
+      if rem(n, @idle_ticks) == 0,
+        do: state |> EmptyZone.looked() |> TickPhases.refresh(),
+        else: state
+
+    state = TickPhases.finish(state, started_us, t0, t1, t2, t3, t4, t5, t6, t7, t8)
     {:noreply, state}
   end
 

@@ -13453,6 +13453,26 @@ don't give, the geometry of places the tables don't anchor and how a mechanic is
   to 2 s at a time while its ticks stayed under 200 ms, and nothing said which message held it up. Where:
   `BezgelorWorld.Zone.SlowMessages` (a `:sys` debug function given to `GenServer.start_link/3`; two clock reads a
   message), `config :bezgelor_world, :zone_slow_message_ms` (nil turns it off). Status: designed, to tune.
+- **Slow zone tick log** (2026-12-11). A zone tick reads the clock between its parts and, when it takes **40 ms** or
+  longer, logs `[ZoneSlow] zone W/I: tick took N ms (creature_tick ..., units ..., casts ..., scripts ..., auras ...,
+  players ..., loot ..., player_views ..., other ...; players P, creatures C; since the last tick: view_diff N ms xK,
+  relay ..., enter ..., other messages ...)` and sends `[:bezgelor, :zone, :slow_tick]`. Basis: production zone 51/1's
+  tick p95 sits near 10 ms and rises to 35 to 50 ms for 5 to 15 minutes with the same players and creatures; 40 ms
+  is inside that band and four times the usual p95, so a normal tick never logs and a tick of the bad stretch does.
+  The view diff, relay and entry are messages handled between ticks, not parts of one; their times come from
+  `Zone.SlowMessages`' per-message clock. Where: `BezgelorWorld.Zone.TickPhases`, `config :bezgelor_world,
+  :zone_slow_tick_ms` (nil turns it off; `ZONE_SLOW_TICK_MS`, a number or off, at start; read again by each zone
+  once a second). Status: designed, to tune.
+- **Slow zone tick log, one line per zone every 10 s** (2026-12-11). A zone writes at most one slow-tick line every
+  **10 s**; the next line ends `(+N more slow ticks since the last line)`, and `[:bezgelor, :zone, :slow_tick]` is
+  still sent for every slow tick. Basis: a bad stretch is 5 to 15 minutes of ticks over 40 ms at 4 ticks a second,
+  1,200 to 3,600 lines a zone; one line every 10 s makes that 30 to 90 and still shows each part's time through the
+  stretch, and the count says how many ticks each line stands for. When a stretch ends before its next line, the
+  first tick after 10 s with no slow tick logs the count alone (`N more slow ticks since the last line; none for
+  S s since`), so the end of a stretch is never left for the next one to report. Where: `BezgelorWorld.Zone.TickPhases`,
+  `config :bezgelor_world, :zone_slow_tick_log_every_ms` (nil or 0 logs every slow tick;
+  `ZONE_SLOW_TICK_LOG_EVERY_MS`, a number or off, at start; read again by each zone once a second). Status:
+  designed, to tune.
 
 ## Arenas (the Slaughterdome)
 

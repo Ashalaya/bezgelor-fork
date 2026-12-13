@@ -403,6 +403,52 @@ case config_env() != :test &&
   value -> raise "CREATURE_TICK_CULL is not on or off: #{inspect(value)}"
 end
 
+# ZONE_SLOW_TICK_MS: a zone tick that takes this many milliseconds or longer is logged with the time of each of
+# its parts (`[ZoneSlow] zone W/I: tick took ...`, BezgelorWorld.Zone.TickPhases); off turns it off. Unset keeps
+# the default, 40. A running server can change it with
+# `Application.put_env(:bezgelor_world, :zone_slow_tick_ms, ms)`; every zone reads it again within a second.
+case config_env() != :test &&
+       String.downcase(String.trim(System.get_env("ZONE_SLOW_TICK_MS", ""))) do
+  value when value in [false, ""] ->
+    :ok
+
+  "off" ->
+    config :bezgelor_world, zone_slow_tick_ms: nil
+
+  value ->
+    case Integer.parse(value) do
+      {n, ""} when n >= 0 ->
+        config :bezgelor_world, zone_slow_tick_ms: n
+
+      _ ->
+        raise "ZONE_SLOW_TICK_MS is not a whole number of milliseconds or off: #{inspect(value)}"
+    end
+end
+
+# ZONE_SLOW_TICK_LOG_EVERY_MS: a zone writes at most one slow-tick line (ZONE_SLOW_TICK_MS) this often; the next
+# line counts the slow ticks in between ("+N more slow ticks since the last line"), and the
+# [:bezgelor, :zone, :slow_tick] event is still sent for each; a stretch that ends before its next line has its count
+# logged once that long passes with no slow tick. 0 or off logs every slow tick. Unset keeps the
+# default, 10000. A running server can change it with
+# `Application.put_env(:bezgelor_world, :zone_slow_tick_log_every_ms, ms)`; every zone reads it again within a second.
+case config_env() != :test &&
+       String.downcase(String.trim(System.get_env("ZONE_SLOW_TICK_LOG_EVERY_MS", ""))) do
+  value when value in [false, ""] ->
+    :ok
+
+  "off" ->
+    config :bezgelor_world, zone_slow_tick_log_every_ms: nil
+
+  value ->
+    case Integer.parse(value) do
+      {n, ""} when n >= 0 ->
+        config :bezgelor_world, zone_slow_tick_log_every_ms: n
+
+      _ ->
+        raise "ZONE_SLOW_TICK_LOG_EVERY_MS is not a whole number of milliseconds or off: #{inspect(value)}"
+    end
+end
+
 # ZONE_MAP_RETRY_MS: how long a map with no zone file (BezgelorData.ZoneMap) waits before its file is looked for
 # again. A map's file is read once and kept in memory; this only decides when a file that appears later is seen.
 # Read when the server starts. Unset keeps 30000.
