@@ -5166,10 +5166,11 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   WorldLocation2, and its Creature2 (`datacubeId`) is the object it is picked up from. The captured datacubes stand
   on theirs: of the 191 captured in the world of their location, 187 lie within 0.1 m of it. A type 0 datacube with
   a location and one unit, where no captured or designed spawn of that unit exists in any world, is spawned at its
-  WorldLocation2: 43 datacubes in 7 worlds when written, among them "Manual Override" in Levian Bay (Creature2
+  WorldLocation2: 42 datacubes in 6 worlds when written, among them "Manual Override" in Levian Bay (Creature2
   26960, WorldLocation2 47955). Facing 0 (the WorldLocation2 facings and the captured rotations follow no rule we
   could read), entity type 10 and a 300 s respawn as the captured datacubes have. Not placed: tales (several parts,
-  one location), journal entries (no location in the client data) and datacubes with two units. Where:
+  one location), journal entries (no location in the client data), datacubes with two units, and Coldburrow
+  Cavern's "Decelerated Gestation" (Creature2 22286), which a map script places. Where:
   `Lore.DatacubeSpawns`, added in `Zone.Creatures.world_spawn_defs/1`. Status: derived place, designed facing.
 - **The same move for the ship controls of Camp Icefury** (2026-11-30, production report 22, bez-ujtb). In "More
   Important Than Revenge" (quest 3963, objective 5201, Northern Wilds 426) the two ship controls (Creature2 27196)

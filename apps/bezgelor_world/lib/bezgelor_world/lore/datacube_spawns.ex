@@ -7,13 +7,13 @@ defmodule BezgelorWorld.Lore.DatacubeSpawns do
   (`BezgelorData.Lore.creature_datacube/1`). The captured datacubes stand on their WorldLocation2:
   of the 191 captured in the world of their location, 187 lie within 0.1 m of it. Where the capture
   has no spawn of a datacube's unit in any world, the zone spawns it there (derived: the position is
-  the client's; its facing, 0, and its respawn time, the captured datacubes' 300 s, are ours). With
-  the client tables of the 2014 client that is 43 datacubes in 7 worlds, among them "Manual
-  Override" in Levian Bay (Creature2 26960, report 2520).
+  the client's; its facing, 0, and its respawn time, the captured datacubes' 300 s, are ours). When
+  this was written that was 42 datacubes in 6 worlds, among them "Manual Override" in Levian Bay
+  (Creature2 26960, report 2520).
 
   Left out: tales (type 1, several parts, one location) and journal entries (type 2, which have no
   location), a datacube with no location or with more than one unit, and a unit the capture or the
-  designed spawns already place anywhere.
+  designed spawns already place anywhere, and the units of `@placed_by_script`.
 
   docs/design/designed-values.md, "Datacubes the capture lacks".
   """
@@ -23,6 +23,10 @@ defmodule BezgelorWorld.Lore.DatacubeSpawns do
   # The captured datacubes' entity type (Creature2 CreationTypeEnum 10) and respawn time.
   @entity_type 10
   @respawn_ms 300_000
+
+  # Datacube units a map script spawns elsewhere, left to that script: "DATACUBE: Decelerated
+  # Gestation" (Creature2 22286, Datacube 52, Northern Wilds' Coldburrow Cavern).
+  @placed_by_script [22_286]
 
   @doc "Spawn definitions of the uncaptured datacubes whose WorldLocation2 is in `world_id`."
   @spec spawn_defs(non_neg_integer()) :: [map()]
@@ -58,6 +62,7 @@ defmodule BezgelorWorld.Lore.DatacubeSpawns do
             is_integer(location_id) and location_id > 0,
             [unit] <- [Map.get(units, cube.id, [])],
             not MapSet.member?(placed, unit),
+            unit not in @placed_by_script,
             {:ok, location} <- [Store.get_world_location(location_id)] do
           spawn_def(unit, cube, location)
         end

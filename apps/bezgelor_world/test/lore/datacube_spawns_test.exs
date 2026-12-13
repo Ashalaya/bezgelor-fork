@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Lore.DatacubeSpawnsTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorWorld.Lore.DatacubeSpawns
   alias BezgelorWorld.Zone.Creatures
 
   @levian_bay 1387
@@ -16,8 +17,8 @@ defmodule BezgelorWorld.Lore.DatacubeSpawnsTest do
   # Where the reporter of 2520 stood.
   @reporter [-1952.9, -1004.7, -6186.7]
 
-  # Northern Wilds: "DATACUBE: Decelerated Gestation" (22286, Datacube 52, WorldLocation2 47901),
-  # and the captured "DATACUBE: Primal Disruptor" (11098, Datacube 5).
+  # Northern Wilds: "DATACUBE: Decelerated Gestation" (22286, Datacube 52), which a map script
+  # places, and the captured "DATACUBE: Primal Disruptor" (11098, Datacube 5).
   @northern_wilds 426
   @decelerated_gestation 22286
   @primal_disruptor 11098
@@ -34,12 +35,12 @@ defmodule BezgelorWorld.Lore.DatacubeSpawnsTest do
     assert dist(cube.position, @reporter) < 5.0
   end
 
-  test "a datacube with no captured unit is placed; a captured one is not placed twice" do
+  test "a datacube a map script places, and a captured one, are not placed by the rule" do
+    rule = for d <- DatacubeSpawns.spawn_defs(@northern_wilds), do: d.creature_id
+    refute @decelerated_gestation in rule
+    refute @primal_disruptor in rule
+
     {:ok, defs, _designed} = Creatures.world_spawn_defs(@northern_wilds)
-
-    assert [gestation] = for(d <- defs, d.creature_id == @decelerated_gestation, do: d)
-    assert dist(gestation.position, [5034.6206, -713.3007, -5766.7427]) < 0.01
-
     assert [_captured] = for(d <- defs, d.creature_id == @primal_disruptor, do: d)
   end
 end
