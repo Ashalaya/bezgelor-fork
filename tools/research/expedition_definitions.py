@@ -148,6 +148,8 @@ M13 = {
     "script_activates": [4702, 252],
     "hold_unless_failed": [252],
     "enter": [1439],
+    # The hive stands from the landing on (retail): a kill made before "Defeat Hive Pods..." (256) opens still counts.
+    "early_kills": [256],
     # "Head to Captain Milo's shuttle" ends the run at a ring beside the shuttle, measured in the client by a community
     # tester (retail: a blue ring there, and stepping in completes the expedition), not on WorldLocation2 51261 (Milo).
     "centers": {"5134": M13_END_RING},
@@ -189,14 +191,12 @@ M13 = {
 # both factions, the Steady Traveler's crew and the miners friendly.
 M13_FACTIONS = {29612: 513, 29703: 513, 23626: 858, 23539: 859, 23560: 843, 23511: 843, 29471: 466, 29477: 466, 29469: 466, 29470: 466, 41201: 466, 23532: 466, 29428: 466, 29432: 466, 29447: 466, 29468: 466,
                 23453: 448, 23454: 395, 23455: 383, 23500: 513, 23514: 514, 23536: 513, 23513: 245, 11470: 219, 23470: 219}
-# The surface's own folk (Jabbithole archive, retail sightings in Outpost M-13 at level 13, merged within 4 m; the
-# Space Fraz within 15 m (they roam: nearby sightings are the same animal, a retail minimap shows about ten); the
-# hive's young within 7 m, without the embryos seen within 6 m of a dead miner: those hatched from it, and only the
-# embryos inside the hatching ground a community tester marked in the client, M13_EMBRYO_GROUND):
-# name -> (Creature2 ids, faction, Jabbithole creature, [x, y, z]). Left out for now: the Steady Traveler
-# Mercenaries (Jabbithole 11697, Creature2 23560/23511), which the captures saw at the dead miners and the
-# larvae (a later step of the run, not yet known), the one miner seen on a dead miner's spot and the larva
-# seen on the Door Controls' spot.
+# The surface's own folk (Jabbithole archive, retail sightings in Outpost M-13, merged within 4 m; the Space Fraz
+# within 15 m (they roam: nearby sightings are the same animal, a retail minimap shows about ten); the M-13 Miners
+# each where seen, the guards where the level 50 rows (28523) were seen, and of the Steady Traveler Mercenaries
+# only the two northern sightings (a community tester). The hive's young in the outpost hall are no spawns of the
+# document: Scripts.OutpostM13.Event puts a group by each of seven dead miners on the landing (M13_DEAD_MINER_GROUPS).
+# name -> (Creature2 ids, faction, Jabbithole creature, [x, y, z]).
 # Frizlet pairs beside the five Fraz groups outside the outpost hall (+3/+2 and -2/+3.5 m in x/z; see m13_spawns): a guess.
 M13_FRIZLET_PAIRS = [[-220.3, -508.0, -52.3], [-225.3, -508.0, -50.8], [-177.0, -523.0, -100.5], [-182.0, -523.0, -99.0], [-143.0, -450.0, -9.0], [-148.0, -450.0, -7.5], [-138.0, -460.0, -29.0], [-143.0, -460.0, -27.5], [-136.0, -498.0, -76.0], [-141.0, -498.0, -74.5]]
 # The three Lonely Lost Larvae (Creature2 29718, achievement 1922), measured in the client: (x, y, z), yaw.
@@ -205,20 +205,26 @@ M13_LOST_LARVAE = [[[-466.58, -504.69, 434.6], 139.0], [[-478.99, -504.78, 437.4
 # the client's map between two places measured in the client, -332.44/158.16 and -203.77/-28.08, the outline read
 # off that map within a few metres): no Space Fraz inside (retail) and no asteroid strikes in it
 # (BezgelorWorld.Scripts.OutpostM13Asteroids keeps the same outline).
+# The dead miners (indices into M13_DEAD_MINERS) in the hall by each of which a group of three or four of the
+# hive's young waits from the landing on (a community tester marked them on the client's map; Scripts.OutpostM13.Event).
+M13_DEAD_MINER_GROUPS = [0, 1, 2, 3, 4, 6, 9]
 M13_OUTPOST_HALL = [(-184.2, 171.7), (-283.6, 173.5), (-341.1, 166.0), (-347.7, 82.8), (-330.7, 23.0), (-283.7, -29.6), (-217.0, -38.2), (-162.6, -23.1), (-153.5, 32.6), (-166.0, 142.3)]
-# The hatching ground of the free embryos (x, z corners measured in the client by a community tester).
-M13_EMBRYO_GROUND = [(-234.43, 120.41), (-294.89, 75.19), (-325.44, 118.31), (-285.96, 131.50)]
 M13_SURFACE = {
     'Space Fraz': ([23626], 858, 12022, [[-223.3, -508.0, -54.3], [-198.5, -523.0, -89.2], [-180.0, -523.0, -102.5], [-146.0, -450.0, -11.0], [-141.0, -460.0, -31.0], [-139.0, -498.0, -78.0]]),
     'Space Frizlet': ([23539], 859, 11872, [[-352.0, -511.7, 196.0], [-353.0, -511.0, 191.0], [-356.0, -513.0, 197.0], [-196.0, -523.0, -79.0], [-199.0, -523.0, -89.0], [-192.0, -523.0, -91.0], [-198.0, -523.0, -99.0], [-378.0, -517.0, 208.0], [-384.0, -517.0, 209.0]]),
-    'M-13 Security Guard': ([29471, 29477], 466, 5739, [[-228.0, -498.0, 33.0], [-201.0, -498.0, 36.0], [-234.0, -498.0, 27.0]]),
-    'M-13 Miner': ([29469, 29470], 466, 6106, [[-251.5, -498.0, -3.0], [-241.0, -498.0, 16.0], [-197.0, -497.0, 34.0]]),
-    'Larval Infector': ([29612], 513, 4415, [[-328.8, -503.0, 147.8], [-321.2, -503.4, 138.6], [-284.5, -506.0, 113.7], [-239.2, -503.0, 112.3], [-273.5, -506.0, 113.6], [-297.8, -506.0, 95.5], [-263.1, -506.0, 131.5], [-299.0, -506.0, 111.3], [-252.5, -503.6, 110.3], [-264.0, -505.5, 123.5], [-286.0, -506.0, 127.0], [-271.4, -506.0, 105.3], [-293.2, -506.0, 133.5], [-292.0, -506.0, 101.0], [-305.3, -506.0, 95.0], [-247.5, -503.0, 129.5], [-281.0, -506.0, 107.0], [-227.5, -503.0, 123.5], [-245.0, -503.0, 116.0], [-281.0, -506.0, 97.0], [-263.0, -506.0, 109.0], [-316.0, -504.0, 139.0], [-235.0, -503.0, 102.0], [-282.0, -506.0, 133.0], [-223.0, -503.0, 135.0], [-232.0, -503.0, 120.0]]),
-    'Infector Embryo': ([29703], 513, 4437, [[-289.8, -506.0, 113.9], [-299.0, -506.0, 94.7], [-279.2, -506.0, 114.3], [-286.2, -506.0, 129.0], [-266.0, -506.0, 105.0], [-268.0, -506.0, 126.0], [-290.0, -506.0, 108.0], [-294.0, -506.0, 91.0], [-299.2, -506.0, 114.2], [-254.0, -504.0, 112.0], [-264.0, -505.5, 119.0]]),
+    'M-13 Security Guard': ([29471, 29477], 466, 28523, [[-228.0, -498.0, 33.0], [-234.0, -498.0, 27.0]]),
+    'M-13 Miner': ([29469, 29470], 466, 6106, [[-250.0, -498.0, -3.0], [-253.0, -498.0, -3.0], [-241.0, -498.0, 16.0], [-194.0, -498.0, 17.0], [-197.0, -497.0, 34.0]]),
+    'Steady Traveler Mercenary': ([23560, 23511], 843, 11697, [[-200.0, -499.0, -23.0], [-206.0, -499.0, -26.0]]),
 }
 
 # The hive in the Abandoned Space Mine (Jabbithole archive, normal rows; see m13_spawns): x, y, z.
-M13_HIVE = {'miner': [[-354.4, -540.0, 345.6], [-358.2, -540.0, 336.0], [-350.4, -540.0, 411.6], [-352.0, -540.0, 341.0], [-359.4, -540.0, 373.9], [-347.6, -540.0, 371.0], [-362.6, -540.0, 385.3], [-338.0, -541.0, 386.7], [-336.6, -541.0, 399.3], [-346.8, -541.0, 396.7], [-350.0, -540.0, 354.5], [-331.0, -541.0, 402.0]], 'pod': [[-364.0, -540.0, 383.0], [-361.0, -540.0, 430.0], [-369.0, -540.0, 393.0], [-371.0, -540.0, 409.0], [-361.0, -540.0, 374.0], [-370.0, -540.0, 430.0], [-325.0, -541.0, 401.0], [-333.0, -538.0, 359.0], [-371.0, -540.0, 386.0], [-368.0, -540.0, 398.0], [-366.0, -540.0, 438.0], [-338.0, -540.0, 445.0], [-348.0, -540.0, 443.0], [-329.0, -540.0, 411.0], [-377.0, -539.0, 418.0], [-327.0, -541.0, 386.0], [-329.0, -540.0, 423.0]], 'infector': [[-337.6, -540.0, 360.4], [-359.9, -540.0, 427.4], [-323.8, -540.0, 456.7], [-367.1, -540.0, 420.9], [-382.0, -540.0, 430.4], [-358.4, -540.0, 410.2], [-409.5, -539.0, 441.0], [-368.0, -540.0, 431.5], [-363.7, -540.0, 406.0], [-347.7, -539.0, 350.0], [-362.0, -540.0, 391.7]]}
+# The hive's Hive Pods where the captures saw each (Jabbithole 4432; a community tester: "the pods are all right"),
+# and its Infected Miners and Hive Infectors as a community tester placed them in the client: one infector, or four
+# infected miners, at each of five places (x, y, z, yaw). They stand from the landing on (phase 2).
+M13_HIVE_PODS = [[-364.0, -540.0, 383.0], [-361.0, -540.0, 430.0], [-369.0, -540.0, 393.0], [-371.0, -540.0, 409.0], [-361.0, -540.0, 374.0], [-370.0, -540.0, 430.0], [-325.0, -541.0, 401.0], [-333.0, -538.0, 359.0], [-371.0, -540.0, 386.0], [-368.0, -540.0, 398.0], [-366.0, -540.0, 438.0], [-338.0, -540.0, 445.0], [-348.0, -540.0, 443.0], [-329.0, -540.0, 411.0], [-377.0, -539.0, 418.0], [-327.0, -541.0, 386.0], [-329.0, -540.0, 423.0]]
+M13_HIVE_GROUPS = [([-331.90, -537.92, 360.73], -103.07, 'infector', 1), ([-365.64, -540.59, 399.48], 140.54, 'miner', 4),
+                   ([-367.74, -540.67, 432.48], 137.86, 'infector', 1), ([-332.20, -541.36, 403.84], -84.50, 'miner', 4),
+                   ([-351.93, -540.54, 356.28], 72.62, 'miner', 4)]
 
 CAMP_POINTS = [17257, 17258, 17259, 17260, 17313, 17314, 17315, 17316]
 MINER_POINTS = [17261, 17262, 17263, 17264, 17265, 17266, 17267, 17268, 17129, 49828]
@@ -235,10 +241,10 @@ M13_LOWER_EXIT_YAW = -89.53
 M13_EXIT_PANEL = [9687.39, -926.88, 5035.08]
 M13_EXIT_PANEL_YAW = 168.24
 # The barracks gate (area prop 2502137) and its Door Controls (measured in the client).
-# The end of the run (measured in the client by a community tester): the blue ring beside Milo's shuttle and its ladder.
+# The end of the run (measured in the client by a community tester): the blue ring beside Milo's shuttle and its control panel out.
 M13_END_RING = [-382.42, -500.52, 136.91]
-M13_EXIT_LADDER = [-403.96, -487.69, 115.41]
-M13_EXIT_LADDER_YAW = -6.88
+M13_EXIT_PANEL_OUT = [-403.96, -487.69, 115.41]
+M13_EXIT_PANEL_OUT_YAW = -6.88
 M13_BARRACKS_GATE = [-332.26, -503.97, 156.84]
 # (seen in the client: 2 m higher and half a metre further south-west than measured, kept at that height on the wall)
 M13_DOOR_CONTROLS = [-335.64, -501.54, 152.41]
@@ -332,7 +338,7 @@ def m13_spawns():
         for i, p in enumerate(points):
             add(2, cids[i % len(cids)], name, p, round((i * 137.5) % 360 - 180, 1),
                 'Retail sightings of Jabbithole creature %d "%s" (level 13) in Outpost M-13, merged within %s (reference); the facing is a guess'
-                % (jh, name, {'Space Fraz': '15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester)', 'Larval Infector': '7 m', 'Infector Embryo': '7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z)'}.get(name, '4 m')),
+                % (jh, name, {'Space Fraz': '15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester)', 'M-13 Miner': '0 m: each where it was seen (a community tester)', 'Steady Traveler Mercenary': '4 m, only the two northern spots (a community tester)'}.get(name, '4 m')),
                 'reference')
         if name == 'Space Frizlet':
             for i, p in enumerate(M13_FRIZLET_PAIRS):
@@ -354,16 +360,19 @@ def m13_spawns():
         'Objective 4700 "Kill the Novaburn Leader" at WorldLocation2 49537 (derived); there is no leader creature, a Plunderer stands in (guess)', 'guess', role='elite', encounter='novaburn_leader')
 
     a, b = wl(17282), wl(17235)
-    # The hive where the retail captures saw it (Jabbithole, normal rows): Infected Miners (4429, 101 sightings)
-    # and Hive Infectors (4438, 92) merged within 8 m (they move in a fight; an infector spot seen once is left
-    # out), the Hive Pods (4432, 17) where each was seen (they don't move).
-    for cid, nm, jh, points in [(23500, 'Infected Miner', '4429 "Infected Miner", merged within 8 m', M13_HIVE['miner']),
-                                (23514, 'Hive Pod', '4432 "Hive Pod", each where it was seen', M13_HIVE['pod']),
-                                (23536, 'Hive Infector', '4438 "Hive Infector", merged within 8 m, spots seen once left out', M13_HIVE['infector'])]:
-        for i, pos in enumerate(points):
-            add(4, cid, nm, pos, round((i * 137.5) % 360 - 180, 1),
-                'Objective 256 "Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature %s in Outpost M-13 (reference); the facing is a guess' % jh,
-                'reference')
+    # The hive: the Hive Pods where the captures saw each, and the infectors and infected miners as placed in the
+    # client by a community tester (M13_HIVE_GROUPS); all from the landing on (phase 2), as in retail.
+    hive_basis = 'Objective 256 "Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). '
+    for i, pos in enumerate(M13_HIVE_PODS):
+        add(2, 23514, 'Hive Pod', pos, round((i * 137.5) % 360 - 180, 1),
+            hive_basis + 'Retail sightings of Jabbithole creature 4432 "Hive Pod", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess', 'reference')
+    for pos, yaw, kind, n in M13_HIVE_GROUPS:
+        cid, nm = (23536, 'Hive Infector') if kind == 'infector' else (23500, 'Infected Miner')
+        for j in range(n):
+            a = j * 2 * math.pi / n
+            p = pos if n == 1 else [pos[0] + 2.0 * math.cos(a), pos[1], pos[2] + 2.0 * math.sin(a)]
+            add(2, cid, nm, p, yaw,
+                hive_basis + 'Placed in the client by a community tester (%s %s %s, facing %s: %s); four miners stand 2 m round the place (guess); from the landing on (retail)' % (pos[0], pos[1], pos[2], yaw, 'one infector' if n == 1 else 'four infected miners'), 'reference')
     add(5, 23513, 'Hive Queen', [b[0], b[1], b[2] - 4.0], 180.0,
         'Objective 257 "Kill the $(creature=23513) in the Abandoned Space Mine" at WorldLocation2 17235 (derived); TargetGroup 5318 = Creature2 23455/23513/69078 (derived); at the end of the mine (guess)', 'guess', role='boss', encounter='hive_queen')
 
@@ -371,12 +380,12 @@ def m13_spawns():
     add(6, 23532, 'Captain Milo', shuttle, 0.0,
         'Objective 5134 "Head to Captain Milo\'s shuttle outside the mine" at WorldLocation2 51261 (derived, completes the event: flag 0x10)', 'derived')
     # The end: a blue ring beside the shuttle (stepping in completes 5134, the event's `centers`) and the shuttle's
-    # ladder out of the expedition. (No extra shuttle unit: the shuttle is part of the map; retail shows no second one.)
+    # control panel out of the expedition. (No extra shuttle unit: the shuttle is part of the map; retail shows no second one.)
     add(6, 69886, 'Objective Ring', M13_END_RING, 0.0,
         "The ring that marks the end (retail: a blue ring here, stepping in completes the expedition; the place measured in the client by a community tester). Creature2 69886 'W1319 - Gather Marker Veteran Outside' is this map's only ring unit (display group 32958, the client's objective ring); that it serves here too is a guess")
     spawns[-1].update({'faction1': 219, 'faction2': 219})
-    add(6, 23596, 'Return to Nexus', M13_EXIT_LADDER, M13_EXIT_LADDER_YAW,
-        "The shuttle's ladder out (retail: a ladder that teleports out, at about this place measured in the client by a community tester). Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644, range 3 m) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)", 'reference')
+    add(6, 23596, 'Return to Nexus', M13_EXIT_PANEL_OUT, M13_EXIT_PANEL_OUT_YAW,
+        "The shuttle's control panel out (retail: a panel that takes the group out, display group 27219 = PRP_ControlPanel_ShipHand_000, at about this place measured in the client by a community tester). Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644, range 3 m) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)", 'reference')
     spawns[-1].update({'entity_type': 14, 'faction1': 219, 'faction2': 219})
     return spawns
 
@@ -401,10 +410,10 @@ M13_PORTALS = [
      "creature_id": 51752, "instance_portal_id": 15, "position": [-2375.09, -770.31, -3383.74], "yaw": 11.5,
      "source": "derived",
      "basis": "creature_spawns.json world 22 (object spawns): Creature2 51752 'Transport to Steady Traveler - Ellevar - CM1', entity type 14, InstancePortal 15"},
-    {"kind": "exit_portal", "label": "Return to Nexus (the shuttle's ladder at the end)", "world_id": 1319,
-     "creature_id": 23596, "instance_portal_id": 16, "position": M13_EXIT_LADDER, "yaw": M13_EXIT_LADDER_YAW,
+    {"kind": "exit_portal", "label": "Return to Nexus (the shuttle's control panel at the end)", "world_id": 1319,
+     "creature_id": 23596, "instance_portal_id": 16, "position": M13_EXIT_PANEL_OUT, "yaw": M13_EXIT_PANEL_OUT_YAW,
      "provenance": "reference",
-     "basis": "Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644) (derived): retail has a ladder at Milo's shuttle that teleports out; the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"},
+     "basis": "Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644) (derived): retail has a control panel at Milo's shuttle that takes the group out (display group 27219 = PRP_ControlPanel_ShipHand_000); the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"},
 ]
 
 
@@ -443,7 +452,7 @@ def m13_doc():
         "phases": {"event_id": 108, "basis": "Designed rooms (expedition_definitions.py): see public_event_definitions.json phase_on", "counts": {}},
         "notes": [
             "Open-world doors: four Creature2 'Transport to Steady Traveler' portals (entity type 14) stand in the static spawn data of Algoroc (Exile) and Auroria (Dominion), InstancePortal 29 and 15, levels 12-16; the expedition is also entered through the group finder, !instance enter 1319 or the admin portal.",
-            "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 23596 stands as the shuttle's ladder at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
+            "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 23596 stands as the shuttle's control panel at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
             "Encounter scripts (script blocks of the encounters): tools/research/expedition_encounters.py."
         ],
         "sources": ["docs/raids/expeditions-and-shiphands.md"]

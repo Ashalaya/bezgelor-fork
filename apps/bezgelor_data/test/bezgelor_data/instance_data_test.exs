@@ -244,7 +244,7 @@ defmodule BezgelorData.InstancesTest do
     assert Instances.for_world(1319) == m13
     assert Instances.validate(m13) == []
     assert %{world_location_id: 16_970} = Instances.start(m13)
-    assert Instances.phases(m13) == [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    assert Instances.phases(m13) == [0, 1, 2, 3, 5, 6, 7, 8]
     assert Instances.encounter_creatures(m13) == %{23_455 => "rorgh", 23_513 => "hive_queen", 69_078 => "hive_queen"}
 
     # Four open-world doors (Creature2 "Transport to Steady Traveler", InstancePortal 15 and 29).
@@ -255,7 +255,7 @@ defmodule BezgelorData.InstancesTest do
     # Every spawn has the faction of its Creature2 row (without one a creature stands neutral, faction 219).
     # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt;
     # the Exit Panel, 23470, and the Door Controls, 41221, are consoles; the Lonely Lost Larvae, 29718, are friendly to all;
-    # the end's ring, 69886, and the ladder out, 23596, are objects.)
+    # the end's ring, 69886, and the control panel out, 23596, are objects.)
     for s <- Instances.spawns(m13, :normal), s.creature_id not in [23_451, 23_470, 41_221, 29_718, 69_886, 23_596], s.entity_type != 4,
         do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466, 858, 859, 843], "#{s.id} #{s.creature_id}")
 
@@ -288,7 +288,7 @@ defmodule BezgelorData.InstancesTest do
     assert [[-466.58, -504.69, 434.6], [-478.99, -504.78, 437.44], [-479.85, -504.73, 424.88]] =
              for(%{"creature_id" => 29_718, "phase" => 2, "faction1" => 219} = s <- m13["spawns"], do: s["position"])
 
-    # The end (retail, measured in the client): the blue ring beside Milo's shuttle and the shuttle's ladder out
+    # The end (retail, measured in the client): the blue ring beside Milo's shuttle and the shuttle's control panel out
     # (Creature2 23596, InstancePortal 16), both with phase 6; no second shuttle unit.
     assert [%{"phase" => 6, "position" => [-382.42, -500.52, 136.91]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 69_886))
     assert [%{"phase" => 6, "position" => [-403.96, -487.69, 115.41], "entity_type" => 14}] =
@@ -301,8 +301,19 @@ defmodule BezgelorData.InstancesTest do
     assert [{-223.3, -54.3}, {-198.5, -89.2}, {-180.0, -102.5}, {-146.0, -11.0}, {-141.0, -31.0}, {-139.0, -78.0}] =
              for(%{"creature_id" => 23_626, "position" => [x, _y, z]} <- m13["spawns"], do: {x, z})
 
-    # The Steady Traveler Mercenaries are left out for now (seen at the dead miners; their step is not yet known).
-    refute Enum.any?(m13["spawns"], &(&1["creature_id"] in [23_560, 23_511]))
+    # Of the Steady Traveler Mercenaries only the two northern sightings; the five M-13 Miners each where seen, the two
+    # guards where the level 50 rows were seen (a community tester).
+    assert [[-200.0, -499.0, -23.0], [-206.0, -499.0, -26.0]] =
+             for(%{"creature_id" => c} = s <- m13["spawns"], c in [23_560, 23_511], do: s["position"])
+    assert 5 == Enum.count(m13["spawns"], &(&1["creature_id"] in [29_469, 29_470]))
+    assert 2 == Enum.count(m13["spawns"], &(&1["creature_id"] in [29_471, 29_477]))
+
+    # The hive from the landing on (phase 2): the 17 pods, one infector at each of two places and four infected miners
+    # at each of three (placed in the client); the hall's young are the event script's (no spawns here).
+    hive = Enum.filter(m13["spawns"], &(&1["creature_id"] in [23_514, 23_536, 23_500]))
+    assert Enum.all?(hive, &(&1["phase"] == 2))
+    assert %{23_514 => 17, 23_536 => 2, 23_500 => 12} == Enum.frequencies_by(hive, & &1["creature_id"])
+    refute Enum.any?(m13["spawns"], &(&1["creature_id"] in [29_612, 29_703]))
   end
 
   test "validation names what is missing" do

@@ -332,7 +332,7 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       # Search the mine by standing in it; the hive (phase 4) and its queen (5).
       move(zone, player, wl(17_282))
       await_status(zone, 108, 1439, :succeeded)
-      assert eventually(fn -> count_of(zone, 23_500) + count_of(zone, 23_514) + count_of(zone, 23_536) == 30 end, 10_000)
+      assert eventually(fn -> count_of(zone, 23_500) + count_of(zone, 23_514) + count_of(zone, 23_536) == 31 end, 10_000)
       advance(zone, 108, 256, 30)
       assert eventually(fn -> count_of(zone, 23_513) == 1 end, 10_000)
       advance(zone, 108, 257)

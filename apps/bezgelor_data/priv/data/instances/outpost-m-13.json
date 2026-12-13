@@ -139,7 +139,7 @@
   },
   {
    "kind": "exit_portal",
-   "label": "Return to Nexus (the shuttle's ladder at the end)",
+   "label": "Return to Nexus (the shuttle's control panel at the end)",
    "world_id": 1319,
    "creature_id": 23596,
    "instance_portal_id": 16,
@@ -150,7 +150,7 @@
    ],
    "yaw": -6.88,
    "provenance": "reference",
-   "basis": "Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644) (derived): retail has a ladder at Milo's shuttle that teleports out; the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"
+   "basis": "Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644) (derived): retail has a control panel at Milo's shuttle that takes the group out (display group 27219 = PRP_ControlPanel_ShipHand_000); the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"
   }
  ],
  "objectives": [],
@@ -1215,7 +1215,7 @@
    ],
    "yaw": -180.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 5739 \"M-13 Security Guard\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 28523 \"M-13 Security Guard\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
    "faction1": 466,
    "faction2": 466,
    "provenance": "reference"
@@ -1225,45 +1225,45 @@
    "creature_id": 29477,
    "name": "M-13 Security Guard",
    "position": [
-    -201.0,
+    -234.0,
     -498.0,
-    36.0
+    27.0
    ],
    "yaw": -42.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 5739 \"M-13 Security Guard\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 28523 \"M-13 Security Guard\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
    "faction1": 466,
    "faction2": 466,
    "provenance": "reference"
   },
   {
    "id": "p2-45",
-   "creature_id": 29471,
-   "name": "M-13 Security Guard",
+   "creature_id": 29469,
+   "name": "M-13 Miner",
    "position": [
-    -234.0,
+    -250.0,
     -498.0,
-    27.0
+    -3.0
    ],
-   "yaw": 95.0,
+   "yaw": -180.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 5739 \"M-13 Security Guard\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 0 m: each where it was seen (a community tester) (reference); the facing is a guess",
    "faction1": 466,
    "faction2": 466,
    "provenance": "reference"
   },
   {
    "id": "p2-46",
-   "creature_id": 29469,
+   "creature_id": 29470,
    "name": "M-13 Miner",
    "position": [
-    -251.5,
+    -253.0,
     -498.0,
     -3.0
    ],
-   "yaw": -180.0,
+   "yaw": -42.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 0 m: each where it was seen (a community tester) (reference); the facing is a guess",
    "faction1": 466,
    "faction2": 466,
    "provenance": "reference"
@@ -1279,7 +1279,7 @@
    ],
    "yaw": 95.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 0 m: each where it was seen (a community tester) (reference); the facing is a guess",
    "faction1": 466,
    "faction2": 466,
    "provenance": "reference"
@@ -1289,611 +1289,67 @@
    "creature_id": 29470,
    "name": "M-13 Miner",
    "position": [
-    -197.0,
-    -497.0,
-    34.0
+    -194.0,
+    -498.0,
+    17.0
    ],
    "yaw": -127.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 0 m: each where it was seen (a community tester) (reference); the facing is a guess",
    "faction1": 466,
    "faction2": 466,
    "provenance": "reference"
   },
   {
    "id": "p2-49",
-   "creature_id": 29612,
-   "name": "Larval Infector",
+   "creature_id": 29469,
+   "name": "M-13 Miner",
    "position": [
-    -328.8,
-    -503.0,
-    147.8
+    -197.0,
+    -497.0,
+    34.0
    ],
-   "yaw": -180.0,
+   "yaw": 10.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
+   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 0 m: each where it was seen (a community tester) (reference); the facing is a guess",
+   "faction1": 466,
+   "faction2": 466,
    "provenance": "reference"
   },
   {
    "id": "p2-50",
-   "creature_id": 29612,
-   "name": "Larval Infector",
+   "creature_id": 23560,
+   "name": "Steady Traveler Mercenary",
    "position": [
-    -321.2,
-    -503.4,
-    138.6
+    -200.0,
+    -499.0,
+    -23.0
    ],
-   "yaw": -42.5,
+   "yaw": -180.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
+   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m, only the two northern spots (a community tester) (reference); the facing is a guess",
+   "faction1": 843,
+   "faction2": 843,
    "provenance": "reference"
   },
   {
    "id": "p2-51",
-   "creature_id": 29612,
-   "name": "Larval Infector",
+   "creature_id": 23511,
+   "name": "Steady Traveler Mercenary",
    "position": [
-    -284.5,
-    -506.0,
-    113.7
+    -206.0,
+    -499.0,
+    -26.0
    ],
-   "yaw": 95.0,
+   "yaw": -42.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
+   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m, only the two northern spots (a community tester) (reference); the facing is a guess",
+   "faction1": 843,
+   "faction2": 843,
    "provenance": "reference"
   },
   {
    "id": "p2-52",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -239.2,
-    -503.0,
-    112.3
-   ],
-   "yaw": -127.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-53",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -273.5,
-    -506.0,
-    113.6
-   ],
-   "yaw": 10.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-54",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -297.8,
-    -506.0,
-    95.5
-   ],
-   "yaw": 147.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-55",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -263.1,
-    -506.0,
-    131.5
-   ],
-   "yaw": -75.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-56",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -299.0,
-    -506.0,
-    111.3
-   ],
-   "yaw": 62.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-57",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -252.5,
-    -503.6,
-    110.3
-   ],
-   "yaw": -160.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-58",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -264.0,
-    -505.5,
-    123.5
-   ],
-   "yaw": -22.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-59",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -286.0,
-    -506.0,
-    127.0
-   ],
-   "yaw": 115.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-60",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -271.4,
-    -506.0,
-    105.3
-   ],
-   "yaw": -107.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-61",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -293.2,
-    -506.0,
-    133.5
-   ],
-   "yaw": 30.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-62",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -292.0,
-    -506.0,
-    101.0
-   ],
-   "yaw": 167.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-63",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -305.3,
-    -506.0,
-    95.0
-   ],
-   "yaw": -55.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-64",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -247.5,
-    -503.0,
-    129.5
-   ],
-   "yaw": 82.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-65",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -281.0,
-    -506.0,
-    107.0
-   ],
-   "yaw": -140.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-66",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -227.5,
-    -503.0,
-    123.5
-   ],
-   "yaw": -2.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-67",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -245.0,
-    -503.0,
-    116.0
-   ],
-   "yaw": 135.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-68",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -281.0,
-    -506.0,
-    97.0
-   ],
-   "yaw": -87.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-69",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -263.0,
-    -506.0,
-    109.0
-   ],
-   "yaw": 50.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-70",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -316.0,
-    -504.0,
-    139.0
-   ],
-   "yaw": -172.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-71",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -235.0,
-    -503.0,
-    102.0
-   ],
-   "yaw": -35.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-72",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -282.0,
-    -506.0,
-    133.0
-   ],
-   "yaw": 102.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-73",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -223.0,
-    -503.0,
-    135.0
-   ],
-   "yaw": -120.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-74",
-   "creature_id": 29612,
-   "name": "Larval Infector",
-   "position": [
-    -232.0,
-    -503.0,
-    120.0
-   ],
-   "yaw": 155.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4415 \"Larval Infector\" (level 13) in Outpost M-13, merged within 7 m (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-75",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -289.8,
-    -506.0,
-    113.9
-   ],
-   "yaw": -180.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-76",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -299.0,
-    -506.0,
-    94.7
-   ],
-   "yaw": -42.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-77",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -279.2,
-    -506.0,
-    114.3
-   ],
-   "yaw": 95.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-78",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -286.2,
-    -506.0,
-    129.0
-   ],
-   "yaw": -127.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-79",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -266.0,
-    -506.0,
-    105.0
-   ],
-   "yaw": 10.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-80",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -268.0,
-    -506.0,
-    126.0
-   ],
-   "yaw": 147.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-81",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -290.0,
-    -506.0,
-    108.0
-   ],
-   "yaw": -75.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-82",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -294.0,
-    -506.0,
-    91.0
-   ],
-   "yaw": 62.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-83",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -299.2,
-    -506.0,
-    114.2
-   ],
-   "yaw": -160.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-84",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -254.0,
-    -504.0,
-    112.0
-   ],
-   "yaw": -22.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-85",
-   "creature_id": 29703,
-   "name": "Infector Embryo",
-   "position": [
-    -264.0,
-    -505.5,
-    119.0
-   ],
-   "yaw": 115.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 4437 \"Infector Embryo\" (level 13) in Outpost M-13, merged within 7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z) (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-86",
    "creature_id": 29718,
    "name": "Lonely Lost Larva",
    "position": [
@@ -1909,7 +1365,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-87",
+   "id": "p2-53",
    "creature_id": 29718,
    "name": "Lonely Lost Larva",
    "position": [
@@ -1925,7 +1381,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-88",
+   "id": "p2-54",
    "creature_id": 29718,
    "name": "Lonely Lost Larva",
    "position": [
@@ -2087,199 +1543,7 @@
    "provenance": "guess"
   },
   {
-   "id": "p4-1",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -354.4,
-    -540.0,
-    345.6
-   ],
-   "yaw": -180.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-2",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -358.2,
-    -540.0,
-    336.0
-   ],
-   "yaw": -42.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-3",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -350.4,
-    -540.0,
-    411.6
-   ],
-   "yaw": 95.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-4",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -352.0,
-    -540.0,
-    341.0
-   ],
-   "yaw": -127.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-5",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -359.4,
-    -540.0,
-    373.9
-   ],
-   "yaw": 10.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-6",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -347.6,
-    -540.0,
-    371.0
-   ],
-   "yaw": 147.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-7",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -362.6,
-    -540.0,
-    385.3
-   ],
-   "yaw": -75.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-8",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -338.0,
-    -541.0,
-    386.7
-   ],
-   "yaw": 62.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-9",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -336.6,
-    -541.0,
-    399.3
-   ],
-   "yaw": -160.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-10",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -346.8,
-    -541.0,
-    396.7
-   ],
-   "yaw": -22.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-11",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -350.0,
-    -540.0,
-    354.5
-   ],
-   "yaw": 115.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-12",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -331.0,
-    -541.0,
-    402.0
-   ],
-   "yaw": -107.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4429 \"Infected Miner\", merged within 8 m in Outpost M-13 (reference); the facing is a guess",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "reference"
-  },
-  {
-   "id": "p4-13",
+   "id": "p2-55",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2288,14 +1552,14 @@
     383.0
    ],
    "yaw": -180.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-14",
+   "id": "p2-56",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2304,14 +1568,14 @@
     430.0
    ],
    "yaw": -42.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-15",
+   "id": "p2-57",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2320,14 +1584,14 @@
     393.0
    ],
    "yaw": 95.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-16",
+   "id": "p2-58",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2336,14 +1600,14 @@
     409.0
    ],
    "yaw": -127.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-17",
+   "id": "p2-59",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2352,14 +1616,14 @@
     374.0
    ],
    "yaw": 10.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-18",
+   "id": "p2-60",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2368,14 +1632,14 @@
     430.0
    ],
    "yaw": 147.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-19",
+   "id": "p2-61",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2384,14 +1648,14 @@
     401.0
    ],
    "yaw": -75.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-20",
+   "id": "p2-62",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2400,14 +1664,14 @@
     359.0
    ],
    "yaw": 62.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-21",
+   "id": "p2-63",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2416,14 +1680,14 @@
     386.0
    ],
    "yaw": -160.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-22",
+   "id": "p2-64",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2432,14 +1696,14 @@
     398.0
    ],
    "yaw": -22.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-23",
+   "id": "p2-65",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2448,14 +1712,14 @@
     438.0
    ],
    "yaw": 115.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-24",
+   "id": "p2-66",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2464,14 +1728,14 @@
     445.0
    ],
    "yaw": -107.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-25",
+   "id": "p2-67",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2480,14 +1744,14 @@
     443.0
    ],
    "yaw": 30.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-26",
+   "id": "p2-68",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2496,14 +1760,14 @@
     411.0
    ],
    "yaw": 167.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-27",
+   "id": "p2-69",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2512,14 +1776,14 @@
     418.0
    ],
    "yaw": -55.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-28",
+   "id": "p2-70",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2528,14 +1792,14 @@
     386.0
    ],
    "yaw": 82.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-29",
+   "id": "p2-71",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
@@ -2544,184 +1808,232 @@
     423.0
    ],
    "yaw": -140.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen in Outpost M-13 (reference); the facing is a guess",
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
    "provenance": "reference"
   },
   {
-   "id": "p4-30",
+   "id": "p2-72",
    "creature_id": 23536,
    "name": "Hive Infector",
    "position": [
-    -337.6,
-    -540.0,
-    360.4
+    -331.9,
+    -537.92,
+    360.73
    ],
-   "yaw": -180.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": -103.07,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-331.9 -537.92 360.73, facing -103.07: one infector); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p4-31",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-73",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -359.9,
-    -540.0,
-    427.4
+    -363.64,
+    -540.59,
+    399.48
    ],
-   "yaw": -42.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": 140.54,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p4-32",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-74",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -323.8,
-    -540.0,
-    456.7
+    -365.64,
+    -540.59,
+    401.48
    ],
-   "yaw": 95.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": 140.54,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p4-33",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-75",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -367.1,
-    -540.0,
-    420.9
+    -367.64,
+    -540.59,
+    399.48
    ],
-   "yaw": -127.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": 140.54,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p4-34",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-76",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -382.0,
-    -540.0,
-    430.4
+    -365.64,
+    -540.59,
+    397.48
    ],
-   "yaw": 10.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": 140.54,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p4-35",
+   "id": "p2-77",
    "creature_id": 23536,
    "name": "Hive Infector",
    "position": [
-    -358.4,
-    -540.0,
-    410.2
+    -367.74,
+    -540.67,
+    432.48
    ],
-   "yaw": 147.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": 137.86,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-367.74 -540.67 432.48, facing 137.86: one infector); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p4-36",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-78",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -409.5,
-    -539.0,
-    441.0
+    -330.2,
+    -541.36,
+    403.84
    ],
-   "yaw": -75.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": -84.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p4-37",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-79",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -368.0,
-    -540.0,
-    431.5
+    -332.2,
+    -541.36,
+    405.84
    ],
-   "yaw": 62.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": -84.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p4-38",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-80",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -363.7,
-    -540.0,
-    406.0
+    -334.2,
+    -541.36,
+    403.84
    ],
-   "yaw": -160.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": -84.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p4-39",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-81",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -347.7,
-    -539.0,
-    350.0
+    -332.2,
+    -541.36,
+    401.84
    ],
-   "yaw": -22.5,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": -84.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
   },
   {
-   "id": "p4-40",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-82",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -362.0,
-    -540.0,
-    391.7
+    -349.93,
+    -540.54,
+    356.28
    ],
-   "yaw": 115.0,
-   "phase": 4,
-   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4438 \"Hive Infector\", merged within 8 m, spots seen once left out in Outpost M-13 (reference); the facing is a guess",
+   "yaw": 72.62,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "faction1": 513,
+   "faction2": 513,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-83",
+   "creature_id": 23500,
+   "name": "Infected Miner",
+   "position": [
+    -351.93,
+    -540.54,
+    358.28
+   ],
+   "yaw": 72.62,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "faction1": 513,
+   "faction2": 513,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-84",
+   "creature_id": 23500,
+   "name": "Infected Miner",
+   "position": [
+    -353.93,
+    -540.54,
+    356.28
+   ],
+   "yaw": 72.62,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
+   "faction1": 513,
+   "faction2": 513,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-85",
+   "creature_id": 23500,
+   "name": "Infected Miner",
+   "position": [
+    -351.93,
+    -540.54,
+    354.28
+   ],
+   "yaw": 72.62,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place (guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
    "provenance": "reference"
@@ -2787,7 +2099,7 @@
    ],
    "yaw": -6.88,
    "phase": 6,
-   "basis": "The shuttle's ladder out (retail: a ladder that teleports out, at about this place measured in the client by a community tester). Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644, range 3 m) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)",
+   "basis": "The shuttle's control panel out (retail: a panel that takes the group out, display group 27219 = PRP_ControlPanel_ShipHand_000, at about this place measured in the client by a community tester). Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644, range 3 m) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)",
    "entity_type": 14,
    "faction1": 219,
    "faction2": 219,
@@ -3036,9 +2348,8 @@
   "counts": {
    "0": 7,
    "1": 17,
-   "2": 88,
+   "2": 85,
    "3": 9,
-   "4": 40,
    "5": 1,
    "6": 3,
    "7": 1,
@@ -3047,7 +2358,7 @@
  },
  "notes": [
   "Open-world doors: four Creature2 'Transport to Steady Traveler' portals (entity type 14) stand in the static spawn data of Algoroc (Exile) and Auroria (Dominion), InstancePortal 29 and 15, levels 12-16; the expedition is also entered through the group finder, !instance enter 1319 or the admin portal.",
-  "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 23596 stands as the shuttle's ladder at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
+  "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 23596 stands as the shuttle's control panel at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
   "Encounter scripts (script blocks of the encounters): tools/research/expedition_encounters.py."
  ],
  "sources": [

@@ -11282,9 +11282,19 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   strikes in it (a strike point inside is drawn again, up to twelve times, else the strike is skipped).
   "Head to Captain Milo's shuttle" (5134) completes at a blue ring beside the shuttle, measured in the client
   (-382.42 -500.52 136.91, radius 5 m: the event's new `centers` key), not on WorldLocation2 51261; the ring is
-  Creature2 69886, the map's only ring unit (its use here is a guess). The shuttle's ladder out is Creature2 23596
+  Creature2 69886, the map's only ring unit (its use here is a guess). The shuttle's control panel out is Creature2 23596 (a Shiphand control panel model)
   "Return to Nexus" (InstancePortal 16) at about -403.96 -487.69 115.41, standing from phase 6 on (guess); the extra
   Shiphand Shuttle unit (11470) is gone (retail shows none).
+- **Outpost M-13's hive and hall from the landing on** (2026-12-13, a community tester). The hive stands from the
+  landing (phase 2), not from "Defeat Hive Pods..." (256), so `early_kills` keeps a kill made before that step opens.
+  Its Hive Pods stay where the captures saw each; its Infected Miners and Hive Infectors are one infector, or four
+  infected miners 2 m round the place (the spread is a guess), at each of five places measured in the client; the
+  other sightings are gone. The hall's young are no document spawns: `Scripts.OutpostM13.Event` puts by each of
+  seven dead miners marked on the client's map a group drawn at random each run (three Larval Infectors, two and
+  two Infector Embryos, one and three, or four embryos), 2.5 m round the corpse (guess). A Rescued Miner jogs
+  (4 m/s, guess) towards the mine's mouth (-340/300, guess) and is gone once there, at most 15 s later. The M-13
+  Miners stand on each of their five sightings (Jabbithole 6106), the guards on the two of the level 50 rows
+  (28523), and the two northern Steady Traveler Mercenary sightings (11697) have one each.
 - **Outpost M-13's creature abilities** (2026-12-13). The Jabbithole pages of this map's Hive Infector (4438), Larval
   Infector (4415), Space Fraz (12022) and Space Frizlet (11872) list more than the generic list had for their
   Creature2 rows (and nothing for the veteran rows): designed records in creature_abilities.json give each row, normal

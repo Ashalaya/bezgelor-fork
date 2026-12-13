@@ -79,10 +79,16 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
 
   # A Hive Pod that breaks lets out the miner cocooned in it (retail, a community tester): Creature2 23571
   # "Rescued Miner- Fodder - Unarmed - W1319" (69126 on veteran, Friendly To All 219) stands up where the
-  # pod was. That he stays there is ours (designed).
+  # pod was and jogs out of the mine, then is gone (retail). The way out (towards the barracks gate, the
+  # mine's mouth), the pace (a jog) and when he goes are ours (designed).
   @hive_pods [23_514, 69_079]
   @rescued_miner %{normal: 23_571, veteran: 69_126}
   @friendly 219
+  # Where a rescued miner runs: the mine's mouth by the barracks (guess), at a jog.
+  @mine_mouth {-340.0, -530.0, 300.0}
+  @jog_speed 4.0
+  @stand_up_ms 1_500
+  @run_max_ms 15_000
 
   @impl true
   def on_unit_death(%{type: :creature, creature_id: cid} = pod, _killer, ctx) when cid in @hive_pods,
@@ -91,12 +97,27 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   def on_unit_death(_unit, _killer, _ctx), do: :ok
 
   @doc false
-  def rescued_miner(%{position: {_, _, _} = at}, ctx) do
+  def rescued_miner(%{position: {x, y, z} = at} = pod, ctx) do
     {cid, level} = if veteran?(ctx), do: {@rescued_miner.veteran, 50}, else: {@rescued_miner.normal, 14}
-    [{:spawn, cid, at, %{tag: :rescued_miners, level: level, faction: @friendly, yaw: :rand.uniform() * 2 * :math.pi()}}]
+    tag = {:rescued_miner, Map.get(pod, :guid, :erlang.unique_integer([:positive]))}
+    # (out towards the mine's mouth, at his own height: the mover keeps him on the ground)
+    {mx, _, mz} = @mine_mouth
+    out = {mx, y, mz}
+    ms = round(:math.sqrt((mx - x) ** 2 + (mz - z) ** 2) / @jog_speed * 1000)
+
+    [
+      {:spawn, cid, at, %{tag: tag, level: level, faction: @friendly, yaw: :rand.uniform() * 2 * :math.pi()}},
+      {:timer, {:rescued_run, tag, out}, @stand_up_ms},
+      {:timer, {:rescued_gone, tag}, @stand_up_ms + min(ms, @run_max_ms)}
+    ]
   end
 
   def rescued_miner(_pod, _ctx), do: []
+
+  @impl true
+  def on_timer({:rescued_run, tag, out}, _data, _ctx), do: [{:move_to, {:spawned, tag}, out, @jog_speed}]
+  def on_timer({:rescued_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+  def on_timer(_name, _data, _ctx), do: :ok
 
   @impl true
   def on_load(ctx) do
@@ -215,10 +236,48 @@ defmodule BezgelorWorld.Scripts.OutpostM13.Event do
 
   defp special(2, ctx) do
     [{:teleport, :players, outpost_arrival()}] ++
-      for p <- BezgelorWorld.Script.Context.players(ctx), spell <- @surface_auras, do: {:apply_aura, p.guid, spell}
+      for(p <- BezgelorWorld.Script.Context.players(ctx), spell <- @surface_auras, do: {:apply_aura, p.guid, spell}) ++
+      hall_groups(BezgelorWorld.Scripts.OutpostM13.veteran?(ctx))
   end
 
   defp special(_, _ctx), do: []
+
+  # The hive's young in the outpost hall (a community tester, from the client's map): by each of seven dead miners
+  # a group of three or four waits from the landing on, at random each run: three Larval Infectors, two and two
+  # Infector Embryos, one and three, or four embryos (Creature2 29612 / 29703; 69084 / 69085 on veteran).
+  @hall_dead_miners [
+    {-330.0, -506.0, 118.0},
+    {-329.0, -503.0, 151.0},
+    {-314.0, -506.0, 90.0},
+    {-292.0, -506.0, 137.0},
+    {-280.0, -506.0, 103.0},
+    {-259.0, -506.0, 135.0},
+    {-234.0, -503.0, 105.0}
+  ]
+  @hall_groups [{3, 0}, {2, 2}, {1, 3}, {0, 4}]
+  @larval %{false => 29_612, true => 69_084}
+  @embryo %{false => 29_703, true => 69_085}
+  @hive_faction 513
+
+  @doc "The dead miners in the hall with a group of the hive's young by them."
+  def hall_dead_miners, do: @hall_dead_miners
+
+  @doc false
+  def hall_groups(veteran?) do
+    level = if veteran?, do: 50, else: 14
+
+    Enum.flat_map(@hall_dead_miners, fn {x, y, z} ->
+      {larvals, embryos} = Enum.random(@hall_groups)
+      group = List.duplicate(@larval[veteran?], larvals) ++ List.duplicate(@embryo[veteran?], embryos)
+      n = length(group)
+
+      for {cid, i} <- Enum.with_index(group) do
+        angle = i * 2 * :math.pi() / n
+        {:spawn, cid, {x + 2.5 * :math.cos(angle), y, z + 2.5 * :math.sin(angle)},
+         %{tag: :hall_young, level: level, faction: @hive_faction, yaw: angle + :math.pi()}}
+      end
+    end)
+  end
 
   # The marker's world and zone (the surface), the measured place and facing.
   @doc false

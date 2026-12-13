@@ -67,6 +67,24 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
 
     :ok = fire(zone, :on_unit_death, [pod, nil], OutpostM13)
     assert eventually(fn -> length(creatures_of(zone, 23_571, at, 1.0)) == 1 end, 5_000)
+    # then jogs out of the mine (retail): off towards the mine's mouth, and is gone after
+    assert_action(zone, {:move_to, {:spawned, {:rescued_miner, 900_002}}, _, 4.0}, 3_000)
+  end
+
+  test "by each of the hall's seven dead miners a group of three or four of the hive's young" do
+    groups = OutpostM13.Event.hall_groups(false)
+    near = fn {x, _, z} -> Enum.min_by(OutpostM13.Event.hall_dead_miners(), fn {mx, _, mz} -> (mx - x) ** 2 + (mz - z) ** 2 end) end
+    by_miner = Enum.group_by(groups, fn {:spawn, _, at, _} -> near.(at) end, fn {:spawn, cid, _, _} -> cid end)
+
+    assert map_size(by_miner) == 7
+    for {_miner, cids} <- by_miner do
+      larvals = Enum.count(cids, &(&1 == 29_612))
+      embryos = Enum.count(cids, &(&1 == 29_703))
+      assert {larvals, embryos} in [{3, 0}, {2, 2}, {1, 3}, {0, 4}]
+    end
+
+    # veteran rows on veteran
+    assert Enum.all?(OutpostM13.Event.hall_groups(true), fn {:spawn, cid, _, _} -> cid in [69_084, 69_085] end)
   end
 
   test "a searched dead miner wakes one to three Infector Embryos, once" do
