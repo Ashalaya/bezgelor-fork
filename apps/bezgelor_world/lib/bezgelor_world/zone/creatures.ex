@@ -1048,6 +1048,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     creature_state =
       creature_state
+      |> CreatureCombat.clear_hostility()
       |> then(&%{&1 | entity: %{&1.entity | position: position}})
       |> Map.merge(%{move: nil, leash_position: nil, announced_target: nil, auras: %{}})
       |> Map.drop([:threat_seen, :threat_sent])
