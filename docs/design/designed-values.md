@@ -12273,7 +12273,7 @@ Research: `docs/research/2026-10-13-hycrest-insurrection.md`, `docs/dungeons/hyc
 event, objective (text, count, failure time, anchor, flags: initial and "completes the event", which fix the order of each stage), the five
 votes, the creatures tagged with their stage and the encounter spells. The 2014 guides (GameSkinny, Wildstar Life, elijaa.org) give the
 branches, the stage contents and the medal times; archived Jabbithole pages give health and abilities. **Which stage 3 follows which
-choices outside four pairs, every position, every cadence, the escort and march speeds and the medal rule are ours.**
+choices for two of the nine pairs, every position, every cadence, the escort and march speeds and the medal rule are ours.**
 
 - **Creature health: the corrected formula, no tuning.** Basis: it equals the archived Jabbithole figure for every creature checked
   (Arsenax 58,900; Rhadman 108,900; Feraakh 61,020; Groo and Twilo Pim 60,383; Field Intelligence Agent 28,076; Suppressionbot Mk. II
@@ -12286,11 +12286,16 @@ choices outside four pairs, every position, every cadence, the escort and march 
 - **Ability cadences of every boss and kit** (first cast and interval in seconds, jitter 1 s; ground telegraphs on random players are
   cast by an invisible caster, `hazard`). Basis: the spell rows give casts, telegraphs and cooldowns (derived); the ability lists are
   archived Jabbithole (reference); cadences are guesses. Where: `script.encounter.abilities`. Status: guess.
-- **The branch: stage 3 for the pairs (Farmer's Daughter, Keymaster) = Breach of Protocol, (Science of Revenge, Keymaster) and (Farmer's
-  Daughter, Jailbreak) = The Thresher Initiative, (Science of Revenge, Jailbreak) = Midnight Counterstrike; the other five pairs draw one of the
-  three.** Basis: reference for the four pairs (GameSkinny, 2014: "some outcomes may be missing"), Elijaa and Wildstar Life call the third task random.
-  The vote after stage 3 and the finale after stage 4 follow PublicEventVote 47/48/49 (derived) and GameSkinny. Where:
-  `routes.branches`; `Application` env `:hycrest_third` fixes the draw. Status: reference / guess.
+- **The branch: stage 3 for all nine pairs.** Breach of Protocol after (Farmer's Daughter, Great Escape), (Farmer's Daughter, Keymaster) and
+  (Science of Revenge, Great Escape); The Thresher Initiative after (Farmer's Daughter, Jailbreak), (Science of Revenge, Keymaster) and (Leveling
+  the Field, Great Escape); Midnight Counterstrike after (Science of Revenge, Jailbreak), (Leveling the Field, Keymaster) and (Leveling the Field,
+  Jailbreak). Basis: reference for four pairs (GameSkinny, 2014) and three more (a community tester who played on retail); the client tags every
+  mission Merciful, Tactical or Militant (`PE4xx <kind> <stage>` in the Creature2 and Spell4 descriptions: Farmer's Daughter, Great Escape and
+  Breach Merciful; Science of Revenge, Keymaster and Thresher Tactical; Leveling the Field, Jailbreak and Midnight Militant), and the seven pairs
+  follow one rule (alike keeps its kind; Merciful with Tactical gives Merciful, Tactical with Militant gives Militant, Merciful with Militant gives
+  Tactical), which gives the last two (guess). The vote after stage 3 and the finale after stage 4 follow PublicEventVote 47/48/49 (derived) and
+  GameSkinny. Where: `routes.branches`; a pair outside the table draws one of the three, `Application` env `:hycrest_third` fixes it. Status:
+  reference / derived / guess.
 - **Nobody votes: the first option wins (the first mission); the intro vote (54) defaults to "Stay Put"; the vote lasts the table's 45 s.**
   Basis: the engine's rule for votes; the default is ours. Where: `ask/3`, `on_add_to_map/2`. Status: guess.
 - **Vote 54 "Bypass Intro" belongs to the Hycrest intro (event 418), and is asked of the first player to arrive.** Basis: the tables tie it to no
