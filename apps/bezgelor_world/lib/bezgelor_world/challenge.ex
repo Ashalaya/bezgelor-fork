@@ -68,6 +68,10 @@ defmodule BezgelorWorld.Challenge do
   @flag_time_tiered 0x08
   @flag_auto_start 0x20
   @flag_start_place 0x04
+  # A Combat challenge with both counts every kill as 1 (`step/4`).
+  @flags_one_per_kill 0xA0
+  # Either: the client draws CurrentCount for the Combat challenge (`objective_completion/2`).
+  @flags_current_count 0x140
 
   # GameFormula 1268 dataint0..2: challenge reward points per tier.
   @points_formula 1268
@@ -629,7 +633,7 @@ defmodule BezgelorWorld.Challenge do
           id: id,
           type: info.type,
           target_group_id: info.target,
-          current_count: if(run, do: run.count, else: 0),
+          current_count: if(run, do: trunc(run.count), else: 0),
           goal_count: goal(info, tier),
           objective_completion: objective_completion(info, run),
           current_tier: tier,
@@ -661,11 +665,13 @@ defmodule BezgelorWorld.Challenge do
   # after the first are times, and what the client draws for the few time-tiered Combat ones is
   # unverified.
   defp objective_completion(_info, nil), do: 0
-  defp objective_completion(%{time_tiered: true}, run), do: run.count
+  defp objective_completion(%{time_tiered: true}, run), do: trunc(run.count)
 
+  # A Combat challenge counts weighted kills (`step/4`), so the count may have a fraction; the
+  # percentage is rounded down (after rounding off the float error: 4.1 of 10 is 41, not 40).
   defp objective_completion(%{tiers: tiers}, run) do
     final = max(List.last(tiers) || 1, 1)
-    min(100, div(run.count * 100, final))
+    min(100, trunc(Float.round(run.count * 100 / final, 6)))
   end
 
   defp update_packet(s, id, now),
@@ -844,7 +850,9 @@ defmodule BezgelorWorld.Challenge do
   @doc """
   Something happened that may count: `{:kill, creature_id, groups}`,
   `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. An unlocked challenge
-  without flag 0x04 starts on the first of them that it counts, in its area (`ctx`). The running
+  without flag 0x04 starts on the first of them that it counts, in its area (`ctx`).
+  `ctx.kill_credit` is the weight of the kill (1 when absent); `step/4` says
+  what a Combat challenge counts for it. The running
   challenges in `except` are left alone (a unit that already counted for them).
   """
   def event(%__MODULE__{} = s, what, now, ctx \\ %{}, except \\ []) do
@@ -855,7 +863,7 @@ defmodule BezgelorWorld.Challenge do
         info = info(run.id)
 
         if run.id not in except and counts?(info, what) do
-          {s, more} = progress(s, run.id, 1, now)
+          {s, more} = progress(s, run.id, step(info, run, what, ctx), now)
           {s, out ++ more, [run.id | counted]}
         else
           {s, out, counted}
@@ -864,6 +872,32 @@ defmodule BezgelorWorld.Challenge do
 
     {s, out ++ use_log(s, what, Enum.sort(counted))}
   end
+
+  # A kill advances a Combat challenge that is not time-tiered by the creature's weight
+  # (`ctx.kill_credit`, set by `Zone.PlayerChallenges.kill_credit/2`: a Grunt 1, a Challenger 2, a
+  # Fodder 0.4), with two exceptions. One with flags 0x20 and 0x80 counts every kill as 1: in the
+  # recorded runs of five such challenges (Splorg Stomp 440, Hacking the System 997, Smush Shrooms
+  # 59, Firestorm Fighter 449, Guardian Crusher 400) each Fodder and each Challenger counted 1
+  # (docs/design/designed-values.md; what 0x80 means is not known). One with flag 0x40 or 0x100, or
+  # with a goal of 1 for the tier being worked on, gains at least 1 per kill: the client draws
+  # CurrentCount for those, which is whole (WildStar64.exe 0x14048f880). Anything else counts 1;
+  # time-tiered challenges count each event as 1.
+  defp step(
+         %{type: @type_combat, time_tiered: false, flags: flags} = info,
+         run,
+         {:kill, _, _},
+         ctx
+       ) do
+    credit = Map.get(ctx, :kill_credit, 1)
+
+    cond do
+      (flags &&& @flags_one_per_kill) == @flags_one_per_kill -> 1
+      (flags &&& @flags_current_count) != 0 or goal(info, run.tier) <= 1 -> max(credit, 1)
+      true -> credit
+    end
+  end
+
+  defp step(_info, _run, _what, _ctx), do: 1
 
   @doc "The ids of the running challenges that `what` (as for `event/5`) would advance."
   def crediting(%__MODULE__{} = s, what),
@@ -1170,7 +1204,9 @@ defmodule BezgelorWorld.Challenge do
 
       run ->
         info = info(id)
-        count = run.count + n
+        # (Weighted kills add fractions, 0.4 a Fodder: rounded so that ten of them make 4, not
+        # 3.9999999999999996, and a tier of 4 is reached.)
+        count = if is_float(run.count + n), do: Float.round(run.count + n, 6), else: run.count + n
 
         if info.time_tiered do
           if count >= goal(info, 0) do

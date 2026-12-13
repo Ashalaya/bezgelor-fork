@@ -70,6 +70,21 @@ defmodule BezgelorWorld.BugReport.ChallengesTest do
     assert Challenges.summary(c) =~ "Active, progress 2/3, tier 0"
   end
 
+  test "a report records a weighted count as it is, not rounded down to CurrentCount" do
+    zone = start_zone()
+    player = session(zone)
+    now = System.system_time(:millisecond)
+    # Two Fodder kills (0.4 each, `Zone.PlayerChallenges.kill_credit/2`).
+    {s, _} = Challenge.activate(%Challenge{}, @gronyx, now, %{force: true})
+    {s, _} = Challenge.progress(s, @gronyx, 0.4, now)
+    {s, _} = Challenge.progress(s, @gronyx, 0.4, now)
+    set_challenges(player, s, [786])
+
+    c = Challenges.capture(player, @gronyx)
+    assert %{"active" => true, "count" => 0.8, "goal" => 3} = c
+    assert Challenges.summary(c) =~ "Active, progress 0.8/3, tier 0"
+  end
+
   test "an expired run can still be selected without claiming its progress is current" do
     zone = start_zone()
     player = session(zone)

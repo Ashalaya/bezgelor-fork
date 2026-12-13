@@ -118,7 +118,12 @@ defmodule BezgelorWorld.PublicEvent.Commands do
 
       %{challenges: s} ->
         unlocked = for({id, %{unlocked: true}} <- s.records, do: id) |> Enum.sort()
-        active = Enum.map_join(s.active, ", ", fn {id, r} -> "#{id} #{r.count} (tier #{r.tier})" end)
+
+        active =
+          Enum.map_join(s.active, ", ", fn {id, r} ->
+            "#{id} #{count_text(r.count)} (tier #{r.tier})"
+          end)
+
         "Unlocked: #{if unlocked == [], do: "none", else: Enum.join(unlocked, " ")}. Active: #{if active == "", do: "none", else: active}."
     end
   end
@@ -140,4 +145,9 @@ defmodule BezgelorWorld.PublicEvent.Commands do
   end
 
   def challenge(_args, _zone, _guid), do: @challenge_usage
+
+  # A Combat challenge's count is weighted (a Fodder kill 0.4): whole numbers without ".0".
+  defp count_text(n) when is_float(n) and n == trunc(n), do: Integer.to_string(trunc(n))
+  defp count_text(n) when is_float(n), do: :erlang.float_to_binary(n, decimals: 2)
+  defp count_text(n), do: to_string(n)
 end
