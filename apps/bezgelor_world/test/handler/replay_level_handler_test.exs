@@ -50,7 +50,16 @@ defmodule BezgelorWorld.Handler.ReplayLevelHandlerTest do
       max_health: 100
     }
 
-    character = %{id: id, name: "P#{id}", race: 1, sex: 0, class: 1, level: @player_level, faction_id: 167}
+    character = %{
+      id: id,
+      name: "P#{id}",
+      race: 1,
+      sex: 0,
+      class: 1,
+      level: @player_level,
+      faction_id: 167
+    }
+
     :ok = Instance.enter(zone, entity, character, connection(id))
 
     %{
