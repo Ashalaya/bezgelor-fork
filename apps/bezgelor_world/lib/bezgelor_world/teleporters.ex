@@ -99,6 +99,16 @@ defmodule BezgelorWorld.Teleporters do
   def carry_delay_ms,
     do: Application.get_env(:bezgelor_world, :teleporter_carry_delay_ms, @carry_delay_ms)
 
+  @doc """
+  Is a record's designed arrival used in place of its captured one? `config :bezgelor_world,
+  :teleporter_designed_arrivals, false` keeps the captured arrivals. Read when the data loads (`all/0` is cached),
+  so a change takes effect on the next start. Default on: a record's `designed_arrival` (tools/teleporters/generate.py,
+  `DESIGNED_ARRIVALS`) is where the player lands. Designed (docs/design/designed-values.md, "Teleporters").
+  """
+  @spec designed_arrivals?() :: boolean()
+  def designed_arrivals?,
+    do: Application.get_env(:bezgelor_world, :teleporter_designed_arrivals, true)
+
   @doc "Is the whole feature on? `config :bezgelor_world, :teleporters, false` turns it off."
   @spec enabled?() :: boolean()
   def enabled?, do: Application.get_env(:bezgelor_world, :teleporters, true)
@@ -343,7 +353,7 @@ defmodule BezgelorWorld.Teleporters do
       provenance: e["provenance"],
       world_id: from["world_id"],
       position: to_position(from["position"]),
-      to: location(to),
+      to: designed_arrival(location(to), e["designed_arrival"]),
       to_pad: to_position(to["position"]),
       reverse: e["reverse"],
       one_way: e["one_way"],
@@ -376,6 +386,16 @@ defmodule BezgelorWorld.Teleporters do
       _ -> base
     end
   end
+
+  # A captured arrival under the floor a player stands on is replaced by the record's designed one (generate.py
+  # `DESIGNED_ARRIVALS`), while `designed_arrivals?/0` is on.
+  defp designed_arrival(loc, %{"position" => [x, y, z]}) do
+    if designed_arrivals?(),
+      do: %{loc | position: {x * 1.0, y * 1.0, z * 1.0}},
+      else: loc
+  end
+
+  defp designed_arrival(loc, _), do: loc
 
   defp to_position([x, y, z]), do: {x * 1.0, y * 1.0, z * 1.0}
   defp to_rotation([x, y, z]), do: {x * 1.0, y * 1.0, z * 1.0}

@@ -30,6 +30,12 @@
   "instances"
  ],
  "records": {
+  "designed_event_calendar.json": {
+   "area": "Open world and spawns: Live events",
+   "sections": [
+    "rules"
+   ]
+  },
   "designed_live_events.json": {
    "area": "Open world and spawns: Live events",
    "sections": [
@@ -229,6 +235,16 @@
   }
  },
  "files": {
+  "hazard_areas.json": {
+   "area": "Open world and spawns: Environmental hazards",
+   "provenance": "derived",
+   "basis": "The Everstar Grove's Radioactive Pools (Hazard 190): the weights of the terrain layer 644 EverstarGroveTech_Eldan_Plasma of the client's Eastern map, sampled at 34 by 34 vertices from each cell's blend map; a point is in a pool at a weight of 0.5 or more (a choice)."
+  },
+  "settler_structures.json": {
+   "area": "Quests and paths: Path missions",
+   "provenance": "derived",
+   "basis": "The structures of Settler improvements the client names no creature for, each group with its own basis and provenance (derived where a creature's description names the improvement, guess where only a recording of the path shows it)."
+  },
   "designed_live_event_spawns.json": {
    "area": "Open world and spawns: Live events",
    "provenance": "derived",

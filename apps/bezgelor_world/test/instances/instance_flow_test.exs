@@ -372,6 +372,25 @@ defmodule BezgelorWorld.Instances.FlowTest do
     assert state.session_data.zone_key != key
   end
 
+  test "/resetinstances and the GM reset send no reset result (only the dialog's reset does)",
+       %{character: character, state: state} do
+    {_, state} = log_in(state, character)
+    {_packets, state} = Commands.run(["enter", "#{@efte}"], state)
+    state = enter_world(state)
+    key = state.session_data.zone_key
+
+    {_packets, state} = Commands.run(["leave"], state)
+    state = enter_world(state)
+
+    # ClientResetInstances: the instance is reset, nothing is sent.
+    assert {:ok, ^state} = BezgelorWorld.Handler.InstanceHandler.ResetAll.handle(<<>>, state)
+    wait_until(fn -> BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, key) == nil end)
+
+    # The GM command answers in chat only.
+    assert {[{:server_chat, _}], _state} = Commands.run(["reset", "all"], state)
+    assert {[{:server_chat, _}], _state} = Commands.run(["reset", "#{@efte}"], state)
+  end
+
   test "a raid boss kill saves the players inside until the weekly reset; the saved instance comes back without it",
        %{character: character, state: state} do
     {_, state} = log_in(state, character)

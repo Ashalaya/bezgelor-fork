@@ -504,6 +504,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
       player ->
         event = get(state).events[id]
+        player = Map.put(player, :rookie, rookie?(event, player.character_id))
         {event, out} = PublicEvent.join(event, player, now())
         vote = PublicEvent.vote_packet(event, guid, now())
         out = if vote, do: out ++ [{:send, guid, vote}], else: out
@@ -525,6 +526,25 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         state |> put_event(id, event) |> apply_out(id, out, effect)
     end
   end
+
+  # A member who has never finished the event successfully (the rookie challenge,
+  # `PublicEvent.rookie_objective?/1`); only asked of events that have one. Without the
+  # database, nobody is a rookie.
+  defp rookie?(%PublicEvent{} = event, character_id) when is_integer(character_id) do
+    if Enum.any?(Map.values(event.objectives), &PublicEvent.rookie_objective?(&1.def)) do
+      try do
+        not BezgelorDb.PublicEvents.succeeded?(character_id, event.id)
+      rescue
+        _ -> false
+      catch
+        :exit, _ -> false
+      end
+    else
+      false
+    end
+  end
+
+  defp rookie?(_event, _character_id), do: false
 
   defp leave(state, id, guid, reason, effect) do
     case get(state).events[id] do

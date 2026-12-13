@@ -42,7 +42,10 @@ defmodule BezgelorWorld.Crafting.Salvage do
   those contents, credits and account currency instead of materials, once the
   character has the bag's required level. A loot bag type with no designed
   contents is never salvaged into materials: it is refused (`:not_openable`)
-  and stays in the bags.
+  and stays in the bags. The same holds for the other items that are not
+  gear (a PvP or tradeskill kit, a rune sack, a lockbox, a coffer, a dye collection).
+  Gear, the cloth salvageables and the containers the client lists as salvageable (supply
+  bags, scrap boxes, carcasses) roll the generic materials yield above.
 
   **The client's message.** The Salvage button and a right-click on a loot bag
   send ClientItemUseLootBag (0x015E: ItemLocation, then a 64-bit field read as
@@ -54,9 +57,10 @@ defmodule BezgelorWorld.Crafting.Salvage do
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorDb.Repo
   alias BezgelorDb.Tradeskills, as: Db
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.ServerCombatReward
   alias BezgelorWorld.{EconomyEvents, Inventory, SupplySatchel}
-  alias BezgelorWorld.Account.Currencies
+  alias BezgelorWorld.Account.{Currencies, Unlocks}
   alias BezgelorWorld.Crafting.{LootBags, QuestSalvage}
   alias BezgelorWorld.Harvest.Yields
   alias Bezgelor.Events
@@ -155,6 +159,24 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
+  # Cloth salvageables (Item2Type 453) are plain gear scraps named by SalvageException
+  @cloth_salvageables 453
+  # What the client itself lists as salvageable containers: supply bags (212, "Salvageable Container"), scrap
+  # boxes (199, "Scrap - Weapon Parts") and the carcasses (400-403). They rolled materials in 1.2.0 and do again:
+  # the yield is the generic designed roll by item family (`family/1`), no client table says what they hold.
+  @roll_containers [212, 199, 400, 401, 402, 403]
+
+  @doc """
+  Is a salvage of this Item2Type a roll of crafting materials? Gear (a Salvage table type), the cloth
+  salvageables and the containers the client lists as salvageable (supply bags 212, scrap boxes 199, carcasses
+  400-403) roll the generic designed yield. Anything else SalvageException names (PvP and tradeskill kits, dye
+  collections, rune sacks, lockboxes, coffers) holds something the client does not state, and a materials roll
+  is not what it gives.
+  """
+  @spec rolls_materials?(integer() | nil) :: boolean()
+  def rolls_materials?(type_id),
+    do: type_id == @cloth_salvageables or type_id in @roll_containers or (is_integer(type_id) and Data.salvage_type?(type_id))
+
   @doc "Can the item be salvaged (the client's `CanSalvage`)? `item` is an Item2 row."
   @spec salvageable?(map()) :: boolean()
   def salvageable?(%{id: id, type_id: type, power_level: level}), do: Data.salvageable?(id, type, level || 0)
@@ -182,14 +204,23 @@ defmodule BezgelorWorld.Crafting.Salvage do
         satchel = SupplySatchel.load(cid)
 
         with {:ok, item, info} <- find(model, guid),
-             {:ok, yield, %{credits: credits, tokens: tokens}} <- yield_of(character, item, info, rand),
+             {:ok, yield, %{credits: credits, tokens: tokens, currencies: currencies, dye: dye} = pay} <-
+               yield_of(character, item, info, rand),
+             omnibits = Map.get(pay, :omnibits, 0),
              model = remove_one(model, item),
              {:ok, model, satchel2} <- add_yield(model, satchel, yield),
              {:ok, credit_packets} <- pay_out(cid, credits),
              {:ok, token_packets} <- pay_tokens(cid, tokens),
+             {:ok, currency_packets} <- pay_currencies(cid, currencies),
+             {:ok, omnibit_packets} <- pay_omnibits(cid, omnibits),
+             {:ok, dye_packets, dye_entry} <- pay_dye(cid, dye, rand),
              {:ok, packets} <- Inventory.commit(model, emit: false) do
           satchel_packets = SupplySatchel.save(cid, satchel, satchel2)
-          packets = packets ++ satchel_packets ++ credit_packets ++ token_packets
+
+          packets =
+            packets ++
+              satchel_packets ++ credit_packets ++ token_packets ++ currency_packets ++ omnibit_packets ++ dye_packets
+
           %{
             model: model,
             satchel: satchel,
@@ -198,6 +229,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
             yield: yield,
             credits: credits,
             tokens: tokens,
+            currencies: currencies,
+            dye: dye_entry,
+            omnibits: omnibits,
             item: item,
             info: info
           }
@@ -242,23 +276,33 @@ defmodule BezgelorWorld.Crafting.Salvage do
     cond do
       bag = LootBags.contents(item.item_id) ->
         if level(character) >= LootBags.required_level(item.item_id),
-          do: {:ok, bag.items, %{credits: bag.credits, tokens: bag.tokens}},
+          do:
+            {:ok, bag.items,
+             %{
+               credits: bag.credits,
+               tokens: bag.tokens,
+               currencies: bag.currencies,
+               dye: bag.dye,
+               omnibits: Map.get(bag, :omnibits, 0)
+             }},
           else: {:error, :level_too_low}
 
       items = QuestSalvage.contents(item.item_id) ->
         {:ok, items, none()}
 
-      bag?(info) ->
-        {:error, :not_openable}
+      # Gear (a Salvage table type) and the cloth salvageables roll materials; anything else is a box,
+      # a kit, a sack or a carcass whose contents the client does not hold (the player's "1-2 ore")
+      rolls_materials?(Map.get(info || %{}, :type_id)) ->
+        {:ok, roll(info, rand), none()}
 
       true ->
-        {:ok, roll(info, rand), none()}
+        {:error, :not_openable}
     end
   end
 
-  defp none, do: %{credits: 0, tokens: 0}
+  defp none, do: %{credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: 0}
 
-  defp bag?(%{type_id: type}), do: LootBags.bag_type?(type)
+  defp bag?(%{type_id: type} = info), do: LootBags.container_type?(type) or Map.get(info, :category_id) == 138
   defp bag?(_), do: false
 
   defp level(%{level: level}) when is_integer(level), do: level
@@ -270,6 +314,52 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
+  # A dye box rolls one dye (LootBags.roll_dye/2) over its candidates. The roll may land on a dye the account
+  # knows: the box is used up and the player is told which dye it was. The owner's call (2026-12-09).
+  defp pay_dye(_cid, nil, _rand), do: {:ok, [], nil}
+
+  defp pay_dye(cid, spec, rand) do
+    %{account_id: account_id} = BezgelorDb.Characters.get_character(cid)
+
+    pool =
+      case spec do
+        :any -> Unlocks.learnable_entry_ids()
+        {:named, ramps} -> for ramp <- ramps, entry = Unlocks.entry_for_ramp(ramp), do: entry
+      end
+
+    case pool do
+      [] ->
+        {:error, :not_openable}
+
+      pool ->
+        entry = LootBags.roll_dye(pool, rand)
+
+        if entry in Unlocks.list(account_id) do
+          {:ok, [ServerChat.system("You already know the dye #{Unlocks.dye_name(entry)}.")], entry}
+        else
+          {:ok, packets} = Unlocks.unlock(account_id, entry)
+          {:ok, packets, entry}
+        end
+    end
+  end
+
+  # Character currencies by CurrencyType id (a voucher's): each is told to the client at its new total
+  defp pay_currencies(_cid, []), do: {:ok, []}
+
+  defp pay_currencies(cid, currencies) do
+    Enum.reduce_while(currencies, {:ok, []}, fn {type, amount}, {:ok, packets} ->
+      with field when not is_nil(field) <- BezgelorDb.Inventory.currency_field(type),
+           {:ok, currency} <- BezgelorDb.Inventory.modify_currency(cid, field, amount) do
+        balance = Map.fetch!(currency, field)
+        EconomyEvents.currency(cid, type, amount, balance, :salvage)
+        {:cont, {:ok, packets ++ [ServerCombatReward.currency(type, balance)]}}
+      else
+        nil -> {:halt, {:error, :unsupported_currency}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
+
   defp pay_tokens(_cid, 0), do: {:ok, []}
 
   defp pay_tokens(cid, tokens) do
@@ -279,6 +369,22 @@ defmodule BezgelorWorld.Crafting.Salvage do
     case Currencies.grant(account_id, currency, tokens, "salvage", details: %{character_id: cid}) do
       {:ok, balance, packets} ->
         EconomyEvents.currency(cid, currency, tokens, balance, :salvage)
+        {:ok, packets}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp pay_omnibits(_cid, 0), do: {:ok, []}
+
+  defp pay_omnibits(cid, omnibits) do
+    %{account_id: account_id} = BezgelorDb.Characters.get_character(cid)
+    currency = LootBags.omnibit()
+
+    case Currencies.grant(account_id, currency, omnibits, "salvage", details: %{character_id: cid}) do
+      {:ok, balance, packets} ->
+        EconomyEvents.currency(cid, currency, omnibits, balance, :salvage)
         {:ok, packets}
 
       {:error, reason} ->
@@ -382,8 +488,11 @@ defmodule BezgelorWorld.Crafting.Salvage do
     items = Enum.map_join(done.yield, ", ", fn {item, n} -> "#{n} x #{item}" end)
     money = if(done.credits > 0, do: ["#{done.credits} credits"], else: [])
     tokens = if(done.tokens > 0, do: ["#{done.tokens} service tokens"], else: [])
+    currencies = for {type, n} <- done.currencies, do: "#{n} of currency #{type}"
+    omnibits = if(Map.get(done, :omnibits, 0) > 0, do: ["#{done.omnibits} OmniBits"], else: [])
+    dye = if(done.dye, do: ["dye entry #{done.dye}"], else: [])
 
-    [items | money ++ tokens]
+    [items | money ++ tokens ++ currencies ++ omnibits ++ dye]
     |> Enum.reject(&(&1 == ""))
     |> Enum.join(", ")
   end

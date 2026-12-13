@@ -49,7 +49,8 @@ defmodule BezgelorWorld.Group.Core do
     ServerGroupRequestJoinResponse,
     ServerGroupRequestJoinResult,
     ServerGroupSendReadyCheck,
-    ServerGroupUpdatePlayerRealm
+    ServerGroupUpdatePlayerRealm,
+    ServerZoneMapPing
   }
 
   @invite_seconds 30
@@ -960,6 +961,33 @@ defmodule BezgelorWorld.Group.Core do
       _ -> {state, [{:send, cid, action_result(0, cid, @not_in_group)}]}
     end
   end
+
+  @doc """
+  ClientZoneMapPing: a member pinged the zone map at `position` (world coordinates). The
+  other online members in the same world get ServerZoneMapPing with the pinger's identity
+  (designed: who sees a ping is not recorded; the client shows a ping only for a player
+  unit it knows, and the position is in the pinger's world). The pinger's own client shows
+  its ping as it sends it, so the pinger is not sent one. Outside a group nothing is sent.
+  """
+  def map_ping(state, cid, {x, y, z} = position)
+      when is_float(x) and is_float(y) and is_float(z) do
+    with group_id when not is_nil(group_id) <- group_of(state, cid),
+         %{online: true, world_id: world_id} when is_integer(world_id) <- state.players[cid] do
+      ping = %ServerZoneMapPing{pinger: identity(cid), position: position}
+
+      out =
+        for {:send, member, _} = send <-
+              to_members(state, state.groups[group_id], ping, except: cid),
+            get_in(state.players, [member, :world_id]) == world_id,
+            do: send
+
+      {state, out}
+    else
+      _ -> {state, []}
+    end
+  end
+
+  def map_ping(state, _cid, _position), do: {state, []}
 
   @doc """
   Party chat (ChatChannelType Party 7): the line goes to the other online

@@ -21,8 +21,10 @@ defmodule BezgelorWorld.LiveEvents.MallTest do
     before = {LiveEvents.scheduled(), LiveEvents.overrides()}
     Application.put_env(:bezgelor_world, :live_events, [])
     Application.put_env(:bezgelor_world, :live_event_overrides, %{})
+    Application.delete_env(:bezgelor_world, :live_event_calendar_on)
 
     on_exit(fn ->
+      Application.delete_env(:bezgelor_world, :live_event_calendar_on)
       {scheduled, overrides} = before
       Application.put_env(:bezgelor_world, :live_events, scheduled)
       Application.put_env(:bezgelor_world, :live_event_overrides, overrides)

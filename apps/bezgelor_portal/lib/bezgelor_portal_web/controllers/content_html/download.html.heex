@@ -247,8 +247,11 @@
                     It starts <code class="text-[var(--gaming-cyan)]">WildStar64.exe</code>
                     through PowerShell, with
                     <code class="text-[var(--gaming-cyan)]">-ExecutionPolicy Bypass</code>
-                    for that one command, and points the client at the Bezgelor servers. Open it in a text editor to
-                    see exactly what it does.
+                    for that one command, and points the client at the Bezgelor servers. Before the game starts it
+                    sets back the file times in the client's
+                    <code class="text-[var(--gaming-cyan)]">Patch</code>
+                    folder that a copy through a zip changes, which would otherwise make the client open the old
+                    NCSOFT patcher. Open it in a text editor to see exactly what it does.
                   </p>
                   <p class="text-white/70 mb-2">
                     If the client is in another folder, change the

@@ -51,4 +51,84 @@ defmodule BezgelorProtocol.FramingTest do
       assert {:ok, [], ^data} = Framing.parse_packets(data)
     end
   end
+
+  # The size field counts the 6-byte header, so a size below 6 describes no frame at all.
+  # Taken as one, its payload length (size - 6) is negative: a size of 0 gave a frame of no
+  # bytes that never consumed the buffer, and the parser went round for ever.
+  describe "parse_packets/2 with a size field that describes no frame" do
+    test "a size of 0 is refused" do
+      assert {:error, {:invalid_frame_size, 0}} = bounded_parse(<<0, 0, 0, 0, 0, 0>>)
+    end
+
+    test "sizes 1 to 5 are refused" do
+      for size <- 1..5 do
+        assert {:error, {:invalid_frame_size, ^size}} =
+                 bounded_parse(<<size::little-32, 0x03, 0x00, 1, 2, 3, 4, 5, 6>>)
+      end
+    end
+
+    test "a bad frame after good ones is refused too" do
+      good = <<8, 0, 0, 0, 3, 0, 1, 2>>
+      assert {:error, {:invalid_frame_size, 0}} = bounded_parse(good <> <<0, 0, 0, 0, 0, 0>>)
+    end
+
+    test "a size of exactly 6 is a frame with an empty payload" do
+      assert {:ok, [{0x0241, <<>>}], <<>>} = bounded_parse(<<6, 0, 0, 0, 0x41, 0x02>>)
+    end
+  end
+
+  describe "parse_packets/2 with :max_frame_bytes" do
+    test "a frame over the maximum is refused as soon as its header arrives" do
+      # Only the header: the parser must not wait for (and buffer) 4 GiB.
+      assert {:error, {:invalid_frame_size, 0xFFFFFFFF}} =
+               bounded_parse(<<0xFF, 0xFF, 0xFF, 0xFF, 3, 0>>, max_frame_bytes: 1_000)
+
+      assert {:error, {:invalid_frame_size, 1_001}} =
+               bounded_parse(<<1_001::little-32, 3, 0>>, max_frame_bytes: 1_000)
+    end
+
+    test "a frame of exactly the maximum is accepted" do
+      payload = :binary.copy(<<7>>, 994)
+      frame = <<1_000::little-32, 3, 0>> <> payload
+      assert {:ok, [{3, ^payload}], <<>>} = bounded_parse(frame, max_frame_bytes: 1_000)
+    end
+
+    test "several normal frames in one buffer parse in order, with the incomplete rest kept" do
+      frames = <<8, 0, 0, 0, 3, 0, 1, 2>> <> <<7, 0, 0, 0, 4, 0, 0xFF>> <> <<6, 0, 0, 0, 5, 0>>
+      partial = <<10, 0, 0, 0, 6, 0, 1>>
+
+      assert {:ok, [{3, <<1, 2>>}, {4, <<0xFF>>}, {5, <<>>}], ^partial} =
+               bounded_parse(frames <> partial, max_frame_bytes: 1_000)
+    end
+  end
+
+  # Runs the parser in a process with a small heap ceiling and a deadline, so a parser that
+  # never ends fails the test instead of taking the machine's memory.
+  defp bounded_parse(data, opts \\ []) do
+    parent = self()
+
+    {pid, ref} =
+      :erlang.spawn_opt(
+        fn ->
+          result =
+            if opts == [], do: Framing.parse_packets(data), else: Framing.parse_packets(data, opts)
+
+          send(parent, {:parsed, self(), result})
+        end,
+        [:monitor, {:max_heap_size, %{size: 4_000_000, kill: true, error_logger: false}}]
+      )
+
+    receive do
+      {:parsed, ^pid, result} ->
+        Process.demonitor(ref, [:flush])
+        result
+
+      {:DOWN, ^ref, :process, ^pid, reason} ->
+        flunk("the parser died (#{inspect(reason)}): it did not stop on this input")
+    after
+      2_000 ->
+        Process.exit(pid, :kill)
+        flunk("the parser did not return within 2 s on this input")
+    end
+  end
 end

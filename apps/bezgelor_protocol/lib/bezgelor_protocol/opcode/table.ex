@@ -32,6 +32,7 @@ defmodule BezgelorProtocol.Opcode.Table do
     {:server_action_set_clear_cache, 0x00B2, "ServerActionSetClearCache"},
     {:client_activate_unit, 0x00B3, "ClientActivateUnit"},
     {:client_loot_assign_master, 0x00B5, "ClientLootAssignMaster"},
+    {:client_item_bank_operation, 0x00B6, "ClientItemBankOperation"},
     {:client_friendship_block, 0x00B8, "ClientFriendshipBlock"},
     {:server_buyback_item_updated, 0x00BA, "ServerBuybackItemUpdated"},
     {:client_buyback_item_from_vendor, 0x00BB, "ClientBuybackItemFromVendor"},

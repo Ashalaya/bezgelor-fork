@@ -62,6 +62,14 @@ defmodule BezgelorDb.Authorization.RulesTest do
     end
   end
 
+  test "erasing a player's chat log is a Senior GM power, not a Game Master's" do
+    refute "chat.delete_logs" in effective("Game Master")
+
+    for role <- ["Moderator", "Senior GM", "Admin", "Super Admin"] do
+      assert "chat.delete_logs" in effective(role), role
+    end
+  end
+
   test "the Tester role holds only the tester tools, and they do not make an account staff" do
     assert effective("Tester") == ["tester.tools"]
     assert Registry.get("tester.tools").restricted == :tester

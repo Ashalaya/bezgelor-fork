@@ -95,3 +95,7 @@ See the client-test issue #268 (steps for every stage).
 
 Client test: #268. Leftovers (enhancement): #269 Level 3, #270 achievements and the rookie, #271 stand-in mechanics, #272 open questions. Related: #242 (hard-coded
 objective ids: this adventure keeps its ids in data), #169 (damage scale), #233 (loot).
+
+Entrance candidate (not adopted): contributed world data (michaeln23) starts the group at WorldLocation2 13390 (-2532.2, -825.9,
+-1148.6; zone 4149 "Abandoned Orchards", world 1149), about 100 units above our start at the abandoned barn (13091). It may be a
+drop ship's deck; a client check of whether a player standing there is on a floor decides it.

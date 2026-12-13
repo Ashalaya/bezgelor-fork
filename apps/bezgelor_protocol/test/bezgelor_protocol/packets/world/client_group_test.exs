@@ -85,4 +85,31 @@ defmodule BezgelorProtocol.Packets.World.ClientGroupTest do
     assert {:ok, %{quest_id: 3480, accept: true}} =
              ClientGroup.read(:client_quest_share_result, result)
   end
+
+  test "ClientZoneMapPing: the sender's identity, then the position" do
+    ping =
+      bytes(fn w ->
+        w
+        |> identity(42)
+        |> PacketWriter.write_float32(-3584.5)
+        |> PacketWriter.write_float32(-850.0)
+        |> PacketWriter.write_float32(-2_100.25)
+      end)
+
+    assert {:ok, %{position: {-3584.5, -850.0, -2100.25}}} =
+             ClientGroup.read(:client_zone_map_ping, ping)
+
+    # A NaN coordinate is refused, as is a short message.
+    nan =
+      bytes(fn w ->
+        w
+        |> identity(42)
+        |> PacketWriter.write_bits(0x7FC0_0000, 32)
+        |> PacketWriter.write_float32(0.0)
+        |> PacketWriter.write_float32(0.0)
+      end)
+
+    assert {:error, _} = ClientGroup.read(:client_zone_map_ping, nan)
+    assert {:error, _} = ClientGroup.read(:client_zone_map_ping, bytes(&identity(&1, 42)))
+  end
 end

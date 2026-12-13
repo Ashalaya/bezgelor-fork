@@ -11,8 +11,10 @@ defmodule BezgelorProtocol.EquippedSlot do
 
   # EquippedItem indexes whose item shows on the character model
   # (NexusForever Inventory.IsVisualItemSlot): Chest, Legs, Head, Shoulder,
-  # Feet, Hands, WeaponPrimary.
+  # Feet, Hands, WeaponPrimary. The Tool slot (6) is added here: a gathering tool
+  # is held in the hand (`gathering_tool_visual`, designed-values.md, report 1340).
   @visual [0, 1, 2, 3, 4, 5, 16]
+  @tool 6
 
   @doc "Lowest EquippedItem index an ItemSlot id can be equipped into."
   @spec from_item_slot(non_neg_integer()) :: {:ok, non_neg_integer()} | :error
@@ -38,6 +40,9 @@ defmodule BezgelorProtocol.EquippedSlot do
 
   @doc "Does an item at this EquippedItem index show on the model?"
   @spec visual?(non_neg_integer()) :: boolean()
+  def visual?(index) when index == @tool,
+    do: Application.get_env(:bezgelor_protocol, :gathering_tool_visual, true) == true
+
   def visual?(index), do: index in @visual
 
   @doc """

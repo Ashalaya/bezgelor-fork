@@ -13,6 +13,16 @@
       "cooldown_ms": 1000
     },
     {
+      "id": 366,
+      "name": "Complete the Battleground (Walatiki Temple, the sub event of 217)",
+      "provenance": "guess", "basis": "designed. The event (PublicEvent 366, world 797, type 11 as the Slaughterdome's sub events 209-211) and its objectives 1392 'Prepare for Battle' (flags 0x9) and 1383 'Participate in the Smash and Grab' (0x18) are the client tables (derived); the map script (BezgelorWorld.Scripts.WalatikiTemple) starts it with the match, shows the preparation during the countdown and moves it to the fight when the match is in progress, as the Slaughterdome's do. Contributed instance scripts (michaeln23) start it with 1392 during the preparation too.",
+      "start": {"kind": "script"},
+      "scope": "instance",
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
       "id": 877,
       "name": "Halls of the Bloodsworn (Hold the Line, world 3449)",
       "provenance": "guess", "basis": "designed. The objectives (Red and Blue Team Points 5170 and 5171, count 1000, teams 6 and 7; the three control points; Round) are the client tables (derived); that every member of the instance takes part, joins the team of its temporary faction (Faction2 391 Red, 392 Blue) and that the event pays no public event reward (the group finder pays Prestige) are designs; the map script (BezgelorWorld.Scripts.HallsOfTheBloodsworn) drives it.",

@@ -8,9 +8,10 @@ defmodule BezgelorWorld.Travel.RapidTransportTest do
 
   alias BezgelorCore.EntityId
   alias BezgelorDb.{Accounts, Characters, Realms}
-  alias BezgelorProtocol.{Connection, PacketReader, PacketWriter, Teleport}
+  alias BezgelorProtocol.{Connection, PacketReader, PacketWriter}
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.Handler.RapidTransportHandler
+  alias BezgelorWorld.RapidTransport
   alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -118,16 +119,18 @@ defmodule BezgelorWorld.Travel.RapidTransportTest do
 
     sent(:server_spell_cooldown_start)
     sent(:server_spell_go)
-    # The fare is paid as it goes (report 762: it was free), the client told the new total.
-    sent(:server_combat_reward)
     assert_receive {:teleport_to, location}, 1_000
-    assert %{1 => left} = BezgelorDb.Inventory.money(state.session_data.character_id)
-    assert left == @purse - @fare_to_node
     assert %{world_id: @node_world, position: {x, _, _}} = location
     assert_in_delta x, 4330.6, 0.1
+    # The trip carries its fare; the zone has taken nothing itself.
+    assert %{fare: %{copper: @fare_to_node}} = location
+    assert purse(state) == @purse
 
-    # What the connection does with it.
-    assert {:ok, packets, state} = Teleport.teleport_to(state, location)
+    # What the connection does with it: the fare is paid as it goes (report 762: it was
+    # free), the client told the new total.
+    assert {:ok, packets, state} = RapidTransport.ride(state, location)
+    assert List.keyfind(packets, :server_combat_reward, 0)
+    assert purse(state) == @purse - @fare_to_node
     assert Instance.player_count(zone) == 0
 
     # The 1 h cooldown goes with the player: in the re-sent ServerCooldownList...
@@ -162,11 +165,52 @@ defmodule BezgelorWorld.Travel.RapidTransportTest do
     go = Enum.find_index(actions, &match?({:to_all, :server_spell_go, _}, &1))
     tp = Enum.find_index(actions, &match?({:teleport, _, _}, &1))
     assert go < tp
-    # The fare goes just before the teleport.
-    assert {:rapid_transport_fare, 0x2000_0001, @node} = Enum.at(actions, tp - 1)
-    assert {:teleport, 0x2000_0001, %{world_id: @node_world, rotation: {yaw, _, _}}} = Enum.at(actions, tp)
+    # The teleport names the node whose fare it owes: neither goes without the other.
+    assert {:teleport, 0x2000_0001, %{world_id: @node_world, taxi_node: @node, rotation: {yaw, _, _}}} =
+             Enum.at(actions, tp)
+
     assert_in_delta yaw, 0.0, 1.0e-6
   end
+
+  # Cast Rapid Transport and run it, `before` it goes. What the connection is sent.
+  defp depart(state, guid, before) do
+    assert {:ok, ^state} = RapidTransportHandler.handle(rapid_transport(@node), state)
+    assert [cast_id, @rapid_transport] = fields(sent(:server_spell_start), [:u32, 18])
+    [{pid, _}] = Registry.lookup(BezgelorWorld.ZoneRegistry, {@world_a, 1})
+    before.()
+    send(pid, {:spell_execute, guid, cast_id})
+    assert_receive {:teleport_to, location}, 1_000
+    {pid, location}
+  end
+
+  test "a fare that cannot be written: no ride, nothing taken, the zone goes on",
+       %{state: state, guid: guid} do
+    # Rolled back with the test's transaction.
+    refuse = fn ->
+      BezgelorDb.Repo.query!("ALTER TABLE character_currencies ADD CONSTRAINT test_refuse CHECK (false) NOT VALID")
+    end
+
+    {pid, location} = depart(state, guid, refuse)
+    assert Process.alive?(pid)
+
+    assert {:error, {:fare_not_taken, _}, [], ^state} = RapidTransport.ride(state, location)
+    # The connection's own path with the same message.
+    assert {:noreply, ^state} = Connection.handle_info({:teleport_to, location}, state)
+    assert purse(state) == @purse
+    assert Instance.player_count({@world_a, 1}) == 1
+  end
+
+  test "a ride refused after the fare is taken gives the fare back", %{state: state, guid: guid} do
+    {_pid, location} = depart(state, guid, fn -> :ok end)
+    busy = put_in(state.session_data[:pending_teleport], true)
+
+    assert {:error, :pending, packets, _state} = RapidTransport.ride(busy, location)
+    # Taken, then given back: the client is told both totals.
+    assert Enum.count(packets, &match?({:server_combat_reward, _}, &1)) == 2
+    assert purse(state) == @purse
+  end
+
+  defp purse(state), do: Map.fetch!(BezgelorDb.Inventory.money(state.session_data.character_id), 1)
 
   test "a player who cannot pay the fare is refused and does not travel", %{state: state} do
     {:ok, _} =
@@ -179,7 +223,6 @@ defmodule BezgelorWorld.Travel.RapidTransportTest do
   end
 
   test "the fare follows the client's formula" do
-    alias BezgelorWorld.RapidTransport
     # Another world: the tier's 2,500 on top of the base.
     assert RapidTransport.price(@node, @world_a, {160.0, -952.0, 350.0}) == {:ok, @fare_to_node}
     # The same world: the distance to the node on top of the base (5,310), here about 10 m.

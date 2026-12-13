@@ -25,10 +25,11 @@ WAYBACK = 'https://web.archive.org'
 
 
 def jload(name):
-    # An extracted client table comes from BEZGELOR_DATA_DIR when it is there, else from priv/data
-    # (the order of BezgelorData.DataDir.resolve/1).
-    extracted = os.environ.get('BEZGELOR_DATA_DIR')
-    path = os.path.join(extracted, name) if extracted and os.path.isfile(os.path.join(extracted, name)) else os.path.join(DATA, name)
+    # An extracted client table comes from the extracted directory when it is there, else from
+    # priv/data (the order of BezgelorData.DataDir.resolve/1). The extracted directory is
+    # BEZGELOR_DATA_DIR, else DATA_HOME/data, as BezgelorData.DataDir.extracted/0.
+    extracted = os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(DATA_HOME, 'data')
+    path = os.path.join(extracted, name) if os.path.isfile(os.path.join(extracted, name)) else os.path.join(DATA, name)
     with open(path, encoding='utf8') as f:
         return json.load(f)
 

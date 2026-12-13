@@ -32,6 +32,17 @@ defmodule BezgelorDb.PublicEvents do
     end)
   end
 
+  @doc "Has the character finished event `event_id` successfully before?"
+  @spec succeeded?(integer(), integer()) :: boolean()
+  def succeeded?(character_id, event_id) do
+    from(p in PublicEventParticipation,
+      where: p.character_id == ^character_id and p.event_id == ^event_id and p.result == "success",
+      select: 1,
+      limit: 1
+    )
+    |> Repo.exists?()
+  end
+
   @doc "The most recent runs, newest first (optionally of one event)."
   @spec recent_runs(pos_integer(), integer() | nil) :: [PublicEventRun.t()]
   def recent_runs(limit \\ 50, event_id \\ nil) do

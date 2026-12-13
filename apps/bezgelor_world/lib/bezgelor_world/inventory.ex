@@ -12,7 +12,12 @@ defmodule BezgelorWorld.Inventory do
   difference in one transaction and returns the packets. Loot commits with
   `write_behind: true`: the client is told first and the write is queued
   (`BezgelorDb.WriteBehind`); until it lands, `load/1` returns the queued
-  state, so the next operation builds on what the client sees.
+  state, so the next operation builds on what the client sees. For a character
+  that is in the world, `load/1` reads the inventory from the session cache
+  (`BezgelorDb.Inventory.load_items/1`): no flush, no query, so a zone process
+  never waits on the database for it. Every commit leaves the cache holding what
+  the client was told, and every other write to the character's items
+  invalidates it (`BezgelorDb.Inventory`).
 
   Locations (InventoryLocation): Equipped 0 (31 slots, bag index =
   EquippedItem), Inventory 1 (16 slots plus the size of each bag in
@@ -49,8 +54,6 @@ defmodule BezgelorWorld.Inventory do
 
   @bag_slots 17..20
   @bank_bag_slots 21..30
-  # EquippedItem slots whose item shows on the model (IsVisualItemSlot)
-  @visual_slots [0, 1, 2, 3, 4, 5, 16]
 
   # SecondaryItemFlags.Bag on Item2Family
   @family_flag_bag 0x100
@@ -70,7 +73,15 @@ defmodule BezgelorWorld.Inventory do
   ]
   @locations %{equipped: @equipped, bag: @inventory, bank: @bank}
 
-  defstruct character_id: nil, bags: %{}, original: %{}, new_items: [], packets: [], next_ref: 1
+  # `cache_version`: the version of the session cache entry the model was loaded from (nil when
+  # it was not): `commit/2` puts the new state in the cache only if it is still that version.
+  defstruct character_id: nil,
+            bags: %{},
+            original: %{},
+            new_items: [],
+            packets: [],
+            next_ref: 1,
+            cache_version: nil
 
   @type t :: %__MODULE__{}
 
@@ -127,7 +138,7 @@ defmodule BezgelorWorld.Inventory do
   defp bank_bag_slot?(_location, _index), do: false
 
   @doc "Is an Equipped bag index one whose item shows on the character model?"
-  def visual_slot?(index), do: index in @visual_slots
+  def visual_slot?(index), do: BezgelorProtocol.EquippedSlot.visual?(index)
 
   # -- model ----------------------------------------------------------------------
 
@@ -188,9 +199,15 @@ defmodule BezgelorWorld.Inventory do
   """
   @spec load(integer()) :: %__MODULE__{}
   def load(character_id) do
-    case is_integer(character_id) && WriteBehind.overlay(character_id, :inventory) do
-      {:ok, stored} -> new(character_id, stored)
-      _ -> new(character_id, Db.get_items(character_id))
+    with true <- is_integer(character_id),
+         {:session, stored, version} <- Db.load_items(character_id) do
+      %{new(character_id, stored) | cache_version: version}
+    else
+      _ ->
+        case is_integer(character_id) && WriteBehind.overlay(character_id, :inventory) do
+          {:ok, stored} -> new(character_id, stored)
+          _ -> new(character_id, Db.get_items(character_id))
+        end
     end
   end
 
@@ -200,6 +217,14 @@ defmodule BezgelorWorld.Inventory do
       nil -> nil
       bag -> bag.items[index]
     end
+  end
+
+  @doc "An item of the given Item2 id in the player's bags, or nil."
+  def find_bag_item(%__MODULE__{bags: bags}, item_id) do
+    Enum.find_value(bags[@inventory].items, fn
+      {_index, %{item_id: ^item_id} = item} -> item
+      _ -> nil
+    end)
   end
 
   @doc "The item with a guid (database id), or nil."
@@ -1035,23 +1060,43 @@ defmodule BezgelorWorld.Inventory do
   defp persist(_model, [], _ids, _opts), do: :ok
 
   defp persist(%{character_id: cid} = model, changes, ids, opts) do
-    if Keyword.get(opts, :write_behind, false) and is_integer(cid) and WriteBehind.enabled?() and
-         not BezgelorDb.Repo.in_transaction?() do
-      token = WriteBehind.put_overlay(cid, :inventory, settled(model, ids))
+    cond do
+      not write_behind?(cid, opts) ->
+        # Queued commits first: these changes may refer to their rows.
+        if is_integer(cid), do: WriteBehind.flush(cid, [:inventory])
 
-      WriteBehind.enqueue(cid, :inventory, fn -> Db.apply_changes(changes) end,
-        what: "inventory (#{length(changes)} changes)",
-        after: fn _ -> WriteBehind.clear_overlay(cid, :inventory, token) end
-      )
-    else
-      # Queued commits first: these changes may refer to their rows.
-      if is_integer(cid), do: WriteBehind.flush(cid, [:inventory])
+        # `apply_changes/1` drops the session cache once the transaction has ended.
+        case Db.apply_changes(changes) do
+          {:ok, _rows} -> :ok
+          {:error, reason} -> {:error, reason}
+        end
 
-      case Db.apply_changes(changes) do
-        {:ok, _rows} -> :ok
-        {:error, reason} -> {:error, reason}
-      end
+      WriteBehind.session?(cid) ->
+        # The cache holds what the client is told now; the job leaves it alone when it commits
+        # (`session: :keep`), and a job that is dropped (the database never got it) forgets it.
+        WriteBehind.session_put(cid, :inventory, model.cache_version, settled(model, ids))
+
+        WriteBehind.enqueue(cid, :inventory, fn -> Db.apply_changes(changes, session: :keep) end,
+          what: "inventory (#{length(changes)} changes)",
+          after: fn
+            :ok -> :ok
+            _failed -> WriteBehind.invalidate(cid, :inventory)
+          end
+        )
+
+      true ->
+        token = WriteBehind.put_overlay(cid, :inventory, settled(model, ids))
+
+        WriteBehind.enqueue(cid, :inventory, fn -> Db.apply_changes(changes) end,
+          what: "inventory (#{length(changes)} changes)",
+          after: fn _ -> WriteBehind.clear_overlay(cid, :inventory, token) end
+        )
     end
+  end
+
+  defp write_behind?(cid, opts) do
+    Keyword.get(opts, :write_behind, false) and is_integer(cid) and WriteBehind.enabled?() and
+      not BezgelorDb.Repo.in_transaction?()
   end
 
   # New rows as the database will hold them, by id (what ServerItemAdd is built from).

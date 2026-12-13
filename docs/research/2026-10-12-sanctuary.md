@@ -19,12 +19,12 @@ entrance portal in Wilderrun.
 | Deadringer Shallaos | 2 | the shrine places, chime roaming and the Phonic Concordance pull are guesses/not built; no hard numbers for health |
 | Ondu Lifeweaver | 2 | the bombs' role and the totem pedestal places are ours; Blighted Ground is the Splatter clover |
 | Moldwood Overlord Skash | 2 | Tentacle Wrath's infinite armor is not modelled (one armor value); the veteran Revolver's use is a guess |
-| Rayna Darkspeaker | 2 | the safe-spot markers (80442..80446) are not cast; the order of the wall variants is a guess; 1503 (Totem of Flame) not built |
+| Rayna Darkspeaker | 2 | the safe-spot markers (80442..80446) are not cast; the order of the wall variants is a guess; 1503 (Totem of Flame) fails when the totems' Righteous Fire (43610) hits a player before Rayna is down |
 | Spiritmother Selene | 2 | thresholds, durations and her armor are guesses; the light zones are 2 moving circles, Blackout is cast around her |
 | Seven minibosses (Torian, Khalee, Dareia, Moldjaw, Guardian, Demon, Ravager) | 2 | Blade Dance's blade auras, the Demon's summon (c32199) and Khalee's Tainted Radiance armor are not modelled |
 | The Spiritual Revival (event 202) | 2 | wave places, 50 s cadence and the Echo's damage are guesses |
 | Loot (F5, Group Prime / Superior tiers) | 1 | no dungeon tables exist in the client; the creatures have no model, so a ranked creature without one is a humanoid for loot (designed) |
-| Medals (points: bronze 7400 / silver 9600 / gold 12000, 9 challenges, timer bonus) | 2 | thresholds are a guess; 1503, 5346 are not part of the medals |
+| Medals (points: bronze 9400 / silver 11600 / gold 14300, 10 challenges, timer bonus, Kill Enemies) | 2 | thresholds are a guess; Kill Enemies (5346) counts trash-pack kills (designed) |
 | Adventure branches | n/a | the dungeon has none; the wing order is free, the Reloaded "one wing less" is not built |
 
 ## What the tables gave, and what they did not
@@ -144,7 +144,7 @@ Tester: Exile Warrior (a group of any size; GM commands on).
 ## Leftover issues (enhancement)
 
 Filed with the final report: the Reloaded one-wing-less variant, the decoy splorg and
-Mauler objective (627), Torine Totems of Flame (1503), Kill Enemies (5346), the
+Mauler objective (627), the
 Phonic Concordance pull and Shallaos' targeting by Resonance, Tentacle Wrath's
 infinite armor and per-spell armor, the Torine Route Door and hub geometry (air orbs),
 positions and health from video (Level 3), and the client-test issue.

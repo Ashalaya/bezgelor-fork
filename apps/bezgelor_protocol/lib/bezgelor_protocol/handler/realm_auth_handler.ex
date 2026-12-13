@@ -127,9 +127,32 @@ defmodule BezgelorProtocol.Handler.RealmAuthHandler do
 
   # Redeeming spends the token in the same UPDATE that checks it (issue #105): a token is
   # single-use and expires after :game_token_ttl_seconds.
+  #
+  # A ban or suspension ends the account's game token (Accounts.clear_login_values/1), so the
+  # token of a banned player no longer redeems. A refused token on a banned or suspended account
+  # is answered with the ban, not "invalid token", so the player is told why. Only a suspension
+  # in force is told apart: an unknown account and one in good standing get the same answer.
   defp lookup_account(email, game_token) do
-    Accounts.consume_game_token(email, game_token)
+    case Accounts.consume_game_token(email, game_token) do
+      {:ok, account} -> {:ok, account}
+      {:error, reason} -> suspension_or(email, {:error, reason})
+    end
   end
+
+  defp suspension_or(email, refusal) when is_binary(email) do
+    case Accounts.get_by_email(email) do
+      nil ->
+        refusal
+
+      account ->
+        case check_suspension(account) do
+          :ok -> refusal
+          suspended -> suspended
+        end
+    end
+  end
+
+  defp suspension_or(_email, refusal), do: refusal
 
   defp check_suspension(account) do
     case Accounts.check_suspension(account) do

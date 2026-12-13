@@ -18,8 +18,13 @@ came from server scripts and spawn data. What this derives, and from what:
   attackers, bosses and defend units are the Creature2 rows whose designer
   description is tagged "M<mission id>" (derived: e.g. "Northern Wilds Holdout -
   M33 - Bruiser"); the number of waves is the event's PathSoldierEventWave rows
-  (reference); the wave composition (3 + wave index creatures, rising
-  difficulty, the boss in the last wave) is a guess. Some descriptions write
+  (reference); the wave composition is a guess (compose()): no stacking of
+  the earlier waves; the first half sends the easy version of each kind (the
+  creatures that share a name), the second half every kind: the harder
+  version up to difficulty 3, or the easiest one of a kind whose versions are
+  all harder (they come last); each wave of a half starts where the last left
+  off; 3 or 4 creatures a wave, a second boss in the wave before the
+  last and the boss in the last. Some descriptions write
   the tag in lower case ("m432 - ...", "Soldier m663 Creature - ..."); those
   are read only for a mission the upper-case tag gives no attacker, and then a
   creature of difficulty 0 is an object (663's drill, a thing the event shows,
@@ -91,6 +96,33 @@ def tbl(db, name):
     return TblExtractor(str(Path(db) / f"{name}.tbl")).extract()
 
 
+def compose(trash, boss, minis, n, name, c2):
+    """The creatures of each of `n` waves (guess, see the module doc). A kind is the creatures that share a name;
+    the first half of the waves sends the easy version of each common kind (difficulty 2 or less), the second half
+    each kind's hardest version up to difficulty 3 (a kind with only harder versions: its easiest one); 3 creatures a wave, 4 in the second half when there are kinds
+    enough; a second boss in the wave before the last, the boss in the last."""
+    diff = lambda c: c2[c]["creature2DifficultyId"]
+    kinds = collections.defaultdict(list)
+    for c in sorted(trash, key=lambda c: (diff(c), c)):
+        kinds[re.sub(r"\{.*?\}", "", name(c)).strip()].append(c)
+    kinds = sorted(kinds.values(), key=lambda k: (diff(k[0]), k[0]))
+    easy = [k[0] for k in kinds if diff(k[0]) <= 2] or [k[0] for k in kinds]
+    # every kind comes in the second half: its hardest version up to difficulty 3, or, when all its versions
+    # are harder (designed elites), its easiest one; those kinds sort last, so they come in the last waves
+    hard = [([c for c in k if diff(c) <= 3] or k[:1])[-1] for k in kinds] or easy
+    waves, offset = [], {False: 0, True: 0}
+    for i in range(n):
+        second = i >= n // 2
+        pick, cap = (hard, 4) if second else (easy, 3)
+        special = boss[:1] if boss and i == n - 1 else minis[:1] if minis and i == n - 2 else []
+        size = min(max(len(pick), 3) + len(special), cap) - len(special)
+        # (more kinds than fit: each wave of a half starts where the last one of that half left off)
+        wave = [pick[(offset[second] + j) % len(pick)] for j in range(size)] if pick else []
+        offset[second] += size
+        waves.append(collections.Counter(wave + special))
+    return waves
+
+
 def main(db_dir, out_dir):
     db = Path(db_dir).expanduser()
     texts = json.load(open(DATA / "texts.json"))["texts"]
@@ -159,19 +191,11 @@ def main(db_dir, out_dir):
                 top = max((c2[c]["creature2DifficultyId"] for c in attackers), default=0)
                 if top >= 5:
                     boss = [max(attackers, key=lambda c: (c2[c]["creature2DifficultyId"], c))]
-            boss = boss[:1]
-            trash = sorted([c for c in attackers if c not in boss],
-                           key=lambda c: (c2[c]["creature2DifficultyId"], c))
+            boss, minis = boss[:1], boss[1:]
+            trash = [c for c in attackers if c not in boss and c not in minis]
             idx = sorted({w["waveIndex"] for w in waves[e["ID"]]}) or [0, 1, 2]
-            plan = []
-            for k, wi in enumerate(idx):
-                pool = [c for c in trash if c2[c]["creature2DifficultyId"] <= 2 + k] or trash[:1]
-                comp = collections.Counter(pool[j % len(pool)] for j in range(3 + k)) if pool else collections.Counter()
-                last = wi == idx[-1]
-                if boss and last:
-                    comp[boss[0]] += 1
-                plan.append({"wave": wi, "boss": bool(boss and last),
-                             "spawns": [[c, n] for c, n in sorted(comp.items())]})
+            plan = [{"wave": wi, "boss": bool(boss and wi == idx[-1]), "spawns": [[c, n] for c, n in sorted(comp.items())]}
+                    for wi, comp in zip(idx, compose(trash, boss, minis, len(idx), name, c2))]
             holdouts[mid] = {
                 "event": e["ID"], "type": e["pathSoldierEventType"],
                 "type_name": EVENT_TYPES[e["pathSoldierEventType"]] if e["pathSoldierEventType"] < len(EVENT_TYPES) else "?",

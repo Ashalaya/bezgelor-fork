@@ -158,7 +158,8 @@ defmodule BezgelorWorld.Spell.AurasTest do
       {auras, events} = Auras.remove(auras, {:cast_id, 9}, :removed)
       packets = AuraPackets.for_events(@mob, events, auras)
       assert [:server_entity_cc_state_remove, :server_combat_log, :server_spell_buff_remove] = Enum.map(packets, &elem(&1, 0))
-      for {op, bin} <- packets, do: assert(:ok = ClientOracle.accepts?(op, bin))
+      for {op, bin} <- packets, ClientOracle.available?(),
+          do: assert(:ok = ClientOracle.accepts?(op, bin))
 
       {auras, _} = add(%{}, aura(@power_charge, id: 1, cast: 1))
       {auras, events} = add(auras, aura(@power_charge, id: 2, cast: 2))

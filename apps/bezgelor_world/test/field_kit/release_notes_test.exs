@@ -27,6 +27,82 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
 
   defp items(entry), do: Enum.flat_map(entry.sections, & &1.items)
 
+  describe "groups inside a section" do
+    defp group_file(items), do: file([entry(%{"fixed" => items})])
+
+    test "an item may name its group; the section keeps its items in order, each with its group" do
+      json =
+        group_file([
+          %{"text" => "Fare line.", "group" => "All classes"},
+          %{"text" => "Another all-class line.", "group" => "All classes", "credit" => "Reported by players"},
+          %{"text" => "Esper line.", "group" => "Esper"},
+          "A line with no group."
+        ])
+
+      assert {:ok, [e]} = Parser.parse(json)
+      assert [%{key: :fixed, items: items}] = e.sections
+      assert Enum.map(items, & &1.group) == ["All classes", "All classes", "Esper", nil]
+      assert Enum.map(items, & &1.text) == ["Fare line.", "Another all-class line.", "Esper line.", "A line with no group."]
+    end
+
+    test "the News tab's plain lines have no headings, so a grouped line starts with its group" do
+      json =
+        group_file([
+          %{"text" => "Fare line.", "group" => "All classes"},
+          %{"text" => "Esper line.", "group" => "Esper", "credit" => "Reported by players"},
+          "Plain line."
+        ])
+
+      assert {:ok, [e]} = Parser.parse(json)
+
+      assert e.server == [
+               "All classes: Fare line.",
+               "Esper: Esper line. (Reported by players)",
+               "Plain line."
+             ]
+    end
+
+    test "a group is one run of items: the same group again after another one is refused" do
+      json =
+        group_file([
+          %{"text" => "One.", "group" => "All classes"},
+          %{"text" => "Two.", "group" => "Esper"},
+          %{"text" => "Three.", "group" => "All classes"}
+        ])
+
+      assert {:error, reason} = Parser.parse(json)
+      assert reason =~ "group"
+      assert reason =~ "All classes"
+    end
+
+    test "a group name is plain text of at most 40 characters" do
+      for bad <- ["", "   ", String.duplicate("x", 41), "Two\nlines", "<b>Esper</b>"] do
+        assert {:error, reason} = Parser.parse(group_file([%{"text" => "A line.", "group" => bad}])), inspect(bad)
+        assert reason =~ "group"
+      end
+
+      assert {:ok, _} = Parser.parse(group_file([%{"text" => "A line.", "group" => String.duplicate("x", 40)}]))
+    end
+
+    test "the plain body (older add-ons, /c news) starts a grouped bullet with its group" do
+      json = group_file([%{"text" => "Fare line.", "group" => "All classes"}, "Plain line."])
+      assert {:ok, [e]} = Parser.parse(json)
+      assert ReleaseNotes.body(e) == "Fixes:\n- All classes: Fare line.\n- Plain line."
+    end
+
+    test "a group in the Field Kit's part is read the same way" do
+      json =
+        file([
+          entry(%{
+            "field_kit" => %{"version" => "1.2.0", "fixed" => [%{"text" => "A kit line.", "group" => "All classes"}]}
+          })
+        ])
+
+      assert {:ok, [e]} = Parser.parse(json)
+      assert "All classes: A kit line." in e.field_kit
+    end
+  end
+
   describe "the shipped file" do
     test "parses to its entries, newest first, one per date" do
       entries = ReleaseNotes.entries()
@@ -109,7 +185,25 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
 
       bullets = Regex.scan(~r/^- (.+)$/m, page, capture: :all_but_first) |> List.flatten()
 
-      assert bullets == Enum.flat_map(entries, fn e -> Enum.map(items(e), &ReleaseNotes.plain/1) end),
+      # (a grouped item's group is a bold line above its bullets on the page, not part of the bullet)
+      page_line = fn
+        %{field_kit: nil} = item -> Parser.line(item)
+        %{field_kit: version} = item -> "Field Kit #{version}: " <> Parser.line(item)
+      end
+
+      assert bullets == Enum.flat_map(entries, fn e -> Enum.map(items(e), page_line) end),
+             "docs/players/release-notes.md is stale: run python3 -I tools/release_notes.py"
+
+      group_lines = Regex.scan(~r/^\*\*(.+)\*\*$/m, page, capture: :all_but_first) |> List.flatten()
+
+      expected_groups =
+        for e <- entries,
+            s <- e.sections,
+            run <- Enum.chunk_by(s.items, & &1.group),
+            group = hd(run).group,
+            do: group
+
+      assert group_lines == expected_groups,
              "docs/players/release-notes.md is stale: run python3 -I tools/release_notes.py"
 
       refute page =~ "### Server"

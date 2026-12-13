@@ -61,6 +61,11 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       sub-zone; the zone its client last reported) also completes, where the area is a marker the group has already passed
       when the objective opens (Fragment Zero's \"Search inside the Incubation Complex\": the marker 48521 lies outside the
       airlock, and the step opens inside it);
+    * `early_kills` - `[objective_id]`: kill objectives (TargetGroup kills) of units that stand before the objective opens and
+      do not come back (Fragment Zero's three prototypes, which wait from the airlock on while their steps open later, and
+      Project "Matron", who spawns with phase 4 before her step): a
+      kill made while the objective is still closed is kept and counts when it opens, so the step cannot be lost
+      (`config :bezgelor_world, event_early_kills: false` drops them as before);
     * `phase_on` - `[%{"phase" => n, "on" => "start" | "active:<objective>" |
       "succeeded:<objective>"}]`: phases that begin at those moments (the
       script of the event spawns that phase's creatures);
@@ -186,6 +191,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       hold_unless_failed: e["hold_unless_failed"] || [],
       enter: e["enter"] || [],
       enter_zones: int_map(e["enter_zones"], & &1),
+      early_kills: e["early_kills"] || [],
       counts: int_map(e["counts"], & &1),
       phase_on: Enum.map(e["phase_on"] || [], &phase_on/1),
       thresholds: e["thresholds"] || [25, 50, 100],

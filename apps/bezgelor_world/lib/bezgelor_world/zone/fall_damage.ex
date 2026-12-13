@@ -93,6 +93,23 @@ defmodule BezgelorWorld.Zone.FallDamage do
   end
 
   @doc """
+  Player `guid` was set down on the ground by the server (a taxi's landing): the move that put
+  it there is not a step in the air, and no fall is under way. The next step the client sends
+  is judged as usual.
+  """
+  @spec grounded(map(), non_neg_integer()) :: map()
+  def grounded(state, guid) do
+    case state.player_info do
+      %{^guid => info} ->
+        info = info |> Map.put(:vertical, false) |> Map.delete(:fall)
+        put_in(state.player_info[guid], info)
+
+      _ ->
+        state
+    end
+  end
+
+  @doc """
   The player says it stands on platform `unit_id` (0: on none). Getting on or off one
   starts the grace; a report that changes nothing does not. The client repeats its
   whole movement state, SetPlatform(0) included, in its first packet after a teleport:

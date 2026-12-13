@@ -23,9 +23,12 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
       Moldwood Gorger;
     * the **challenges**: a death fails 1506 (a fall from the hub, 2211), Resonance
       stacks over 24 fail 2383, a Molten Wave that hits fails 2384, the first pulse of
-      Plague Splatter 2385, a Corruption Heartseeker hit 2386, a "Lights Out!" with no
+      Plague Splatter 2385, a Corruption Heartseeker hit 2386, a Totem of Flame's
+      Righteous Fire that hits before Rayna is down 1503, a "Lights Out!" with no
       Darkness Effigy interrupted or killed 2387, the Echo being hurt 2212; each loss
       is an `encounter.mechanic` game event;
+    * **Kill Enemies** (5346, designed as in Stormtalon's Lair and Skullcano): every kill of a
+      trash pack's creature counts;
     * **Selene's death** completes her objective, earns the timer bonus 3204 when
       within 60 minutes of the zone loading and completes the event;
       `instance.completed` is emitted per player when the event ends (medal by
@@ -53,7 +56,10 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
   @blink 2387
   @prisoner_objective 1504
   @spores_objective 497
-  @challenges [1504, 1506, 2211, 2212, 2383, 2384, 2385, 2386, 2387]
+  # "Kill Enemies within the Sanctuary of the Swordmaiden" (20 kills, 2000 points): every trash kill.
+  @kill_enemies 5346
+  @no_burn 1503
+  @challenges [1503, 1504, 1506, 2211, 2212, 2383, 2384, 2385, 2386, 2387]
 
   @resonance_limit 25
   @fall_y -815.0
@@ -107,6 +113,9 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
 
   @plague_splatter [42_424, 63_324]
   @heartseeker_hits [42_149, 42_151]
+  # The Torine Totems of Flame (43173) in Rayna's wing: Righteous Fire, their flamethrower (its own
+  # Damage row; creature_abilities.json, Jabbithole).
+  @totem_fire [43_610]
   @molten_waves [54_394, 54_397, 54_401, 54_402, 54_403, 54_404, 54_407]
   @effigies [41_238, 56_936]
 
@@ -346,12 +355,30 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
     {lost ++ fell, state}
   end
 
-  def on_unit_death(%{type: :creature, guid: guid}, _killer, ctx) do
+  def on_unit_death(%{type: :creature, guid: guid} = unit, _killer, ctx) do
     state = state(ctx)
-    if state.ritual == :running, do: wave_cleared(state, guid, ctx), else: :ok
+    killed = if trash?(Map.get(unit, :creature_id)), do: [{:public_event, :advance, @event, @kill_enemies, 1}], else: []
+
+    case if(state.ritual == :running, do: wave_cleared(state, guid, ctx), else: :ok) do
+      {actions, state} -> {killed ++ actions, state}
+      :ok when killed == [] -> :ok
+      :ok -> killed
+    end
   end
 
   def on_unit_death(_unit, _killer, _ctx), do: :ok
+
+  # The Sanctuary's trash: the research's trash packs (spawns with a `pack`), both difficulties.
+  @doc "Creature2 ids of the trash packs (the research JSON's spawns with a `pack`)."
+  def trash_ids do
+    for %{"pack" => _, "creature_id" => ids} <- BezgelorData.Instances.for_world(1271)["spawns"] || [],
+        id <- if(is_map(ids), do: Map.values(ids), else: [ids]),
+        into: MapSet.new(),
+        do: id
+  end
+
+  defp trash?(creature_id) when is_integer(creature_id), do: MapSet.member?(trash_ids(), creature_id)
+  defp trash?(_creature_id), do: false
 
   defp wave_cleared(state, dying, ctx) do
     found = Enum.find(1..4, fn n -> dying in Context.spawned(ctx, {:wave, n}) end)
@@ -410,6 +437,7 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
       spell4_id in @molten_waves -> fail(state, @molten, "hit by a Molten Wave", ctx)
       spell4_id in @plague_splatter -> fail(state, @splatter, "hit by the first pulse of Plague Splatter", ctx)
       spell4_id in @heartseeker_hits -> fail(state, @heartseeker, "hit by Corruption Heartseeker", ctx)
+      spell4_id in @totem_fire and not MapSet.member?(state.downed, "rayna") -> fail(state, @no_burn, "burned by a Totem of Flame", ctx)
       true -> :ok
     end
   end

@@ -16,6 +16,8 @@ defmodule BezgelorProtocol.TrustChecks do
   log violations, change nothing: the default while the limits are tuned against
   real clients, and what the day-one bot needs) and `:reject` (refuse what fails:
   a position is snapped back, a message dropped, a sustained flood disconnected).
+  A production release sets the rate limit to `:reject` (config/runtime.exs,
+  `RATE_LIMIT_MODE`); the movement check stays `:log`.
   The zone's `source` is `:server` (the map decides, the client's report is only
   compared) or `:client` (the client's report, as before).
 

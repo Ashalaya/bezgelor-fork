@@ -29,6 +29,7 @@ defmodule BezgelorCrypto.PacketCrypt do
   @crypt_multiplier 0xAA7F8EA9
   @crypt_multiplier_2 0xAA7F8EAA
   @crypt_initial_value 0x718DA9074F2DEB91
+  @mask64 0xFFFFFFFFFFFFFFFF
 
   # Default client build number and auth message - can be overridden via config
   @default_client_build 16042
@@ -62,57 +63,10 @@ defmodule BezgelorCrypto.PacketCrypt do
   """
   @spec decrypt(t(), binary()) :: {:ok, binary()} | {:error, atom()}
   def decrypt(%__MODULE__{key: key, key_value: key_value}, buffer) when is_binary(buffer) do
-    length = byte_size(buffer)
-
-    # Validate key is properly initialized
-    if key == nil or byte_size(key) < 128 do
-      {:error, :invalid_key}
+    if valid_key?(key) do
+      {:ok, decrypt_blocks(buffer, key, start_v4(buffer), band(key_value, @mask64), <<>>)}
     else
-      # State initialized from key_value, reversed byte order for decrypt
-      state = <<key_value::little-64>> |> reverse_bytes()
-
-      v4 = band(@crypt_multiplier_2 * length, 0xFFFFFFFF)
-
-      result =
-        buffer
-        |> :binary.bin_to_list()
-        |> Enum.with_index()
-        |> Enum.reduce_while({[], state, v4, 0}, fn {byte, i}, {acc, state, v4, v9} ->
-          state_index = rem(i, 8)
-
-          {v4, v9} =
-            if state_index == 0 do
-              {v4 + 1, band(v4, 0xF) * 8}
-            else
-              {v4, v9}
-            end
-
-          # Safely access bytes with bounds checking
-          state_pos = 7 - state_index
-          key_pos = v9 + state_index
-
-          if state_pos < 0 or state_pos >= byte_size(state) or key_pos < 0 or key_pos >= byte_size(key) do
-            {:halt, {:error, :index_out_of_bounds}}
-          else
-            state_byte = :binary.at(state, state_pos)
-            key_byte = :binary.at(key, key_pos)
-
-            output_byte = bxor(bxor(state_byte, byte), key_byte) |> band(0xFF)
-
-            # Update state with input byte (decrypt)
-            new_state = replace_byte(state, state_pos, byte)
-
-            {:cont, {[output_byte | acc], new_state, v4, v9}}
-          end
-        end)
-
-      case result do
-        {:error, reason} ->
-          {:error, reason}
-
-        {output, _state, _v4, _v9} ->
-          {:ok, output |> Enum.reverse() |> :binary.list_to_bin()}
-      end
+      {:error, :invalid_key}
     end
   end
 
@@ -125,56 +79,10 @@ defmodule BezgelorCrypto.PacketCrypt do
   """
   @spec encrypt(t(), binary()) :: {:ok, binary()} | {:error, atom()}
   def encrypt(%__MODULE__{key: key, key_value: key_value}, buffer) when is_binary(buffer) do
-    length = byte_size(buffer)
-
-    # Validate key is properly initialized
-    if key == nil or byte_size(key) < 128 do
-      {:error, :invalid_key}
+    if valid_key?(key) do
+      {:ok, encrypt_blocks(buffer, key, start_v4(buffer), band(key_value, @mask64), <<>>)}
     else
-      # State initialized from key_value, normal byte order for encrypt
-      state = <<key_value::little-64>>
-
-      v4 = band(@crypt_multiplier_2 * length, 0xFFFFFFFF)
-
-      result =
-        buffer
-        |> :binary.bin_to_list()
-        |> Enum.with_index()
-        |> Enum.reduce_while({[], state, v4, 0}, fn {byte, i}, {acc, state, v4, v9} ->
-          state_index = rem(i, 8)
-
-          {v4, v9} =
-            if state_index == 0 do
-              {v4 + 1, band(v4, 0xF) * 8}
-            else
-              {v4, v9}
-            end
-
-          # Safely access bytes with bounds checking
-          key_pos = v9 + state_index
-
-          if state_index < 0 or state_index >= byte_size(state) or key_pos < 0 or key_pos >= byte_size(key) do
-            {:halt, {:error, :index_out_of_bounds}}
-          else
-            state_byte = :binary.at(state, state_index)
-            key_byte = :binary.at(key, key_pos)
-
-            output_byte = bxor(bxor(state_byte, byte), key_byte) |> band(0xFF)
-
-            # Update state with output byte (encrypt)
-            new_state = replace_byte(state, state_index, output_byte)
-
-            {:cont, {[output_byte | acc], new_state, v4, v9}}
-          end
-        end)
-
-      case result do
-        {:error, reason} ->
-          {:error, reason}
-
-        {output, _state, _v4, _v9} ->
-          {:ok, output |> Enum.reverse() |> :binary.list_to_bin()}
-      end
+      {:error, :invalid_key}
     end
   end
 
@@ -248,15 +156,55 @@ defmodule BezgelorCrypto.PacketCrypt do
     {key, final_kv}
   end
 
-  defp reverse_bytes(<<bytes::binary-size(8)>>) do
-    bytes |> :binary.bin_to_list() |> Enum.reverse() |> :binary.list_to_bin()
+  # The cipher works on the buffer in blocks of 8 bytes. The 8-byte state is XORed with the block
+  # and with 8 bytes of the key, taken at `(v4 & 0xF) * 8` where `v4` counts up by one per block,
+  # and it becomes the next block's state: the block's output when encrypting, its input when
+  # decrypting (the original keeps the state reversed and indexes it from the end, which comes to
+  # the same thing). A last block of fewer than 8 bytes uses the low bytes of the state and the key.
+  # All of it is little-endian integers, so one XOR does the 8 bytes and no binary is rebuilt.
+  defp encrypt_blocks(<<block::little-64, rest::binary>>, key, v4, state, acc) do
+    out = bxor(bxor(block, state), key_block(key, v4))
+    encrypt_blocks(rest, key, v4 + 1, out, <<acc::binary, out::little-64>>)
   end
 
-  defp replace_byte(binary, index, new_byte) do
-    <<prefix::binary-size(index), _old::8, suffix::binary>> = binary
-    <<prefix::binary, new_byte::8, suffix::binary>>
+  defp encrypt_blocks(<<>>, _key, _v4, _state, acc), do: acc
+
+  defp encrypt_blocks(tail, key, v4, state, acc) do
+    bits = bit_size(tail)
+    <<block::little-size(bits)>> = tail
+    mask = bsl(1, bits) - 1
+    out = bxor(bxor(block, band(state, mask)), band(key_block(key, v4), mask))
+    <<acc::binary, out::little-size(bits)>>
   end
+
+  defp decrypt_blocks(<<block::little-64, rest::binary>>, key, v4, state, acc) do
+    out = bxor(bxor(block, state), key_block(key, v4))
+    decrypt_blocks(rest, key, v4 + 1, block, <<acc::binary, out::little-64>>)
+  end
+
+  defp decrypt_blocks(<<>>, _key, _v4, _state, acc), do: acc
+
+  defp decrypt_blocks(tail, key, v4, state, acc) do
+    bits = bit_size(tail)
+    <<block::little-size(bits)>> = tail
+    mask = bsl(1, bits) - 1
+    out = bxor(bxor(block, band(state, mask)), band(key_block(key, v4), mask))
+    <<acc::binary, out::little-size(bits)>>
+  end
+
+  # The block counter starts from the buffer's length.
+  defp start_v4(buffer), do: band(@crypt_multiplier_2 * byte_size(buffer), 0xFFFFFFFF)
+
+  # 8 bytes of the 128-byte key (16 blocks) for the block counter `v4`.
+  defp key_block(key, v4) do
+    offset = band(v4, 0xF) * 8
+    <<_::binary-size(offset), block::little-64, _::binary>> = key
+    block
+  end
+
+  defp valid_key?(key), do: is_binary(key) and byte_size(key) >= 128
 
   defp band(a, b), do: Bitwise.band(a, b)
   defp bxor(a, b), do: Bitwise.bxor(a, b)
+  defp bsl(a, b), do: Bitwise.bsl(a, b)
 end

@@ -1,0 +1,21 @@
+# Groups the automatically generated notes of a GitHub release (pull requests and their authors).
+# The player-facing notes are apps/bezgelor_world/priv/release_notes.json; these are the contributor view.
+changelog:
+  exclude:
+    labels:
+      - skip-release-notes
+    authors:
+      - dependabot
+  categories:
+    - title: New
+      labels:
+        - "release:new"
+    - title: Improved
+      labels:
+        - "release:improved"
+    - title: Fixed
+      labels:
+        - "release:fixed"
+    - title: Other changes
+      labels:
+        - "*"

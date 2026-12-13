@@ -49,6 +49,9 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   defp doc, do: Instances.for_world(@world)
   defp labelled?(provenance), do: provenance in ~w(derived reference guess)
 
+  defp assert_near({ax, ay, az}, {bx, by, bz}),
+    do: assert(abs(ax - bx) < 0.001 and abs(ay - by) < 0.001 and abs(az - bz) < 0.001, "#{inspect({ax, ay, az})} is not #{inspect({bx, by, bz})}")
+
   # -- the data --------------------------------------------------------------------------------
 
   describe "the data" do
@@ -197,8 +200,14 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert MaelstromAuthority.platform({100.0, -250.0, 50.0}, 2) == {300.0, -250.0, 50.0}
       assert MaelstromAuthority.next_weather(:air, &hd/1) == :ice
       refute MaelstromAuthority.next_weather(:ice) == :ice
-      assert Gloomclaw.section({0.0, 0.0, 0.0}, 1) == {0.0, 0.0, 105.0}
-      assert Gloomclaw.section({0.0, 0.0, 0.0}, 2) == {0.0, 0.0, -105.0}
+      # The sections are the client's WorldLocation2 24136-24141 (4214, then 4212 down to 4209); the last
+      # one is the corridor's end, not 105 m past it.
+      anchor = {4311.714355, -569.46875, -16753.925781}
+      assert Gloomclaw.section(anchor, 0) == anchor
+      assert_near(Gloomclaw.section(anchor, 1), {4310.5, -569.40863, -16650.84375})
+      assert_near(Gloomclaw.section(anchor, 2), {4310.5, -567.817261, -16811.261719})
+      assert_near(Gloomclaw.section(anchor, 5), {4310.5, -567.828918, -17069.050781})
+      assert_near(Gloomclaw.section({0.0, 0.0, 0.0}, 1), {-1.214355, 0.06012, 103.082031})
       assert length(Gloomclaw.wave_units(1)) == 3 and length(Gloomclaw.wave_units(4)) == 5
       assert LimboInfomatrix.dehydration_points(100, 2) == 70
       assert LimboInfomatrix.dehydration_points(10, 5) == 0
@@ -343,7 +352,10 @@ defmodule BezgelorWorld.Script.DatascapeTest do
         assert unit(zone, ElementalGuardian.id_of(g), {x, y, z}, 30.0), "#{g} in #{v}"
       end
 
-      for {_, 31_667} <- [{1, 31_667}], do: assert(creatures_of(zone, 31_667, {619.0, -205.0, -508.0}, 10.0) != [])
+      # The Oculus probes P2-Z, TX-67 and ED-1 at the anchors of the objectives that name them (648-650).
+      for {probe, at} <- [{31_667, {619.0, -205.0, -508.0}}, {61_818, {952.0, -205.0, -174.0}}, {61_819, {619.0, -205.0, 159.0}}],
+          do: assert(creatures_of(zone, probe, at, 10.0) != [], "probe #{probe}")
+
       assert creatures_of(zone, 31_669, {60.0, -227.0, -100.0}, 10.0) != [], "an Anti-Viral Core Protector pack"
       assert script_errors(zone) == []
     end
@@ -578,6 +590,20 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       fire(zone, Raid, nil, :on_activate, [view, console, :interact])
       assert map_state(zone).console[player] == 1
       assert Enum.all?(Raid.destinations(), fn {k, _, _, unlock} -> (k in [:alpha, :beta, :delta]) == (unlock == :branch) end)
+      drain_packets()
+    end
+
+    test "an Oculus probe's death advances the objective that names it: TX-67 (61818) is 649, ED-1 (61819) is 650" do
+      zone = raid_zone()
+
+      fire(zone, Raid, nil, :on_unit_death, [%{type: :creature, creature_id: 61_818, guid: 1, position: {0.0, 0.0, 0.0}}, nil])
+      assert eventually(fn -> status_of(zone, 649) == :succeeded end, 3_000), "TX-67's objective"
+      refute status_of(zone, 648) == :succeeded
+      refute status_of(zone, 650) == :succeeded
+
+      fire(zone, Raid, nil, :on_unit_death, [%{type: :creature, creature_id: 61_819, guid: 2, position: {0.0, 0.0, 0.0}}, nil])
+      assert eventually(fn -> status_of(zone, 650) == :succeeded end, 3_000), "ED-1's objective"
+      refute status_of(zone, 648) == :succeeded
       drain_packets()
     end
 

@@ -436,4 +436,18 @@ defmodule BezgelorWorld.PublicEventTest do
       assert PublicEvent.checklist_mask(40) == 0xFFFF_FFFF
     end
   end
+
+  describe "Fragment Zero (680): fallback credit for Project Matron" do
+    # The normal spawn now waits for 4417. A kill reported early is still kept so the event cannot lose that credit.
+    test "a kill before the objective opens counts when it opens" do
+      {e, _} = PublicEvent.new(Data.template(680), definition(680), 1_000)
+      assert e.objectives[4417].status == :inactive
+
+      {e, _} = PublicEvent.unit_killed(e, 0x1000_0100, 69_088, [12_255], nil, 5_000)
+      assert e.objectives[4417].status == :inactive
+
+      {e, _out} = PublicEvent.activate(e, 4417, 6_000)
+      assert e.objectives[4417].status == :succeeded
+    end
+  end
 end

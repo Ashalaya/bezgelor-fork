@@ -306,7 +306,20 @@ defmodule BezgelorWorld.Zone.Loot do
   def harvested(state, guid, %Entity{} = node, drops) do
     config = Config.get()
     {party, rule} = harvest_party(state, guid, node.position, config)
-    place_drops(state, party, drops, node, config, %{tier: :harvest, creature_id: node.creature_id, name: node.name, level: node.level}, rule)
+
+    # The node is destroyed before this function runs. Attach the loot
+    # notification to the living harvester, not the destroyed node.
+    loot_owner = %{node | guid: guid}
+
+    place_drops(
+      state,
+      party,
+      drops,
+      loot_owner,
+      config,
+      %{tier: :harvest, creature_id: node.creature_id, name: node.name, level: node.level},
+      rule
+    )
   end
 
   @doc """
@@ -961,18 +974,17 @@ defmodule BezgelorWorld.Zone.Loot do
           BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, amount, gold, :loot)
           send_packet(conn, %ServerChannelUpdateLoot{currency_id: @currency_credits, amount: amount})
           send_packet(conn, ServerCombatReward.currency(@currency_credits, gold))
+          record_credits(state, character, amount, entry, how)
 
-          DropLog.record(%{
-            character_id: cid,
-            character_name: Map.get(character, :name),
-            item_id: nil,
-            count: 0,
-            quality: 0,
-            credits: amount,
-            creature_id: entry.creature_id,
-            zone_id: state.zone_id,
-            how: how
-          })
+        # Queued, but the total could not be read: the loot line without a new total.
+        {:queued, reason} ->
+          Logger.warning("[Loot] Credits +#{amount} queued, no total: #{inspect(reason, limit: 8)}",
+            character_id: cid
+          )
+
+          BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, amount, nil, :loot)
+          send_packet(conn, %ServerChannelUpdateLoot{currency_id: @currency_credits, amount: amount})
+          record_credits(state, character, amount, entry, how)
 
         error ->
           Logger.warning("[Loot] Credits for #{guid} not added: #{inspect(error)}", character_id: cid)
@@ -980,6 +992,20 @@ defmodule BezgelorWorld.Zone.Loot do
     end
 
     :ok
+  end
+
+  defp record_credits(state, character, amount, entry, how) do
+    DropLog.record(%{
+      character_id: character.id,
+      character_name: Map.get(character, :name),
+      item_id: nil,
+      count: 0,
+      quality: 0,
+      credits: amount,
+      creature_id: entry.creature_id,
+      zone_id: state.zone_id,
+      how: how
+    })
   end
 
   defp log_item(state, character, entry, how) do

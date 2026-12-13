@@ -216,6 +216,44 @@ defmodule BezgelorWorld.Quest.UnitUseTest do
       assert eventually(fn -> progress.() == 3 end)
     end
 
+    test "The Big Bang casts only once per panel", %{zone: zone, w: w} do
+      id = 4812
+      panel_id = 19_232
+      # The captured panels have distinct checklist indices, including bit 5
+      # even though only four of the six panels are needed.
+      used = spawn_creature(w, panel_id, at(1), %{entity_type: 10, quest_checklist_idx: 5})
+      fresh = spawn_creature(w, panel_id, at(2), %{entity_type: 10, quest_checklist_idx: 4})
+      save(id, [2, 0], %{checklist: %{0 => 3}})
+      guid = enter(zone, connection())
+
+      Instance.activate_unit(zone, guid, used, :cast, 81)
+      assert_receive {:sent, :server_spell_confirm_cast, <<81::little-32, _::binary>>}, 1_000
+      assert eventually(fn -> quest(id).objectives == [3, 0] end)
+      assert quest(id).checklist[0] == 35
+
+      Instance.activate_unit(zone, guid, used, :cast, 82)
+
+      {:ok, writer} =
+        BezgelorProtocol.Packets.World.ServerSpellCastResult.write(
+          %BezgelorProtocol.Packets.World.ServerSpellCastResult{
+            client_spell_cast_unique_id: 82,
+            spell4_id: 38_392,
+            cast_result: 0x11
+          },
+          BezgelorProtocol.PacketWriter.new()
+        )
+
+      refusal = BezgelorProtocol.PacketWriter.to_binary(writer)
+      assert_receive {:sent, :server_spell_cast_result, ^refusal}, 1_000
+      refute_received {:sent, :server_spell_confirm_cast, <<82::little-32, _::binary>>}
+      assert quest(id).objectives == [3, 0]
+
+      Instance.activate_unit(zone, guid, fresh, :cast, 83)
+      assert_receive {:sent, :server_spell_confirm_cast, <<83::little-32, _::binary>>}, 1_000
+      assert eventually(fn -> hd(quest(id).objectives) == 4 end)
+      assert quest(id).checklist[0] == 51
+    end
+
     # Quest 2716: four sequential steps on one Veggie Cannon.
     test "sequential objectives on one unit still chain, and it is hidden after the last it can serve",
          %{zone: zone, w: w} do
@@ -295,6 +333,25 @@ defmodule BezgelorWorld.Quest.UnitUseTest do
       _ = Instance.info(zone)
       press(zone, guid, mine)
       assert eventually(fn -> progress.() == 2 end)
+    end
+
+    test "a used-up unit that respawns comes back into the view of the player who used it",
+         %{zone: zone, w: w} do
+      save(5593, [0, 0])
+      conn = connection()
+      guid = enter(zone, conn)
+      mine = spawn_creature(w, 24_251, @pos)
+      BezgelorWorld.CreatureViewers.add(mine, conn)
+
+      # (The Disarm takes the mine's Creature2 activateSpellCastTime, 2 s.)
+      press(zone, guid, mine)
+      assert_receive {:conn, {:hide_creature, ^mine}}, 3_500
+
+      # Its next life is a unit again for them: shown with it, not when their record of the
+      # last one runs out.
+      BezgelorWorld.CreatureViewers.remove(mine, conn)
+      send(GenServer.whereis(Instance.via_tuple(w, 1)), {:respawn_creature, mine})
+      assert_receive {:sent, :server_entity_create, <<^mine::little-32, _::bits>>}, 1_000
     end
 
     test "a record holds for the respawn period from the use, wherever a clock slot would end" do

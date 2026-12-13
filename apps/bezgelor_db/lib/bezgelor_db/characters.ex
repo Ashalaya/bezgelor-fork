@@ -608,6 +608,34 @@ defmodule BezgelorDb.Characters do
     |> Repo.update()
   end
 
+  @doc """
+  Save a look chosen at a stylist (ClientCharacterAppearanceChange): the character's
+  `:race` and `:sex`, and its appearance row's `:labels`, `:values`, `:bones` and
+  `:visuals`, in one transaction. Returns the character with its new appearance.
+  """
+  @spec change_appearance(Character.t(), map()) :: {:ok, Character.t()} | {:error, term()}
+  def change_appearance(
+        %Character{appearance: %CharacterAppearance{} = appearance} = character,
+        attrs
+      ) do
+    Repo.transaction(fn ->
+      with {:ok, character} <-
+             character |> Ecto.Changeset.change(Map.take(attrs, [:race, :sex])) |> Repo.update(),
+           {:ok, appearance} <-
+             appearance
+             |> CharacterAppearance.changeset(
+               Map.take(attrs, [:labels, :values, :bones, :visuals])
+             )
+             |> Repo.update() do
+        %{character | appearance: appearance}
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  def change_appearance(_character, _attrs), do: {:error, :no_appearance}
+
   defp insert_appearance(character_id, attrs) do
     appearance_attrs = Map.put(attrs, :character_id, character_id)
 

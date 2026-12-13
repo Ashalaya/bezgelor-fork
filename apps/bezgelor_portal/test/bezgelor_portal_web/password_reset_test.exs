@@ -26,6 +26,8 @@ defmodule BezgelorPortalWeb.PasswordResetTest do
     owner = Ecto.Adapters.SQL.Sandbox.start_owner!(BezgelorDb.Repo, shared: true)
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(owner) end)
     Mailbox.delete_all()
+    # Sign-in is limited per client, and other tests sign in from the same one.
+    Hammer.delete_buckets("login:127.0.0.1")
     :ok
   end
 

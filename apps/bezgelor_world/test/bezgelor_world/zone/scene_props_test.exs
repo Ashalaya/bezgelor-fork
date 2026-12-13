@@ -149,6 +149,45 @@ defmodule BezgelorWorld.Zone.ScenePropsTest do
     end
   end
 
+  describe "the Chua Datacenter's holographic Chua (#1578)" do
+    # Creature2 13097 "Chua Datacenter Interface", one beside each of Disturbing Data's four
+    # datacenters (Algoroc, world 51): a Chua figure with the object archetype 29 but the creation
+    # type of an ordinary unit (0), shown only while the quest runs (visibility 6010), uiFlags 0xAF
+    # and nothing to use. The object archetype was taken to mean a prop already, so it was a
+    # fighting unit: players hit it, it dropped loot and, hit by an area attack, fought back.
+    @interface 13_097
+
+    test "it is a scene prop; a datacenter you use and the object it stands beside are not changed" do
+      assert SceneProps.scene_prop?(@interface)
+      # the datacenter itself: an object with an activate spell
+      refute SceneProps.scene_prop?(13_096)
+      # Quest giver and receiver versions of the interface carry no visibility gate
+      refute SceneProps.scene_prop?(13_098)
+    end
+
+    test "with :scene_props_unit_objects false it is a fighting unit, as before; a floor pod spawner never changes" do
+      Application.put_env(:bezgelor_world, :scene_props_unit_objects, false)
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :scene_props_unit_objects) end)
+      refute SceneProps.scene_prop?(@interface)
+      Application.delete_env(:bezgelor_world, :scene_props_unit_objects)
+      assert SceneProps.scene_prop?(@interface)
+      # Eldan floor pod spawner of 4987: archetype 29, creation type 0, but a path scan unit
+      refute SceneProps.scene_prop?(23_566)
+    end
+
+    test "the captured spawns are not attackable and never aggro" do
+      {:ok, zone} = Store.get_creature_spawns(@galeras_world)
+      spawns = Enum.filter(zone.creature_spawns, &(&1.creature_id == @interface))
+      assert length(spawns) == 4
+
+      for spawn <- spawns do
+        c = spawned(spawn)
+        assert c.spawn_def.scene_prop
+        refute Unit.attackable?(Unit.from_creature(c))
+      end
+    end
+  end
+
   describe "the SWAT beacon (Creature2 53559)" do
     @describetag :client_oracle
 

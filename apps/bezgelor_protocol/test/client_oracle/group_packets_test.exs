@@ -27,7 +27,9 @@ defmodule BezgelorProtocol.ClientOracle.GroupPacketsTest do
     ServerGroupRequestJoinResult,
     ServerGroupSendReadyCheck,
     ServerGroupUpdatePlayerRealm,
-    ServerQuestShared
+    ServerQuestShared,
+    ServerZoneMapPing,
+    ServerQuestShareResult
   }
 
   @tester %{
@@ -202,6 +204,15 @@ defmodule BezgelorProtocol.ClientOracle.GroupPacketsTest do
   test "ServerQuestShared",
     do: check(ServerQuestShared, %ServerQuestShared{sharer_unit_id: 101, quest_id: 5486})
 
+  test "ServerQuestShareResult",
+    do:
+      check(ServerQuestShareResult, %ServerQuestShareResult{
+        quest_id: 5486,
+        audience: 1,
+        result: 26,
+        unit_id: 101
+      })
+
   test "ServerGroupReferral",
     do:
       check(ServerGroupReferral, %ServerGroupReferral{
@@ -227,4 +238,23 @@ defmodule BezgelorProtocol.ClientOracle.GroupPacketsTest do
         result: 2,
         is_join: true
       })
+
+  test "ServerZoneMapPing",
+    do:
+      check(ServerZoneMapPing, %ServerZoneMapPing{
+        pinger: {1, 101},
+        position: {-3584.5, -850.0, -2100.25}
+      })
+
+  test "ClientZoneMapPing: the client's own packer, read back by ours" do
+    # The client's 32-byte struct: identity (realm u32, padding, id u64), then x, y, z.
+    struct =
+      <<1::little-32, 0::32, 101::little-64, -3584.5::little-float-32, -850.0::little-float-32,
+        -2100.25::little-float-32, 0::32>>
+
+    assert {:ok, payload, 174} = ClientOracle.pack(:client_zone_map_ping, struct)
+
+    assert {:ok, %{position: {-3584.5, -850.0, -2100.25}}} =
+             BezgelorProtocol.Packets.World.ClientGroup.read(:client_zone_map_ping, payload)
+  end
 end

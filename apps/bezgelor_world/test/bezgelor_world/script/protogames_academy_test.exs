@@ -26,12 +26,13 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.Instances
+  alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Script.{Context, Encounter, Registry}
   alias BezgelorWorld.Script.ProtogamesAcademyTest.Spawner
   alias BezgelorWorld.Scripts.ProtogamesAcademy, as: Dungeon
-  alias BezgelorWorld.Scripts.ProtogamesAcademy.{FlameWave, Flameling, Generator, Gromka, Invulnotron, Iruki, Launcher, SeekNSlaughter, Shrapnel, SuperInvulnotron, Wrathbone}
+  alias BezgelorWorld.Scripts.ProtogamesAcademy.{Botherbot, FlameWave, Flameling, Generator, Gromka, Icebox, Invulnotron, Iruki, Launcher, SeekNSlaughter, Shrapnel, SuperInvulnotron, Wrathbone}
 
   @invulnotron 67_475
   @invulnotron_vet 71_082
@@ -40,11 +41,15 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   @iruki 67_663
   @iruki_vet 71_538
   @seek 67_668
+  # (his spawn point, the middle of his room: WorldLocation 50174; his Bomb-O-Trons appear on it)
+  @seek_home {-19_777.14, -946.84, -29_457.42}
   @seek_vet 71_203
   @icebox 67_757
   @icebox_vet 71_205
   @super 68_096
   @super_vet 71_209
+  # (SW with its own floor height, as a tester's marks give them)
+  @super_quadrants [{"NE", [25.0, -25.0]}, {"NW", [-25.0, -25.0]}, {"SE", [25.0, 25.0]}, {"SW", [-25.0, 0.5, 25.0]}]
   @wrathbone 67_944
   @wrathbone_vet 71_226
   @bosses [@invulnotron, @gromka, @iruki, @seek, @icebox, @super, @wrathbone]
@@ -54,7 +59,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   defp script_of(e), do: get_in(e, ["script", "encounter"])
   defp labelled?(label), do: is_binary(label) and Regex.match?(~r/^(derived|reference|guess)/, label)
 
-  defp modules, do: [Invulnotron, Gromka, Iruki, SeekNSlaughter, SuperInvulnotron, Wrathbone]
+  defp modules, do: [Invulnotron, Gromka, Iruki, SeekNSlaughter, Icebox, SuperInvulnotron, Wrathbone]
 
   # -- the data ------------------------------------------------------------------------------------
 
@@ -531,42 +536,75 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     id
   end
 
-  # Super-Invulnotron pulled with his real generator (its encounter data: Electrical Field, here every second from
-  # 0.3 s); the player 30 m off. Returns the zone, player, boss, generator and the generator's place.
-  defp super_with_field do
-    spec = spec(@super, abilities: [])
-    spec = update_in(spec.extra, &Map.put(&1, "first_ms", 150))
-    field = spec_for(68_062)
-    field = %{field | abilities: Enum.map(field.abilities, &%{&1 | first_ms: 300, every_ms: 1_000, jitter_ms: 0})}
-    extra = [{:creature, [68_062], module_of(68_062), field}, {:creature, [68_062], Generator, nil}]
-    {zone, player, guid} = fight(@super, spec, {0.0, 0.0, 0.0}, {30.0, 0.0, 0.0}, extra: extra) |> pull()
-    assert eventually(fn -> untouchable?(zone, guid) end, 3_000), "the shield"
-    generator = eventually(fn -> List.first(creatures_of(zone, 68_062, {0.0, 0.0, 0.0}, 60.0)) end, 3_000)
-    assert generator, "no generator"
-    # the player shoots it: in combat, it pulses its field
-    {:ok, :damaged, _} = damage(zone, generator.entity.guid, player, 1)
-    {zone, player, guid, generator.entity.guid, generator.entity.position}
+  # Super-Invulnotron in a room about {0, 0, 0}: a square of 40 m (`extra.room`), his quadrant pillars 25 m along each
+  # axis from its middle and the last in it (`extra.pillars`); with the scripts of his pillar and his Botherbots; pulled
+  # by a player 30 m off. Returns the zone, player and boss. `bots_speed:` the Botherbots' speed; `first_ms:` when the
+  # first come (default: not in the test; `:data` for the data's); `moo_ms:` his Moment of Opportunity's length;
+  # `extra:` more of his `extra` (the safety net's times).
+  defp super_fight(opts \\ []) do
+    spec = spec(@super, abilities: [], stationary: Keyword.get(opts, :stationary, true))
+    room = %{"points" => [[40.0, 40.0], [-40.0, 40.0], [-40.0, -40.0], [40.0, -40.0]], "y" => 0.0}
+    pillars = %{"quadrants" => Map.new(@super_quadrants), "middle" => [0.0, 0.0]}
+
+    spec =
+      update_in(spec.extra, fn extra ->
+        extra
+        |> Map.put("room", room)
+        |> Map.put("pillars", pillars)
+        |> then(&if(is_integer(opts[:moo_ms]), do: Map.put(&1, "moo_ms", opts[:moo_ms]), else: &1))
+        |> update_in(["bots"], &Map.put(&1, "speed", Keyword.get(opts, :bots_speed, &1["speed"])))
+        |> update_in(["bots"], &Map.merge(&1, Keyword.get(opts, :bots, %{})))
+        |> update_in(["bots"], fn bots ->
+          case Keyword.get(opts, :first_ms, 600_000) do
+            :data -> bots
+            ms -> Map.put(bots, "first_ms", ms)
+          end
+        end)
+        |> Map.merge(Keyword.get(opts, :extra, %{}))
+      end)
+
+    extra = [
+      {:creature, [68_062], module_of(68_062), spec_for(68_062)},
+      {:creature, [68_062], Generator, nil},
+      {:creature, [68_101], module_of(68_101), spec_for(68_101)},
+      {:creature, [68_101], Botherbot, nil}
+    ]
+
+    fight(@super, spec, {0.0, 0.0, 0.0}, {30.0, 0.0, 0.0}, extra: extra) |> pull()
   end
 
-  # Super-Invulnotron pulled with his real generator (its encounter data, no Electrical Field) and short timers: the
-  # shield 150 ms after the pull, the next wave 500 ms after a break, the safety net's 300 ms checked every 100 ms.
-  defp super_quick do
-    spec = spec(@super, abilities: [])
-    spec = update_in(spec.extra, &Map.merge(&1, %{"first_ms" => 150, "cycle_ms" => 500, "shield_safety_ms" => 300, "shield_watch_ms" => 100}))
-    pillar = %{spec_for(68_062) | abilities: []}
-    extra = [{:creature, [68_062], module_of(68_062), pillar}, {:creature, [68_062], Generator, nil}]
-    {zone, player, guid} = fight(@super, spec, {0.0, 0.0, 0.0}, {30.0, 0.0, 0.0}, extra: extra) |> pull()
-    assert eventually(fn -> untouchable?(zone, guid) end, 3_000), "the shield"
-    {zone, player, guid}
+  defp pillars(zone), do: for(c <- creatures_of(zone, 68_062, {0.0, 0.0, 0.0}, 100.0), c.entity.health > 0, do: c)
+  defp botherbots(zone), do: for(c <- creatures_of(zone, 68_101, {0.0, 0.0, 0.0}, 100.0), c.entity.health > 0, do: c)
+  defp flat_distance({ax, _, az}, {bx, _, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
+
+  # His health to `pct`: his shield comes, with one pillar. Returns the pillar.
+  defp super_shielded(zone, player, guid, pct \\ 60), do: hd(super_shielded_with(zone, player, guid, pct, 1))
+
+  # His health to `pct`: his shield comes, with `n` pillars, each with his line to it. Returns them.
+  defp super_shielded_with(zone, player, guid, pct, n) do
+    health_pct(zone, guid, player, pct)
+    assert eventually(fn -> untouchable?(zone, guid) end, 3_000), "no shield at #{pct}%: #{inspect(script_errors(zone), limit: 3)}"
+    assert eventually(fn -> length(pillars(zone)) == n end, 3_000), "not #{n} pillars: #{length(pillars(zone))}"
+    for p <- pillars(zone), do: assert(eventually(fn -> 79_016 in aura_ids(zone, p.entity.guid) end, 2_000), "no line from him to a pillar")
+    pillars(zone)
   end
 
-  defp nonempty([]), do: nil
-  defp nonempty(list), do: list
+  # Whether `spell` executes with `guid` among the units it hit within `ms` (`capture_creature_spells/0`).
+  defp hits?(spell, guid, ms), do: hits_by?(spell, guid, System.monotonic_time(:millisecond) + ms)
 
-  # Keeps a creature at `at` for `ms` (a Botherbot runs about; a boss chases).
+  defp hits_by?(spell, guid, deadline) do
+    receive do
+      {:creature_spell, ^spell, hit} -> if guid in hit, do: true, else: hits_by?(spell, guid, deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> false
+    end
+  end
+
+  # Keeps a creature at `at` for `ms` (a Botherbot runs about; a boss chases). Its run is taken away each time too: where
+  # a creature is follows its run while it has one, not its position.
   defp hold(zone, guid, at, ms) do
     for _ <- 1..div(ms, 100) do
-      :ok = Instance.update_creature(zone, guid, fn c -> %{c | entity: %{c.entity | position: at}} end)
+      :ok = Instance.update_creature(zone, guid, fn c -> %{c | entity: %{c.entity | position: at}} |> Map.put(:move, nil) end)
       Process.sleep(100)
     end
   end
@@ -1623,10 +1661,13 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   # -- Seek-N-Slaughter ----------------------------------------------------------------------------
 
   describe "Seek-N-Slaughter" do
+    # A point `dx` m east and `dz` m south of his spawn point.
+    defp seek_at(dx, dz \\ 0.0), do: {elem(@seek_home, 0) + dx, elem(@seek_home, 1), elem(@seek_home, 2) + dz}
+
     test "no armor to break, except during Barrage (2 points, the tank's 8 s cast); an interrupt that gets through cancels it" do
       capture_events()
       spec = spec(@seek, abilities: ["Barrage"], first: 150, every: 60_000)
-      {zone, _player, guid} = fight(@seek, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      {zone, _player, guid} = fight(@seek, spec, @seek_home, seek_at(4.0)) |> pull()
       assert armor_of(zone, guid) == -1
       assert eventually(fn -> 76_262 in casts(zone) end, 4_000), "Barrage"
       assert armor_of(zone, guid) == 2
@@ -1638,9 +1679,39 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
 
     end
 
+    # (the tester's reference videos, 2026-12-09: Homing Missile at 10 s, then every 25 s; Barrage at 15 s, then 25 s
+    # after the cast finishes or from the moment the Moment of Opportunity starts)
+    test "the footage's cadences: Homing Missile 10 s then every 25 s; Barrage 15 s, then 25 s after it ends" do
+      assert %{first_ms: 10_000, every_ms: 25_000, jitter_ms: 0} = ability(@seek, "Homing Missile")
+      assert %{first_ms: 15_000, every_ms: nil, jitter_ms: 0} = ability(@seek, "Barrage")
+      assert spec_for(@seek).extra["barrage_every_ms"] == 25_000
+
+      spec = spec(@seek, abilities: ["Barrage"], first: 150, every: nil)
+      {zone, _player, guid} = fight(@seek, spec, @seek_home, seek_at(4.0)) |> pull()
+      assert eventually(fn -> 76_262 in casts(zone) end, 4_000), "Barrage"
+      next? = fn -> Enum.any?(actions(zone), &match?({_, {:timer, {:ability, 0}, 25_000}}, &1)) end
+      refute next?.(), "the next Barrage is timed from its start"
+
+      # the cast runs its course: the next one 25 s on
+      trigger(zone, script_name(zone, guid), :on_timer, [:barrage_end, nil])
+      assert eventually(next?, 1_000), "no next Barrage after the cast finished"
+    end
+
+    test "an interrupted Barrage comes again 25 s from the moment his Moment of Opportunity starts" do
+      spec = spec(@seek, abilities: ["Barrage"], first: 150, every: nil)
+      {zone, _player, guid} = fight(@seek, spec, @seek_home, seek_at(4.0)) |> pull()
+      assert eventually(fn -> 76_262 in casts(zone) end, 4_000), "Barrage"
+      next? = fn -> Enum.any?(actions(zone), &match?({_, {:timer, {:ability, 0}, 25_000}}, &1)) end
+      refute next?.()
+
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[76_262]])
+      assert next?.(), "the next Barrage is not timed from the interrupt"
+      assert script_errors(zone) == []
+    end
+
     test "when the cast runs its course the armor closes by itself" do
       spec = spec(@seek, abilities: ["Barrage"], first: 150, every: 60_000)
-      {zone, _player, guid} = fight(@seek, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      {zone, _player, guid} = fight(@seek, spec, @seek_home, seek_at(4.0)) |> pull()
       assert eventually(fn -> armor_of(zone, guid) == 2 end, 4_000)
       trigger(zone, script_name(zone, guid), :on_timer, [:barrage_end, nil])
       assert armor_of(zone, guid) == -1
@@ -1649,10 +1720,10 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
 
     test "the Homing Missile circle falls from a unit on a player; the bomb is a creature that explodes (Explosion, 20 s) unless killed" do
       spec = spec(@seek, abilities: ["Homing Missile", "Spawn Battlebot"], first: 150, every: 60_000, stagger: 500)
-      {zone, _player, _guid} = fight(@seek, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
+      {zone, _player, _guid} = fight(@seek, spec, @seek_home, seek_at(10.0)) |> pull()
       assert eventually(fn -> 76_282 in casts_at_spawned(zone) end, 5_000), "Homing Missile from a hazard unit"
       assert eventually(fn -> 67_724 in spawned_ids(zone) end, 5_000), "a Bomb-O-Tron"
-      assert eventually(fn -> length(creatures_of(zone, 67_724, {0.0, 0.0, 0.0}, 30.0)) == 1 end, 3_000)
+      assert eventually(fn -> length(creatures_of(zone, 67_724, @seek_home, 1.0)) == 1 end, 3_000)
 
       bomb_spec = spec(67_724, abilities: ["Explosion"], first: 150, every: 60_000)
       zone2 = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [67_724], Encounter, bomb_spec}])
@@ -1662,39 +1733,452 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       {:ok, :damaged, _} = damage(zone2, bomb, player2, 1)
       assert eventually(fn -> 76_342 in casts(zone2) end, 4_000), "the fuse is the 20 s Explosion cast"
     end
+
+    test "one phase; he swings in melee (Punch, Bash: 5 m) and his armor is unbreakable but for Barrage" do
+      s = spec_for(@seek)
+      assert [%{id: 1}] = s.phases
+      assert s.auto_attack == [76_176, 76_177]
+      assert s.interrupt_armor == -1 and s.interrupt_armor_recharge == false
+      assert ability(@seek, "Barrage").spell4_id == 76_262
+    end
+
+    # (the tester, 2026-12-09: a random person in the group, as far as the spell reaches: Spell4 76282 maxRange 60 m)
+    test "Homing Missile picks anyone alive within the spell's 60 m, not only within the usual 40 m" do
+      assert ability(@seek, "Homing Missile").target_range == :spell
+      {:ok, %{max_range: 60.0}} = BezgelorData.Store.get(:spells, 76_282)
+      spec = spec(@seek, abilities: ["Homing Missile"], first: 150, every: 60_000)
+      # (the only player 50 m off: out of the 40 m, within the 60 m)
+      {zone, far, _guid} = fight(@seek, spec, @seek_home, seek_at(50.0)) |> pull()
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:cast, {:spawned, _}, 76_282, ^far}}, &1)) end, 3_000), "the player 50 m off was not picked"
+      assert script_errors(zone) == []
+    end
+
+    # (TelegraphDamage 14093 has neither 0x1000 nor 0x4000: the client places it by its targetTypeFlags, 2, on the cast's
+    # primary target, as Iruki's Meteor Fire circle. Cast at the unit's own place, the circle stayed where the player was.)
+    test "Homing Missile: the circle is cast at one player and goes with them; when it fills it hurts who stands within 5 m of them, not the group they left" do
+      _ = capture_creature_spells()
+      spec = spec(@seek, abilities: ["Homing Missile"], first: 150, every: 60_000)
+      {zone, carrier, guid} = fight(@seek, spec, @seek_home, seek_at(4.0)) |> pull()
+      # (the carrier alone within the boss's 40 m of picks at first; the group comes after)
+      data = await_spell_start(76_282)
+      {caster, target, _} = spell_start_units(data)
+      assert target == carrier, "the circle is drawn on #{target}, not the player"
+      refute caster == guid, "the boss casts it himself"
+      assert Enum.any?(actions(zone), &match?({_, {:cast, {:spawned, _}, 76_282, ^carrier}}, &1))
+
+      # the group stands where the circle began; the carrier walks out of it
+      group = join(zone, id: 7_711, position: seek_at(4.0, 1.0))
+      buddy = join(zone, id: 7_712, position: seek_at(22.0, 1.0))
+      for n <- 1..6, do: (Instance.player_moved(zone, carrier, seek_at(4.0 + 3.0 * n), {0.0, 0.0, 0.0}); Process.sleep(100))
+
+      assert_receive {:creature_spell, 76_304, hit}, 10_000
+      assert carrier in hit, "the missile missed its carrier"
+      assert buddy in hit, "nobody beside the carrier was hit"
+      refute group in hit, "the group the carrier left was hit"
+      refute Enum.any?(actions(zone), &match?({_, {:move_to, {:spawned, _}, _, _}}, &1)), "a unit is moved after the player"
+    end
+
+    test "a Bomb-O-Tron's fuse runs from the moment it appears, nobody near it; it explodes after 20 s unless it is killed" do
+      _ = capture_creature_spells()
+      spec = spec(@seek, abilities: ["Spawn Battlebot"], first: 150, every: 60_000)
+      bomb_spec = spec_for(67_724)
+      # (the player 60 m off: no bomb is pulled; the boss stands still)
+      {zone, player, guid} = fight(@seek, spec, @seek_home, seek_at(60.0), extra: [{:creature, [67_724], Encounter, bomb_spec}]) |> pull()
+      assert eventually(fn -> length(creatures_of(zone, 67_724, @seek_home, 1.0)) == 1 end, 3_000), "a Bomb-O-Tron"
+      started = System.monotonic_time(:millisecond)
+      trigger(zone, script_name(zone, guid), :on_timer, [{:ability, 0}, nil])
+      assert eventually(fn -> length(creatures_of(zone, 67_724, @seek_home, 1.0)) == 2 end, 3_000), "a second Bomb-O-Tron"
+      assert eventually(fn -> Enum.count(casts(zone), &(&1 == 76_342)) == 2 end, 2_000), "the fuse waits for a pull"
+      [first, _second] = creatures_of(zone, 67_724, @seek_home, 1.0) |> Enum.sort_by(& &1.entity.guid)
+
+      # the first is killed; the second goes off 20 s after it appeared, and hits the player 60 m off
+      {:ok, _, _} = damage(zone, first.entity.guid, player, 1_000_000)
+      assert_receive {:creature_spell, 76_342, hit}, 22_000
+      assert player in hit
+      assert System.monotonic_time(:millisecond) - started >= 19_000, "it went off before its 20 s"
+      refute_receive {:creature_spell, 76_342, _}, 1_500
+    end
+
+    # (the tester's reference videos, 2026-12-09: in place of a swing, at 75%, 50% and 25% of his health; not on a timer.
+    # The tester, 2026-12-09: "going straight from 75 to 25 in one MoO should only spawn one bomb", like a phase skip)
+    # (the tester, 2026-12-09: each bomb comes with the warning "Destroy the Bomb-O-Tron before it detonates!",
+    # LocalizedText 634999, shown to the whole group as an Urgent story panel)
+    test "he puts down a Bomb-O-Tron at 75%, 50% and 25% of his health; thresholds passed in one hit give one bomb; each comes with its warning" do
+      assert spec_for(@seek).extra["bomb_at_health"] == [75, 50, 25]
+      spec = spec(@seek, abilities: ["Spawn Battlebot"], first: 3_600_000, every: nil)
+      {zone, player, guid} = fight(@seek, spec, @seek_home, seek_at(4.0)) |> pull()
+      bombs = fn -> length(creatures_of(zone, 67_724, @seek_home, 1.0)) end
+
+      warnings = fn ->
+        Enum.count(actions(zone), &match?({_, {:packet, :players, %ServerStoryPanelCustomShow{text_id: 634_999, panel_type: 6, duration_ms: 5_000}}}, &1))
+      end
+
+      health_pct(zone, guid, player, 80)
+      Process.sleep(500)
+      assert bombs.() == 0, "a bomb before 75%"
+      assert warnings.() == 0, "a warning before 75%"
+
+      health_pct(zone, guid, player, 74)
+      assert eventually(fn -> bombs.() == 1 end, 2_000), "no bomb at 75%"
+      assert warnings.() == 1, "no warning with the bomb"
+
+      # one hit past 50% and 25%: one bomb, the other threshold is skipped
+      health_pct(zone, guid, player, 20)
+      assert eventually(fn -> bombs.() == 2 end, 2_000), "no bomb after 50% and 25%"
+      Process.sleep(500)
+      assert bombs.() == 2, "a bomb for each threshold of one hit"
+      assert warnings.() == 2, "one warning per bomb"
+      assert script_errors(zone) == []
+    end
+
+    test "while he cannot act the bomb waits, and thresholds passed meanwhile in separate hits add none" do
+      # (Barrage, an 8 s cast, first; the bomb ability never starts by itself)
+      spec = spec(@seek, abilities: ["Barrage", "Spawn Battlebot"], first: 150, every: 60_000, stagger: 3_600_000)
+      {zone, player, guid} = fight(@seek, spec, @seek_home, seek_at(4.0)) |> pull()
+      bombs = fn -> length(creatures_of(zone, 67_724, @seek_home, 1.0)) end
+      assert eventually(fn -> 76_262 in casts(zone) end, 4_000), "Barrage"
+
+      health_pct(zone, guid, player, 74)
+      health_pct(zone, guid, player, 45)
+      Process.sleep(500)
+      assert bombs.() == 0, "a bomb while he casts"
+
+      # the cast is over: one bomb for 75% and 50%
+      assert eventually(fn -> bombs.() == 1 end, 10_000), "no bomb when Barrage ended"
+      Process.sleep(1_000)
+      assert bombs.() == 1, "a bomb for each threshold passed while he cast"
+
+      health_pct(zone, guid, player, 20)
+      assert eventually(fn -> bombs.() == 2 end, 2_000), "no bomb at 25%: #{inspect(Map.take(state_of(zone, guid), [:bombs_at, :bomb_due, :phase]))} #{inspect(Instance.get_creature(zone, guid).entity.health)} #{bombs.()}"
+      assert script_errors(zone) == []
+    end
+
+    # (the tester's reference videos, 2026-12-09: a killed bomb fades away, with no death animation and no body left)
+    test "a Bomb-O-Tron killed mid-fuse: its Explosion is called off for the client, and it is gone at once" do
+      bomb_spec = spec_for(67_724)
+      spec = spec(@seek, abilities: ["Spawn Battlebot"], first: 150, every: 60_000)
+      {zone, player, _guid} = fight(@seek, spec, @seek_home, seek_at(60.0), extra: [{:creature, [67_724], Encounter, bomb_spec}]) |> pull()
+      start = BezgelorWorld.Test.SpellPacketDecode.start(await_spell_start(76_342))
+      [bomb] = creatures_of(zone, 67_724, @seek_home, 1.0)
+      {:ok, :killed, _} = damage(zone, bomb.entity.guid, player, 1_000_000)
+
+      interrupted =
+        receive_until(
+          fn
+            {:sent, :server_spell_interrupted1, <<id::little-32, _::binary>>, _} -> id == start.server_unique_id
+            _ -> false
+          end,
+          2_000
+        )
+
+      # (that it never lands, whoever stands near: "a Bomb-O-Tron's fuse runs from the moment it appears", above)
+      assert interrupted, "no ServerSpellInterrupted1 for the Explosion cast"
+      assert eventually(fn -> Instance.get_creature(zone, bomb.entity.guid) == nil end, 1_000), "its body stays"
+      assert script_errors(zone) == []
+    end
+
+    defp receive_until(fun, ms) do
+      receive do
+        msg -> if fun.(msg), do: true, else: receive_until(fun, ms)
+      after
+        ms -> false
+      end
+    end
+
+    # (the tester's reference videos, 2026-12-09: no circle on the ground under a Bomb-O-Tron, only its cast bar; the
+    # group runs to it to kill it. TelegraphDamage 14112 has 0x4000: the client draws it only where the server says.)
+    test "a Bomb-O-Tron's Explosion shows its cast bar but no circle: its Start names no telegraph" do
+      bomb_spec = spec_for(67_724)
+      assert [%{name: "Explosion", draw_telegraphs: false}] = bomb_spec.abilities
+      spec = spec(@seek, abilities: ["Spawn Battlebot"], first: 150, every: 60_000)
+      {_zone, _player, _guid} = fight(@seek, spec, @seek_home, seek_at(60.0), extra: [{:creature, [67_724], Encounter, bomb_spec}]) |> pull()
+      start = BezgelorWorld.Test.SpellPacketDecode.start(await_spell_start(76_342))
+      assert start.telegraphs == [], "the bomb's circle is drawn: #{inspect(start.telegraphs)}"
+    end
   end
 
   # -- Icebox Mk. 2 --------------------------------------------------------------------------------
 
   describe "Icebox Mk. 2" do
-    @tag :to_build
-    test "he Blasts and cannot be interrupted; the Frost Machine is not there before about 90% of his health, and there is never a second" do
-      spec = spec(@icebox, abilities: ["Blast"], first: 150, every: 60_000)
-      {zone, player, guid} = fight(@icebox, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> 76_460 in casts(zone) end, 4_000), "Blast"
-      # (armor that cannot be broken, -1: he has nothing to interrupt)
-      assert armor_of(zone, guid) == -1, "his interrupt armor can be broken"
-      Process.sleep(500)
-      refute 67_738 in spawned_ids(zone), "a Frost Machine at full health"
-      health_pct(zone, guid, player, 89)
-      assert eventually(fn -> 67_738 in spawned_ids(zone) end, 3_000), "no Frost Machine at 90%"
-      health_pct(zone, guid, player, 45)
-      Process.sleep(1_500)
-      assert Enum.count(spawned_ids(zone), &(&1 == 67_738)) == 1, "a second Frost Machine"
+    # (the machine 20 m east of him, where the test can see it; the dungeon puts it in the middle of the arena)
+    @machine_at {20.0, 0.0, 0.0}
+
+    # (the machine stands from the start, with its own kit, as the map script's phase spawns it in the dungeon)
+    defp icebox_fight(opts \\ []) do
+      spec = spec(@icebox, abilities: Keyword.get(opts, :abilities, []), first: 150, every: 60_000)
+      {zone, _, _} = fight = fight(@icebox, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}, extra: [{:creature, [67_738], Encounter, spec_for(67_738)}])
+      Instance.scripts(zone, {:signal_maps, :spawn, {67_738, @machine_at, 10}})
+      assert eventually(fn -> length(machines(zone)) == 1 end, 3_000), "no Frost Machine at the start"
+      pull(fight)
     end
 
-    # (how long the frost attack is cast and how the next quarter is chosen is not known: one cast is looked at)
-    @tag :to_build
-    test "the Frost Machine faces one quarter of the room, the safe one, and three Melee Mechs come as its cast begins" do
-      spec = spec(@icebox, abilities: [])
-      {zone, player, guid} = fight(@icebox, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      health_pct(zone, guid, player, 89)
-      machine = eventually(fn -> List.first(creatures_of(zone, 67_738, {0.0, 0.0, 0.0}, 60.0)) end, 3_000)
-      assert machine, "no Frost Machine"
-      assert eventually(fn -> length(creatures_of(zone, 68_242, {0.0, 0.0, 0.0}, 60.0)) == 3 end, 4_000), "three Melee Mechs with the cast"
-      {yaw, _, _} = Instance.get_creature(zone, machine.entity.guid).entity.rotation
-      quarter = yaw / (:math.pi() / 2)
-      assert_in_delta quarter, Float.round(quarter), 0.01, "it does not face a cardinal direction"
+    defp machines(zone), do: creatures_of(zone, 67_738, @machine_at, 200.0)
+    defp mechs(zone), do: creatures_of(zone, 68_242, @machine_at, 200.0)
+    defp living_mechs(zone), do: Enum.count(mechs(zone), &(&1.ai.state != :dead and &1.entity.health > 0))
+    defp yaw_of(zone, guid), do: elem(Instance.get_creature(zone, guid).entity.rotation, 0)
+    # (the casts the machine was told to make, and at whom)
+    defp machine_casts(zone, machine), do: for({_, {:cast, ^machine, spell, target, _}} <- actions(zone), do: {spell, target})
+
+    # (the machine's first cast, 18 s after the pull, at once)
+    defp first_blast(zone, guid), do: trigger(zone, script_name(zone, guid), :on_timer, [:frost_blast, nil])
+
+    # (the machine's next cast at once; `n`: the cast it is)
+    defp blast(zone, guid, n) do
+      trigger(zone, script_name(zone, guid), :on_timer, [:frost_blast, nil])
+      assert eventually(fn -> state_of(zone, guid).blasts == n end, 2_000), "cast #{n}"
+    end
+
+    # (what the script told players and Phineas, in order)
+    # (the actions from the latest cast's alert on: that cast's)
+    defp since_alert(zone) do
+      acts = actions(zone)
+      last = acts |> Enum.with_index() |> Enum.filter(&match?({{_, {:packet, :players, %BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow{}}}, _}, &1)) |> List.last() |> elem(1)
+      Enum.drop(acts, last)
+    end
+
+    defp datachron(zone), do: for({_, {:packet, :players, %BezgelorProtocol.Packets.World.Chat.ServerChat{channel_type: 23, text: t}}} <- actions(zone), do: t)
+
+    defp alerts(zone), do: for({_, {:packet, :players, %BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow{text_id: id, panel_type: 6}}} <- actions(zone), do: id)
+
+    # (the four quadrants: yaw 0 faces -Z)
+    defp degrees(yaw), do: Integer.mod(round(yaw * 180 / :math.pi()), 360)
+
+    test "the data: unbreakable armor, Blast, the machine's first cast at 18 s, its 10 s cast and aura, mechs from the second cast, the alert, Phineas's lines" do
+      spec = spec_for(@icebox)
+      assert spec.interrupt_armor == -1
+      assert Enum.map(spec.phases, &{&1.id, &1.health_below}) == [{1, 100.0}]
+      assert names(spec) == ["Blast"]
+      assert %{spell4_id: 76_460, target: :target, every_ms: 8_000} = ability(@icebox, "Blast")
+
+      assert %{"creature" => 67_738, "first_ms" => 18_000, "spell" => 79_253, "cast_ms" => 10_000, "aura_ms" => 10_000, "tick_ms" => 1_000, "gap_ms" => 0,
+               "aura_telegraphs" => [14_164, 14_207], "damage_spell" => 77_408, "safe_yaw_degrees" => [45, 135, 225, 315],
+               "mechs" => %{"creature" => 68_242, "count" => 3, "from_cast" => 2, "chances" => 3}, "at" => [-19_777.14, -946.84, -29_457.42],
+               "alert_text" => 635_000, "lines" => %{"speaker" => 68_342, "first_cast" => 642_039, "mechs" => [642_041, 642_040], "mechs_every" => 7}} =
+               spec.extra["frost_machine"]
+
+      # (the client's texts)
+      assert {:ok, "Beware! The Frost Machine has activated!"} = BezgelorData.get_text(635_000)
+      assert {:ok, "The contestants are up against another dangerous area!"} = BezgelorData.get_text(642_039)
+      assert {:ok, "These new challengers are extra deadly" <> _} = BezgelorData.get_text(642_041)
+      assert {:ok, "Additional enemies can target anyone" <> _} = BezgelorData.get_text(642_040)
+
+      assert %{"spell" => 79_254, "creature" => 71_207} = spec_for(@icebox_vet).extra["frost_machine"]
+      # (the cast is the client's 10 s row, its aura lasts 10 s and ticks every second, and the damage row is an instant hit)
+      assert {:ok, %{cast_time: 10_000}} = BezgelorData.Store.get(:spells, 79_253)
+      assert {:ok, %{duration: 10_000}} = BezgelorData.Store.get(:spells, 76_576)
+      assert {:ok, %{cast_time: 0, duration: 0}} = BezgelorData.Store.get(:spells, 77_408)
+      # (the machine stands in the middle of the arena, where the objective's location is, and appears with him)
+      assert Enum.find(doc()["anchors"], &(&1["world_location_id"] == 50_174))["position"] == spec.extra["frost_machine"]["at"]
+      machine = Enum.find(doc()["spawns"], &(&1["id"] == "pa-frost-machine"))
+      boss = Enum.find(doc()["spawns"], &(&1["id"] == "pa-icebox"))
+      assert %{"phase" => 5, "creature_id" => %{"normal" => 67_738}} = machine
+      assert machine["position"] == spec.extra["frost_machine"]["at"]
+      assert boss["phase"] == 5
+      # (he stands a little in front of it, towards the Seminar's ready circle the group comes from)
+      [mx, _, mz] = machine["position"]
+      [bx, _, bz] = boss["position"]
+      [sx, _, sz] = doc()["routes"]["transfers"]["positions"]["seminar"]
+      assert_in_delta :math.sqrt((bx - mx) ** 2 + (bz - mz) ** 2), 6.0, 0.1
+      assert :math.sqrt((bx - sx) ** 2 + (bz - sz) ** 2) < :math.sqrt((mx - sx) ** 2 + (mz - sz) ** 2) - 5.0
+      # (it casts only when he tells it to)
+      assert spec_for(67_738).abilities == []
+    end
+
+    test "he Blasts his target and cannot be interrupted; the Frost Machine stands from the start and first casts 18 s after the pull, whatever his health, and there is never a second" do
+      capture_events()
+      {zone, player, guid} = icebox_fight(abilities: ["Blast"])
+      [machine] = machines(zone)
+      assert eventually(fn -> 76_460 in casts(zone) end, 4_000), "Blast"
+      assert Enum.any?(actions(zone), &match?({_, {:cast, :self, 76_460, :target}}, &1)), "Blast at another than his target"
+      # (armor that cannot be broken, -1: he has nothing to interrupt)
+      assert armor_of(zone, guid) == -1, "his interrupt armor can be broken"
+      # (the pull starts the machine's clock: its first cast 18 s later, and his health does not bring it sooner)
+      assert_receive {:encounter_event, :mechanic, %{mechanic: "frost_machine", outcome: "active"}}, 2_000
+      assert Enum.count(actions(zone), &match?({_, {:timer, :frost_blast, 18_000}}, &1)) == 1
+      health_pct(zone, guid, player, 60)
+      Process.sleep(500)
+      assert machine_casts(zone, machine.entity.guid) == [], "the Frost Machine cast before its 18 s"
+      assert Enum.count(actions(zone), &match?({_, {:timer, :frost_blast, _}}, &1)) == 1, "his health started the machine"
+      first_blast(zone, guid)
+      assert eventually(fn -> {79_253, machine.entity.guid} in machine_casts(zone, machine.entity.guid) end, 3_000), "no Frost Blast at 18 s"
+      health_pct(zone, guid, player, 45)
+      Process.sleep(1_000)
+      assert length(machines(zone)) == 1, "a second Frost Machine"
+      # (the one spawn is the test's, standing in for the map script's)
+      assert Enum.count(actions(zone), &match?({_, {:spawn, 67_738, _, _}}, &1)) == 1, "he spawned a machine"
+      assert armor_of(zone, guid) == -1
+    end
+
+    test "the machine cannot be attacked; it faces one quarter of the room, the safe one, between the world's axes, and casts the 10 s Frost Blast; no mechs come with the first cast, three with the second" do
+      {zone, player, guid} = icebox_fight()
+      [machine] = machines(zone)
+      first_blast(zone, guid)
+      assert eventually(fn -> {79_253, machine.entity.guid} in machine_casts(zone, machine.entity.guid) end, 3_000), "no Frost Blast"
+      %{safe: safe, blasts: 1} = state_of(zone, guid)
+      Process.sleep(300)
+      assert mechs(zone) == [], "mechs with the first cast"
+      assert safe in [45, 135, 225, 315]
+      assert degrees(yaw_of(zone, machine.entity.guid)) == safe, "it does not face the safe quadrant"
+      flags = Instance.get_creature(zone, machine.entity.guid).script_flags
+      assert %{invulnerable: true, untargetable: true, passive: true} = Map.take(flags, [:invulnerable, :untargetable, :passive])
+      assert match?({:error, _}, damage(zone, machine.entity.guid, player, 1)), "the machine takes damage"
+
+      blast(zone, guid, 2)
+      assert eventually(fn -> length(mechs(zone)) == 3 end, 3_000), "three Melee Mechs with the second cast"
+      for {_, {:spawn, 68_242, at, _}} <- actions(zone), do: assert(distance(at, @machine_at) <= 4.5, "a mech far from the machine")
+    end
+
+    test "the next cast comes as the aura of the last one ends (10 s cast, 10 s aura), toward another quadrant; each cast shows the alert" do
+      capture_events()
+      {zone, _player, guid} = icebox_fight()
+      first_blast(zone, guid)
+      assert eventually(fn -> state_of(zone, guid).blasts == 1 end, 3_000)
+      # (the 10 s cast, then the 10 s aura; the frost's ten ticks from the cast's end)
+      assert Enum.any?(actions(zone), &match?({_, {:timer, :frost_blast, 20_000}}, &1))
+      assert Enum.any?(actions(zone), &match?({_, {:timer, :frost_tick, 10_000, 10}}, &1))
+      [machine] = machines(zone)
+
+      quadrants =
+        for n <- 2..9 do
+          %{safe: before} = state_of(zone, guid)
+          trigger(zone, script_name(zone, guid), :on_timer, [:frost_blast, nil])
+          assert eventually(fn -> state_of(zone, guid).blasts == n end, 2_000)
+          %{safe: safe} = state_of(zone, guid)
+          refute safe == before, "the same quadrant twice"
+          assert eventually(fn -> degrees(yaw_of(zone, machine.entity.guid)) == safe end, 1_000)
+          safe
+        end
+
+      assert length(Enum.uniq(quadrants)) > 1
+      assert Enum.count(machine_casts(zone, machine.entity.guid), &match?({79_253, _}, &1)) == 9
+      assert alerts(zone) == List.duplicate(635_000, 9), "an urgent panel a cast"
+    end
+
+    # (a tester's review of reference videos of the fight after an update, 2026-12-09)
+    test "Melee Mechs: none with the first cast; a wave is skipped while mechs of an earlier one live; after 3 skipped waves they come every wave" do
+      {zone, player, guid} = icebox_fight()
+      first_blast(zone, guid)
+      assert eventually(fn -> state_of(zone, guid).blasts == 1 end, 2_000)
+      assert datachron(zone) == [], "the mechs' line with no mechs"
+      blast(zone, guid, 2)
+      assert eventually(fn -> length(mechs(zone)) == 3 end, 3_000), "no mechs with the second cast"
+      # (the client's 635004, "$m(creature=68242) have joined the fight!", in the chat log's Datachron channel)
+      assert datachron(zone) == ["Melee Mechs have joined the fight!"]
+
+      # they are killed before the next cast: the next wave comes, and no chance is spent
+      for m <- mechs(zone), do: damage(zone, m.entity.guid, player, 100_000_000)
+      assert eventually(fn -> living_mechs(zone) == 0 end, 2_000)
+      blast(zone, guid, 3)
+      assert eventually(fn -> living_mechs(zone) == 3 end, 3_000), "no wave after the last was killed"
+      assert state_of(zone, guid).skipped == 0
+
+      # they live on: three casts bring none, and spend the three chances
+      for n <- 4..6 do
+        blast(zone, guid, n)
+        Process.sleep(200)
+        assert living_mechs(zone) == 3, "a wave while mechs live (cast #{n})"
+        assert Enum.drop_while(since_alert(zone), &(not match?({_, {:packet, :players, %BezgelorProtocol.Packets.World.Chat.ServerChat{}}}, &1))) == [],
+               "the mechs' line with no mechs (cast #{n})"
+        assert state_of(zone, guid).skipped == n - 3
+      end
+
+      # from then on every wave comes, alive or not
+      blast(zone, guid, 7)
+      assert eventually(fn -> living_mechs(zone) == 6 end, 3_000), "no wave after the three chances"
+      blast(zone, guid, 8)
+      assert eventually(fn -> living_mechs(zone) == 9 end, 3_000), "they do not stack"
+    end
+
+    # (a tester's review of reference videos, 2026-12-09)
+    test "Phineas: the dangerous area at the first cast; from the second, extra deadly and focus on the TANK in turn every 7 casts" do
+      {zone, _player, guid} = icebox_fight()
+      first_blast(zone, guid)
+      assert eventually(fn -> state_of(zone, guid).blasts == 1 end, 2_000)
+      # (the words as an NPC say too)
+      assert Enum.any?(actions(zone), &match?({_, {:say, {:creature_id, 68_342}, "The contestants are up against another dangerous area!"}}, &1))
+
+      # (each cast's line: what Phineas was told after the cast's alert; the log keeps only the latest actions)
+      lines =
+        for n <- 1..23 do
+          if n > 1, do: blast(zone, guid, n)
+          {n, for({_, {:say, {:creature_id, 68_342}, {:line, id}}} <- since_alert(zone), do: id)}
+        end
+
+      assert for({n, [id]} <- lines, do: {n, id}) == [{1, 642_039}, {2, 642_041}, {9, 642_040}, {16, 642_041}, {23, 642_040}]
+      assert Enum.all?(lines, fn {_, ids} -> length(ids) <= 1 end)
+    end
+
+    test "the frost is a field: every second of the aura it takes whoever stands in the three quarters the machine does not face, or within 8 m of it, whether or not they stood there as the cast ended" do
+      _ = capture_creature_spells()
+      {zone, safe_player, guid} = icebox_fight()
+      hit_player = join(zone, id: 7_703, position: {4.0, 0.0, 4.0})
+      [machine] = machines(zone)
+      m = machine.entity.guid
+      first_blast(zone, guid)
+      assert eventually(fn -> state_of(zone, guid).blasts == 1 end, 3_000)
+      %{safe: safe} = state_of(zone, guid)
+      yaw = safe * :math.pi() / 180
+      {mx, my, mz} = @machine_at
+      at = fn d, a -> {mx - :math.sin(a) * d, my, mz - :math.cos(a) * d} end
+
+      # the cast spares every player: its aura shows and hurts nobody; the frost is the script's
+      assert {_, {:cast, ^m, 79_253, ^m, opts}} = Enum.find(actions(zone), &match?({_, {:cast, ^m, 79_253, _, _}}, &1))
+      assert opts[:hold_facing] == true and safe_player in opts[:spared] and hit_player in opts[:spared]
+      # (and its aura stays open for its 10 s, so its telegraphs show with nobody in them: Spell.KeepAuraOpenTest)
+      assert opts[:keep_aura_open] == true
+
+      # both in the safe quarter as the cast ends: nobody is hit
+      Instance.player_moved(zone, safe_player, at.(30, yaw), {0.0, 0.0, 0.0})
+      Instance.player_moved(zone, hit_player, at.(30, yaw + 0.2), {0.0, 0.0, 0.0})
+      trigger(zone, script_name(zone, guid), :on_timer, [:frost_tick, 10])
+      refute Enum.any?(machine_casts(zone, m), &match?({77_408, _}, &1)), "the frost hit the safe quarter"
+      assert Enum.any?(actions(zone), &match?({_, {:timer, :frost_tick, 1_000, 9}}, &1)), "the field ended with nobody in it"
+
+      # one walks into the opposite quarter: the next second takes them, and only them
+      Instance.player_moved(zone, hit_player, at.(30, yaw + :math.pi()), {0.0, 0.0, 0.0})
+      trigger(zone, script_name(zone, guid), :on_timer, [:frost_tick, 9])
+      assert_receive {:creature_spell, 77_408, hit}, 3_000
+      assert hit_player in hit, "the player who walked into a frosted quarter is spared"
+      refute safe_player in hit, "the player in the safe quarter is hit"
+      # the machine does not turn to the player it hits: the client draws the aura along its heading, and the safe wedge
+      # followed the player (a tester on the client, 2026-12-09)
+      assert {_, {:cast, ^m, 77_408, ^hit_player, [hold_facing: {_, _, _} = look]}} =
+               Enum.find(actions(zone), &match?({_, {:cast, ^m, 77_408, _, _}}, &1))
+
+      assert degrees(BezgelorCore.Telegraph.angle_to(@machine_at, look)) == safe
+      Process.sleep(300)
+      assert degrees(yaw_of(zone, m)) == safe, "the machine turned to the player it hit"
+
+      # they step back out: the next second spares them; the safe player close to the machine is taken by the 8 m circle
+      Instance.player_moved(zone, hit_player, at.(30, yaw), {0.0, 0.0, 0.0})
+      Instance.player_moved(zone, safe_player, at.(5, yaw), {0.0, 0.0, 0.0})
+      before = length(machine_casts(zone, m))
+      trigger(zone, script_name(zone, guid), :on_timer, [:frost_tick, 1])
+      assert eventually(fn -> length(machine_casts(zone, m)) > before end, 2_000)
+      assert Enum.drop(machine_casts(zone, m), before) == [{77_408, safe_player}]
+      # (the last tick schedules no other)
+      assert Enum.count(actions(zone), &match?({_, {:timer, :frost_tick, _, 0}}, &1)) == 0
+    end
+
+    test "a wipe takes the mechs away and stops the machine; his death takes the machine too" do
+      {zone, _player, guid} = icebox_fight()
+      first_blast(zone, guid)
+      assert eventually(fn -> state_of(zone, guid).blasts == 1 end, 2_000)
+      blast(zone, guid, 2)
+      assert eventually(fn -> length(mechs(zone)) == 3 end, 3_000)
+      trigger(zone, script_name(zone, guid), :on_evade, [])
+      assert eventually(fn -> mechs(zone) == [] end, 2_000), "the mechs stay after a wipe"
+      assert %{machine: false, safe: nil, blasts: 0, skipped: 0} = state_of(zone, guid)
+      assert Enum.any?(actions(zone), &match?({_, {:cancel_timer, :frost_tick}}, &1))
+      assert Enum.any?(actions(zone), &match?({_, {:cancel_timer, :frost_blast}}, &1))
+
+      {zone, player, guid} = icebox_fight()
+      first_blast(zone, guid)
+      assert eventually(fn -> state_of(zone, guid).blasts == 1 end, 2_000)
+      blast(zone, guid, 2)
+      assert eventually(fn -> length(mechs(zone)) == 3 end, 3_000)
+      damage(zone, guid, player, 100_000_000)
+      assert eventually(fn -> machines(zone) == [] and mechs(zone) == [] end, 2_000), "the machine or the mechs stay after his death"
     end
 
     test "a Melee Mech detonates (Detonate, 18 m)" do
@@ -1711,133 +2195,328 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
 
   # -- Super-Invulnotron ---------------------------------------------------------------------------
 
+  # The fight from a tester's review of reference videos (2026-12-08, 2026-12-10) and account of the live fight (2026-12-10):
+  # his frontal cones only; at 75%, 50% and 25% his shield and a pillar (two quadrants, then the middle); Botherbots that
+  # stay; the tank brings him to the pillar, which breaks the shield.
   describe "Super-Invulnotron" do
-    test "shielded; the shield breaks when he is brought to an Energized Generator, which gives the Moment of Opportunity" do
-      capture_events()
-      spec = spec(@super, abilities: [])
-      spec = update_in(spec.extra, &Map.put(&1, "first_ms", 150))
-      extra = [{:creature, [68_062], Generator, nil}]
-      {zone, player, guid} = fight(@super, spec, {0.0, 0.0, 0.0}, {30.0, 0.0, 0.0}, extra: extra) |> pull()
+    test "he appears out of combat when his ready circle fills and waits for a pull, unshielded, with only his frontal cones; down, objective 4499 and the teleporter" do
+      # (normal: no Smash and Pound, Blast or Kinetic Lance; veteran is not reviewed and keeps them)
+      assert spec_for(@super).abilities == []
+      assert Enum.sort(Enum.map(spec_for(@super_vet).abilities, & &1.spell4_id)) == [77_044, 77_057, 81_943]
+      assert spec_for(@super).auto_attack == [77_033, 77_034]
+      # (his Creature2 row names no model, whose run would be his: 10 m/s, most models' run, not the 7 m/s default)
+      assert spec_for(@super).run_speed == 10.0
+      # (his pillars: the three quadrants a tester marked, none at the front of the room, NW, where the teleporter comes)
+      assert Enum.sort(Map.keys(spec_for(@super).extra["pillars"]["quadrants"])) == ["NE", "SE", "SW"]
 
-      assert eventually(fn -> untouchable?(zone, guid) end, 3_000), "the shield"
-      assert match?({:error, _}, damage(zone, guid, player, 1))
-      # (how many generators there are, where they stand and whether they come back is not known)
-      generator = eventually(fn -> List.first(creatures_of(zone, 68_062, {0.0, 0.0, 0.0}, 60.0)) end, 3_000)
-      assert generator, "no generator"
+      spec = spec(@super, abilities: [], auto_attack: [77_033, 77_034], stationary: false)
+      extra = [{:creature, [@super], module_of(@super), spec}, {:creature, [68_062], Generator, nil}, {:creature, [68_101], Botherbot, nil}]
+      zone = dungeon_zone(0, extra)
+      ring = {-19_804.34, -946.94, -29_483.94}
+      spot = {-19_777.14, -946.84, -29_457.42}
+      player = join(zone, position: {-19_804.34 + 30.0, -945.54, -29_483.94})
 
-      # He is lured to it: nobody attacks the generator.
-      at = generator.entity.position
-      :ok = Instance.update_creature(zone, guid, fn c -> %{c | entity: %{c.entity | position: at}} end)
-      assert eventually(fn -> not untouchable?(zone, guid) end, 3_000), "the shield holds beside the generator"
-      assert_action(zone, {:cast, :self, 77_002, :self})
-      assert_action(zone, {:signal, :map, "shield_broken", _})
-      assert_receive {:encounter_event, :mechanic, %{mechanic: "shield", outcome: "broken"}}, 2_000
-      assert {:ok, :damaged, _} = damage(zone, guid, player, 1)
-    end
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:next, 5}, nil])
+      assert eventually(fn -> status_of(zone, 4343) == :active end, 3_000), "no ready circle: #{inspect(script_errors(zone), limit: 3)}"
+      assert creatures_of(zone, @super, spot, 5.0) == [], "he does not wait for the group"
+      Instance.player_moved(zone, player, {-19_804.34 + 7.0, -945.54, -29_483.94}, {0.0, 0.0, 0.0})
+      assert eventually(fn -> creatures_of(zone, @super, spot, 5.0) != [] end, 4_000), "he did not come: #{inspect(script_errors(zone), limit: 3)}"
+      assert creatures_of(zone, 70_003, ring, 3.0) == []
 
-    @tag :to_build
-    test "the Botherbots attack nobody: they run about the room, a hazard to step around" do
-      spec = spec(@super, abilities: [])
-      spec = update_in(spec.extra, &Map.put(&1, "first_ms", 150))
-      {zone, _player, _guid} = fight(@super, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0}) |> pull()
-      places = fn -> for c <- creatures_of(zone, 68_101, {0.0, 0.0, 0.0}, 80.0), c.entity.health > 0, into: %{}, do: {c.entity.guid, c.entity.position} end
-      assert eventually(fn -> map_size(places.()) > 0 end, 3_000), "no Botherbots"
-      before = places.()
-      Process.sleep(2_500)
-      now = places.()
-      for {bot, at} <- before, do: assert(now[bot] != at, "a Botherbot stands still")
-      for c <- creatures_of(zone, 68_101, {0.0, 0.0, 0.0}, 80.0), c.entity.health > 0, do: refute(c.ai.state == :combat, "a Botherbot fights a player")
-    end
+      # Nobody has pulled him: he waits, out of combat (a tester, 2026-12-10: as Iruki does).
+      [boss] = creatures_of(zone, @super, spot, 5.0)
+      guid = boss.entity.guid
+      # He faces his ready circle (a tester on the client, 2026-12-10: he faced away from it). A unit faces -Z at yaw 0.
+      {yaw, _, _} = boss.entity.rotation
+      {rx, _, rz} = ring
+      {sx, _, sz} = spot
+      want = :math.atan2(-(rx - sx), -(rz - sz))
+      assert_in_delta :math.atan2(:math.sin(yaw - want), :math.cos(yaw - want)), 0.0, 0.05, "he faces #{yaw}, not his circle (#{want})"
+      Process.sleep(1_000)
+      refute Instance.get_creature(zone, guid).ai.state == :combat, "he came in combat"
+      refute untouchable?(zone, guid)
 
-    # Production, 2026-12-07 10:38-10:45 UTC (the first group since 1.1.4): the generator was
-    # "engaged" and "reset (wipe or leash)" 87 times, about 125 ms apart each time, and never died, so
-    # the shield never broke. A stationary creature gave up every player beyond its cast range (its
-    # Electrical Field is an 8 m circle, so the aggro range, 15 m) and its evade healed it to full.
-    # Players cannot hurt the generator (its faction is friendly to theirs: the faction test below). The damage here
-    # is applied directly from a unit 25 m away, past the faction check, to show it neither gives up nor heals.
-    test "the Energized Generator keeps its wounds and its fight when damage applied directly reaches it from 25 m" do
-      extra = [{:creature, [68_062], Generator, nil}]
-      {zone, player, guid} = fight(68_062, spec_for(68_062), {0.0, 0.0, 0.0}, {25.0, 0.0, 0.0}, extra: extra)
-      max = Instance.get_creature(zone, guid).entity.max_health
-      hit = div(max, 10)
+      # Pulled: in combat, unshielded, nothing of his yet.
+      {:ok, :damaged, _} = damage(zone, guid, player, 1)
+      assert eventually(fn -> Instance.get_creature(zone, guid).ai.state == :combat end, 3_000), "a pull does not start him"
+      refute untouchable?(zone, guid)
+      assert creatures_of(zone, 68_062, spot, 100.0) == [] and creatures_of(zone, 68_101, spot, 100.0) == []
 
-      for _ <- 1..3 do
-        assert {:ok, :damaged, _} = damage(zone, guid, player, hit)
-        # past two creature ticks (250 ms): a give-up would have healed it by now
-        Process.sleep(600)
-      end
-
+      # Down (a GM's blow): his objective, the teleporter to the Review Zone, and nothing of his left standing.
       c = Instance.get_creature(zone, guid)
-      assert c.entity.health <= max - 3 * hit, "the generator healed back: #{c.entity.health} of #{max}"
-      assert c.ai.state == :combat
+      assert {:ok, :killed, _} = damage(zone, guid, player, c.entity.health)
+      assert eventually(fn -> status_of(zone, 4499) == :succeeded end, 3_000)
+      assert eventually(fn -> creatures_of(zone, 62_475, {-19_804.34, -945.54, -29_483.94}, 1.0) != [] end, 3_000), "no teleporter"
+      assert eventually(fn -> creatures_of(zone, 68_062, spot, 100.0) == [] and creatures_of(zone, 68_101, spot, 100.0) == [] end, 3_000)
+      assert script_errors(zone) == []
     end
 
-    # vm1 r32c, 2026-12-07 (bot run, case D3): the generator vanished 9 s after it appeared, at 70 % of its health, with
-    # no death: its Electrical Field (78985) proxied Pillar Explosion (76981) onto a Botherbot standing 2.3 m from it,
-    # and Pillar Explosion despawns its caster. The Proxy row's target prerequisite 36882 ("the target is
-    # Super-Invulnotron", IsCreature 68096 or 71209) was not checked, so any unit in the field set it off. The shield
-    # breaks only on the generator's death, so he stayed shielded until a wipe.
-    test "Pillar Explosion goes off only on Super-Invulnotron: a Botherbot and a player beside the generator leave it standing" do
-      _ = capture_creature_spells()
-      {zone, player, guid, g, {gx, gy, gz}} = super_with_field()
+    # A tester, 2026-12-10: a player walking straight away kept out of his reach; in reference videos he is faster.
+    test "he chases at 10 m/s, faster than a player runs (7 m/s)" do
+      {zone, player, guid} = super_fight(stationary: false)
+      assert Map.get(Instance.get_creature(zone, guid), :run_speed) == 10.0
+      Instance.player_moved(zone, player, {60.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
+      assert eventually(fn -> Map.get(Instance.get_creature(zone, guid), :chase_pace) == 10.0 end, 3_000),
+             "his pace: #{inspect(Map.get(Instance.get_creature(zone, guid), :chase_pace))}"
+    end
 
-      # a player in melee on the generator, a Botherbot right beside it, while the field pulses
-      Instance.player_moved(zone, player, {gx + 4.0, gy, gz}, {0.0, 0.0, 0.0})
-      bot = eventually(fn -> List.first(creatures_of(zone, 68_101, {0.0, 0.0, 0.0}, 80.0)) end, 3_000)
-      assert bot, "no Botherbot"
-      hold(zone, bot.entity.guid, {gx - 2.0, gy, gz}, 2_500)
+    test "Botherbots: one 10 s after the pull, at the walls, with the DANGER warning and Phineas's line; two more as each Moment of Opportunity ends, with More Botherbots arrive" do
+      capture_events()
+      {zone, player, guid} = super_fight(first_ms: :data, moo_ms: 300)
+      assert_action(zone, {:timer, :first_bots, 10_000})
+      assert botherbots(zone) == []
 
-      assert_receive {:creature_spell, 78_985, hit}, 3_000
-      assert player in hit or bot.entity.guid in hit, "the field went off with nobody in it: #{inspect(hit)}"
-      # past Pillar Explosion's despawn (0.2 s) and the zone's wait for the caster's casts (at most 5 s)
-      Process.sleep(5_800)
+      trigger(zone, script_name(zone, guid), :on_timer, [:first_bots, nil])
+      assert eventually(fn -> length(botherbots(zone)) == 1 end, 3_000), "no first Botherbot: #{inspect(script_errors(zone), limit: 3)}"
+      # (the test room: a square of 40 m about {0, 0, 0}; a Botherbot keeps 2.5 m from a wall)
+      for %{entity: %{position: {x, _, z}}} <- botherbots(zone), do: assert_in_delta(max(abs(x), abs(z)), 37.5, 0.5, "not at a wall")
+      assert_receive {:encounter_event, :mechanic, %{mechanic: "botherbots", outcome: "first"}}, 2_000
+      assert alerts(zone) == [635_016]
+      assert_action(zone, {:say, {:creature_id, 68_342}, {:line, 642_042}})
+      assert Enum.any?(actions(zone), &match?({_, {:say, {:creature_id, 68_342}, "Can our contestants track everything going on at once?" <> _}}, &1))
 
-      refute_received {:creature_spell, 76_981, _}, "Pillar Explosion went off on a unit that is not Super-Invulnotron"
-      assert creatures_of(zone, 68_062, {gx, gy, gz}, 1.0) != [], "the generator vanished without dying"
+      # His shield brings none; the end of his Moment of Opportunity does.
+      _ = super_shielded(zone, player, guid, 70)
+      Process.sleep(300)
+      assert length(botherbots(zone)) == 1
+      trigger(zone, script_name(zone, guid), :on_signal, [:generator_down, nil])
+      assert eventually(fn -> length(botherbots(zone)) == 3 end, 3_000), "no Botherbots as his Moment of Opportunity ends"
+      assert_receive {:encounter_event, :mechanic, %{mechanic: "botherbots", outcome: "more"}}, 2_000
+      assert alerts(zone) == [635_016, 635_017]
+      assert length(for({_, {:say, {:creature_id, 68_342}, {:line, _}}} <- actions(zone), do: :said)) == 1, "Phineas says his line again"
+      assert script_errors(zone) == []
+    end
+
+    test "shields at 75%, 50% and 25%: a pillar in one quadrant, then in another, then in the middle" do
+      capture_events()
+      {zone, player, guid} = super_fight(moo_ms: 200)
+      health_pct(zone, guid, player, 80)
+      Process.sleep(300)
+      refute untouchable?(zone, guid), "a shield above 75%"
+      assert pillars(zone) == []
+
+      first = super_shielded(zone, player, guid, 70)
+      assert_receive {:encounter_event, :mechanic, %{mechanic: "shield", outcome: "raised"}}, 2_000
+      assert match?({:error, _}, damage(zone, guid, player, 1))
+      assert eventually(fn -> 77_001 in aura_ids(zone, guid) end, 2_000), "no Super ProtoShield aura"
+      q1 = quadrant_of(first)
+      assert q1, "the first pillar is in no quadrant: #{inspect(first.entity.position)}"
+
+      second = super_broken_then_shielded(zone, player, guid, 45)
+      q2 = quadrant_of(second)
+      assert q2 && q2 != q1, "the second pillar: #{inspect(q2)} after #{q1}"
+
+      off_middle(zone, guid)
+      third = super_broken_then_shielded(zone, player, guid, 20)
+      assert flat_distance(third.entity.position, {0.0, 0.0, 0.0}) < 0.5, "the last pillar is not in the middle"
+      assert %{shields: 3, step: 3} = state_of(zone, guid)
+
+      # Broken again: no fourth shield.
+      trigger(zone, script_name(zone, guid), :on_signal, [:generator_down, nil])
+      assert eventually(fn -> not untouchable?(zone, guid) and not state_of(zone, guid).moo end, 3_000)
+      health_pct(zone, guid, player, 5)
+      Process.sleep(300)
+      refute untouchable?(zone, guid)
+      assert eventually(fn -> pillars(zone) == [] end, 4_000)
+      assert script_errors(zone) == []
+    end
+
+    test "a step he is taken past during his Moment of Opportunity waits for its end; a step passed over has no shield, but its pillar comes with the next" do
+      {zone, player, guid} = super_fight(moo_ms: 1_000)
+      first = super_shielded(zone, player, guid, 70)
+      trigger(zone, script_name(zone, guid), :on_signal, [:generator_down, nil])
+      assert eventually(fn -> not untouchable?(zone, guid) end, 3_000)
+
+      # Burst past 50% and 25% in his Moment of Opportunity: no shield until it ends. (He is away from the middle, where
+      # the last pillar stands: there it would go off on him as it came.)
+      off_middle(zone, guid)
+      health_pct(zone, guid, player, 20)
+      Process.sleep(400)
+      refute untouchable?(zone, guid), "a shield during his Moment of Opportunity"
+      assert %{moo: true} = state_of(zone, guid)
+
+      # It ends: one shield, the 25%, and two pillars: the middle, and the skipped 50%'s in another quadrant (a tester's
+      # reference video, 2026-12-10).
+      assert eventually(fn -> untouchable?(zone, guid) end, 3_000), "no shield after his Moment of Opportunity"
+      assert eventually(fn -> length(pillars(zone)) == 2 end, 3_000), "not two pillars: #{length(pillars(zone))}"
+      [middle] = Enum.filter(pillars(zone), &(flat_distance(&1.entity.position, {0.0, 0.0, 0.0}) < 0.5))
+      [edge] = pillars(zone) -- [middle]
+      assert quadrant_of(edge) && quadrant_of(edge) != quadrant_of(first), "the second quadrant pillar: #{inspect(quadrant_of(edge))}"
+      assert %{shields: 2, step: 3} = state_of(zone, guid)
+      Process.sleep(500)
+      assert length(pillars(zone)) == 2
       assert untouchable?(zone, guid)
-      assert Instance.get_creature(zone, g).entity.health > 0
+
+      # Either breaks it: that one goes, the other stays, his line to it too.
+      trigger(zone, script_name(zone, guid), :on_signal, [:generator_down, middle.entity.guid])
+      assert eventually(fn -> not untouchable?(zone, guid) end, 3_000)
+      assert eventually(fn -> Enum.map(pillars(zone), & &1.entity.guid) == [edge.entity.guid] end, 2_000), "not the other pillar alone"
+      Process.sleep(500)
+      assert Enum.map(pillars(zone), & &1.entity.guid) == [edge.entity.guid]
+      assert 79_016 in aura_ids(zone, edge.entity.guid)
+      assert script_errors(zone) == []
     end
 
-    # The data's design (the :to_build test above): brought to his pillar, Super-Invulnotron sets off Pillar Explosion,
-    # which strips his shield aura and takes the pillar away. Our shield is a script flag, so the explosion has to break it
-    # too: else the pillar goes and the shield stays, the same soft lock.
-    test "Super-Invulnotron brought to the generator: Pillar Explosion hits him, the pillar goes and the shield breaks" do
+    test "from above 75% to below 25% at once: one shield, the 25%, with the pillars of all three steps" do
+      # (two quadrants only, as many as the steps need: both are used; SW has its own floor height)
+      two = %{"quadrants" => Map.take(Map.new(@super_quadrants), ["SE", "SW"]), "middle" => [0.0, 0.0]}
+      {zone, player, guid} = super_fight(moo_ms: 200, extra: %{"pillars" => two})
+      off_middle(zone, guid)
+      pillars = super_shielded_with(zone, player, guid, 20, 3)
+      assert Enum.count(pillars, &(flat_distance(&1.entity.position, {0.0, 0.0, 0.0}) < 0.5)) == 1
+      quadrants = for p <- pillars, q = quadrant_of(p), do: q
+      assert Enum.sort(quadrants) == ["SE", "SW"], "two pillars in one quadrant: #{inspect(quadrants)}"
+      [sw] = Enum.filter(pillars, &(quadrant_of(&1) == "SW"))
+      assert elem(sw.entity.position, 1) == 0.5, "the SW pillar is not at its marked height"
+      assert %{shields: 1, step: 3} = state_of(zone, guid)
+
+      trigger(zone, script_name(zone, guid), :on_signal, [:generator_down, nil])
+      assert eventually(fn -> not untouchable?(zone, guid) and not state_of(zone, guid).moo end, 3_000)
+      health_pct(zone, guid, player, 5)
+      Process.sleep(300)
+      refute untouchable?(zone, guid)
+      assert %{shields: 1} = state_of(zone, guid)
+    end
+
+    # vm1 r32c, 2026-12-07 (bot run, case D3): the pillar's Electrical Field (78985) proxied Pillar Explosion (76981) onto a
+    # Botherbot standing 2.3 m from it, which took the pillar away: the Proxy row's target prerequisite 36882 ("the target
+    # is Super-Invulnotron") was not checked.
+    test "brought to the pillar: it explodes on him alone, once, the pillar goes 200 ms on, the shield breaks and he has his Moment of Opportunity" do
       capture_events()
       _ = capture_creature_spells()
-      {zone, _player, guid, _g, {gx, gy, gz}} = super_with_field()
+      {zone, player, guid} = super_fight(first_ms: 100)
+      pillar = super_shielded(zone, player, guid)
+      g = pillar.entity.guid
+      {gx, gy, gz} = pillar.entity.position
 
-      hold(zone, guid, {gx + 3.0, gy, gz}, 2_500)
-      assert_receive {:creature_spell, 76_981, hit}, 3_000
-      assert guid in hit
+      # Players do not destroy it.
+      assert match?({:error, _}, damage(zone, g, player, 1))
+
+      # A player and a Botherbot in its field while it is held on: nothing goes off.
+      Instance.player_moved(zone, player, {gx + 4.0, gy, gz}, {0.0, 0.0, 0.0})
+      assert eventually(fn -> botherbots(zone) != [] end, 3_000)
+      bot = hd(botherbots(zone))
+      hold(zone, bot.entity.guid, {gx - 2.0, gy, gz}, 1_500)
+      assert_received {:creature_spell, 78_985, _}
+      refute_received {:creature_spell, 76_981, _}, "Pillar Explosion went off on a unit that is not Super-Invulnotron"
+      assert pillars(zone) != []
+      assert untouchable?(zone, guid)
+
+      # He is brought to it: it explodes (Pillar Explosion, its visual) and goes 200 ms on, before the field's next tick
+      # (500 ms) could set it off again (a tester, 2026-12-10: three explosions while it stood 1.5 s).
+      hold(zone, guid, {gx + 3.0, gy, gz}, 1_000)
+      assert hits?(76_981, guid, 3_000), "Pillar Explosion did not go off on him"
       assert eventually(fn -> not untouchable?(zone, guid) end, 3_000), "the shield holds after the pillar exploded on him"
       assert_receive {:encounter_event, :mechanic, %{mechanic: "shield", outcome: "broken"}}, 2_000
-      assert eventually(fn -> creatures_of(zone, 68_062, {gx, gy, gz}, 1.0) == [] end, 7_000), "the pillar stays"
+      assert_action(zone, {:cast, :self, 77_002, :self})
+      assert eventually(fn -> pillars(zone) == [] end, 1_000), "the pillar stays"
+      hold(zone, guid, {gx + 3.0, gy, gz}, 1_000)
+      refute_received {:creature_spell, 76_981, _}, "the pillar exploded twice"
+      refute_received {:creature_spell, 77_139, _}
+      assert eventually(fn -> 77_001 not in aura_ids(zone, guid) end, 2_000), "the Super ProtoShield aura stays"
+      assert script_errors(zone) == []
     end
 
-    # Production, 2026-12-07 (v1.1.4): the only two groups to reach him (instances 3173/5 and 3173/60) never saw his
-    # shield break; vm1 r32c: the generator vanished (a DespawnUnit) and the shield stayed. Only the generator's death
-    # or Pillar Explosion lifts the flag, so a generator that leaves any other way leaves him shielded until a wipe.
-    # The safety net (designed): once no generator of his wave stands and he has been shielded `shield_safety_ms`, the
-    # shield breaks as if it had died, and the cycle goes on.
-    test "a generator that leaves without dying does not leave him shielded: the shield breaks and the next wave comes" do
-      capture_events()
-      {zone, _player, guid} = super_quick()
-      [generator] = eventually(fn -> nonempty(creatures_of(zone, 68_062, {0.0, 0.0, 0.0}, 60.0)) end, 3_000) || [nil]
-      assert generator, "no generator"
-      g = generator.entity.guid
+    # A tester's reference video, 2026-12-10: with two pillars up, he was brought to one; the other stayed, its line to him too.
+    test "several pillars: brought to one, it alone goes; the others stay with his lines to them; one he is brought to unshielded explodes, goes and does nothing" do
+      _ = capture_creature_spells()
+      {zone, player, guid} = super_fight(moo_ms: 300)
+      off_middle(zone, guid)
+      [p1 | _] = pillars = super_shielded_with(zone, player, guid, 20, 3)
+      {gx, gy, gz} = p1.entity.position
+      hold(zone, guid, {gx + 3.0, gy, gz}, 1_500)
+      assert eventually(fn -> not untouchable?(zone, guid) end, 3_000), "the shield holds"
+      others = Enum.map(pillars -- [p1], & &1.entity.guid) |> Enum.sort()
+      assert eventually(fn -> Enum.sort(Enum.map(pillars(zone), & &1.entity.guid)) == others end, 2_000), "#{length(pillars(zone))} pillars stand"
+      for g <- others, do: assert(79_016 in aura_ids(zone, g), "his line to a pillar that stays went")
 
-      # a DespawnUnit on the generator (the vm1 vanish): no death, no Pillar Explosion on him
+      # Unshielded, he is brought to one that stays: it explodes once and goes (76981's own DespawnUnit row), and nothing
+      # else happens (a tester, 2026-12-10).
+      assert eventually(fn -> not state_of(zone, guid).moo end, 3_000)
+      [left | _] = others
+      {lx, ly, lz} = Instance.get_creature(zone, left).entity.position
+      flush = fn flush -> receive do: ({:creature_spell, _, _} -> flush.(flush)), after: (0 -> :ok) end
+      flush.(flush)
+      before = state_of(zone, guid)
+      hold(zone, guid, {lx + 3.0, ly, lz}, 2_000)
+      assert explosions(guid) == 1, "not one explosion on him"
+      refute left in Enum.map(pillars(zone), & &1.entity.guid), "the pillar stays after it went off"
+      refute untouchable?(zone, guid)
+      assert Map.take(state_of(zone, guid), [:shield, :shields, :moo, :step]) == Map.take(before, [:shield, :shields, :moo, :step])
+
+      c = Instance.get_creature(zone, guid)
+      {:ok, :killed, _} = damage(zone, guid, player, c.entity.health)
+      assert eventually(fn -> pillars(zone) == [] end, 3_000), "a pillar outlives him"
+      assert script_errors(zone) == []
+    end
+
+    test "the Botherbots attack nobody: they hold their circle and run about the room, bouncing off its walls, and the circle hurts whoever it passes" do
+      _ = capture_creature_spells()
+      # (fast, to see them reach the walls within the test; the data's speed is 10 m/s, their model's run)
+      assert get_in(spec_for(@super).extra, ["bots", "speed"]) == 10.0
+      {zone, player, _guid} = super_fight(bots_speed: 40.0, first_ms: 100, bots: %{"first_count" => 3})
+      assert eventually(fn -> length(botherbots(zone)) == 3 end, 3_000)
+      guids = Enum.map(botherbots(zone), & &1.entity.guid)
+
+      # Their circle fills over Smashy's 2 s cast, then they run.
+      samples =
+        for _ <- 1..30 do
+          Process.sleep(200)
+          Map.new(botherbots(zone), &{&1.entity.guid, &1.entity.position})
+        end
+
+      # (the test room: a square of 40 m about {0, 0, 0}; a Botherbot turns 2.5 m short of a wall)
+      for bot <- guids do
+        track = for s <- samples, {x, _, z} = s[bot], s[bot] != nil, do: max(abs(x), abs(z))
+        assert Enum.max(track) <= 40.0 - 2.5 + 0.5, "a Botherbot left the room: #{Enum.max(track)}"
+        assert Enum.max(track) >= 40.0 - 2.5 - 4.0, "a Botherbot never reached a wall: #{Enum.max(track)}"
+        legs = Enum.count(actions(zone), &match?({_, {:move_to, ^bot, _, _}}, &1))
+        assert legs >= 2, "a Botherbot did not turn at the wall (#{legs} runs)"
+      end
+
+      for c <- botherbots(zone) do
+        refute c.ai.state == :combat, "a Botherbot fights a player"
+        assert match?({:error, _}, damage(zone, c.entity.guid, player, 1)), "a Botherbot can be struck"
+      end
+
+      # Its circle hurts a player it passes (Smashy).
+      {:ok, %{position: at}} = Instance.get_entity(zone, player)
+      flush_spells = fn flush -> receive do: ({:creature_spell, _, _} -> flush.(flush)), after: (0 -> :ok) end
+      flush_spells.(flush_spells)
+      hold(zone, hd(guids), at, 1_000)
+      assert hits?(77_081, player, 1_000), "Smashy did not hit the player in its circle"
+      assert script_errors(zone) == []
+    end
+
+    # Production, 2026-12-07 (v1.1.4) and vm1 r32c: a pillar that left without going off on him (a DespawnUnit) left him
+    # shielded until a wipe. The safety net (designed): once no pillar of his stands and he has been shielded
+    # `shield_safety_ms`, the shield breaks as if it had gone off; he is then unshielded until the next step.
+    test "a pillar that leaves without going off does not leave him shielded: the safety net breaks the shield" do
+      capture_events()
+      {zone, player, guid} = super_fight(extra: %{"shield_safety_ms" => 300, "shield_watch_ms" => 100})
+      pillar = super_shielded(zone, player, guid)
+      g = pillar.entity.guid
+
+      # a DespawnUnit on the pillar (the vm1 vanish): no Pillar Explosion on him
       {zone_id, instance_id} = zone
       incarnation = Map.get(Instance.get_creature(zone, g), :incarnation, 0)
       send(GenServer.whereis(Instance.via_tuple(zone_id, instance_id)), {:despawn_unit, g, incarnation})
-      assert eventually(fn -> creatures_of(zone, 68_062, {0.0, 0.0, 0.0}, 60.0) == [] end, 7_000), "the generator stayed"
+      assert eventually(fn -> pillars(zone) == [] end, 7_000), "the pillar stayed"
 
-      assert eventually(fn -> not untouchable?(zone, guid) end, 3_000), "he stays shielded with no generator"
+      assert eventually(fn -> not untouchable?(zone, guid) end, 3_000), "he stays shielded with no pillar"
       assert_receive {:encounter_event, :mechanic, %{mechanic: "shield", outcome: "broken"}}, 2_000
-      # the cycle goes on: a new wave, a new generator, the shield again
-      assert eventually(fn -> creatures_of(zone, 68_062, {0.0, 0.0, 0.0}, 60.0) != [] end, 3_000), "no next generator"
-      assert eventually(fn -> untouchable?(zone, guid) end, 3_000), "no next shield"
+      assert %{shield: false, shields: 1, moo: true} = state_of(zone, guid)
       assert script_errors(zone) == []
+    end
+
+    test "the safety net cannot be waited out: while his pillar stands, the shield holds" do
+      {zone, player, guid} = super_fight(extra: %{"shield_safety_ms" => 300, "shield_watch_ms" => 100})
+      _ = super_shielded(zone, player, guid)
+      # several times the net's time (300 ms here)
+      Process.sleep(1_500)
+      assert untouchable?(zone, guid), "the shield broke with the pillar standing"
+      assert match?({:error, _}, damage(zone, guid, player, 1))
+      assert pillars(zone) != []
     end
 
     # The client's factions: the Energized Generator's faction (1230) is Beloved (10) towards the players' parent faction
@@ -1854,99 +2533,48 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert BezgelorWorld.Faction.can_attack?(1230, 164)
     end
 
-    # Production 3173/4, 2026-12-08 07:23-07:27 (v1.1.5): 73 "Energized Generator engaged" / "reset (wipe or leash)" pairs
-    # 80-200 ms apart; 62 of them came the same millisecond as his own Smash (77033) or Swipe (77034), or a Botherbot's
-    # Smashy, landing on it. A creature's hit engages it, the next tick drops that creature and it evades, so it is never
-    # in combat for the 2 s its Electrical Field waits for: no field, no Pillar Explosion, the shield for good, even with
-    # him beside it. The pillar's field has to pulse whether it fights or not.
-    test "brought to his pillar while his cleaves hit it and nobody else does: its field pulses, Pillar Explosion hits him and the shield breaks" do
-      capture_events()
-      _ = capture_creature_spells()
-      spec = spec(@super, abilities: [])
-      spec = update_in(spec.extra, &Map.put(&1, "first_ms", 150))
-      extra = [{:creature, [68_062], module_of(68_062), spec_for(68_062)}, {:creature, [68_062], Generator, nil}]
-      {zone, _player, guid} = fight(@super, spec, {0.0, 0.0, 0.0}, {30.0, 0.0, 0.0}, extra: extra) |> pull()
-      assert eventually(fn -> untouchable?(zone, guid) end, 3_000), "the shield"
-      generator = eventually(fn -> List.first(creatures_of(zone, 68_062, {0.0, 0.0, 0.0}, 60.0)) end, 3_000)
-      assert generator, "no generator"
-      g = generator.entity.guid
-      {gx, gy, gz} = generator.entity.position
+    test "a wipe takes his pillar and his Botherbots away, and the next pull starts unshielded" do
+      {zone, player, guid} = super_fight(first_ms: 100)
+      _ = super_shielded(zone, player, guid)
+      assert eventually(fn -> length(botherbots(zone)) == 1 end, 3_000)
 
-      # he stands 3 m from it and his cleaves land on it once a second, for up to 12 s (the field's cadence is 8 s)
-      exploded =
-        Enum.find_value(1..120, fn i ->
-          :ok = Instance.update_creature(zone, guid, fn c -> %{c | entity: %{c.entity | position: {gx + 3.0, gy, gz}}} end)
-          if rem(i, 10) == 1 and creatures_of(zone, 68_062, {gx, gy, gz}, 1.0) != [], do: damage(zone, g, guid, 1)
-
-          receive do
-            {:creature_spell, 76_981, hit} -> guid in hit
-          after
-            100 -> nil
-          end
-        end)
-
-      assert exploded, "no Pillar Explosion on him in 12 s beside his pillar"
-      assert eventually(fn -> not untouchable?(zone, guid) end, 3_000), "the shield holds after the pillar exploded on him"
-      assert_receive {:encounter_event, :mechanic, %{mechanic: "shield", outcome: "broken"}}, 2_000
-    end
-
-    # The safety net cannot be waited out: while his generator stands, the shield holds however long it has been up.
-    test "the safety net cannot be waited out: while the generator stands, the shield holds" do
-      {zone, player, guid} = super_quick()
-      assert eventually(fn -> creatures_of(zone, 68_062, {0.0, 0.0, 0.0}, 60.0) != [] end, 3_000), "no generator"
-      # several times the net's time (300 ms here)
-      Process.sleep(1_500)
-      assert untouchable?(zone, guid), "the shield broke with the generator standing"
-      assert match?({:error, _}, damage(zone, guid, player, 1))
-      assert creatures_of(zone, 68_062, {0.0, 0.0, 0.0}, 60.0) != []
-    end
-
-    # PR 820 (staged in 1.1.5): Super-Invulnotron comes by the ready circle of the Seminar, not a timer. The same fight
-    # through the dungeon's map script: the group fills his circle, he appears and is pulled, his shield brings the
-    # generator, and the generator, damaged from 25 m, keeps its wounds (fix/protogames-last-boss) and its death breaks
-    # the shield. The damage is applied directly, past the faction check: players cannot hurt the generator.
-    test "with the ready circles: he comes when the group stands in his circle, and his generator's death breaks the shield" do
-      spec = spec(@super, abilities: [])
-      spec = update_in(spec.extra, &Map.put(&1, "first_ms", 150))
-      extra = [
-        {:creature, [@super], module_of(@super), spec},
-        {:creature, [68_062], module_of(68_062), spec_for(68_062)},
-        {:creature, [68_062], Generator, nil}
-      ]
-      zone = dungeon_zone(0, extra)
-      ring = {-19_804.34, -946.94, -29_483.94}
-      spot = {-19_777.14, -946.84, -29_457.42}
-      player = join(zone, position: {-19_804.34 + 30.0, -945.54, -29_483.94})
-
-      trigger(zone, "ProtogamesAcademy", :on_timer, [{:next, 5}, nil])
-      assert eventually(fn -> status_of(zone, 4343) == :active end, 3_000), "no ready circle: #{inspect(script_errors(zone), limit: 3)}"
-      assert creatures_of(zone, @super, spot, 5.0) == [], "he does not wait for the group"
-      Instance.player_moved(zone, player, {-19_804.34 + 7.0, -945.54, -29_483.94}, {0.0, 0.0, 0.0})
-      assert eventually(fn -> creatures_of(zone, @super, spot, 5.0) != [] end, 4_000), "he did not come: #{inspect(script_errors(zone), limit: 3)}"
-      assert creatures_of(zone, 70_003, ring, 3.0) == []
-
-      [boss] = creatures_of(zone, @super, spot, 5.0)
-      guid = boss.entity.guid
-      {:ok, :damaged, _} = damage(zone, guid, player, 1)
-      assert eventually(fn -> untouchable?(zone, guid) end, 3_000), "the shield"
-      assert eventually(fn -> creatures_of(zone, 68_062, spot, 30.0) != [] end, 3_000), "a generator"
-      [generator] = creatures_of(zone, 68_062, spot, 30.0)
-      g = generator.entity.guid
-      {gx, gy, gz} = generator.entity.position
-      Instance.player_moved(zone, player, {gx + 25.0, gy, gz}, {0.0, 0.0, 0.0})
-      max = generator.entity.max_health
-      hit = div(max, 10)
-
-      for _ <- 1..3 do
-        assert {:ok, :damaged, _} = damage(zone, g, player, hit)
-        Process.sleep(600)
-      end
-
-      c = Instance.get_creature(zone, g)
-      assert c.entity.health <= max - 3 * hit, "the generator healed back: #{c.entity.health} of #{max}"
-      assert {:ok, :killed, _} = damage(zone, g, player, c.entity.health)
-      assert eventually(fn -> not untouchable?(zone, guid) end, 3_000), "the shield stays up"
+      trigger(zone, script_name(zone, guid), :on_evade, [])
+      assert eventually(fn -> pillars(zone) == [] and botherbots(zone) == [] end, 3_000), "the pillar or the Botherbots stay after a wipe"
+      refute untouchable?(zone, guid)
+      assert %{shield: false, shields: 0, step: 0, moo: false, waves: 0, used: [], bots: %{}} = state_of(zone, guid)
       assert script_errors(zone) == []
+    end
+
+    # How many Pillar Explosions went off on `guid` since the last look (`capture_creature_spells/0`).
+    defp explosions(guid, n \\ 0) do
+      receive do
+        {:creature_spell, 76_981, hit} -> explosions(guid, if(guid in hit, do: n + 1, else: n))
+      after
+        0 -> n
+      end
+    end
+
+    # The four quadrant spots of `super_fight/1`'s pillars, by name.
+    defp quadrant_of(pillar) do
+      Enum.find_value(@super_quadrants, fn {name, spot} ->
+        {x, z} = {hd(spot), List.last(spot)}
+        if flat_distance(pillar.entity.position, {x, 0.0, z}) < 0.5, do: name
+      end)
+    end
+
+    # The shield is broken (the pillar went off on him), his Moment of Opportunity ends, and his health goes to `pct`:
+    # the next shield. Returns its pillar.
+    defp super_broken_then_shielded(zone, player, guid, pct) do
+      trigger(zone, script_name(zone, guid), :on_signal, [:generator_down, nil])
+      assert eventually(fn -> not untouchable?(zone, guid) end, 3_000)
+      assert eventually(fn -> not state_of(zone, guid).moo end, 3_000), "his Moment of Opportunity does not end"
+      assert eventually(fn -> pillars(zone) == [] end, 4_000), "the last pillar stays"
+      super_shielded(zone, player, guid, pct)
+    end
+
+    # He stands 30 m from the middle of the room (where `super_fight/1` puts him), by the player.
+    defp off_middle(zone, guid) do
+      :ok = Instance.update_creature(zone, guid, fn c -> %{c | entity: %{c.entity | position: {28.0, 0.0, 0.0}}} |> Map.put(:move, nil) end)
     end
   end
 
@@ -2135,8 +2763,15 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert creatures_of(zone, 68_339, {-29_439.25, -775.67, -29_386.15}, 50.0) == [], "the Start Button stays"
       assert eventually(fn -> creatures_of(zone, 70_003, seminar, 3.0) != [] end, 2_000), "no ring"
       assert %{started: true, departed: true, place: "seminar", gather: 5, killed: ["icebox", "seek_n_slaughter", "iruki", "gromka", "invulnotron"]} = script_state(zone, "ProtogamesAcademy")
-      # Nothing of the assessments before it stands, no teleporter, no Launcher, no Phineas.
-      for id <- @bosses ++ [62_475, 67_539, 68_342], do: assert(creatures_of(zone, id, seminar, 10_000.0) == [], "creature #{id}")
+      # Nothing of the assessments before it stands, no teleporter, no Launcher.
+      for id <- @bosses ++ [62_475, 67_539], do: assert(creatures_of(zone, id, seminar, 10_000.0) == [], "creature #{id}")
+      # Phineas is where his Seminar scene (phineas2) leaves him, on his platform, and stays for the fights there: his lines
+      # in them are said by his unit (a tester, 2026-12-09: with a goto he was nowhere).
+      [_ | _] = keys = hd(doc()["routes"]["scenes"]["phineas2"]["units"])["keys"]
+      [px, py, pz] = List.last(keys)["position"]
+      assert eventually(fn -> creatures_of(zone, 68_342, {px, py, pz}, 1.0) != [] end, 2_000), "Phineas is not at his place in the Seminar"
+      assert length(creatures_of(zone, 68_342, seminar, 10_000.0)) == 1
+      assert creatures_of(zone, 68_372, seminar, 10_000.0) != [], "no platform under him"
       # Whoever is inside is carried to the start.
       {at, yaw} = Dungeon.boss_start(6)
       assert did?.(&match?({:push, :players, ^at, [loading_screen: true, yaw: ^yaw]}, &1))
@@ -2146,7 +2781,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4343, :succeeded, 1])
       assert eventually(fn -> did?.(&match?({:timer, {:appear, 5}, 500}, &1)) end, 2_000)
       assert eventually(fn -> creatures_of(zone, @super, seminar, 400.0) != [] end, 3_000), "Super-Invulnotron does not appear"
-      assert creatures_of(zone, 68_342, seminar, 10_000.0) == []
+      assert creatures_of(zone, 68_342, {px, py, pz}, 1.0) != [], "Phineas left"
 
       # A run under way is not moved.
       Instance.scripts(zone, {:signal_maps, "goto", %{gm: 77, boss: "2"}})
@@ -2522,7 +3157,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       Instance.player_moved(zone, player, {-19_804.34 + 12.0, -945.54, -29_483.94}, {0.0, 0.0, 0.0})
       Process.sleep(2_500)
       assert status_of(zone, 4494) == :active, "counted from outside the ring"
-      assert creatures_of(zone, @icebox, {-19_777.14, -946.84, -29_457.42}, 5.0) == [], "he waits for the group"
+      assert creatures_of(zone, @icebox, {-19_777.14, -946.84, -29_457.42}, 10.0) == [], "he waits for the group"
       refute Enum.any?(actions(zone), &match?({_, {:push, :players, _, _}}, &1))
       # The ring cannot be selected on the client: `/c place near` lists it, and `pick` makes it the unit `/c place` moves.
       place = &BezgelorWorld.Script.Commands.place(&1, zone, player)
@@ -2536,7 +3171,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       # In it: the event counts the player and he appears.
       Instance.player_moved(zone, player, {-19_804.34 + 7.0, -945.54, -29_483.94}, {0.0, 0.0, 0.0})
       assert eventually(fn -> status_of(zone, 4494) == :succeeded end, 3_000), "not counted inside the ring"
-      assert eventually(fn -> creatures_of(zone, @icebox, {-19_777.14, -946.84, -29_457.42}, 5.0) != [] end, 3_000)
+      assert eventually(fn -> creatures_of(zone, @icebox, {-19_777.14, -946.84, -29_457.42}, 10.0) != [] end, 3_000)
       assert creatures_of(zone, 70_003, seminar, 3.0) == []
 
       for {index, {x, _y, z}} <- [{3, {-19_820.11, 0, -29_495.1}}, {6, {-15_647.39, 0, -29_715.36}}] do
@@ -2885,6 +3520,48 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert eventually(fn -> Instance.get_creature(zone, boss.entity.guid).ai.state == :combat end, 3_000), "he stands and waits for a pull"
     end
 
+    test "Icebox Mk. 2 appears with his Frost Machine when his ready circle fills and waits for a pull; on a wipe he, his Frost Machine and its mechs go and his circle opens again" do
+      # (with his own script and the machine's kit, as the dungeon has them)
+      zone = dungeon_zone(0, [{:creature, [@icebox], Icebox, spec_for(@icebox)}, {:creature, [67_738], Encounter, spec_for(67_738)}])
+      arena = {-19_777.14, -946.84, -29_457.42}
+      seminar = {-19_804.34, -946.94, -29_483.94}
+      player = join(zone, position: seminar)
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:appear, 4}, nil])
+      boss = eventually(fn -> List.first(creatures_of(zone, @icebox, arena, 100.0)) end, 3_000)
+      assert boss, "Icebox did not appear: #{inspect(script_errors(zone), limit: 3)}"
+      # the machine with him, in the middle of the arena; he a little in front of it, towards the group
+      assert eventually(fn -> creatures_of(zone, 67_738, arena, 1.0) != [] end, 3_000), "no Frost Machine with him"
+      assert_in_delta distance(boss.entity.position, arena), 6.0, 0.2
+      assert distance(boss.entity.position, seminar) < distance(arena, seminar)
+      refute Enum.any?(actions(zone), &match?({_, {:spawn, @icebox, _, %{aggro: true}}}, &1)), "he was pulled at once"
+
+      # the group waits at the ready circle: nothing happens
+      Process.sleep(1_500)
+      refute Instance.get_creature(zone, boss.entity.guid).ai.state == :combat, "he attacked the group at the ready circle"
+
+      # someone walks up to him: the fight begins
+      {bx, by, bz} = boss.entity.position
+      Instance.player_moved(zone, player, {bx - 4.0, by, bz - 4.0}, {0.0, 0.0, 0.0})
+      assert eventually(fn -> Instance.get_creature(zone, boss.entity.guid).ai.state == :combat end, 3_000), "coming near him did not pull him"
+
+      # 18 s into the fight the machine casts, and with its second cast its mechs come out
+      assert Enum.any?(actions(zone), &match?({_, {:timer, :frost_blast, 18_000}}, &1)), "the pull did not start the machine's clock"
+      first_blast(zone, boss.entity.guid)
+      assert eventually(fn -> state_of(zone, boss.entity.guid).blasts == 1 end, 2_000)
+      trigger(zone, script_name(zone, boss.entity.guid), :on_timer, [:frost_blast, nil])
+      assert eventually(fn -> length(creatures_of(zone, 68_242, arena, 10.0)) == 3 end, 3_000),
+             "no Melee Mechs from the machine: #{inspect(script_errors(zone), limit: 3)}"
+
+      # a wipe: his own reset, then the map script's
+      trigger(zone, script_name(zone, boss.entity.guid), :on_evade, [])
+      trigger(zone, "ProtogamesAcademy", :on_unit_evade, [%{creature_id: @icebox}])
+      assert eventually(fn -> creatures_of(zone, @icebox, arena, 400.0) == [] end, 3_000), "he stays after a wipe"
+      assert eventually(fn -> creatures_of(zone, 67_738, arena, 400.0) == [] and creatures_of(zone, 68_242, arena, 400.0) == [] end, 3_000), "the machine or the mechs stay"
+      assert eventually(fn -> creatures_of(zone, 70_003, seminar, 4.0) != [] end, 2_000), "no ready circle after a wipe"
+      assert Enum.any?(actions(zone), &match?({_, {:timer, {:regather, 4}, 1_000}}, &1))
+      assert script_errors(zone) == []
+    end
+
     # (unlike the first two bosses: a tester's review of reference videos, 2026-12-08)
     test "Iruki appears out of combat and waits for a pull: not the ready circle, not his line, only coming near him or striking him" do
       # (with his own script, as the dungeon has it)
@@ -2906,6 +3583,56 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       # someone walks up to him: the fight begins
       Instance.player_moved(zone, player, {x + 6.0, y / 1, z / 1}, {0.0, 0.0, 0.0})
       assert eventually(fn -> Instance.get_creature(zone, boss.entity.guid).ai.state == :combat end, 3_000), "coming near him did not pull him"
+    end
+
+    # (the tester's reference videos, 2026-12-09: he waits for a pull, as Iruki does; section 13: on a wipe the boss goes,
+    # the adds and hazards his own script made go, and his ready circle opens again)
+    test "Seek-N-Slaughter appears out of combat and waits for a pull, after a wipe too; a wipe takes him, his Bomb-O-Trons and missile away and his ready circle opens again" do
+      spec = spec(@seek, abilities: ["Homing Missile", "Spawn Battlebot"], first: 150, every: 60_000, stagger: 300)
+      zone = dungeon_zone(0, [{:creature, [@seek], SeekNSlaughter, spec}, {:creature, [67_724], Encounter, spec_for(67_724)}])
+      [x, y, z] = Enum.find(doc()["spawns"], &(&1["id"] == "pa-seek-n-slaughter"))["position"]
+      home = {x / 1, y / 1, z / 1}
+      [cx, cy, cz] = doc()["routes"]["transfers"]["positions"]["seminar"]
+      circle = {cx / 1, cy / 1, cz / 1}
+      player = join(zone, position: circle)
+      did? = fn fun -> Enum.any?(actions(zone), fn {_, a} -> fun.(a) end) end
+
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:appear, 3}, nil])
+      boss = eventually(fn -> List.first(creatures_of(zone, @seek, home, 5.0)) end, 3_000)
+      assert boss, "he did not appear: #{inspect(script_errors(zone), limit: 3)}"
+      assert eventually(fn -> status_of(zone, 4497) == :active end, 2_000), "his objective did not open"
+      refute did?.(&match?({:spawn, @seek, _, %{aggro: true}}, &1)), "he was pulled at once"
+      refute did?.(&match?({:signal, {:creature_id, @seek}, :opening, _}, &1)), "he waits for a line"
+
+      # the group waits at the ready circle: nothing happens
+      Process.sleep(1_500)
+      refute Instance.get_creature(zone, boss.entity.guid).ai.state == :combat, "he attacked the group at the ready circle"
+
+      # someone walks up to him: the fight begins, a missile is on the player and a Bomb-O-Tron appears
+      Instance.player_moved(zone, player, {x + 6.0, y / 1, z / 1}, {0.0, 0.0, 0.0})
+      assert eventually(fn -> Instance.get_creature(zone, boss.entity.guid).ai.state == :combat end, 3_000), "coming near him did not pull him"
+      assert eventually(fn -> creatures_of(zone, 67_724, home, 1.0) != [] end, 3_000), "no Bomb-O-Tron on his spawn point"
+      assert eventually(fn -> creatures_of(zone, 56_572, home, 200.0) != [] end, 3_000), "no missile"
+
+      # A wipe: his script resets first (the zone's order), then the map hears of it.
+      Instance.player_moved(zone, player, circle, {0.0, 0.0, 0.0})
+      trigger(zone, script_name(zone, boss.entity.guid), :on_evade, [])
+      trigger(zone, "ProtogamesAcademy", :on_unit_evade, [%{creature_id: @seek}])
+      assert eventually(fn -> creatures_of(zone, @seek, home, 400.0) == [] end, 3_000), "he stays after a wipe"
+      assert eventually(fn -> creatures_of(zone, 67_724, home, 400.0) == [] end, 3_000), "a Bomb-O-Tron stays after a wipe"
+      assert eventually(fn -> creatures_of(zone, 56_572, home, 400.0) == [] end, 3_000), "the missile stays after a wipe"
+      assert eventually(fn -> creatures_of(zone, 70_003, circle, 4.0) != [] end, 2_000), "no ready circle after a wipe"
+
+      # Everybody in it: he appears again, out of combat, and waits for a pull again.
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:regather, 3}, nil])
+      assert eventually(fn -> did?.(&match?({:timer, {:appear, 3}, 500}, &1)) end, 2_000)
+      trigger(zone, "ProtogamesAcademy", :on_timer, [{:appear, 3}, nil])
+      again = eventually(fn -> List.first(creatures_of(zone, @seek, home, 5.0)) end, 3_000)
+      assert again, "he did not appear again"
+      refute did?.(&match?({:spawn, @seek, _, %{aggro: true}}, &1)), "he was in combat at once after the wipe"
+      Process.sleep(1_500)
+      refute Instance.get_creature(zone, again.entity.guid).ai.state == :combat, "he attacked the group at the ready circle after the wipe"
+      assert script_errors(zone) == []
     end
 
     # (a tester's review of reference videos, 2026-12-08; Energy Bolt, his only attack, reaches 200 m: Spell4 76263)

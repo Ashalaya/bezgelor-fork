@@ -36,13 +36,13 @@ defmodule BezgelorWorld.Scripts.DawngrazerStampede do
   one herd's run (the data links no lane to the creature), the herd sizes (15 and 9), the timings,
   the watch range and the collision distance; the speed and the spells are derived. Logs
   `[Stampede]`.
+
+  The runner is the generic timed spline hazard (`BezgelorWorld.Script.TimedHazard`): this module
+  holds the stampede's data (`hazard/0`) and hands its hooks to it.
   """
   use BezgelorWorld.Script, map: [990]
 
-  require Logger
-
-  alias BezgelorData.Store
-  alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Script.TimedHazard
 
   @dawngrazer 36_165
   @stampede_aura 33_658
@@ -53,182 +53,73 @@ defmodule BezgelorWorld.Scripts.DawngrazerStampede do
     {:tender_choshi_pass, [13_732, 13_733, 13_734], 9}
   ]
 
-  @run_speed 12.0
-  @knockdown 33659
-  @trample_distance 2.5
-  @trample_height 4.0
-  @watch_range 100.0
-  @first_delay {15_000, 45_000}
-  @interval {75_000, 135_000}
-  @retry_ms 10_000
-  @runner_interval_ms 350
-  @trample_cooldown_ms 4_000
+  @hazard %TimedHazard{
+    name: "Stampede",
+    tag: :stampede,
+    group: "herd",
+    creature_id: @dawngrazer,
+    routes: @routes,
+    speed: 12.0,
+    aura: @stampede_aura,
+    flags: %{passive: true, invulnerable: true},
+    first_delay: {15_000, 45_000},
+    interval: {75_000, 135_000},
+    retry_ms: 10_000,
+    stagger_ms: 350,
+    linger_ms: 2_000,
+    watch_range: 100.0,
+    hit_spell: 33_659,
+    award: @hoofing_it,
+    hit_distance: 2.5,
+    hit_height: 4.0,
+    hit_cooldown_ms: 4_000
+  }
+
+  @doc "The stampede as a timed spline hazard."
+  def hazard, do: @hazard
 
   @doc "The paths: `{name, lane spline ids, runners}`."
   def routes, do: @routes
 
   @doc "A running dawngrazer's speed (units/s)."
-  def run_speed, do: @run_speed
+  def run_speed, do: @hazard.speed
 
   @doc "Horizontal distance at which a runner runs a player over (units, between centres)."
-  def trample_distance, do: @trample_distance
+  def trample_distance, do: @hazard.hit_distance
 
   @doc "Vertical distance above which a player is not run over (units)."
-  def trample_height, do: @trample_height
+  def trample_height, do: @hazard.hit_height
 
   @doc "Distance to a path at which a player makes its herd run (units)."
-  def watch_range, do: @watch_range
+  def watch_range, do: @hazard.watch_range
 
   @doc "Time between two runners of a herd setting off (ms)."
-  def runner_interval_ms, do: @runner_interval_ms
+  def runner_interval_ms, do: @hazard.stagger_ms
 
   @doc "Least time between two collision checks that count for a player (ms)."
-  def trample_cooldown_ms, do: @trample_cooldown_ms
+  def trample_cooldown_ms, do: @hazard.hit_cooldown_ms
 
   @doc "The achievement being run over awards."
   def achievement, do: @hoofing_it
 
   @doc "A lane's points, in the client's order."
-  def lane(spline_id) do
-    for n <- Store.get_spline_nodes(spline_id), do: {n.position0, n.position1, n.position2}
-  end
+  defdelegate lane(spline_id), to: TimedHazard
 
   @doc "A path's length (units)."
-  def length_of(points) do
-    points
-    |> Enum.chunk_every(2, 1, :discard)
-    |> Enum.map(fn [a, b] -> Context.distance(a, b) end)
-    |> Enum.sum()
-  end
+  defdelegate length_of(points), to: TimedHazard
 
   @doc "Whether a runner at `runner` runs over a player at `player`."
-  def trample?({rx, ry, rz}, {px, py, pz}) do
-    :math.sqrt((rx - px) * (rx - px) + (rz - pz) * (rz - pz)) <= @trample_distance and
-      abs(ry - py) <= @trample_height
-  end
+  def trample?(runner, player), do: TimedHazard.hit?(@hazard, runner, player)
 
   @impl true
-  def on_load(_ctx) do
-    timers = for {name, _, _} <- @routes, do: {:timer, {:check, name}, between(@first_delay)}
-    {timers, %{runners: %{}, trampled: %{}}}
-  end
+  def on_load(ctx), do: TimedHazard.on_load(@hazard, ctx)
 
   @impl true
-  def on_timer({:check, name}, _data, ctx) do
-    {^name, lanes, count} = List.keyfind(@routes, name, 0)
-    s = Context.state(ctx)
-
-    cond do
-      Enum.any?(s.runners, fn {_tag, r} -> r.route == name end) ->
-        [{:timer, {:check, name}, @retry_ms}]
-
-      not watched?(ctx, lanes) ->
-        [{:timer, {:check, name}, @retry_ms}]
-
-      true ->
-        Logger.info("[Stampede] a herd of #{count} runs the #{name} path")
-
-        [
-          {:timer, {:check, name}, between(@interval)}
-          | for(
-              i <- 0..(count - 1),
-              do: {:timer, {:set_off, name, i}, max(i * @runner_interval_ms, 1)}
-            )
-        ]
-    end
-  end
-
-  def on_timer({:set_off, name, i}, _data, ctx) do
-    {^name, lanes, _} = List.keyfind(@routes, name, 0)
-    points = lane(Enum.at(lanes, rem(i, length(lanes))))
-    tag = {:stampede, name, i}
-    run_ms = round(length_of(points) / @run_speed * 1000) + 2_000
-    s = Context.state(ctx)
-
-    {[
-       {:spawn, @dawngrazer, hd(points), %{tag: tag}},
-       {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}},
-       {:apply_aura, {:spawned, tag}, @stampede_aura},
-       {:patrol, {:spawned, tag}, tl(points), %{speed: @run_speed, mode: :one_shot}},
-       {:timer, {:gone, tag}, run_ms}
-     ], %{s | runners: Map.put(s.runners, tag, %{route: name})}}
-  end
-
-  def on_timer({:gone, tag}, _data, ctx) do
-    s = Context.state(ctx)
-    {[{:despawn, {:spawned, tag}}], %{s | runners: Map.delete(s.runners, tag)}}
-  end
-
-  def on_timer(_name, _data, _ctx), do: :ok
+  def on_timer(name, data, ctx), do: TimedHazard.on_timer(@hazard, name, data, ctx)
 
   @impl true
-  def update(_elapsed, ctx) do
-    s = Context.state(ctx)
-
-    if s.runners == %{} do
-      :ok
-    else
-      now = Context.now(ctx)
-
-      runners =
-        for tag <- Map.keys(s.runners),
-            guid <- Context.spawned(ctx, tag),
-            %{position: {_, _, _}} = c <- [Context.creature(ctx, guid)],
-            do: c
-
-      {actions, s} =
-        Enum.reduce(Context.players(ctx), {[], s}, fn player, acc ->
-          if player.alive?, do: player_near_runners(player, runners, now, acc), else: acc
-        end)
-
-      if actions == [], do: :ok, else: {actions, s}
-    end
-  end
+  def update(elapsed, ctx), do: TimedHazard.update(@hazard, elapsed, ctx)
 
   @impl true
-  def on_remove_from_map(%{guid: guid}, ctx) do
-    s = Context.state(ctx)
-    {[], %{s | trampled: Map.delete(s.trampled, guid)}}
-  end
-
-  def on_remove_from_map(_entity, _ctx), do: :ok
-
-  defp player_near_runners(player, runners, now, {actions, s}) do
-    guid = player.guid
-
-    runner =
-      ready?(s.trampled, guid, now) &&
-        Enum.find(runners, &trample?(&1.position, player.position))
-
-    if runner do
-      Logger.info("[Stampede] #{player.name} is run over")
-
-      # The runner casts the knockdown at the player: a creature's spell with no telegraph hits
-      # its primary target (Spell.Caster), where the aura's proxy finds no one.
-      {[{:apply_aura, guid, @knockdown, runner.guid}, {:award, guid, @hoofing_it} | actions],
-       %{s | trampled: Map.put(s.trampled, guid, now + @trample_cooldown_ms)}}
-    else
-      {actions, s}
-    end
-  end
-
-  # (zone time is monotonic and can be negative: no entry means ready)
-  defp ready?(until, guid, now) do
-    case Map.get(until, guid) do
-      nil -> true
-      at -> at <= now
-    end
-  end
-
-  # A player within the watch range of a point of the path's first lane (every sixth, and its end).
-  defp watched?(ctx, [first | _]) do
-    points = lane(first)
-    marks = Enum.take_every(points, 6) ++ [List.last(points)]
-
-    Enum.any?(Context.players(ctx), fn p ->
-      Enum.any?(marks, &(Context.distance(&1, p.position) <= @watch_range))
-    end)
-  end
-
-  defp between({low, high}), do: low + :rand.uniform(high - low + 1) - 1
+  def on_remove_from_map(entity, ctx), do: TimedHazard.on_remove_from_map(@hazard, entity, ctx)
 end

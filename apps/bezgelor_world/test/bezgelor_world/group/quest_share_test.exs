@@ -1,50 +1,212 @@
 defmodule BezgelorWorld.Group.QuestShareTest do
-  @moduledoc """
-  `QuestShare.answer/5` on the zone state's standing offers. The real client answers a
-  ServerQuestShared with ClientQuestShareResult QuestId 0 (captured 2026-12-06), so quest 0
-  answers the recipient's latest offer; an answer naming a quest still answers that one.
-  """
-  use ExUnit.Case, async: true
+  # Uses the application's Group.Manager (membership comes from its ETS table) and the
+  # client's Quest2 table (questShareEnum).
+  use ExUnit.Case, async: false
 
-  alias BezgelorWorld.Group.QuestShare
+  alias BezgelorCore.EntityId
+  alias BezgelorData.Store
+  alias BezgelorProtocol.Packets.World.{ServerQuestShared, ServerQuestShareResult}
+  alias BezgelorWorld.Group.{Manager, QuestShare}
+  alias BezgelorWorld.Quest.QuestLog
 
-  @recipient 101
-  @sharer 202
+  @a 9_200_001
+  @b 9_200_002
+  @c 9_200_003
+
   @now 1_000_000
 
-  # Two standing offers: quest 4847 offered first, quest 3480 later (it expires last).
-  defp state(offers \\ %{4847 => {@sharer, @now + 60_000}, 3480 => {@sharer, @now + 120_000}}),
-    do: %{quest_shares: %{@recipient => offers}}
-
-  test "quest 0 accepts the latest offer and leaves the other standing" do
-    assert {:accept, 3480, state} = QuestShare.answer(state(), @recipient, 0, true, @now)
-    assert state.quest_shares == %{@recipient => %{4847 => {@sharer, @now + 60_000}}}
+  defp online(cid, name) do
+    Manager.player_online(cid, %{
+      name: name,
+      faction: 167,
+      race: 1,
+      class: 1,
+      sex: 0,
+      level: 3,
+      path: 0,
+      guid: EntityId.player(cid),
+      connection: self(),
+      world_id: 426,
+      world_zone_id: 647,
+      instance_id: 1,
+      position: {0.0, 0.0, 0.0},
+      health: 600,
+      health_max: 600
+    })
   end
 
-  test "quest 0 declined removes only the latest offer" do
-    assert {:ignore, state} = QuestShare.answer(state(), @recipient, 0, false, @now)
-    assert state.quest_shares == %{@recipient => %{4847 => {@sharer, @now + 60_000}}}
+  setup_all do
+    quests = Store.list(:quests)
+    shareable = Enum.find(quests, &(Map.get(&1, :questShareEnum, 0) != 0))
+    unshareable = Enum.find(quests, &(Map.get(&1, :questShareEnum, 0) == 0))
+    {:ok, quest: shareable.id, unshareable: unshareable.id}
   end
 
-  test "the last offer answered clears the recipient's entry" do
-    one = state(%{4847 => {@sharer, @now + 60_000}})
-    assert {:accept, 4847, state} = QuestShare.answer(one, @recipient, 0, true, @now)
-    assert state.quest_shares == %{}
+  setup do
+    online(@a, "ShareA")
+    online(@b, "ShareB")
+    online(@c, "ShareC")
+    Manager.request(:invite, [@a, "ShareB", System.monotonic_time(:millisecond)])
+    Manager.sync()
+    Manager.request(:invite_response, [@b, Manager.group_id(@a), true])
+    Manager.sync()
+
+    on_exit(fn ->
+      for cid <- [@a, @b, @c], do: Manager.player_offline(cid)
+      Manager.request(:leave, [@a, Manager.group_id(@a) || 0, true])
+      Manager.sync()
+    end)
+
+    :ok
   end
 
-  test "an answer naming a quest answers that offer" do
-    assert {:accept, 4847, state} = QuestShare.answer(state(), @recipient, 4847, true, @now)
-    assert Map.keys(state.quest_shares[@recipient]) == [3480]
+  defp guid(cid), do: EntityId.player(cid)
+
+  # A zone state: each player's quest log as `[{quest_id, state}]` (1 accepted, 3 completed).
+  defp zone(players) do
+    %{
+      player_info:
+        Map.new(players, fn {cid, quests, extra} ->
+          log =
+            QuestLog.new(
+              for {id, state} <- quests, do: %{id: id, state: state, flags: 0, reset: nil}
+            )
+
+          {guid(cid), Map.merge(%{character: %{id: cid}, quests: log}, extra)}
+        end)
+    }
   end
 
-  test "an expired offer accepted with quest 0 is dropped, not accepted" do
-    old = state(%{4847 => {@sharer, @now - 1}})
-    assert {:ignore, state} = QuestShare.answer(old, @recipient, 0, true, @now)
-    assert state.quest_shares == %{}
+  defp result(quest, result, unit),
+    do: %ServerQuestShareResult{quest_id: quest, audience: 1, result: result, unit_id: unit}
+
+  test "a group member without the quest is offered it, and the sharer is told", %{quest: q} do
+    state = zone([{@a, [{q, 1}], %{}}, {@b, [], %{}}])
+    {state, out} = QuestShare.share(state, guid(@a), q, @now)
+
+    assert {guid(@b), %ServerQuestShared{sharer_unit_id: guid(@a), quest_id: q}} in out
+    assert {guid(@a), result(q, 26, guid(@b))} in out
+    assert length(out) == 2
+    assert {_, _} = state.quest_shares[guid(@b)][q]
   end
 
-  test "quest 0 with no offer standing is ignored" do
-    assert {:ignore, state} = QuestShare.answer(%{}, @recipient, 0, true, @now)
-    assert state == %{}
+  test "a member who has the quest active or completed is not offered it", %{quest: q} do
+    for {held, told} <- [{1, 23}, {2, 23}, {3, 24}] do
+      state = zone([{@a, [{q, 1}], %{}}, {@b, [{q, held}], %{}}])
+      {state, out} = QuestShare.share(state, guid(@a), q, @now)
+
+      assert out == [{guid(@a), result(q, told, guid(@b))}]
+      assert Map.get(state, :quest_shares, %{}) == %{}
+    end
+  end
+
+  test "not grouped: the targeted player is offered it, nobody targeted is a 20", %{quest: q} do
+    {_, out} = QuestShare.share(zone([{@c, [{q, 1}], %{}}, {@a, [], %{}}]), guid(@c), q, @now)
+    assert out == [{guid(@c), result(q, 20, 0)}]
+
+    state = zone([{@c, [{q, 1}], %{target: guid(@a)}}, {@a, [], %{}}])
+    {_, out} = QuestShare.share(state, guid(@c), q, @now)
+    assert {guid(@a), %ServerQuestShared{sharer_unit_id: guid(@c), quest_id: q}} in out
+    assert {guid(@c), result(q, 26, guid(@a))} in out
+  end
+
+  test "a quest that cannot be shared is a 25; one not in the log is nothing",
+       %{quest: q, unshareable: u} do
+    {state, out} = QuestShare.share(zone([{@a, [{u, 1}], %{}}, {@b, [], %{}}]), guid(@a), u, @now)
+    assert out == [{guid(@a), result(u, 25, 0)}]
+    assert Map.get(state, :quest_shares, %{}) == %{}
+
+    assert {_, []} = QuestShare.share(zone([{@a, [], %{}}, {@b, [], %{}}]), guid(@a), q, @now)
+  end
+
+  describe "answers" do
+    setup %{quest: q} do
+      {state, _} = QuestShare.share(zone([{@a, [{q, 1}], %{}}, {@b, [], %{}}]), guid(@a), q, @now)
+      {:ok, offered: state}
+    end
+
+    test "a decline is a 27 to the sharer", %{quest: q, offered: state} do
+      assert {:reject, ^q, sharer, state} = QuestShare.answer(state, guid(@b), q, false, @now + 1)
+      assert sharer == guid(@a)
+      assert state.quest_shares == %{}
+      assert QuestShare.rejected(sharer, guid(@b), q) == [{guid(@a), result(q, 27, guid(@b))}]
+    end
+
+    test "an accept is a 28 once the quest is in the recipient's log", %{quest: q, offered: state} do
+      assert {:accept, ^q, sharer, state} = QuestShare.answer(state, guid(@b), q, true, @now + 1)
+      assert sharer == guid(@a)
+      # The accept failed (prerequisites): the sharer hears nothing.
+      assert QuestShare.accepted(state, sharer, guid(@b), q) == []
+
+      state =
+        put_in(
+          state.player_info[guid(@b)].quests,
+          QuestLog.new([%{id: q, state: 1, flags: 0, reset: nil}])
+        )
+
+      assert QuestShare.accepted(state, sharer, guid(@b), q) == [
+               {guid(@a), result(q, 28, guid(@b))}
+             ]
+    end
+
+    test "an answer to no offer, or to one that ran out, is ignored", %{quest: q, offered: state} do
+      assert {:ignore, _} = QuestShare.answer(state, guid(@c), q, true, @now + 1)
+      assert {:ignore, state} = QuestShare.answer(state, guid(@b), q, true, @now + 6 * 60 * 1000)
+      assert state.quest_shares == %{}
+    end
+  end
+
+  # The real client answers a ServerQuestShared with ClientQuestShareResult QuestId 0 (captured
+  # 2026-12-06), so quest 0 answers the recipient's latest offer; an answer naming a quest still
+  # answers that one.
+  describe "quest 0 answers the latest offer" do
+    @zero_recipient 101
+    @zero_sharer 202
+    @zero_now 1_000_000
+
+    # Two standing offers: quest 4847 offered first, quest 3480 later (it expires last).
+    defp offers(
+           offers \\ %{
+             4847 => {@zero_sharer, @zero_now + 60_000},
+             3480 => {@zero_sharer, @zero_now + 120_000}
+           }
+         ),
+         do: %{quest_shares: %{@zero_recipient => offers}}
+
+    test "quest 0 accepts the latest offer and leaves the other standing" do
+      assert {:accept, 3480, @zero_sharer, state} =
+               QuestShare.answer(offers(), @zero_recipient, 0, true, @zero_now)
+
+      assert state.quest_shares == %{@zero_recipient => %{4847 => {@zero_sharer, @zero_now + 60_000}}}
+    end
+
+    test "quest 0 declined removes only the latest offer" do
+      assert {:reject, 3480, @zero_sharer, state} =
+               QuestShare.answer(offers(), @zero_recipient, 0, false, @zero_now)
+
+      assert state.quest_shares == %{@zero_recipient => %{4847 => {@zero_sharer, @zero_now + 60_000}}}
+    end
+
+    test "the last offer answered clears the recipient's entry" do
+      one = offers(%{4847 => {@zero_sharer, @zero_now + 60_000}})
+      assert {:accept, 4847, _, state} = QuestShare.answer(one, @zero_recipient, 0, true, @zero_now)
+      assert state.quest_shares == %{}
+    end
+
+    test "an answer naming a quest answers that offer" do
+      assert {:accept, 4847, _, state} = QuestShare.answer(offers(), @zero_recipient, 4847, true, @zero_now)
+      assert Map.keys(state.quest_shares[@zero_recipient]) == [3480]
+    end
+
+    test "an expired offer accepted with quest 0 is dropped, not accepted" do
+      old = offers(%{4847 => {@zero_sharer, @zero_now - 1}})
+      assert {:ignore, state} = QuestShare.answer(old, @zero_recipient, 0, true, @zero_now)
+      assert state.quest_shares == %{}
+    end
+
+    test "quest 0 with no offer standing is ignored" do
+      assert {:ignore, state} = QuestShare.answer(%{}, @zero_recipient, 0, true, @zero_now)
+      assert state == %{}
+    end
   end
 end

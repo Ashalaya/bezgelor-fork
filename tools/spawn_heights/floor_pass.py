@@ -74,7 +74,7 @@ class Terrain:
             return None
 
         def v(ix, iz):
-            return struct.unpack_from('<H', self.b, c + (iz * 17 + ix) * 2)[0] / 8.0 - 2048.0
+            return (struct.unpack_from('<H', self.b, c + (iz * 17 + ix) * 2)[0] & 0x7FFF) / 8.0 - 2048.0  # top bit: a flag
         vx, vz = int(math.floor(tx / 2)), int(math.floor(tz / 2))
         lx, lz = vx & 15, vz & 15
         sx, sz = tx / 2 - vx, tz / 2 - vz

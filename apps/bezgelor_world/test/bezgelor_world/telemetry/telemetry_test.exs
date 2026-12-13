@@ -126,13 +126,18 @@ defmodule BezgelorWorld.TelemetryTest do
       {:ok, pid} = InstanceSupervisor.start_instance(zone_id, 1, %{id: zone_id, name: "Lateness Zone"})
       on_exit(fn -> InstanceSupervisor.stop_instance(zone_id, 1) end)
 
-      # The zone's own ticks know when they were due.
-      assert_receive {:event, [:bezgelor, :zone, :tick, :stop], _, %{zone_id: ^zone_id, lateness_us: own}}, 2_000
-      assert is_integer(own) and own >= 0
+      # A zone's first ticks are its warm-up: they add no lateness sample (the zone is settling, not late).
+      assert_receive {:event, [:bezgelor, :zone, :tick, :stop], _, %{zone_id: ^zone_id, lateness_us: nil}}, 2_000
 
       # A tick that was due 80 ms ago is at least 80 ms late.
       send(pid, {:creature_tick, 1_000, System.monotonic_time(:microsecond) - 80_000})
       assert receive_lateness(zone_id, &(is_integer(&1) and &1 >= 80_000))
+
+      # The zone's own ticks know when they were due: after the warm-up a tick reports its lateness.
+      send(pid, {:creature_tick, 12, System.monotonic_time(:microsecond)})
+      assert receive_lateness(zone_id, &(is_integer(&1) and &1 >= 0))
+      send(pid, {:creature_tick, 11, System.monotonic_time(:microsecond) - 900_000})
+      assert receive_lateness(zone_id, &is_nil/1)
 
       # The old form (no due time) still runs a tick; its lateness is unknown.
       send(pid, {:creature_tick, 1_001})

@@ -32,7 +32,18 @@ defmodule BezgelorPortalWeb.Plugs.FetchCurrentAccount do
 
     conn
     |> name_live_socket(account)
+    |> date_sign_in(account)
     |> assign(:current_account, account)
+  end
+
+  # A session signed in before sign-in times were recorded: its maximum age counts from now
+  # (BezgelorPortal.Auth.session_max_age_seconds/0).
+  defp date_sign_in(conn, nil), do: conn
+
+  defp date_sign_in(conn, _account) do
+    if get_session(conn, Auth.signed_in_key()),
+      do: conn,
+      else: put_session(conn, Auth.signed_in_key(), System.system_time(:second))
   end
 
   # A session signed in before this was set: named now, so a password reset can disconnect it.

@@ -12,14 +12,18 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
       at the bases; they and every mask are invulnerable objects;
     * **initialized**: public event 217 starts (objectives 775 and 776, "Red/Blue
       Team Moodie Masks Collected", 5 each; every member joins the team of its
-      temporary faction): the client's tracker and scoreboard;
-    * **in progress**: the first neutral mask (3009) appears; a timer drives the
-      mask timeouts. Activating a mask or a totem (the client's 3 second cast,
+      temporary faction): the client's tracker and scoreboard; and its sub event
+      366 ("Complete the Battleground", world 797) with objective 1392 "Prepare for
+      Battle", as the Slaughterdome's sub events do;
+    * **preparation**: "Prepare for Battle" (1392) shows during the countdown;
+    * **in progress**: "Prepare for Battle" is done and 1383 ("Participate in the
+      Smash and Grab", the client's text) is active; the first neutral mask (3009)
+      appears; a timer drives the mask timeouts. Activating a mask or a totem (the client's 3 second cast,
       range 5) picks it up, steals the enemy's, recovers a dropped mask or
       scores at the team's own totem. A carrier gets the carrier spell (Sprint and
       Dash disabled); a carrier who dies or leaves drops the mask where they were;
     * **time expired**: the team with more masks wins (a draw if level);
-    * **finish**: the public event ends (the scoreboard is shown); the group
+    * **finish**: both public events end (the scoreboard is shown); the group
       finder announces the result and pays the rewards.
 
   Every step reaches the client's MatchTracker as a LuaEvent
@@ -32,6 +36,11 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   alias BezgelorWorld.Script.Context
 
   @event 217
+  # The sub event (PublicEvent 366, world 797, type 11 like the Slaughterdome's 209-211): objective
+  # 1392 "Prepare for Battle" (flags 0x9), then 1383 "Participate in the Smash and Grab" (0x18).
+  @sub_event 366
+  @prepare 1392
+  @fight 1383
   # PublicEventObjective: Red (team 6) 775, Blue (team 7) 776.
   @objective %{0 => 775, 1 => 776}
   @neutral 3009
@@ -67,12 +76,21 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   end
 
   @impl true
-  def on_pvp_match_state(:initialized, _ctx), do: [{:public_event, :start, @event}]
+  def on_pvp_match_state(:initialized, _ctx),
+    do: [{:public_event, :start, @event}, {:public_event, :start, @sub_event}]
+
+  def on_pvp_match_state(:preparation, _ctx), do: [{:public_event, :activate, @sub_event, {@prepare, 1}}]
 
   def on_pvp_match_state(:in_progress, ctx) do
     s = state(ctx)
     {mask, events} = Mask.start(s.mask, Context.now(ctx))
-    {Enum.flat_map(events, &translate(&1, mask)) ++ [{:timer, :tick, @tick_ms}], %{s | mask: mask}}
+
+    sub = [
+      {:public_event, :advance, @sub_event, {@prepare, 1}},
+      {:public_event, :activate, @sub_event, @fight}
+    ]
+
+    {sub ++ Enum.flat_map(events, &translate(&1, mask)) ++ [{:timer, :tick, @tick_ms}], %{s | mask: mask}}
   end
 
   # The clock ran out: the team with more masks wins (NF: always a draw).
@@ -95,7 +113,8 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
     s = state(ctx)
     result = if winner == :draw or reason == :cancelled, do: :failure, else: :success
 
-    {[{:cancel_timer, :tick}, {:public_event, :complete, @event, result}], %{s | done: true, result: {winner, reason}}}
+    {[{:cancel_timer, :tick}, {:public_event, :complete, @sub_event, result}, {:public_event, :complete, @event, result}],
+     %{s | done: true, result: {winner, reason}}}
   end
 
   @impl true

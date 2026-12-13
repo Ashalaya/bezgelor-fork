@@ -326,21 +326,73 @@ defmodule BezgelorWorld.Vendor do
   bankers, auctioneers, brokers, CREDD) with an empty stock; flagged as vendors, they offered
   "Vendor" first, so using one opened an empty shop instead of its own window (production
   report 767: "Using the bank gives a traders view and not the bank tab"). A service NPC that
-  does sell something (a stylist, an ability trainer) stays a vendor.
+  does sell something (an ability trainer) stays a vendor.
+
+  A stylist (activation 0x1000, the client's appearance change window; the seven
+  "Protostar Appearance Modificator" rows of the vendor tables) is not a vendor unless its
+  stock is known (an entity vendor list, or one of `reference` or `derived` provenance). The
+  vendor tables give it only a `guess` list of bags, chosen by its vendor type, so offered as
+  a vendor it opened that shop instead of the appearance window.
   """
   @spec offered?(non_neg_integer()) :: boolean()
   def offered?(creature_id) do
     match?({:ok, _}, Store.get_vendor_by_creature(creature_id)) and
-      not (service_npc?(creature_id) and nothing_to_sell?(creature_id))
+      not (service_npc?(creature_id) and nothing_to_sell?(creature_id)) and
+      not (window_npc?(creature_id) and not known_stock?(creature_id)) and
+      not (stylist?(creature_id) and not known_stock?(creature_id))
   rescue
     # (the tables not loaded)
     ArgumentError -> false
+  end
+
+  # Creature2 activationFlags 0x1000: the appearance change (stylist) activation.
+  @stylist_activation 0x1000
+
+  @doc "Whether `creature_id` is a stylist (Creature2 activationFlags 0x1000)."
+  @spec stylist?(non_neg_integer()) :: boolean()
+  def stylist?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, %{activationFlags: flags}} when is_integer(flags) ->
+        Bitwise.band(flags, @stylist_activation) != 0
+
+      _ ->
+        false
+    end
   end
 
   defp service_npc?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, %{activationFlags: flags}} when is_integer(flags) -> flags != 0
       _ -> false
+    end
+  end
+
+  # Creature2 activationFlags of the service windows (bank 0x1, guild bank 0x8000, commodities
+  # broker 0x20000, auction house 0x40000, CREDD exchange 0x2000000, shared realm bank 0x10000000).
+  # Their window is the service; a list of goods that is only guessed does not make a shop of it.
+  @window_activations 0x1206_8001
+
+  defp window_npc?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, %{activationFlags: flags}} when is_integer(flags) ->
+        Bitwise.band(flags, @window_activations) != 0
+      _ -> false
+    end
+  end
+
+  # A stock taken from a source (an entity vendor list, or a `reference` or `derived` list),
+  # not one guessed from the vendor's type.
+  defp known_stock?(creature_id) do
+    case Store.get_entity_vendor(creature_id) do
+      {:ok, %{items: [_ | _]}} ->
+        true
+
+      _ ->
+        match?(
+          {:ok, %{provenance: provenance, items: [_ | _]}}
+          when provenance in ["reference", "derived"],
+          Store.get_vendor_inventory_for_creature(creature_id)
+        )
     end
   end
 
@@ -462,7 +514,7 @@ defmodule BezgelorWorld.Vendor do
         unique_id: s.next_id,
         item_id: item.item_id,
         quantity: quantity,
-        currencies: currency,
+        currencies: buyback_currency(currency),
         durability: item.stored.durability,
         sold_at: System.monotonic_time(:millisecond)
       }
@@ -473,6 +525,13 @@ defmodule BezgelorWorld.Vendor do
       {:ignore, _} = ignore -> ignore
     end
   end
+
+  # A sale that pays nothing (a worn-down item at 0%) is bought back as 0 credits, the same shape as
+  # a sale that pays a copper. With no currency, BuybackItem.write pads the slots as type 0 and the
+  # client may find no sell price: the suspected cause of ui\Vendor\Vendor.lua:1224 (issue 914),
+  # not confirmed in a client.
+  defp buyback_currency([]), do: [{@credits, 0}]
+  defp buyback_currency(currency), do: currency
 
   @doc """
   The Vendor window's Sell Junk button (ClientSellJunkToVendor, 0x0167): sell every junk item in

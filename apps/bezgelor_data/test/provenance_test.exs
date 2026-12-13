@@ -29,4 +29,16 @@ defmodule BezgelorData.ProvenanceTest do
              "docs/community/wildstar-delta.md is stale: run `python -I tools/provenance/report.py`"
     end
   end
+
+  @tag :tmp_dir
+  test "the extractor's manifest.json is not a data file; the tables beside it and nested files are",
+       %{tmp_dir: dir} do
+    # tools/extract/extract_all.py writes manifest.json into the directory it extracted to.
+    File.write!(Path.join(dir, "manifest.json"), ~s({"files": []}))
+    File.write!(Path.join(dir, "Spell4.json"), "{}")
+    File.mkdir_p!(Path.join(dir, "instances"))
+    File.write!(Path.join([dir, "instances", "manifest.json"]), "{}")
+
+    assert Provenance.data_files([dir]) == ["Spell4.json", "instances/manifest.json"]
+  end
 end

@@ -44,18 +44,34 @@ defmodule BezgelorProtocol.Framing do
   - `remaining` is any leftover data (incomplete packet)
 
   This function extracts as many complete packets as possible.
+
+  Returns `{:error, {:invalid_frame_size, size}}` for a size field that describes no frame
+  (below the 6-byte header it counts) or, with `max_frame_bytes:`, a frame over that limit;
+  the limit is checked on the header alone, so an oversized frame is refused before its body
+  is buffered. Nothing after such a header can be framed, so the caller drops the connection.
+
+  ## Options
+
+  - `:max_frame_bytes` - the largest whole frame (header included) accepted, or `:infinity`
+    (the default; a peer's frames should always be parsed with a limit,
+    `BezgelorProtocol.ConnectionLimits`)
   """
-  @spec parse_packets(binary()) :: {:ok, [{non_neg_integer(), binary()}], binary()}
-  def parse_packets(data) when is_binary(data) do
-    parse_packets_acc(data, [])
+  @spec parse_packets(binary(), keyword()) ::
+          {:ok, [{non_neg_integer(), binary()}], binary()}
+          | {:error, {:invalid_frame_size, non_neg_integer()}}
+  def parse_packets(data, opts \\ []) when is_binary(data) do
+    parse_packets_acc(data, Keyword.get(opts, :max_frame_bytes, :infinity), [])
   end
 
-  defp parse_packets_acc(data, acc) when byte_size(data) < @header_size do
+  defp parse_packets_acc(data, _max, acc) when byte_size(data) < @header_size do
     {:ok, Enum.reverse(acc), data}
   end
 
-  defp parse_packets_acc(data, acc) do
+  defp parse_packets_acc(data, max, acc) do
     case Packet.parse_header(binary_part(data, 0, @header_size)) do
+      {:ok, size, _opcode} when size < @header_size or (max != :infinity and size > max) ->
+        {:error, {:invalid_frame_size, size}}
+
       {:ok, size, opcode} ->
         payload_size = Packet.payload_size(size)
         total_size = @header_size + payload_size
@@ -63,7 +79,7 @@ defmodule BezgelorProtocol.Framing do
         if byte_size(data) >= total_size do
           payload = binary_part(data, @header_size, payload_size)
           remaining = binary_part(data, total_size, byte_size(data) - total_size)
-          parse_packets_acc(remaining, [{opcode, payload} | acc])
+          parse_packets_acc(remaining, max, [{opcode, payload} | acc])
         else
           {:ok, Enum.reverse(acc), data}
         end

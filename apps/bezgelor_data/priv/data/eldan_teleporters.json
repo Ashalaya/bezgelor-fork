@@ -195,6 +195,15 @@
   },
   {
    "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
+   "designed_arrival": {
+    "basis": "Captured interior floor of Exo-Lab 83 (WorldZone 1017): Creature2 19333 at y -835.7 (57 m from the arrival), 23420 at -834.7 (57 m), 36301 at -834.7 (33 m). The captured arrival, WorldLocation2 20386 at y -840.25, is 4.5 m under it. Designed: the arrival keeps x and z and stands 0.5 m above -835.7; the captured height is kept as `to.arrival`.",
+    "position": [
+     5103.798,
+     -835.2,
+     -3990.173
+    ],
+    "provenance": "guess"
+   },
    "from": {
     "position": [
      5118.335,

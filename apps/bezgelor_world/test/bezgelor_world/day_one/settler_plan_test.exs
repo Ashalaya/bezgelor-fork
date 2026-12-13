@@ -52,9 +52,12 @@ defmodule BezgelorWorld.DayOne.SettlerPlanTest do
       assert {:error, :done} = SettlerPlan.hub_plan(hub(47), -3, &everywhere/1)
     end
 
-    test "a hub whose improvements cost an item no node gives is a gap, naming the item" do
-      # Hub 21 (Galeras): items 14404 and 14403; nodes exist for the first only.
-      assert {:error, {:no_resource_nodes, [14_403]}} = SettlerPlan.hub_plan(hub(21), 137, &everywhere/1)
+    test "a hub pays in every resource item that has a node; one that costs an item no node gives is a gap, naming the item" do
+      # Hub 21 (Galeras): items 14404 and 14403. The server places nodes for every resource item with a node
+      # creature (#859), so both are paid for; before, only the first item had nodes and this was a gap.
+      assert {:ok, plan} = SettlerPlan.hub_plan(hub(21), 137, &everywhere/1)
+      assert plan.costs == [{14_404, 12}, {14_403, 8}]
+      assert plan.node_creatures == %{14_403 => 25_497, 14_404 => 25_500}
 
       # Hub 62 (Whitevale): item 14410 has no node creature at all (it drops from creatures).
       assert {:error, {:no_resource_nodes, missing}} = SettlerPlan.hub_plan(hub(62), 228, &everywhere/1)
@@ -114,9 +117,13 @@ defmodule BezgelorWorld.DayOne.SettlerPlanTest do
       end
     end
 
-    test "a task nothing can pay for makes the mission a gap, naming the task bits" do
+    test "the tasks left are planned now that every hub item has nodes; a gap is told naming the task bits" do
       hubs = episode_hubs(252, 166)
-      assert {:error, {:uncovered, [0, 1]}} = SettlerPlan.mayor_plan(mission(3066), 0b11100, Knowledge.spawns(22), hubs)
+
+      # With tasks 2, 3 and 4 set, tasks 0 and 1 were a gap while only a hub's first item had nodes (#859).
+      assert {:ok, steps} = SettlerPlan.mayor_plan(mission(3066), 0b11100, Knowledge.spawns(22), hubs)
+      assert steps |> Enum.flat_map(& &1.bits) |> Enum.sort() == [0, 1]
+
       assert SettlerPlan.describe_gap(3066, {:uncovered, [0, 1]}) =~ "[0, 1]"
     end
 
@@ -128,13 +135,13 @@ defmodule BezgelorWorld.DayOne.SettlerPlanTest do
       assert {:error, {:uncovered, [0, 1, 2, 3, 4]}} = SettlerPlan.mayor_plan(mission(3066), 0, Knowledge.spawns(22), [])
     end
 
-    test "the Exile 15-22 civil service missions are gaps (their hubs cost a second item)" do
+    test "the Exile 15-22 civil service missions are planned (their hubs' second item has nodes since #859)" do
       hubs = episode_hubs(57, 167)
       spawns = Knowledge.spawns(51)
 
       for id <- [2140, 2151, 2158, 2166] do
-        assert {:error, {:uncovered, bits}} = SettlerPlan.mayor_plan(mission(id), 0, spawns, hubs)
-        assert bits != []
+        assert {:ok, steps} = SettlerPlan.mayor_plan(mission(id), 0, spawns, hubs)
+        assert steps |> Enum.flat_map(& &1.bits) |> Enum.sort() == [0, 1, 2, 3, 4, 5]
       end
     end
   end

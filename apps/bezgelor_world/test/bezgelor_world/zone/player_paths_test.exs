@@ -173,6 +173,20 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     assert info.path.missions[@demolition_checklist].completed
   end
 
+  # The client draws a unit done by its own QuestChecklistIdx bit of the mission's progress, so a unit
+  # sets that bit, not the lowest clear one (Rockridge Recovery, report 2099).
+  test "checklist missions set the activated unit's own bit" do
+    {info, _} = PlayerPaths.entered(info(), @algoroc)
+    {info, _} = PlayerPaths.start_mission(info, @demolition_checklist)
+
+    {info, out} = PlayerPaths.activated(info, 53242, 0x2000_0010, 3)
+    assert [%{id: @demolition_checklist, flags: 0b1000}] = mission_updates(out)
+
+    # a second unit with the same bit is still counted, in the lowest clear one
+    {_info, out} = PlayerPaths.activated(info, 53242, 0x2000_0011, 3)
+    assert [%{id: @demolition_checklist, flags: 0b1001}] = mission_updates(out)
+  end
+
   test "the GM command completes any mission and sends its episode when it isn't current" do
     {info, _} = PlayerPaths.entered(info(), @northern_wilds_sub)
 

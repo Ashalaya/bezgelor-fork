@@ -18,6 +18,7 @@ defmodule BezgelorProtocol.Packets.World.ClientGroup do
   | 0x042E | ClientGroupLootRulesChange | group_id u64, rule 3, threshold rule 3, threshold 4, harvest 2 |
   | 0x044A | ClientGroupSendReadyCheck | group_id u64, message |
   | 0x0432 | ClientGroupMarkUnit | marker u32, unit_id u32 |
+  | 0x0459 | ClientZoneMapPing | identity (the sender's own), position x, y, z (float32) |
   | 0x045F | ClientQuestShare | quest_id 15 bits |
   | 0x045E | ClientQuestShareResult | quest_id 15 bits (the client sends 0), accept 1 bit |
 
@@ -110,6 +111,17 @@ defmodule BezgelorProtocol.Packets.World.ClientGroup do
     with {:ok, marker, r} <- PacketReader.read_uint32(r),
          {:ok, unit_id, _r} <- PacketReader.read_uint32(r) do
       {:ok, %{marker: marker, unit_id: unit_id}}
+    end
+  end
+
+  # The client's own identity (ignored: the server knows who sent it) and the pinged
+  # position, three floats (the zone map's click handler, 0x1406bfa00).
+  defp do_read(:client_zone_map_ping, r) do
+    with {:ok, _identity, r} <- read_identity(r),
+         {:ok, x, r} <- PacketReader.read_float32(r),
+         {:ok, y, r} <- PacketReader.read_float32(r),
+         {:ok, z, _r} <- PacketReader.read_float32(r) do
+      {:ok, %{position: {x, y, z}}}
     end
   end
 

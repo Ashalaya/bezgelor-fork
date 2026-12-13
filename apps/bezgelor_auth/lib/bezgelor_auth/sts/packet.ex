@@ -51,19 +51,26 @@ defmodule BezgelorAuth.Sts.Packet do
   Parse a client STS request packet from binary data.
 
   Returns `{:ok, packet, remaining}` or `{:incomplete, data}` if more data needed.
+
+  Returns `{:error, reason}` for a request that can never be served: `:header_too_large` (no
+  end to the header section within `:max_header_bytes`, or a longer one), `:body_too_large` (a
+  length over `:max_body_bytes`, refused on the header before the body is buffered),
+  `:invalid_content_length` (an `l` value that is not a whole number) or
+  `:invalid_request_line`. Both limits default to `:infinity`; a peer's requests are always
+  parsed with limits (`BezgelorProtocol.ConnectionLimits`, scope `:sts`).
   """
-  @spec parse_request(binary()) :: {:ok, t(), binary()} | {:incomplete, binary()} | {:error, term()}
-  def parse_request(data) do
-    case parse_headers(data) do
-      {:ok, request_line, headers, body_start, remaining} ->
-        case parse_request_line(request_line) do
-          {:ok, method, uri, protocol} ->
-            content_length = get_content_length(headers)
+  @spec parse_request(binary(), keyword()) ::
+          {:ok, t(), binary()} | {:incomplete, binary()} | {:error, term()}
+  def parse_request(data, opts \\ []) do
+    max_header = Keyword.get(opts, :max_header_bytes, :infinity)
+    max_body = Keyword.get(opts, :max_body_bytes, :infinity)
 
-            if byte_size(body_start <> remaining) >= content_length do
-              body = binary_part(body_start <> remaining, 0, content_length)
-              rest = binary_part(body_start <> remaining, content_length, byte_size(body_start <> remaining) - content_length)
-
+    case parse_headers(data, max_header) do
+      {:ok, request_line, headers, body_and_rest} ->
+        with {:ok, method, uri, protocol} <- parse_request_line(request_line),
+             {:ok, content_length} <- get_content_length(headers, max_body) do
+          case body_and_rest do
+            <<body::binary-size(content_length), rest::binary>> ->
               packet = %__MODULE__{
                 method: method,
                 uri: uri,
@@ -73,16 +80,17 @@ defmodule BezgelorAuth.Sts.Packet do
               }
 
               {:ok, packet, rest}
-            else
-              {:incomplete, data}
-            end
 
-          {:error, reason} ->
-            {:error, reason}
+            _ ->
+              {:incomplete, data}
+          end
         end
 
       {:incomplete, _} ->
         {:incomplete, data}
+
+      {:error, reason} ->
+        {:error, reason}
     end
   end
 
@@ -154,25 +162,36 @@ defmodule BezgelorAuth.Sts.Packet do
 
   # Private functions
 
-  defp parse_headers(data) do
+  defp parse_headers(data, max_header) do
     case :binary.split(data, "\r\n\r\n") do
       [header_section, body_and_rest] ->
-        [request_line | header_lines] = String.split(header_section, "\r\n")
+        if over?(byte_size(header_section), max_header) do
+          {:error, :header_too_large}
+        else
+          [request_line | header_lines] = String.split(header_section, "\r\n")
 
-        headers = header_lines
-        |> Enum.reduce(%{}, fn line, acc ->
-          case String.split(line, ":", parts: 2) do
-            [key, value] -> Map.put(acc, key, value)
-            _ -> acc
-          end
-        end)
+          headers = header_lines
+          |> Enum.reduce(%{}, fn line, acc ->
+            case String.split(line, ":", parts: 2) do
+              [key, value] -> Map.put(acc, key, value)
+              _ -> acc
+            end
+          end)
 
-        {:ok, request_line, headers, body_and_rest, <<>>}
+          {:ok, request_line, headers, body_and_rest}
+        end
 
+      # Up to three bytes past the limit may be the start of the blank line that ends it.
       [_incomplete] ->
-        {:incomplete, data}
+        if over?(byte_size(data), max_header, 3),
+          do: {:error, :header_too_large},
+          else: {:incomplete, data}
     end
   end
+
+  defp over?(size, max, slack \\ 0)
+  defp over?(_size, :infinity, _slack), do: false
+  defp over?(size, max, slack), do: size > max + slack
 
   defp parse_request_line(line) do
     case String.split(line, " ", parts: 3) do
@@ -184,10 +203,19 @@ defmodule BezgelorAuth.Sts.Packet do
     end
   end
 
-  defp get_content_length(headers) do
+  defp get_content_length(headers, max_body) do
     case Map.get(headers, "l") do
-      nil -> 0
-      len -> String.to_integer(len)
+      nil ->
+        {:ok, 0}
+
+      value ->
+        case Integer.parse(value) do
+          {length, ""} when length >= 0 ->
+            if over?(length, max_body), do: {:error, :body_too_large}, else: {:ok, length}
+
+          _ ->
+            {:error, :invalid_content_length}
+        end
     end
   end
 end

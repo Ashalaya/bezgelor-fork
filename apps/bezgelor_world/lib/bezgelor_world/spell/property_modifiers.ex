@@ -76,7 +76,7 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   def apply(properties, auras, level, default \\ fn _ -> 0.0 end) do
     auras
     |> Enum.filter(&match?(%{modifier: %{}}, &1))
-    |> Enum.map(& &1.modifier)
+    |> Enum.map(&stacked/1)
     |> Enum.sort_by(& &1.priority, :desc)
     |> Enum.reduce(properties, fn m, props ->
       value = Map.get_lazy(props, m.property, fn -> default.(m.property) end) / 1
@@ -92,6 +92,36 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       value = if m.per_level != 0.0, do: value + m.per_level * level, else: value
       Map.put(props, m.property, value)
     end)
+  end
+
+  # The Explorer Trailblazing buff (46279) "can stack up to five times": each stack adds its
+  # percentage, so n stacks of x1.3 give x(1 + 0.3 n). Designed (docs/design/designed-values.md):
+  # no client or retail source says how stacks combine. Other stacking spells keep one application
+  # of their modifier until `:stack_property_modifiers` is `:all` (1,302 spells have a stack cap
+  # above 1 and a property modifier); `:off` turns it off for the buff too.
+  @trailblazing 46_279
+
+  defp stacked(%{modifier: m} = aura) do
+    n = Map.get(aura, :stacks, 1) || 1
+
+    if n > 1 and stack_scaled?(Map.get(aura, :spell4_id)) do
+      %{
+        m
+        | percentage: if(m.percentage != 0.0, do: 1.0 + (m.percentage - 1.0) * n, else: 0.0),
+          flat: m.flat * n,
+          budget: Map.get(m, :budget, 0.0) * n
+      }
+    else
+      m
+    end
+  end
+
+  defp stack_scaled?(spell4_id) do
+    case Application.get_env(:bezgelor_world, :stack_property_modifiers, :trailblazing) do
+      :all -> true
+      :trailblazing -> spell4_id == @trailblazing
+      _ -> false
+    end
   end
 
   defp budget_amount(scale, _level) when scale == 0, do: 0.0

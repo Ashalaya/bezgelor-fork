@@ -21,8 +21,9 @@ defmodule BezgelorWorld.Path.Holdout do
   Designed (docs/design/designed-values.md, "Paths"):
 
     * who attacks in each wave (`BezgelorData.Paths.holdout/1`: the creatures
-      tagged with the mission in their designer description; 3 + wave index
-      of them, the boss in the last wave);
+      tagged with the mission in their designer description; 3 or 4 a wave,
+      easy versions first and harder ones in the second half, the boss in the
+      last wave);
     * how it is won: the timed kinds (Timed, TimedDefend, WhackAMoleTimed,
       StopTheThievesTimed) by lasting `maxEventTime`, with waves every
       `maxTimeBetweenWaves`; the others by killing every wave (the next wave

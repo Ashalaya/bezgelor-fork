@@ -153,9 +153,14 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
               do: {t, {row.id, {:error, Exception.message(e)}}}
       end
     end)
-    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.group_by(&type_id(elem(&1, 0)), &elem(&1, 1))
     |> Map.new(fn {type, results} -> {Integer.to_string(type), summarise(results)} end)
   end
+
+  # `Prerequisite.trace/2` names a condition checked only for some prerequisites by an atom (IsCreature, 38,
+  # for `@checked_is_creature`); its row counts under the type's number.
+  defp type_id(:is_creature), do: 38
+  defp type_id(type), do: type
 
   # -- spell effects --------------------------------------------------------------
 
@@ -389,9 +394,13 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
       do: :depot
   end
 
+  # The objective's area: the client row's WorldLocation2, else the definition's `locations` (an area
+  # the client table leaves out, PublicEvent.new/3 puts it on the objective).
+  defp area(d, event), do: event.objectives[d.id].def.location
+
   # Members in the objective's WorldLocation2 area (Zone.PublicEvents.presence/2 needs the row).
   defp stimulus(:participants_in_trigger_volume, d, event, _ctx) do
-    if exists?(:world_locations, d.location) do
+    if exists?(:world_locations, area(d, event)) do
       {event, _} = PublicEvent.join(event, @player, 0)
       if event |> PublicEvent.tick(1_000, %{d.id => max(d.count, 1)}) |> reacted?(d.id), do: :presence
     end
@@ -402,16 +411,33 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
     if event.objectives[d.id].status == :succeeded, do: :timer
   end
 
-  # A script objective a definition completes by standing in its area (`enter`).
+  # The rookie challenge (`PublicEvent.rookie_objective?/1`): a member who never finished the
+  # event with one who has, and the event succeeds.
   defp stimulus(type, d, event, _ctx) when type in @script_types do
-    if d.id in Map.get(event.definition, :enter, []) and exists?(:world_locations, d.location) do
+    if PublicEvent.rookie_objective?(d) do
+      {event, _} = PublicEvent.join(event, Map.put(@player, :rookie, false), 0)
+      {event, _} = PublicEvent.join(event, %{@player | guid: @player.guid + 1, character_id: 2} |> Map.put(:rookie, true), 0)
+      {event, _} = PublicEvent.finish(event, :success, 1_000)
+      if event.objectives[d.id].status == :succeeded, do: :rookie
+    else
+      script_enter(d, event)
+    end
+  end
+
+  # A Turnstile ("Get to the Meatlocker"): a definition completes it by standing in its area too.
+  defp stimulus(:turnstile, d, event, _ctx), do: script_enter(d, event)
+
+  defp stimulus(_type, _d, _event, _ctx), do: nil
+
+  # A script objective, or a Turnstile, a definition completes by standing in its area
+  # (`enter`: PublicEvent.tick/3 reads it whatever the type).
+  defp script_enter(d, event) do
+    if d.id in Map.get(event.definition, :enter, []) and exists?(:world_locations, area(d, event)) do
       {event, _} = PublicEvent.join(event, @player, 0)
       {event, _} = PublicEvent.tick(event, 1_000, %{d.id => 1})
       if event.objectives[d.id].status == :succeeded, do: :enter
     end
   end
-
-  defp stimulus(_type, _d, _event, _ctx), do: nil
 
   # The route a generic rule moves the objective by, nil when none does, and :no_event when the
   # row's event is not in the client table (the row cannot run). The objective is tried on its

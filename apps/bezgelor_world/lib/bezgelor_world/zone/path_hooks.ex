@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   alias BezgelorCore.Entity
   alias BezgelorData.Paths, as: PathData
+  alias BezgelorWorld.Path.SettlerStructures
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World, as: W
   alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
@@ -56,6 +57,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         resource_nodes: %{},
         respawns: [],
         improvements: %{},
+        structures: %{},
         next_pulse: nil,
         projects: %{},
         project_nodes: %{}
@@ -340,6 +342,18 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # Resource nodes and project resources for the hubs and projects of a Settler's episode (once per zone).
   defp spawn_settler(state, episode, info, effect) do
     rows = PathData.episode_missions(episode, Map.get(info.character, :faction_id))
+    spawned = hooks(state).settler.spawned
+
+    # The depots of the hubs and projects still to place, found once for all of them: the creatures
+    # of the zone are looked through once (and not at all when everything stands already), not once
+    # for each hub.
+    depot_ids =
+      for row <- rows,
+          not MapSet.member?(spawned, {row.pathMissionTypeEnum, row.objectId}),
+          id <- depot_ids(row),
+          do: id
+
+    depots = if depot_ids == [], do: %{}, else: depot_positions(state, depot_ids)
 
     Enum.reduce(rows, state, fn row, state ->
       key = {row.pathMissionTypeEnum, row.objectId}
@@ -350,11 +364,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
         row.pathMissionTypeEnum == Settler.hub_type() ->
           state = mark_spawned(state, key)
-          spawn_hub_nodes(state, row.objectId, effect)
+          spawn_hub_nodes(state, row.objectId, effect, depots)
 
         row.pathMissionTypeEnum == Settler.infrastructure_type() ->
           state = mark_spawned(state, key)
-          spawn_project_nodes(state, row, effect)
+          spawn_project_nodes(state, row, effect, depots)
 
         true ->
           state
@@ -362,24 +376,61 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end)
   end
 
+  # The creature ids of the depots a hub's or a project's nodes are placed around.
+  defp depot_ids(%{pathMissionTypeEnum: type, objectId: id} = row) do
+    cond do
+      type == Settler.hub_type() ->
+        for group <- PathData.improvement_groups(id), do: group.creature2IdDepot
+
+      type == Settler.infrastructure_type() ->
+        case Settler.project(row) do
+          %{depot: depot} -> [depot]
+          _ -> []
+        end
+
+      true ->
+        []
+    end
+  end
+
   defp mark_spawned(state, key) do
     h = hooks(state)
     put(state, %{h | settler: %{h.settler | spawned: MapSet.put(h.settler.spawned, key)}})
   end
 
-  defp spawn_hub_nodes(state, hub_id, effect) do
-    with %{} = hub <- PathData.row(:settler_hub, hub_id),
-         [item | _] <- Settler.node_items(hub),
-         creature when is_integer(creature) <- PathData.resource_node(item) do
-      places = Settler.node_places(hub, depot_positions(state), &BezgelorData.Terrain.height_at(state.zone_id, &1, &2))
+  defp spawn_hub_nodes(state, hub_id, effect, depots) do
+    case PathData.row(:settler_hub, hub_id) do
+      %{} = hub ->
+        height = &BezgelorData.Terrain.height_at(state.zone_id, &1, &2)
+        supported = Settler.node_items(hub)
 
-      # Info, not debug: the test servers and production log from info up, and a client test ("F does
-      # nothing", 2026-11-30) needs to see whether the zone made the nodes at all.
-      Logger.info("[Path] Settler hub #{hub_id}: #{length(places)} resource nodes of item #{item}")
+        missing = Enum.reject(Settler.resource_items(hub), &(&1 in supported))
 
-      Enum.reduce(places, state, &spawn_resource_node(&2, creature, item, &1, effect))
-    else
-      _ -> state
+        if missing != [] do
+          Logger.warning(
+            "[Path] Settler hub #{hub_id}: no gatherable resource-node creature for items #{inspect(missing)}"
+          )
+        end
+
+        hub
+        |> Settler.resource_items()
+        |> Enum.with_index()
+        |> Enum.filter(fn {item, _index} -> item in supported end)
+        |> Enum.reduce(state, fn {item, index}, state ->
+          creature = PathData.resource_node(item)
+          places = Settler.node_places(hub, depots, height, index)
+
+          # Info, not debug: the test servers and production log from info up, and a client test ("F does
+          # nothing", 2026-11-30) needs to see whether the zone made the nodes at all.
+          Logger.info(
+            "[Path] Settler hub #{hub_id}: #{length(places)} resource nodes of item #{item} (creature #{creature})"
+          )
+
+          Enum.reduce(places, state, &spawn_resource_node(&2, creature, item, &1, effect))
+        end)
+
+      _ ->
+        state
     end
   end
 
@@ -433,10 +484,16 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Depot positions by creature id (its spawns in this zone).
-  defp depot_positions(state) do
+  # The positions of the creatures `ids` (depots) in this zone, by creature id, in the zone's order.
+  # Only those are grouped: grouping all of the zone's creatures by creature id (28,000 in zone 51)
+  # for each hub, project and pulse cost 11 to 74 ms each on a development host, about 100 ms in
+  # production.
+  defp depot_positions(state, ids) do
+    wanted = MapSet.new(ids)
+
     state.zone_creatures
     |> Creatures.list()
+    |> Enum.filter(&MapSet.member?(wanted, &1.entity.creature_id))
     |> Enum.group_by(& &1.entity.creature_id, & &1.entity.position)
   end
 
@@ -552,6 +609,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
     broadcast_status(state, group, standing)
     broadcast_near(state, depot_pos, depot_info(depot, group, standing))
 
+    state = put_up_structure(state, group, tier, depot_pos, Map.get(info.character, :faction_id), effect)
+
     state = pulse_improvement(state, depot_pos, improvement, effect)
 
     # The builder's hub mission, and civil service tasks at this depot.
@@ -571,6 +630,53 @@ defmodule BezgelorWorld.Zone.PathHooks do
         effect.(state, {:path_mission, guid, row.id, {:bit, bit}})
       end)
     end)
+  end
+
+  # The structure of an improvement beside its depot (`BezgelorWorld.Path.SettlerStructures`): put up
+  # when built, replaced when another tier is built, taken down when the improvement ends.
+  defp put_up_structure(state, group, tier, depot_pos, faction_id, effect) do
+    structures = Map.get(hooks(state).settler, :structures, %{})
+
+    case structures[group.id] do
+      %{tier: ^tier} ->
+        state
+
+      _ ->
+        state = take_down_structure(state, group.id)
+        units = SettlerStructures.units(group, tier, faction_id)
+        depot_groups = PathData.improvement_groups_for_depot(group.creature2IdDepot)
+
+        {state, guids} =
+          group
+          |> SettlerStructures.placed(depot_groups, depot_pos, state.zone_id, units)
+          |> Enum.reduce({state, []}, fn {creature, position, yaw}, {state, guids} ->
+            case spawn(state, creature, position, effect, yaw) do
+              {state, nil} -> {state, guids}
+              {state, guid} -> {state, [guid | guids]}
+            end
+          end)
+
+        if guids != [],
+          do: Logger.info("[Path] Settler improvement #{group.id} tier #{tier} put up #{length(guids)} unit(s)")
+
+        h = hooks(state)
+        structures = Map.put(Map.get(h.settler, :structures, %{}), group.id, %{tier: tier, guids: guids})
+        put(state, %{h | settler: Map.put(h.settler, :structures, structures)})
+    end
+  end
+
+  defp take_down_structure(state, group_id) do
+    h = hooks(state)
+    structures = Map.get(h.settler, :structures, %{})
+
+    case Map.pop(structures, group_id) do
+      {nil, _} ->
+        state
+
+      {%{guids: guids}, rest} ->
+        state = put(state, %{h | settler: Map.put(h.settler, :structures, rest)})
+        Enum.reduce(guids, state, &despawn(&2, &1))
+    end
   end
 
   # Cast an improvement's spell on the players near its depot (buff stations).
@@ -650,11 +756,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # -- Settler projects (Infrastructure) -------------------------------------------------
 
-  defp spawn_project_nodes(state, row, effect) do
+  defp spawn_project_nodes(state, row, effect, depots) do
     case Settler.project(row) do
       %{resources: resources, depot: depot} ->
-        depots = depot_positions(state)
-
         case Map.get(depots, depot, []) do
           [{x, y, z} | _] ->
             places =
@@ -1348,11 +1452,13 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
     for {id, _} <- expired, do: Logger.info("[Path] Settler improvement #{id} expired")
     state = put(state, %{h | settler: %{h.settler | improvements: Map.new(standing)}})
+    state = Enum.reduce(expired, state, fn {id, _}, state -> take_down_structure(state, id) end)
 
     if due?(h.settler.next_pulse, now) and standing != [] do
       h = hooks(state)
       state = put(state, %{h | settler: %{h.settler | next_pulse: now + Settler.buff_pulse_ms()}})
-      depots = depot_positions(state)
+      depots =
+        depot_positions(state, for({id, _} <- standing, group = PathData.row(:improvement_group, id), do: group.creature2IdDepot))
 
       Enum.reduce(standing, state, fn {id, imp}, state ->
         with %{} = group <- PathData.row(:improvement_group, id),
@@ -1401,11 +1507,13 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # ---------------------------------------------------------------------------
 
-  defp spawn(state, creature_id, {x, y, z}, effect) do
+  defp spawn(state, creature_id, position, effect, yaw \\ 0.0)
+
+  defp spawn(state, creature_id, {x, y, z}, effect, yaw) do
     case Creatures.spawn_dynamic(state.zone_creatures, %{
            creature_id: creature_id,
            position: [x, y, z],
-           rotation: {0.0, 0.0, 0.0}
+           rotation: {yaw, 0.0, 0.0}
          }) do
       {{:ok, guid}, cs} ->
         state = effect.(%{state | zone_creatures: cs}, {:introduce_creature, guid})

@@ -16,9 +16,16 @@ defmodule BezgelorWorld.Telemetry.Store do
   - **history**: a ring buffer of samples, one every `:metrics_sample_ms`
     (default 5 s, `config :bezgelor_world, :metrics_sample_ms`), 360 of them
     (30 minutes). A sample holds the cumulative counters, the per-zone tick
-    statistics, the online count, connection queues, packet totals and VM
-    numbers. The metrics page polls `history/1`; rates are differences of
-    cumulative counters.
+    statistics, the online count, connection queues, packet totals, VM
+    numbers and the database statistics (`db_stats/0`). The metrics page polls
+    `history/1`; rates are differences of cumulative counters.
+
+  The **database** statistics come from Ecto's `[:bezgelor_db, :repo, :query]`
+  event: two rings of the last 4,096 queries, one of the wait for a pool
+  connection (`queue_time`, only for queries that checked one out; a query
+  inside a transaction already holds its connection and adds nothing) and one of
+  the query time (`query_time`: the database's round trip). `db_stats/0` gives
+  their p50, p95 and max and the share of checkouts that waited.
 
   Readers never call the GenServer: they read the tables directly, so a
   busy sampler cannot slow the portal and the portal cannot slow the zones.
@@ -37,6 +44,10 @@ defmodule BezgelorWorld.Telemetry.Store do
   @history :bezgelor_metrics_history
 
   @ring_size 256
+  # The last queries kept for the database statistics (the pool wait and the query time, a ring each).
+  @db_ring_size 4_096
+  # A checkout that waited longer than this (microseconds) counts as having waited.
+  @db_waited_us 1_000
   @history_size 360
   @default_sample_ms 5_000
   @stale_ms 30_000
@@ -62,10 +73,13 @@ defmodule BezgelorWorld.Telemetry.Store do
     [:bezgelor, :script, :error] => {:script_errors, nil}
   }
 
+  @db_query_event [:bezgelor_db, :repo, :query]
+
   @attached Map.keys(@counter_events) ++
               [
                 [:bezgelor, :zone, :tick, :stop],
-                [:bezgelor, :zone, :tick, :exception]
+                [:bezgelor, :zone, :tick, :exception],
+                @db_query_event
               ]
 
   @counter_names (Map.values(@counter_events) |> Enum.map(&elem(&1, 0)) |> Enum.uniq()) ++
@@ -145,6 +159,72 @@ defmodule BezgelorWorld.Telemetry.Store do
     Registry.lookup(BezgelorWorld.ZoneRegistry, {zone_id, instance_id}) != []
   rescue
     ArgumentError -> false
+  end
+
+  @doc """
+  The database pool and query statistics over the last #{@db_ring_size} queries, in milliseconds:
+  `queue_samples`, `queue_p50_ms`, `queue_p95_ms`, `queue_max_ms` (the wait for a pool connection),
+  `waited_pct` (the share of checkouts that waited more than 1 ms), `query_samples`, `query_p50_ms`,
+  `query_p95_ms`, `query_max_ms` (the query's time in the database) and `pool_size` (`POOL_SIZE`; `nil`
+  when the repo is not configured). All 0.0 before the first query.
+  """
+  @spec db_stats() :: map()
+  def db_stats do
+    queue = ring_values(:db_queue, db_count(:db_queue), @db_ring_size, & &1)
+    query = ring_values(:db_query, db_count(:db_query), @db_ring_size, & &1)
+    {q50, q95, qmax} = percentiles(queue)
+    {t50, t95, tmax} = percentiles(query)
+
+    %{
+      queue_samples: length(queue),
+      queue_p50_ms: q50 / 1000,
+      queue_p95_ms: q95 / 1000,
+      queue_max_ms: qmax / 1000,
+      waited_pct: waited_pct(queue),
+      query_samples: length(query),
+      query_p50_ms: t50 / 1000,
+      query_p95_ms: t95 / 1000,
+      query_max_ms: tmax / 1000,
+      pool_size: pool_size()
+    }
+  rescue
+    ArgumentError -> empty_db_stats()
+  end
+
+  defp waited_pct([]), do: 0.0
+  defp waited_pct(queue), do: Enum.count(queue, &(&1 > @db_waited_us)) * 100 / length(queue)
+
+  defp empty_db_stats do
+    %{
+      queue_samples: 0,
+      queue_p50_ms: 0.0,
+      queue_p95_ms: 0.0,
+      queue_max_ms: 0.0,
+      waited_pct: 0.0,
+      query_samples: 0,
+      query_p50_ms: 0.0,
+      query_p95_ms: 0.0,
+      query_max_ms: 0.0,
+      pool_size: pool_size()
+    }
+  end
+
+  defp pool_size do
+    case BezgelorDb.Repo.config()[:pool_size] do
+      n when is_integer(n) -> n
+      _ -> nil
+    end
+  rescue
+    _ -> nil
+  catch
+    _, _ -> nil
+  end
+
+  defp db_count(key) do
+    case :ets.lookup(@ring, {key, :n}) do
+      [{_, n}] -> n
+      [] -> 0
+    end
   end
 
   @doc "Take a sample now (the sampler does this on its timer; tests and the first page load use it)."
@@ -233,6 +313,16 @@ defmodule BezgelorWorld.Telemetry.Store do
 
   def handle_event([:bezgelor, :zone, :tick, :exception], _m, _meta, _config), do: bump(:tick_errors, 1)
 
+  # Every Repo query, in the process that ran it. A handler that raises is detached for good, so
+  # nothing here may: a missing or odd measurement is skipped, a missing table is ignored.
+  def handle_event(@db_query_event, measurements, _meta, _config) do
+    db_sample(:db_queue, Map.get(measurements, :queue_time))
+    db_sample(:db_query, Map.get(measurements, :query_time))
+    :ok
+  rescue
+    _ -> :ok
+  end
+
   def handle_event([:bezgelor, :combat, :damage_dealt], %{amount: amount}, _meta, _config) do
     bump(:damage_hits, 1)
     bump(:damage, amount)
@@ -245,6 +335,15 @@ defmodule BezgelorWorld.Telemetry.Store do
       _ -> :ok
     end
   end
+
+  # A time in native units into the ring of `key`; nil (no checkout, no measurement) adds nothing.
+  defp db_sample(key, native) when is_integer(native) do
+    us = System.convert_time_unit(native, :native, :microsecond)
+    n = :ets.update_counter(@ring, {key, :n}, 1, {{key, :n}, 0})
+    :ets.insert(@ring, {{key, rem(n - 1, @db_ring_size)}, max(us, 0)})
+  end
+
+  defp db_sample(_key, _none), do: :ok
 
   defp bump(name, n) do
     :ets.update_counter(@counters, name, n, {name, 0})
@@ -308,7 +407,8 @@ defmodule BezgelorWorld.Telemetry.Store do
       online: online_players(),
       connections: connection_queues(),
       packets: PacketStats.totals(),
-      vm: vm()
+      vm: vm(),
+      db: db_stats()
     }
 
     :ets.insert(@history, {at, sample})
@@ -349,8 +449,10 @@ defmodule BezgelorWorld.Telemetry.Store do
   # The ring entries of `key` (slot -> ring key by `slot_key`), at most @ring_size.
   # The lateness entries `{key, {:late, slot}}` and counter `{key, :late_n}` match
   # `{{key, :_}, :_}`, so pruning a zone removes them with its durations.
-  defp ring_values(key, count, slot_key) do
-    for slot <- 0..(min(count, @ring_size) - 1)//1, [us] <- [safe_lookup_ring(key, slot_key.(slot))], do: us
+  defp ring_values(key, count, slot_key), do: ring_values(key, count, @ring_size, slot_key)
+
+  defp ring_values(key, count, size, slot_key) do
+    for slot <- 0..(min(count, size) - 1)//1, [us] <- [safe_lookup_ring(key, slot_key.(slot))], do: us
   end
 
   defp safe_lookup_ring(key, slot) do

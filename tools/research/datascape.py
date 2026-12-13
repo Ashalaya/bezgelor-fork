@@ -557,6 +557,11 @@ PACKS = [
     ('ds-escher-1', (-22271.0, 877.8, -16321.0), [48367, 48368, 49810, 49977], 'Skeledroids of the Escher room (Contemplations on Perspective)'),
 ]
 
+# The three Oculus probes are three Creature2 rows (the same tier, difficulty, model and scale; "[DS] Miniboss - Optimized Memory Probe -
+# Oculus A/B/C"), and objectives 648-650 name them in turn: "Defeat Optimized Memory Probe P2-Z / TX-67 / ED-1" (PublicEventObjective
+# 648-650, Creature2 31667 / 61818 / 61819 names, LocalizedText 280058 / 581396 / 581398: derived). Lead from michaeln23's contributed scripts.
+PROBE_NAMES = {31667: ('Optimized Memory Probe P2-Z', 648), 61818: ('Optimized Memory Probe TX-67', 649), 61819: ('Optimized Memory Probe ED-1', 650)}
+
 # The Escher room's three minibosses have no objective anchor: the room's WorldLocation2 19752 (guess).
 ESCHER = (-22271.9, 877.8, -16321.7)
 
@@ -662,16 +667,17 @@ def main():
     for s in spawns:
         s.setdefault('faction1', 1209)
         s.setdefault('faction2', 1209)
-    # minibosses keep their anchors (the research blocks); the Oculus probes stand at three (objectives 648-650)
-    probe_anchors = [(22028, (618.86, -204.5, -508.14), 648), (22029, (952.0, -205.0, -174.0), 649), (22030, (619.0, -205.0, 159.0), 650)]
+    # minibosses keep their anchors (the research blocks); the Oculus probes stand at three (objectives 648-650), each its own Creature2
+    probe_anchors = [(22028, (618.86, -204.5, -508.14), 648, 31667), (22029, (952.0, -205.0, -174.0), 649, 61818), (22030, (619.0, -205.0, 159.0), 650, 61819)]
     for m in doc['minibosses']:
         sp = m['spawn']
         pos = sp['position'] if sp else list(ESCHER)
         if m['key'] == 'optimized_memory_probes':
-            for wl, p3, obj in probe_anchors:
-                spawns.append({'id': 'optimized_memory_probe-%d' % obj, 'creature_id': {'normal': 31667}, 'position': list(p3), 'yaw': 0.0, 'role': 'miniboss', 'encounter': m['key'],
+            for wl, p3, obj, cid in probe_anchors:
+                spawns.append({'id': 'optimized_memory_probe-%d' % obj, 'creature_id': {'normal': cid}, 'position': list(p3), 'yaw': 0.0, 'role': 'miniboss', 'encounter': m['key'],
                                'faction1': 1209, 'faction2': 1209, 'source': 'guess',
-                               'basis': 'objective %d anchor WorldLocation2 %d (derived, docs/raids/datascape.md "Minibosses and wings"); the probe is the same Creature2 at all three' % (obj, wl)})
+                               'basis': ('objective %d anchor WorldLocation2 %d (derived, docs/raids/datascape.md "Minibosses and wings"); Creature2 %d is the probe the objective names '
+                                         '(derived: PROBE_NAMES)' % (obj, wl, cid))})
             continue
         for i, c in enumerate(m['creatures']):
             if c['creature_id'] in (48826, 49665, 48375):
@@ -758,6 +764,11 @@ def main():
     for key in ('earth', 'water', 'life', 'air', 'fire', 'logic'):
         cid, name = GUARDIANS[key]
         units.append({'id': 'guardian_' + key, 'name': name, 'creature_id': {'normal': cid}, 'encounter': None, 'script': guardian_script(key, h(cid))})
+    # the second and third Oculus probes fight as the first (the miniboss encounter's script; the three rows share tier, difficulty and model)
+    for cid, (name, obj) in sorted(PROBE_NAMES.items()):
+        if cid != 31667:
+            units.append({'id': 'optimized_memory_probe_%d' % obj, 'name': name, 'creature_id': {'normal': cid}, 'encounter': 'optimized_memory_probes',
+                          'script': mk['optimized_memory_probes']})
     doc['units'] = units
 
     # -- trash ----------------------------------------------------------------------------------
@@ -783,7 +794,7 @@ def write_event(doc):
     ev = json.load(open(EVENTS_PATH))
     ev['events'] = [e for e in ev['events'] if e.get('id') != 157]
     # credit by the unit that dies (the event counts a kill of one of the ids). The pairs (395-397), Limbo (392), the Lattice (394) and the
-    # three Oculus probes (648-650: one Creature2 at three anchors) are advanced by the map script.
+    # three Oculus probes (648-650: Creature2 31667, 61818, 61819, PROBE_NAMES) are advanced by the map script.
     skip = {648, 649, 650}
     minis_kill = {str(m['objective_id']): {'kill': [m['creatures'][0]['creature_id']]} for m in doc['minibosses'] if m['objective_id'] not in skip}
     minis_kill['1881'] = {'kill': [56200]}

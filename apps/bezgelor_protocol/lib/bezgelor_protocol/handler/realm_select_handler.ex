@@ -17,8 +17,9 @@ defmodule BezgelorProtocol.Handler.RealmSelectHandler do
   3. If the target realm's row names a `required_permission` the account does not hold for that
      realm (Arboria's `testing.enter`; `BezgelorDb.Realms.entry_allowed?/2`) → refuse: no key is
      issued, a warning is logged and the refusal is audited (`realm.entry_denied`, collapsed per
-     minute). The protocol has no refusal message for a realm select, so the client gets no answer,
-     as for an offline realm
+     minute). The player is told in game with a ServerRealmBroadcast to this session (medium tier:
+     "<realm> is open to testers only."), so the select gets an answer and the client stays on the
+     realm list
   4. A banned or suspended account is refused before a key is issued (any realm)
   3. If target realm online → generate new session key, send ServerNewRealm
 
@@ -31,7 +32,7 @@ defmodule BezgelorProtocol.Handler.RealmSelectHandler do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.PacketWriter
-  alias BezgelorProtocol.Packets.World.ServerNewRealm
+  alias BezgelorProtocol.Packets.World.{ServerNewRealm, ServerRealmBroadcast}
   alias BezgelorDb.Accounts
   alias BezgelorDb.Realms
   alias BezgelorProtocol.Handoff
@@ -128,7 +129,11 @@ defmodule BezgelorProtocol.Handler.RealmSelectHandler do
       "realm_select"
     )
 
-    {:ok, state}
+    # The client has no other answer to a select, so the refusal is said in game: a medium-tier
+    # realm broadcast to this session only (centre-screen notice and a chat line).
+    packet = ServerRealmBroadcast.new(:medium, "#{realm.name} is open to testers only.")
+    {:ok, writer} = ServerRealmBroadcast.write(packet, PacketWriter.new())
+    {:reply_world_encrypted, :server_realm_broadcast, PacketWriter.to_binary(writer), state}
   end
 
   # A test world sends the player back to live: live issues the key (handoff `return`).

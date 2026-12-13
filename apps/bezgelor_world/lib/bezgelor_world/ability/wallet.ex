@@ -8,6 +8,8 @@ defmodule BezgelorWorld.Ability.Wallet do
   ServerCombatReward packets that update the client's money).
   """
 
+  require Logger
+
   @credits 1
   @table __MODULE__
 
@@ -30,9 +32,12 @@ defmodule BezgelorWorld.Ability.Wallet do
 
   @doc """
   Take `amount` credits. `{:ok, packets}` (ServerCombatReward structs for the
-  client's money) or `{:error, :insufficient}`; nothing is taken then.
+  client's money), `{:error, :insufficient}` (nothing is taken) or
+  `{:error, :unavailable}`: the database refused the write (the zone process calls this, so a raise
+  would stop the zone for everyone in it). Nothing is taken then either.
   """
-  @spec charge(integer(), non_neg_integer()) :: {:ok, [struct()]} | {:error, :insufficient}
+  @spec charge(integer(), non_neg_integer()) ::
+          {:ok, [struct()]} | {:error, :insufficient | :unavailable}
   def charge(_character_id, 0), do: {:ok, []}
 
   def charge(character_id, amount) do
@@ -45,7 +50,18 @@ defmodule BezgelorWorld.Ability.Wallet do
           {:ok, []}
 
         :db ->
-          {:ok, BezgelorWorld.Vendor.apply_currency(character_id, [{@credits, -amount}], :ability)}
+          try do
+            {:ok,
+             BezgelorWorld.Vendor.apply_currency(character_id, [{@credits, -amount}], :ability)}
+          rescue
+            error ->
+              Logger.error(
+                "[Wallet] charging #{amount} credits to character #{character_id} failed: " <>
+                  Exception.message(error)
+              )
+
+              {:error, :unavailable}
+          end
       end
     end
   end

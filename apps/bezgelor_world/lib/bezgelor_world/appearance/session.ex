@@ -68,8 +68,34 @@ defmodule BezgelorWorld.Appearance.Session do
   @spec finish(map(), [struct()], [atom() | tuple()]) :: tuple()
   def finish(state, packets, effects) do
     Enum.each(effects, &effect(&1, state.session_data))
-    InventoryHandler.reply(packets, state)
+    InventoryHandler.reply(packets, Enum.reduce(effects, state, &keep/2))
   end
+
+  # The connection's own copy of the character (`session_data[:character]`, read again when
+  # the player enters a zone after a teleport) takes a look saved at a stylist, so the next
+  # zone shows the new look and not the one of the login.
+  defp keep({:appearance_changed, stored}, %{session_data: %{character: %{} = character}} = state) do
+    put_in(
+      state.session_data[:character],
+      Map.merge(character, %{race: stored.race, sex: stored.sex, appearance: stored.appearance})
+    )
+  end
+
+  # After a race or sex change at a stylist: back to character select after `ms`, as a logout
+  # whose countdown has run (`BezgelorProtocol.Handler.LogoutConfirmHandler.due/2`, through the
+  # connection's `{:logout_due, token}`). A logout the player starts or cancels in the meantime
+  # replaces it, and leaving the world drops it.
+  defp keep({:return_to_character_select, ms}, state) do
+    token = make_ref()
+    Process.send_after(self(), {:logout_due, token}, ms)
+
+    put_in(state.session_data[:logout], %{
+      due: System.monotonic_time(:millisecond) + ms,
+      token: token
+    })
+  end
+
+  defp keep(_effect, state), do: state
 
   @doc "Carry out one effect an operation asked for."
   @spec effect(atom() | tuple(), map()) :: any()
@@ -77,6 +103,15 @@ defmodule BezgelorWorld.Appearance.Session do
     with world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid] do
       ZoneInstance.refresh_visuals({world_id, session[:instance_id] || 1}, guid)
+    end
+  end
+
+  # A look saved at a stylist (`Appearance.Stylist`): the zone takes the character's new race,
+  # sex and appearance and shows them.
+  def effect({:appearance_changed, character}, session) do
+    with world_id when not is_nil(world_id) <- session[:world_id],
+         guid when not is_nil(guid) <- session[:entity_guid] do
+      ZoneInstance.appearance_changed({world_id, session[:instance_id] || 1}, guid, character)
     end
   end
 

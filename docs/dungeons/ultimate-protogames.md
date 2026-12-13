@@ -713,7 +713,7 @@ fight order is therefore a guess, said so in each record.
 | Bubbles | 2 | six timed waves (zombies, bombers, belchers with interruptible Squirg Onslaught), Pulverize (15 s, armor 1, MoO 76675, 15 pounds), Squirg Toss, the Ink Shield at 66% and 33% | Call of the Squirg's channel, Jump Jump (#249) |
 | Incinerator, tanks | 2 | three tanks in 180 s, Incinerate, Heal, tank kits (Discharge, Missile Swarm, mines) | the line hurting the tanks (#249) |
 | Ruffles, Pest Control | 2 | 180 s of waves, Ruffles on the seventh (final-game kit), kill-count challenges | Another Jabbit, Damage Control (#249) |
-| H.M.S. Phineas | 1-2 | marauder waves, 100 kills in 300 s, kick-count challenges | the Cosmic Kick (#247) |
+| H.M.S. Phineas | 1-2 | marauder waves, 100 kills in 300 s, kick-count challenges, Accelerated Eradication (no marauder alive 25 s after its wave arrived) | the Cosmic Kick (#247) |
 | Proto-Plunge | 0 | not drawn | the whole room (#247) |
 | Medals | 2 | event 594 scored by points (the client's are all 0), 6500 / 10000 / 14000 | the numbers are ours (#250) |
 | Loot | 1 | group boss tier from the creature rank | pools (#250) |

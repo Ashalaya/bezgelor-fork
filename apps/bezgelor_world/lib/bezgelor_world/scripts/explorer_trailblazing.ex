@@ -21,6 +21,8 @@ defmodule BezgelorWorld.Scripts.ExplorerTrailblazing do
   """
   use BezgelorWorld.Script, creature: [47_945], range: 4.0
 
+  alias BezgelorWorld.Script.Context
+
   @buff 46_279
   @explorer 3
 
@@ -31,8 +33,12 @@ defmodule BezgelorWorld.Scripts.ExplorerTrailblazing do
   def buff, do: @buff
 
   @impl true
-  def on_enter_range(%{path: @explorer, guid: guid, alive?: true}, _ctx),
-    do: [{:apply_aura, guid, @buff}, {:hide_from, guid, :self}]
+  def on_enter_range(%{path: @explorer, guid: guid, alive?: true}, ctx) do
+    # a flag already taken is out of the Explorer's view and gives nothing again
+    if Context.hidden_from?(ctx, guid, ctx.owner),
+      do: :ok,
+      else: [{:apply_aura, guid, @buff}, {:hide_from, guid, :self}]
+  end
 
   def on_enter_range(_player, _ctx), do: :ok
 end

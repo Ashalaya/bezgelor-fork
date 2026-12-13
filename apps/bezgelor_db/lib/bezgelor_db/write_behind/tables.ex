@@ -5,15 +5,25 @@ defmodule BezgelorDb.WriteBehind.Tables do
 
     * jobs: `ordered_set` of `{{character_id, seq}, tag, key, job}`, `seq`
       a node-wide monotonic integer, so a character's jobs sort in queue order;
-    * overlay: `set` of `{{character_id, key}, token, value}`.
+    * overlay: `set` of `{{character_id, key}, token, value}`;
+    * session: `set` of `{{character_id, tag}, version, value}`, the state of an
+      online character kept for the length of its session (see "The session cache"
+      in `BezgelorDb.WriteBehind`). `value` is `:none` (nothing cached, a fill may
+      land) or `{:v, term}`. `version` changes on every write and invalidation, so
+      a fill or a put that was computed before one cannot land after it.
 
-  The process does nothing else, so it does not crash.
+  Apart from opening and closing a session (which monitors the process that owns
+  it) the process does nothing, so it does not crash.
   """
 
   use GenServer
 
   @jobs :bezgelor_write_behind_jobs
   @overlay :bezgelor_write_behind_overlay
+  @session :bezgelor_write_behind_session
+
+  # What a session caches (a tag of `BezgelorDb.WriteBehind`).
+  @session_tags [:inventory]
 
   def start_link(opts \\ []), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
@@ -35,7 +45,80 @@ defmodule BezgelorDb.WriteBehind.Tables do
       read_concurrency: true
     ])
 
-    {:ok, nil}
+    {:ok, prepare(nil)}
+  end
+
+  # The state is `%{owners: character_id => {pid, monitor ref}}`: the session goes with its
+  # process. A process started before the session cache existed (a hot code load) has the state
+  # `nil` and no session table; both are made on the first call, so loading this code never
+  # crashes the process that owns the queue.
+  defp prepare(state) do
+    if :ets.whereis(@session) == :undefined do
+      :ets.new(@session, [
+        :set,
+        :public,
+        :named_table,
+        write_concurrency: true,
+        read_concurrency: true
+      ])
+    end
+
+    case state do
+      %{owners: _} -> state
+      _ -> %{owners: %{}}
+    end
+  end
+
+  @impl true
+  def handle_call({:open_session, character_id, owner, tags}, _from, state) do
+    state = release_owner(prepare(state), character_id)
+    ref = Process.monitor(owner)
+    for tag <- tags, do: :ets.insert(@session, {{character_id, tag}, new_version(), :none})
+    {:reply, :ok, put_in(state.owners[character_id], {owner, ref})}
+  end
+
+  # Only the owner closes it: a connection that was replaced by a newer login of the
+  # character (which opened the session again) must not drop the newer one's.
+  def handle_call({:close_session, character_id, closer}, _from, state) do
+    state = prepare(state)
+
+    case state.owners[character_id] do
+      {owner, _ref} when owner != closer ->
+        {:reply, :ok, state}
+
+      _ ->
+        drop_session(character_id)
+        {:reply, :ok, release_owner(state, character_id)}
+    end
+  end
+
+  @impl true
+  # The owner of a session ended (a crash, a kill): the session ends with it, unless
+  # a newer owner has opened it again meanwhile.
+  def handle_info({:DOWN, ref, :process, _pid, _reason}, state) do
+    state = prepare(state)
+
+    case Enum.find(state.owners, fn {_cid, {_pid, r}} -> r == ref end) do
+      {character_id, _} ->
+        drop_session(character_id)
+        {:noreply, update_in(state.owners, &Map.delete(&1, character_id))}
+
+      nil ->
+        {:noreply, state}
+    end
+  end
+
+  def handle_info(_msg, state), do: {:noreply, state}
+
+  defp release_owner(state, character_id) do
+    case Map.pop(state.owners, character_id) do
+      {{_pid, ref}, owners} ->
+        Process.demonitor(ref, [:flush])
+        %{state | owners: owners}
+
+      {nil, _} ->
+        state
+    end
   end
 
   # -- jobs ---------------------------------------------------------------------------
@@ -136,6 +219,7 @@ defmodule BezgelorDb.WriteBehind.Tables do
   def forget(character_id) do
     :ets.match_delete(@jobs, {{character_id, :_}, :_, :_, :_})
     :ets.match_delete(@overlay, {{character_id, :_}, :_, :_})
+    drop_session(character_id)
     :ok
   end
 
@@ -165,4 +249,119 @@ defmodule BezgelorDb.WriteBehind.Tables do
   rescue
     ArgumentError -> :ok
   end
+
+  # -- session cache --------------------------------------------------------------------
+
+  @doc "The tags a session caches."
+  def session_tags, do: @session_tags
+
+  @doc """
+  Open the session of `character_id` (it enters the world) for `owner`: every tag
+  starts empty, at a new version. A session already open is reset. It ends when
+  `close_session/1` is called or `owner` ends.
+  """
+  def open_session(character_id, owner \\ self(), tags \\ @session_tags),
+    do: GenServer.call(__MODULE__, {:open_session, character_id, owner, tags})
+
+  @doc """
+  End the session (logout, disconnect): its cached state is dropped. Does nothing
+  when another process than `closer` owns the session now.
+  """
+  def close_session(character_id, closer \\ self()),
+    do: GenServer.call(__MODULE__, {:close_session, character_id, closer})
+
+  @doc "Is a session open for the character?"
+  def session?(character_id) do
+    Enum.any?(@session_tags, &:ets.member(@session, {character_id, &1}))
+  rescue
+    ArgumentError -> false
+  end
+
+  @doc """
+  The cached state: `{:hit, value, version}`, `{:miss, version}` (the session is
+  open, nothing is cached: read the database, then `session_fill/4` with this
+  version) or `:closed` (no session: the cache is not used).
+  """
+  def session_read(character_id, tag) do
+    case :ets.lookup(@session, {character_id, tag}) do
+      [{_, version, {:v, value}}] -> {:hit, value, version}
+      [{_, version, :none}] -> {:miss, version}
+      [] -> :closed
+    end
+  rescue
+    ArgumentError -> :closed
+  end
+
+  @doc """
+  Cache `value`, read from the database when the version was `version`. Lands only
+  if nothing was written or invalidated since (the version is unchanged) and
+  nothing is cached yet; the version stays. `:stale` otherwise (the value may be
+  older than the database).
+  """
+  def session_fill(character_id, tag, version, value) do
+    key = {character_id, tag}
+
+    case :ets.select_replace(@session, [
+           {{key, version, :none}, [], [{{{:const, key}, version, {:const, {:v, value}}}}]}
+         ]) do
+      1 -> :ok
+      0 -> :stale
+    end
+  rescue
+    ArgumentError -> :stale
+  end
+
+  @doc """
+  Replace the cached state with `value`, the state a write leaves, when the
+  version is still `version` (the writer built `value` from what the cache held
+  at `version`). A new version is set. When it is not (another write came
+  between), the entry is invalidated instead and `:stale` is returned: a miss
+  reads the database after the queued writes, so it is never wrong.
+  """
+  def session_put(character_id, tag, version, value) do
+    key = {character_id, tag}
+
+    case version != nil and
+           :ets.select_replace(@session, [
+             {{key, version, :_}, [], [{{{:const, key}, new_version(), {:const, {:v, value}}}}]}
+           ]) do
+      1 ->
+        :ok
+
+      _ ->
+        invalidate(character_id, tag)
+        :stale
+    end
+  rescue
+    ArgumentError -> :stale
+  end
+
+  @doc """
+  Drop the cached state of a tag (all tags with `:all`) and change its version,
+  so a read that began earlier cannot fill it. Nothing happens for a character
+  without a session.
+  """
+  def invalidate(character_id, :all) do
+    Enum.each(@session_tags, &invalidate(character_id, &1))
+  end
+
+  def invalidate(character_id, tag) do
+    key = {character_id, tag}
+
+    :ets.select_replace(@session, [
+      {{key, :_, :_}, [], [{{{:const, key}, new_version(), :none}}]}
+    ])
+
+    :ok
+  rescue
+    ArgumentError -> :ok
+  end
+
+  defp drop_session(character_id) do
+    :ets.match_delete(@session, {{character_id, :_}, :_, :_})
+  rescue
+    ArgumentError -> :ok
+  end
+
+  defp new_version, do: System.unique_integer([:monotonic, :positive])
 end
