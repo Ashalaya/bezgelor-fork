@@ -562,6 +562,68 @@ defmodule BezgelorWorld.TeleportersTest do
     end
   end
 
+  describe "the return pads of Exo-Lab A37's Augmentation Chamber (reports 1099, 1708, 2394)" do
+    # WorldLocation2 24939 and 24940 (zone 1478) at the two ends of the chamber; the way back to the main floor is the
+    # arrival pad, WorldLocation2 20223 (zone 1352), which players already land on.
+    @chamber_pads [
+      {"a37-chamber-east:return", {-5028.1, -1211.0, 576.7}},
+      {"a37-chamber-west:return", {-5177.6, -1211.0, 576.7}}
+    ]
+    @main_floor_pad {-5102.361, -1220.112, 362.009}
+
+    test "stepping onto either pad carries the player to the main floor's arrival pad" do
+      pads = Teleporters.for_world(22)
+
+      for {id, pos} <- @chamber_pads do
+        {nil, state} = Teleporters.step(pads, offset(pos, 30.0), nil)
+        assert {fired, _state} = Teleporters.step(pads, pos, state)
+        assert fired && fired.id == id
+        dest = Teleporters.destination(fired)
+        assert dest.world_id == 22
+        assert dest.position == @main_floor_pad
+      end
+    end
+
+    test "the pad a player stood on in report 2394 (0.5 m from marker 22829) fires" do
+      pads = Teleporters.for_world(22)
+      {nil, state} = Teleporters.step(pads, {-5009.0, -1211.0, 576.4}, nil)
+      assert {%{id: "a37-chamber-east:return"}, _} = Teleporters.step(pads, {-5029.0, -1211.0, 576.4}, state)
+    end
+
+    test "they lead one way, are a guess, and name the likelier retail target" do
+      for {id, _} <- @chamber_pads do
+        t = Teleporters.get(id)
+        assert t.rule == "designed"
+        assert t.provenance == "guess"
+        assert t.reverse == nil
+        assert is_binary(t.one_way)
+        assert t.basis =~ "24942"
+      end
+    end
+
+    test "config :teleporters_off switches them off" do
+      # With the switch unset the pads are live and fire.
+      Application.delete_env(:bezgelor_world, :teleporters_off)
+
+      for {id, pos} <- @chamber_pads do
+        live = Teleporters.for_world(22)
+        assert id in Enum.map(live, & &1.id)
+        {nil, state} = Teleporters.step(live, offset(pos, 30.0), nil)
+        assert {%{id: ^id}, _} = Teleporters.step(live, pos, state)
+      end
+
+      Application.put_env(:bezgelor_world, :teleporters_off, Enum.map(@chamber_pads, &elem(&1, 0)))
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :teleporters_off) end)
+      ids = Enum.map(Teleporters.for_world(22), & &1.id)
+
+      for {id, pos} <- @chamber_pads do
+        refute id in ids
+        {nil, state} = Teleporters.step(Teleporters.for_world(22), offset(pos, 30.0), nil)
+        assert {nil, _} = Teleporters.step(Teleporters.for_world(22), pos, state)
+      end
+    end
+  end
+
   test "the feature can be turned off" do
     Application.put_env(:bezgelor_world, :teleporters, false)
     on_exit(fn -> Application.delete_env(:bezgelor_world, :teleporters) end)

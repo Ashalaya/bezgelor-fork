@@ -6250,6 +6250,20 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   WorldLocation2 19143 of the same zone, 0.04 m above the terrain, 39 m away). `config :bezgelor_world,
   :teleporters_off, []` turns it on (`Teleporters.switched_off?/1`, default `["cr25652-nest:down"]`; any pad id can be
   listed). Status: designed, off.
+- **Exo-Lab A37, the Augmentation Chamber: its two return pads lead to the main floor's arrival pad** (2026-12-12,
+  production reports 1099, 1708 and 2394: "none of the exit teleports work", a player who walks into the chamber cannot
+  get back). The chamber (WorldZone 1478) is entered on foot from the Main Augmentation Area; the client's markers
+  24939 and 24940 stand at its two ends (zone 1478, radius 2), the zone's exit marker 22829 stands 0.5 m from the
+  east one, and the retail captures put a Creature2 21956 unit 33.9 m and 36.1 m (3D; 1.7 m above the pad) from the two pads, outside their ends (that it is invisible is inferred, not shown: its display, 22896, has hitRadius 0). No client table says where
+  they lead: no QuestDirection, objective or Spell4 effect names 24939 or 24940. Designed: both are walk-in pads
+  (the Eldan Teleporters' rule, `Teleporters.radius/0`) that carry the player to WorldLocation2 20223 in zone 1352,
+  the arrival pad players already land on, one way. The likelier retail target is WorldLocation2 24942 (zone 1352,
+  8.8 m from 20223 in 3D (8.1 m horizontally, 3.4 m vertically), the one unpaired marker in the run 24935 to 24942 of A37 pad markers); a client check should
+  confirm it, and the destination moves there if it does. Where: `eldan_teleporters.json`
+  (`a37-chamber-east:return`, `a37-chamber-west:return`, rule designed, kept by `tools/teleporters/generate.py`),
+  `test/teleporters_test.exs`. **On by default** (a player can only gain a way out); `config :bezgelor_world,
+  :teleporters_off, [ids]` turns them off, and replaces the default list (`cr25652-nest:down` stays off only if it is
+  listed too). Status: guess.
 - **Objective teleports: the way out of Levian Bay, "A Daring Escape" (5866)** (2026-12-02, production reports 344, 533
   and 567): "Use the Navigation Controls aboard the Exile Transport Ship" (8999) is credited by using the controls
   (Creature2 46980), whose activate spell, "Leave Levian Bay for Ellevar Confirmation" (Spell4 45616), is a yes/no
