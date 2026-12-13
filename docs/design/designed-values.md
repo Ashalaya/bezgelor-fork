@@ -3833,7 +3833,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `AddSpellShortcut`, and the quest tracker draws the "Use quest ability"
   button with that key; reason 1/2 are a quest/objective by the handler's
   lookups. The reason (objective rather than quest) and the moment (while the
-  objective is open) are our choice. NF has both messages and no code for
+  objective is open) are our choice. A shortcut that goes is sent before the
+  quest log packets of the same change, one that comes after them (#1954):
+  the stock QuestLog redraws the selected quest on every objective update and
+  draws a spell row for each objective whose shortcut the client holds, done
+  or not, and a done objective's spell row with no text row above it makes
+  `ResizeRight` (QuestLog.lua line 758) add to a nil height. NF has both messages and no code for
   them. Where: `quest/abilities.ex`, `zone/player_quests.ex`
   (`sync_quest_abilities`), `handler/quest_handler.ex` `CastObjectiveAbility`.
   Status: designed, client check pending (is the button drawn, does the key
