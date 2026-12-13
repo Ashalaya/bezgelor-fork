@@ -16,6 +16,10 @@ callback over REST. /records reads daily counts from the production database wit
 read-only role named like the bot's OS user (peer authentication; two constant queries, see "/records" below): counts
 and dates only.
 
+Answers are private (ephemeral) by default. Every command takes an optional boolean `public` that posts the answer in
+the channel instead, and a private answer carries a "Post in channel" button (custom_id `share:<command>`, or
+`share:datacube:<type>:<id>:<language>`) that answers again publicly after the same checks as the command.
+
 Safety: answers only application commands named status, player-count, player-details or records, from its own application, in the configured
 guild (DMs and other guilds are ignored), and only to members holding a role in DISCORD_ALLOWED_ROLE_IDS, users in
 DISCORD_ADMIN_USER_IDS or the guild owner, checked here on every command (nobody when both lists are empty; anyone
@@ -111,6 +115,13 @@ GM_COMMANDS = {
     },
 }
 # What a command costs against the per-user rate limit (/records runs database queries; the GM commands write).
+# Answers are private (only the asker sees them) unless the command's `public` option is set; a private answer
+# carries a "Post in channel" button that posts the same answer for everyone.
+PUBLIC_OPTION = {'type': 5, 'name': 'public', 'required': False,
+                 'description': 'Post the answer in the channel for everyone (default: only you see it)'}
+SHARE_ID = re.compile(r'share:(status|player-count|player-details|records)')
+DC_SHARE_ID = re.compile(r'share:datacube:([a-z]{3,20}):(\d{1,9}):(en|de|fr)')
+SHARE_LABELS = {'en': 'Post in channel', 'de': 'Im Kanal posten', 'fr': 'Publier dans le salon'}
 COMMAND_COST = {'records': 2, 'rescue': 2, 'restore': 2}
 # Close codes after which retrying cannot help (bad token, sharding, API version, intents).
 FATAL_CLOSES = {4004, 4010, 4011, 4012, 4013, 4014}
@@ -2014,8 +2025,29 @@ DATACUBE_COMMAND = {
          'choices': [{'name': t.capitalize(), 'value': t} for t in DATACUBE_TYPES]},
         {'type': 3, 'name': 'language', 'description': 'Reply language (default: English)', 'required': False,
          'choices': [{'name': n, 'value': c} for c, n in LANGUAGES.items()]},
+        PUBLIC_OPTION,
     ],
 }
+
+
+def wants_public(data):
+    """True when the command's `public` option is set (a boolean option, type 5)."""
+    return any(isinstance(o, dict) and o.get('name') == 'public' and o.get('value') is True
+               for o in data.get('options') or [])
+
+
+def share_button(custom_id, lang='en'):
+    """The components of a private answer: one grey "Post in channel" button."""
+    return [{'type': 1, 'components': [{'type': 2, 'style': 2, 'label': SHARE_LABELS[lang], 'custom_id': custom_id}]}]
+
+
+def custom_id(d):
+    """The custom_id of a button press (interaction type 3, component type 2), or ''."""
+    if not isinstance(d, dict):
+        return ''
+    data = d.get('data') if isinstance(d.get('data'), dict) else {}
+    cid = data.get('custom_id')
+    return cid if d.get('type') == 3 and data.get('component_type') == 2 and isinstance(cid, str) else ''
 
 
 class RateLimiter:
@@ -2100,7 +2132,7 @@ class Bot:
     def envelope(self, d):
         """(command data, user id) when `d` is an interaction of this application in the configured guild with a
         well-formed id, token and member; otherwise None."""
-        if not isinstance(d, dict) or d.get('type') not in (2, 4):
+        if not isinstance(d, dict) or d.get('type') not in (2, 3, 4):
             return None
         if d.get('guild_id') != self.cfg.guild_id:
             return None
@@ -2117,16 +2149,26 @@ class Bot:
         return data, user
 
     def accepts(self, d):
+        """(command, user, public) for one of this bot's commands, or for a press of the "Post in channel" button
+        under a private answer (which answers that command again, publicly); otherwise None."""
         env = self.envelope(d)
-        if env is None or d.get('type') != 2 or env[0].get('name') not in self.command_names():
+        if env is None:
             return None
-        return env[0]['name'], env[1]
+        data, user = env
+        if d.get('type') == 3:
+            m = SHARE_ID.fullmatch(custom_id(d))
+            return (m.group(1), user, True) if m and m.group(1) in self.command_names() else None
+        if d.get('type') != 2 or data.get('name') not in self.command_names():
+            return None
+        return data['name'], user, wants_public(data)
 
     @staticmethod
     def is_datacube(d):
         """True for the /datacube command and its autocomplete; those are answered by `handle_datacube` on their
         own worker, so a slow health check never delays them."""
         data = d.get('data') if isinstance(d, dict) else None
+        if custom_id(d).startswith('share:datacube:'):
+            return True
         return isinstance(data, dict) and data.get('name') == 'datacube' and d.get('type') in (2, 4)
 
     def command_names(self):
@@ -2177,7 +2219,8 @@ class Bot:
             if accepted is None:
                 self.counts['ignored'] += 1
                 return None
-            name, user = accepted
+            name, user, public = accepted
+            private = {} if public else {'flags': 64}
             callback = f"{API}/interactions/{d['id']}/{d['token']}/callback"
             if not self.limiter.allow(user, COMMAND_COST.get(name, 1)):   # denied attempts count too
                 self.counts['limited'] += 1
@@ -2185,6 +2228,8 @@ class Bot:
                                                           'allowed_mentions': {'parse': []}}})
                 return 'limited'
             if name in GM_COMMANDS:
+                if d.get('type') != 2:
+                    return None
                 return self.handle_gm(d, name, user, callback)
             if not self.authorized(d, user):
                 self.counts['denied'] += 1
@@ -2195,14 +2240,14 @@ class Bot:
                 return 'denied'
             if name == 'records':
                 deferred = True                                # the queries may take more than Discord's 3 s
-                self._post(callback, {'type': 5})
+                self._post(callback, dict({'type': 5}, **({'data': private} if private else {})))
                 text = self.records.text()
             else:
                 urls = [self.cfg.health_url] + ([self.cfg.ptr_health_url] if self.cfg.ptr_health_url else [])
                 keys = urls + ([u + '#names' for u in urls] if name == 'player-details' else [])
                 deferred = not all(self._cached(u) for u in keys)
                 if deferred:
-                    self._post(callback, {'type': 5})
+                    self._post(callback, dict({'type': 5}, **({'data': private} if private else {})))
                 live, _ = self.snapshot(self.cfg.health_url)
                 ptr = self.snapshot(self.cfg.ptr_health_url)[0] if self.cfg.ptr_health_url else None
                 ptr_on = bool(self.cfg.ptr_health_url)
@@ -2214,6 +2259,8 @@ class Bot:
                     text = player_details_text(live, ptr, ptr_on, self.names(self.cfg.health_url),
                                                self.names(self.cfg.ptr_health_url) if ptr_on else None)
             data = {'content': text, 'allowed_mentions': {'parse': []}}
+            if not public:
+                data['components'] = share_button(f'share:{name}')
             if deferred:
                 app = self.application_id or d.get('application_id')
                 if not SNOWFLAKE.fullmatch(str(app or '')):
@@ -2221,7 +2268,7 @@ class Bot:
                     return name
                 self._call('PATCH', f"{API}/webhooks/{app}/{d['token']}/messages/@original", data)
             else:
-                self._post(callback, {'type': 4, 'data': data})
+                self._post(callback, {'type': 4, 'data': dict(data, **private)})
             self.counts[name] += 1
             return name
 
@@ -2248,8 +2295,9 @@ class Bot:
         return name
 
     def handle_datacube(self, d):
-        """Answer /datacube (type 2) or its autocomplete (type 4). Open to every member of the guild, rate limited
-        per user and in all. Returns 'datacube', 'autocomplete', 'limited' or None when ignored."""
+        """Answer /datacube (type 2), its autocomplete (type 4) or the "Post in channel" button under a private card
+        (type 3, which posts that entry's card publicly). Open to every member of the guild, rate limited per user
+        and in all. Private unless `public` is set. Returns 'datacube', 'autocomplete', 'limited' or None."""
         env = self.envelope(d)
         if env is None:
             self.dc_count('ignored')
@@ -2259,6 +2307,13 @@ class Bot:
         lang = opts.get('language') if opts.get('language') in LANGUAGES else 'en'
         kind = opts.get('type') if opts.get('type') in DATACUBE_TYPES else None
         query = clean_query(opts.get('query'))
+        public = wants_public(data)
+        if d['type'] == 3:                # the share button: its custom_id names the entry and the language
+            m = DC_SHARE_ID.fullmatch(custom_id(d))
+            if not m or m.group(1) not in DATACUBE_ALL_TYPES:
+                self.dc_count('ignored')
+                return None
+            query, lang, public = f'{m.group(1)}:{m.group(2)}', m.group(3), True
         callback = f"{API}/interactions/{d['id']}/{d['token']}/callback"
         if d['type'] == 4:
             return self._suggest(callback, user, query, lang, kind)
@@ -2273,7 +2328,7 @@ class Bot:
         if not SNOWFLAKE.fullmatch(str(app or '')):
             self.dc_count('errors')
             return 'datacube'
-        self._post(callback, {'type': 5})
+        self._post(callback, {'type': 5} if public else {'type': 5, 'data': {'flags': 64}})
         L = LABELS[lang]
         payload = {'allowed_mentions': {'parse': []}}
         try:
@@ -2291,6 +2346,8 @@ class Bot:
             if ref:                       # a picked suggestion: list other entries of the same name
                 also = self._same_name(entry, found, lang)
             payload['embeds'] = [build_embed(found[0], entry, lang, also)]
+            if not public:
+                payload['components'] = share_button(f'share:datacube:{found[0]}:{found[1]}:{lang}', lang)
         except DatacubeError as e:
             self.dc_count(e.kind)
             payload['content'] = L['none'] if e.kind == 'missing' else L['busy'] if e.kind == 'busy' else L['down']
@@ -2409,8 +2466,8 @@ def register(cfg, http):
         raise GatewayError(f'GET /applications/@me answered {status}; check the token')
     # default_member_permissions "0" hides them from everyone but administrators until the owner allows a role in
     # Server Settings > Integrations. A convenience only: the bot's own check (Bot.authorized) is the authority.
-    commands = [{'name': n, 'description': text, 'type': 1, 'default_member_permissions': '0'}
-                for n, text in COMMANDS.items()]
+    commands = [{'name': n, 'description': text, 'type': 1, 'default_member_permissions': '0',
+                 'options': [PUBLIC_OPTION]} for n, text in COMMANDS.items()]
     if cfg.admin_api_token:
         commands += [dict(spec, name=n, type=1, default_member_permissions='0') for n, spec in GM_COMMANDS.items()]
     commands.append(DATACUBE_COMMAND)      # open to everyone: no default_member_permissions, the bot checks nothing

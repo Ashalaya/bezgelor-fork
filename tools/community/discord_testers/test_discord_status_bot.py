@@ -294,6 +294,22 @@ def member(uid, roles=None, username='some-player'):
     return {'user': {'id': uid, 'username': username}, 'roles': [CONTRIBUTOR] if roles is None else roles}
 
 
+def private(callback_body):
+    """Whether the answer is ephemeral: set on the callback, whether it answers at once (4) or defers (5)."""
+    return bool((callback_body.get('data') or {}).get('flags', 0) & 64)
+
+
+def press(cid, uid=USER, roles=None, component_type=2):
+    """A press of a message component (interaction type 3), as Discord sends it."""
+    return {'id': '5001', 'application_id': APP, 'type': 3, 'token': ITOKEN, 'guild_id': GUILD,
+            'channel_id': '6000', 'member': member(uid, roles), 'message': {'id': '5002', 'flags': 64},
+            'data': {'custom_id': cid, 'component_type': component_type}}
+
+
+def public_option(value=True):
+    return {'options': [{'name': 'public', 'type': 5, 'value': value}]}
+
+
 def interaction(name='status', **over):
     d = {'id': '5000', 'application_id': APP, 'type': 2, 'token': ITOKEN, 'guild_id': GUILD,
          'channel_id': '6000', 'member': member(USER),
@@ -702,7 +718,8 @@ class BotTest(unittest.TestCase):
         self.assertIn('realm up', text)
         self.assertIn('world up', text)
         self.assertIn('Players: 12 players online', text)
-        self.assertFalse(data.get('flags', 0) & 64)                # not ephemeral
+        self.assertTrue(private(body))                              # private unless asked to post
+        self.assertEqual(data['components'], sb.share_button('share:status'))
         self.assertEqual(rest.calls('/callback')[0][1], f'{sb.API}/interactions/5000/{ITOKEN}/callback')
 
     def test_status_shows_the_ptr_player_count_and_an_unknown_count(self):
@@ -924,7 +941,7 @@ class BotTest(unittest.TestCase):
             dumped = json.dumps([r[3] for r in rest.requests])
             for p in planted:
                 self.assertNotIn(p, dumped, f'{p!r} reached the /{name} reply')
-            self.assertEqual(set(data) - {'content', 'allowed_mentions', 'flags'}, set())
+            self.assertEqual(set(data) - {'content', 'allowed_mentions', 'flags', 'components'}, set())
         self.assertIn('7', data['content'])
 
     def test_an_end_to_end_answer_through_the_worker(self):
@@ -1093,6 +1110,96 @@ class AccessTest(unittest.TestCase):
 
 # -- configuration, registration, logs ----------------------------------------------------------------------------
 
+class ShareTest(unittest.TestCase):
+    """Answers are private by default; `public:True` or the "Post in channel" button posts them for everyone."""
+
+    def setUp(self):
+        self.h = FakeHealth(players=[])
+        self.addCleanup(self.h.shutdown)
+
+    def bot(self, **cfg):
+        rest = FakeRest()
+        b = sb.Bot(config(health_url=self.h.url, **cfg), rest, clock=Clock())
+        b.application_id = APP
+        return b, rest
+
+    def answer(self, rest):
+        """(private?, the message data) of the one answer."""
+        cb = rest.calls('/callback')
+        self.assertEqual(len(cb), 1)
+        body = cb[0][3]
+        data = rest.calls('/messages/@original')[-1][3] if body['type'] == 5 else body['data']
+        self.assertEqual(data['allowed_mentions'], {'parse': []})
+        return private(body), data
+
+    def test_every_command_is_private_by_default_with_a_post_button(self):
+        for name in ('status', 'player-count', 'player-details'):
+            b, rest = self.bot()
+            self.assertEqual(b.handle(interaction(name)), name)
+            hidden, data = self.answer(rest)
+            self.assertTrue(hidden, name)
+            self.assertEqual(data['components'], sb.share_button(f'share:{name}'))
+
+    def test_the_public_flag_posts_for_everyone_without_a_button(self):
+        for name in ('status', 'player-count', 'player-details'):
+            b, rest = self.bot()
+            d = interaction(name)
+            d['data'] = dict(d['data'], **public_option())
+            self.assertEqual(b.handle(d), name)
+            hidden, data = self.answer(rest)
+            self.assertFalse(hidden, name)
+            self.assertNotIn('components', data)
+
+    def test_public_false_is_the_same_as_leaving_it_out(self):
+        b, rest = self.bot()
+        d = interaction('status')
+        d['data'] = dict(d['data'], **public_option(False))
+        b.handle(d)
+        self.assertTrue(self.answer(rest)[0])
+
+    def test_the_button_answers_again_publicly(self):
+        b, rest = self.bot()
+        self.assertEqual(b.handle(press('share:player-count')), 'player-count')
+        hidden, data = self.answer(rest)
+        self.assertFalse(hidden)
+        self.assertNotIn('components', data)
+        self.assertIn('players online', data['content'])
+
+    def test_the_button_checks_access_again(self):
+        b, rest = self.bot()
+        self.assertEqual(b.handle(press('share:status', uid='4300', roles=['1'])), 'denied')
+        cb = rest.calls('/callback')
+        self.assertEqual(cb[0][3]['data']['content'], DENIED)
+        self.assertTrue(private(cb[0][3]))
+
+    def test_unknown_or_malformed_presses_are_ignored(self):
+        b, rest = self.bot(admin_api_token='x' * 32)
+        for d in (press('share:rescue'), press('share:restore'), press('share:nope'), press('status'),
+                  press('share:status '), press('share:status', component_type=3), press(''), press(None),
+                  dict(press('share:status'), guild_id='1'), dict(press('share:status'), data='x'),
+                  press('share:datacube:items:1:xx'), press('share:datacube:../x:1:en')):
+            self.assertIsNone(b.handle(d), d['data'])
+        self.assertEqual(rest.requests, [])
+
+    def test_the_button_on_a_datacube_card_posts_that_card_for_anyone(self):
+        b, rest = self.bot()
+        b.datacube.http = dc = FakeDatacube()
+        self.assertTrue(sb.Bot.is_datacube(press('share:datacube:items:44451:de')))
+        self.assertEqual(b.handle(press('share:datacube:items:44451:de', uid='4400', roles=[])), 'datacube')
+        hidden, data = self.answer(rest)
+        self.assertFalse(hidden)
+        self.assertNotIn('components', data)
+        self.assertEqual(data['embeds'][0]['title'], 'Uralter Kern')
+        self.assertIn('/items/44451', dc.requests[0][1])
+
+    def test_a_datacube_press_for_an_unknown_type_is_ignored(self):
+        b, rest = self.bot()
+        b.datacube.http = dc = FakeDatacube()
+        self.assertIsNone(b.handle(press('share:datacube:secrets:1:en')))
+        self.assertEqual(rest.requests, [])
+        self.assertEqual(dc.requests, [])
+
+
 class ConfigTest(unittest.TestCase):
     def env_file(self, text, mode=0o600):
         d = tempfile.mkdtemp(dir=os.environ.get('TMPDIR'))
@@ -1151,7 +1258,7 @@ class RegisterTest(unittest.TestCase):
         self.assertEqual(sorted(c['name'] for c in body), ['datacube', 'player-count', 'player-details', 'records', 'status'])
         for c in (c for c in body if c['name'] != 'datacube'):
             self.assertEqual(c['type'], 1)
-            self.assertNotIn('options', c)
+            self.assertEqual(c['options'], [sb.PUBLIC_OPTION])        # only the optional public flag
             self.assertEqual(c['default_member_permissions'], '0')     # hidden by default; the bot still checks
         self.assertNotIn(TOKEN, out.getvalue())
 
@@ -1162,7 +1269,7 @@ class RegisterTest(unittest.TestCase):
         cmd = [c for c in rest.requests[-1][3] if c['name'] == 'datacube'][0]
         self.assertNotIn('default_member_permissions', cmd)
         opts = {o['name']: o for o in cmd['options']}
-        self.assertEqual(list(opts), ['query', 'type', 'language'])
+        self.assertEqual(list(opts), ['query', 'type', 'language', 'public'])
         self.assertTrue(opts['query']['required'] and opts['query']['autocomplete'])
         self.assertFalse(opts['type'].get('required') or opts['language'].get('required'))
         self.assertEqual([c['value'] for c in opts['language']['choices']], ['en', 'de', 'fr'])
@@ -1217,12 +1324,15 @@ class FakeDatacube:
         return 404, {}, b'{"error":{"status":404}}'
 
 
-def dc_interaction(query=None, language=None, kind=None, autocomplete=False, user=USER, roles=(), **over):
+def dc_interaction(query=None, language=None, kind=None, autocomplete=False, user=USER, roles=(), public=None,
+                   **over):
     options = []
     for name, value in (('query', query), ('type', kind), ('language', language)):
         if value is not None:
             options.append({'name': name, 'type': 3, 'value': value, **({'focused': True} if autocomplete
                                                                           and name == 'query' else {})})
+    if public is not None:
+        options.append({'name': 'public', 'type': 5, 'value': public})
     d = interaction('datacube', member=member(user, roles=list(roles)), type=4 if autocomplete else 2)
     d['data']['options'] = options
     d.update(over)
@@ -1244,15 +1354,34 @@ class DatacubeTest(unittest.TestCase):
         return result
 
     def reply(self):
-        """(the deferral, the edit): a public deferral, then the message."""
+        """(the deferral, the edit): a private deferral, then the message."""
         cb = self.rest.calls('/callback')
         self.assertEqual(len(cb), 1)
-        self.assertEqual(cb[0][3], {'type': 5})                        # public: no flags
+        self.assertEqual(cb[0][3], {'type': 5, 'data': {'flags': 64}})  # private unless asked to post
         edit = self.rest.calls('/messages/@original')
         self.assertEqual(len(edit), 1)
         self.assertEqual(edit[0][0], 'PATCH')
         self.assertEqual(edit[0][3]['allowed_mentions'], {'parse': []})
         return edit[0][3]
+
+    def test_a_private_card_carries_a_post_button_naming_the_entry_and_language(self):
+        self.ask(query='items:44451', language='fr')
+        data = self.reply()
+        self.assertEqual(data['components'], sb.share_button('share:datacube:items:44451:fr', 'fr'))
+        self.assertEqual(data['components'][0]['components'][0]['label'], 'Publier dans le salon')
+
+    def test_public_posts_the_card_for_everyone_without_a_button(self):
+        self.ask(query='items:44451', public=True)
+        cb = self.rest.calls('/callback')
+        self.assertEqual(cb[0][3], {'type': 5})
+        data = self.rest.calls('/messages/@original')[0][3]
+        self.assertIn('embeds', data)
+        self.assertNotIn('components', data)
+
+    def test_nothing_found_has_no_button(self):
+        self.dc.search_rows = []
+        self.ask(query='zzzz')
+        self.assertNotIn('components', self.reply())
 
     def test_anyone_in_the_guild_is_answered_without_a_role(self):
         self.assertEqual(self.ask(query='ancient core', roles=()), 'datacube')
@@ -1711,12 +1840,11 @@ class RecordsTest(unittest.TestCase):
     def ask(self, b, rest, **over):
         self.assertEqual(b.handle(interaction('records', **over)), 'records')
         cb = rest.calls('/callback')[-1]
-        self.assertEqual(cb[3], {'type': 5})                            # deferred: the queries may take seconds
+        self.assertEqual(cb[3], {'type': 5, 'data': {'flags': 64}})     # deferred and private by default
         edit = rest.calls('/messages/@original')[-1]
         self.assertEqual(edit[0], 'PATCH')
         data = edit[3]
         self.assertEqual(data['allowed_mentions'], {'parse': []})
-        self.assertFalse(data.get('flags', 0) & 64)                     # public
         return data['content']
 
     def week(self, **over):

@@ -140,14 +140,25 @@ python3 discord_status_bot.py --register    # create /status, /player-count, /pl
 python3 discord_status_bot.py               # run (the systemd service does this)
 ```
 
+### Private by default, `public` to post
+
+Every answer is **private**: only the member who asked sees it (Discord's "Only you can see this"), so asking
+never fills the channel. Each command has an optional `public` option; `public:True` posts the answer in the channel
+for everyone instead. A private answer carries a **Post in channel** button (in the card's language for
+`/datacube`): pressing it posts the same answer publicly, read fresh, with no button. The button's id names only the
+command, or for `/datacube` the entry's type, id and language, never anything typed, and the press goes through the
+same checks as the command: the role check for the restricted commands (a button passed on cannot reach someone
+without the role), the per-member rate limits, and for `/datacube` the checked type and id. Errors, refusals and
+"too many requests" stay private and have no button. `/rescue` and `/restore` are always private.
+
 ### /datacube (open to everyone)
 
 ```
-/datacube query:<what to look up>  [type:<items, quests, creatures, spells, ...>]  [language:<English, Deutsch, Français>]
+/datacube query:<what to look up>  [type:<items, quests, creatures, spells, ...>]  [language:<English, Deutsch, Français>]  [public:True]
 ```
 
-Looks the words up in [Datacube](https://datacube.nexus), the public WildStar database, and answers with one embed in
-the channel: the entry's name linked to its Datacube page, its description, every fact Datacube's own page shows for
+Looks the words up in [Datacube](https://datacube.nexus), the public WildStar database, and answers with one embed
+(private unless `public:True`, see above): the entry's name linked to its Datacube page, its description, every fact Datacube's own page shows for
 that kind of entry, and its related entries. Items: quality (also the colour), family, category, type, slot,
 required and item level, power, armor, weapon damage, assault power, binding (bind on pickup or equip), stack,
 durability, sell price (platinum, gold, silver, copper), unique, classes, game ID, stats. Creatures: zone, level,
@@ -163,8 +174,8 @@ adding fields before Discord's limits (25 fields, 6,000 characters).
   `type` when it is set). Picking one shows exactly that entry; submitting plain text shows the best match.
 * **Language:** optional. Left out, the reply is in English. `Deutsch` and `Français` use Datacube's translated
   names and texts and the bot's translated labels; whatever Datacube has no translation for stays English.
-* **Who:** every member of the configured guild, with no role check (the other two commands stay restricted).
-  `--register` creates it without the hide-from-everyone default the other two get.
+* **Who:** every member of the configured guild, with no role check (the other commands stay restricted to Contributors).
+  `--register` creates it without the hide-from-everyone default the others get.
 * **What leaves the machine:** only the search words, sent to `https://api.datacube.nexus/v1` (no key; the API is
   free for non-commercial use and asks for a link back, which every embed carries). Never a user, channel, guild or
   token. The reply is built from fixed text and fields read from Datacube's answer: markup tags are removed, Discord
@@ -192,8 +203,8 @@ mentions are disabled on every reply. The player count is already public on the 
 `/player-details` adds the names of the characters in the world, from `GET http://127.0.0.1:4002/api/v1/players/online`
 on the same loopback API (kept 10 seconds too). Only each row's `character_name` is read, and only a name made of
 letters with single spaces, hyphens or apostrophes between them is shown; the account id and anything else in a row
-are dropped. Names are sorted and cut at about 1,500 characters per realm ("+N more"). The reply is public in the
-channel, like the others, and answers only the members allowed below. If that endpoint does not answer, the count
+are dropped. Names are sorted and cut at about 1,500 characters per realm ("+N more"). The reply is private unless
+`public:True` or the button posts it, like the others, and answers only the members allowed below. If that endpoint does not answer, the count
 is shown with "(names unavailable)".
 
 ### How it connects (nothing listens)
@@ -275,7 +286,7 @@ mistake in Discord's settings cannot open the commands to everyone.
 
 ### /records
 
-A public reply comparing the last complete UTC day with the day before (day-over-day, DoD) and with the same
+A reply (private unless posted, as above) comparing the last complete UTC day with the day before (day-over-day, DoD) and with the same
 weekday a week earlier (week-over-week, WoW), each line with the best day since that count began (🏆), then
 all-time totals. Counts and dates
 only, never a name or an id. Days are **UTC** days (the login streak counts UTC days too). It looks like this
