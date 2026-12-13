@@ -5,6 +5,9 @@ lose the role. It is an operator script, not part of the server: it reads the Di
 and changes role assignments on the production instance with `bezgelor-release --instance production eval`.
 Python 3 standard library only.
 
+When `DISCORD_LINKED_ROLE_ID` is set it also keeps the **Linked** role on Discord: the members whose Discord account
+is linked to a live Bezgelor account have it (see "Linked role").
+
 The same bot also runs `discord_status_bot.py`, which answers `/status`, `/player-count` and `/player-details` in the server: see
 "Status bot". Each script works without the other.
 
@@ -12,6 +15,7 @@ The same bot also runs `discord_status_bot.py`, which answers `/status`, `/playe
 python3 discord_testers.py                    # dry run (the default): what it would grant and revoke
 python3 discord_testers.py --apply            # make the changes
 python3 discord_testers.py --verbose          # also list the Discord ids of role holders with no linked account
+                                              # and of the members the Linked role changes for
 python3 -m unittest discover -s tools/community/discord_testers -p 'test_*.py'   # the tests, from the repo root
 ```
 
@@ -57,6 +61,53 @@ The run refuses (exit 1, nothing changed) when:
 A Discord error (401, 403, rate limited past five retries) or an eval failure exits 2 with nothing changed. The token
 is never printed; the env file must be mode 600.
 
+## Linked role
+
+Players link their Discord account on the website's account settings page (docs/design/discord-link.md). The
+**Linked** role shows that on the Discord server; staff match a request on the numeric user id, not on the role.
+
+1. Reads the accounts with `bezgelor-release --instance <instance> eval`, the same path as the tester sync. A
+   member qualifies when their Discord id is linked (`accounts.discord_id`) to an account that is not closed, not
+   permanently banned (a suspension with no end), and has the badge shown (`accounts.discord_badge_hidden` false:
+   the player's "Show the Linked role" setting). The columns come with the portal's linking change; until it is
+   deployed the eval fails and this job exits 2 with nothing changed.
+2. Gives the role to every guild member who qualifies and does not have it
+   (`PUT /guilds/{guild}/members/{user}/roles/{role}`), and takes it from every member who has it and does not
+   qualify (`DELETE`, same path): unlinked, account closed or banned, badge hidden, or never linked. Linked accounts
+   whose Discord user is not in the guild are left alone. Each change carries the audit log reason "Bezgelor linked
+   account sync", so Discord's own audit log shows it.
+3. Prints counts and, for each change, the Bezgelor account id; `--verbose` adds the Discord id. Never names or
+   emails.
+
+The role appears within one run of the timer (10 minutes) of a link, and goes within one run of an unlink, a ban,
+a closed account or a hidden badge.
+
+Safety limits for this job (exit 1, nothing changed on Discord):
+
+* more than `MAX_CHANGES` changes (`--force-large` allows it);
+* nobody on Discord holds the Linked role while more than one member would get it: a wrong
+  `DISCORD_LINKED_ROLE_ID`, or the first run after creating the role. Read the dry run, then run once by hand
+  with `--apply --force-large`;
+* no account qualifies while members hold the role: likely a database read problem. To really empty the role,
+  remove it on Discord.
+
+A role change Discord refuses (403: no Manage Roles, or the bot's role below Linked) stops the job with exit 2 and
+says how many changes were made. The two jobs are independent: a refusal or error in one does not stop the other,
+and the exit code is the worse of the two.
+
+### Setting it up (the owner does this)
+
+1. **Create the role.** Server Settings, Roles, Create Role: **Linked**, with no permissions. Copy its id
+   (`DISCORD_LINKED_ROLE_ID` in `discord-testers.env`). It must not be the tester role.
+2. **Give the bot Manage Roles.** Adding and removing a member's role needs the Manage Roles permission. A new
+   invite uses permissions `268435456` (Manage Roles) instead of 0. For the bot already in the server, turn on
+   Manage Roles on the bot's own role in Server Settings, Roles.
+3. **Order the roles.** Discord lets a bot grant only roles below its own highest role. In Server Settings, Roles,
+   drag the bot's role **above Linked** and keep it **below every staff role**, so the bot can manage Linked and
+   nothing above it.
+4. **Dry run, then the first run.** `python3 discord_testers.py` and read the Linked role lines; then
+   `python3 discord_testers.py --apply --force-large` once. The timer keeps it from then on.
+
 ## The PTR gate (what must exist first)
 
 The script's whole interface to the PTR is **one named role on production, assigned for the PTR's realm id**. It
@@ -76,12 +127,14 @@ does not decide who may enter the PTR or what they may do there. Before `--apply
 
 1. **Create the bot.** <https://discord.com/developers/applications>, New Application, then Bot. Turn off Public Bot.
    Under Privileged Gateway Intents turn on **Server Members Intent** (the member list needs it). Leave the others off.
-2. **Invite it with no permissions.** OAuth2, URL Generator: scope `bot` only, no bot permissions (permissions
-   integer 0). Open the URL and add it to the Bezgelor server. It only needs to be a member to read the member list;
-   the sync never posts and never uses the gateway (only the status bot does, see "Status bot").
+2. **Invite it.** OAuth2, URL Generator: scope `bot` only. For the tester sync alone no bot permission is needed
+   (permissions integer 0): it only reads the member list. To keep the Linked role, choose **Manage Roles**
+   (permissions integer `268435456`); see "Linked role". Open the URL and add it to the Bezgelor server. The sync
+   never posts and never uses the gateway (only the status bot does, see "Status bot").
 3. **Get the ids.** Discord, User Settings, Advanced, turn on Developer Mode. Right click the server icon, Copy
    Server ID (`DISCORD_GUILD_ID`). Server Settings, Roles, right click the role whose members get PTR
-   access (on the Bezgelor server that is **Contributor**), Copy Role ID (`DISCORD_TESTER_ROLE_ID`).
+   access (on the Bezgelor server that is **Contributor**), Copy Role ID (`DISCORD_TESTER_ROLE_ID`); and the
+   Linked role, if it is kept (`DISCORD_LINKED_ROLE_ID`).
 4. **Get the token.** Bot, Reset Token, copy it once. Do not paste it anywhere but the env file.
 
 ## Token and ids on the server
@@ -89,7 +142,7 @@ does not decide who may enter the PTR or what they may do there. Before `--apply
 ```
 install -d -m 700 ~/.config/bezgelor
 install -m 600 discord-testers.env.example ~/.config/bezgelor/discord-testers.env
-$EDITOR ~/.config/bezgelor/discord-testers.env     # token, guild id, role id, PTR realm id, owner account id
+$EDITOR ~/.config/bezgelor/discord-testers.env     # token, guild id, role ids, PTR realm id, owner account id
 ```
 
 Run it as the user that runs `bezgelor-release` (root, as in docs/deploy/README.md), or set
@@ -196,7 +249,8 @@ mistake in Discord's settings cannot open the commands to everyone.
 
 ### The owner's steps
 
-1. **Nothing to change on the bot.** It needs no intent and no permission.
+1. **Nothing to change on the bot.** The status bot needs no intent and no permission (the Linked role's Manage
+   Roles is for the sync above).
 2. **On the production server, as root**, a user for the bot, the script and the env file:
 
    ```
