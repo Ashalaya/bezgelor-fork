@@ -1,4 +1,4 @@
-"""Unit tests for discord_status_bot.py, the /status, /players and /datacube bot.
+"""Unit tests for discord_status_bot.py, the /status, /player-count, /player-details, /records and /datacube bot.
 
     python3 -m unittest discover -s tools/community/discord_testers -p 'test_*.py'   (from the repository root)
 
@@ -233,15 +233,27 @@ def health_report(**over):
 class FakeHealth:
     """The loopback health API: serves `report` at /health with `code`; counts requests."""
 
-    def __init__(self, report=None, code=200, raw=None):
+    def __init__(self, report=None, code=200, raw=None, players=None):
         fake = self
         self.report = report if report is not None else health_report()
         self.code = code
         self.raw = raw
+        self.players = players          # rows for /api/v1/players/online; None answers 404
         self.hits = 0
+        self.name_hits = 0
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
+                if self.path == '/api/v1/players/online':
+                    fake.name_hits += 1
+                    ok = fake.players is not None
+                    body = json.dumps({'online_count': len(fake.players or []), 'players': fake.players}).encode()
+                    self.send_response(200 if ok else 404)
+                    self.send_header('Content-Type', 'application/json')
+                    self.send_header('Content-Length', str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
                 fake.hits += 1
                 body = fake.raw if fake.raw is not None else json.dumps(fake.report).encode()
                 self.send_response(fake.code if self.path == '/health' else 404)
@@ -689,8 +701,96 @@ class BotTest(unittest.TestCase):
         self.assertIn('auth up', text)
         self.assertIn('realm up', text)
         self.assertIn('world up', text)
+        self.assertIn('Players: 12 players online', text)
         self.assertFalse(data.get('flags', 0) & 64)                # not ephemeral
         self.assertEqual(rest.calls('/callback')[0][1], f'{sb.API}/interactions/5000/{ITOKEN}/callback')
+
+    def test_status_shows_the_ptr_player_count_and_an_unknown_count(self):
+        ptr_report = health_report()
+        ptr_report['zones']['players'] = 1
+        live_report = health_report()
+        del live_report['zones']['players']
+        live, ptr = self.health(report=live_report), self.health(report=ptr_report)
+        b, rest = self.bot(live.url, ptr.url)
+        b.handle(interaction('status'))
+        text = self.answer(rest)[1]['content']
+        self.assertIn('Players: player count unavailable', text)
+        self.assertIn('PTR: online (ok), 1 player online', text)
+
+    def rows(self, *names):
+        return [{'account_id': 900 + i, 'character_name': n, 'entity_guid': 7000 + i} for i, n in enumerate(names)]
+
+    def test_player_details_lists_the_names_sorted(self):
+        h = self.health(players=self.rows('Zed Vane', 'aria Moon', "O'Brien Hale", 'Mira-Lee Dusk'))
+        b, rest = self.bot(h.url)
+        b.handle(interaction('player-details'))
+        text = self.answer(rest)[1]['content']
+        self.assertEqual(text, "Bezgelor: 12 players online\naria Moon, Mira-Lee Dusk, O'Brien Hale, Zed Vane")
+        self.assertNotIn('900', text)                                        # no account id
+        self.assertNotIn('7000', text)
+
+    def test_player_details_drops_names_that_are_not_plain_letters(self):
+        bad = ['@everyone', '<@4000>', 'Zorg123', 'x' * 40, 'two  spaces', '**bold**', 'a\nb', '', None, 5,
+               'trailing-', ' Lead']
+        h = self.health(players=self.rows('Good Name', *bad) + [{'account_id': 1}, 'junk'])
+        b, rest = self.bot(h.url)
+        b.handle(interaction('player-details'))
+        data = self.answer(rest)[1]
+        self.assertEqual(data['content'], 'Bezgelor: 12 players online\nGood Name')
+        self.assertEqual(data['allowed_mentions'], {'parse': []})
+
+    def test_player_details_without_the_names_endpoint_shows_the_count(self):
+        h = self.health()                                                   # answers 404 for the names
+        b, rest = self.bot(h.url)
+        b.handle(interaction('player-details'))
+        self.assertEqual(self.answer(rest)[1]['content'], 'Bezgelor: 12 players online\n(names unavailable)')
+
+    def test_player_details_with_nobody_online_has_no_names_line(self):
+        report = health_report()
+        report['zones']['players'] = 0
+        h = self.health(report=report, players=[])
+        b, rest = self.bot(h.url)
+        b.handle(interaction('player-details'))
+        self.assertEqual(self.answer(rest)[1]['content'], 'Bezgelor: 0 players online')
+
+    def test_player_details_for_the_ptr_too(self):
+        live = self.health(players=self.rows('Live One'))
+        ptr_report = health_report()
+        ptr_report['zones']['players'] = 1
+        ptr = self.health(report=ptr_report, players=self.rows('Ptr Tester'))
+        b, rest = self.bot(live.url, ptr.url)
+        b.handle(interaction('player-details'))
+        self.assertEqual(self.answer(rest)[1]['content'],
+                         'Bezgelor: 12 players online\nLive One\nPTR: 1 player online\nPtr Tester')
+
+    def test_a_long_list_is_cut_with_a_count_of_the_rest(self):
+        names = [f'Name{chr(97 + i % 26)}{chr(97 + i // 26)} Long Surname' for i in range(400)]
+        h = self.health(players=self.rows(*names))
+        b, rest = self.bot(h.url)
+        b.handle(interaction('player-details'))
+        text = self.answer(rest)[1]['content']
+        self.assertLess(len(text), 2000)
+        self.assertRegex(text, r' \+\d+ more$')
+
+    def test_player_count_never_reads_the_names(self):
+        h = self.health(players=self.rows('Secret Person'))
+        b, rest = self.bot(h.url)
+        b.handle(interaction('player-count'))
+        self.assertEqual(self.answer(rest)[1]['content'], 'Bezgelor: 12 players online')
+        self.assertEqual(h.name_hits, 0)
+        b.handle(interaction('status'))
+        self.assertEqual(h.name_hits, 0)
+
+    def test_names_are_kept_ten_seconds(self):
+        h = self.health(players=self.rows('Live One'))
+        clock = Clock()
+        b, rest = self.bot(h.url, clock=clock)
+        b.handle(interaction('player-details'))
+        b.handle(interaction('player-details', member=member('4001')))
+        self.assertEqual(h.name_hits, 1)
+        clock.t += sb.CACHE_SECONDS + 1
+        b.handle(interaction('player-details', member=member('4002')))
+        self.assertEqual(h.name_hits, 2)
 
     def test_status_when_the_health_endpoint_does_not_answer(self):
         b, rest = self.bot(closed_port_url())
@@ -720,7 +820,7 @@ class BotTest(unittest.TestCase):
         ptr_report['zones']['players'] = 3
         ptr = self.health(report=ptr_report)
         b, rest = self.bot(live.url, ptr.url)
-        b.handle(interaction('players'))
+        b.handle(interaction('player-count'))
         text = self.answer(rest)[1]['content']
         self.assertIn('12', text)
         self.assertIn('PTR', text)
@@ -729,7 +829,7 @@ class BotTest(unittest.TestCase):
     def test_players_with_the_ptr_down(self):
         live = self.health()
         b, rest = self.bot(live.url, closed_port_url())
-        b.handle(interaction('players'))
+        b.handle(interaction('player-count'))
         text = self.answer(rest)[1]['content']
         self.assertIn('12', text)
         self.assertIn('PTR: the server is not answering', text)
@@ -743,7 +843,7 @@ class BotTest(unittest.TestCase):
         clock.t += 9
         rest2 = FakeRest()
         b.rest = rest2
-        b.handle(interaction('players', member=member('4001')))
+        b.handle(interaction('player-count', member=member('4001')))
         self.assertEqual(h.hits, 1)
         self.assertEqual(rest2.calls('/callback')[0][3]['type'], 4)  # cached: answered at once
         clock.t += 2
@@ -812,10 +912,10 @@ class BotTest(unittest.TestCase):
         report['uptime_seconds'] = 'drop table'
         h = self.health(report=report)
         ptr = self.health(report=report)
-        user_input = interaction('players', member=member(USER),
-                                 data={'name': 'players', 'type': 1,
+        user_input = interaction('player-count', member=member(USER),
+                                 data={'name': 'player-count', 'type': 1,
                                        'options': [{'name': 'who', 'type': 3, 'value': 'INJECTED <@4000>'}]})
-        for name in ('status', 'players'):
+        for name in ('status', 'player-count', 'player-details'):
             b, rest = self.bot(h.url, ptr.url)
             d = dict(user_input)
             d['data'] = dict(user_input['data'], name=name)
@@ -834,7 +934,7 @@ class BotTest(unittest.TestCase):
         worker = sb.Worker(b)
         worker.start()
         self.addCleanup(worker.stop)
-        worker.submit(interaction('players'))
+        worker.submit(interaction('player-count'))
         self.assertTrue(wait_for(lambda: rest.calls('/messages/@original') or
                                  [c for c in rest.calls('/callback') if c[3]['type'] == 4]))
 
@@ -884,7 +984,7 @@ class AccessTest(unittest.TestCase):
 
     def test_allowed_by_admin_user_id(self):
         b, rest = self.bot(admin_user_ids=frozenset({'4300'}))
-        b.handle(interaction('players', member=member('4300', roles=[])))
+        b.handle(interaction('player-count', member=member('4300', roles=[])))
         self.assert_answered(rest)
 
     def test_allowed_as_the_guild_owner_with_the_owner_fetched_once(self):
@@ -892,7 +992,7 @@ class AccessTest(unittest.TestCase):
         b.handle(interaction('status', member=member(OWNER_ID, roles=[])))
         self.assert_answered(rest)
         b.rest = FakeRest()
-        b.handle(interaction('players', member=member(OWNER_ID, roles=[])))
+        b.handle(interaction('player-count', member=member(OWNER_ID, roles=[])))
         self.assert_answered(b.rest)
         self.assertEqual(len(rest.calls(f'/guilds/{GUILD}')) + len(b.rest.calls(f'/guilds/{GUILD}')), 1)
         method, url, headers, body = rest.calls(f'/guilds/{GUILD}')[0]
@@ -935,7 +1035,7 @@ class AccessTest(unittest.TestCase):
 
     def test_the_denied_reply_reveals_nothing_and_echoes_nothing(self):
         b, rest = self.bot()
-        d = interaction('players', member=member('4600', roles=[], username='INJECTED-NAME'))
+        d = interaction('player-count', member=member('4600', roles=[], username='INJECTED-NAME'))
         d['data'] = dict(d['data'], options=[{'name': 'x', 'type': 3, 'value': 'INJECTED <@4000>'}])
         b.handle(d)
         self.assert_denied(rest)
@@ -1048,7 +1148,7 @@ class RegisterTest(unittest.TestCase):
         method, url, headers, body = put[0]
         self.assertEqual(url, f'{sb.API}/applications/{APP}/guilds/{GUILD}/commands')
         self.assertEqual(headers['Authorization'], f'Bot {TOKEN}')
-        self.assertEqual(sorted(c['name'] for c in body), ['datacube', 'players', 'records', 'status'])
+        self.assertEqual(sorted(c['name'] for c in body), ['datacube', 'player-count', 'player-details', 'records', 'status'])
         for c in (c for c in body if c['name'] != 'datacube'):
             self.assertEqual(c['type'], 1)
             self.assertNotIn('options', c)
@@ -1384,8 +1484,9 @@ class DatacubeTest(unittest.TestCase):
     def test_status_and_players_stay_restricted_to_allowed_members(self):
         d = interaction('status', member=member(USER, roles=[]))
         self.assertEqual(self.bot.handle(d), 'denied')
-        d = interaction('players', member=member(USER, roles=[]))
-        self.assertEqual(self.bot.handle(d), 'denied')
+        for i, name in enumerate(('player-count', 'player-details', 'records')):
+            d = interaction(name, member=member(str(4500 + i), roles=[]))
+            self.assertEqual(self.bot.handle(d), 'denied')
 
     def test_datacube_requests_carry_only_the_search_words(self):
         self.ask(query='ancient core', user='4242', roles=['555'])
@@ -2127,8 +2228,8 @@ class GmCommandsTest(unittest.TestCase):
         self.assertEqual(b.handle(gm_interaction('rescue', [opt('character', 'X')])), 'limited')
 
     def test_register_adds_them_only_with_the_token(self):
-        for token, names in ((None, ['datacube', 'players', 'records', 'status']),
-                             (ADMIN_TOKEN, ['datacube', 'players', 'records', 'rescue', 'restore', 'status'])):
+        for token, names in ((None, ['datacube', 'player-count', 'player-details', 'records', 'status']),
+                             (ADMIN_TOKEN, ['datacube', 'player-count', 'player-details', 'records', 'rescue', 'restore', 'status'])):
             rest = FakeRest()
             with contextlib.redirect_stdout(io.StringIO()):
                 sb.register(config(admin_api_token=token), rest)

@@ -5,7 +5,7 @@ lose the role. It is an operator script, not part of the server: it reads the Di
 and changes role assignments on the production instance with `bezgelor-release --instance production eval`.
 Python 3 standard library only.
 
-The same bot also runs `discord_status_bot.py`, which answers `/status` and `/players` in the server: see
+The same bot also runs `discord_status_bot.py`, which answers `/status`, `/player-count` and `/player-details` in the server: see
 "Status bot". Each script works without the other.
 
 ```
@@ -110,19 +110,25 @@ journalctl --user -u bezgelor-discord-testers.service
 
 Run a dry run by hand first and read it; the service applies.
 
-## Status bot (/status, /players, /records and /datacube)
+## Status bot (/status, /player-count, /player-details, /records and /datacube)
 
 `discord_status_bot.py` lets the owner and the members holding the **Contributor** role in the Bezgelor Discord ask
-the bot three things (`/records` has its own section below), and lets **anyone** in the server look things up with
+the bot four things (`/records` has its own section below), and lets **anyone** in the server look things up with
 `/datacube` (next section). It is the same bot (same application, same token) as the scripts above, and an operator script,
 not a server feature. Standard library only.
 
 ```
-/status    Bezgelor: online (ok)            /players    Bezgelor: 12 players online
-           Build: 1a2b3c4d5e                            PTR: 3 players online
+/status    Bezgelor: online (ok)            /player-count    Bezgelor: 12 players online
+           Build: 1a2b3c4d5e                                 PTR: 3 players online
            Uptime: 2 d 3 h 7 min
            Listeners: auth up, realm up, world up
-           PTR: online (ok)
+           Players: 12 players online
+           PTR: online (ok), 3 players online
+
+/player-details    Bezgelor: 12 players online
+                   Aurin Name, Draken Name, ... (every character in the world, by name)
+                   PTR: 3 players online
+                   Another Name, ...
 ```
 
 When the health API does not answer, the reply is "the server is not answering": that is the status. The PTR lines
@@ -130,7 +136,7 @@ appear only when `BEZGELOR_PTR_HEALTH_URL` is set.
 
 ```
 python3 discord_status_bot.py --check       # print the answers (and /records when configured); no Discord
-python3 discord_status_bot.py --register    # create /status, /players and /records in the guild
+python3 discord_status_bot.py --register    # create /status, /player-count, /player-details and /records in the guild
 python3 discord_status_bot.py               # run (the systemd service does this)
 ```
 
@@ -175,6 +181,13 @@ for 10 seconds, so a burst of commands reads the API once. Nothing else in the r
 from fixed words, the whitelisted status words, a build id of letters and digits, and numbers. No name, account,
 position, alert text or error text can reach a reply (a test plants them in the report and in the command), and
 mentions are disabled on every reply. The player count is already public on the website.
+
+`/player-details` adds the names of the characters in the world, from `GET http://127.0.0.1:4002/api/v1/players/online`
+on the same loopback API (kept 10 seconds too). Only each row's `character_name` is read, and only a name made of
+letters with single spaces, hyphens or apostrophes between them is shown; the account id and anything else in a row
+are dropped. Names are sorted and cut at about 1,500 characters per realm ("+N more"). The reply is public in the
+channel, like the others, and answers only the members allowed below. If that endpoint does not answer, the count
+is shown with "(names unavailable)".
 
 ### How it connects (nothing listens)
 
@@ -237,10 +250,10 @@ mistake in Discord's settings cannot open the commands to everyone.
 4. **Register the commands once:**
    `python3 /opt/bezgelor-tools/discord_status_bot.py --register --env-file /etc/bezgelor/discord-status-bot.env`.
    They are guild commands, so they appear at once. It replaces this application's commands in that guild with
-   exactly these (`/status`, `/players`, `/records`, `/datacube`, and `/rescue` and `/restore` with the admin API; the
+   exactly these (`/status`, `/player-count`, `/player-details`, `/records`, `/datacube`, and `/rescue` and `/restore` with the admin API; the
    list is replaced as a whole); run it again only when they change. If it answers 403, open the bot's invite URL again with
    the scopes `bot` and `applications.commands` and permissions 0 (that adds no permission).
-5. **Show them to Contributors.** `/status` and `/players` start hidden from everyone but administrators (`/datacube`
+5. **Show them to Contributors.** `/status`, `/player-count`, `/player-details` and `/records` start hidden from everyone but administrators (`/datacube`
    is visible to all). In Discord: Server
    Settings, Integrations, the bot, Manage; under Roles & Members add **Contributor** (for both commands, or for
    each). Skipping this only hides them; it never lets anyone else in.
