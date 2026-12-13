@@ -240,12 +240,13 @@ defmodule BezgelorWorld.Script.Commands do
     if match?(["ui" | _], args), do: nil, else: "/c scene #{Enum.join(args, " ")}"
   end
 
-  @place_usage "Usage: /c place show | here | set <x> <y> <z> [yaw] | nudge <x|y|z|yaw> <by> | near [metres] | pick [unit] | list | forget (yaw in degrees)"
+  @place_usage "Usage: /c place show | here | set <x> <y> <z> [yaw] | nudge <x|y|z|yaw|pitch|roll> <by> | near [metres] | pick [unit] | list | forget (yaw in degrees)"
 
   @doc """
   `/c place <words>`: the GM's target (a creature of the zone: a console, a button, a prop) is put somewhere while
   they watch, and where it was put is noted for the instance's data. `show`; `here` (where the GM stands, facing as
-  they face); `set <x> <y> <z> [yaw]`; `nudge <x|y|z|yaw> <by>` (metres, degrees); `list` (what was placed in this
+  they face); `set <x> <y> <z> [yaw]`; `nudge <x|y|z|yaw|pitch|roll> <by>` (metres, degrees; pitch and roll tip the unit, which
+  keeps them through the other words); `list` (what was placed in this
   world); `forget` (empties that list). A unit the client cannot select (a ring on the ground, an invisible unit) is
   picked from a list: `near [metres]` (the zone's creatures around the GM, nearest first, 30 m unless told; with `ui`
   one line, `[place:near] ` and then `<guid> <creature id> <x> <y> <z> <metres> <name>` for each of the nearest twelve, separated by ` | `), and
@@ -286,10 +287,10 @@ defmodule BezgelorWorld.Script.Commands do
             _ -> nil
           end
 
-        ["nudge", axis, by] when axis in ~w(x y z yaw) ->
+        ["nudge", axis, by] when axis in ~w(x y z yaw pitch roll) ->
           case number.(by) do
             nil -> nil
-            by when axis == "yaw" -> {:nudge, :yaw, by * :math.pi() / 180}
+            by when axis in ~w(yaw pitch roll) -> {:nudge, String.to_existing_atom(axis), by * :math.pi() / 180}
             by -> {:nudge, String.to_existing_atom(axis), by}
           end
 
@@ -354,15 +355,20 @@ defmodule BezgelorWorld.Script.Commands do
   defp place_line({:text, text}, _zone, ui), do: if(ui, do: "[place:msg] " <> text, else: text)
   defp place_line({_op, {:error, _}}, _zone, ui), do: if(ui, do: "[place:msg] Target a unit first.", else: "Target a creature first.")
 
-  defp place_line({op, {:ok, %{guid: guid, creature_id: id, position: {x, y, z}, yaw: yaw}}}, zone, ui) do
+  defp place_line({op, {:ok, %{guid: guid, creature_id: id, position: {x, y, z}, yaw: yaw} = placed}}, zone, ui) do
     degrees = Float.round(:math.fmod(yaw * 180 / :math.pi() + 360, 360), 1)
+    # (pitch and roll in degrees, -180..180, as a script's spawn takes them in radians)
+    tilt = fn angle -> Float.round(:math.atan2(:math.sin(angle), :math.cos(angle)) * 180 / :math.pi(), 1) end
+    {pitch, roll} = {tilt.(Map.get(placed, :pitch, 0.0)), tilt.(Map.get(placed, :roll, 0.0))}
     entry = %{"creature_id" => id, "position" => Enum.map([x, y, z], &Float.round(&1 / 1, 2)), "yaw" => degrees}
+    entry = if pitch != 0.0 or roll != 0.0, do: Map.merge(entry, %{"pitch" => pitch, "roll" => roll}), else: entry
     if op != :show, do: note_placed(zone, guid, entry)
     [x, y, z] = entry["position"]
+    tipped = if pitch != 0.0 or roll != 0.0, do: ", pitch #{pitch}, roll #{roll}", else: ""
 
     if ui,
       do: "[place:unit] #{guid} #{id} #{x} #{y} #{z} #{degrees}",
-      else: "Creature #{id} (unit #{guid}) at #{x}, #{y}, #{z}, yaw #{degrees}."
+      else: "Creature #{id} (unit #{guid}) at #{x}, #{y}, #{z}, yaw #{degrees}#{tipped}."
   end
 
   defp placed(zone) do

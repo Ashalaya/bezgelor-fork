@@ -1031,21 +1031,21 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       {:place_target, guid, op, pick} ->
         with target when is_integer(target) <- pick || get_in(state.player_info, [guid, :target]),
              %{entity: %{position: {x, y, z}} = entity} <- creature(state, target) do
-          yaw = elem(entity.rotation || {0.0, 0.0, 0.0}, 0)
+          {yaw, pitch, roll} = entity.rotation || {0.0, 0.0, 0.0}
 
-          {position, yaw} =
+          {position, {yaw, pitch, roll}} =
             case op do
-              {:to, position, to_yaw} -> {position, to_yaw || yaw}
-              {:nudge, :x, by} -> {{x + by, y, z}, yaw}
-              {:nudge, :y, by} -> {{x, y + by, z}, yaw}
-              {:nudge, :z, by} -> {{x, y, z + by}, yaw}
-              {:nudge, :yaw, by} -> {{x, y, z}, yaw + by}
-              _ -> {{x, y, z}, yaw}
+              {:to, position, to_yaw} -> {position, {to_yaw || yaw, pitch, roll}}
+              {:nudge, :x, by} -> {{x + by, y, z}, {yaw, pitch, roll}}
+              {:nudge, :y, by} -> {{x, y + by, z}, {yaw, pitch, roll}}
+              {:nudge, :z, by} -> {{x, y, z + by}, {yaw, pitch, roll}}
+              {:nudge, :yaw, by} -> {{x, y, z}, {yaw + by, pitch, roll}}
+              {:nudge, :pitch, by} -> {{x, y, z}, {yaw, pitch + by, roll}}
+              {:nudge, :roll, by} -> {{x, y, z}, {yaw, pitch, roll + by}}
+              _ -> {{x, y, z}, {yaw, pitch, roll}}
             end
 
-          {px, py, pz} = position
-          look = {px - :math.sin(yaw), py, pz - :math.cos(yaw)}
-
+          # (a unit keeps its pitch and roll: a tipped hull breach moved stays tipped)
           state =
             if op == :show,
               do: state,
@@ -1053,10 +1053,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
                 update_creatures(
                   state,
                   [target],
-                  &CreatureCombat.script_pose(&1, [{0, position, look}], now())
+                  &CreatureCombat.place(&1, position, {yaw / 1, pitch / 1, roll / 1})
                 )
 
-          {{:ok, %{guid: target, creature_id: entity.creature_id, position: position, yaw: yaw}},
+          {{:ok, %{guid: target, creature_id: entity.creature_id, position: position, yaw: yaw, pitch: pitch, roll: roll}},
            state}
         else
           _ -> {{:error, :no_target}, state}
