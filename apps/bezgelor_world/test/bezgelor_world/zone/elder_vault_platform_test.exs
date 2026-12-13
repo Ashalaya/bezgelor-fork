@@ -13,7 +13,8 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
 
   alias BezgelorData.Paths, as: PathData
   alias BezgelorData.Store
-  alias BezgelorWorld.Path.{Explorer, Missions}
+  alias BezgelorWorld.Path.{Explorer, MemoryStore, Missions}
+  alias BezgelorWorld.Scripts.ElderVaultDoor
   alias BezgelorWorld.Zone.{Creatures, Instance, Lifts}
 
   @world 1387
@@ -148,9 +149,55 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
       assert abs(dy - ty) < 2.5
     end
 
-    test "the zone does not spawn the door, so no unit stands in place of its map prop" do
+    test "the zone spawns the door on its map prop, shut" do
       {:ok, defs, _designed} = Creatures.world_spawn_defs(@world)
-      assert for(d <- defs, d.creature_id == @door, do: d) == []
+      assert [door_def] = for(d <- defs, d.creature_id == @door, do: d)
+      assert door_def.entity_type == 4
+      assert door_def.active_prop_id == @door_prop
+
+      {zone, _guid} = vault(at_panel())
+      door = unit(zone, @door, door_at())
+      refute open?(zone, door)
+    end
+
+    test "using the panel opens the door; it shuts when its timer fires" do
+      {zone, guid} = vault(at_panel())
+      door = unit(zone, @door, door_at())
+      hold_timers(zone, script(zone, "ElderVaultDoor").id)
+
+      Instance.activate_unit(zone, guid, unit(zone, @panel, @panel_at))
+      assert eventually(fn -> open?(zone, door) end, 8_000)
+
+      trigger(zone, "ElderVaultDoor", :on_timer, [:close, 1])
+      assert eventually(fn -> not open?(zone, door) end, 3_000)
+    end
+
+    test "the door's script is bound to Levian Bay and keeps the door open 60 s from the last use" do
+      assert {ElderVaultDoor, nil} in BezgelorWorld.Script.Registry.lookup(:map, @world)
+      assert ElderVaultDoor.open_ms() == 60_000
+    end
+
+    test "a player who rode to the top and passes the open door gets the vista's credit" do
+      id = 9_133_400 + rem(System.unique_integer([:positive]), 1000)
+      MemoryStore.reset(id)
+      on_exit(fn -> MemoryStore.reset(id) end)
+
+      {zone, guid} =
+        vault(at_panel(), id: id, character: [active_path: 3, world_zone_id: 1304])
+
+      Instance.activate_unit(zone, guid, unit(zone, @panel, @panel_at))
+      door = unit(zone, @door, door_at())
+      assert eventually(fn -> open?(zone, door) end, 8_000)
+
+      # Off the platform at the top: not there yet.
+      Instance.player_moved(zone, guid, top_of_ride(), nil)
+      Process.sleep(300)
+      refute vista_done?(id)
+
+      # Through the door to the vista.
+      {:ok, vista} = Store.get_world_location(@vista)
+      Instance.player_moved(zone, guid, {vista.position0, vista.position1, vista.position2}, nil)
+      assert eventually(fn -> vista_done?(id) end, 8_000)
     end
 
     test "the vista counts past the door, not at the top of the ride nor in the doorway on its side" do
@@ -165,6 +212,50 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
       assert Explorer.reached(row, progress, top_of_ride()) == []
       # A step short of the door on the ride's side.
       assert Explorer.reached(row, progress, {dx, dy + 2.0, dz + 0.5}) == []
+    end
+  end
+
+  defp at_panel, do: {-2744.0, -1330.5, -6121.5}
+
+  defp door_at do
+    [x, y, z] = captured_door().position
+    {x, y, z}
+  end
+
+  defp vault(position, opts \\ []) do
+    zone =
+      start_zone(
+        world_id: @world,
+        instance_id: 860_000 + System.unique_integer([:positive]),
+        scripts: [{:map, :all, ElderVaultDoor, nil}]
+      )
+
+    guid =
+      enter(
+        zone,
+        connection(),
+        [
+          position: position,
+          character: [level: 5, faction_id: 166] ++ Keyword.get(opts, :character, []),
+          health: 100_000
+        ] ++ Keyword.take(opts, [:id])
+      )
+
+    collect_packets(200)
+    {zone, guid}
+  end
+
+  defp unit(zone, creature_id, at) do
+    assert [%{entity: %{guid: guid}}] = creatures_of(zone, creature_id, at, 3.0)
+    guid
+  end
+
+  defp open?(zone, door), do: Instance.get_creature(zone, door)[:door_open] == true
+
+  defp vista_done?(id) do
+    case MemoryStore.dump(id).missions[@mission] do
+      %{completed: true} -> true
+      _ -> false
     end
   end
 
