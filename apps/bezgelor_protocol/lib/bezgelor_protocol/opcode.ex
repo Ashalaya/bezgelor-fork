@@ -74,6 +74,9 @@ defmodule BezgelorProtocol.Opcode do
 
   # Opcodes observed from the client that NexusForever doesn't name: {atom, value, name}.
   @extra [
+    # One float, sent from the player's movement update (0x1403a62f1) when a value of the
+    # movement state passes a threshold. The Genesis Prime server calls it impact_severity;
+    # the client shows no more than that, so it keeps its placeholder name.
     {:client_unknown_0x00FB, 0x00FB, "ClientUnknown0x00FB"},
     # Flight-path taxis, from the client (docs/research/2026-10-10-taxis.md):
     # Unit:PurchaseFlightPath's message and the unlocked-node add/clear
@@ -193,7 +196,9 @@ defmodule BezgelorProtocol.Opcode do
     {:server_spline_add, 0x081A, "ServerSplineAdd"},
     {:server_spline_modify, 0x081B, "ServerSplineModify"},
     {:server_spline_remove, 0x081C, "ServerSplineRemove"},
-    # 1 bit and three floats (layout only).
+    # 1 bit and three floats, sent once from the player's movement update (0x1403a5f15) with
+    # a position the update may have clamped. The Genesis Prime server calls it
+    # fell_below_floor; the client does not settle which name is right.
     {:client_game_camera_constrained, 0x00FC, "ClientGameCameraConstrained"},
     # Minimap marker: unit 32 and a 14-bit marker, not 16 as upstream; hidden: unit 32 and
     # 1 bit (handler string UnitMiniMapMarkerChanged for both).
