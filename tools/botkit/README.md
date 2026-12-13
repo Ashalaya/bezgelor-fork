@@ -212,7 +212,7 @@ the protocol reference in [docs/community/protocol](../../docs/community/protoco
 
 * **Terrain and path finding.** `Bot` interpolates height along a straight line and can walk through
   hills and over gaps. In the source checkout, [CheckedBot](../traversal/README.md#check-a-walk-before-sending-it)
-  can check that line against your client files before sending it in two test areas.
+  can check that line against the current world's terrain, structures and props before sending it.
 * **No zone changes on foot:** the client sends `ClientZoneChange` when it walks into another map zone, which
   needs map data the kit doesn't read. Teleports by the server work (the bot reloads and re-enters).
 * **Quest eligibility is a hint:** `GameData.offers` checks level and the quests a quest needs, not the

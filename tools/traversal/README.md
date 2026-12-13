@@ -1,26 +1,26 @@
 # Check headless walks against client geometry
 
-Use the offline tests to check the upper lab in world 2173. The server can accept movement packets from
-a bot whose straight line goes through scenery. This test estimates whether a standing character fits.
-The offline commands never connect to a realm, change a character or write extracted geometry.
-The [Explorer Door comparison](#compare-the-explorer-door-in-first-strike-mine) covers one
-stateful object in world 51 and a [walk through its opening](#walk-through-the-mine-door).
-The optional server tests produce inputs for replay. A connected Python bot can also
-[check each leg before sending it](#check-a-walk-before-sending-it).
+The server can accept a straight walk through scenery. Use `world_trace.py` to
+[check an ordinary Day One run](#check-an-ordinary-day-one-run) or a proposed walk.
+For a connected Python bot, [check each leg before sending it](#check-a-walk-before-sending-it).
+Both use the world ID and XYZ positions to locate the relevant client files. Adding a route
+requires no changes to the checker. The offline commands never connect to a realm,
+change a character or write extracted geometry.
 
-## Run the crossing checks
+## Get started
 
 1. From the repository root, use Python 3.11 or newer and an isolated environment.
 2. Point `WILDSTAR_CLIENT_INDEX` at your own build 16042 `ClientData.index`. The matching
    `ClientData.archive` must be beside it. Keep the client files and local traces outside Git.
-3. Run the pilot. On Windows with PowerShell, the commands are
+3. Run a four-metre walk that crosses a tile boundary in Arcterra. Expect `clear`.
+   On Windows with PowerShell, the commands are
 
    ```powershell
    python -m venv .tmp/walk
    $python = '.\.tmp\walk\Scripts\python.exe'
    & $python -m pip install -r tools/traversal/requirements.txt
    $env:WILDSTAR_CLIENT_INDEX = 'C:\Program Files (x86)\NCSOFT\WildStar\Patch\ClientData.index'
-   & $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX pilot
+   & $python -I tools/traversal/world_trace.py --index $env:WILDSTAR_CLIENT_INDEX --world 3335 --start 510 -853.125 2 --to 514 -852.75 2
    & $python -m unittest discover -s tools/traversal -v
    ```
 
@@ -30,12 +30,84 @@ The optional server tests produce inputs for replay. A connected Python bot can 
    python3 -m venv .tmp/walk
    .tmp/walk/bin/python -m pip install -r tools/traversal/requirements.txt
    export WILDSTAR_CLIENT_INDEX=/path/to/Patch/ClientData.index
-   .tmp/walk/bin/python -I tools/traversal/check_walk.py --index "$WILDSTAR_CLIENT_INDEX" pilot
+   .tmp/walk/bin/python -I tools/traversal/world_trace.py --index "$WILDSTAR_CLIENT_INDEX" --world 3335 --start 510 -853.125 2 --to 514 -852.75 2
    .tmp/walk/bin/python -m unittest discover -s tools/traversal -v
    ```
 
    Without client files, leave the variable unset and run only the unit test command after installing NumPy.
    Check the skip count. The archive tests run only when the variable is set.
+
+Repeat `--to X Y Z` for each waypoint. Y is the height of the feet. A second control on
+the same map should report `blocked` at rock 7113101 and exit 1.
+
+```powershell
+& $python -I tools/traversal/world_trace.py --index $env:WILDSTAR_CLIENT_INDEX --world 3335 --start 404 -846.875 126 --to 412 -845.875 126
+```
+
+## Check an ordinary Day One run
+
+1. Add `DAY_ONE_WALK_TRACE` to the environment of a [Day One test](../../apps/bezgelor_world/test/e2e/day_one_test.exs).
+   Choose a new absolute filename ending in `.jsonl` for each test. Parallel lanes in one test
+   can share it. The file contains positions, world, instance, build and interruption codes.
+   This example runs a short test from the repository root on a configured Linux test server.
+   It skips the optional Windows packet parser.
+
+   ```sh
+   out=$(mktemp -d)
+   (cd apps/bezgelor_world && REQUIRE_DATABASE=1 REQUIRE_CLIENT_DATA=1 \
+     DAY_ONE_WALK_TRACE="$out/walks.jsonl" DAY_ONE_REPORT_DIR="$out/reports" \
+     DAY_ONE_ORACLE=0 DAY_ONE_TIME_BUDGET=100 DAY_ONE_MODES=strict \
+     mix test test/e2e/day_one_test.exs --include day_one --seed 0)
+   ```
+
+2. Check that the test ran and passed. A failed or interrupted process can leave an
+   incomplete file. Each line records one leg, beginning with the bot's starting position
+   and continuing with the positions it sent. Turns in place are omitted. The recorder
+   marks interrupted legs as unknown and keeps separate walks apart across teleports.
+3. Copy `$out/walks.jsonl` to `.tmp/walks.jsonl` on the machine with the client files.
+   Use the environment from [Get started](#get-started).
+
+   ```powershell
+   & $python -I tools/traversal/world_trace.py --index $env:WILDSTAR_CLIENT_INDEX --file .tmp/walks.jsonl
+   ```
+
+The report lists one-based records and zero-based segments within each walk.
+Exit 0 means all walks cleared. Exit 1 means at least one blocked. Exit 2 takes
+precedence if anything is unknown, including empty input. Check `totals` in all cases.
+`surface` identifies terrain, a structure or a prop. Check `initial_height_mismatch`
+before attributing a failure to an obstacle. An unreachable floor at the initial
+position can invalidate the entire walk. A missing location means the checker could
+not assemble a reliable scene. A clear prediction does not confirm retail behavior.
+
+On 2026-12-13 three parallel strict lanes produced 46 walks with 1,455 movement
+segments in worlds 426, 990 and 1387. Of those, 11 cleared, four were unknown and
+31 failed the geometry check. Four failures involved props. The remaining 27 involved
+terrain, including nine starting height mismatches. The server test completed successfully.
+These counts describe that run and can change as bots choose different destinations.
+
+## How geometry is selected
+
+`World.tbl` maps a world to its map assets. In build 16042, 1,767 world IDs share
+115 maps with 14,542 full-detail tiles. These counts describe available files.
+Several IDs share a map and individual walks can still lack coverage. The checker
+loads only the tiles touched by the moving body, resolves nested group placements,
+and reads structure manifests, dressing props and model collision arrays. It retains
+multiple floor heights so that a tunnel can pass under terrain. Split legs crossing
+more than 16 tiles. Use the [designed values](../../docs/design/designed-values.md#headless-walking-tests)
+for the body, sampling, tile and cache limits.
+
+For a manually observed two-state door, append `--door PROP_ID STAND_STATE` to the
+coordinate command. Only states 3 and 4 are accepted. Day One's geometry trace does
+not capture door state. When a possible moving mesh intersects that walk, the result
+is unknown. The checker also leaves missing files, unrecognized layouts and missing
+floor support unverified. It does not simulate NPCs, animation, quest phasing, water,
+jumps, slides or a character's ability to steer around an obstacle.
+
+## Run the crossing checks
+
+The remaining location-specific commands are calibration and replay fixtures. Run
+`& $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX pilot`
+in PowerShell for the upper lab.
 
 The pilot returns JSON. Exit 0 (`matched`) requires all 13 crossing and console checks and all four
 `approaches` to agree with the baseline. Exit 1 means a mismatch. Exit 2 means the baseline could
@@ -122,15 +194,15 @@ client physics in this run.
 
 `CheckedBot` is an opt-in subclass of [Bot Kit's Bot](../botkit/README.md). Install the
 traversal requirements and set the client index as above. To test the guard locally without
-logging in, run the following from the repository root. The two archive tests need the index.
+logging in, run the following from the repository root. The archive tests need the index.
 
 ```powershell
 & $python -B -m unittest discover -s tools/traversal -p test_checked_bot.py -v
 ```
 
-For a connected test, import the helper from the checkout. This example assumes your existing
-Bot Kit test logs a test character into world 51 at `CHAMBER_SIDE`. It sends real movement
-when the path is clear. Wait for the door to be visible and its animation to finish first.
+For a connected test, import the helper from the checkout and use it in place of
+`Bot`. The bot selects the current world after login and after each world change.
+You can optionally pass `world_id` to restrict it to a single world.
 
 ```python
 import os
@@ -138,29 +210,29 @@ import sys
 
 sys.path.insert(0, "tools/traversal")
 from checked_bot import CheckedBot, WalkRejected
-from mine import MINE_SIDE
 
-bot = CheckedBot(index=os.environ["WILDSTAR_CLIENT_INDEX"], world_id=51)
-
-async def cross_from_chamber(bot):
-    try:
-        return await bot.move_to(MINE_SIDE, within=0.01, timeout=10)
-    except WalkRejected as error:
-        print(error.status, error.result or str(error))
-        raise
+async def walk(host, email, password, name, destination):
+    async with CheckedBot(host, index=os.environ["WILDSTAR_CLIENT_INDEX"]) as bot:
+        await bot.login(email, password)
+        roster = await bot.characters()
+        await bot.enter_world(next(c for c in roster.characters if c.name == name))
+        try:
+            return await bot.move_to(destination, within=0.01)
+        except WalkRejected as error:
+            print(error.status, error.result or str(error))
+            raise
 ```
 
-Construct the bot before connecting. Use the usual login and character selection, then call
-`await cross_from_chamber(bot)`. For the upper lab, select `world_id=2173` and walk to a
-destination within the [lab bounds](#lab-scope-and-assumptions). Other worlds are unsupported.
-The helper reads the archive once, requires movement control of a living player and previews
+Use a test character. The example sends real movement when the path is clear.
+The helper opens the archive once, requires movement control of a living player and previews
 the full leg at the current update interval, requested speed and arrival radius. It checks
 the encoded XYZ positions, including the stop. A blocked or unknown preview raises
 `WalkRejected` before any movement. Its `result` contains the failing sample when available.
 
-In the mine, the bot needs one visible door of creature type 17462 bound to prop 884629.
-It selects the raised mesh for stand state 3 and the lowered mesh for 4. Coverage ends
-1 cm off the [measured line](#walk-through-the-mine-door). A state change during a walk
+For a two-state door that could affect the walk, the bot needs one visible door
+bound to the placement. It selects the first mesh for stand state 3 and the second
+for 4. This ordering matched the mine door and remains an estimate elsewhere.
+Wait for the animation to finish before crossing. A relevant state change during a walk
 halts further progress. The bot can send a stationary stop at the last written position
 while it still controls the same player there. It discards a stale walk after a teleport,
 server correction or loss of control. A malformed tracked update can require re-entering
@@ -240,7 +312,7 @@ the Day One movement budget and tests the encoded XYZ segments against static ge
 A missing turn, incomplete export or mismatched plan gives exit 2. An obstruction gives exit 1.
 The Windows character has walked sections of the passage. The connected round trip uses a bot.
 
-## Check positions sent by a headless client
+## Check a lab calibration trace
 
 Save the initial XYZ position followed by each proposed XYZ position, in order, for one continuous
 walk in the same instance. For example, save the following as `.tmp/walk.json` for a short test.
