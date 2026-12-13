@@ -189,7 +189,12 @@ b.definition = definition(
            # in WorldZone 4625 "Incubation Complex", outside the airlock's outer door, which the group passes before 4426 (done at
            # 48711 inside the airlock, 28 m further in) opens it (derived). Being inside the zone does it as well (designed reading,
            # reports 1361, 1430, 1609, 1720; switch config :bezgelor_world, event_enter_zones: false).
-           'enter_zones': {'4421': 4625},
+           # 4420 "Search inside the Biomatics Chamber for $(creature=67931)" (Script) is the same: its WorldLocation2 48732 is a
+           # 1 m marker in WorldZone 4629, the chamber's last room, at its door 72 m from Crewmate Syrus, and the server samples
+           # the marker's 5 m once a second, so a group that walks or fights round it reaches Syrus with the search open and his
+           # corpse (4432) shut (report 2301). Being in any room of the Biomatics Chamber (4622, the parent of 4626-4631) does it
+           # as well; the step before (4429) is done in its airlock 4630, so it is done on entering (designed reading).
+           'enter_zones': {'4421': 4625, '4420': 4622},
            # The prototypes (4423, 4449, 4450) stand from the airlock on and open after 4421; one killed before then used to count
            # for nothing and never came back (reports 1720, 1859). Keep early credit for Project "Matron" (4417) as a fallback,
            # although her regular spawn now waits for the kill objective (report 2273). Designed; switch config
