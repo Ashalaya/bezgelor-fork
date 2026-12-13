@@ -563,6 +563,21 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert creatures_of(zone, 32_777, {116.54, -873.84, 94.87}, 5.0) == [], "the Blood Pit gate is not spawned"
     end
 
+    # GitHub #1948: [Dungeon] Into the Flames (9446) could not be handed in. Its receiver, the Toric Antevian
+    # hologram 47082, had no spawn at the receiver location (WorldLocation2 45073, in this world), only one in
+    # Auroria, where its prerequisite (event 161's objective 1695 done) keeps it from being used.
+    test "the receiver of Into the Flames stands at its receiver location, with the briefing it needs done" do
+      {receiver, at} = Dungeon.flames_receiver()
+      assert receiver in BezgelorWorld.Quest.Relations.receivers(9446)
+      assert {:ok, %{worldId: 1336, position0: x, position2: z}} = BezgelorData.Store.get_world_location(45_073)
+      assert_in_delta x, elem(at, 0), 0.01
+      assert_in_delta z, elem(at, 2), 0.01
+
+      zone = dungeon_zone()
+      assert [_] = creatures_of(zone, receiver, at, 1.0)
+      assert eventually(fn -> status_of(zone, 1695) == :succeeded end, 3_000)
+    end
+
     test "Grond engaged: eight cages; a player who steps into one is clamped (Bone Clamp 40784), the cage is spent and challenge 975 is lost" do
       capture_events(~w(mechanic)a)
       zone = dungeon_zone()
