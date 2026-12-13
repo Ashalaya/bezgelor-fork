@@ -2236,6 +2236,7 @@ docs/research/2026-10-14-death-and-flavour.md.
   Holo-Crypts stood in the camps (patch notes 2014-07-31: "wake at the Holocrypt in Camp
   Virdian"), which is where the terminals stand; the client data has no Holo-Crypt table —
   `BezgelorWorld.HoloCrypt.open_world/1` — reference (units), guess (terminals)
+- `Open-world Holo-Crypts: the player's own WorldZone first, then its parent zones, and the whole world only when that chain holds none` — a world holds several zones (Galeras and Algoroc are both world 51), and a death in one should not wake the player in the other (#1770); retail's Holo-Crypts stood in their own zone's camps. Always on, no switch. Tradeoff: a player near a border may be sent to a farther terminal in their own zone. A candidate with no zone of its own takes the map's zone at its place (`BezgelorData.ZoneMap`); the player's zone is read the same way, and with no terrain file the nearest of the world is used, as before — `BezgelorWorld.HoloCrypt.open_world/1` — derived
 - `Instance Holo-Crypts: the start; a Holo-Crypt an objective names once it succeeded (Stormtalon's
   Lair 4867 "Enable the Invoker's Holocrypt"); the place of every boss the group defeated` — patch
   notes: Datascape holocrypts unlocked after mini-bosses (2014-07-01), Skullcano's outside
