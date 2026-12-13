@@ -3608,6 +3608,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Hidden objectives nothing can drive** (hidden flag, no data, no target
   group, no marker) complete along with the quest's other objectives.
   Status: designed.
+  A hidden VirtualCollect (32) with no target group, no marker, no text and no
+  unit the client ties to it (`ObjectiveRules.anim_tied?/1`) is one of them:
+  its `data` is a virtual item, not a unit, and no spell, script or creature
+  names it. Seven required rows (Side Effects 7752/8076, Refrigerator Raiders
+  8025/8848, Absence Makes the Parts Grow Fonder 9149/9161) and twelve
+  optional ones have this shape; "Side Effects" stayed at 0/4 on 18062 after
+  its visible steps were done (GitHub 1958). Where: `Info.undriven?/1`.
+  Status: designed (2026-12-13).
 - **Kill credit goes to everyone on the threat list** (NF), plus group members
   (see Groups). Status: NF-default.
 - **VirtualCollect** advances on activating or killing a creature of its

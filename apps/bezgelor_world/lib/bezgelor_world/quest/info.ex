@@ -627,15 +627,33 @@ defmodule BezgelorWorld.Quest.Info do
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
       completed these;
+    * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
+      unit the client ties to it: its `data` is a virtual item, not a unit, so it names
+      nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
+      item 1060 "Researcher Anton's Field Journal Notes", count 4, beside the visible
+      "Collect Anton's Field Journal Pages" (15932). Seven required rows have this shape
+      (Side Effects 7752 and 8076, Refrigerator Raiders 8025 and 8848, Absence Makes the
+      Parts Grow Fonder 9149 and 9161); twelve more are optional;
     * the designed stand-in of audit class `sole_step` (`ObjectiveRules.sole_step_stand_in?/1`:
       "Look to the sky", They're Back! 3766, the quest's only objective). Our design,
       not retail evidence (bez-8fzv).
   """
   def undriven?(objective) do
     (hidden?(objective) and objective.data == 0 and Map.get(objective, :target_group, 0) == 0 and
-       Map.get(objective, :locations, []) == []) or
+       Map.get(objective, :locations, []) == []) or unitless_virtual_collect?(objective) or
       BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective)
   end
+
+  @virtual_collect 32
+
+  defp unitless_virtual_collect?(%{type: @virtual_collect, id: _} = objective) do
+    hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
+      Map.get(objective, :locations, []) == [] and
+      BezgelorWorld.Quest.ObjectiveRules.virtual_collect_text_units(objective) == [] and
+      not BezgelorWorld.Quest.ObjectiveRules.anim_tied?(objective)
+  end
+
+  defp unitless_virtual_collect?(_objective), do: false
 
   # QuestObjectiveType: CollectItem (data = item), ObtainSchematic (data = a tradeskill
   # schematic: the player must hold what it makes; "Obtain ... for the Logistic Officers").
