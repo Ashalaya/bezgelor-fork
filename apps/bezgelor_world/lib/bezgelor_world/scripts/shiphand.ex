@@ -584,24 +584,46 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       near == [] ->
         {[{:stop, ref}, again], s}
 
+      # at an anchor whose wave is still alive: the escort stays put (see wave_holds?/3)
+      escort[:hold] && wave_holds?(ctx, e, escort[:hold]) ->
+        {[{:stop, ref}, again], s}
+
+      # the wave is dead, or its wait ran out: walk on to the next anchor
+      escort[:hold] ->
+        {[{:move_to, ref, target, e["speed"] || 6.0}, again],
+         Map.put(s, name, Map.delete(escort, :hold))}
+
       Context.distance(runner.position, target) < (e["arrive"] || 5.0) ->
         next = leg + 1
         last? = next + 1 >= length(path)
+        wave_tag = :"#{name}_wave_#{next}"
 
         waves =
           for c <- get_in(e, ["waves", to_string(next)]) || [],
               do:
                 {:spawn, creature(c, difficulty(ctx)), ring(target, 8.0, 3),
-                 spawn_opts(ctx, world, %{"aggro" => true}, :escort_wave)}
+                 spawn_opts(ctx, world, %{"aggro" => true}, wave_tag)}
 
-        if last? do
-          :telemetry.execute([:bezgelor, :shiphand, :escort], %{leg: next}, %{event: "arrived"})
-          {[if(e["stay"], do: {:stop, ref}, else: {:despawn, ref})], Map.put(s, name, :done)}
-        else
-          ahead = position(Enum.at(path, next + 1))
+        cond do
+          last? ->
+            :telemetry.execute([:bezgelor, :shiphand, :escort], %{leg: next}, %{event: "arrived"})
+            {[if(e["stay"], do: {:stop, ref}, else: {:despawn, ref})], Map.put(s, name, :done)}
 
-          {waves ++ [{:move_to, ref, ahead, e["speed"] || 6.0}, again],
-           Map.put(s, name, %{escort | leg: next})}
+          e["wait_for_waves"] == true and waves != [] ->
+            {waves ++ [{:stop, ref}, again],
+             Map.put(
+               s,
+               name,
+               escort
+               |> Map.put(:leg, next)
+               |> Map.put(:hold, %{tag: wave_tag, since: Context.now(ctx)})
+             )}
+
+          true ->
+            ahead = position(Enum.at(path, next + 1))
+
+            {waves ++ [{:move_to, ref, ahead, e["speed"] || 6.0}, again],
+             Map.put(s, name, %{escort | leg: next})}
         end
 
       runner.ai_state in [:idle, :aware] ->
@@ -610,6 +632,26 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       true ->
         {[again], s}
     end
+  end
+
+  # An escort that waits for its wave (`wait_for_waves` in its block) holds at the anchor while any creature the wave
+  # spawned is alive. The hold ends `wave_wait_max_ms` after the arrival (default 90 s), so a wave that never dies
+  # cannot stall the walk.
+  defp wave_holds?(ctx, e, %{tag: tag} = hold) do
+    escort_hold?(
+      hold,
+      e,
+      Context.now(ctx),
+      Enum.any?(Context.spawned(ctx, tag), &match?(%{alive?: true}, Context.creature(ctx, &1)))
+    )
+  end
+
+  @doc """
+  Whether an escort holds at its anchor: `hold` is `%{since: ms}`, the time it arrived; `living?` says whether a creature of its
+  wave is alive. It holds while the wave lives and `wave_wait_max_ms` (default 90 s) has not passed since the arrival.
+  """
+  def escort_hold?(%{since: since}, e, now, living?) do
+    now - since < (e["wave_wait_max_ms"] || 90_000) and living?
   end
 
   # -- the end --------------------------------------------------------------------------
@@ -647,9 +689,39 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       zone_id: world
     )
 
-    {projections_down(world) ++ [{:match, :finish, outcome}, {:cancel_timers}],
+    {projections_down(world) ++ exit_ship(world) ++ [{:match, :finish, outcome}, {:cancel_timers}],
      Map.put(s, :projections, MapSet.new())}
   end
+
+  @instance_portal 14
+
+  @doc """
+  The way out. A shiphand's `shiphand.exit` block names the client's exit object of the world (an InstancePortal of type 3,
+  Creature2 69013 "Transport from Fragment Zero" with its Teleport from Fragment Zero activate spell) and where it stands; it is
+  put up when the mission's event has ended, in success or in failure, so a group is never left on the asteroid with nothing to
+  click. Without a block, or with the block's `switch` (a `:bezgelor_world` key, `fragment_zero_exit`) false, nothing is put up.
+  Designed (docs/design/designed-values.md, "Shiphand exits"): the client has the object but no spawn of it survives.
+  """
+  def exit_ship(world) do
+    with %{"creature" => creature, "at" => at} = block <- config(world)["exit"],
+         true <- exit_switch?(block) do
+      [
+        {:spawn, creature, position(at),
+         %{
+           entity_type: @instance_portal,
+           tag: :exit,
+           yaw: (block["yaw"] || 0.0) * :math.pi() / 180
+         }}
+      ]
+    else
+      _ -> []
+    end
+  end
+
+  defp exit_switch?(%{"switch" => switch}) when is_binary(switch),
+    do: Application.get_env(:bezgelor_world, String.to_atom(switch), true) != false
+
+  defp exit_switch?(_), do: true
 
   # -- the event script -----------------------------------------------------------------
 

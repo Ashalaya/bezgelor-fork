@@ -3,13 +3,14 @@ defmodule BezgelorWorld.Combat.MomentOfOpportunityTest do
   A creature's cast interrupted by crowd control (no interrupt armor left):
   its viewers see the cast bar stop (ServerSpellFinish), it gets a Moment of
   Opportunity (Vulnerability, CCState 9, 4 s: it stops acting) and takes 50%
-  more damage, which the combat log flags (target_vulnerable).
+  more damage (DamageCalculator).
   """
   use BezgelorDb.DataCase
 
   import BezgelorWorld.CombatCase
 
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @kick 38017
   # [Brawler] Yeti - Melee Charged Attack: a 3 s cast.
@@ -27,20 +28,6 @@ defmodule BezgelorWorld.Combat.MomentOfOpportunityTest do
     {:ok, cast_id, r} = PacketReader.read_uint32(r)
     {:ok, spell4, _} = PacketReader.read_bits(r, 18)
     {cast_id, spell4}
-  end
-
-  # CombatLogDamage: type (6), six uint32 amounts, then target_vulnerable.
-  defp damage_log(payload) do
-    case payload |> PacketReader.new() |> PacketReader.read_bits(6) do
-      {:ok, 3, r} ->
-        {:ok, mitigated, r} = PacketReader.read_uint32(r)
-        r = Enum.reduce(1..5, r, fn _, r -> elem(PacketReader.read_uint32(r), 2) end)
-        {:ok, vulnerable, _} = PacketReader.read_bits(r, 1)
-        {mitigated, vulnerable == 1}
-
-      _ ->
-        nil
-    end
   end
 
   test "interrupting a creature's cast: the cast bar stops, Moment of Opportunity, +50% damage", ctx do
@@ -80,14 +67,16 @@ defmodule BezgelorWorld.Combat.MomentOfOpportunityTest do
     c = creature(ctx.zone, creature)
     assert 9 in BezgelorWorld.Spell.Auras.cc_states(c.auras), "no Vulnerability on the creature"
 
-    # Its health bar is purple: hits on it are flagged vulnerable.
+    # Its health bar is purple and hits on it land. A direct hit's result rides in its ServerSpellGo
+    # (the client logs it from there; the result has no vulnerable bit). The +50% is
+    # DamageCalculatorTest's.
     flush_sent()
     BezgelorWorld.Zone.Instance.set_target(ctx.zone, player, creature)
     Process.sleep(1_100)
     BezgelorWorld.Zone.Instance.default_attack(ctx.zone, player)
 
-    logs = for {:server_combat_log, data} <- collect(1_000, 1), d = damage_log(data), d != nil, do: d
-    assert Enum.any?(logs, fn {_, vulnerable} -> vulnerable end), "no vulnerable hit in #{inspect(logs)}"
+    hits = for {^player, ^creature, _spell, amount} <- SpellPacketDecode.go_hits(collect(1_000, 1)), do: amount
+    assert Enum.any?(hits, &(&1 > 0)), "no hit on the vulnerable creature in #{inspect(hits)}"
 
     # No swings while it lasts; 4 s later it's gone and the creature fights on.
     eventually(fn -> 9 not in BezgelorWorld.Spell.Auras.cc_states(creature(ctx.zone, creature).auras) end, 6_000)

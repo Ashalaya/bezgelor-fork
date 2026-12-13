@@ -21,6 +21,7 @@ defmodule BezgelorWorld.Progress.Feed do
   | `path.changed` | `{:path_changed, path}` | actor |
   | `currency.changed`, gains from loot, quests and script rewards (public events, challenges) | `{:currency, currency_type, amount}` | actor |
   | `item.acquired` from loot | `{:loot, item_id, count, quality}` | actor |
+  | `item.acquired`, any source | `{:item_acquired, item_id}` | actor |
   | `taxi.flight` | `{:taxi_node, origin}`, `{:taxi_node, destination}` | actor |
   | `group.joined` | `{:group_joined}` | actor |
   | `social.emote` | `{:emote, creature_id, emote_id}` | actor |
@@ -89,8 +90,10 @@ defmodule BezgelorWorld.Progress.Feed do
       when is_integer(a) and a > 0 and source in @earned_sources,
       do: [{cid, {:currency, m[:currency_type] || m[:currency_id], a}}]
 
-  def translate(:item_acquired, %{character_id: cid, source: :loot, item_id: item, amount: n} = m),
-    do: [{cid, {:loot, item, n, m[:quality]}}]
+  def translate(:item_acquired, %{character_id: cid, item_id: item} = m) when is_integer(cid) do
+    loot = if m[:source] == :loot, do: [{cid, {:loot, item, m[:amount], m[:quality]}}], else: []
+    loot ++ [{cid, {:item_acquired, item}}]
+  end
 
   def translate(:taxi_flight, %{character_id: cid, taxi_node_id: from, destination: to}),
     do: [{cid, {:taxi_node, from}}, {cid, {:taxi_node, to}}]

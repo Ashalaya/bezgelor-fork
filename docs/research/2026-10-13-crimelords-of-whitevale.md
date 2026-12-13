@@ -97,3 +97,7 @@ See the client-test issue #262.
 Client test: #262. Leftovers (enhancement): #263 bikes and carrying, #264 CSI minigames, escorts and finding objectives, #265 boss
 mechanics beyond the ability lists, #266 notoriety, the rookie challenge, the rematch and the hub, #267 Level 3. The registry lint
 (#242) finds no per-id objective references in the new scripts: the chains and credit are data.
+
+Entrance (2026-12): the group now arrives at WorldLocation2 32423 (zone 2244, the Blood Scions Clubhouse, facing 34.3 degrees),
+the start in contributed world data (michaeln23), instead of the clubhouse anchor 32286 that objectives 1394, 1398 and 1411 ("Get
+to the Blood Scions Clubhouse") use as their goal (guess; `tools/research/crimelords.py`).

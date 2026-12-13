@@ -118,6 +118,8 @@ defmodule BezgelorWorld.Pvp.WalatikiZoneTest do
     for {:server_quest_lua_event, <<b0, b1, _::binary>>} <- packets, do: b0 + ((b1 &&& 0x3F) <<< 8)
   end
 
+  defp sub_objective(zone, id), do: public_events(zone)[366].objective_states |> Enum.find(&(&1.id == id))
+
   defp objective_count(zone, objective) do
     public_events(zone)[217].objective_states |> Enum.find(&(&1.id == objective)) |> Map.fetch!(:count)
   end
@@ -145,6 +147,22 @@ defmodule BezgelorWorld.Pvp.WalatikiZoneTest do
       assert event.members == 2
       # Red 775 and Blue 776, five masks each
       assert Enum.map(event.objective_states, & &1.required) |> Enum.sort() == [5, 5]
+    end
+
+    test "the sub event 366 shows Prepare for Battle in the countdown, then the fight objective", %{zone: zone} do
+      Instance.pvp(zone, {:setup, setup_message()})
+      assert eventually(fn -> public_events(zone)[217] && public_events(zone)[366] end, 3_000)
+
+      Instance.pvp(zone, {:state, :preparation})
+      assert eventually(fn -> match?(%{status: :active}, sub_objective(zone, 1392)) end, 3_000)
+      assert %{status: :inactive} = sub_objective(zone, 1383)
+
+      Instance.pvp(zone, {:state, :in_progress})
+      assert eventually(fn -> match?(%{status: :active}, sub_objective(zone, 1383)) end, 3_000)
+      assert eventually(fn -> match?(%{status: :succeeded}, sub_objective(zone, 1392)) end, 3_000)
+
+      Instance.pvp(zone, {:finish, 0, :completed})
+      assert eventually(fn -> public_events(zone)[366].status in [:success, :failure] end, 3_000)
     end
 
     test "the two totems stand at their bases", %{zone: zone} do

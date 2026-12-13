@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
         "encounter": {
           "creature_id": 26732,
           "leash_range": 60.0,             // reset when farther than this from the pull spot
+          "run_speed": 10.0,               // m/s it chases at, in place of its model's (none: the model's)
           "despawn_on_reset": true,        // a wipe despawns it (world bosses)
           "auto_attack": true,             // or false, or [spell4 ids] replacing its swings
           "stationary": false,             // never chases (casts at range)
@@ -77,6 +78,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
 
     * `{"cast": id, "target": t}`
     * `{"say": text}`, `{"yell": text}`, `{"emote": emote_id}`
+    * `{"story_panel": text_id, "ms": 5000, "type": "urgent"}`: a LocalizedText line in a story panel to every
+      player in the zone (ServerStoryPanelCustomShow; by default the Urgent window, a boss's centre-screen
+      warning, for 5 s)
     * `{"spawn": creature_id, "count": n, "radius": r, "tag": "adds", "attack": true, "faction": f, "level": l}`
       (a spawned creature has no faction of its own: name the Creature2 row's, or it is neutral)
     * `{"despawn": "adds"}` (a tag) or `{"despawn": "self"}`
@@ -116,17 +120,28 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       on each) and `cast` (a Spell4 it casts on itself when it appears).
     * ability `while_casting` (Protogames Academy): the ability fires even while the boss is in the middle of a
       cast (the meteors that fall during Wrathbone's 30 s Meteor Storm); without it a busy boss waits.
+    * ability `"target_range": "spell"` (Protogames Academy): a random (or nearest, farthest) player is picked
+      within the ability's own Spell4 maxRange instead of the default 40 m (a number sets it
+      outright): Seek-N-Slaughter's Homing Missile reaches anyone in his room.
+    * ability `"draw_telegraphs": false` (Protogames Academy): the cast names no TelegraphPositions, so the client
+      draws none of its rows that it places only there (telegraphDamageFlags 0x4000); its cast bar shows and its
+      telegraphs still select whom it hits (a Bomb-O-Tron's Explosion: players run to the bomb to kill it).
     * `"interrupt_armor_recharge": false` (Protogames Academy): armor that an interrupt took does not come back
       on the timer or when a crowd control ends; it stays taken until the script sets the armor again or the boss
       resets. The script flag `armor_recharge` (`{"flags": {"armor_recharge": false}}`) does the same for the
       length of one mechanic.
     * `hazard.damage_scale` (Skullcano): the damage scale of the hazard creature, so
       that the boss's attack from a unit on the player is tuned like the boss's own.
+    * `hazard.cast_at: "player"` (Protogames Academy): the hazard casts at the player it was aimed at, not at
+      itself, so a telegraph the client places on the cast's primary target is drawn on the player and goes where
+      they go (Seek-N-Slaughter's Homing Missile). One target only: the first the ability picks.
 
   `parse_encounter/1` turns a JSON block (string keys) into the spec map the
   runner uses; it also accepts the same shape with atom keys, so an encounter
   can be written as Elixir data.
   """
+
+  alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
 
   require Logger
 
@@ -355,6 +370,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       creature_id: get(enc, :creature_id),
       difficulty: difficulty,
       leash_range: (get(enc, :leash_range, @default_leash) || @default_leash) / 1,
+      run_speed: run_speed(get(enc, :run_speed)),
       aggro_range: get(enc, :aggro_range),
       aggressive: get(enc, :aggressive, false) == true,
       passives: List.wrap(get(enc, :passives, [])),
@@ -449,10 +465,16 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       hazard: hazard(get(a, :hazard)),
       burst: burst(get(a, :burst)),
       while_casting: get(a, :while_casting, false) == true,
+      draw_telegraphs: get(a, :draw_telegraphs, true) != false,
+      target_range: target_range(get(a, :target_range)),
       actions: actions(get(a, :actions, [])),
       label: get(a, :provenance)
     }
   end
+
+  defp target_range("spell"), do: :spell
+  defp target_range(r) when is_number(r), do: r / 1
+  defp target_range(_), do: nil
 
   defp burst(nil), do: nil
   defp burst(b), do: %{count: get(b, :count, 1), every_ms: get(b, :every_ms, 1_000)}
@@ -465,7 +487,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       linger_ms: get(h, :linger_ms, 3_000),
       level: get(h, :level),
       faction: get(h, :faction),
-      damage_scale: get(h, :damage_scale)
+      damage_scale: get(h, :damage_scale),
+      cast_at: if(to_string(get(h, :cast_at, "")) == "player", do: :player, else: :self)
     }
   end
 
@@ -485,6 +508,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       Map.has_key?(a, "say") -> [{:say, :self, text(a["say"])}]
       Map.has_key?(a, "yell") -> [{:yell, :self, text(a["yell"])}]
       Map.has_key?(a, "emote") -> [{:emote, :self, a["emote"]}]
+      Map.has_key?(a, "story_panel") -> [story_panel(a)]
       Map.has_key?(a, "spawn") -> [spawn_action(a)]
       Map.has_key?(a, "despawn") -> [{:despawn, despawn_target(a["despawn"])}]
       Map.has_key?(a, "signal") and is_integer(a["signal"]) ->
@@ -505,6 +529,20 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       Map.has_key?(a, "push") -> [{:push, players_ref(a["push"]), List.to_tuple(a["to"])}]
       true -> raise ArgumentError, "unknown encounter action #{inspect(a)}"
     end
+  end
+
+  defp story_panel(a) do
+    type =
+      case a["type"] || "urgent" do
+        t when is_integer(t) ->
+          t
+
+        t ->
+          Enum.find_value(ServerStoryPanelCustomShow.types(), fn {name, n} -> if Atom.to_string(name) == t, do: n end) ||
+            raise ArgumentError, "unknown story panel type #{inspect(t)} in #{inspect(a)}"
+      end
+
+    {:packet, :players, ServerStoryPanelCustomShow.new(type, a["story_panel"], duration_ms: a["ms"] || 5_000)}
   end
 
   defp text(id) when is_integer(id), do: {:text_id, id}
@@ -558,6 +596,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   defp target("nearest"), do: :nearest
   defp target("farthest"), do: :farthest
   defp target(other), do: raise(ArgumentError, "unknown target #{inspect(other)}")
+
+  defp run_speed(speed) when is_number(speed) and speed > 0, do: speed / 1
+  defp run_speed(_speed), do: nil
 
   defp get(map, key, default \\ nil) do
     case Map.fetch(map, key) do

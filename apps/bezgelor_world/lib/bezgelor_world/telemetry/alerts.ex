@@ -18,6 +18,7 @@ defmodule BezgelorWorld.Telemetry.Alerts do
   | `:abuse_*` | a gross abuse detector is over its threshold (`BezgelorWorld.Telemetry.Abuse`) | per detector |
   | `:write_behind_lag` | saving player progress lags: the oldest queued write, or the p95 lag of the last 5 minutes, is over the threshold (`BezgelorDb.WriteBehind.Stats`) | 5 s |
   | `:write_behind_dropped` | a queued write was dropped after its last attempt, within the window | any, 10 minutes |
+  | `:db_pool_wait` | the wait for a database pool connection (Ecto's `queue_time`) has a p95 over the threshold across the last 4,096 queries (needs `db_pool_min_samples` of them): the pool (`POOL_SIZE`) is too small or something holds connections too long | 50 ms, 200 samples |
 
   A rule that starts firing is *raised*: a `[Alert]` warning in the log, an
   `alert.raised` stream event (`Bezgelor.Events`, which fires
@@ -56,7 +57,9 @@ defmodule BezgelorWorld.Telemetry.Alerts do
     zone_stalled_ms: 5_000,
     script_errors_per_min: 5,
     write_behind_lag_ms: 5_000,
-    write_behind_drop_window_ms: 600_000
+    write_behind_drop_window_ms: 600_000,
+    db_pool_wait_p95_ms: 50,
+    db_pool_min_samples: 200
   ]
 
   # -- API --------------------------------------------------------------------------
@@ -320,6 +323,40 @@ defmodule BezgelorWorld.Telemetry.Alerts do
     lagging ++ dropped
   end
 
+  @doc """
+  The database pool rule (pure): `Store.db_stats/0` and the settings in, alerts out. Queries wait for a
+  connection when the pool (`POOL_SIZE`, shared by the website, auth and world) is used up; the wait
+  p95 over the last 4,096 queries above `db_pool_wait_p95_ms` raises `:db_pool_wait`. With fewer than
+  `db_pool_min_samples` checkouts recorded (a restart, a quiet night) nothing is raised.
+
+  The 50 ms threshold is a designed value (docs/design/designed-values.md). It is DBConnection's
+  default `queue_target`: when every checkout of a 1 s interval waited longer than that, the pool
+  starts dropping requests, so a p95 over it means queries are close to being refused.
+  """
+  @spec db_pool_alerts(map(), keyword()) :: [map()]
+  def db_pool_alerts(stats, settings) do
+    limit = Keyword.fetch!(settings, :db_pool_wait_p95_ms)
+    min_samples = Keyword.fetch!(settings, :db_pool_min_samples)
+    pool = if stats[:pool_size], do: ", pool size #{stats.pool_size}", else: ""
+
+    if stats.queue_samples >= min_samples and stats.queue_p95_ms > limit do
+      [
+        %{
+          id: :db_pool_wait,
+          rule: :db_pool_wait,
+          severity: :warning,
+          message:
+            "database pool: the wait for a connection has p95 #{fmt(stats.queue_p95_ms)} ms, which exceeds #{limit} ms " <>
+              "(max #{fmt(stats.queue_max_ms)} ms, #{fmt(stats.waited_pct)}% of checkouts waited#{pool})",
+          value: stats.queue_p95_ms,
+          threshold: limit
+        }
+      ]
+    else
+      []
+    end
+  end
+
   defp fmt(n) when is_float(n), do: :erlang.float_to_binary(n, decimals: 1)
   defp fmt(n), do: to_string(n)
 
@@ -359,7 +396,7 @@ defmodule BezgelorWorld.Telemetry.Alerts do
          settings(),
          MapSet.new(Map.keys(state.active))
        ) ++
-         stream_alerts(state.stream, stream) ++ abuse() ++ write_behind())
+         stream_alerts(state.stream, stream) ++ abuse() ++ write_behind() ++ db_pool())
       |> Map.new(&{&1.id, &1})
 
     raised = Map.drop(firing, Map.keys(state.active))
@@ -389,6 +426,12 @@ defmodule BezgelorWorld.Telemetry.Alerts do
 
   defp write_behind do
     write_behind_alerts(BezgelorDb.WriteBehind.Stats.snapshot(), DateTime.utc_now(), settings())
+  catch
+    _, _ -> []
+  end
+
+  defp db_pool do
+    db_pool_alerts(Store.db_stats(), settings())
   catch
     _, _ -> []
   end

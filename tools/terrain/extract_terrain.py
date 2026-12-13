@@ -8,6 +8,8 @@ An area holds 16 x 16 cells of 32 m; each cell with a heightmap has 19 x 19
 uint16 heights (the 17 x 17 vertices 2 m apart plus a border row and column),
 height = value / 8 - 2048 (NexusForever.IO.Area.ChnkCell and
 WritableMapFileCell, which read the same files for NexusForever's .nfmap).
+The top bit (0x8000) is a flag that would put the ground 4096 m up: readers mask
+it, height = (value & 0x7FFF) / 8 - 2048. The raw values are kept as they are.
 
 Output: one `<Map>.bzt` per map in the terrain directory, read by
 `BezgelorData.Terrain`:

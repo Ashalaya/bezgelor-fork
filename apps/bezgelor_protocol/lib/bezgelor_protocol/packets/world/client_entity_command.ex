@@ -7,8 +7,12 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
   are bit-packed back to back, so reaching a later command means decoding every
   earlier one. Model layouts follow NexusForever's `Set*Command.Read` methods.
 
-  Commands whose layout isn't implemented here stop parsing; everything decoded
-  before that point is still returned (`complete: false`).
+  Every command kind the client's own 0x0637 reader knows (0 to 29) is decoded or
+  skipped by its width; the widths of the kinds this module only skips are checked
+  against the client's unpack function for 0x0637 in
+  `test/client_oracle/client_entity_command_packets_test.exs`. A kind outside that range
+  stops parsing; everything decoded before that point is still returned
+  (`complete: false`).
   """
 
   alias BezgelorProtocol.PacketReader
@@ -17,6 +21,10 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
   @set_platform 1
   @set_position 2
   @set_position_keys 3
+  @set_position_path 4
+  @set_position_spline 5
+  @set_position_multi_spline 6
+  @set_position_projectile 7
   @set_velocity 8
   @set_velocity_keys 9
   @set_velocity_defaults 10
@@ -25,14 +33,19 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
   @set_move_defaults 13
   @set_rotation 14
   @set_rotation_keys 15
+  @set_rotation_spline 16
+  @set_rotation_multi_spline 17
   @set_rotation_face_unit 18
   @set_rotation_face_position 19
+  @set_rotation_spin 20
   @set_rotation_defaults 21
   @set_scale 22
+  @set_scale_keys 23
   @set_state 24
   @set_state_keys 25
   @set_state_default 26
   @set_mode 27
+  @set_mode_keys 28
   @set_mode_default 29
 
   @type command ::
@@ -174,19 +187,55 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
 
   defp read_model(id, r) when id in [@set_velocity_keys, @set_move_keys], do: skip_keys(id, r, 48)
 
-  # SetStateKeys: count(8), times[count](32), states[count](32), offset(32)
-  defp read_model(@set_state_keys, r) do
-    with {:ok, count, r} <- PacketReader.read_bits(r, 8),
-         {:ok, r} <- skip_bits(r, count * 64 + 32) do
-      {:ok, {:other, @set_state_keys}, r}
-    end
-  end
+  # SetStateKeys, SetModeKeys: count(8), times[count](32), values[count](32), offset(32)
+  defp read_model(id, r) when id in [@set_state_keys, @set_mode_keys],
+    do: skip_list(id, r, 8, 64, 32)
 
+  # SetScaleKeys: count(8), times[count](32), scales[count](16), type(2), offset(32), blend(1)
+  defp read_model(@set_scale_keys, r), do: skip_list(@set_scale_keys, r, 8, 48, 2 + 32 + 1)
+
+  # SetPositionPath, as ServerEntityCommand writes it: count(10), points[count](96),
+  # speed(16), type(2), mode(4), offset(32), blend(1)
+  defp read_model(@set_position_path, r),
+    do: skip_list(@set_position_path, r, 10, 96, 16 + 2 + 4 + 32 + 1)
+
+  # SetPositionSpline, as ServerEntityCommand writes it: spline id(32), speed(32),
+  # position(32), offset(48), mode(4), time offset(32), three bits
+  defp read_model(@set_position_spline, r),
+    do: skip(@set_position_spline, r, 32 + 32 + 32 + 48 + 4 + 32 + 3)
+
+  # SetPositionMultiSpline: count(10), spline ids[count](32), speed(16), position(32),
+  # takeoff and landing heights(64), offset(48), mode(4), time offset(32), flags(32), two bits
+  defp read_model(@set_position_multi_spline, r),
+    do: skip_list(@set_position_multi_spline, r, 10, 32, 16 + 32 + 64 + 48 + 4 + 32 + 32 + 2)
+
+  # SetPositionProjectile: end and start points(192), flight time(32), gravity(32),
+  # time offset(32), blend(1)
+  defp read_model(@set_position_projectile, r),
+    do: skip(@set_position_projectile, r, 192 + 32 + 32 + 32 + 1)
+
+  # SetRotationSpline: spline id(32), speed(16), position(32), mode(4), time offset(32), two bits
+  defp read_model(@set_rotation_spline, r),
+    do: skip(@set_rotation_spline, r, 32 + 16 + 32 + 4 + 32 + 2)
+
+  # SetRotationMultiSpline: count(10), spline ids[count](32), speed(16), position(32),
+  # takeoff and landing heights(64), mode(4), time offset(32), flags(32), blend(1)
+  defp read_model(@set_rotation_multi_spline, r),
+    do: skip_list(@set_rotation_multi_spline, r, 10, 32, 16 + 32 + 64 + 4 + 32 + 32 + 1)
+
+  # SetRotationSpin: rotation(96), duration(32), turn rate(16), time offset(32), blend(1)
+  defp read_model(@set_rotation_spin, r),
+    do: skip(@set_rotation_spin, r, 96 + 32 + 16 + 32 + 1)
+
+  # Kinds 30 and 31 do not exist in the client's reader.
   defp read_model(_id, _r), do: {:error, :unsupported_command}
 
-  defp skip_keys(id, r, value_bits) do
-    with {:ok, count, r} <- PacketReader.read_bits(r, 10),
-         {:ok, r} <- skip_bits(r, count * (32 + value_bits) + 2 + 32 + 1) do
+  defp skip_keys(id, r, value_bits), do: skip_list(id, r, 10, 32 + value_bits, 2 + 32 + 1)
+
+  # A command with a counted list: the count, then `element_bits` per element, then a fixed tail.
+  defp skip_list(id, r, count_bits, element_bits, tail_bits) do
+    with {:ok, count, r} <- PacketReader.read_bits(r, count_bits),
+         {:ok, r} <- skip_bits(r, count * element_bits + tail_bits) do
       {:ok, {:other, id}, r}
     end
   end

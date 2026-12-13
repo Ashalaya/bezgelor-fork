@@ -160,6 +160,15 @@ defmodule BezgelorWorld.Faction do
   # with the units to defend but is a foe.
   @soldier_aggressive 1084
 
+  @doc "Build the creature sets the checks below read, now, not in the first zone to ask."
+  @spec warm() :: :ok
+  def warm do
+    holdout_defenders()
+    escort_walkers()
+    kill_targets()
+    :ok
+  end
+
   # The units a Soldier holdout asks the player to protect: a player can't hurt them and
   # they never turn on a player. Their faction ("Generic Soldier Faction - Friendly" 1086)
   # reads neutral, so an area hit used to damage one, it attacked the Soldier back and the
@@ -297,6 +306,7 @@ defmodule BezgelorWorld.Faction do
           |> MapSet.union(challenge_kill_targets())
           |> MapSet.union(event_kill_targets())
           |> MapSet.union(BezgelorData.Paths.holdout_attackers())
+          |> MapSet.union(BezgelorData.Paths.soldier_kill_targets())
 
         if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :kill_targets}, set)
         set

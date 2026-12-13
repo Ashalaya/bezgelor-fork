@@ -167,6 +167,38 @@ defmodule BezgelorWorld.Zone.NewImperialMuseumTest do
     assert MapSet.member?(DesignedSpawns.creature_ids(426), 50_464)
   end
 
+  # Reports 2103, 2119, 2144, 2145 (Warhammer of Ugreth Foe-Breaker 9143, Megadroid Positronic Chip 9139): the
+  # museum's donation pedestals of the relic quests whose objective has no map marker. Their units were guessed
+  # beside the quest giver (level 22 and below), 1.7 km from the museum for the Warhammer and in the Exile world
+  # for the Chip, so the player stood on the marker with nothing to use. Each stands on its objective's QuestDirection
+  # marker in the museum (the client's direction arrow): Stormseeker Tech-Tome 9092 (objective 16485, WorldLocation2
+  # 42140), Warhammer 9143 (16499, 42356), Megadroid Positronic Chip 9139 (16493, 42307).
+  test "the relic pedestals of the museum stand at their objectives' museum markers (reports 2103, 2119, 2144, 2145)" do
+    for {creature, marker} <- [{53_610, 42_140}, {53_834, 42_356}, {53_813, 42_307}] do
+      assert {:ok, %{position: at}} = Teleport.world_location(marker)
+
+      near? = fn s -> s.creature_id == creature and dist(s.position, at) < 2.0 end
+
+      assert [pedestal | _] = Enum.filter(DesignedSpawns.for_world(22), near?),
+             "no pedestal #{creature} within 2 m of WorldLocation2 #{marker} in the museum (world 22)"
+
+      # The pedestal stands on the museum floor, as Artemis Zin does (@museum_floor_y), not at the marker's height.
+      [_, y, _] = pedestal.position
+
+      assert abs(y - @museum_floor_y) < 0.01,
+             "pedestal #{creature} floats: y #{y}, the museum floor is y #{@museum_floor_y}"
+    end
+
+    # The Chip's first copy, guessed beside its giver in the Exile world (51), is gone.
+    refute Enum.any?(DesignedSpawns.for_world(51), &(&1.creature_id == 53_813)),
+           "the Megadroid Positronic Chip display (53813) still stands in world 51, beside its giver"
+
+    # The Leg Bone display (9129) has its museum unit in designed_scenery.json; the generator's guessed copy beside its
+    # giver (about 1.3 km away) is not a second unit.
+    assert [_] = Enum.filter(DesignedSpawns.for_world(22), &(&1.creature_id == 53_703)),
+           "the Leg Bone of Shala-Boog Display (53703) stands more than once in world 22"
+  end
+
   # Control: the exits for anyone that 1.1.4 made (First Strike Mine's tunnel, Levian Bay's controls) are unchanged.
   test "the other exit units keep their landings" do
     for {unit, landing} <- [{69_892, 49_555}, {46_980, 24_957}] do

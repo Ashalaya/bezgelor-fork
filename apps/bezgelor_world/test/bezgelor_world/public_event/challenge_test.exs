@@ -107,10 +107,18 @@ defmodule BezgelorWorld.ChallengeTest do
     assert {:reward, @gronyx, 3, true} in out
     refute Challenge.active?(s, @gronyx)
     # An update with the run's final tier goes before Completed (the pop-up reads the tier then),
-    # the cooldown state after it.
+    # the cooldown state after it. That last update keeps the completed tier: the HUD's Complete
+    # button reads the tier from the client's copy of the challenge, which it overwrites (player
+    # report 1126: 0 points).
     assert [
              %{activated: true, current_tier: 3},
-             %{activated: false, on_cooldown: true, completion_count: 1, last_reward_tier: 3}
+             %{
+               activated: false,
+               on_cooldown: true,
+               completion_count: 1,
+               last_reward_tier: 3,
+               current_tier: 3
+             }
            ] =
              updates(out)
 

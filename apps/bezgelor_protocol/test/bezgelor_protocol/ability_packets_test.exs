@@ -146,4 +146,19 @@ defmodule BezgelorProtocol.AbilityPacketsTest do
       assert st.sets[0].tiers == %{}
     end
   end
+
+  describe "the transmat coordinates (Thayd and Illium recall)" do
+    # Transmat Coordinates (ItemSpecial 8143 / 8144) cast Spell4 70866 / 70867, whose AddSpell
+    # rows teach the teleports 70864 (Thayd) and 70865 (Illium): Spell4Base 47768 and 47769.
+    test "a taught teleport is its Spell4Base in the book, Thayd first" do
+      assert AbilityPackets.transmat_abilities_for([70865, 75441, 70864]) == [47768, 47769]
+      assert AbilityPackets.transmat_abilities_for([75441]) == []
+    end
+
+    test "each teleport's ability item has its own slot: Thayd 503, Illium 504, whatever the order" do
+      assert AbilityPackets.transmat_slot(47768) == 503
+      assert AbilityPackets.transmat_slot(47769) == 504
+      assert AbilityPackets.transmat_abilities_for([70865, 70864]) == [47768, 47769]
+    end
+  end
 end

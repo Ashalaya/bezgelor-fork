@@ -22,6 +22,9 @@ defmodule BezgelorPortalWeb.LoginVerificationTest do
     owner = Ecto.Adapters.SQL.Sandbox.start_owner!(BezgelorDb.Repo, shared: true)
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(owner) end)
     Mailbox.delete_all()
+    # Sign-in is limited per client and every test here comes from one: leave none of it used.
+    Hammer.delete_buckets("login:127.0.0.1")
+    on_exit(fn -> Hammer.delete_buckets("login:127.0.0.1") end)
     :ok
   end
 

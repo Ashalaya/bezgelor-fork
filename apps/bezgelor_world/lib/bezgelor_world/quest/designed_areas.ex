@@ -21,6 +21,9 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
   A record with `"replace": true` takes the place of the markers the objective has: The Final Showdown's
   (3930) chamber and lair steps carry only the quest's marker in the mine, and completed there.
 
+  A record may name a `"switch"` (one of `@switches`): `config :bezgelor_world, <switch>: false` leaves it
+  out. Quest infos are built at boot (`Quest.Info.warm/0`), so a switch is read then.
+
   The set is a designed value (docs/design/designed-values.md, "Quests"). A missing file means no designed areas.
   """
 
@@ -28,9 +31,23 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
 
   @file_name "designed_quest_areas.json"
 
-  @doc "The designed area of an objective: `%{world_locations: [id], zones: [id], provenance: String.t()}` or nil."
+  # Switches a record may name (`"switch"`), on by default. docs/design/designed-values.md.
+  @switches %{"metal_maw_deepfreeze" => :metal_maw_deepfreeze}
+
+  @doc """
+  The designed area of an objective: `%{world_locations: [id], zones: [id], provenance: String.t()}`,
+  or nil (none, or its switch is off).
+  """
   @spec get(non_neg_integer()) :: map() | nil
-  def get(objective_id), do: Map.get(all(), objective_id)
+  def get(objective_id) do
+    case Map.get(all(), objective_id) do
+      %{switch: switch} = area when is_atom(switch) and switch != nil ->
+        if Application.get_env(:bezgelor_world, switch, true) != false, do: area
+
+      area ->
+        area
+    end
+  end
 
   @doc "Every designed area by objective id."
   @spec all() :: %{non_neg_integer() => map()}
@@ -60,6 +77,7 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
            end,
          also: a["also"] == true,
          replace: a["replace"] == true,
+         switch: switch(a["switch"], a["objective_id"]),
          provenance: a["provenance"],
          basis: a["basis"]
        }}
@@ -67,6 +85,19 @@ defmodule BezgelorWorld.Quest.DesignedAreas do
   end
 
   def parse(_), do: %{}
+
+  defp switch(nil, _objective_id), do: nil
+
+  defp switch(name, objective_id) do
+    case Map.fetch(@switches, name) do
+      {:ok, switch} ->
+        switch
+
+      :error ->
+        Logger.warning("[Quest] unknown switch #{inspect(name)} on designed area #{objective_id}")
+        nil
+    end
+  end
 
   defp load do
     path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @file_name)

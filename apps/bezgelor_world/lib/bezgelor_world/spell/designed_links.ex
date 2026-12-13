@@ -45,8 +45,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       (`unaimed/2`). Which press retail cast it on is not in the data (archive:
       the 2014-07-31 notes count Pounce among the "forward movement spells", the
       2015-05-05 notes speak of a Pounce where "no enemies are hit"), so this is
-      designed and off unless `config :bezgelor_world, :pounce_without_foe` is
-      true (`POUNCE_WITHOUT_FOE`), the owner's call.
+      designed and on unless `config :bezgelor_world, :pounce_without_foe` is
+      false (`POUNCE_WITHOUT_FOE=off`). On by default because issue 1001 expects the leap
+      with no enemy target; off keeps the old behaviour (no movement, cooldown spent).
 
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
@@ -138,7 +139,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   """
   @spec unaimed(map(), list()) :: [non_neg_integer()]
   def unaimed(%{base_spell_id: base} = spell4, []) when is_map_key(@unaimed, base) do
-    with true <- Application.get_env(:bezgelor_world, :pounce_without_foe, false) == true,
+    with true <- Application.get_env(:bezgelor_world, :pounce_without_foe, true) == true,
          {:ok, %{id: id}} <- Store.get_spell4_for_tier(@unaimed[base], Map.get(spell4, :tier_index) || 1) do
       [id]
     else

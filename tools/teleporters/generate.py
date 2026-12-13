@@ -59,6 +59,10 @@ regeneration; one may lead one way only (`reverse` null, `one_way` says why). `a
 is checked in so the pairs can be read and argued with; docs/design/designed-values.md ("Teleporters")
 records the runtime rules (trigger radius, arrival, re-arming).
 
+Designed arrivals (`DESIGNED_ARRIVALS`): where a captured arrival is under the floor it lands on, the record
+carries a `designed_arrival` beside the captured `arrival`. The runtime uses it while the switch
+`:teleporter_designed_arrivals` is on (docs/design/designed-values.md, "Teleporters"); the captured value is kept.
+
 Usage (from the repository root; needs the client tables):
 
     python3 -I tools/teleporters/generate.py [--client-db $XDG_DATA_HOME/bezgelor/client-data/DB]
@@ -74,6 +78,22 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, 'apps/bezgelor_data/priv/data/')
+
+# Designed arrivals, by record id: where the captured arrival stands under the floor a player can stand on.
+# Exo-Lab 83's way in (wl16051-wl20386:in) lands on WorldLocation2 20386 at y -840.25, 4.5 m under the lab's
+# captured interior floor (Creature2 19333 at y -835.7, 57 m from the arrival; 23420 at -834.7, 57 m; 36301
+# at -834.7, 33 m), so players fell through (reports 2011, 2155). The designed arrival keeps x and z and stands
+# half a metre above the floor at -835.2. Designed (docs/design/designed-values.md, "Teleporters").
+DESIGNED_ARRIVALS = {
+    'wl16051-wl20386:in': {
+        'position': [5103.798, -835.2, -3990.173],
+        'provenance': 'guess',
+        'basis': ('Captured interior floor of Exo-Lab 83 (WorldZone 1017): Creature2 19333 at y -835.7 (57 m from the '
+                  'arrival), 23420 at -834.7 (57 m), 36301 at -834.7 (33 m). The captured arrival, WorldLocation2 20386 '
+                  'at y -840.25, is 4.5 m under it. Designed: the arrival keeps x and z and stands 0.5 m above -835.7; '
+                  'the captured height is kept as `to.arrival`.'),
+    },
+}
 sys.path.insert(0, os.path.join(ROOT, 'tools/tbl_extractor'))
 sys.path.insert(0, os.path.join(ROOT, 'tools/provenance'))
 
@@ -1012,6 +1032,8 @@ def main():
                    % (pad_height, len(rises)))
         r['to'] = to
         r['basis'] = r['basis'] + ' A player arrives %s.' % how
+        if r['id'] in DESIGNED_ARRIVALS:
+            r['designed_arrival'] = dict(DESIGNED_ARRIVALS[r['id']])
 
     # Hand-written records (`rule` designed) are kept as they are: a pad no rule above pairs, such as the Star-Comm
     # Station surface pad into The Elder Vault, a child zone of the station (wl19318-wl20473:in, one way).

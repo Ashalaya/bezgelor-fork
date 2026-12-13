@@ -331,6 +331,7 @@ defmodule BezgelorProtocol.WorldZone do
   """
   @spec entered(map(), pos_integer()) :: map()
   def entered(state, zone_id) do
+    state = put_in(state.session_data[:entered_at_entry], true)
     session = state.session_data
 
     with world_id when not is_nil(world_id) <- session[:world_id],
@@ -349,6 +350,24 @@ defmodule BezgelorProtocol.WorldZone do
     state
   catch
     :exit, _ -> state
+  end
+
+  @doc """
+  The end of a world entry (`BezgelorProtocol.Handler.WorldEntryHandler`, which clears `:entered_at_entry`
+  first): when neither `moved/2` nor `arrived/2` entered a zone, the player enters the zone the session
+  has. The session's zone is the spawn's, which the map agrees with, so `moved/2` sees no change, and the
+  client reports nothing for a player who stands still: after `/c tp npc 54658` (world 51 to 426,
+  WorldZone 595) the zone instance never rang "Ability Training 101" (8944), and a login where the
+  character logged out got no zone calls either.
+  """
+  @spec entry_complete(map()) :: map()
+  def entry_complete(state) do
+    session = state.session_data
+    zone_id = session[:zone_id]
+
+    if session[:entered_at_entry] != true and is_integer(zone_id) and zone_id > 0,
+      do: entered(state, zone_id),
+      else: state
   end
 
   @doc "A WorldZone's parents (parentZoneId), nearest first, not including itself."

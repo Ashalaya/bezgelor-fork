@@ -12,8 +12,11 @@ defmodule BezgelorWorld.Scripts.Datascape.Gloomclaw do
       44569; from the third wave a Corrupted Ravager 44568 with Wall of Corruption,
       from the fourth two Volatile Maulers 44563; 700,000 health each, designed).
       The wave dead (or 60 s, designed), he comes up at the next of the six
-      corridor sections (4209-4214; 105 m apart along z, guess) with a knockback
-      (45362) and the phase goes on.
+      corridor sections with a knockback (45362) and the phase goes on. The
+      sections are the client's: WorldLocation2 24136-24141, one in each
+      section's WorldZone (4214 down to 4209; derived); he starts in his own
+      (4213, his anchor 23396), comes up first in 4214 and then down the
+      corridor to 4209 (the order is ours, guess).
     * **Rupture** (44171, cast 4 s, r400; reference: first ~35 s, then 39-43 s,
       interrupt armor 8 since patch 03/17/2015): completed it hurts the raid
       (35 %, designed), puts the corruption clock on 20 % and recorrupts a section:
@@ -58,12 +61,29 @@ defmodule BezgelorWorld.Scripts.Datascape.Gloomclaw do
   @rupture_hit 0.35
   @rupture_clock 20.0
   @armor 8
-  @section_gap 105.0
-  @sections [0, 1, -1, -2, -3, -4]
+  # The sections in the order he comes up, as WorldLocation2 rows (world 1333): his anchor 23396 (in
+  # 4213), then 24136 (4214), 24138 (4212), 24139 (4211), 24140 (4210), 24141 (4209). Each row is the
+  # one WorldLocation2 of its section's WorldZone with radius 1 on the corridor's axis (x 4310.5).
+  @anchor_location {4311.714355, -569.46875, -16753.925781}
+  @section_locations [
+    {4311.714355, -569.46875, -16753.925781},
+    {4310.5, -569.40863, -16650.84375},
+    {4310.5, -567.817261, -16811.261719},
+    {4310.5, -569.468811, -16901.505859},
+    {4310.5, -569.426147, -16998.355469},
+    {4310.5, -567.828918, -17069.050781}
+  ]
   @shield %{"p1" => 100, "p2" => 85, "p3" => 65, "p4" => 45, "p5" => 25, "p6" => 16}
 
-  @doc "The section `k` (0-5) from the boss's anchor (guess: 105 m apart along z)."
-  def section({ax, ay, az}, k), do: {ax, ay, az + Enum.at(@sections, k) * @section_gap}
+  @doc """
+  The section `k` (0-5) from the boss's anchor: the client's section point
+  (`@section_locations`) moved by however far his anchor is from WorldLocation2 23396.
+  """
+  def section({ax, ay, az}, k) do
+    {x0, y0, z0} = @anchor_location
+    {x, y, z} = Enum.at(@section_locations, k)
+    {ax + x - x0, ay + y - y0, az + z - z0}
+  end
 
   @doc "The add wave `n` (1-5): `[{creature id, count}]`."
   def wave_units(n) do
@@ -185,7 +205,7 @@ defmodule BezgelorWorld.Scripts.Datascape.Gloomclaw do
 
   # He comes up at the next section.
   defp resurface(ctx, s) do
-    section = min(s.section + 1, length(@sections) - 1)
+    section = min(s.section + 1, length(@section_locations) - 1)
     dest = section(s.anchor, section)
     essence = min(s.essence + 20, 100)
     Logger.info("[Script] Gloomclaw: up at section #{section + 1}, essences #{essence} %", zone_id: ctx.world_id)

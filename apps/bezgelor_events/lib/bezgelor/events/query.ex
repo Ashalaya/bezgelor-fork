@@ -54,8 +54,18 @@ defmodule Bezgelor.Events.Query do
   inside one transaction, for a streamed export. Returns `fun`'s result.
   """
   @spec stream_rows(map() | keyword(), (Enumerable.t() -> term())) :: {:ok, term()} | {:error, term()}
-  def stream_rows(filters, fun) do
-    query = filters |> base() |> order_by([e], desc: e.occurred_at, desc: e.id) |> limit(@max_export)
+  def stream_rows(filters, fun), do: stream_rows(filters, @max_export, fun)
+
+  @doc "As `stream_rows/2`, at most `max_rows` rows (never more than #{@max_export})."
+  @spec stream_rows(map() | keyword(), pos_integer(), (Enumerable.t() -> term())) ::
+          {:ok, term()} | {:error, term()}
+  def stream_rows(filters, max_rows, fun) when is_integer(max_rows) and max_rows > 0 do
+    query =
+      filters
+      |> base()
+      |> order_by([e], desc: e.occurred_at, desc: e.id)
+      |> limit(^min(max_rows, @max_export))
+
     Repo.transaction(fn -> query |> Repo.stream(max_rows: 1000) |> fun.() end, timeout: :infinity)
   end
 

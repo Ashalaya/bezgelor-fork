@@ -339,6 +339,48 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert eventually(fn -> script(zone, "PathHoldout") == nil end, 2_000)
     end
 
+    test "a Soldier who leaves the zone mid-holdout (a Holo-Crypt release) is told it ended for them (FailLeaveArea)" do
+      # In bot drills a bot released to the Holo-Crypt never got an end packet, so its client kept the holdout open
+      {zone, guid} = start_fray(9_101_054)
+      beacon = spawn_beacon(zone, @fray_beacon, @fray_place, 10)
+      Instance.activate_unit(zone, guid, beacon, :plain)
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      assert {:ok, _} = Instance.leave(zone, guid)
+      assert ending_reason(await_packet(:server_path_soldier_holdout_end, 5_000)) == {183, 5}
+      assert eventually(fn -> script(zone, "PathHoldout") == nil end, 2_000)
+    end
+
+    test "one of two Soldiers leaves the zone: they get FailLeaveArea, the holdout goes on for the other" do
+      {zone, guid} = start_fray(9_101_055)
+      MemoryStore.reset(9_101_056)
+      on_exit(fn -> MemoryStore.reset(9_101_056) end)
+
+      other =
+        enter(zone, connection(),
+          id: 9_101_056,
+          position: @fray_place,
+          character: [active_path: 0, world_zone_id: @levian_bay, faction_id: @dominion, level: 4]
+        )
+
+      _ = collect_packets(300)
+      beacon = spawn_beacon(zone, @fray_beacon, @fray_place, 10)
+      Instance.activate_unit(zone, guid, beacon, :plain)
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+      assert MapSet.new([guid, other]) == script_state(zone, "PathHoldout").participants
+
+      assert {:ok, _} = Instance.leave(zone, guid)
+      assert ending_reason(await_packet(:server_path_soldier_holdout_end, 5_000)) == {183, 5}
+
+      # (both clients are this test process: a second end packet would be the one that stayed)
+      Process.sleep(2_000)
+      refute Enum.any?(collect_packets(0), &match?({:server_path_soldier_holdout_end, _}, &1)),
+             "the holdout ended for the Soldier who stayed"
+
+      assert %{done: false, participants: participants} = script_state(zone, "PathHoldout")
+      assert MapSet.to_list(participants) == [other]
+    end
+
     test "a lost Fray in the Fog can be pressed again: the retry runs fresh and its win completes the mission" do
       {zone, guid} = start_fray(9_101_053)
       beacon = spawn_beacon(zone, @fray_beacon, @fray_place, 10)

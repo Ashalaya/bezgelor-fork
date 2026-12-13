@@ -148,6 +148,16 @@ No place at all: the `!stuck` fallbacks (bind point, zone entry). **`!stuck` now
 * Wired: Protogames Academy (10 triggers, all its rows with text), Ultimate Protogames (24: every
   built room's intro and outro, the three medal finales, the death commentary), Ruins of Kel Voreth
   (12, both factions), Stormtalon's Lair (7), Skullcano (12).
+* Redmoon Terror (6, by rule): 40 server-started CommunicatorMessages rows carry a prerequisite that
+  needs a public event objective active (PrerequisiteType 118, Equal, value 1): 37 of Redmoon
+  Terror (event 705) and 3 of Shade's Eve (597). `build.py` places a row when our event definition
+  activates that objective (OR prerequisites at the first, AND at the last), sends only the head of
+  a chain (8113's conversation, 8111/8112), and lists the rest with `--report`: rows already true
+  when our event starts (Redmoon's bonus objectives, which retail opened room by room) and events we
+  have not built. Placed: 8108 (Robomination, 4549), 8111 (Engineers, 4550), 8085/8113/8119
+  (Mordechai, 4554), 8136 (deck turrets, 4555), 8152 (Star-Eater, 4556), 8153 (Laveka, 4621). The
+  lead came from contributed instance scripts that send 8108 and 8083 by hand; the rows and their
+  prerequisites are the client's.
 * Not wired yet (rows found, moments not settled): Ultimate Protogames' Proto Plunge (7327/7328,
   room not built); Stormtalon's totems, plants and grenades lines (3730-3734, 6754/6759: no place or
   moment in the data); Skullcano 2520 and 2528; Genetic Archives (8 Dreadphage Ohmna lines: they

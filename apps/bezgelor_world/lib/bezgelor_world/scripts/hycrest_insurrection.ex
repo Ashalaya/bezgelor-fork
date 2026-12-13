@@ -99,6 +99,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       counters: %{},
       windows: %{},
       carrying: MapSet.new(),
+      carry_auras: %{},
       walkers: %{},
       hazards: MapSet.new(),
       deaths: 0,
@@ -471,10 +472,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       t["repeat"] != true and MapSet.member?(s.fired, key) ->
         {acc, s}
 
-      t["needs"] == "carrying" and not MapSet.member?(s.carrying, guid) ->
+      t["needs"] == "carrying" and not carrying?(s, guid, ctx) ->
         {acc, s}
 
-      t["needs"] == "not_carrying" and MapSet.member?(s.carrying, guid) ->
+      t["needs"] == "not_carrying" and carrying?(s, guid, ctx) ->
         {acc, s}
 
       true ->
@@ -483,9 +484,22 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
         if ready? do
           s =
             case {t["sets"], t["clears"]} do
-              {"carrying", _} -> %{s | carrying: MapSet.put(s.carrying, guid)}
-              {_, "carrying"} -> %{s | carrying: MapSet.delete(s.carrying, guid)}
-              _ -> s
+              {"carrying", _} ->
+                %{
+                  s
+                  | carrying: MapSet.put(s.carrying, guid),
+                    carry_auras: put_carry_aura(s.carry_auras, guid, t, ctx)
+                }
+
+              {_, "carrying"} ->
+                %{
+                  s
+                  | carrying: MapSet.delete(s.carrying, guid),
+                    carry_auras: Map.delete(s.carry_auras, guid)
+                }
+
+              _ ->
+                s
             end
 
           unit_actions = if t["despawn"], do: [{:despawn, unit.guid}], else: []
@@ -495,6 +509,32 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
           {acc, s}
         end
     end
+  end
+
+  # A player carries a part while the buff the pick-up gave them (the trigger's `aura` verb for the actor)
+  # is on them. The buff is the carry as the client shows it (a unit's visibility reads it, Prerequisite
+  # 22044) and the player can right-click it away: the part is dropped, and `carrying` alone would keep the
+  # next part from being taken ("Leveling the Field", report 2101). A pick-up with no such buff is
+  # carried until handed in. The buff lands a moment after the pick-up (the cast runs after the script),
+  # so a pick-up younger than `@carry_aura_grace_ms` counts without it.
+  @carry_aura_grace_ms 1_000
+
+  defp carrying?(s, guid, ctx) do
+    MapSet.member?(s.carrying, guid) and
+      case Map.get(s.carry_auras, guid) do
+        nil -> true
+        {spell, at} -> now(ctx) - at < @carry_aura_grace_ms or Context.has_aura?(ctx, guid, spell)
+      end
+  end
+
+  defp put_carry_aura(auras, guid, t, ctx) do
+    spell =
+      Enum.find_value(List.wrap(t["do"]), fn
+        %{"aura" => "actor", "spell" => spell} -> spell
+        _ -> nil
+      end)
+
+    if is_integer(spell), do: Map.put(auras, guid, {spell, now(ctx)}), else: Map.delete(auras, guid)
   end
 
   # `window`: need `n` different units within `ms` (the four balance stabilizers within eleven seconds).

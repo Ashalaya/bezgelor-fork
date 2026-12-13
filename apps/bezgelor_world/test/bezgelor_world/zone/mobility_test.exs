@@ -22,6 +22,16 @@ defmodule BezgelorWorld.Zone.MobilityTest do
 
   defp aura(spell4_id, extra \\ %{}), do: Map.merge(%{spell4_id: spell4_id}, extra)
 
+  # Run mode, Shift held out of combat, then a fight starts under the held key: the
+  # player's state with the key still down and the free sprint stopped.
+  defp fought_with_key_held do
+    {ran, []} = Mobility.request(info(), @out, {:move_speed, 1})
+    {pressed, [{:cast, 80_529}]} = Mobility.request(ran, @out, {:sprint, true})
+    with_aura = Map.put(pressed, :auras, info([aura(80_529)]).auras)
+    {fighting, [{:remove, [80_529]}]} = Mobility.request(with_aura, @fight, {:combat, true})
+    fighting
+  end
+
   describe "knockdown break" do
     test "a knocked-down player who presses a direction dives that way" do
       down = info([aura(1, %{cc_state: 8, applied_at: 0})])
@@ -112,6 +122,25 @@ defmodule BezgelorWorld.Zone.MobilityTest do
       assert {_info, []} = Mobility.request(info(), @out, {:move_speed, 9})
     end
 
+    test "leaving a mount in Sprint mode sprints again, out of combat only" do
+      sprint_mode = Map.put(info(), :mobility, %{mode: 2, held: nil})
+      assert {_info, [{:cast, 80_529}]} = Mobility.request(sprint_mode, @out, {:mount, false})
+
+      # Already sprinting: nothing more. Run mode and a fight: nothing.
+      on = Map.put(info([aura(80_529)]), :mobility, %{mode: 2, held: nil})
+      assert {_info, []} = Mobility.request(on, @out, {:mount, false})
+      run_mode = Map.put(info(), :mobility, %{mode: 1, held: nil})
+      assert {_info, []} = Mobility.request(run_mode, @out, {:mount, false})
+      assert {_info, []} = Mobility.request(sprint_mode, @fight, {:mount, false})
+    end
+
+    test "dismounting takes off a mount sprint still on: the key's Mount Sprint 56476 in a fight (#1560)" do
+      riding = Map.put(info([aura(56_476)]), :mobility, %{mode: 1, held: 56_476, key: true})
+      assert {after_ride, [{:remove, spells}]} = Mobility.request(riding, @fight, {:mount, false})
+      assert 56_476 in spells and 80_530 in spells
+      assert after_ride.mobility.held == nil
+    end
+
     test "letting go in Sprint mode out of combat keeps the free sprint" do
       held = Map.put(info([aura(80_529)]), :mobility, %{mode: 2, held: 80_529})
       assert {_info, []} = Mobility.request(held, @out, {:sprint, false})
@@ -128,6 +157,30 @@ defmodule BezgelorWorld.Zone.MobilityTest do
       calm = Map.put(info(), :mobility, %{mode: 2, held: nil})
       assert {_info, [{:cast, 80_529}]} = Mobility.request(calm, @out, {:combat, false})
       assert {_info, []} = Mobility.request(Map.put(info(), :mobility, %{mode: 1, held: nil}), @out, {:combat, false})
+    end
+
+    test "a sprint key still held when combat ends sprints again (the client sends nothing new)" do
+      fighting = fought_with_key_held()
+      ended = Map.put(fighting, :auras, %{})
+      assert {_info, [{:cast, 80_529}]} = Mobility.request(ended, @out, {:combat, false})
+    end
+
+    test "a sprint key released in combat does not sprint when combat ends" do
+      calm = Map.put(fought_with_key_held(), :auras, %{})
+      {released, []} = Mobility.request(calm, @fight, {:sprint, false})
+      assert {_info, []} = Mobility.request(released, @out, {:combat, false})
+    end
+
+    test "a sprint key held through a fight does not resume in Walk mode" do
+      held = Map.put(info(), :mobility, %{mode: 0, held: nil, key: true})
+      assert {_info, []} = Mobility.request(held, @out, {:combat, false})
+    end
+
+    test "a stale sprint stop cast clears the held key, so combat's end does not resume it" do
+      held = Map.put(info(), :mobility, %{mode: 1, held: 1316, key: true})
+      {stale, []} = Mobility.request(held, @fight, {:stop_cast, 41})
+      assert Mobility.mobility(stale).key == false
+      assert {_info, []} = Mobility.request(Map.put(stale, :auras, %{}), @out, {:combat, false})
     end
   end
 

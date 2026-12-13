@@ -50,10 +50,12 @@ DATA_DIR = os.path.join(os.path.dirname(__file__), '..', 'apps', 'bezgelor_data'
 
 
 def extracted_table(name):
-    """An extracted client table: BEZGELOR_DATA_DIR when it holds the file, else priv/data (as
-    BezgelorData.DataDir.resolve/1)."""
-    extracted = os.environ.get('BEZGELOR_DATA_DIR')
-    if extracted and os.path.isfile(os.path.join(extracted, name)):
+    """An extracted client table: the extracted directory when it holds the file, else priv/data (as
+    BezgelorData.DataDir.resolve/1). The extracted directory is BEZGELOR_DATA_DIR, else
+    $XDG_DATA_HOME/bezgelor/data (~/.local/share/bezgelor/data), as BezgelorData.DataDir.extracted/0."""
+    extracted = os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(
+        os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'bezgelor', 'data')
+    if os.path.isfile(os.path.join(extracted, name)):
         return os.path.join(extracted, name)
     return os.path.join(DATA_DIR, name)
 

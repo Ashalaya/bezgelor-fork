@@ -11,7 +11,8 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
   the caster's facing in 250 ms, then (450 ms) the Pounce AE 42683 (snare, Swiftness). No client
   row casts it; which press did is not in the data (archive: the 2014-07-31 notes list Pounce
   among the "forward movement spells", the 2015-05-05 notes speak of a Pounce where "no enemies
-  are hit"). So the no-foe leap is designed and behind `:pounce_without_foe`, off by default.
+  are hit"). So the no-foe leap is designed and behind `:pounce_without_foe`, on by default
+  (issue 1001 expects it; `POUNCE_WITHOUT_FOE=off` turns it off).
   """
   use ExUnit.Case, async: false
 
@@ -152,6 +153,15 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
       assert 75_208 in successes(timed)
     end
 
+    test "on by default, with no switch set, it leaps (issue 1001: the expected behaviour)" do
+      # No switch(...) call: the configured default decides.
+      unit = player(5)
+      timed = run(%{spell4_base_id: @pounce}, unit, [])
+
+      assert [{_t, to}] = moves(timed, unit.guid)
+      assert_in_delta flat(to, @pos), 25.0, 0.01
+    end
+
     test "tier 9 leaps with Blink no Target's tier 9 (60542)" do
       switch(true)
       unit = player(5)
@@ -162,7 +172,7 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
       assert_in_delta flat(to, @pos), 25.0, 0.01
     end
 
-    test "control: with the switch off (the default) it does not move, as before" do
+    test "control: with the switch off it does not move, as before" do
       switch(false)
       unit = player(5)
       timed = run(%{spell4_base_id: @pounce}, unit, [])

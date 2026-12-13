@@ -71,6 +71,21 @@
    "basis": "NF world DB Instance/Expedition/Fragment Zero.sql: map_entrance (mapId 3180, team 0, WorldLocation2 48725), on the surface beside the ship (the end objective 4642 is at 48683, 2.5 m away)"
   },
   {
+   "kind": "exit_portal",
+   "label": "Transport from Fragment Zero (the ship)",
+   "world_id": 3180,
+   "creature_id": 69013,
+   "instance_portal_id": 185,
+   "position": [
+    9859.7,
+    -766.0,
+    -5832.5
+   ],
+   "yaw": -90.0,
+   "provenance": "guess",
+   "basis": "derived: Creature2 69013 \"Transport from Fragment Zero\" (entity type 14, activate spell 78154 with an effect of type 17, InstancePortal 185 of type 3 = exit, levels 6 to 50) is the client's own way out of this world; no spawn of it survives (the NexusForever world database has none), so where it stands is a guess: on the surface 4 m from Captain Hugo's place at the ship (WorldLocation2 48683), at the spot where report 2162 stood, which is walkable ground"
+  },
+  {
    "kind": "open_world_portal",
    "label": "Transport to Fragment Zero, world 22",
    "world_id": 22,
@@ -1897,7 +1912,7 @@
     -6148.09
    ],
    "yaw": -110.3,
-   "phase": 4,
+   "phase": 8,
    "provenance": "derived",
    "basis": "Objective 4417Matron\" inside the Biomatics Chamber\" at WorldLocation2 48723 (derived); TargetGroup 12255 = Creature2 69088 / 69664 (derived)",
    "faction1": 248,
@@ -3341,10 +3356,11 @@
    "1": 1,
    "2": 8,
    "3": 46,
-   "4": 42,
+   "4": 41,
    "5": 21,
    "6": 1,
-   "7": 1
+   "7": 1,
+   "8": 1
   }
  },
  "notes": [
@@ -3641,6 +3657,18 @@
     76786
    ]
   },
+  "exit": {
+   "creature": 69013,
+   "at": [
+    9859.7,
+    -766.0,
+    -5832.5
+   ],
+   "yaw": -90.0,
+   "switch": "fragment_zero_exit",
+   "provenance": "guess",
+   "basis": "The client's exit object of this world, Creature2 69013 on InstancePortal 185 (type 3, an exit), stands once the mission's event has ended, in success or failure (see the exit_portal entrance for the place). That it appears at the end and not from the start is a guess (the report: no exit appears when the expedition is complete); /c leave works at any time. Switch: config :bezgelor_world, :fragment_zero_exit (FRAGMENT_ZERO_EXIT)"
+  },
   "death_spawns": [
    {
     "creatures": [
@@ -3820,6 +3848,8 @@
    "arrive": 6.0,
    "tick_ms": 2000,
    "speed": 7.0,
+   "wait_for_waves": true,
+   "wave_wait_max_ms": 90000,
    "start": {
     "event": 680,
     "objective": 4447,
@@ -3868,7 +3898,7 @@
     ]
    },
    "provenance": "guess",
-   "basis": "Objective 4447 (derived); Creature2 68860 \"captain hugo - lvl 6 runner hugo\" (faction 466, veteran 69695) and 69062-69065 \"Fragment Zero - Escape Brawler / Fighter / Berserker / Shaman\" (derived): Hugo runs from the Creche's door (49299) over the surface's anchors (48719, 49225, 49414, 50722) to the ship (48683), waits when nobody is within 45 m, and the Escape Skeech meet him at each anchor; the path and the waves are guesses"
+   "basis": "Objective 4447 (derived); Creature2 68860 \"captain hugo - lvl 6 runner hugo\" (faction 466, veteran 69695) and 69062-69065 \"Fragment Zero - Escape Brawler / Fighter / Berserker / Shaman\" (derived): Hugo runs from the Creche's door (49299) over the surface's anchors (48719, 49225, 49414, 50722) to the ship (48683), waits when nobody is within 45 m, and the Escape Skeech meet him at each anchor; the path and the waves are guesses. Waiting: at each anchor where a wave spawns, Hugo holds until every creature of that wave is dead, at most 90 s (wave_wait_max_ms), then walks on; the wait is designed (docs/design/designed-values.md, Shiphands), not from retail"
   },
   "provenance": "guess",
   "basis": "Fragment Zero's low gravity (\"Fragment Zero's gravity is significantly lower than that of Nexus\": Spell4 77905 tooltip, derived) and Space Helmet (78215) are put on every player who joins; the Skeech ambush \"You have stumbled into a trap!\" roots the group for 6 s (Spell4 76786, derived) when the ambush phase begins; the rest of the block is described on each entry"

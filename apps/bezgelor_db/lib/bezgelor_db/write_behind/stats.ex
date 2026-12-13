@@ -5,7 +5,10 @@ defmodule BezgelorDb.WriteBehind.Stats do
   :retried | :dropped]`) in ETS tables this process owns. The handlers run in
   the writer that emits the event and only write to the tables.
 
-    * counters since the node started: jobs written, retries, dropped jobs;
+    * counters since the node started: jobs written, retries, dropped jobs, and the
+      session cache's reads (`session`: `hits` served from memory, `misses` read
+      from the database, `stale` fills and puts that were refused because a write
+      came between);
     * the lag of the last 4096 written jobs (from queued to committed), with
       the time each was written, for the worst and p95 lag over a window
       (default the last 5 minutes);
@@ -30,7 +33,8 @@ defmodule BezgelorDb.WriteBehind.Stats do
   @events [
     [:bezgelor_db, :write_behind, :written],
     [:bezgelor_db, :write_behind, :retried],
-    [:bezgelor_db, :write_behind, :dropped]
+    [:bezgelor_db, :write_behind, :dropped],
+    [:bezgelor_db, :write_behind, :session]
   ]
 
   def start_link(opts \\ []), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
@@ -70,6 +74,11 @@ defmodule BezgelorDb.WriteBehind.Stats do
       written: counter(:written),
       retried: counter(:retried),
       dropped: counter(:dropped),
+      session: %{
+        hits: counter(:session_hit),
+        misses: counter(:session_miss),
+        stale: counter(:session_stale)
+      },
       recent_drops: recent_drops()
     }
   end
@@ -113,6 +122,10 @@ defmodule BezgelorDb.WriteBehind.Stats do
   rescue
     ArgumentError -> :ok
   end
+
+  def handle_event([_, _, :session], _measurements, %{result: result}, _config)
+      when result in [:hit, :miss, :stale],
+      do: bump(:"session_#{result}")
 
   def handle_event(_event, _measurements, _meta, _config), do: :ok
 

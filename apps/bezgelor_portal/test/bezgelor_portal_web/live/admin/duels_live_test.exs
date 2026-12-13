@@ -2,7 +2,7 @@ defmodule BezgelorPortalWeb.Admin.DuelsLiveTest do
   use BezgelorPortalWeb.AdminLiveCase, async: false
   @moduletag :no_client_data
 
-  @moduletag permissions: ["characters.view", "server.view_logs"]
+  @moduletag permissions: ["characters.view", "characters.manage_duels", "server.view_logs"]
 
   import Ecto.Query
 

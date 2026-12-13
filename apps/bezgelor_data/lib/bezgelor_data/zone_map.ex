@@ -26,8 +26,20 @@ defmodule BezgelorData.ZoneMap do
   returns `:unknown` (logged once per map) and callers fall back to what they
   did before (the client's report).
 
-  A lookup opens the file and reads three small blocks: microseconds, no
-  process, no memory held.
+  ## Held in memory
+
+  Each map's file is read whole on its first lookup and kept as one binary in
+  `:persistent_term` (about 5 to 6 MB a map, 45 MB for the eight the server uses
+  at most), so a lookup is three to five binary matches and no system call. A
+  lookup is made for every 2 m a player moves, from every player's connection
+  process; opening, reading and closing the file each time was a system call
+  each. The binary is shared, not copied, by the processes that read it.
+
+  The file is read once for the life of the node: a file regenerated while the
+  server runs is not seen until `reload/0` or a restart. A map with no file is
+  tried again after `:zone_map_retry_ms` (30 s; `ZONE_MAP_RETRY_MS`), so a file
+  generated while the server runs is picked up without either, and the miss costs
+  one clock read until then.
   """
 
   require Logger
@@ -40,6 +52,7 @@ defmodule BezgelorData.ZoneMap do
   @origin 64
   @grid_size 512
   @cell_size 32
+  @default_retry_ms 30_000
 
   @doc "Whether any zone file is present in the terrain directory."
   @spec available?() :: boolean()
@@ -52,8 +65,23 @@ defmodule BezgelorData.ZoneMap do
   def available?(world_id) do
     case Terrain.map_name(world_id) do
       nil -> false
-      map -> File.regular?(path(map))
+      map -> cached?(path(map)) or File.regular?(path(map))
     end
+  end
+
+  @doc """
+  Forget every map held in memory (and the record of the ones that were missing), so the next lookups read the
+  files again. For a regenerated file, and for tests; the server never needs it otherwise. It is a global
+  garbage collection of every process on the node, so not for a hot path.
+  """
+  @spec reload() :: :ok
+  def reload do
+    for {{__MODULE__, kind, _} = key, _} <- :persistent_term.get(),
+        kind in [:file, :missing] do
+      :persistent_term.erase(key)
+    end
+
+    :ok
   end
 
   @doc """
@@ -79,20 +107,14 @@ defmodule BezgelorData.ZoneMap do
     tz = z + @origin * @grid_size
     gx = floor(tx / @grid_size)
     gz = floor(tz / @grid_size)
-    path = path(map)
 
-    case :file.open(String.to_charlist(path), [:read, :raw, :binary]) do
-      {:ok, fd} ->
-        try do
-          if gx in 0..(@grids - 1) and gz in 0..(@grids - 1),
-            do: read_zone(fd, map, gx, gz, tx, tz),
-            else: :none
-        after
-          :file.close(fd)
-        end
+    case load(map) do
+      {:ok, data} ->
+        if gx in 0..(@grids - 1) and gz in 0..(@grids - 1),
+          do: read_zone(data, map, gx, gz, tx, tz),
+          else: :none
 
-      {:error, reason} ->
-        missing(map, path, reason)
+      :unknown ->
         :unknown
     end
   end
@@ -101,15 +123,77 @@ defmodule BezgelorData.ZoneMap do
 
   defp path(map), do: Path.join(Terrain.dir(), map <> ".bzz")
 
-  defp read_zone(fd, map, gx, gz, tx, tz) do
+  # The map's file as a binary: from `:persistent_term` once it has been read. Read it on the first lookup (several
+  # processes asking at once each read it; the term they put is the same). A map without a file is remembered with the
+  # time of the last try (an `:atomics` cell, so a retry does not rewrite the term, which would collect every process)
+  # and tried again after the retry delay.
+  defp load(map) do
+    path = path(map)
+    key = {__MODULE__, :file, path}
+
+    case :persistent_term.get(key, nil) do
+      data when is_binary(data) ->
+        {:ok, data}
+
+      {:missing, clock} ->
+        now = System.monotonic_time(:millisecond)
+
+        if now - :atomics.get(clock, 1) >= retry_ms() do
+          :atomics.put(clock, 1, now)
+          read_file(map, path, key, clock)
+        else
+          :unknown
+        end
+
+      nil ->
+        read_file(map, path, key, nil)
+    end
+  end
+
+  defp read_file(map, path, key, clock) do
+    case File.read(path) do
+      {:ok, data} ->
+        :persistent_term.put(key, data)
+        {:ok, data}
+
+      {:error, reason} ->
+        missing(map, path, reason)
+
+        if clock == nil do
+          clock = :atomics.new(1, signed: true)
+          :atomics.put(clock, 1, System.monotonic_time(:millisecond))
+          :persistent_term.put(key, {:missing, clock})
+        end
+
+        :unknown
+    end
+  end
+
+  defp cached?(path), do: is_binary(:persistent_term.get({__MODULE__, :file, path}, nil))
+
+  defp retry_ms, do: Application.get_env(:bezgelor_data, :zone_map_retry_ms, @default_retry_ms)
+
+  # `:file.pread/3` on the held binary: what the file would give, so a file cut short answers as it did (`:eof`
+  # past the end, fewer bytes than asked at the end).
+  defp pread(data, offset, length) do
+    size = byte_size(data)
+
+    cond do
+      offset >= size -> :eof
+      offset + length > size -> {:ok, binary_part(data, offset, size - offset)}
+      true -> {:ok, binary_part(data, offset, length)}
+    end
+  end
+
+  defp read_zone(data, map, gx, gz, tx, tz) do
     cx = rem(floor(tx / @cell_size), 16)
     cz = rem(floor(tz / @cell_size), 16)
 
-    with {:ok, <<@magic, @version::little-32>>} <- :file.pread(fd, 0, 8),
-         {:ok, grid} when grid > 0 <- read_u32(fd, 8 + (gz * @grids + gx) * 4),
-         {:ok, cell} when cell > 0 <- read_u32(fd, grid + (cz * 16 + cx) * 4),
-         {:ok, <<ids::binary-size(16), varied>>} <- :file.pread(fd, cell, 17),
-         {:ok, index} <- square_index(fd, cell, varied, tx, tz),
+    with {:ok, <<@magic, @version::little-32>>} <- pread(data, 0, 8),
+         {:ok, grid} when grid > 0 <- read_u32(data, 8 + (gz * @grids + gx) * 4),
+         {:ok, cell} when cell > 0 <- read_u32(data, grid + (cz * 16 + cx) * 4),
+         {:ok, <<ids::binary-size(16), varied>>} <- pread(data, cell, 17),
+         {:ok, index} <- square_index(data, cell, varied, tx, tz),
          id when id > 0 <- id_at(ids, index) do
       {:ok, id}
     else
@@ -123,13 +207,13 @@ defmodule BezgelorData.ZoneMap do
   end
 
   # The id index of the 1 m square (x mod 32, z mod 32) of the cell.
-  defp square_index(_fd, _cell, 0, _tx, _tz), do: {:ok, 0}
+  defp square_index(_data, _cell, 0, _tx, _tz), do: {:ok, 0}
 
-  defp square_index(fd, cell, _varied, tx, tz) do
+  defp square_index(data, cell, _varied, tx, tz) do
     sx = rem(floor(tx), @cell_size)
     sz = rem(floor(tz), @cell_size)
 
-    case :file.pread(fd, cell + 17 + sz * @cell_size + sx, 1) do
+    case pread(data, cell + 17 + sz * @cell_size + sx, 1) do
       {:ok, <<index>>} when index in 0..3 -> {:ok, index}
       _ -> :error
     end
@@ -140,8 +224,8 @@ defmodule BezgelorData.ZoneMap do
     id
   end
 
-  defp read_u32(fd, offset) do
-    case :file.pread(fd, offset, 4) do
+  defp read_u32(data, offset) do
+    case pread(data, offset, 4) do
       {:ok, <<value::little-32>>} -> {:ok, value}
       other -> other
     end

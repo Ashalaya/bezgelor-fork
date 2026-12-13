@@ -171,6 +171,11 @@ the elementals and Avatus.
 
 - **Creatures:** boss **30498**, Corruption Pool 45310, Manifestation of Fear 45331. Adds include Strain Parasites, Corrupted Fraz, Gloomclaw Skurge, Corrupted Ravager and Volatile Maulers. **derived**. Wiki HP 54.6M, cut to 48M on 10/02/2014. **reference**
 - **Anchor:** 23396 (4311.7, -569.5, -16753.9), Corrupted Assembly Corridor (6 sections, 4209-4214). **derived**
+- **Sections:** WorldLocation2 24136 (4214, z -16650.8), 24137 (4213, -16722.9), 24138 (4212, -16811.3), 24139
+  (4211, -16901.5), 24140 (4210, -16998.4), 24141 (4209, -17069.1): one radius-1 point per section WorldZone on
+  the corridor's axis (x 4310.5). He comes up at 24136, then 24138-24141 (`Datascape.Gloomclaw`); the order is
+  ours. Before December 2026 the sections were guessed 105 m apart along z, which put the last one about 105 m
+  past the corridor's end. **derived** (points), **guess** (order)
 - **Composition:** 3 tanks, 3-5 healers, 12-14 DPS. **reference** (https://web.archive.org/web/20171128115239/https://www.origination-jabbit.com/index.php/Guides/--ds/Gloomclaw/)
 
 | Ability | Spell4 | Telegraph (derived) | Timing | Notes | Label |
@@ -303,7 +308,7 @@ All Raid Prime 20, tier 11 (est. 19.4M), **derived**. Mechanics are
 
 | Miniboss | Id | Anchor (derived) | Mechanics (reference) |
 |---|---|---|---|
-| Optimized Memory Probes P2-Z / TX-67 / ED-1 (Oculus) | 31667, Fragmented Memory 48826 | 22028 (619, -205, -508) / 22029 (952, -205, -174) / 22030 (619, -205, 159) | Induced Latency, Fragmented Memory Purge, Obliteration Beam at 75/50/25% |
+| Optimized Memory Probes P2-Z / TX-67 / ED-1 (Oculus) | 31667 / 61818 / 61819 (objectives 648 / 649 / 650), Fragmented Memory 48826 | 22028 (619, -205, -508) / 22029 (952, -205, -174) / 22030 (619, -205, 159) | Induced Latency, Fragmented Memory Purge, Obliteration Beam at 75/50/25% |
 | Bio-Enhanced Broodmother (Earth) | 31885 | 39122 (3002, -794, 3402) | spider; Toxic Web |
 | Fully-Optimized Canimid (Earth) | 48168 | 39123 (3463, -817, 3282) | Terra Spike |
 | Logic Guided Rockslide (Earth) | 48171 | 39124 (3585, -792, 3544) | Fissure Challenge "Seismic Stomper": plug 3 fissures in 60s (2517, 60000 ms) |

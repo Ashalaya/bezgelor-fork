@@ -48,13 +48,20 @@ MAX_TEXT = 240
 def line(item):
     if isinstance(item, str):
         return item
-    return f"{item['text']} ({item['credit']})"
+    if item.get("credit"):
+        return f"{item['text']} ({item['credit']})"
+    return item["text"]
+
+
+def group(item):
+    return None if isinstance(item, str) else item.get("group")
 
 
 def bullets(entry, key):
+    """The section's items as `(group or None, line)`, the game's then the Field Kit's."""
     kit = entry.get("field_kit") or {}
-    own = [line(item) for item in entry.get(key, [])]
-    return own + [f"Field Kit {kit.get('version')}: {line(item)}" for item in kit.get(key, [])]
+    own = [(group(item), line(item)) for item in entry.get(key, [])]
+    return own + [(group(item), f"Field Kit {kit.get('version')}: {line(item)}") for item in kit.get(key, [])]
 
 
 def load(path):
@@ -85,7 +92,15 @@ def render(entries):
             items = bullets(e, key)
             if items:
                 out.append(f"### {label}\n")
-                out.append("\n".join(f"- {item}" for item in items) + "\n")
+                current, block = object(), []
+                for grp, text in items:
+                    if grp != current:
+                        if block:
+                            out.append("\n".join(block) + "\n")
+                        block = [f"**{grp}**\n"] if grp else []
+                        current = grp
+                    block.append(f"- {text}")
+                out.append("\n".join(block) + "\n")
     return "\n".join(out).rstrip("\n") + "\n"
 
 

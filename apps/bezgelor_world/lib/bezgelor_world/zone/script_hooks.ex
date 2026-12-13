@@ -326,89 +326,156 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         state
 
       {keys, %{ai: ai} = creature} ->
-        threat = MapSet.new(Map.keys(ai.threat_table || %{}))
-        {old_state, old_threat} = Map.get(s.seen, guid, {:idle, MapSet.new()})
-        state = put(state, %{s | seen: Map.put(s.seen, guid, {ai.state, threat})})
-
-        hooks =
-          cond do
-            old_state not in [:combat, :dead] and ai.state == :combat ->
-              target = ai.target_guid || threat |> MapSet.to_list() |> List.first()
-              [{:on_enter_combat, [target]}]
-
-            old_state == :combat and ai.state == :evade ->
-              [{:on_evade, []}]
-
-            # Evaded and already home within one tick (it lost combat where it started).
-            old_state == :combat and ai.state not in [:combat, :evade, :dead] ->
-              [{:on_evade, []}, {:on_reset, []}]
-
-            old_state == :evade and ai.state not in [:evade, :combat, :dead] ->
-              [{:on_reset, []}]
-
-            true ->
-              []
-          end
-
-        threat_hooks =
-          if ai.state == :combat and old_state == :combat do
-            for(g <- MapSet.difference(threat, old_threat), do: {:on_threat_add, [g]}) ++
-              for g <- MapSet.difference(old_threat, threat), do: {:on_threat_remove, [g]}
-          else
-            []
-          end
-
+        # A creature whose state and threat are what we recorded has no transition to fire and
+        # nothing to record: skip the rest without building its threat set. Exact, see `unchanged?/2`.
         state =
-          Enum.reduce(hooks ++ threat_hooks, state, fn {hook, args}, state ->
-            Enum.reduce(keys, state, &fire(&2, &1, hook, args, effect))
-          end)
-
-        # (the map hears of a reset too: an instance's script takes the boss away and opens its fight again)
-        state =
-          if Enum.any?(hooks, &match?({:on_evade, _}, &1)),
-            do: fire_type(state, :map, :on_unit_evade, [Context.creature_view(creature)], effect),
-            else: state
+          if unchanged?(Map.get(s.seen, guid), ai),
+            do: state,
+            else: transitions(state, s, guid, keys, creature, ai, effect)
 
         range_check(state, guid, keys, now, effect)
     end
+  end
+
+  # True when the creature's AI state and the keys of its threat table equal the recorded `{state, threat}`.
+  # Then the transition code below would fire nothing (every hook it fires needs the state or the threat to
+  # differ from the record: enter combat needs `old_state not :combat` and `state :combat`, evade and reset need
+  # `old_state :combat` or `:evade` and a different state, threat add/remove need a changed threat set) and would
+  # write the same `{state, threat}` back. No record (nil) is not unchanged: the first look writes it.
+  defp unchanged?({old_state, old_threat}, %{state: old_state, threat_table: table}) do
+    table = table || %{}
+
+    map_size(table) == MapSet.size(old_threat) and
+      Enum.all?(table, fn {guid, _} -> MapSet.member?(old_threat, guid) end)
+  end
+
+  defp unchanged?(_seen, _ai), do: false
+
+  defp transitions(state, s, guid, keys, creature, ai, effect) do
+    threat = MapSet.new(Map.keys(ai.threat_table || %{}))
+    {old_state, old_threat} = Map.get(s.seen, guid, {:idle, MapSet.new()})
+    state = put(state, %{s | seen: Map.put(s.seen, guid, {ai.state, threat})})
+
+    hooks =
+      cond do
+        old_state not in [:combat, :dead] and ai.state == :combat ->
+          target = ai.target_guid || threat |> MapSet.to_list() |> List.first()
+          [{:on_enter_combat, [target]}]
+
+        old_state == :combat and ai.state == :evade ->
+          [{:on_evade, []}]
+
+        # Evaded and already home within one tick (it lost combat where it started).
+        old_state == :combat and ai.state not in [:combat, :evade, :dead] ->
+          [{:on_evade, []}, {:on_reset, []}]
+
+        old_state == :evade and ai.state not in [:evade, :combat, :dead] ->
+          [{:on_reset, []}]
+
+        true ->
+          []
+      end
+
+    threat_hooks =
+      if ai.state == :combat and old_state == :combat do
+        for(g <- MapSet.difference(threat, old_threat), do: {:on_threat_add, [g]}) ++
+          for g <- MapSet.difference(old_threat, threat), do: {:on_threat_remove, [g]}
+      else
+        []
+      end
+
+    state =
+      Enum.reduce(hooks ++ threat_hooks, state, fn {hook, args}, state ->
+        Enum.reduce(keys, state, &fire(&2, &1, hook, args, effect))
+      end)
+
+    # (the map hears of a reset too: an instance's script takes the boss away and opens its fight again)
+    if Enum.any?(hooks, &match?({:on_evade, _}, &1)),
+      do: fire_type(state, :map, :on_unit_evade, [Context.creature_view(creature)], effect),
+      else: state
   end
 
   defp range_check(state, guid, keys, now, effect) do
     Enum.reduce(keys, state, fn key, state ->
       case Scripts.get(scripts(state), key) do
         %{range: range, in_range: was} when is_number(range) ->
-          with %{entity: _} = c <- Creatures.get(state.zone_creatures, guid, now) do
-            position = c.entity.position
+          creature = state.zone_creatures.creatures[guid]
 
-            now_in =
-              for {pg, %{}} <- state.player_info,
-                  %Entity{position: pp, health: h} <- [state.entities[pg]],
-                  (h || 0) > 0,
-                  Context.distance(pp, position) <= range,
-                  into: MapSet.new(),
-                  do: pg
-
-            state = put(state, Scripts.update(scripts(state), key, &%{&1 | in_range: now_in}))
-
-            state =
-              Enum.reduce(MapSet.difference(now_in, was), state, fn pg, state ->
-                fire(state, key, :on_enter_range, [player_view(state, pg)], effect)
-              end)
-
-            Enum.reduce(MapSet.difference(was, now_in), state, fn pg, state ->
-              case player_view(state, pg) do
-                nil -> state
-                p -> fire(state, key, :on_exit_range, [p], effect)
-              end
-            end)
+          # No one was in range and no one can be now: the full check below would store an empty set
+          # (already stored) and fire nothing. Exact, see `nobody_near?/4`.
+          if creature != nil and MapSet.size(was) == 0 and
+               nobody_near?(state, CreatureCombat.current_position(creature, now), range) do
+            state
           else
-            _ -> state
+            range_check_full(state, guid, key, range, was, now, effect)
           end
 
         _ ->
           state
       end
     end)
+  end
+
+  # True only when no player can be within `range` of `position`: a player is rejected when one axis of
+  # its offset exceeds `range` by more than 1e-9 relative plus 1e-9 absolute (the distance is the root of the
+  # sum of squares, so it is at least that axis offset less a rounding error of about 1e-15 relative: far
+  # inside the margin, hence the exact test `distance <= range` is false too). Anything that is not a plain
+  # player with a coordinate triple is not rejected, and the caller then runs the full check. Dead players are
+  # not skipped here (the full check ignores them) so the bound stays a pure subset test.
+  defp nobody_near?(state, {x, y, z}, range)
+       when is_number(x) and is_number(y) and is_number(z) do
+    bound = range * (1.0 + 1.0e-9) + 1.0e-9
+
+    Enum.all?(state.player_info, fn
+      {pg, %{}} ->
+        case state.entities[pg] do
+          %Entity{position: {px, py, pz}}
+          when is_number(px) and is_number(py) and is_number(pz) ->
+            abs(px - x) > bound or abs(py - y) > bound or abs(pz - z) > bound
+
+          %Entity{} ->
+            false
+
+          # (not an entity: the full check skips it too)
+          _ ->
+            true
+        end
+
+      _ ->
+        true
+    end)
+  end
+
+  defp nobody_near?(_state, _position, _range), do: false
+
+  defp range_check_full(state, guid, key, range, was, now, effect) do
+    with %{entity: _} = c <- Creatures.get(state.zone_creatures, guid, now) do
+      position = c.entity.position
+
+      now_in =
+        for {pg, %{}} <- state.player_info,
+            %Entity{position: pp, health: h} <- [state.entities[pg]],
+            (h || 0) > 0,
+            Context.distance(pp, position) <= range,
+            into: MapSet.new(),
+            do: pg
+
+      state = put(state, Scripts.update(scripts(state), key, &%{&1 | in_range: now_in}))
+
+      state =
+        Enum.reduce(MapSet.difference(now_in, was), state, fn pg, state ->
+          fire(state, key, :on_enter_range, [player_view(state, pg)], effect)
+        end)
+
+      Enum.reduce(MapSet.difference(was, now_in), state, fn pg, state ->
+        case player_view(state, pg) do
+          nil -> state
+          p -> fire(state, key, :on_exit_range, [p], effect)
+        end
+      end)
+    else
+      _ -> state
+    end
   end
 
   defp forget_in_range(state, player_guid) do
@@ -885,12 +952,19 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       # A tester starts the instance at boss `n`: its events count what comes before (`Instances.BossStart`).
       # Its map scripts hear that each boss before it fell, in order; then the events count what is left.
       {:boss_start, n} ->
-        difficulty = BezgelorWorld.Instances.Rules.difficulty_name(get_in(state, [:zone_data, :instance, :difficulty]) || 0)
+        difficulty =
+          BezgelorWorld.Instances.Rules.difficulty_name(
+            get_in(state, [:zone_data, :instance, :difficulty]) || 0
+          )
 
         state =
-          Enum.reduce(BezgelorWorld.Instances.BossStart.fallen(state.zone_id, n, difficulty), state, fn boss, state ->
-            fire_type(state, :map, :on_unit_death, [boss, nil], effect)
-          end)
+          Enum.reduce(
+            BezgelorWorld.Instances.BossStart.fallen(state.zone_id, n, difficulty),
+            state,
+            fn boss, state ->
+              fire_type(state, :map, :on_unit_death, [boss, nil], effect)
+            end
+          )
 
         {count, state} = BezgelorWorld.Instances.BossStart.complete_before(state, n, effect)
         {{:ok, count}, state}
@@ -903,7 +977,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       # (`Creatures.refusal/1`), so the GM's reply does not claim damage that was not dealt.
       {:damage_target, guid, pct} ->
         with target when is_integer(target) <- get_in(state.player_info, [guid, :target]),
-             %{entity: %{max_health: max, health: before}} = c when is_integer(max) <- creature(state, target) do
+             %{entity: %{max_health: max, health: before}} = c when is_integer(max) <-
+               creature(state, target) do
           case Creatures.refusal(c) do
             nil ->
               state = effect.(state, {:damage, target, max(round(max * pct / 100), 1), guid})
@@ -923,10 +998,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         case state.entities[guid] do
           %{position: {gx, gy, gz}} ->
             near =
-              for {id, %{entity: %{position: {x, y, z}} = entity}} <- state.zone_creatures.creatures,
-                  d = :math.sqrt(:math.pow(x - gx, 2) + :math.pow(y - gy, 2) + :math.pow(z - gz, 2)),
+              for {id, %{entity: %{position: {x, y, z}} = entity}} <-
+                    state.zone_creatures.creatures,
+                  d =
+                    :math.sqrt(:math.pow(x - gx, 2) + :math.pow(y - gy, 2) + :math.pow(z - gz, 2)),
                   d <= radius,
-                  do: %{guid: id, creature_id: entity.creature_id, position: {x, y, z}, distance: d}
+                  do: %{
+                    guid: id,
+                    creature_id: entity.creature_id,
+                    position: {x, y, z},
+                    distance: d
+                  }
 
             {{:ok, near |> Enum.sort_by(& &1.distance) |> Enum.take(40)}, state}
 
@@ -988,7 +1070,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
                 spawn(state, :marks, id, position, %{yaw: yaw}, effect)
               end)
 
-            shown = for unit <- Map.keys(state.zone_creatures.creatures), not MapSet.member?(before, unit), do: unit
+            shown =
+              for unit <- Map.keys(state.zone_creatures.creatures),
+                  not MapSet.member?(before, unit),
+                  do: unit
+
             {{:ok, length(shown)}, Map.put(state, :mark_units, shown)}
 
           _ ->
@@ -1168,7 +1254,20 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:cast, who, spell4_id, target, opts}, effect) do
     target_guid = one(state, key, target)
-    extra = Map.new(Keyword.take(opts, [:spared, :flat, :repeat_ms, :hold_facing, :target_visuals]))
+
+    extra =
+      Map.new(
+        Keyword.take(opts, [
+          :spared,
+          :flat,
+          :repeat_ms,
+          :quiet_repeats,
+          :hold_facing,
+          :target_visuals,
+          :draw_telegraphs,
+          :keep_aura_open
+        ])
+      )
 
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       creature_cast(state, guid, spell4_id, target_guid, effect, extra)
@@ -1253,7 +1352,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:turn, who, radians, ms}, _e)
        when is_number(radians) and is_integer(ms) and ms > 0,
-       do: update_creatures(state, units(state, key, who), &CreatureCombat.script_turn(&1, radians, ms))
+       do:
+         update_creatures(
+           state,
+           units(state, key, who),
+           &CreatureCombat.script_turn(&1, radians, ms)
+         )
 
   defp apply_action(state, key, {:pose, who, [_ | _] = samples}, _e),
     do:
@@ -1308,6 +1412,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:set_leash, who, range}, _e),
     do: update_creatures(state, units(state, key, who), &Map.put(&1, :leash_range, range / 1))
 
+  defp apply_action(state, key, {:set_run_speed, who, speed}, _e) when is_number(speed) and speed > 0,
+    do: update_creatures(state, units(state, key, who), &Map.put(&1, :run_speed, speed / 1))
+
   defp apply_action(state, key, {:auto_attack, who, setting}, _e),
     do: update_creatures(state, units(state, key, who), &Map.put(&1, :auto_attack, setting))
 
@@ -1345,7 +1452,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
       c
       |> Map.put(:interrupt_armor, value)
-      |> Map.put(:spawn_def, spawn_def |> Map.put(:stat_overrides, overrides) |> Map.put(:interrupt_armor_max, value))
+      |> Map.put(
+        :spawn_def,
+        spawn_def |> Map.put(:stat_overrides, overrides) |> Map.put(:interrupt_armor_max, value)
+      )
     end)
   end
 
@@ -1468,7 +1578,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:stand_state, who, stand_state, emote_id}, _e) do
     for guid <- units(state, key, who),
         do:
-          to_viewers(guid, %World.ServerEntityStandState{unit_id: guid, stand_state: stand_state, emote_id: emote_id})
+          to_viewers(guid, %World.ServerEntityStandState{
+            unit_id: guid,
+            stand_state: stand_state,
+            emote_id: emote_id
+          })
 
     state
   end
@@ -2054,8 +2168,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         # `active_prop_id`: the prop of the client's own map the unit stands for (a door's gate,
         # ServerEntityCreate's WorldPlacement type 1); the client draws and animates that prop as the unit.
         |> then(
-          &Map.merge(&1, Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id]))
+          &Map.merge(
+            &1,
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id])
+          )
         )
+        # `only_for`: the player the unit is for, shown to no one else (`CreatureView.shown_to?/2`).
+        |> then(&if(opts[:only_for], do: Map.put(&1, :only_for, opts[:only_for]), else: &1))
         |> then(
           &if(
             l =
@@ -2140,18 +2259,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp spawn_positions(state, key, :self, count),
     do: spawn_positions(state, key, {:around, :self, 0.0}, count)
 
+  # A unit that cannot be found (no guid, or a guid with no position: an owner that left the map while its script
+  # still runs) spawns nothing.
   defp spawn_positions(state, key, {:around, who, radius}, count) do
-    case one(state, key, who) do
-      nil ->
-        []
-
-      guid ->
-        {cx, cy, cz} = unit_position(state, guid)
-
-        for i <- 0..(count - 1) do
-          angle = 2 * :math.pi() * i / max(count, 1)
-          {cx + radius * :math.cos(angle), cy, cz + radius * :math.sin(angle)}
-        end
+    with guid when guid != nil <- one(state, key, who),
+         {cx, cy, cz} <- unit_position(state, guid) do
+      for i <- 0..(count - 1) do
+        angle = 2 * :math.pi() * i / max(count, 1)
+        {cx + radius * :math.cos(angle), cy, cz + radius * :math.sin(angle)}
+      end
+    else
+      _ -> []
     end
   end
 

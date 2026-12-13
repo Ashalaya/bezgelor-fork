@@ -142,7 +142,7 @@ player achievements are in implemented types.
 | 6 | 436 | implemented: quest (checklist) |
 | 7 | 233 | tradeskill: schematics plus quests (mixed checklist: ids are ambiguous) |
 | 8 | 7 | implemented: zone (checklist) |
-| 9 | 88 | script: mixed quest/creature checklists with scripted conditions |
+| 9 | 88 | implemented (2026-12-05): item_acquired (checklist; 86 of the 88 have rows that are all Item2 ids) |
 | 12 | 842 | script: scripted counters and events (842 achievements): objectId is a script id |
 | 13 | 19 | script: scripted collections: checklist rows have no resolvable ids |
 | 14 | 2 | script: used an item during an event |

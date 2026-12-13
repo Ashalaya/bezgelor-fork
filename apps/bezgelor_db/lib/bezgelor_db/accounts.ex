@@ -261,7 +261,7 @@ defmodule BezgelorDb.Accounts do
   Validate a session key with expiration checking.
 
   Used by the World Server to validate session keys issued by the Realm Server.
-  Rejects sessions that are older than the configured TTL (default: 1 hour).
+  Rejects sessions older than `@session_ttl_seconds` (1800 seconds, 30 minutes).
 
   ## Parameters
 
@@ -369,6 +369,21 @@ defmodule BezgelorDb.Accounts do
     account
     |> Account.session_changeset(%{session_key: nil, session_key_created_at: nil})
     |> Repo.update()
+  end
+
+  # The game login values a sign-in leaves behind: the game token (realm server, 2 minutes) and
+  # the session key (world server, 30 minutes).
+  @login_values [game_token: nil, game_token_issued_at: nil, session_key: nil, session_key_created_at: nil]
+
+  @doc """
+  End the game login values issued to an account (game token and session key), so the next game
+  login starts at the login server again. Used on a ban, a kick and a password change; a password
+  reset, a change of address and closing the account clear them in their own update.
+  """
+  @spec clear_login_values(non_neg_integer()) :: :ok
+  def clear_login_values(account_id) when is_integer(account_id) do
+    Repo.update_all(from(a in Account, where: a.id == ^account_id), set: @login_values)
+    :ok
   end
 
   # --- Realm handoff (docs/design/test-world.md) ----------------------------------------------
@@ -776,8 +791,17 @@ defmodule BezgelorDb.Accounts do
       end_time: end_time
     })
     |> Repo.insert()
+    |> tap(&end_login_values/1)
     |> tap(&announce_suspension/1)
   end
+
+  # A suspension in force ends the game login values already issued: the world server would
+  # otherwise take a session key from before the ban for up to 30 minutes.
+  defp end_login_values({:ok, %AccountSuspension{} = suspension}) do
+    if AccountSuspension.active?(suspension), do: clear_login_values(suspension.account_id)
+  end
+
+  defp end_login_values(_error), do: :ok
 
   # The one place a suspension (ban) comes into being, so the one place that tells the
   # world: `[:bezgelor, :account, :suspended]`, which each world server turns into a kick
@@ -835,7 +859,12 @@ defmodule BezgelorDb.Accounts do
   @doc """
   Update an account's password.
 
-  Generates new SRP6 salt and verifier from the new password.
+  Generates new SRP6 salt and verifier from the new password. The game login values already
+  issued (game token, session key) end in the same update, and
+  `[:bezgelor, :account, :password_changed]` disconnects the account's game sessions
+  (`BezgelorWorld.SuspensionKick`): whoever played with the old password signs in again. The
+  account's website sessions end too (`web_sessions_revoked_at`); the page that changed the
+  password signs its own browser in again.
 
   ## Parameters
 
@@ -857,8 +886,14 @@ defmodule BezgelorDb.Accounts do
       {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(account.email, new_password)
 
       account
-      |> Ecto.Changeset.change(%{salt: salt, verifier: verifier})
+      |> Ecto.Changeset.change(
+        Map.merge(
+          %{salt: salt, verifier: verifier, web_sessions_revoked_at: DateTime.utc_now()},
+          Map.new(@login_values)
+        )
+      )
       |> Repo.update()
+      |> announce(:password_changed)
     end
   end
 

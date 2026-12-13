@@ -114,6 +114,11 @@ config :bezgelor_realm,
   realm_flags: 0,
   realm_note_text_id: 0
 
+# The gathering tool in the Tool slot is sent as an item visual (WeaponTool), so it shows in the hand
+# (BezgelorProtocol.EquippedSlot; designed-values.md, report 1340). false: as NexusForever sends it, not at all.
+# GATHERING_TOOL_VISUAL overrides it at the start (config/runtime.exs).
+config :bezgelor_protocol, gathering_tool_visual: true
+
 # World Server configuration
 config :bezgelor_world,
   # The build environment, for BezgelorWorld.GmGuard (config_env() is not available at run time)
@@ -133,11 +138,22 @@ config :bezgelor_world,
   chat_log_retention_days: String.to_integer(System.get_env("CHAT_LOG_RETENTION_DAYS", "7")),
   # The spatial index behind Zone.Creatures.in_range/5 (BezgelorWorld.Zone.CreatureIndex). Off until it has
   # soaked on vm1: CREATURE_INDEX=on serves queries from it; CREATURE_INDEX_CHECK_EVERY=n checks one query in n
-  # against the full walk and logs any mismatch (0 is off). Both can also be set at run time: /c creature index.
+  # against the full walk and logs any mismatch (0 is off; with the index on, 1000 keeps watch at little cost).
+  # Both can also be set at run time: /c creature index.
   creature_index: [
     use: System.get_env("CREATURE_INDEX", "off") == "on",
     check_every: String.to_integer(System.get_env("CREATURE_INDEX_CHECK_EVERY", "0"))
   ],
+  # The creature tick (Zone.Creatures.tick/4). on looks only at the creatures that can act this tick: the fighters,
+  # the autonomous ones and those within aggro reach of a player. off (the default in 1.2.1) walks every creature, as
+  # 1.2.0 did. The culled tick is dormant until its equality test is green (see the commit that set this). Read when the server starts (a restart applies a change): CREATURE_TICK_CULL=off is the rollback.
+  creature_tick_cull: System.get_env("CREATURE_TICK_CULL", "off") == "on",
+  # How far players see each other (BezgelorWorld.Zone.PlayerViews; docs/design/designed-values.md, "Zone lag"): a
+  # player is created for another within `range` metres and destroyed for it beyond `forget` (range + 20 unless set),
+  # and what is about a player goes to those who have it. On from 1.2.1 at the creature view's 200 m. range: 0.0 is
+  # the whole zone, as 1.2.0 did. PLAYER_VIEW_RANGE and PLAYER_FORGET_RANGE override it (config/runtime.exs);
+  # PLAYER_VIEW_RANGE=0 is the rollback.
+  player_view: [range: 200.0],
   # Channel types that are logged: say 4, yell 5, whisper 6, party 7, zone 9, trade 11,
   # custom 18, nexus 33, account whisper 34. Take 6 and 34 out to keep private messages unlogged.
   chat_log_channels: [4, 5, 6, 7, 9, 11, 18, 33, 34],
@@ -206,6 +222,32 @@ config :bezgelor_world,
   # combat, or the sprint key held); speed and Endurance are unchanged (BezgelorWorld.Zone.BoardTrail).
   # HOVERBOARD_TRAIL overrides it at the start (config/runtime.exs).
   hoverboard_trail: true,
+  # A sprint key still held when combat ends sprints again, in Run and Sprint modes (BezgelorWorld.Zone.Mobility,
+  # `key`; designed-values.md, report 1304). false: a held key does not sprint again after a fight, as before the
+  # change. SPRINT_RESUME_AFTER_COMBAT overrides it at the start (config/runtime.exs).
+  sprint_resume_after_combat: true,
+  # A combat pet (an Engineer bot) that is out of combat and more than combat_pet_catch_up_distance m from its owner is
+  # placed beside the owner (BezgelorWorld.Zone.Pets, CreatureCombat.pet_tick/5; report 1344, designed-values.md). The
+  # distance is 40 m. false: a bot walks back as before. COMBAT_PET_CATCH_UP overrides the switch at the start
+  # (config/runtime.exs).
+  combat_pet_catch_up: true,
+  combat_pet_catch_up_distance: 40.0,
+  # A ground mount's sprint follows the movement mode as the foot sprint does: always in Sprint mode out of combat, on the
+  # key in Run mode, never in Walk mode (BezgelorWorld.Zone.Mobility; designed-values.md, report 1560). false: every
+  # mount sprints at once in every mode, as before. MOUNT_SPRINT_FOLLOWS_MODE overrides it at the start (config/runtime.exs).
+  mount_sprint_follows_mode: true,
+  # Which auras' stacks multiply their property modifiers (BezgelorWorld.Spell.PropertyModifiers; designed-values.md,
+  # report 1314): :trailblazing (the Explorer Trailblazing flag buff only), :all (every stacking aura) or :off (a
+  # stack counts once, as before). STACK_PROPERTY_MODIFIERS overrides it at the start (config/runtime.exs).
+  stack_property_modifiers: :trailblazing,
+  # A Creature2 row of the object archetype (29) but the ordinary unit creation type (0), quest-gated, with the
+  # object's flags and nothing to use, is a scene prop: not attackable (BezgelorWorld.Zone.SceneProps; designed-values.md,
+  # report 1578). false: such rows stay fighting units, as before. SCENE_PROPS_UNIT_OBJECTS overrides it at the start.
+  scene_props_unit_objects: true,
+  # A SummonVehicle effect (SpellEffectType 0x06) summons its vehicle for a player who casts it, as a
+  # SummonMount does (BezgelorWorld.Spell.Caster.summon_vehicle_ok?/1; designed-values.md). false: the
+  # effect is ignored, as before. SUMMON_VEHICLE_EFFECT overrides it at the start (config/runtime.exs).
+  summon_vehicle_effect: true,
   # The ramps of the hoverboard courses launch a rider who crosses them (BezgelorWorld.Zone.SpeedPads,
   # speed_pads.json kind jump_pad). false: the rider passes through them, as in 1.1.6. JUMP_PADS
   # overrides it at the start (config/runtime.exs).
@@ -217,9 +259,58 @@ config :bezgelor_world,
   m13_bridge_door: false,
   # The Stalker's Pounce with no foe in reach casts "Pounce - Blink no Target" (Spell4Base 26867: a
   # 25 m leap forward) of the same tier (BezgelorWorld.Spell.DesignedLinks). Designed: no client row
-  # casts it, so it is off until the owner decides. POUNCE_WITHOUT_FOE overrides it at the start
+  # casts it; on by default because issue #1001 expects the leap with no enemy target. false keeps
+  # the old behaviour (no movement, cooldown spent). POUNCE_WITHOUT_FOE overrides it at the start
   # (config/runtime.exs).
-  pounce_without_foe: false,
+  pounce_without_foe: true,
+  # A player's ability that proxies its hit at the unit it took (Esper Crush: the closest foe of the cone,
+  # then "the 4 closest foes within 4 m" of it) casts a spell whose AoE target constraints are a circle
+  # and that has no telegraph: the circle is round the unit it was cast at (BezgelorWorld.Spell.Caster).
+  # Derived from the client's rows; on by default (reports #1007). false restores the old reading, where
+  # such a cast hit only its primary target. PROXY_CIRCLE_AT_TARGET overrides it at the start
+  # (config/runtime.exs).
+  proxy_circle_at_target: true,
+  # A Soldier's SWAT tool with no telegraph (the Burrow Buster Grenade, issue 992) hits round the unit it
+  # is thrown at, by its AoE target constraints (docs/design/designed-values.md). false: it hits nothing.
+  swat_tool_circle: true,
+  # The ModifySpellCooldown rows that last (AMPs such as Well Equipped, timed reductions) and only shorten
+  # (mode 0 up to x1, mode 2 below 0) stay on their holder and shorten cooldowns as they start, as the client's
+  # 0x14046a890 does (designed-values.md, ModifySpellCooldown). false: only running cooldowns change, as
+  # before. LASTING_COOLDOWN_MODS overrides it at the start (config/runtime.exs).
+  lasting_cooldown_mods: true,
+  # A General challenge with a target and a reward pane also counts the uses of the pane's units
+  # (Help Wanted 708: its wine glasses and bottles), unless its target is a cast spell (one use, one
+  # count). Designed: a pane the target does not name is read as the objects the challenge is about,
+  # as Frantic Field Medicine's pane already was. CHALLENGE_PANE_WITH_TARGET overrides it at the start
+  # (config/runtime.exs). false restores the target-only reading (BezgelorWorld.Challenge).
+  challenge_pane_with_target: true,
+  # A challenge that fails with no tier reached (timed out, or left its area before bronze) gets no
+  # cooldown, so the failed-challenge panel's Retry button starts it again at once (player report
+  # 1078). Designed: the cooldown is NexusForever's "typically 30 minutes" and the retail rule for a
+  # failure is not captured. Failures after a tier, and completions, keep the 30-minute cooldown.
+  # CHALLENGE_RETRY_WITHOUT_TIER overrides it at the start (config/runtime.exs). false restores the
+  # cooldown after every failure (BezgelorWorld.Challenge.fail/4).
+  challenge_retry_without_tier: true,
+  # A trampoline's ForcedMove (kind 11) lifts any player it lands on, as the hoverboard pads'
+  # does (BezgelorWorld.Spell.SupportEffects): the Celestion waterspouts, the Grimvault jump pads, the
+  # Heat Vent. Off, only the six hoverboard pad spells are listed. Designed; the client's jump is not
+  # yet checked. TRAMPOLINE_JUMPS_FOR_ALL overrides it at the start (config/runtime.exs).
+  trampoline_jumps_for_all: true,
+  # A CCState row aimed at its caster alone lands on a player caster (BezgelorWorld.Spell.AuraEffects): the
+  # XAS Retrofitted Cannon's Disable while the player waits in it. Designed; the client's reaction is not
+  # yet checked. PLAYER_SELF_CC overrides it at the start (config/runtime.exs). false restores the
+  # hostile-target rule.
+  player_self_cc: true,
+  # A server-started communicator call of the player's zone is also checked when one of the player's
+  # quests changes state, not only on zone entry (BezgelorWorld.Zone.PlayerQuests.zone_calls/2): the
+  # Caretaker's Automated Repairs call after Seizing Control. Designed. QUEST_CHANGE_CALLS overrides it at
+  # the start (config/runtime.exs). false restores zone-entry calls only.
+  quest_change_calls: true,
+  # Fragment Zero puts the client's exit object (Creature2 69013, "Transport from Fragment Zero", InstancePortal 185)
+  # on the surface when the mission's event has ended (BezgelorWorld.Scripts.Shiphand.exit_ship/1); the client has
+  # the object but no spawn of it survives, so the place is ours. Designed. FRAGMENT_ZERO_EXIT overrides it at the
+  # start (config/runtime.exs). false: no exit ship (`/c leave` still works).
+  fragment_zero_exit: true,
   # A player's channeled cast sends no TelegraphPositions in its ServerSpellGo: the client draws
   # the channel's telegraph on the caster itself, and positions left a second, fixed telegraph
   # where the channel began. true: send them, as before (BezgelorWorld.Spell.Caster).
@@ -228,7 +319,12 @@ config :bezgelor_world,
   # only, not as caster: the client pinned a cast's server-placed caster telegraph (the Esper's
   # Telekinetic Strike) where the cast began, beside the one that follows the player. true: name
   # it as caster too, as before (BezgelorWorld.Spell.Caster).
-  player_start_caster_position: false
+  player_start_caster_position: false,
+  # The Dominion units of "An All-Consuming Passion" (8818) at Fezar's marker (designed_spawns.json, switch
+  # fezar_units; BezgelorWorld.DesignedSpawns). Off: the Loving Mutation among them is a hostile level 25
+  # boss with no visibility gate and would stand 2.5 m from Fezar for everyone; the units placed for the
+  # Exile twin stand 90 m away. true: stand them at Fezar. Designed, not checked in a client.
+  fezar_units: false
 
 # Loot rates and rules: any key of BezgelorWorld.Loot.Config.defaults/0 (tiers
 # merge per tier and key); documented in docs/design/designed-values.md (Loot).

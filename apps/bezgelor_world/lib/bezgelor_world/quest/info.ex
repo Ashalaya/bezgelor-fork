@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Quest.Info do
   import Bitwise
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Quest.DesignedCalls
 
   @type objective :: %{
           optional(:quest_worlds) => [non_neg_integer()],
@@ -131,7 +132,10 @@ defmodule BezgelorWorld.Quest.Info do
     do: Application.get_env(:bezgelor_world, :event_direction_places, true) == true
 
   defp build(quest_id) do
-    with {:ok, entry} <- Store.get_quest(quest_id) do
+    with {:ok, stored} <- Store.get_quest(quest_id) do
+      # A designed call can replace columns of its quest (DesignedCalls.quest_overrides/0).
+      entry = Map.merge(stored, Map.get(DesignedCalls.quest_overrides(), quest_id, %{}))
+
       objectives =
         for key <- @objective_keys,
             id = Map.get(entry, key, 0),
@@ -152,6 +156,7 @@ defmodule BezgelorWorld.Quest.Info do
             # worldLocationsIdIndicator00-03: WorldLocation2 map markers.
             locations: for(k <- @indicator_keys, l = Map.get(o, k, 0), l != 0, do: l)
           }
+          |> put_dark_moodie_magic_fight()
           |> put_direction(o)
           |> put_designed_area()
           |> put_reputation_faction(entry)
@@ -176,6 +181,16 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
+  # Dark Moodie Magic (5501) names the unrelated Skullcano event 148. Its own TargetGroup 7690
+  # names the two Ancient Skeletons in the catacombs. Credit the final skeleton from the local
+  # script instead. Keep the client objective ID, marker, flags, and count.
+  defp put_dark_moodie_magic_fight(
+         %{quest_id: 5501, id: 16_341, type: 25, data: 148} = objective
+       ),
+       do: %{objective | type: 2, data: 23_790, target_group: 0}
+
+  defp put_dark_moodie_magic_fight(objective), do: objective
+
   # QuestObjective questDirectionId: the client's direction arrow for the objective, a QuestDirection of
   # QuestDirectionEntry rows, each a WorldLocation2 in a WorldZone (zone 0 = anywhere else). While the
   # player is in an entry's zone the arrow points at its location, so an entry is the next stop from its
@@ -192,7 +207,7 @@ defmodule BezgelorWorld.Quest.Info do
     o = Map.put(o, :direction, direction)
 
     cond do
-      direction != [] and missing_event_place?(o, row) ->
+      direction != [] and absent_event_place?(o, row) ->
         Map.put(o, :locations, [hd(direction) | o.locations])
 
       o.locations != [] or direction == [] ->
@@ -234,12 +249,14 @@ defmodule BezgelorWorld.Quest.Info do
   defp put_designed_area(%{type: @enter_area, locations: locations} = o) do
     case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
       # `travel_locations`: where `/c tp next` goes. Only the designed places, not the markers that
-      # stand high above the ground (Spatial Anomaly 5684), whichever is nearer to the player.
+      # stand high above the ground (Spatial Anomaly 5684), whichever is nearer to the player. A record
+      # that adds only zones (Metal Maw Prime 5827, #1609) leaves it to the objective's own markers.
       %{also: true} = area ->
         o
         |> Map.put(:locations, area.world_locations ++ locations)
-        |> Map.put(:travel_locations, area.world_locations)
+        |> put_travel_locations(area.world_locations)
         |> Map.put(:columns, area.columns)
+        |> Map.put(:zones, Map.get(o, :zones, []) ++ area.zones)
 
       # `"replace": true`: the designed places instead of the objective's own markers.
       %{replace: true} = area ->
@@ -261,27 +278,35 @@ defmodule BezgelorWorld.Quest.Info do
 
   defp put_designed_area(o), do: o
 
-  # A CompleteEvent (25) objective whose event is missing from PublicEvent.tbl is stood in for by its place
+  defp put_travel_locations(o, []), do: o
+  defp put_travel_locations(o, ids), do: Map.put(o, :travel_locations, ids)
+
+  # A CompleteEvent (25) objective whose event cannot run in the marker's world, because it is missing from
+  # PublicEvent.tbl or its row belongs to another world, is stood in for by its place
   # (`ObjectiveRules.event_stand_in?/1`). When its QuestDirection's first entry lies in a sub-zone of the
   # marker's world (a WorldZone, not 0 = anywhere), that entry is where the event would run, and it is a
   # place of the objective as well as the marker: the marker is often the door of the building the event is
-  # in. "Defeat Exo-Lab security measures" (Last One In, Shut the Door 4853, QuestObjective 6751, event 97):
-  # marker WorldLocation2 37190 at the Exo-Lab's entrance, QuestDirection 86's first entry 123 is WorldZone
-  # 19 at WorldLocation2 13337, beside the console the step before is done on, 175 m away (reports 284,
-  # 1097, 1632, 1699, 1787, 1789). Of the data's CompleteEvent rows this adds a place to 6751, 9988 (Element
-  # of Surprise 6471: the Dustrunner's main hold, under the crash-site marker) and 14337 (0.1 m from its
-  # marker). An event that is in the table, on whatever map, keeps its marker only. The stand-in is designed
-  # (docs/design/designed-values.md, Quests); `config :bezgelor_world, event_direction_places: false` turns
-  # the added place off.
+  # in. "Defeat Exo-Lab security measures" (Last One In, Shut the Door 4853): QuestObjective 6751 (event 97,
+  # not in the table) and 6852 (event 98, "Defend the Generator!" of world 1260) have the marker
+  # WorldLocation2 37190 at the Exo-Lab's entrance; their QuestDirections 86 and 87 begin with entries 123
+  # and 124 in WorldZone 19, at WorldLocation2 13337 and 13338 beside the first and the second console, about
+  # 178 m away (reports 284, 1097, 1632, 1699, 1787, 1789 for the first, 1998 for the second). Of the data's
+  # 152 CompleteEvent rows this adds a place to 6751, 9988 (Element of Surprise 6471: the Dustrunner's main
+  # hold, under the crash-site marker) and 14337 (0.1 m from its marker), whose events are missing, and to
+  # 6852, 9513 (Element of Surprise 6179, event 228 of world 1629), 10335 (Fall of the Bladevault Keeper,
+  # event 300 of Crimelords of Whitevale) and 14619 (Come Out and Play 8095, event 445 of Hycrest
+  # Insurrection), whose events are another world's. An event of the marker's own world keeps the marker
+  # only (13973, event 397). For an event that runs for the quest (a definition it is served by) the place
+  # does nothing: the objective is then no place. The stand-in is designed (docs/design/designed-values.md,
+  # Quests); `config :bezgelor_world, event_direction_places: false` turns the added place off.
   @complete_event 25
 
-  defp missing_event_place?(
+  defp absent_event_place?(
          %{type: @complete_event, data: event, locations: [marker | _] = locations},
          row
        )
        when is_integer(event) and event > 0 do
     with true <- Application.get_env(:bezgelor_world, :event_direction_places, true),
-         :error <- Store.get_public_event(event),
          {:ok, direction} <- Store.get(:quest_directions, Map.get(row, :questDirectionId, 0)),
          {:ok, entry} <-
            Store.get(:quest_direction_entries, Map.get(direction, :questDirectionEntryId00, 0)),
@@ -290,13 +315,20 @@ defmodule BezgelorWorld.Quest.Info do
          false <- place in locations,
          {:ok, %{worldId: world}} <- Store.get_world_location(place),
          {:ok, %{worldId: ^world}} <- Store.get_world_location(marker) do
-      true
+      not event_in_world?(event, world)
     else
       _ -> false
     end
   end
 
-  defp missing_event_place?(_o, _row), do: false
+  defp absent_event_place?(_o, _row), do: false
+
+  defp event_in_world?(event, world) do
+    case Store.get_public_event(event) do
+      {:ok, %{worldId: ^world}} -> true
+      _ -> false
+    end
+  end
 
   defp place_by_direction?(%{type: @enter_area}), do: true
   defp place_by_direction?(%{type: @activate_entity, data: 0, target_group: 0}), do: true
@@ -393,6 +425,16 @@ defmodule BezgelorWorld.Quest.Info do
 
   @doc "Quest2 flag 0x20: a Completed quest can be taken again (the client's checks above and 0x14043d870)."
   def retakeable?(info), do: flag?(info, @flag_retakeable)
+
+  @doc """
+  A Completed quest can be taken again: flag 0x20 or a repeat period. The client's availability
+  check (FUN_140552490, mask bit 0, reason 2) refuses a quest it holds in any state, except a
+  Completed one with flag 0x20 or a repeat period (Quest2 +0x1b4); such a quest is offered again,
+  with no wait for a flag-0x20 quest, which has no period. "Mining Opportunity" (5284, flags 0x21)
+  is one: its giver shows it again once it is done.
+  """
+  @spec take_again?(t()) :: boolean()
+  def take_again?(info), do: retakeable?(info) or repeat_period(info) != 0
 
   defp flag?(info, flag), do: (field(info, :flags) &&& flag) != 0
 
@@ -534,6 +576,40 @@ defmodule BezgelorWorld.Quest.Info do
   def sequential?(objective), do: (objective.flags &&& @objective_sequential) != 0
   def hidden?(objective), do: (objective.flags &&& @objective_hidden) != 0
   def optional?(objective), do: (objective.flags &&& @objective_optional) != 0
+
+  # QuestObjectiveType SucceedCSI: the visible objective of a unit group whose units a hidden
+  # checklist counts.
+  @succeed_csi 12
+  @group_checklist_types [14, 18]
+
+  @doc """
+  Is `objective` the visible face of a hidden checklist on the same units, one that is done with
+  the checklist and not with the first unit of it?
+
+  "Survey Says" (5970, GitHub 973): 9039 "Search for survey data on fallen surveyors" (SucceedCSI,
+  count 1, no `data`, TargetGroup 2901) and 9038 (a hidden ActivateTargetGroupChecklist, count 5,
+  `data` 2901, no text) name the same five Fallen Surveyors. The first one searched completed 9039
+  and left the quest log with no objective text for the other four; players stopped at 4 of 5. The
+  quest's own text ("None of the dead surveyors have the data?", the Achieved line) is said once all
+  five are searched, so 9039 is done when 9038 is (`QuestLog`, the way optional objectives follow).
+  This is the only quest of the client data with such a pair (a SucceedCSI by TargetGroup, hidden
+  checklist of the same group with a larger count). A designed reading, switch
+  `config :bezgelor_world, checklist_followers: false` to give it up (docs/design/designed-values.md,
+  Quests).
+  """
+  @spec checklist_follower?(map(), [map()]) :: boolean()
+  def checklist_follower?(%{type: @succeed_csi} = objective, objectives) do
+    group = Map.get(objective, :target_group, 0)
+
+    Application.get_env(:bezgelor_world, :checklist_followers, true) == true and
+      not hidden?(objective) and Map.get(objective, :data, 0) == 0 and group > 0 and
+      Enum.any?(objectives, fn o ->
+        o.id != objective.id and hidden?(o) and o.type in @group_checklist_types and
+          o.data == group and o.count > objective.count
+      end)
+  end
+
+  def checklist_follower?(_objective, _objectives), do: false
 
   @doc """
   Dynamic objectives count progress in per mille rather than units: kill

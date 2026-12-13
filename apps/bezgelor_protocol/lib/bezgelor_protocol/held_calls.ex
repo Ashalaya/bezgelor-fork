@@ -17,10 +17,22 @@ defmodule BezgelorProtocol.HeldCalls do
   So, after an in-world teleport (`start/2`), the calls the connection is asked to send wait until
   the client reports the zone the server has it in (ClientZoneChange, `zone_reported/2`), or until
   `hold_ms/0` has passed (a teleport that leaves the client's zone as it was gets no report). The
-  hold is ours, docs/design/designed-values.md ("Communicator").
+  hold is ours, docs/design/designed-values.md ("Communicator"). A designed call's Mentioned
+  ServerQuestStateChange waits with them (`hold/4`).
+
+  A world entry (`BezgelorProtocol.Handler.WorldEntryHandler`) starts the same hold: the zone rings its
+  calls while the entry is handled (`BezgelorProtocol.WorldZone.entry_complete/1`), and a call that reached
+  the client as it settled in ran the Datachron's handler past the client's limit (1.2.1).
   """
 
+  alias BezgelorProtocol.PacketReader
+
   @opcode :server_communicator_message
+  @quest_state_opcode :server_quest_state_change
+  # QuestState Mentioned (ServerQuestStateChange): what a designed call does for its quest.
+  @mentioned 5
+  # QuestState Accepted, Achieved.
+  @started [1, 2]
 
   @doc """
   How long calls wait for the client's zone report after an in-world teleport, at most (ms;
@@ -41,16 +53,39 @@ defmodule BezgelorProtocol.HeldCalls do
   @spec hold(map(), atom(), binary(), integer()) :: {:hold, map(), boolean()} | :send
   def hold(session, opcode, payload, now \\ now())
 
-  def hold(session, @opcode, payload, now) do
+  def hold(session, @opcode, payload, now), do: hold_packet(session, @opcode, payload, now)
+
+  # A designed call (`BezgelorWorld.Quest.DesignedCalls`) has no row the client can play: the server makes
+  # its quest Mentioned directly. Rung while a teleport moves the player into the zone, that state change
+  # reaches the client before the client is there, like a call: "Ability Training 101" (8944) after
+  # `/c tp npc 54658` left the M.A.C. with "No missed call". It is held with the calls, in order.
+  def hold(session, @quest_state_opcode, payload, now) do
+    if holdable_state?(payload),
+      do: hold_packet(session, @quest_state_opcode, payload, now),
+      else: :send
+  end
+
+  def hold(_session, _opcode, _payload, _now), do: :send
+
+  defp hold_packet(session, opcode, payload, now) do
     if holding?(session, now) do
       held = Map.get(session, :held_calls, [])
-      {:hold, Map.put(session, :held_calls, held ++ [{@opcode, payload}]), held == []}
+      {:hold, Map.put(session, :held_calls, held ++ [{opcode, payload}]), held == []}
     else
       :send
     end
   end
 
-  def hold(_session, _opcode, _payload, _now), do: :send
+  # ServerQuestStateChange: quest id (15 bits), state (uint32). A Mentioned quest is held, and so is the
+  # start (Accepted, Achieved) of a designed call's quest (`put_designed_quests/1`).
+  defp holdable_state?(payload) do
+    with {:ok, quest_id, reader} <- PacketReader.read_bits(PacketReader.new(payload), 15),
+         {:ok, state, _reader} <- PacketReader.read_uint32(reader) do
+      state == @mentioned or (state in @started and quest_id in designed_quests())
+    else
+      _ -> false
+    end
+  end
 
   @doc "Are calls held now (an in-world teleport the client has not confirmed yet)?"
   @spec holding?(map(), integer()) :: boolean()
@@ -93,6 +128,15 @@ defmodule BezgelorProtocol.HeldCalls do
   def release(session) do
     {Map.get(session, :held_calls, []), Map.drop(session, [:calls_held_until, :held_calls])}
   end
+
+  @doc """
+  The quests the designed calls start (`BezgelorWorld.Quest.DesignedCalls`), set by the world app when it
+  loads them: the protocol app reads them to hold the quest's start like a call.
+  """
+  @spec put_designed_quests([non_neg_integer()]) :: :ok
+  def put_designed_quests(ids), do: :persistent_term.put({__MODULE__, :designed_quests}, ids)
+
+  defp designed_quests, do: :persistent_term.get({__MODULE__, :designed_quests}, [])
 
   defp now, do: System.monotonic_time(:millisecond)
 end

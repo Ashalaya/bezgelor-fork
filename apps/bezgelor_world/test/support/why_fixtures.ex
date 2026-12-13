@@ -107,7 +107,7 @@ defmodule BezgelorWorld.WhyFixtures do
   @doc "A quest open to a level 3 Exile with nothing in its way, and the creature that gives it."
   def open_quest do
     find_quest(fn q, info ->
-      field(q, :preq_level) <= 3 and plain?(q, info) and field(q, :questPlayerFactionEnum) in [0, 2] and Info.repeat_period(info) == 0 and
+      field(q, :preq_level) <= 3 and plain?(q, info) and field(q, :questPlayerFactionEnum) in [0, 2] and not Info.take_again?(info) and
         BezgelorWorld.Quest.Relations.givers(Map.get(q, :id) || Map.get(q, :ID)) != []
     end)
   end

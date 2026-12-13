@@ -396,6 +396,7 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:map_complete, map_zone_id}), do: [{:map_complete, map_zone_id, 0, 1}]
   # tradeskills: items crafted (objectId = Item2), a TradeskillTier reached
   def probes({:craft, item_id, count}), do: [{:craft_item, item_id, 0, count}]
+  def probes({:item_acquired, item_id}), do: [{:item_acquired, item_id, 0, 1}]
   def probes({:tradeskill_tier, tier_id}), do: [{:tradeskill_tier, tier_id, 0, 1}]
   def probes({:schematic_learned, schematic_id}), do: [{:schematic_learned, schematic_id, 0, 1}]
 

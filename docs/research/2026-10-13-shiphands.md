@@ -85,7 +85,7 @@ maintenance drone, the Ikthian guns.
 
 ### The Gauntlet (Level 1)
 
-A game show: Pilot Taboro, the flight to the Proving Ground, the Bash Brothers, the electrified room, the Handler, the Swarm Pit's waves, the Chamber of Choices, Faction Friction, the Main Event's three
+A game show: Pilot Taboro (objective 1821, the one with the client's start flag 0x1), the shuttle's airlock (1818), the flight to the Proving Ground, the Bash Brothers, the electrified room, the Handler, the Swarm Pit's waves, the Chamber of Choices, Faction Friction, the Main Event's three
 rounds, the judges. Optional: rescued contestants, ten golden skulls, an endorsement, the 20 minute timer. Not built: the penalty boxes, the dance-off, the Splorg trial, score tokens, the Charnel Chamber, the
 other fights the tables hold, Brick Braggor's veteran fight.
 
@@ -122,7 +122,7 @@ listed. Then, for each mission:
 3. Rage Logic (`!instance enter 1627`): click a speeder on the Positron; you land on the asteroid; ragebots, thrusters, the factory, the relay, the teleporter, Axiom.
 4. Space Madness (`!instance enter 2149`): the lab's four waves follow one another; the livestock; the six waves of the air scrubbers (a theme and its boss); the engineering computer.
 5. Deep Space Exploration (`!instance enter 2188`): gather and talk on the Starhelm; you are taken from place to place; the Steel Serpent; Riptide; the Starlab.
-6. The Gauntlet (`!instance enter 2183`, door: the Nightflare Ladder in Malgrave): talk to Taboro; you land in the Proving Ground; the arenas; the judges.
+6. The Gauntlet (`!instance enter 2183`, door: the Nightflare Ladder in Malgrave): talk to Taboro, then step into the shuttle's airlock; you land in the Proving Ground; the arenas; the judges.
 
 Things to look for: creatures that stand in walls or in the air (the positions are guesses), a step that does not advance (the objective text says what it wants), a boss telegraph that is wrong, a teleport
 that lands nowhere. Report with `!bug`.

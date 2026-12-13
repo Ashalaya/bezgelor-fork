@@ -3171,16 +3171,16 @@
       "id": 166,
       "name": "The Sanctuary Defiled (Sanctuary of the Swordmaiden, world 1271)",
       "provenance": "guess",
-      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived). The flow: the Approach and Shallaos, then the three wings in any order (Ondu, Skash, Rayna: objectives 480, 483, 486; the three relics 481 are collected from their bosses, a fourth is spare), the relics are placed (482), the Spiritual Revival ritual (event 202, hidden objective 655) and Selene (492) follow the wings (https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden, reference; https://wildstar.fandom.com/wiki/Patch_09/29/2015 left one wing out: not built, GitHub issue). Medals by points like the other dungeons (medal \"points\"): the bosses are 5 x 400 = 2000, the 18 optional objectives we build 18 x 300 = 5400, the timer bonus 2200, the nine challenges we build, eight of which carry 300 points (1506 Deathless in the Dungeon has none in the table): 8 x 300 = 2400 (1503 and 5346 are not built; 628 and 5180 have no points). Thresholds (guess, from the launch rule of https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden: bronze = optionals, silver = in time, gold = challenges): bronze 7400 = every boss and every optional; silver 9600 = bronze + the timer bonus (60 min); gold 12000 = silver + the eight challenges with points (and no deaths). Challenges hold unless a script fails them; 1504 is started by Skash's engagement (its 1200 s limit is the objective's own). Kill credit of the cluster objectives names its creatures (the cluster target groups, types 9 and 11, have no creature list we can read).",
+      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived). The flow: the Approach and Shallaos, then the three wings in any order (Ondu, Skash, Rayna: objectives 480, 483, 486; the three relics 481 are collected from their bosses, a fourth is spare), the relics are placed (482), the Spiritual Revival ritual (event 202, hidden objective 655) and Selene (492) follow the wings (https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden, reference; https://wildstar.fandom.com/wiki/Patch_09/29/2015 left one wing out: not built, GitHub issue). Medals by points like the other dungeons (medal \"points\"): the bosses are 5 x 400 = 2000, the 18 optional objectives we build 18 x 300 = 5400, the timer bonus 2200, the ten challenges we build, nine of which carry 300 points (1506 Deathless in the Dungeon has none in the table): 9 x 300 = 2700 (1503, Rayna without being burned by a Totem of Flame, fails when the totems' Righteous Fire 43610 hits a player before Rayna is down; 628 and 5180 have no points), and Kill Enemies (5346, 2000 points: 20 kills of trash-pack creatures, designed as in Stormtalon's Lair and Skullcano). Thresholds (guess, from the launch rule of https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden: bronze = optionals, silver = in time, gold = challenges): bronze 9400 = every boss, every optional and Kill Enemies; silver 11600 = bronze + the timer bonus (60 min); gold 14300 = silver + the nine challenges with points (and no deaths). Challenges hold unless a script fails them; 1504 is started by Skash's engagement (its 1200 s limit is the objective's own). Kill credit of the cluster objectives names its creatures (the cluster target groups, types 9 and 11, have no creature list we can read).",
       "start": {
         "kind": "script"
       },
       "scope": "instance",
       "medal": "points",
       "thresholds": [
-        7400,
-        9600,
-        12000
+        9400,
+        11600,
+        14300
       ],
       "sequence": [
         [
@@ -3232,7 +3232,8 @@
         2384,
         2385,
         2386,
-        2387
+        2387,
+        1503
       ],
       "hold_unless_failed": [
         1506,
@@ -3242,7 +3243,8 @@
         2384,
         2385,
         2386,
-        2387
+        2387,
+        1503
       ],
       "enter": [
         613,
@@ -5939,7 +5941,8 @@
         "2954": 250,
         "2955": 250,
         "2956": 250,
-        "2922": 250
+        "2922": 250,
+        "2952": 500
       },
       "counts": {
         "2680": 1,

@@ -1,0 +1,45 @@
+defmodule BezgelorWorld.Path.SettlerStructuresTest do
+  @moduledoc """
+  What a Settler improvement puts up beside its depot (`BezgelorWorld.Path.SettlerStructures`).
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorData.Paths
+  alias BezgelorWorld.Path.SettlerStructures
+
+  defp group(id), do: Paths.row(:improvement_group, id)
+
+  test "the creature whose activation spell is the tier's display spell, the tier's own first" do
+    # Attribute Boost Selector (Everstar Grove): "Basic Attribute Enhancement Station".
+    assert [{25_697, 0, 0}] = SettlerStructures.units(group(732), 0)
+    # Maximum Health Booster: "Basic Max Health Station", not the Northern Wilds' Medical Station.
+    assert [{25_864, 0, 0}] = SettlerStructures.units(group(733), 0)
+    # Shield Charging Booster (Settler's Reach).
+    assert [{25_873, 0, 0}] = SettlerStructures.units(group(12), 0)
+  end
+
+  test "the groups the client names no creature for come from the data file" do
+    assert [{18_838, 0, 0}] = SettlerStructures.units(group(2619), 0)
+
+    assert [{18_714, 0, 0}, {18_810, 2.5, 0}, {18_813, -2.5, 0}] =
+             SettlerStructures.units(group(10), 0)
+
+    assert length(SettlerStructures.units(group(1453), 0)) == 6
+  end
+
+  test "on a ring round the depot, each group of the depot at its own angle" do
+    g = group(11)
+    groups = Paths.improvement_groups_for_depot(g.creature2IdDepot)
+    # Settler's Reach's depot, where its groups' display point (WorldLocation2 17552) is.
+    depot = {4253.0, -742.0, -5661.0}
+
+    places = for g <- groups, do: SettlerStructures.place(g, groups, depot)
+    assert length(Enum.uniq(places)) == length(groups)
+
+    for {x, _y, z} <- places do
+      assert_in_delta :math.sqrt((x - 4253.0) ** 2 + (z + 5661.0) ** 2),
+                      SettlerStructures.radius(),
+                      0.01
+    end
+  end
+end

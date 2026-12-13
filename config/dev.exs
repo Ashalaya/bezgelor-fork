@@ -97,6 +97,10 @@ config :bezgelor_core,
 # (packets: :debug) when chasing a protocol problem.
 config :bezgelor_world, log_levels: [packets: :info]
 
+# Gathering plays its animation (Spell4 451/453/455, a 2 s cast) instead of harvesting the moment F is
+# pressed. That is the default in every environment (see Zone.Instance); set it to false for the instant harvest.
+# config :bezgelor_world, harvest_cast: false
+
 # Set a higher stacktrace during development. Avoid configuring such
 # in production as building large stacktraces may be expensive.
 config :phoenix, :stacktrace_depth, 20
@@ -138,3 +142,10 @@ config :bezgelor_protocol, :trust_checks,
   movement: [mode: :log],
   rate_limit: [mode: :log],
   zone: [source: :server]
+
+# Connection limits (BezgelorProtocol.ConnectionLimits): a development or test server's bots
+# connect from one address, so the per-address cap is far above production's
+# (GAME_MAX_CONNECTIONS_PER_IP and STS_MAX_CONNECTIONS_PER_IP set it, config/runtime.exs).
+config :bezgelor_protocol, :connection_limits,
+  game: [max_per_ip: 10_000],
+  sts: [max_per_ip: 10_000]

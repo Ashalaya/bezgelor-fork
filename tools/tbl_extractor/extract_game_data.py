@@ -971,6 +971,14 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # Environmental hazards (the Everstar Grove's Radioactive Pool, 190): a meter, how fast it
+    # fills, its thresholds and the spell each threshold runs (BezgelorWorld.Hazard).
+    'Hazard.tbl': {
+        'output': 'Hazard.json',
+        'key': 'hazard',
+        'transform': lambda records: records,
+        'compact': True
+    },
     # The client's quest direction arrows: a QuestObjective's questDirectionId names a
     # QuestDirection, a list of QuestDirectionEntry rows (a WorldLocation2 per WorldZone, from the
     # innermost zone out to the world). The first entry is the destination (BezgelorWorld.Quest.Info).
@@ -1366,6 +1374,18 @@ TABLE_CONFIG = {
         'key': 'charactercustomization',
         'raw': True
     },
+    # The stylist's prices (ClientCharacterAppearanceChange): the cost of each label and
+    # value, and the faction a label belongs to.
+    'CharacterCustomizationSelection.tbl': {
+        'output': 'CharacterCustomizationSelection.json',
+        'key': 'charactercustomizationselection',
+        'raw': True
+    },
+    'CharacterCustomizationLabel.tbl': {
+        'output': 'CharacterCustomizationLabel.json',
+        'key': 'charactercustomizationlabel',
+        'raw': True
+    },
     'Creature2Affiliation.tbl': {
         'output': 'creature_affiliations.json',
         'key': 'creature2affiliation',
@@ -1687,6 +1707,9 @@ INVISIBLE_MODEL_ASSETS = ('art\\npc\\invisibleman\\invisibleman.m3',)
 
 
 SPELL_EFFECT_SUMMON_MOUNT = 0x24
+# SummonVehicle: the same layout (dataBits00 Creature2, dataBits01 UnitVehicle); a quest unit's
+# activate spell uses it for the ride it hands out (Storm the Gates' Rocket Bike, 22404).
+SPELL_EFFECT_SUMMON_VEHICLE = 0x06
 
 
 SPELL_EFFECT_GIVE_SCHEMATIC = 0x26
@@ -1706,7 +1729,8 @@ def transform_mount_creatures(effects: list) -> list:
     group has no single entry, where NexusForever's SingleOrDefault finds
     none) and its unitVehicleId.
     """
-    wanted = {e['dataBits00'] for e in effects if e['effectType'] == SPELL_EFFECT_SUMMON_MOUNT}
+    wanted = {e['dataBits00'] for e in effects
+              if e['effectType'] in (SPELL_EFFECT_SUMMON_MOUNT, SPELL_EFFECT_SUMMON_VEHICLE)}
     creatures = {c['ID']: c for c in TblExtractor(str(TBL_DIR / 'Creature2.tbl')).extract()
                  if c['ID'] in wanted}
     groups = {}

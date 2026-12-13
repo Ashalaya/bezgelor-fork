@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Quest.InertStepsTest do
   "Listen to Elderoot" (Everything You Ever Wanted to Know 8784, reports 277 and 279), "Investigate the
   Ancient Tower" (The Tower 3667), "Eavesdrop on Conservationist Caius's conversation" (5914), "Listen
   to Clanlord Makaza" (3163), "Commune with Watcher Yalesh Sageroot" (6619), "Survive Apprentice
-  Laveka's demonstration" (5925), "Escape the blast" (6901), the mapjabbit releases of 6963.
+  Laveka's demonstration" (5925), "Escape the blast" (6901). The mapjabbit
+  releases of 6963 were steps of this shape until `Abilities.spell_advanced?/1`: the spell does them.
 
   The step is done where it happens (`ObjectiveRules.inert_step?/2`): by coming up to its unit
   (`approach_radius/1`, the design the Vigilance brawl started with), or, with no TargetGroup and a map
@@ -42,6 +43,7 @@ defmodule BezgelorWorld.Quest.InertStepsTest do
       ObjectiveRules.emote_objective?(o) or Escorts.on_arrival?(o.id) or
       BezgelorWorld.Tutorial.unit_objective?(o.id) or
       ObjectiveRules.designed_credit_objective?(o.id) or
+      BezgelorWorld.Quest.Abilities.spell_advanced?(o.id) or
       Enum.any?(units, &ObjectiveRules.anim_stand_in?(o, &1)) or tool_named?(o.id, units)
   end
 
@@ -98,15 +100,22 @@ defmodule BezgelorWorld.Quest.InertStepsTest do
 
     for {quest, objective} <- [
           {3667, 4770},
-          {6901, 12_933},
-          {6963, 12_893},
-          {6963, 12_863},
-          {6963, 12_894}
+          {6901, 12_933}
         ] do
       {:ok, info} = Info.get(quest)
       o = Enum.find(info.objectives, &(&1.id == objective))
       assert ObjectiveRules.marker_step?(o), "#{objective}"
       assert ObjectiveRules.location_objective?(o), "#{objective}"
+    end
+  end
+
+  test "the mapjabbit releases of 6963 are done by the spell, not by their marker" do
+    {:ok, info} = Info.get(6963)
+
+    for id <- [12_893, 12_863, 12_894, 12_895] do
+      o = Enum.find(info.objectives, &(&1.id == id))
+      refute ObjectiveRules.marker_step?(o), "#{id}"
+      refute ObjectiveRules.location_objective?(o), "#{id}"
     end
   end
 

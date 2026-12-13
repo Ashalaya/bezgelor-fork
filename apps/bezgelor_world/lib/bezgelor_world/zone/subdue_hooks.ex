@@ -226,7 +226,7 @@ defmodule BezgelorWorld.Zone.SubdueHooks do
 
   # The player's visuals to the zone, without the weapon while subdued.
   defp broadcast_visuals(state, guid, character, with_weapon?) do
-    update = EquipmentRefresh.visual_update(guid, character)
+    update = EquipmentRefresh.visual_update(state, guid, character)
 
     update =
       if with_weapon?,

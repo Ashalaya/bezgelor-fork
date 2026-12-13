@@ -64,6 +64,10 @@ the database catches up a moment later (`BezgelorDb.WriteBehind`, `apps/bezgelor
 - **What the client was told.** Until a write lands, the state the client was told is kept next to the queue
   (the overlay), so a zone that reloads the character's bags sees them as they will be, not as the database has
   them yet. Anything that reads a character from the database first waits for that character's queue.
+- **Kept for the session.** While a character is in the world, its inventory is also kept in memory, so the
+  zone reads it without asking the database. Every other change to the character's items (a trade, mail, the
+  marketplace, a vendor, a quest turn-in, crafting, a grant) clears that copy, and the next read loads it from
+  the database again. Logging out drops it.
 - **Batches.** A writer takes what is queued, up to 50 writes or a quarter of a second of work, and saves it in
   one database transaction: one wait for the disk instead of fifty. If one write fails, the batch is undone and
   its writes are tried again one at a time, so one bad write never holds up the others. A write that still fails

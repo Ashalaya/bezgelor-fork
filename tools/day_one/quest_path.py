@@ -209,9 +209,12 @@ class Game:
                 for s in z.get('object_spawns', []):
                     if s.get('entity_type') in unit_objects:
                         add(s, z['world_id'])
-        with open(_path('designed_spawns.json'), encoding='utf-8') as f:
-            for s in json.load(f)['spawns']:
-                add(s, s['world_id'])
+        # designed_scenery.json has the same entry shape and is loaded with designed_spawns.json
+        # (`BezgelorWorld.DesignedSpawns`), so a unit placed only there stands in the world too.
+        for name in ('designed_spawns.json', 'designed_scenery.json'):
+            with open(_path(name), encoding='utf-8') as f:
+                for s in json.load(f)['spawns']:
+                    add(s, s['world_id'])
         for p in sorted(glob.glob(os.path.join(PRIV, 'instances', '*.json'))):
             with open(p, encoding='utf-8') as f:
                 inst = json.load(f)

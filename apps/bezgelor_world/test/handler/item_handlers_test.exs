@@ -9,7 +9,14 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
   alias BezgelorDb.{Accounts, Characters, Inventory, Realms, Repo}
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorProtocol.PacketWriter
-  alias BezgelorWorld.Handler.{ItemDeleteHandler, ItemMoveHandler, ItemSplitHandler}
+
+  alias BezgelorWorld.Handler.{
+    ItemBankOperationHandler,
+    ItemDeleteHandler,
+    ItemMoveHandler,
+    ItemSplitHandler
+  }
+
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @chest 81359
@@ -292,5 +299,57 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
     assert [:server_item_delete] = opcodes(ItemDeleteHandler.handle(payload, state))
     assert Inventory.get_item_at(character.id, :bag, 0, 5) == nil
     refute_receive {:sent, :server_entity_visual_update}
+  end
+
+  describe "right-click with the bank open (ClientItemBankOperation 0x00B6)" do
+    defp bank_op(guid, to_bank) do
+      PacketWriter.new()
+      |> PacketWriter.write_uint64(guid)
+      |> PacketWriter.write_bits(if(to_bank, do: 1, else: 0), 1)
+      |> bytes()
+    end
+
+    defp model(character), do: BezgelorWorld.Inventory.load(character.id)
+
+    test "a bag item goes to the first free bank slot", ctx do
+      %{items: items, character: character} = ctx
+
+      assert {:ok, moved} =
+               ItemBankOperationHandler.operate(model(character), items.other_chest.id, :ok)
+
+      assert %{location: 2, index: 0} =
+               BezgelorWorld.Inventory.get_item_by_guid(moved, items.other_chest.id)
+    end
+
+    test "a bank item goes to the first free bag slot", ctx do
+      %{items: items, character: character} = ctx
+      {:ok, _} = Inventory.move_item(items.other_chest, :bank, 0, 4)
+
+      assert {:ok, moved} =
+               ItemBankOperationHandler.operate(model(character), items.other_chest.id, :ok)
+
+      # slot 0 holds the stack, so slot 1 is the first free one
+      assert %{location: 1, index: 1} =
+               BezgelorWorld.Inventory.get_item_by_guid(moved, items.other_chest.id)
+    end
+
+    test "the bank gate applies: a closed bank is refused", ctx do
+      %{items: items, character: character} = ctx
+
+      assert {:error, %{error_code: :item_not_valid_for_slot}} =
+               ItemBankOperationHandler.operate(
+                 model(character),
+                 items.other_chest.id,
+                 {:error, :item_not_valid_for_slot}
+               )
+    end
+
+    test "the handler answers ServerItemError when no bank is open", ctx do
+      payload = bank_op(ctx.items.other_chest.id, true)
+      assert [:server_item_error] = opcodes(ItemBankOperationHandler.handle(payload, ctx.state))
+
+      assert %{container_type: :bag, slot: 3} =
+               Inventory.get_item(ctx.character.id, ctx.items.other_chest.id)
+    end
   end
 end

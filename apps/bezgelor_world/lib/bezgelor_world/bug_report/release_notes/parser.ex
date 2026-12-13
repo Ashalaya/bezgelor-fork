@@ -16,8 +16,9 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
   @section_keys Enum.map(@sections, fn {key, _} -> Atom.to_string(key) end)
   @keys ["date", "title", "version", "field_kit" | @section_keys]
   @field_kit_keys ["version" | @section_keys]
-  @item_keys ["text", "credit"]
+  @item_keys ["text", "credit", "group"]
   @max_text 240
+  @max_group 40
 
   @doc "Parses the JSON text of a release notes file: `{:ok, entries}` (checked, newest first) or `{:error, reason}`."
   def parse(json) when is_binary(json) do
@@ -83,8 +84,10 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
     Enum.reduce_while(@sections, {:ok, %{}}, fn {key, _label}, {:ok, acc} ->
       name = Atom.to_string(key)
 
-      case check_items(Map.get(map, name, []), name, kit) do
-        {:ok, items} -> {:cont, {:ok, Map.put(acc, key, items)}}
+      with {:ok, items} <- check_items(Map.get(map, name, []), name, kit),
+           :ok <- check_group_runs(items, name) do
+        {:cont, {:ok, Map.put(acc, key, items)}}
+      else
         error -> {:halt, error}
       end
     end)
@@ -105,8 +108,14 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
     for {key, _} <- @sections, item <- Map.get(by_section, key, []), do: list_line(key, item)
   end
 
-  defp list_line(:known_issues, item), do: "Known issue: " <> line(item)
-  defp list_line(_key, item), do: line(item)
+  defp list_line(:known_issues, item), do: "Known issue: " <> grouped(item, line(item))
+  defp list_line(_key, item), do: grouped(item, line(item))
+
+  defp grouped(%{group: group}, line) when is_binary(group), do: "#{group}: #{line}"
+  defp grouped(_item, line), do: line
+
+  @doc "An item as one line of plain text with its group in front (for lists that have no group headings)."
+  def line_with_group(item), do: grouped(item, line(item))
 
   @doc "An item as one line of plain text: its text, with the credit in brackets."
   def line(%{text: text, credit: nil}), do: text
@@ -170,18 +179,45 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
     end
   end
 
-  # An item is its text, or `{"text": ..., "credit": ...}` when it names who it came from.
+  # An item is its text, or `{"text": ..., "credit": ..., "group": ...}` when it names who it came from
+  # and the group it is listed under (a class, "All classes", an area).
   defp check_item(%{} = item, where, kit) do
     with :ok <- known_keys(item, @item_keys, where),
          {:ok, text} <- check_text(item["text"], where),
-         {:ok, credit} <- check_text(item["credit"], where <> " credit") do
-      {:ok, %{text: text, credit: credit, field_kit: kit}}
+         {:ok, group} <- check_group(item["group"], where),
+         {:ok, credit} <- check_credit(item["credit"], group, where) do
+      {:ok, %{text: text, credit: credit, group: group, field_kit: kit}}
     end
   end
 
   defp check_item(item, where, kit) do
     with {:ok, text} <- check_text(item, where) do
-      {:ok, %{text: text, credit: nil, field_kit: kit}}
+      {:ok, %{text: text, credit: nil, group: nil, field_kit: kit}}
+    end
+  end
+
+  # The object form names a credit, a group, or both: an item with only text is a plain string.
+  defp check_credit(nil, group, _where) when is_binary(group), do: {:ok, nil}
+  defp check_credit(credit, _group, where), do: check_text(credit, where <> " credit")
+
+  defp check_group(nil, _where), do: {:ok, nil}
+
+  defp check_group(group, where) do
+    with {:ok, group} <- check_text(group, where <> " group") do
+      if String.length(group) <= @max_group,
+        do: {:ok, group},
+        else: {:error, "#{where} group is longer than #{@max_group} characters: #{inspect(group)}"}
+    end
+  end
+
+  # The page lists a section's items under their group headings as they come, so a group is one run:
+  # the same group again after another one would be listed twice.
+  defp check_group_runs(items, where) do
+    groups = items |> Enum.map(& &1.group) |> Enum.chunk_by(& &1) |> Enum.map(&hd/1) |> Enum.reject(&is_nil/1)
+
+    case groups -- Enum.uniq(groups) do
+      [] -> :ok
+      [again | _] -> {:error, "#{where}: the group #{inspect(again)} comes again after another group"}
     end
   end
 

@@ -46,7 +46,11 @@ defmodule BezgelorWorld.Group.ZoneHooks do
     :ok
   end
 
-  @doc "Report every grouped player's level, health and position (each second)."
+  @doc """
+  Report every grouped player's level, health and position (each second), and its race and
+  sex, which a stylist can change (`BezgelorWorld.Appearance.Stylist`): the group's record
+  takes them within a second instead of at the next zone change.
+  """
   def report(state) do
     for {guid, info} <- state.player_info,
         %{id: cid} when is_integer(cid) <- [info.character],
@@ -54,6 +58,8 @@ defmodule BezgelorWorld.Group.ZoneHooks do
         %Entity{} = entity <- [state.entities[guid]] do
       Manager.report(cid, %{
         level: entity.level || 1,
+        race: Map.get(info.character, :race) || 0,
+        sex: Map.get(info.character, :sex) || 0,
         health: entity.health || 0,
         health_max: entity.max_health || 0,
         position: entity.position,

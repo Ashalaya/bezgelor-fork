@@ -5,17 +5,21 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   two").
 
   A headless client over the real protocol stands next to a yeti that attacks it. The client
-  shows a melee hit's number when the swing reaches its Hit animation event (0x1405d77a0), so
-  the server holds the hit until then (`BezgelorWorld.Spell.HitTiming`: the yeti's
-  Default_Attack_L2R reaches its Hit 533 ms in). For every swing the test times, where the
+  shows a melee hit's number, and makes its combat log line, when the swing reaches its Hit
+  animation event (0x1405d77a0 sets the delay, 0x140563a00 and 0x140563930 hold the line and the
+  number for it), so the server holds the hit until then (`BezgelorWorld.Spell.HitTiming`: the
+  yeti's Default_Attack_L2R reaches its Hit 533 ms in). For every swing the test times, where the
   client reads them off the socket:
 
-    * the ServerCombatLog and the ServerPlayerHealthUpdate come together (within 50 ms);
-    * they come the swing's Hit time after its ServerSpellGo, not with it.
+    * the hit's number is in the ServerSpellGo, once (the client makes its number and its combat
+      log line from it), and no ServerCombatLog entry comes for the swing;
+    * the ServerPlayerHealthUpdate comes the swing's Hit time after the ServerSpellGo, not with it.
 
   (Measured 2026-10-21, before the fix: the health update 0-3 ms after the combat log, both in
   one burst with ServerSpellStart, ServerSpellGo and ServerSpellFinish, so the bar dropped at the
-  start of the swing and the number came 533 ms later. See docs/research/2026-10-22-hit-timing.md.)
+  start of the swing and the number came 533 ms later. See docs/research/2026-10-22-hit-timing.md.
+  The server used to send a ServerCombatLog entry with the health update too, which the client
+  logged a second time, without the spell.)
   """
   use BezgelorDb.DataCase
 
@@ -24,6 +28,7 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.{CreatureManager, TestClient}
   alias BezgelorWorld.Spell.HitTiming
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 300_000
@@ -32,8 +37,6 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
   @position {4150.8, -724.1, -5382.8}
   @yetis [11945, 11948, 51126]
   @zone {426, 1}
-  # The health update may trail its combat log by no more than this (ms).
-  @together_ms 50
   # How far a hit may come from its Hit time, either side (ms): the zone's timer and the socket.
   @slack_ms 100
 
@@ -84,7 +87,7 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
     {:ok, account: account, email: email, session_key: session_key, character: character}
   end
 
-  test "the health and the combat log come together, when the swing connects", ctx do
+  test "the number is in the Go, once, and the health comes when the swing connects", ctx do
     client = enter_world(ctx)
     guid = EntityId.player(ctx.character.id)
     yeti = yeti_in_front(guid, 3.0)
@@ -107,21 +110,23 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
     assert length(hits) >= 2,
            "too few hits to measure: #{inspect(Enum.map(arrivals, &elem(&1, 0)) |> Enum.frequencies())}"
 
-    for %{spell4: spell4, go: go, log: log, health: health} <- hits do
+    for %{spell4: spell4, go: go, amounts: amounts, logged: logged, health: health} <- hits do
       expected =
         HitTiming.animation_ms(%{id: spell4}, %{type: :creature, display_info: yeti.display_info})
 
       assert expected > 0, "spell #{spell4}: no Hit time for the yeti's model"
-      assert abs(health - log) <= @together_ms, "health #{health - log} ms off its combat log"
+      assert [amount] = amounts, "spell #{spell4}: the Go does not list one hit on the player: #{inspect(amounts)}"
+      assert amount > 0
+      assert logged == [], "spell #{spell4}: a combat log entry for a hit the Go lists, a second event"
 
       assert abs(health - go - expected) <= @slack_ms,
              "spell #{spell4}: health #{health - go} ms after the Go, the swing's Hit is at #{expected} ms"
     end
   end
 
-  # Each of the yeti's swings that hit: its spell, when its ServerSpellGo, the first
-  # ServerCombatLog and the first ServerPlayerHealthUpdate after the Go (before its next swing)
-  # arrived.
+  # Each of the yeti's swings that hit: its spell, when its ServerSpellGo arrived, the amounts the Go lists
+  # on the player, the ServerCombatLog entries after the Go (before its next swing) and when the first
+  # ServerPlayerHealthUpdate after the Go arrived.
   defp swings(timeline, yeti) do
     timeline
     |> Enum.with_index()
@@ -138,12 +143,17 @@ defmodule BezgelorWorld.E2E.CreatureHitTimingSessionTest do
                 _ -> true
               end)
 
-            with {_, _, go} <- Enum.find(rest, &match?({:server_spell_go, _, _}, &1)),
+            with {_, go_data, go} <- Enum.find(rest, &match?({:server_spell_go, _, _}, &1)),
                  after_go = Enum.drop_while(rest, &(not match?({:server_spell_go, _, _}, &1))),
-                 {_, _, log} <- Enum.find(after_go, &match?({:server_combat_log, _, _}, &1)),
                  {_, _, health} <-
                    Enum.find(after_go, &match?({:server_player_health_update, _, _}, &1)) do
-              [%{spell4: spell4, go: go, log: log, health: health}]
+              amounts =
+                for t <- SpellPacketDecode.go(go_data).targets,
+                    %{damage: d} <- t.effects,
+                    do: d.adjusted + d.absorbed + d.shield
+
+              logged = for {:server_combat_log, _, _} = entry <- after_go, do: entry
+              [%{spell4: spell4, go: go, amounts: amounts, logged: logged, health: health}]
             else
               _ -> []
             end

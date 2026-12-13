@@ -38,6 +38,126 @@ defmodule BezgelorProtocol.ClientPackets do
     |> PacketWriter.to_binary()
   end
 
+  # 1.0 as an IEEE half float
+  @half_one 0x3C00
+
+  @doc """
+  One ClientEntityCommand (0x0637) command of a kind the server only steps over: the 5-bit
+  kind, then its model with sample values. Kinds 4, 5, 6, 7, 16, 17, 20, 23 and 28; the list
+  kinds carry two elements. The widths are checked against the client's own 0x0637 reader in
+  `test/client_oracle/client_entity_command_packets_test.exs`.
+  """
+  @spec movement_command(PacketWriter.t(), non_neg_integer()) :: PacketWriter.t()
+  def movement_command(w, kind) do
+    w = PacketWriter.write_bits(w, kind, 5)
+
+    case kind do
+      # SetPositionPath: points, speed (half), type, mode, time offset, blend
+      4 ->
+        w
+        |> PacketWriter.write_bits(2, 10)
+        |> floats([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+        |> PacketWriter.write_bits(@half_one, 16)
+        |> PacketWriter.write_bits(0, 2)
+        |> PacketWriter.write_bits(1, 4)
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_bits(0, 1)
+
+      # SetPositionSpline: spline, speed, position, offset (3 halves), mode, time offset, 3 bits
+      5 ->
+        w
+        |> PacketWriter.write_uint32(7)
+        |> floats([1.0, 0.0])
+        |> halves(3)
+        |> PacketWriter.write_bits(1, 4)
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_bits(0b100, 3)
+
+      # SetPositionMultiSpline: splines, speed (half), position, takeoff, landing, offset,
+      # mode, time offset, flags, 2 bits
+      6 ->
+        w
+        |> PacketWriter.write_bits(2, 10)
+        |> PacketWriter.write_uint32(100)
+        |> PacketWriter.write_uint32(101)
+        |> PacketWriter.write_bits(@half_one, 16)
+        |> floats([0.0, 5.0, 5.0])
+        |> halves(3)
+        |> PacketWriter.write_bits(1, 4)
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_bits(0, 2)
+
+      # SetPositionProjectile: end, start, flight time, gravity, time offset, blend
+      7 ->
+        w
+        |> floats([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+        |> PacketWriter.write_uint32(1500)
+        |> floats([-9.8])
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_bits(0, 1)
+
+      # SetRotationSpline: spline, speed (half), position, mode, time offset, 2 bits
+      16 ->
+        w
+        |> PacketWriter.write_uint32(7)
+        |> PacketWriter.write_bits(@half_one, 16)
+        |> floats([0.0])
+        |> PacketWriter.write_bits(1, 4)
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_bits(0, 2)
+
+      # SetRotationMultiSpline: splines, speed (half), position, takeoff, landing, mode,
+      # time offset, flags, blend
+      17 ->
+        w
+        |> PacketWriter.write_bits(2, 10)
+        |> PacketWriter.write_uint32(100)
+        |> PacketWriter.write_uint32(101)
+        |> PacketWriter.write_bits(@half_one, 16)
+        |> floats([0.0, 5.0, 5.0])
+        |> PacketWriter.write_bits(1, 4)
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_bits(0, 1)
+
+      # SetRotationSpin: rotation, duration, turn rate (half), time offset, blend
+      20 ->
+        w
+        |> floats([0.5, 0.0, 0.0])
+        |> PacketWriter.write_uint32(2000)
+        |> PacketWriter.write_bits(@half_one, 16)
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_bits(0, 1)
+
+      # SetScaleKeys: count (8 bits), times, scales (halves), type, time offset, blend
+      23 ->
+        w
+        |> PacketWriter.write_bits(2, 8)
+        |> PacketWriter.write_uint32(100)
+        |> PacketWriter.write_uint32(200)
+        |> halves(2)
+        |> PacketWriter.write_bits(0, 2)
+        |> PacketWriter.write_uint32(0)
+        |> PacketWriter.write_bits(0, 1)
+
+      # SetModeKeys: count (8 bits), times, modes, time offset
+      28 ->
+        w
+        |> PacketWriter.write_bits(2, 8)
+        |> PacketWriter.write_uint32(100)
+        |> PacketWriter.write_uint32(200)
+        |> PacketWriter.write_uint32(1)
+        |> PacketWriter.write_uint32(2)
+        |> PacketWriter.write_uint32(0)
+    end
+  end
+
+  defp floats(w, values), do: Enum.reduce(values, w, &PacketWriter.write_float32(&2, &1))
+
+  defp halves(w, n),
+    do: Enum.reduce(1..n, w, fn _, w -> PacketWriter.write_bits(w, @half_one, 16) end)
+
   # CPU (3 wide strings, 5 uint32), memory, GPU (1 wide string, 5 uint32), 4 uint32 of
   # OS information.
   defp write_hardware_info(writer) do

@@ -54,7 +54,7 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommandTest do
     assert ClientEntityCommand.rotation(packet) == {-2.75, 0.0, 0.0}
   end
 
-  test "returns what it decoded before an unsupported command" do
+  test "returns what it decoded before an unknown command kind" do
     payload =
       PacketWriter.new()
       |> PacketWriter.write_uint32(1)
@@ -62,8 +62,8 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommandTest do
       |> PacketWriter.write_bits(2, 5)
       |> vec3({1.0, 2.0, 3.0})
       |> PacketWriter.write_bits(0, 1)
-      # SetPositionSpline (5) is not implemented
-      |> PacketWriter.write_bits(5, 5)
+      # Kind 30 does not exist in the client's reader
+      |> PacketWriter.write_bits(30, 5)
       |> PacketWriter.write_uint32(0)
       |> PacketWriter.flush_bits()
       |> PacketWriter.to_binary()
@@ -71,6 +71,31 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommandTest do
     {:ok, packet} = ClientEntityCommand.read(payload)
     refute packet.complete
     assert ClientEntityCommand.position(packet) == {1.0, 2.0, 3.0}
+  end
+
+  # Each kind the server only steps over, then a SetPosition and a SetState: both must
+  # still be read, so the command's width is right (the client's own reader agrees, in
+  # test/client_oracle/client_entity_command_packets_test.exs).
+  for kind <- [4, 5, 6, 7, 16, 17, 20, 23, 28] do
+    test "a position after a command of kind #{kind} is still read" do
+      payload =
+        PacketWriter.new()
+        |> PacketWriter.write_uint32(1)
+        |> PacketWriter.write_uint32(3)
+        |> BezgelorProtocol.ClientPackets.movement_command(unquote(kind))
+        |> PacketWriter.write_bits(2, 5)
+        |> vec3({11.0, -22.5, 33.25})
+        |> PacketWriter.write_bits(0, 1)
+        |> PacketWriter.write_bits(24, 5)
+        |> PacketWriter.write_uint32(0x02)
+        |> PacketWriter.flush_bits()
+        |> PacketWriter.to_binary()
+
+      {:ok, packet} = ClientEntityCommand.read(payload)
+      assert packet.complete
+      assert length(packet.commands) == 3
+      assert ClientEntityCommand.position(packet) == {11.0, -22.5, 33.25}
+    end
   end
 
   # Turning on the spot: the client's queue drops the unchanged SetPosition
