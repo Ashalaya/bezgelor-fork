@@ -115,6 +115,12 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert SupplySatchel.load(cid) == %{11 => 1}
     end
 
+    # Report 2462: a craft the client still shows and the server does not keep (a refused rune craft)
+    # is cleared by ClientCraftingAbandon with the empty ServerCraftingCurrentCraft, not silence.
+    test "abandon with no craft on the server still clears the client's craft", %{character: c} do
+      assert {:ok, [%P.ServerCraftingCurrentCraft{}]} = Crafting.abandon(ctx(c))
+    end
+
     test "full bags roll the whole order back", %{character: c, cid: cid} do
       Db.put_satchel(cid, %{11 => 2})
       # 6 Yellowbell: the stack stays (one left), so no slot frees up
