@@ -323,19 +323,66 @@ defmodule BezgelorWorld.Spell.AuraEffects do
           if own_cc?(t, effect, spell4, caster), do: aura, else: CCResilience.scale(aura, t.unit)
 
         case aura do
-          nil -> acc
-          aura -> acc |> listed(t, index, effect, effect_id) |> add_action({:apply_aura, t.unit.guid, aura})
+          nil ->
+            acc
+
+          aura ->
+            acc
+            |> listed(t, index, effect, effect_id)
+            |> add_action({:apply_aura, t.unit.guid, aura})
+            |> cc_move(cc, effect, effect_id, t, spell4)
         end
 
       # An instant CC (no duration: Interrupt 22, the Pull 18 of a grab): it
       # interrupts the target's cast when it is an interrupting state.
       InterruptArmor.interrupt?(cc) ->
-        acc |> listed(t, index, effect, effect_id) |> add_action({:interrupt_cast, t.unit.guid})
+        acc
+        |> listed(t, index, effect, effect_id)
+        |> add_action({:interrupt_cast, t.unit.guid})
+        |> cc_move(cc, effect, effect_id, t, spell4)
 
       true ->
-        listed(acc, t, index, effect, effect_id)
+        acc |> listed(t, index, effect, effect_id) |> cc_move(cc, effect, effect_id, t, spell4)
     end
   end
+
+  # The move of a Knockback (16), Pushback (17) or Pull (18) that lands on a creature: the caster
+  # casts the spell its CCStateAdditionalData row (`dataBits07`, of the same state) names in
+  # `dataInt00` at the target, as a proxy. Every such row names a "Generic Knockback / Pushback /
+  # Pull" spell whose one row is a ForcedMove on its target (Grapple's 72: 36297, kind 9, to the
+  # caster); the client's CC apply (0x14045de60) has no case for these states, so the move is the
+  # server's, and a creature's position is the server's to send. A spell that already has a
+  # ForcedMove row on its targets moves them itself and is left alone. Players are not moved
+  # (their client moves them, as for any ForcedMove on another unit). Designed
+  # (docs/design/designed-values.md, "Knockback, Pushback and Pull").
+  @cc_moves [16, 17, 18]
+  @effect_forced_move 0x03
+
+  defp cc_move(acc, cc, effect, effect_id, t, spell4) when cc in @cc_moves do
+    with :creature <- Map.get(t.unit, :type),
+         %{ccStatesId: ^cc, dataInt00: move_spell} when is_integer(move_spell) and move_spell > 0 <-
+           BezgelorData.Store.cc_state_additional_data(Map.get(effect, :dataBits07)),
+         false <- moves_targets_itself?(Map.get(spell4, :id)) do
+      {targets, actions, proxies} = acc
+      proxy = %{spell4_id: move_spell, target_id: t.unit.guid, proxy_effect_id: effect_id}
+      {targets, actions, proxies ++ [proxy]}
+    else
+      _ -> acc
+    end
+  end
+
+  defp cc_move(acc, _cc, _effect, _effect_id, _t, _spell4), do: acc
+
+  defp moves_targets_itself?(spell_id) when is_integer(spell_id) do
+    spell_id
+    |> BezgelorData.Store.get_spell4_effects()
+    |> Enum.any?(fn row ->
+      Map.get(row, :effectType) == @effect_forced_move and
+        Bitwise.band(Map.get(row, :targetFlags) || 0, 0x06) != 0
+    end)
+  end
+
+  defp moves_targets_itself?(_spell_id), do: false
 
   defp run(@effect_unit_property_modifier, effect, effect_id, t, index, spell4, caster, acc),
     do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{modifier: PropertyModifiers.from_effect(effect)})
