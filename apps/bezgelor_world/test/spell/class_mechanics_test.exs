@@ -341,9 +341,8 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert [:server_spell_threshold_update] = for(a <- actions, is_binary(elem(a, 2)), do: elem(a, 1))
       assert {:schedule_threshold, 1400, 34718} in actions
 
-      # The release fires 200 ms later (unless a press comes first).
-      {c, [{:schedule_threshold, 200, 34718}]} = Caster.release(c, @charged_shot, unit, 1500)
-      {c, actions} = Caster.threshold_expired(c, 34718, unit, 1700)
+      # The release fires the stage it has reached.
+      {c, actions} = Caster.release(c, @charged_shot, unit, 1500)
       Enum.each(actions, &check/1)
 
       # Stage 1 (34722) is cast, parented to the root, and the window closes
@@ -354,16 +353,16 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
                for(a <- actions, tuple_size(a) == 3, is_binary(elem(a, 2)), do: elem(a, 1))
 
       assert c.thresholds == %{}
-      assert c.cooldowns[34718] == 11_700
+      assert c.cooldowns[34718] == 11_500
     end
 
-    test "a press right after a release (continuous casting's resent pair) keeps it charging" do
+    test "a press right after a release does not take the release back" do
       unit = player(7, %{})
       {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
       {c, _} = Caster.release(c, @charged_shot, unit, 100)
-      {c, []} = Caster.cast(c, %{spell4_base_id: @charged_shot}, unit, 150)
-      {c, []} = Caster.threshold_expired(c, 34718, unit, 300)
-      assert Map.has_key?(c.thresholds, 34718)
+      assert stage_casts(c, 34718) == [34720]
+      {c, _} = Caster.cast(c, %{spell4_base_id: @charged_shot}, unit, 150)
+      assert stage_casts(c, 34718) == [34720]
     end
 
     test "the window's end fires the current stage" do
@@ -414,7 +413,6 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
 
       # Let go: the charge fires, and Quick Draw casts again.
       {c, _} = Caster.release(c, @charged_shot, unit, 2_000)
-      {c, _} = Caster.threshold_expired(c, 34718, unit, 2_200)
       assert c.thresholds == %{}
       {_c, actions} = Caster.cast(c, press, unit, 2_300)
       assert {:to_caster, :server_spell_confirm_cast, _} = List.keyfind(actions, :to_caster, 0)
@@ -451,8 +449,7 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert {:modify_vital, unit.guid, 19, -25} in actions
 
       # The release names the bar's base (20684), not the surged spell's (20685).
-      {c, [{:schedule_threshold, 200, 34719}]} = Caster.release(c, @charged_shot, unit, 100)
-      {c, actions} = Caster.threshold_expired(c, 34719, unit, 300)
+      {c, actions} = Caster.release(c, @charged_shot, unit, 100)
       Enum.each(actions, &check/1)
       # Released at once, the first stage fires: row 129's spell.
       assert stage_casts(c, 34719) == [79679]
@@ -479,8 +476,7 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       # While charging, the aura holds the Finish.
       {c, [{:schedule_finish, _, ^root}]} = Caster.finish_due(c, root, fn _ -> :indefinite end, 100)
 
-      {c, _} = Caster.release(c, @charged_shot, unit, 100)
-      {c, actions} = Caster.threshold_expired(c, 34718, unit, 300)
+      {c, actions} = Caster.release(c, @charged_shot, unit, 100)
       assert {:remove_auras, unit.guid, {:cast_id, root}, :removed, []} in actions
       assert {:schedule_finish, 0, root} in actions
       assert aura.cast_id == root
@@ -494,12 +490,11 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       target = creature(1, ahead(10.0))
       unit = player(7, %{})
       {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
-      {c, _} = Caster.release(c, @charged_shot, unit, 100)
-      {c, actions} = Caster.threshold_expired(c, 34718, unit, 300)
+      {c, actions} = Caster.release(c, @charged_shot, unit, 100)
       assert stage_casts(c, 34718) == [34720]
       [{:schedule, delay, id}] = for {:schedule, _, _} = a <- actions, do: a
 
-      {c, actions} = Caster.execute(c, id, unit, 300 + delay, world([target]))
+      {c, actions} = Caster.execute(c, id, unit, 100 + delay, world([target]))
       Enum.each(actions, &check/1)
       assert c.cooldowns == %{}
 
@@ -522,9 +517,8 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       unit = player(7, %{9 => 100.0}) |> Map.put(:auras, [47439])
       {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
       {c, _} = if charge_ms >= 600, do: Caster.threshold_expired(c, 34719, unit, 600), else: {c, []}
-      {c, _} = Caster.release(c, @charged_shot, unit, charge_ms)
-      at = charge_ms + 200
-      {c, actions} = Caster.threshold_expired(c, 34719, unit, at)
+      {c, actions} = Caster.release(c, @charged_shot, unit, charge_ms)
+      at = charge_ms
       assert c.cooldowns[34719] == at + 10_000
       [{:schedule, delay, id}] = for {:schedule, _, _} = a <- actions, do: a
       [stage] = stage_casts(c, 34719)
@@ -561,13 +555,12 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       target = creature(1, ahead(10.0))
       unit = player(7, %{})
       {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot, tier: 2}, unit, 0)
-      {c, _} = Caster.release(c, @charged_shot, unit, 100)
-      {c, actions} = Caster.threshold_expired(c, 48940, unit, 300)
-      assert c.cooldowns == %{48940 => 10_300}
+      {c, actions} = Caster.release(c, @charged_shot, unit, 100)
+      assert c.cooldowns == %{48940 => 10_100}
       assert stage_casts(c, 48940) == [48958]
       [{:schedule, delay, id}] = for {:schedule, _, _} = a <- actions, do: a
 
-      {c, actions} = Caster.execute(c, id, unit, 300 + delay, world([target]))
+      {c, actions} = Caster.execute(c, id, unit, 100 + delay, world([target]))
       Enum.each(actions, &check/1)
       assert c.cooldowns == %{}
       assert [cooldown_start(48940, 0)] == for({_, :server_spell_cooldown_start, bin} <- actions, do: bin)
@@ -972,8 +965,7 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       {c, _actions} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot, client_cast_id: 3}, unit, 0)
       [window] = Map.keys(c.thresholds)
       {c, _} = Caster.threshold_expired(c, window, unit, 1000)
-      {c, [{:schedule_threshold, 200, ^window}]} = Caster.release(c, @charged_shot, unit, 1500)
-      {_c, actions} = Caster.threshold_expired(c, window, unit, 1700)
+      {_c, actions} = Caster.release(c, @charged_shot, unit, 1500)
 
       told = for {:to_caster, :server_spell_cooldown_start, bin} <- actions, do: bin
       assert cooldown_start(34_719, 10_000) in told
