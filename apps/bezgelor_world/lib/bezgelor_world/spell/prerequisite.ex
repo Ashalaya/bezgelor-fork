@@ -541,6 +541,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :dueling?,
         :zone_residence,
         :hunt_units,
+        :recent_events,
         :script_counters,
         :checklist_idx
       ]
