@@ -147,10 +147,17 @@ python3 discord_status_bot.py               # run (the systemd service does this
 ```
 
 Looks the words up in [Datacube](https://datacube.nexus), the public WildStar database, and answers with one embed in
-the channel: the entry's name linked to its Datacube page, its main facts and, for a typed search, up to four other
-matches. Items show quality, level, type and stats; quests level, faction, zone, rewards, who gives them and the
-objectives; creatures level, zone and what they offer; spells cast time, cooldown and target; achievements points
-and group. Anything else shows its name and description.
+the channel: the entry's name linked to its Datacube page, its description, every fact Datacube's own page shows for
+that kind of entry, and its related entries. Items: quality (also the colour), family, category, type, slot,
+required and item level, power, armor, weapon damage, assault power, binding (bind on pickup or equip), stack,
+durability, sell price (platinum, gold, silver, copper), unique, classes, game ID, stats. Creatures: zone, level,
+rank, group size, health, shield, interrupt armor, assault and support power, vendor, rare. Quests: level, minimum
+level, category, episode, faction, XP, money reward, game ID. Spells: class, tier, cast, range, cooldown, cost,
+target, mobility, school, game ID. Schematics, decor, skies and the rest have theirs (tradeskill, price, path, goals,
+points, ...). Then the lists, up to six names each with "+N more": dropped by, sold by, quest reward, salvages into,
+objectives, rewards, quest givers, targets, zones, materials, and so on. Up to four other matches close the card:
+for typed text the next search results, for a picked suggestion other entries with the same name. The card stops
+adding fields before Discord's limits (25 fields, 6,000 characters).
 
 * **Autocomplete:** while typing `query`, Discord lists up to 10 matching names (in the chosen language, narrowed by
   `type` when it is set). Picking one shows exactly that entry; submitting plain text shows the best match.

@@ -1172,16 +1172,22 @@ class RegisterTest(unittest.TestCase):
 # -- /datacube ------------------------------------------------------------------------------------------------
 
 DC_ITEM = {'id': 44451, 'n': 'Ancient Core', 'nd': 'Uralter Kern', 'nf': 'Noyau ancestral', 'quality': 4,
-           'effective_level': 49, 'url': 'https://evil.example/phish',
+           'effective_level': 49, 'url': 'https://evil.example/phish', 'power': 245, 'binds_on': 2,
+           'sold_for_amount': 1238643, 'sold_for_currency': 1, 'stacks': 1, 'jid': 32394, 'is_root': True,
+           'family': {'n': 'Gear', 'nd': 'Ausrüstung', 'nf': 'Équipement'}, 'slot': {'n': 'ItemSlot-8'},
+           'quests': [{'t': 'quests', 'id': 363, 'n': 'Open Heart', 'nd': 'Offenes Herz', 'a': 1}],
+           'salvage': [{'t': 'items', 'id': i, 'n': f'Sign {i}', 'c': 3} for i in range(10)],
            'itemType': {'n': 'Support System', 'nd': 'Unterstützungssystem', 'nf': "Système d'assistance"},
            'category': {'n': 'Gear', 'nd': 'Ausrüstung', 'nf': 'Équipement'},
            'attrs': [{'a': 35, 'v': 176.4, 'n': 'Support Rating', 'nd': 'Unterstützungswert', 'nf': 'Indice'}],
            'flavor': 'Warm to the touch.', 'fd': 'Warm.', 'ff': 'Chaud.'}
 DC_QUEST = {'id': 2216, 'n': 'Defenders of the Cube', 'nd': 'Verteidiger des Würfels', 'min_level': 42, 'level': 45,
-            'is_exile': True, 'is_dominion': True, 'reward_xp': 27591,
+            'is_exile': True, 'is_dominion': True, 'reward_xp': 27591, 'game_id': 7384,
+            'category': {'n': 'Malgrave', 'nd': 'Jochgrab'}, 'episode': {'n': 'World Tasks', 'nd': 'Weltaufgaben'},
+            'rewardCurrencies': [{'t': 'currencies', 'id': 1, 'n': 'Cash', 'a': 3878}],
             'summary': 'You found a dead human just inside <text Link="Location:32715">Exo-Lab</text>.',
             'zones': [{'n': 'unspecified', 'nd': 'Unspezifiziert'}, {'n': 'Exo-Lab XC42', 'nd': 'Exolabor XC42'}], 'givers': [{'n': 'Augmented Human'}],
-            'rewardRep': [{'n': 'The Malgrave Territories', 'a': 147}],
+            'rewardRep': [{'t': 'factions', 'id': 31, 'n': 'The Malgrave Territories', 'a': 147}],
             'objectives': [{'n': 'Destroy constructs inside <text Link="Location:1">Exo-Lab</text>'}]}
 
 
@@ -1257,9 +1263,16 @@ class DatacubeTest(unittest.TestCase):
         self.ask(query='items:44451')
         embed = self.reply()['embeds'][0]
         self.assertEqual(embed['title'], 'Ancient Core')
-        names = [f['name'] for f in embed['fields']]
-        self.assertEqual(names, ['Quality', 'Level', 'Type', 'Stats'])
-        self.assertEqual(embed['fields'][0]['value'], 'Excellent')
+        fields = {f['name']: f['value'] for f in embed['fields']}
+        self.assertEqual(list(fields), ['Quality', 'Family', 'Category', 'Type', 'Item level', 'Power', 'Binding',
+                                        'Sell price', 'Game ID', 'Stats', 'Quest reward', 'Salvages into', 'See also'])
+        self.assertEqual(fields['Quality'], 'Excellent')
+        self.assertEqual(fields['Power'], '245')
+        self.assertEqual(fields['Binding'], 'Bind on equip')
+        self.assertEqual(fields['Sell price'], '1p 23g 86s 43c')
+        self.assertEqual(fields['Game ID'], '44451')
+        self.assertEqual(fields['Stats'], 'Support Rating 176')
+        self.assertEqual(fields['Salvages into'], 'Sign 0, Sign 1, Sign 2, Sign 3, Sign 4, Sign 5 +4 more')
         self.assertEqual(embed['description'], 'Warm to the touch.')
         self.assertIn('no guarantee', embed['footer']['text'])
 
@@ -1267,8 +1280,13 @@ class DatacubeTest(unittest.TestCase):
         self.ask(query='items:44451', language='de')
         embed = self.reply()['embeds'][0]
         self.assertEqual(embed['title'], 'Uralter Kern')
-        self.assertEqual([f['name'] for f in embed['fields']], ['Qualität', 'Stufe', 'Art', 'Werte'])
-        self.assertEqual(embed['fields'][2]['value'], 'Unterstützungssystem · Ausrüstung')
+        fields = {f['name']: f['value'] for f in embed['fields']}
+        self.assertEqual(fields['Qualität'], 'Exzellent')
+        self.assertEqual(fields['Typ'], 'Unterstützungssystem')
+        self.assertEqual(fields['Bindung'], 'Beim Ausrüsten gebunden')
+        self.assertEqual(fields['Verkaufswert'], '1p 23g 86s 43c')
+        self.assertEqual(fields['Questbelohnung'], 'Offenes Herz')
+        self.assertIn('Siehe auch', fields)
         self.assertEqual(embed['description'], 'Warm.')
         self.ask(query='items:44451', language='fr')
         embed = self.reply()['embeds'][0]
@@ -1283,10 +1301,26 @@ class DatacubeTest(unittest.TestCase):
         self.ask(query='quests:2216', language='fr')
         self.assertEqual(self.reply()['embeds'][0]['title'], 'Defenders of the Cube')
 
-    def test_a_chosen_suggestion_is_fetched_directly_without_a_search(self):
+    def test_a_chosen_suggestion_is_fetched_directly_and_lists_others_of_the_same_name(self):
         self.ask(query='items:44451')
-        self.assertEqual(self.reply()['embeds'][0]['title'], 'Ancient Core')
-        self.assertEqual([r[1].split('?')[0][len(sb.DATACUBE_API):] for r in self.dc.requests], ['/items/44451'])
+        embed = self.reply()['embeds'][0]
+        self.assertEqual(embed['title'], 'Ancient Core')
+        self.assertEqual([r[1][len(sb.DATACUBE_API):] for r in self.dc.requests],
+                         ['/items/44451', '/search?q=Ancient+Core&limit=5'])
+        also = [f for f in embed['fields'] if f['name'] == 'See also'][0]['value']
+        self.assertEqual(also, '[Defenders of the Cube](https://datacube.nexus/#/quests/2216)')  # itself left out
+
+    def test_the_same_name_list_is_best_effort(self):
+        self.ask(query='items:44451')
+        self.reply()
+        self.dc.requests.clear()
+        self.bot.datacube.cache.clear()
+        real = self.dc.__call__
+        self.bot.datacube.http = lambda m, url, *a: ((500, {}, b'') if '/search' in url else real(m, url, *a))
+        self.ask(query='items:44451', user='4001')
+        embed = self.reply()['embeds'][0]
+        self.assertEqual(embed['title'], 'Ancient Core')
+        self.assertNotIn('See also', [f['name'] for f in embed['fields']])
 
     def test_typed_text_searches_and_lists_the_other_matches(self):
         self.ask(query='ancient')
@@ -1310,7 +1344,7 @@ class DatacubeTest(unittest.TestCase):
     def test_unspecified_zones_are_left_out_in_every_language(self):
         self.ask(query='quests:2216', language='de')
         fields = {f['name']: f['value'] for f in self.reply()['embeds'][0]['fields']}
-        self.assertEqual(fields['Zone'], 'Exolabor XC42')
+        self.assertEqual(fields['Gebiete'], 'Exolabor XC42')
 
     def test_item_quality_sets_the_colour_and_a_quest_shows_its_facts(self):
         self.ask(query='items:44451')
@@ -1318,11 +1352,17 @@ class DatacubeTest(unittest.TestCase):
         self.ask(query='quests:2216')
         embed = self.reply()['embeds'][0]
         fields = {f['name']: f['value'] for f in embed['fields']}
-        self.assertEqual(fields['Level'], '42-45')
+        self.assertEqual(fields['Level'], '45')
+        self.assertEqual(fields['Minimum level'], '42')
+        self.assertEqual(fields['Category'], 'Malgrave')
+        self.assertEqual(fields['Episode'], 'World Tasks')
         self.assertEqual(fields['Faction'], 'Both factions')
-        self.assertEqual(fields['Zone'], 'Exo-Lab XC42')                  # "unspecified" is left out
-        self.assertEqual(fields['Rewards'], 'XP 27,591 · The Malgrave Territories +147')
-        self.assertEqual(fields['Given by'], 'Augmented Human')
+        self.assertEqual(fields['XP'], '27,591')
+        self.assertEqual(fields['Game ID'], '7384')
+        self.assertEqual(fields['Zones'], 'Exo-Lab XC42')                  # "unspecified" is left out
+        self.assertEqual(fields['Currencies'], '38s 78c')                  # credits are money
+        self.assertEqual(fields['Reputation'], 'The Malgrave Territories +147')
+        self.assertEqual(fields['Quest giver'], 'Augmented Human')
         self.assertEqual(fields['Objectives'], '• Destroy constructs inside Exo-Lab')
         self.assertNotIn('<', json.dumps(embed))                          # markup tags are gone
 
@@ -1361,11 +1401,12 @@ class DatacubeTest(unittest.TestCase):
 
     def test_results_are_cached_for_ten_minutes(self):
         self.ask(query='items:44451')
+        self.assertEqual(len(self.dc.requests), 2)                         # the entry and its same-name search
         self.ask(query='items:44451', user='4001')
-        self.assertEqual(len(self.dc.requests), 1)
+        self.assertEqual(len(self.dc.requests), 2)
         self.clock.t += sb.DATACUBE_CACHE_SECONDS + 1
         self.ask(query='items:44451', user='4002')
-        self.assertEqual(len(self.dc.requests), 2)
+        self.assertEqual(len(self.dc.requests), 4)
 
     def test_when_datacube_is_down_the_reply_says_so_and_it_is_left_alone_for_a_while(self):
         self.dc.fail = OSError('refused')
@@ -1524,12 +1565,17 @@ class DatacubeTextTest(unittest.TestCase):
         self.assertEqual(sb.plain(None, 5), '')
         self.assertEqual(sb.plain('abcdefghij', 5), 'abcd…')
 
-    def test_level_range_and_references(self):
-        self.assertEqual(sb.level_range(42, 45), '42-45')
-        self.assertEqual(sb.level_range(45, 45), '45')
-        self.assertEqual(sb.level_range(None, 7), '7')
-        self.assertEqual(sb.level_range(None, None), '')
-        self.assertEqual(sb.level_range(True, 'x'), '')
+    def test_money_numbers_and_references(self):
+        self.assertEqual(sb.money(8643, 1, 'en'), '86s 43c')
+        self.assertEqual(sb.money(10000, None, 'en'), '1g')
+        self.assertEqual(sb.money(10000, 2, 'fr'), '10,000 Renommée')
+        self.assertEqual(sb.money(5, 99, 'en'), '5 #99')
+        self.assertEqual(sb.money(0, 1, 'en'), '')
+        self.assertEqual(sb.fmt_number(1.5000001), '1.5')
+        self.assertEqual(sb.fmt_number(98971216), '98,971,216')
+        self.assertEqual(sb.fmt_number(True), '')
+        self.assertEqual(sb.game_id(7384), '7384')
+        self.assertEqual(sb.game_id('x'), '')
         self.assertTrue(sb.REFERENCE.fullmatch('items:123'))
         self.assertFalse(sb.REFERENCE.fullmatch('items:12/../x'))
 
@@ -1537,6 +1583,36 @@ class DatacubeTextTest(unittest.TestCase):
         embed = sb.build_embed('titles', {'id': 1, 'n': 'The Sentinel ', 'group': 'Adventures'}, 'en')
         self.assertEqual(embed['title'], 'The Sentinel')
         self.assertEqual(embed['fields'], [{'name': 'Group', 'value': 'Adventures', 'inline': True}])
+
+    def test_every_kind_has_its_facts(self):
+        creature = sb.build_embed('creatures', {'id': 1, 'n': 'Raxen', 'level_min': 22, 'level_max': 50, 'rank': 1,
+                                                'eliteness': 2, 'health_min': 9875, 'health_max': 98971216,
+                                                'shield': 5, 'interrupt_armor_max': 18, 'is_vendor': True,
+                                                'zone': {'t': 'zones', 'id': 2, 'n': 'Whitevale'}}, 'en')
+        f = {x['name']: x['value'] for x in creature['fields']}
+        self.assertEqual(f, {'Zone': 'Whitevale', 'Level': '22 – 50', 'Rank': 'Minion', 'Group size': 'Dungeon',
+                             'Health': '9,875 – 98,971,216', 'Shield': '5', 'Interrupt armor': '18', 'Vendor': 'Yes'})
+        spell = sb.build_embed('spells', {'id': 1, 'n': 'Orbitron', 'classid': 36, 'tier': 1, 'castinfo': '1.5 sec',
+                                          'rangemax': 25, 'cooldown': '8s', 'target': 'Self', 'school': 2,
+                                          'game_id': 71060}, 'fr')
+        f = {x['name']: x['value'] for x in spell['fields']}
+        self.assertEqual(f['Classe'], 'Guerrier')
+        self.assertEqual(f['Portée'], '0 – 25 m')
+        self.assertEqual(f['École'], 'Magie')
+        self.assertEqual(f['ID de jeu'], '71060')
+        sky = sb.build_embed('skies', {'id': 14, 'n': 'Cold', 'cost': 10000, 'currency_id': 2, 'game_id': 95}, 'en')
+        self.assertEqual({x['name']: x['value'] for x in sky['fields']}, {'Price': '10,000 Renown', 'Game ID': '95'})
+
+    def test_a_huge_entry_stays_within_discords_embed_limits(self):
+        big = {'id': 2, 'n': 'Whitevale', 'description': 'x' * 5000,
+               **{k: [{'t': 'creatures', 'id': i, 'n': f'Creature with a long name {i}'} for i in range(300)]
+                  for k in sb.RELATIONS}}
+        embed = sb.build_embed('zones', big, 'en', [('zones', i, 'n' * 80) for i in range(10)])
+        size = len(embed['title']) + len(embed.get('description', '')) + len(embed['footer']['text']) + sum(
+            len(f['name']) + len(f['value']) for f in embed['fields'])
+        self.assertLessEqual(size, 6000)
+        self.assertLessEqual(len(embed['fields']), 25)
+        self.assertTrue(all(len(f['value']) <= 1024 for f in embed['fields']))
         embed = sb.build_embed('datacubes', {'id': 1, 'n': 'Entry', 'description': 'Ohmna'}, 'de')
         self.assertEqual(embed['description'], 'Ohmna')
         self.assertNotIn('fields', embed)

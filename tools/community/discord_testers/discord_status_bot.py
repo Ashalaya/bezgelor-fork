@@ -1482,34 +1482,102 @@ QUALITY_NAMES = {
     'de': ('Minderwertig', 'Durchschnittlich', 'Gut', 'Exzellent', 'Hervorragend', 'Legendär', 'Artefakt'),
     'fr': ('Inférieur', 'Moyen', 'Bon', 'Excellent', 'Superbe', 'Légendaire', 'Artefact'),
 }
-LABELS = {
-    'en': dict(level='Level', quality='Quality', kind='Type', stats='Stats', faction='Faction', zone='Zone',
-               area='Area', rewards='Rewards', givers='Given by', objectives='Objectives', offers='Offers',
-               points='Points', cast='Cast', cooldown='Cooldown', target='Target', group='Group', also='See also',
-               exile='Exile', dominion='Dominion', both='Both factions', xp='XP', more='more',
+LABELS = {          # the bot's own words; field names are FIELD_LABELS
+    'en': dict(also='See also', exile='Exile', dominion='Dominion', both='Both factions', more='more', yes='Yes',
                none='Nothing found in Datacube for that.',
                busy='Datacube is busy. Try again in a minute.',
                down='Datacube is not answering. Try again later.',
                footer='Data from datacube.nexus, no guarantee of accuracy'),
-    'de': dict(level='Stufe', quality='Qualität', kind='Art', stats='Werte', faction='Fraktion', zone='Zone',
-               area='Gebiet', rewards='Belohnung', givers='Von', objectives='Ziele', offers='Bietet an',
-               points='Punkte', cast='Wirken', cooldown='Abklingzeit', target='Ziel', group='Gruppe',
-               also='Siehe auch', exile='Verbannte', dominion='Dominion', both='Beide Fraktionen', xp='EP',
-               more='weitere',
+    'de': dict(also='Siehe auch', exile='Verbannte', dominion='Dominion', both='Beide Fraktionen', more='weitere',
+               yes='Ja',
                none='Dazu wurde nichts im Datacube gefunden.',
                busy='Der Datacube ist ausgelastet. Versuche es in einer Minute erneut.',
                down='Der Datacube antwortet nicht. Versuche es später erneut.',
                footer='Daten von datacube.nexus, ohne Gewähr'),
-    'fr': dict(level='Niveau', quality='Qualité', kind='Type', stats='Stats', faction='Faction', zone='Zone',
-               area='Région', rewards='Récompenses', givers='Donné par', objectives='Objectifs', offers='Propose',
-               points='Points', cast='Incantation', cooldown='Recharge', target='Cible', group='Groupe',
-               also='Voir aussi', exile='Exilés', dominion='Dominion', both='Les deux factions', xp='XP',
-               more='autres',
+    'fr': dict(also='Voir aussi', exile='Exilés', dominion='Dominion', both='Les deux factions', more='autres',
+               yes='Oui',
                none='Rien trouvé dans Datacube.',
                busy='Datacube est occupé. Réessayez dans une minute.',
                down='Datacube ne répond pas. Réessayez plus tard.',
                footer='Données de datacube.nexus, sans garantie'),
 }
+FIELD_LABELS = {
+    'quality': ('Quality', 'Qualität', 'Qualité'), 'family': ('Family', 'Familie', 'Famille'),
+    'category': ('Category', 'Kategorie', 'Catégorie'), 'kind': ('Type', 'Typ', 'Type'),
+    'slot': ('Slot', 'Platz', 'Emplacement'), 'required_level': ('Required level', 'Benötigte Stufe', 'Niveau requis'),
+    'item_level': ('Item level', 'Gegenstandsstufe', 'Niveau d’objet'), 'power': ('Power', 'Macht', 'Puissance'),
+    'armor': ('Armor', 'Rüstung', 'Armure'), 'weapon_damage': ('Weapon damage', 'Waffenschaden', 'Dégâts de l’arme'),
+    'assault_power': ('Assault power', 'Angriffskraft', 'Puissance d’attaque'),
+    'support_power': ('Support power', 'Unterstützungskraft', 'Puissance de soutien'),
+    'binding': ('Binding', 'Bindung', 'Lien'), 'stack': ('Stack', 'Stapel', 'Pile'),
+    'durability': ('Durability', 'Haltbarkeit', 'Durabilité'), 'sell_price': ('Sell price', 'Verkaufswert', 'Prix de vente'),
+    'unique': ('Unique', 'Einzigartig', 'Unique'), 'classes': ('Classes', 'Klassen', 'Classes'),
+    'game_id': ('Game ID', 'Spiel-ID', 'ID de jeu'), 'zone': ('Zone', 'Gebiet', 'Zone'),
+    'level': ('Level', 'Stufe', 'Niveau'), 'rank': ('Rank', 'Rang', 'Rang'),
+    'group_size': ('Group size', 'Gruppe', 'Taille du groupe'), 'health': ('Health', 'Lebenspunkte', 'Santé'),
+    'shield': ('Shield', 'Schild', 'Bouclier'),
+    'interrupt_armor': ('Interrupt armor', 'Unterbrechungsrüstung', 'Armure d’interruption'),
+    'affiliation': ('Affiliation', 'Zugehörigkeit', 'Affiliation'), 'object': ('Object', 'Objekt', 'Objet'),
+    'vendor': ('Vendor', 'Händler', 'Marchand'), 'rare': ('Rare', 'Selten', 'Rare'),
+    'min_level': ('Minimum level', 'Ab Stufe', 'Niveau minimum'), 'episode': ('Episode', 'Episode', 'Épisode'),
+    'faction': ('Faction', 'Fraktion', 'Faction'), 'xp': ('XP', 'EP', 'XP'), 'reward': ('Reward', 'Belohnung', 'Récompense'),
+    'shareable': ('Shareable', 'Teilbar', 'Partageable'), 'class': ('Class', 'Klasse', 'Classe'),
+    'tier': ('Tier', 'Rang', 'Palier'), 'cast': ('Cast', 'Wirken', 'Incantation'), 'range': ('Range', 'Reichweite', 'Portée'),
+    'cooldown': ('Cooldown', 'Abklingzeit', 'Recharge'), 'cost': ('Cost', 'Kosten', 'Coût'),
+    'target': ('Target', 'Ziel', 'Cible'), 'mobility': ('Mobility', 'Bewegung', 'Mobilité'),
+    'school': ('School', 'Schule', 'École'), 'tradeskill': ('Tradeskill', 'Beruf', 'Métier'),
+    'creates': ('Creates', 'Ergebnis', 'Crée'), 'count': ('Count', 'Anzahl', 'Nombre'),
+    'base_schematic': ('Base schematic', 'Basisbauplan', 'Schéma de base'),
+    'learn_xp': ('Learn XP', 'EP Erlernen', 'XP d’apprentissage'), 'craft_xp': ('Craft XP', 'EP Herstellen', 'XP d’artisanat'),
+    'price': ('Price', 'Preis', 'Prix'), 'item': ('Item', 'Gegenstand', 'Objet'), 'path': ('Path', 'Pfad', 'Voie'),
+    'group': ('Group', 'Gruppe', 'Groupe'), 'quest': ('Quest', 'Quest', 'Quête'), 'spell': ('Spell', 'Zauber', 'Sort'),
+    'points': ('Points', 'Punkte', 'Points'), 'needed': ('Needed', 'Benötigt', 'Requis'),
+    'goals': ('Goals', 'Ziele', 'Objectifs'), 'parent': ('Parent', 'Übergeordnet', 'Parent'),
+    'required': ('Required', 'Benötigt', 'Requis'), 'volume': ('Volume', 'Band', 'Volume'),
+    'stats': ('Stats', 'Werte', 'Stats'), 'completion': ('Completion', 'Abschluss', 'Accomplissement'),
+    'unlock': ('Unlock', 'Freischaltung', 'Déblocage'), 'shown_as': ('Shown as', 'Anzeige', 'Affiché comme'),
+    'done': ('Done', 'Erledigt', 'Terminé'),
+    'drops': ('Dropped by', 'Erbeutet von', 'Laissé par'), 'vendors': ('Sold by', 'Verkauft von', 'Vendu par'),
+    'quests': ('Quest reward', 'Questbelohnung', 'Récompense de quête'), 'quests_in': ('Quests', 'Quests', 'Quêtes'),
+    'craftedBy': ('Crafted by', 'Hergestellt durch', 'Fabriqué par'),
+    'containedIn': ('Contained in', 'Enthalten in', 'Contenu dans'), 'contains': ('Contains', 'Enthält', 'Contient'),
+    'challenges': ('Challenges', 'Herausforderungen', 'Défis'),
+    'factionRewards': ('Reputation reward', 'Rufbelohnung', 'Récompense de réputation'),
+    'episodes': ('Path episodes', 'Pfad-Episoden', 'Épisodes de voie'),
+    'salvage': ('Salvages into', 'Wiederverwertung ergibt', 'Se récupère en'),
+    'salvagedFrom': ('Salvaged from', 'Wiederverwertet aus', 'Récupéré de'),
+    'usedIn': ('Used in', 'Material für', 'Utilisé dans'), 'effects': ('Effects', 'Effekte', 'Effets'),
+    'sells': ('Sells', 'Verkauft', 'Vend'), 'spells': ('Abilities', 'Fähigkeiten', 'Capacités'),
+    'starts': ('Starts quests', 'Startet Quests', 'Commence des quêtes'),
+    'finishes': ('Ends quests', 'Beendet Quests', 'Termine des quêtes'),
+    'questTarget': ('Quest target in', 'Questziel in', 'Cible de quête dans'),
+    'events': ('Events', 'Events', 'Événements'), 'missions': ('Path missions', 'Pfad-Missionen', 'Missions de voie'),
+    'objectives': ('Objectives', 'Ziele', 'Objectifs'), 'rewardItems': ('Rewards', 'Belohnungen', 'Récompenses'),
+    'rewardCurrencies': ('Currencies', 'Währungen', 'Monnaies'), 'rewardRep': ('Reputation', 'Ruf', 'Réputation'),
+    'givers': ('Quest giver', 'Questgeber', 'Donneur de quête'), 'finishers': ('Turn in to', 'Abgabe bei', 'À rendre à'),
+    'targets': ('Targets', 'Ziele', 'Cibles'), 'zones': ('Zones', 'Gebiete', 'Zones'),
+    'rewards': ('Rewards', 'Belohnungen', 'Récompenses'), 'creatures': ('Creatures', 'Kreaturen', 'Créatures'),
+    'materials': ('Materials', 'Materialien', 'Matériaux'), 'items': ('Items', 'Gegenstände', 'Objets'),
+    'titles': ('Titles', 'Titel', 'Titres'), 'achievements': ('Achievements', 'Erfolge', 'Hauts faits'),
+    'buys': ('Buys', 'Damit kaufbar', 'Achète'), 'costs': ('Costs', 'Kosten', 'Coûts'),
+}
+ENUMS = {
+    'bind': {1: ('Bind on pickup', 'Beim Aufheben gebunden', 'Lié quand ramassé'),
+             2: ('Bind on equip', 'Beim Ausrüsten gebunden', 'Lié quand équipé')},
+    'rank': {0: ('Fodder', 'Futter', 'Chair à canon'), 1: ('Minion', 'Scherge', 'Sbire'),
+             2: ('Standard', 'Standard', 'Standard'), 3: ('Champion', 'Champion', 'Champion'),
+             4: ('Superior', 'Überlegen', 'Supérieur'), 5: ('Elite', 'Elite', 'Élite'), 6: ('Other', 'Sonstige', 'Autre')},
+    'eliteness': {0: ('Normal', 'Normal', 'Normal'), 1: ('Group', 'Gruppe', 'Groupe'), 2: ('Dungeon', 'Verlies', 'Donjon'),
+                  3: ('Raid', 'Schlachtzug', 'Raid'), 4: ('Ambient', 'Umgebung', 'Ambiant')},
+    'class': {1: ('Warrior', 'Krieger', 'Guerrier'), 2: ('Engineer', 'Techpionier', 'Ingénieur'),
+              3: ('Esper', 'Esper', 'Esper'), 4: ('Spellslinger', 'Arkanschütze', 'Arcanero'),
+              5: ('Stalker', 'Meuchler', 'Rôdeur'), 7: ('Medic', 'Sanitäter', 'Toubib'), 14: ('Player', 'Spieler', 'Joueur'),
+              36: ('Warrior', 'Krieger', 'Guerrier'), 37: ('Engineer', 'Techpionier', 'Ingénieur'),
+              38: ('Esper', 'Esper', 'Esper'), 39: ('Medic', 'Sanitäter', 'Toubib'), 40: ('Creature', 'Kreatur', 'Créature')},
+    'school': {0: ('Physical', 'Physisch', 'Physique'), 1: ('Tech', 'Technologie', 'Technologie'),
+               2: ('Magic', 'Magie', 'Magie'), 3: ('True', 'Wahrheit', 'Vrai'), 5: ('Other', 'Sonstige', 'Autre')},
+}
+CURRENCY_NAMES = {1: ('Credits', 'Credits', 'Crédits'), 2: ('Renown', 'Renown', 'Renommée')}
 TEXT_KEYS = {'en': ('summary', 'description', 'flavor'), 'de': ('sd', 'dd', 'fd'), 'fr': ('sf', 'df', 'ff')}
 MARKUP = re.compile(r'<[^>]{0,300}>')
 MD_SPECIAL = re.compile(r'([\\*_~`|<>\[\]#])')
@@ -1577,32 +1645,83 @@ def entry_text(entry, lang, limit):
     return ''
 
 
-def ref_names(items, lang, count=3, more='more'):
-    """'A, B, C +4 more' from a list of {n, nd, nf} references."""
-    if not isinstance(items, list):
-        return ''
-    names = []
-    for it in items:
-        n = plain(loc(it, lang), 60)
-        if n and n not in names and not (isinstance(it, dict) and str(it.get('n', '')).lower() == 'unspecified'):
-            names.append(n)
-    if not names:
-        return ''
-    text = ', '.join(names[:count])
-    return text + (f' +{len(names) - count} {more}' if len(names) > count else '')
-
-
 def dc_number(v):
     return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
-def level_range(lo, hi):
-    lo, hi = dc_number(lo), dc_number(hi)
-    if lo is None and hi is None:
+def tr(key, lang):
+    """A label in `lang`: the bot's own words (LABELS) or a field name (FIELD_LABELS)."""
+    names = FIELD_LABELS.get(key)
+    if names:
+        return names[('en', 'de', 'fr').index(lang)]
+    return LABELS[lang].get(key, key)
+
+
+def enum_word(table, value, lang):
+    names = ENUMS[table].get(value) if isinstance(value, int) and not isinstance(value, bool) else None
+    return names[('en', 'de', 'fr').index(lang)] if names else ''
+
+
+def fmt_number(v):
+    v = dc_number(v)
+    if v is None:
         return ''
-    if hi is None or lo is None or lo == hi:
-        return str(int(lo if lo is not None else hi))
-    return f'{int(lo)}-{int(hi)}'
+    return f'{v:,.1f}'.rstrip('0').rstrip('.') if isinstance(v, float) and v != int(v) else f'{int(v):,}'
+
+
+def game_id(v):
+    v = dc_number(v)
+    return str(int(v)) if v is not None and v == int(v) and v >= 0 else ''
+
+
+def money(amount, currency, lang):
+    """Credits (currency 1, copper) as 1p 2g 3s 4c; other currencies as an amount and the currency's name."""
+    amount = dc_number(amount)
+    if not amount:
+        return ''
+    amount = int(amount)
+    if currency in (None, 1):
+        parts = []
+        for size, unit in ((1_000_000, 'p'), (10_000, 'g'), (100, 's'), (1, 'c')):
+            n, amount = divmod(amount, size)
+            if n:
+                parts.append(f'{n}{unit}')
+        return ' '.join(parts)
+    name = CURRENCY_NAMES.get(currency)
+    return f"{amount:,} {name[('en', 'de', 'fr').index(lang)] if name else '#' + str(currency)}"
+
+
+def ref_name(ref, lang, limit=60):
+    return plain(loc(ref, lang), limit) if isinstance(ref, dict) else ''
+
+
+def ref_list(items, lang, count=6, more='more'):
+    """'A, B ×3, C +4 more' from a list of references (or of objectives, money costs and similar rows)."""
+    if not isinstance(items, list):
+        return ''
+    names = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        if isinstance(it.get('item'), dict):                       # costs: {item: {...}, a}
+            it = dict(it['item'], a=it.get('a'))
+        if it.get('t') == 'currencies' and it.get('id') == 1:      # credits: shown as money
+            names.append(money(it.get('a'), 1, lang))
+            continue
+        name = ref_name(it, lang, 70)
+        if not name and it.get('a') is not None and it.get('t') is None:
+            name = money(it.get('a'), it.get('cu'), lang)          # costs paid in money
+        elif name:
+            a = dc_number(it.get('a'))
+            if a is not None and a != 1 and it.get('t') not in ('factions',):
+                name += f' ×{fmt_number(a)}'
+            elif a is not None and it.get('t') == 'factions':
+                name += f' +{fmt_number(a)}'
+        if name and str(it.get('n', '')).lower() != 'unspecified' and name not in names:
+            names.append(name)
+    if not names:
+        return ''
+    return ', '.join(names[:count]) + (f' +{len(names) - count} {more}' if len(names) > count else '')
 
 
 def faction_word(entry, L):
@@ -1612,85 +1731,190 @@ def faction_word(entry, L):
     return L['exile'] if ex else L['dominion'] if dom else ''
 
 
+def info_rows(kind, e, lang):
+    """(label key, value text) rows for one entry: the facts Datacube's own page shows for that kind."""
+    L = LABELS[lang]
+    yes = L['yes']
+    rng = lambda lo, hi: (f'{fmt_number(lo)} – {fmt_number(hi)}' if dc_number(lo) is not None and lo != hi
+                          else fmt_number(hi))
+    if kind == 'items':
+        q = e.get('quality')
+        slot = ref_name(e.get('slot'), lang)
+        rows = [
+            ('quality', QUALITY_NAMES[lang][q - 1] if isinstance(q, int) and 1 <= q <= 7 else ''),
+            ('family', ref_name(e.get('family'), lang)),
+            ('category', ref_name(e.get('category'), lang)),
+            ('kind', ref_name(e.get('itemType'), lang)),
+            ('slot', '' if slot.startswith('ItemSlot') else slot),
+            ('required_level', fmt_number(e.get('required_level'))),
+            ('item_level', fmt_number(e.get('effective_level'))),
+            ('power', fmt_number(e.get('power'))),
+            ('armor', fmt_number(e.get('cached_armor_value'))),
+            ('weapon_damage', rng(e.get('weapon_damage_min'), e.get('weapon_damage_max'))
+             if e.get('weapon_damage_min') else ''),
+            ('assault_power', fmt_number(e.get('weapon_power'))),
+            ('binding', enum_word('bind', e.get('binds_on'), lang)),
+            ('stack', fmt_number(e.get('stacks')) if (dc_number(e.get('stacks')) or 0) > 1 else ''),
+            ('durability', fmt_number(e.get('durability'))),
+            ('sell_price', money(e.get('sold_for_amount'), e.get('sold_for_currency'), lang)),
+            ('unique', yes if e.get('is_unique') else ''),
+            ('classes', ', '.join(plain(loc(c, lang), 30) for c in e.get('classes') or [] if isinstance(c, dict))),
+            ('game_id', game_id(e.get('id'))),
+        ]
+    elif kind == 'creatures':
+        rows = [
+            ('zone', ref_name(e.get('zone'), lang)),
+            ('level', rng(e.get('level_min'), e.get('level_max')) if e.get('level_max') else ''),
+            ('rank', enum_word('rank', e.get('rank'), lang)),
+            ('group_size', enum_word('eliteness', e.get('eliteness'), lang)),
+            ('health', rng(e.get('health_min'), e.get('health_max')) if e.get('health_max') else ''),
+            ('shield', fmt_number(e.get('shield'))),
+            ('interrupt_armor', fmt_number(e.get('interrupt_armor_max'))),
+            ('assault_power', fmt_number(e.get('assault_power'))),
+            ('support_power', fmt_number(e.get('support_power'))),
+            ('affiliation', plain(e.get('affiliation'), 60)),
+            ('object', yes if e.get('creature_or_object') in ('object', 2) else ''),
+            ('vendor', yes if e.get('is_vendor') else ''),
+            ('rare', yes if e.get('is_rare') else ''),
+            ('game_id', game_id(e.get('game_id'))),
+        ]
+    elif kind == 'quests':
+        rows = [
+            ('level', fmt_number(e.get('level'))),
+            ('min_level', fmt_number(e.get('min_level'))),
+            ('category', ref_name(e.get('category'), lang)),
+            ('episode', ref_name(e.get('episode'), lang)),
+            ('faction', faction_word(e, L)),
+            ('xp', fmt_number(e.get('reward_xp'))),
+            ('reward', money(e.get('reward_cash'), 1, lang)),
+            ('shareable', yes if e.get('shareable') else ''),
+            ('game_id', game_id(e.get('game_id'))),
+        ]
+    elif kind == 'spells':
+        rows = [
+            ('class', enum_word('class', e.get('classid'), lang)),
+            ('tier', fmt_number(e.get('tier'))),
+            ('cast', plain(e.get('castinfo'), 60)),
+            ('range', f"{fmt_number(e.get('rangemin') or 0)} – {fmt_number(e.get('rangemax'))} m"
+             if dc_number(e.get('rangemax')) else ''),
+            ('cooldown', plain(e.get('cooldown'), 60)),
+            ('cost', plain(e.get('castcost'), 60) if isinstance(e.get('castcost'), str) else fmt_number(e.get('castcost'))),
+            ('target', plain(e.get('target'), 60)),
+            ('mobility', plain(e.get('mobility'), 60)),
+            ('school', enum_word('school', e.get('school'), lang)),
+            ('game_id', game_id(e.get('game_id'))),
+        ]
+    elif kind == 'schematics':
+        rows = [
+            ('tradeskill', ref_name(e.get('skill'), lang)),
+            ('tier', fmt_number(e.get('tier'))),
+            ('creates', ref_name(e.get('item'), lang)),
+            ('count', fmt_number(e.get('create_count'))),
+            ('base_schematic', ref_name(e.get('parent'), lang)),
+            ('learn_xp', fmt_number(e.get('xp_learn'))),
+            ('craft_xp', fmt_number(e.get('xp_craft'))),
+            ('game_id', game_id(e.get('game_id'))),
+        ]
+    elif kind in ('decor', 'skies'):
+        rows = [
+            ('kind', ref_name(e.get('dtype'), lang)),
+            ('price', money(e.get('cost'), e.get('currency_id'), lang)),
+            ('item', ref_name(e.get('item'), lang)),
+            ('game_id', game_id(e.get('game_id'))),
+        ]
+    else:
+        zone = e.get('zone')
+        group = e.get('group')
+        parent = e.get('parent')
+        rows = [
+            ('zone', ref_name(zone, lang) if isinstance(zone, dict) else plain(zone, 60)),
+            ('path', ref_name(e.get('path'), lang)),
+            ('group', ref_name(group, lang) if isinstance(group, dict) else plain(group, 60)),
+            ('quest', ref_name(e.get('quest'), lang)),
+            ('spell', ref_name(e.get('spell'), lang)),
+            ('points', fmt_number(e.get('points') if e.get('points') is not None else e.get('xp'))),
+            ('tier', fmt_number(e.get('tier'))),
+            ('needed', fmt_number(e.get('needed'))),
+            ('goals', plain(e.get('goals'), 60)),
+            ('quality', QUALITY_NAMES[lang][e['quality'] - 1]
+             if kind == 'contracts' and isinstance(e.get('quality'), int) and 1 <= e['quality'] <= 7 else ''),
+            ('faction', faction_word(e, L)),
+            ('parent', ref_name(parent, lang) if isinstance(parent, dict) else plain(parent, 60)),
+            ('required', fmt_number(e.get('num_required')) if (dc_number(e.get('num_required')) or 0) > 1 else ''),
+            ('volume', plain(e.get('volume_name'), 60)),
+            ('price', money(e.get('cost'), e.get('currency_id'), lang)),
+            ('game_id', game_id(e.get('game_id'))),
+        ]
+    return [(k, v) for k, v in rows if v and v != '0']
+
+
+# Extra texts shown as their own field (the main description is the embed's description).
+EXTRA_TEXTS = (('done_text', 'completion'), ('unlock_text', 'unlock'), ('format', 'shown_as'),
+               ('description_done', 'done'))
+# The lists of related entries, in Datacube's order.
+RELATIONS = ('drops', 'vendors', 'quests', 'craftedBy', 'containedIn', 'contains', 'challenges', 'factionRewards',
+             'episodes', 'salvage', 'salvagedFrom', 'usedIn', 'effects', 'sells', 'spells', 'starts', 'finishes',
+             'questTarget', 'events', 'missions', 'objectives', 'rewardItems', 'rewardCurrencies', 'rewardRep',
+             'givers', 'finishers', 'targets', 'zones', 'rewards', 'creatures', 'materials', 'items', 'titles',
+             'achievements', 'buys', 'costs')
+EMBED_BUDGET = 5600          # Discord allows 6000 characters in an embed
+
+
 def build_embed(kind, entry, lang, also=()):
-    """One embed for a Datacube entry. Only fields present and well formed are shown."""
+    """One embed for a Datacube entry: every fact Datacube shows for its kind (inline fields), its texts, its stats,
+    the related entries (a few names each), and other matches. Fields stop before Discord's limits."""
     L = LABELS[lang]
     ident = entry.get('id')
     title = plain(loc(entry, lang), 250) or kind
     embed = {'title': title, 'color': DATACUBE_COLOR, 'footer': {'text': L['footer']}}
     if isinstance(ident, int) and not isinstance(ident, bool) and kind in DATACUBE_ALL_TYPES:
         embed['url'] = datacube_link(kind, ident)
-    fields = []
-
-    def add(name, value, inline=True):
-        value = value.strip() if isinstance(value, str) else ''
-        if value:
-            fields.append({'name': name, 'value': value[:1000], 'inline': inline})
-
-    desc = entry_text(entry, lang, 700)
-    if kind == 'items':
-        q = entry.get('quality')
-        if isinstance(q, int) and 1 <= q <= 7:
-            embed['color'] = QUALITY_COLORS[q]
-            add(L['quality'], QUALITY_NAMES[lang][q - 1])
-        add(L['level'], level_range(entry.get('effective_level'), None))
-        kinds = [plain(loc(entry.get(k), lang), 40) for k in ('itemType', 'category')]
-        add(L['kind'], ' · '.join(dict.fromkeys(k for k in kinds if k)))
-        stats = []
-        for a in entry.get('attrs') or []:
-            v = dc_number(a.get('v')) if isinstance(a, dict) else None
-            n = plain(loc(a, lang), 40)
-            if n and v is not None and len(stats) < 4:
-                stats.append(f'{n} {round(v)}')
-        add(L['stats'], '\n'.join(stats), inline=False)
-    elif kind == 'quests':
-        add(L['level'], level_range(entry.get('min_level'), entry.get('level')))
-        add(L['faction'], faction_word(entry, L))
-        add(L['zone'], ref_names(entry.get('zones'), lang, 3, L['more']))
-        area = [plain(loc(entry.get(k), lang), 50) for k in ('category', 'episode')]
-        add(L['area'], ' · '.join(dict.fromkeys(a for a in area if a)))
-        rewards = []
-        xp = dc_number(entry.get('reward_xp'))
-        if xp:
-            rewards.append(f"{L['xp']} {int(xp):,}")
-        for r in (entry.get('rewardRep') or [])[:2]:
-            n, a = plain(loc(r, lang), 50), dc_number(r.get('a')) if isinstance(r, dict) else None
-            if n and a:
-                rewards.append(f'{n} +{int(a):,}')
-        add(L['rewards'], ' · '.join(rewards), inline=False)
-        add(L['givers'], ref_names(entry.get('givers'), lang, 3, L['more']), inline=False)
-        objectives = [plain(loc(o, lang), 160) for o in (entry.get('objectives') or [])[:3]]
-        add(L['objectives'], '\n'.join(f'• {o}' for o in objectives if o), inline=False)
-    elif kind == 'creatures':
-        add(L['level'], level_range(entry.get('level_min'), entry.get('level_max')))
-        z = entry.get('zone')
-        add(L['zone'], plain(loc(z, lang), 60) if isinstance(z, dict) else '')
-        add(L['offers'], ref_names(entry.get('starts'), lang, 3, L['more']), inline=False)
-    elif kind == 'spells':
-        for label, key in (('cast', 'castinfo'), ('cooldown', 'cooldown'), ('target', 'target')):
-            add(L[label], plain(entry.get(key), 60))
-    elif kind == 'achievements':
-        pts = dc_number(entry.get('points'))
-        add(L['points'], str(int(pts)) if pts is not None else '')
-        g = entry.get('group')
-        add(L['group'], plain(loc(g, lang), 60) if isinstance(g, dict) else '')
-        add(L['faction'], faction_word(entry, L))
-    elif kind == 'titles':
-        add(L['group'], plain(entry.get('group'), 60))
-    elif kind == 'zones':
-        n = dc_number(entry.get('creaturesN'))
-        add('Creatures' if lang == 'en' else 'NPCs', f'{int(n):,}' if n is not None else '')
-    if kind != 'datacubes':
-        desc = desc[:500]
+    q = entry.get('quality')
+    if kind == 'items' and isinstance(q, int) and 1 <= q <= 7:
+        embed['color'] = QUALITY_COLORS[q]
+    desc = entry_text(entry, lang, 1500 if kind == 'datacubes' else 600)
     if desc:
         embed['description'] = desc
+    fields = []
+    size = len(title) + len(desc) + len(L['footer'])
+
+    def add(name, value, inline=True):
+        nonlocal size
+        value = value.strip() if isinstance(value, str) else ''
+        if not value or len(fields) >= 25:
+            return
+        value = value[:1000]
+        if size + len(name) + len(value) > EMBED_BUDGET:
+            return
+        size += len(name) + len(value)
+        fields.append({'name': name, 'value': value, 'inline': inline})
+
+    for key, value in info_rows(kind, entry, lang):
+        add(tr(key, lang), value)
+    stats = []
+    for a in entry.get('attrs') or []:
+        v = dc_number(a.get('v')) if isinstance(a, dict) else None
+        n = plain(loc(a, lang), 40)
+        if n and v is not None:
+            stats.append(f'{n} {fmt_number(round(v) if abs(v) >= 10 else round(v, 1))}')
+    add(tr('stats', lang), '\n'.join(stats[:12]), inline=False)
+    for key, label in EXTRA_TEXTS:
+        add(tr(label, lang), plain(entry.get(key), 300), inline=False)
+    for key in RELATIONS:
+        items = entry.get(key)
+        if key == 'zones' and kind == 'creatures' or not isinstance(items, list):
+            continue
+        if key == 'objectives':
+            value = '\n'.join(f'• {o}' for o in (ref_name(o, lang, 160) for o in items[:4]) if o)
+        else:
+            value = ref_list(items, lang, 6, L['more'])
+        label = 'quests_in' if key == 'quests' and kind != 'items' else key
+        add(tr(label, lang), value, inline=False)
     if also:
-        embed_also = []
-        for k, i, name in also[:4]:
-            embed_also.append(f'[{plain(name, 60)}]({datacube_link(k, i)})')
-        add(L['also'], '\n'.join(embed_also), inline=False)
+        add(L['also'], '\n'.join(f'[{plain(name, 60)}]({datacube_link(k, i)})' for k, i, name in also[:4]),
+            inline=False)
     if fields:
-        embed['fields'] = fields[:10]
+        embed['fields'] = fields
     return embed
 
 
@@ -2063,13 +2287,29 @@ class Bot:
                     raise DatacubeError('missing')
                 found = (rows[0]['type'], rows[0]['id'])
                 also = [(r['type'], r['id'], loc(r, lang, row=True)) for r in rows[1:5]]
-            payload['embeds'] = [build_embed(found[0], self.datacube.entry(*found), lang, also)]
+            entry = self.datacube.entry(*found)
+            if ref:                       # a picked suggestion: list other entries of the same name
+                also = self._same_name(entry, found, lang)
+            payload['embeds'] = [build_embed(found[0], entry, lang, also)]
         except DatacubeError as e:
             self.dc_count(e.kind)
             payload['content'] = L['none'] if e.kind == 'missing' else L['busy'] if e.kind == 'busy' else L['down']
         self._call('PATCH', f"{API}/webhooks/{app}/{d['token']}/messages/@original", payload)
         self.dc_count('datacube')
         return 'datacube'
+
+    def _same_name(self, entry, found, lang):
+        """Up to four other entries whose name matches this one's (another creature called the same, the item a
+        schematic makes, ...). Best effort: a failure leaves the list empty."""
+        name = clean_query(entry.get('n'))
+        if len(name) < 2:
+            return []
+        try:
+            rows = self.datacube.search(name, None, 5)
+        except DatacubeError:
+            return []
+        return [(r['type'], r['id'], loc(r, lang, row=True)) for r in rows
+                if (r['type'], r['id']) != tuple(found)][:4]
 
     def _suggest(self, callback, user, query, lang, kind):
         """The autocomplete choices for what is being typed: up to 10 `type:id` values named in the reply language.
