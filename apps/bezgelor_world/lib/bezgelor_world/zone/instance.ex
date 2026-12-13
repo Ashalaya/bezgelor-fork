@@ -5362,8 +5362,6 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
   end
 
-  # A cast by a player or a creature that isn't the one acting now (a
-  # periodic proxy, a proc): through its own caster.
   # A pulse's tick (`Caster.periodic_tick/3`, Danger Zone): its spell is cast at each unit round the
   # caster that the pulse takes now (`Caster.pulse_targets/4`), and the spells its tooltip says
   # come with it on the caster (`Spell.DesignedLinks.pulse_links/1`: the Empower).
@@ -5387,6 +5385,8 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A cast by a player or a creature that isn't the one acting now (a
+  # periodic proxy, a proc): through its own caster.
   defp cast_for(state, caster_guid, request, now) do
     request = Map.put_new(request, :user_initiated, false)
 
