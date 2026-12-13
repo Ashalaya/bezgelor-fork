@@ -64,6 +64,14 @@ defmodule BezgelorWorld.Quest.BugZapperTest do
     assert %{state: 1, objectives: [0, 0]} = press([4, 2, 5, 1, 3], [0, 0])
   end
 
+  test "the day-one bot and the sweep plan the stations in that order" do
+    {:ok, info} = BezgelorWorld.Quest.Info.get(@quest)
+    recalibrate = Enum.find(info.objectives, &(&1.id == 12_587))
+
+    assert BezgelorWorld.DayOne.Knowledge.plan(recalibrate) ==
+             {:activate, Enum.map([4, 2, 5, 1, 3], &@stations[&1])}
+  end
+
   test "an objective without an order in its text has none" do
     assert ObjectiveRules.activation_order(%{id: 12_822, type: 12, target_group: 7519}) == nil
   end

@@ -523,6 +523,12 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       (mine = tutorial_mine(o)) != nil ->
         {:activate, [mine]}
 
+      # Units used in the order the objective's text gives (ObjectiveRules.activation_order/1,
+      # "Recalibrate the ... Stations ... in this order: 4, 2, 5, 1, 3", Bug Zapper 6891): the
+      # units in that order, which the bot and the sweep use once each, in turn.
+      (order = BezgelorWorld.Quest.ObjectiveRules.activation_order(o)) != nil ->
+        {:activate, order}
+
       # An escort or a watch (BezgelorWorld.Escorts, bez-yvb): the server walks its unit when the
       # player is at the route's start (a watch: near its end); keep beside it until it arrives.
       match?({:ok, _}, BezgelorWorld.Escorts.route(Map.get(o, :id))) ->
