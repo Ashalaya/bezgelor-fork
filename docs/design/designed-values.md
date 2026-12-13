@@ -4169,6 +4169,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the success did it is our reading. Where: `ObjectiveRules.event_success_objectives/0`, `PlayerQuests.objective/4`,
   `ObjectiveRules.location_objective?/1`. Switch: `config :bezgelor_world, expedition_quest_on_event: false` (the
   marker again). Status: designed (client-derived reading).
+- **The "Expedition: Prime" quests are done by their expedition's event succeeding on veteran difficulty.** A quest
+  of type 7 whose WorldZone is the WorldZone of exactly one public event of type 19, and its ActivateEntity
+  objectives with no TargetGroup and no marker: Prime They Came from Fragment Zero! 9909, 9912 (event 680), Prime
+  Infestation 9917, 9918 (95), Prime Space Madness 9921, 9922 (390), Prime Deep Space Exploration 9923, 9924 (447),
+  Prime The Gauntlet 9925, 9926 (446), Prime Evil from the Ether! 10110, 10111 (781): twelve quests, one step each.
+  Basis: every one of these steps has `data` 33406, Creature2 "[STL] e314 - Stormtalon - Veteran", a unit of
+  Stormtalon's Lair that no expedition holds, so no unit could do it (report 2517: 9912 at 0/1 after the run); the
+  Prime dungeon quests 9843 and 9844 kill that very creature "on Prime difficulty", and the Prime matching types
+  (MatchingGameType 82 "PRIME Expeditions - Level 50+", 88 "PRIME 0 Scaled Expeditions") run these maps at veteran
+  difficulty. A normal run does not do the step. Outpost M-13 (9915, 9916) and Rage Logic (9919, 9920) have the same
+  step but their quests' WorldZones (1184, 1642) are not their events' (1582; 1644 and 2395), so they are not
+  covered. No retail script survives: that the veteran success did it is our reading. Where:
+  `ObjectiveRules.prime_event_success_objectives/0`, `Zone.PublicEvents` (the reward). Switch: the one above,
+  `expedition_quest_on_event`. Status: designed (client-derived reading).
 - **The rookie challenge** (2026-12-07): "Guide the rookie through the dungeon / adventure for
   extra rewards!" (15 Script objectives, 5177-5188, 5196 and 5197; optional, not initial) becomes
   active once the event has a member who has never finished it successfully (the event history,
