@@ -12755,6 +12755,11 @@ how the steps are ordered where the tables do not say, every wave size and caden
   Basis: derived (the anchors run from the Blue Sparrow through the Cargo Dock, Cargo Bay, Medical Hallway to the Medical Bay), guess (the order of the first steps). Status: guess.
 - **Infestation's "Defeat the attack on medbay" (4698) is a veteran objective (its target group holds only the veteran Lashing Fiend, Creature2 69871): the normal mission uses a Lashing Terror
   (53820) as the fiend, with the Terror's abilities and low-end health.** Basis: derived (the rows), reference (the Reloaded notes say the veteran holdout boss always spawns). Status: guess.
+- **Infestation's three map doors stand open from the start, each a door unit (Creature2 22494, the mission's own "Shiphand Door - W1232") bound to its prop by ActivePropId: 1070889 (the
+  Blue Sparrow's door onto the X-82, 13 m past objective 1005's anchor 33174), 2209465 (between the medical supplies and the cargo bay) and 1070904 (between the medical supplies and the Medical
+  Bay).** Issue 1240: reports 1746 and 2200 stood at 33174 before a shut door. Basis: derived (the props of Map/ShiphandInfestation's area files, the Creature2 row with the prop's model, display
+  24764), designed (open from the start: no door locks a group in; when retail opened each is not in the data). The two door props of the X-82's layout at the cargo bay's ends (x -132) are on no
+  step's way and stay shut. Where: `infestation.json` (`active_prop_id`, `open`), `tools/research/expedition_door_props.py`, `shiphand_infestation.py`. Status: designed, not yet seen in the client.
 - **Rage Logic's two events: the map script starts 213 (choose a vehicle) on load; its success starts 214 and takes the group to WorldLocation2 24756; the teleporter takes it to 49650 when 790 succeeds.**
   Basis: derived (the two events, their areas and anchors). Where: `rage-logic.json` `shiphand`. Status: guess. The speeders are not vehicles with weapons (choosing one is activating its unit).
 - **Space Madness (Level 1+): the lab's four waves (objective 1662, the last the lab event boss Exact Change 3.0) and the air scrubbers' six (2115: a fire, electric or shadow theme drawn at random when

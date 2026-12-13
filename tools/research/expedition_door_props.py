@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The door props of the expeditions' maps, and the door units bound to them (issue 1575).
+"""The door props of the expeditions' maps, and the door units bound to them (issues 1575, 1240).
 
     python3 -I tools/research/expedition_door_props.py --index <Patch/ClientData.index> [--check]
 
@@ -13,12 +13,18 @@ Without --check this lists, for each world, every door prop of the map and of it
 bound to it, if any. --check exits 1 when a bound spawn of the instance documents does not stand within 0.05 m of
 its prop, or when a binding below names a prop the map does not have.
 
-The bindings (the generator reads them: expedition_phases.py):
+The bindings (the generators read them: expedition_phases.py, shiphand_infestation.py):
 
 * Evil from the Ether (world 3404): the capture's ten door units stand within 1 mm of a door prop each, nine of the
   map and one of the Shade's layout (STR_ShipHand_003 .6.dgn, placed as 7024516). Map/ShiphandHungerFromtheVoid has
   three more door props that no unit stands on: the Skyrunner's airlock (7024525), the shuttle's (7024528), and the
   one between the Crew Quarters and the upper deck (7024520); they stay shut (the group is moved past them).
+* Infestation (world 1232): no capture. Map/ShiphandInfestation has three door props, each on the way the event
+  takes: the Blue Sparrow's door onto the X-82 (1070889, 13 m past objective 1005's anchor 33174 where reports 1746
+  and 2200 were filed), the door between the medical supplies and the cargo bay (2209465, beside the Medical
+  Supplies at (-64.7, -512.9, 138.8)) and the one between the medical supplies and the Medical Bay (1070904). Each
+  gets Creature2 22494, the mission's own door (CreationTypeEnum 4, display 24764, the prop's model), open from the
+  start (designed: no door locks a group in).
 """
 import argparse
 import math
@@ -58,8 +64,24 @@ def efte_basis(spawn_id):
     return EFTE_BASIS_LAYOUT if prop >= 2 ** 32 else EFTE_BASIS_MAP % prop
 
 
+# The shiphands' door props, as the map places them: (prop, position, yaw in degrees), the yaw by the layout rule
+# 2 atan2(y, w) + 180 degrees of the prop's rotation. Each gets a door unit bound to it.
+INFESTATION_DOORS = [
+    (1070889, [0.01, -497.2, 100.75], -180.0),
+    (2209465, [-72.39, -512.68, 139.18], -90.0),
+    (1070904, [-34.13, -522.84, 86.57], -180.0),
+]
+INFESTATION_DOOR = 22494
+INFESTATION_DOOR_BASIS = ('The door of Map/ShiphandInfestation\'s area files placed as prop %d, PRP_Shiphand_Door_000 (position '
+                          'and rotation: derived), on the way the event takes (issue 1240). Creature2 22494 "Shiphand Door - '
+                          'W1232 - Shiphand Infestation - Door" (CreationTypeEnum 4, display 24764: derived) is the mission\'s door; '
+                          'it is bound to the prop by ActivePropId (a map prop\'s own id), since the client keeps an unbound door '
+                          'prop shut. Open from the start: designed (no door locks a group in; when retail opened it is not in the '
+                          'data)')
+
 WORLDS = {
     3404: ('Map/ShiphandHungerFromtheVoid', 'evil-from-the-ether'),
+    1232: ('Map/ShiphandInfestation', 'infestation'),
 }
 
 
@@ -111,7 +133,8 @@ def main():
     args = ap.parse_args()
     import json
     bad = []
-    named = {3404: set(EFTE_BINDINGS.values())}
+    named = {3404: set(EFTE_BINDINGS.values()),
+             1232: {p for p, _, _ in INFESTATION_DOORS}}
     for world, (map_path, slug) in sorted(WORLDS.items()):
         props = door_props(args.index, map_path)
         doc = json.load(open(os.path.join(ROOT, 'apps/bezgelor_data/priv/data/instances/%s.json' % slug)))
