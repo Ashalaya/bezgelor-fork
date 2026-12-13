@@ -30,19 +30,6 @@ defmodule BezgelorWorld.Quest.InOurSightsTest do
     refute {@flare, @mark} in Abilities.wanted(log([3]))
   end
 
-  test "artillery_flare off: the step has no ability" do
-    Application.put_env(:bezgelor_world, :artillery_flare, false)
-    :persistent_term.erase({ZoneAbilities, :data})
-
-    on_exit(fn ->
-      Application.delete_env(:bezgelor_world, :artillery_flare)
-      :persistent_term.erase({ZoneAbilities, :data})
-    end)
-
-    assert ZoneAbilities.spell_for(@mark) == nil
-    refute {@flare, @mark} in Abilities.wanted(log([0]))
-  end
-
   test "a flare cast near a catapult marks it, once" do
     id = 74_800 + System.unique_integer([:positive])
     MemoryStore.reset(id)

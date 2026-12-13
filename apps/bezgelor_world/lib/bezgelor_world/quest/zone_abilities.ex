@@ -66,7 +66,6 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # Marking for Artillery" (2 s, 35 m, a ground target), granted by no table: its Proxy casts 38383 "Q4675 Activating",
   # an Activate whose cast group (TargetGroup 1668) is the same five catapults. Reach: 26606's targetMaxRange, 35 m. A
   # marked catapult only takes the mark (`@aimed`): it stays in the player's view and counts once.
-  # Switch `config :bezgelor_world, artillery_flare: false`.
   #
   # "Use Gambler's Glue to slow Ric Longchanks" (You Can Run... 5257, 7722) has no unit activation.
   # Its spell (29062) is granted by no table. Both the objective and the spell's cast group name
@@ -171,8 +170,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     off =
       for {key, ids, default} <- [
             {:fire_extinguisher, [6_619], true},
-            {:mole_reading, [13_944], false},
-            {:artillery_flare, [7_032], true}
+            {:mole_reading, [13_944], false}
           ],
           Application.get_env(:bezgelor_world, key, default) != true,
           id <- ids,

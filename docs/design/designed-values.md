@@ -4036,8 +4036,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Marking for Artillery" (2 s, 35 m), granted by no table, whose Proxy casts 38383 "Q4675 Activating", an Activate
   with the same five catapults as its cast group (TargetGroup 1668). Designed: 26606 is the ability of 7032
   (`@designed` in `quest/zone_abilities.ex`); a cast within 35 m (its targetMaxRange) marks the nearest catapult the
-  player has not marked, which stays in view (`@aimed`). The artillery strike itself is not modelled. Switch: `config
-  :bezgelor_world, artillery_flare: false`. Status: designed, client check pending.
+  player has not marked, which stays in view (`@aimed`). The artillery strike itself is not modelled. Status: designed; checked in the client by a
+  tester (the flare button, each catapult counted once, the quest completed).
 - **Designed link: Fire Brigade (4757), the Fire Extinguisher** (2026-12-08, report 1985). QuestObjective 6619
   counts citizens 20404 and 20405 (TargetGroup 2074), which have nothing to press. Spell4 26731 "Q4757 -
   Extinguishing Fire" (2 s cast) is granted by no table. Designed: 26731 is the ability of 6619 (`@designed` in
