@@ -7,16 +7,18 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
   The client's own pieces: Creature2 30936 "W1319 - Asteroid - Hazard" is the
   unit the strike comes from, Spell4 34578 "W1319 - Asteroid - Hazard" the
   strike (3.3 s cast, a hit of 5.5 and one of 0.5, 2.5 s of control loss and a
-  knock back). Every 6 to 12 s one falls 2 to 10 m from a random living player
-  on the surface (not in the mine: the hive lies north of z 290); the unit goes
-  6 s later. The timing, the distance and the mine's edge are ours (designed).
+  knock back). While a living player is on the surface (not in the mine: the
+  hive lies north of z 290), one falls every 2 to 4 s on a random spot of the
+  surface, aimed at no one (a community tester: "only chance, not on the
+  player"): x -420 to -110, z -170 to 285, the area the surface's creatures
+  stand in plus the landing place. The unit goes 6 s later. The timing and the
+  area are ours (designed).
 
   None strike in the outpost hall between the barracks gate and the way down to
   the field (a community tester marked it on the client's map between two places
   measured in the client, -332.44/158.16 and -203.77/-28.08; the outline is read
   off that map within a few metres, the same as M13_OUTPOST_HALL in
-  tools/research/expedition_definitions.py): a strike point in it is drawn again,
-  and a player deep inside gets none.
+  tools/research/expedition_definitions.py): a strike point in it is drawn again.
   """
   use BezgelorWorld.Script, map: 1319
 
@@ -32,9 +34,12 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
   # (the hive's faction: hostile to both factions, so the strike takes the group)
   @faction 245
 
-  @every_ms {6_000, 12_000}
-  @first_ms 5_000
-  @near {2.0, 10.0}
+  @every_ms {2_000, 4_000}
+  @first_ms 3_000
+  # The surface (x, z) the strikes fall on; the height is the terrain's.
+  @area_x {-420.0, -110.0}
+  @area_z {-170.0, 285.0}
+  @floor_y -500.0
   @cast_after_ms 200
   @clear_after_ms 6_000
   # The mine (hive and queen) lies north of this line; no asteroids fall in it.
@@ -86,8 +91,8 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
       true ->
         next = [{:timer, :asteroid, between(@every_ms)}]
 
-        with [_ | _] = players <- Enum.filter(Context.players(ctx), &on_surface?/1),
-             at when at != nil <- strike_point(Enum.random(players).position) do
+        with true <- Enum.any?(Context.players(ctx), &on_surface?/1),
+             at when at != nil <- strike_point() do
           tag = Enum.at(@slots, rem(s.next, length(@slots)))
 
           {[
@@ -114,8 +119,11 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
   def on_surface?(_player), do: false
 
   @doc false
-  # A point 2 to 10 m from `pos` outside the hall, or nil when a few draws all land in it.
-  def strike_point(pos), do: Enum.find_value(1..@tries, fn _ -> near(pos) |> outside_hall() end)
+  # A random point of the surface outside the hall, or nil when a few draws all land in it.
+  def strike_point, do: Enum.find_value(1..@tries, fn _ -> anywhere() |> outside_hall() end)
+
+  @doc false
+  def area, do: {@area_x, @area_z}
 
   defp outside_hall(at), do: if(in_hall?(at), do: nil, else: at)
 
@@ -132,11 +140,12 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
     rem(crossings, 2) == 1
   end
 
-  defp near({x, y, z}) do
-    {lo, hi} = @near
-    angle = :rand.uniform() * 2 * :math.pi()
-    r = lo + :rand.uniform() * (hi - lo)
-    {x + r * :math.cos(angle), y, z + r * :math.sin(angle)}
+  defp anywhere do
+    {x0, x1} = @area_x
+    {z0, z1} = @area_z
+    x = x0 + :rand.uniform() * (x1 - x0)
+    z = z0 + :rand.uniform() * (z1 - z0)
+    {x, BezgelorData.Terrain.height_at(1319, x, z) || @floor_y, z}
   end
 
   defp between({lo, hi}), do: lo + :rand.uniform(hi - lo + 1) - 1

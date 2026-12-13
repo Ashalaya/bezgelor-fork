@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
   @moduledoc """
   Outpost M-13's surface in a real zone instance (ScriptCase): once the Exit Panel
-  has set the group down (262 succeeded), asteroids fall near a player on the
-  surface (Creature2 30936 casts Spell4 34578), none near one in the mine
+  has set the group down (262 succeeded), asteroids fall at random on the
+  surface (Creature2 30936 casts Spell4 34578), none while the group is in the mine
   (`BezgelorWorld.Scripts.OutpostM13Asteroids`).
   """
   use BezgelorWorld.ScriptCase, async: false
@@ -27,16 +27,18 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
     Instance.scripts(zone, {:trigger, id, hook, args})
   end
 
-  test "after the Exit Panel an asteroid strikes near the player on the surface" do
+  test "after the Exit Panel an asteroid strikes at random on the surface" do
     zone = m13_zone()
-    {x, _y, z} = arrival = OutpostM13.Event.outpost_arrival().position
+    arrival = OutpostM13.Event.outpost_arrival().position
     _player = enter(zone, connection(), position: arrival, id: 7_801, health: 100_000_000)
 
     :ok = fire(zone, :on_public_event_objective, [108, 262, :succeeded, 1])
 
     assert_action(zone, {:spawn, @hazard, _, _}, 8_000)
-    {ax, _, az} = Enum.find_value(actions(zone), fn {_, {:spawn, @hazard, at, _}} -> at; _ -> nil end)
-    assert :math.sqrt((ax - x) ** 2 + (az - z) ** 2) <= 10.5
+    {ax, _, az} = at = Enum.find_value(actions(zone), fn {_, {:spawn, @hazard, at, _}} -> at; _ -> nil end)
+    {{x0, x1}, {z0, z1}} = OutpostM13Asteroids.area()
+    assert ax >= x0 and ax <= x1 and az >= z0 and az <= z1
+    refute OutpostM13Asteroids.in_hall?(at)
     assert_action(zone, {:cast, _, @strike, :self}, 2_000)
   end
 
@@ -118,22 +120,19 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
     refute OutpostM13Asteroids.in_hall?({-121.55, -520.33, -158.35})
     refute OutpostM13Asteroids.in_hall?({-139.0, -498.0, -78.0})
 
-    # deep inside: no point 2 to 10 m away is outside, so no strike
-    assert OutpostM13Asteroids.strike_point({-260.0, -503.0, 70.0}) == nil
-
-    # near the edge: whatever falls, falls outside
-    for _ <- 1..50 do
-      at = OutpostM13Asteroids.strike_point({-150.0, -498.0, 30.0})
-      assert at == nil or not OutpostM13Asteroids.in_hall?(at)
-    end
+    # wherever they fall, they fall outside the hall, and not all in one place
+    points = for _ <- 1..200, at = OutpostM13Asteroids.strike_point(), at != nil, do: at
+    assert length(points) > 150
+    refute Enum.any?(points, &OutpostM13Asteroids.in_hall?/1)
+    assert length(Enum.uniq_by(points, fn {x, _, z} -> {round(x / 50), round(z / 50)} end)) > 10
   end
 
-  test "a player in the hall draws no asteroid" do
+  test "a player in the mine draws no asteroid" do
     zone = m13_zone()
-    _player = enter(zone, connection(), position: {-260.0, -503.0, 70.0}, id: 7_806, health: 100_000_000)
+    _player = enter(zone, connection(), position: {-350.0, -540.0, 380.0}, id: 7_806, health: 100_000_000)
 
     :ok = fire(zone, :on_public_event_objective, [108, 262, :succeeded, 1])
-    Process.sleep(6_000)
+    Process.sleep(5_000)
     refute Enum.any?(actions(zone), &match?({_, {:spawn, @hazard, _, _}}, &1))
   end
 end

@@ -11240,11 +11240,12 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   Outpost M-13 (level 13, merged within 4 m; the Fraz within 15 m, 11 of them: they roam, so
   nearby sightings are the same animal, and a retail minimap shows about ten; ten more Space Frizlets
   stand in pairs beside five Fraz groups, for the about fourteen yellow dots of that minimap: a guess), and the 16 dead miners at its sightings of
-  "Dead M-13 Miner" (10 datachrons are needed). Asteroids fall: every 6 to 12 s, 2 to
-  10 m from a random living player outside the mine (north of z 290), Creature2 30936
-  casts Spell4 34578 and goes 6 s later. Basis: the client tables (34077, 30398, 30936,
+  "Dead M-13 Miner" (10 datachrons are needed). Asteroids fall: while a living player is
+  outside the mine (north of z 290), every 2 to 4 s on a random spot of the surface (x -420 to -110, z -170 to 285,
+  never in the outpost hall), aimed at no one (a community tester: "only chance, not on the player"); Creature2
+  30936 casts Spell4 34578 and goes 6 s later. Basis: the client tables (34077, 30398, 30936,
   34578), the Jabbithole sightings, retail play by a community tester. The facings, the
-  strike's timing and distance and the mine's edge are ours. Searching a dead miner
+  strike's timing and area and the mine's edge are ours. Searching a dead miner
   wakes one to three Infector Embryos (29703, 69085 on veteran) around it, each miner once
   (retail, a community tester); the number is chance (ours). Larval Infectors (29612) and
   Infector Embryos stand in groups at the archive's sightings (merged within 7 m; embryos
