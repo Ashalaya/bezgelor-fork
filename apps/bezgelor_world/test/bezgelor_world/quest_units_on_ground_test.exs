@@ -6,7 +6,8 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
   ring at the marker's height. Where the marker is below the terrain (WorldLocation2 23696 of
   The Storm's Power, 6576: 24 m under the ground the players stand on) or above it (WorldLocation2
   30951 of Burn the Vermin Out, 5360: 2.5 m over it; WorldLocation2 12815 of Skywatch Must Hold,
-  4733: 10.6 m under the ground at Skywatch), the ring units stood underground or in the air.
+  4733: 10.6 m under the ground at Skywatch; WorldLocation2 13034 of The Justice Assembly, 4784:
+  2.5 m under the ground at Kain's Camp, #1267), the ring units stood underground or in the air.
   Each unit of these creatures must stand within `@tolerance` of the terrain under it
   (`BezgelorData.Terrain`, the client's heightmap; buildings and props are not in it).
   """
@@ -23,7 +24,8 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
   @cases [
     {22, [30_817, 30_818, 30_819, 30_820, 30_821], "The Storm's Power (6576): storm emitters"},
     {51, [22_696, 22_697, 22_698, 22_699], "Burn the Vermin Out (5360): Alpha and Bravo turrets"},
-    {51, [17_359, 17_361, 22_312, 22_313, 22_318], "Skywatch Must Hold (4733): the Skywatch foes"}
+    {51, [17_359, 17_361, 22_312, 22_313, 22_318], "Skywatch Must Hold (4733): the Skywatch foes"},
+    {51, [17_558, 17_559, 17_560], "The Justice Assembly (4784): the Cartel thugs at Kain's Camp"}
   ]
 
   for {world, creatures, what} <- @cases do
