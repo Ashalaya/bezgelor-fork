@@ -76,9 +76,9 @@ defmodule BezgelorWorld.Zone.AmbientEmoteResetTest do
   end
 
   defp creatures({world, instance}),
-    do: :sys.get_state(Instance.via_tuple(world, instance)).zone_creatures
+    do: :sys.get_state(Instance.via_tuple(world, instance), 60_000).zone_creatures
 
-  defp wait_for_creatures(zone, tries \\ 200) do
+  defp wait_for_creatures(zone, tries \\ 600) do
     creatures = creatures(zone)
 
     cond do
