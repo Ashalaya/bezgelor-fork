@@ -20240,16 +20240,16 @@
    "creature_id": 21009,
    "entity_type": 0,
    "position": [
-    4875.068,
-    -1063.542,
-    -4228.964
+    5074.358,
+    -1229.096,
+    -4218.453
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 786,
+   "area_id": 2773,
    "display_info": 24399,
    "faction1": 219,
    "faction2": 219,
@@ -20257,7 +20257,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4828,
    "role": "activate",
-   "basis": "objective 6883 marker WorldLocation2 37190 (activate of 2)",
+   "basis": "objective 6883 marker WorldLocation2 37190 is the way in: QuestDirection 84 entry 121, WorldLocation2 13474 (activate of 2)",
    "provenance": "derived"
   },
   {
@@ -20265,16 +20265,16 @@
    "creature_id": 21571,
    "entity_type": 0,
    "position": [
-    4869.068,
-    -1063.542,
-    -4228.964
+    5054.358,
+    -1229.096,
+    -4218.453
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 786,
+   "area_id": 2773,
    "display_info": 24399,
    "faction1": 219,
    "faction2": 219,
@@ -20282,7 +20282,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4828,
    "role": "activate",
-   "basis": "objective 6883 marker WorldLocation2 37190 (activate of 2)",
+   "basis": "objective 6883 marker WorldLocation2 37190 is the way in: QuestDirection 84 entry 121, WorldLocation2 13474 (activate of 2)",
    "provenance": "derived"
   },
   {
@@ -20290,16 +20290,16 @@
    "creature_id": 22115,
    "entity_type": 10,
    "position": [
-    4872.068,
-    -1063.542,
-    -4228.964
+    5036.505,
+    -1229.096,
+    -4218.751
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 786,
+   "area_id": 2773,
    "display_info": 23102,
    "faction1": 219,
    "faction2": 219,
@@ -20307,7 +20307,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4828,
    "role": "activate",
-   "basis": "objective 7778 marker WorldLocation2 37190 (activate of 1)",
+   "basis": "objective 7778 marker WorldLocation2 37190 is the way in: QuestDirection 83 entry 120, WorldLocation2 16147 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -20615,9 +20615,9 @@
    "creature_id": 18409,
    "entity_type": 0,
    "position": [
-    4872.33,
+    4872.068,
     -1063.542,
-    -4231.952
+    -4228.964
    ],
    "rotation": [
     0.0,
@@ -24090,9 +24090,9 @@
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4869.856,
+    4869.068,
     -1063.542,
-    -4226.937
+    -4228.964
    ],
    "rotation": [
     0.0,
@@ -24107,7 +24107,32 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "objective 7647 marker WorldLocation2 37190 (activate of 4)",
+   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 35249,
+   "entity_type": 10,
+   "position": [
+    4872.068,
+    -1063.542,
+    -4231.964
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 24340,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 5261,
+   "role": "activate",
+   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
    "provenance": "derived"
   },
   {
@@ -24140,9 +24165,9 @@
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4874.094,
+    4875.068,
     -1063.542,
-    -4226.752
+    -4228.964
    ],
    "rotation": [
     0.0,
@@ -24157,32 +24182,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 35249,
-   "entity_type": 10,
-   "position": [
-    4874.28,
-    -1063.542,
-    -4230.99
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 786,
-   "display_info": 24340,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 13,
-   "respawn_time_ms": 60000,
-   "quest_id": 5261,
-   "role": "activate",
-   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
+   "basis": "objective 7647 marker WorldLocation2 37190 (activate of 4)",
    "provenance": "derived"
   },
   {

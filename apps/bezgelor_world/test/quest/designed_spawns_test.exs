@@ -870,6 +870,46 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert length(Scope.places(33_948)) == 1
   end
 
+  test "Breaching Security (4828): the Avatar Control Panel and the Purifiers stand inside Exo-Lab 14, not on the shaft top" do
+    # Report 2427 (#1841): "the control panel is missing", filed in Annihilator Control Room 14A with all three objectives
+    # at 0/1. The objectives' map marker, WorldLocation2 37190, is the surface end of the Exo-Lab's shaft (zone 786
+    # Exo-Site 14, 165 m above the lab; the derived teleporter wl20384-wl37190 lands players on it), the catch-all entry
+    # of their QuestDirections (83, 84: entry 125, WorldLocation2 13262, 0.7 m from it). For a player inside, in WorldZone
+    # 2773, the client's direction points at WorldLocation2 16147 (panel steps 7778, 7779) and 13474 (Purifier step 6883),
+    # and Jabbithole's users saw the panel at (5036, -1229, -4218), on 16147.
+    shaft_top = [4872.068, -1063.542, -4228.964]
+
+    for {objective, creature, location, radius} <- [
+          {7778, 22_115, 16_147, 5.0},
+          {6883, 21_009, 13_474, 20.0},
+          {6883, 21_571, 13_474, 20.0}
+        ] do
+      {:ok, row} = Store.get_quest_objective(objective)
+      assert row.worldLocationsIdIndicator00 == 37_190
+      assert [^location | _] = Store.quest_direction_locations(row.questDirectionId)
+      {:ok, place} = Store.get_world_location(location)
+      assert place.worldZoneId == 2773
+
+      assert [unit] =
+               Enum.filter(
+                 DesignedSpawns.for_world(51),
+                 &(&1.creature_id == creature and &1.quest_id == 4828)
+               )
+
+      refute unit.label =~ ": guess"
+
+      assert distance(unit.position, [place.position0, place.position1, place.position2]) <= radius,
+             "creature #{creature} at #{inspect(unit.position)}, not within #{radius} of WorldLocation2 #{location}"
+
+      assert distance(unit.position, shaft_top) > 100.0
+    end
+
+    [panel] = Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 22_115))
+    assert distance(panel.position, [5036.0, -1229.0, -4218.0]) < 3.0
+    # the panel is the one unit both panel steps (7778, and 7779 through TargetGroup 7569) use
+    assert length(Scope.places(22_115)) == 1
+  end
+
   test "Against All Odds (6605): Toric Antevian's Highlands copy stands at the Confront marker" do
     # "Confront Toric Antevian" (10314) has marker 23470 in the Larallen Highlands. The capture has Toric (30238)
     # only at his command post in Lightreach Mission, 500 m away; the objective's TargetGroup 3547 holds his other
