@@ -4520,8 +4520,12 @@ defmodule BezgelorWorld.Spell.Caster do
   # hit does with its Kinetic Energy grant, Vital on the caster). On a target
   # other than the caster, that target is the proxied cast's primary target.
   #
-  # dataBits04 caps the proxied casts per execution (1, or 0xFFFFFFFF for one
-  # per target), dataBits06 is a caster prerequisite (all 470 non-zero
+  # dataBits04 caps the proxied casts per execution (0xFFFFFFFF: no cap; the
+  # tooltips print a count above 1, Epiphany's "up to 3 allies healed"). A 1
+  # caps a proxied spell that lands only on the caster (Relentless Strikes'
+  # Kinetic Energy, one grant however many foes); one that acts on its primary
+  # target, the unit the row hit, is cast once per unit (`proxy_limit/1`).
+  # dataBits06 is a caster prerequisite (all 470 non-zero
   # values are Prerequisite ids) and dataBits07 a prerequisite on the target,
   # checked with the caster as the other unit (all 257 non-zero values are
   # Prerequisite ids): Fissure's 180568 proxies the Devastator Probes detonation
@@ -4531,25 +4535,31 @@ defmodule BezgelorWorld.Spell.Caster do
     info = %{entry: effect, effect_unique_id: effect_id, proxy: true}
     targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
 
-    fired = Enum.count(proxies, &(&1.proxy_effect_id == effect_id))
+    target =
+      cond do
+        t.unit.guid != caster_unit.guid -> %{target_id: t.unit.guid}
+        # A creature's cast that named itself as its target (a script's self cast, its
+        # Moment of Opportunity) whose Proxy row aims at the primary target (not the
+        # caster) and meets its target prerequisite proxies a spell that names itself
+        # too, so the proxied spell's rows aimed at the primary target land on it (the
+        # tutorial turret's Moment of Opportunity 85472 proxies Turret Immune, targetFlags
+        # 2, after 15 s). Other proxies keep no target, as before.
+        self_proxy?(effect, t, caster_unit) -> %{target_id: caster_unit.guid}
+        true -> %{}
+      end
+
+    fired = Enum.filter(proxies, &(&1.proxy_effect_id == effect_id))
+
+    room? =
+      case proxy_limit(effect) do
+        :per_unit -> not Enum.any?(fired, &(Map.get(&1, :target_id) == target[:target_id]))
+        limit -> length(fired) < limit
+      end
 
     proxies =
-      if fired < proxy_limit(effect) and
+      if room? and
            Prerequisite.met?(Map.get(effect, :dataBits06, 0), caster_unit) and
            proxy_target_holds?(Map.get(effect, :dataBits07, 0), t.unit, caster_unit) do
-        target =
-          cond do
-            t.unit.guid != caster_unit.guid -> %{target_id: t.unit.guid}
-            # A creature's cast that named itself as its target (a script's self cast, its
-            # Moment of Opportunity) whose Proxy row aims at the primary target (not the
-            # caster) and meets its target prerequisite proxies a spell that names itself
-            # too, so the proxied spell's rows aimed at the primary target land on it (the
-            # tutorial turret's Moment of Opportunity 85472 proxies Turret Immune, targetFlags
-            # 2, after 15 s). Other proxies keep no target, as before.
-            self_proxy?(effect, t, caster_unit) -> %{target_id: caster_unit.guid}
-            true -> %{}
-          end
-
         proxies ++
           [
             effect
@@ -4978,11 +4988,40 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
+  # How many casts a Proxy row makes in one execution: `:infinity`, a count, or `:per_unit` (one
+  # for each unit it hit). Whiplash 39157 ("damage twice to $(spell=39157.aoeTc) foes", 5) has its
+  # damage only in the slashes its Proxy rows cast at the telegraph targets, dataBits04 1, each a
+  # Damage row aimed at its primary target; read as a cap of 1, one foe took them (issue 1234).
+  # 1 is the column's usual value (8,500 of 16,929 Proxy rows) and the abilities that proxy their
+  # hit this way say they hit several (Cripple, Flash Freeze, Chill, Collapse, Atomic Surge's damage
+  # over time, Medic's Flash). Designed (docs/design/designed-values.md).
   defp proxy_limit(effect) do
     case Map.get(effect, :dataBits04, 0) do
+      1 -> if proxied_acts_on_primary?(effect), do: :per_unit, else: 1
       n when is_integer(n) and n > 0 and n < 0xFFFF_FFFF -> n
       _ -> :infinity
     end
+  end
+
+  # Has the spell a Proxy row casts a row aimed at its primary target (0x2)?
+  defp proxied_acts_on_primary?(effect) do
+    id =
+      case proxied_spell(effect) do
+        %{spell4_base_id: base} ->
+          case Store.get_spell4_for_tier(base, 1) do
+            {:ok, %{id: id}} -> id
+            _ -> nil
+          end
+
+        %{spell4_id: id} ->
+          id
+      end
+
+    is_integer(id) and id > 0 and
+      Enum.any?(
+        Store.get_spell4_effects(id),
+        &(Bitwise.band(Map.get(&1, :targetFlags, 0) || 0, @target_primary) != 0)
+      )
   end
 
   defp proxied_spell(effect) do

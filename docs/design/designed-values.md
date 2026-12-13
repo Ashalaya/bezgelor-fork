@@ -921,6 +921,28 @@ Within each area the most gameplay-relevant entries come first.
   player's press keeps naming the caster (NexusForever). That retail named the ally is inferred from
   the client's missile rule, not captured. Where: `spell/caster.ex` `primary_target/2`;
   docs/research/2026-10-23-mending-probes.md. Status: derived (the client's rule) / inferred (retail's value).
+- **A Proxy row's `dataBits04` of 1 is one cast per unit when the proxied spell acts on its
+  primary target, one per execution when it lands only on the caster** (issue 1234). The column
+  caps a Proxy row's casts in one execution: Epiphany's heal 88086 "Plants a lesser thought seed
+  in up to $(eff=231160.data04rawint) allies healed" (row 231160, 3, of 5 allies), and
+  0xFFFFFFFF is no cap. 1 is the column's usual value (about 8,500 of 16,929 Proxy rows, most with
+  dataBits03 1.0 and dataBits05 60), and read as a cap it made the abilities that proxy their hit
+  at the telegraph targets hit one foe, against their tooltips: Whiplash 39157 "damage twice to
+  $(spell=39157.aoeTc) foes" (5; its two slashes 39167 and 39169 are Damage rows aimed at their
+  primary target), Cripple, Flash Freeze, Chill, Collapse ("the $(spell=39372.aoeTc) furthest
+  foes"), Atomic Surge's damage over time, Medic's Flash ("yourself and $(spell=41926.aoeTc)
+  allies"). A proxied spell with a row aimed at its primary target (0x2) is cast once at each unit
+  the row hit (at most the parent's AoE target count); one without (Relentless Strikes' Kinetic
+  Energy 53865, Telekinetic Strike's Psi Point 30900, Whiplash's 39162 on the caster) once per
+  execution, as before, so a resource grant is not multiplied by the foes hit. Other counts are
+  caps as before. 2,148 Proxy rows aimed at telegraph targets (1,314 spells; 22 class abilities:
+  Whiplash, Cripple, Collapse, Stagger, Pounce, Flash Freeze, Chill, Arcane Missiles, Rapid Fire,
+  Void Pact, Affinity, Atomic Surge, Ripsaw, Tremor, Sentinel, Flash Bang, Crush, Concentrated
+  Blade, Telekinetic Storm, Barrier, Flash, Mortar Strike) take the per-unit reading; it changes
+  only executions that take more than one unit. Basis: the tooltips; the client does not show what
+  retail did with the column. Where: `spell/caster.ex` `proxy_limit/1`; tests
+  `test/spell/whiplash_targets_test.exs`. Status: derived (tooltips), the caster-only split
+  designed.
 - **A cast placed at a point with no telegraph takes its telegraph targets by its AoE target
   constraints** (Spell4 spell4AoeTargetConstraintsId: Tether Mine's tether 38861, 1 unit in 0-5
   m; Eldan EMP's 34169, 3 units in 0-5 m): the units within the row's range of the point and
