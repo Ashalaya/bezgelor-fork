@@ -127,7 +127,7 @@ defmodule BezgelorWorld.Spell.WhiplashTargetsTest do
     end
   end
 
-  test "Whiplash (39157) deals both slashes to each of three foes in its cone, and its caster row once" do
+  test "Whiplash (39157) lands both slashes on each of three foes in its cone, and its caster row once" do
     stalker = player(0x2000_0001, @stalker, @pos)
 
     foes =
@@ -136,15 +136,38 @@ defmodule BezgelorWorld.Spell.WhiplashTargetsTest do
 
     actions = cast_all(@whiplash, stalker, foes, stalker.guid)
 
-    hits = for {:damage, guid, amount, _} <- actions, amount > 0, do: guid
+    # Each slash is a multiphase cast whose Damage row runs in all three of its phases; how many
+    # times a slash lands is not what this checks, only that both reach every foe.
+    hits =
+      for {:damage, guid, amount, %{spell4_id: slash}} <- actions,
+          amount > 0,
+          uniq: true,
+          do: {guid, slash}
 
-    for foe <- foes do
-      assert Enum.count(hits, &(&1 == foe.guid)) == 2,
-             "foe #{foe.guid}: #{Enum.count(hits, &(&1 == foe.guid))} hits of 2 (#{inspect(hits)})"
+    for foe <- foes, slash <- [@slash_1, @slash_2] do
+      assert {foe.guid, slash} in hits,
+             "foe #{foe.guid} not hit by #{slash}: #{inspect(hits)}"
     end
 
     # The row aimed at the caster through the telegraph targets (39162, a VitalModifier on the
     # caster) still goes off once per execution, not once per foe.
     assert length(for {:modify_vital, guid, _, _} <- actions, guid == stalker.guid, do: guid) == 1
+  end
+
+  # A count above 1 is the count the tooltip prints: Epiphany's heal (88086, 5 allies) "Plants a
+  # lesser thought seed in up to $(eff=231160.data04rawint) allies healed", Proxy row 231160 of
+  # 88291 at the telegraph targets with dataBits04 3. The seed (88291) proxies its burst (88292)
+  # 2.5 s later, once per seeded ally.
+  test "a Proxy row's dataBits04 above 1 still caps it: Epiphany seeds 3 of the 5 allies it heals" do
+    esper = player(0x2000_0001, 3, @pos)
+
+    allies =
+      for {d, n} <- Enum.with_index([1.5, 2.0, 2.5, 3.0, 3.5], 1),
+          do: player(0x2000_0010 + n, 3, at(d, 60.0 * n))
+
+    actions = cast_all(88_086, esper, allies, esper.guid)
+
+    bursts = for {:delayed_cast, _, %{spell4_id: 88_292} = r} <- actions, do: r.target_id
+    assert length(bursts) == 3
   end
 end
