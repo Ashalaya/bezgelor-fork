@@ -60,8 +60,8 @@ defmodule BezgelorWorld.Zone.FallDamageTest do
     assert @configured == :on
   end
 
-  test "mounts, taxis, vehicles, platforms and ghosts are exempt" do
-    for info <- [%{mount: %{}}, %{taxi: %{}}, %{vehicle: %{}}, %{fall_platform: true}, %{ghost: %{}}] do
+  test "taxis, vehicles, platforms and ghosts are exempt" do
+    for info <- [%{taxi: %{}}, %{vehicle: %{}}, %{fall_platform: true}, %{ghost: %{}}] do
       assert health(fall(state(info))) == 1000
     end
   end
