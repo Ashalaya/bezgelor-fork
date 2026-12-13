@@ -1440,9 +1440,21 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # The scanbot key toggles it.
   defp toggle_scanbot(state, guid, profile) do
+    state = drop_lost_scanbots(state)
+
     if Map.has_key?(hooks(state).scanbots, guid),
       do: dismiss_scanbot(state, guid),
       else: request_scanbot(state, guid, profile)
+  end
+
+  # A scanbot whose unit is no longer one of its owner's pets (death dismisses them all, as does
+  # any other way `Pets` removes it) goes, and the owner's client is told it has none.
+  defp drop_lost_scanbots(state) do
+    Enum.reduce(hooks(state).scanbots, state, fn {guid, bot}, state ->
+      if Map.has_key?(get_in(state.player_info, [guid, :pets]) || %{}, bot.unit),
+        do: state,
+        else: dismiss_scanbot(state, guid)
+    end)
   end
 
   # ---------------------------------------------------------------------------
@@ -1458,6 +1470,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       state = put(state, %{h | next_tick: now + @tick_ms})
 
       state
+      |> drop_lost_scanbots()
       |> scanbot_tick(now, effect)
       |> settler_tick(now, effect)
     end

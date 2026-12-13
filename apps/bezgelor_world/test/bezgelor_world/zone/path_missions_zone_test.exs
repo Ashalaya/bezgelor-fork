@@ -175,6 +175,12 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     {event, reason}
   end
 
+  # ServerPathScientistScanbotState's unit (0: no scanbot).
+  defp scanbot_unit(data) do
+    {:ok, unit, _} = PacketReader.read_bits(PacketReader.new(data), 32)
+    unit
+  end
+
   describe "Soldier holdouts (Scripts.PathHoldout)" do
     test "a Holdout: status, waves, the boss wave, success completes the mission" do
       {zone, guid} = start(0, 9_101_001)
@@ -632,6 +638,29 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
 
       assert %{completed: false, flags: 20} = await_mission(@scan_vitalium, 60_000)
       assert MemoryStore.dump(9_101_020).missions[@scan_vitalium].objective_flags == 20
+    end
+
+    # Death dismisses the player's pets (Pets.dismiss_all) and with them the scanbot's unit. The
+    # path hooks kept the bot and told the client nothing, so the client went on showing a bot
+    # that was gone, and the next press of the path action dismissed the ghost instead of
+    # summoning a bot.
+    test "dying takes the scanbot: the client is told it has none, and the key summons a new one" do
+      {zone, guid} = start(2, 9_101_023)
+      {world_id, instance_id} = zone
+      pid = GenServer.whereis(Instance.via_tuple(world_id, instance_id))
+
+      Instance.path_mission(zone, guid, {:request_scanbot, 1})
+      assert scanbot_unit(await_packet(:server_path_scientist_scanbot_state, 30_000)) > 0
+
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert scanbot_unit(await_packet(:server_path_scientist_scanbot_state, 30_000)) == 0
+      refute Map.has_key?(:sys.get_state(pid).path_hooks.scanbots, guid)
+
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      Instance.path_mission(zone, guid, {:request_scanbot, 1})
+      bot = scanbot_unit(await_packet(:server_path_scientist_scanbot_state, 30_000))
+      assert bot > 0
+      assert %{unit: ^bot} = :sys.get_state(pid).path_hooks.scanbots[guid]
     end
 
     # Production reports 285 and 348: the Scan button dismissed the bot. The client's path action
