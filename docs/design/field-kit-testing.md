@@ -2,13 +2,15 @@
 
 Testers work through a release's test plan in the game: each case has a priority, setup steps that run the same
 commands a tester could type, and a result (Pass, Fail or Comment) stored on the server, read by staff on the
-portal. The Field Kit panel is a follow-up. Not yet tried in a game client.
+portal. The Field Kit's Testing tab (add-on 1.1.14) shows the list. The server side is tested; the tab itself has
+been run only against a stand-in for the client's window API, not in a real client.
 
 ## Data
 
 `BezgelorDb.TestPlans` (tables `test_plans`, `test_cases`, `test_results`). A plan is data
-(`apps/bezgelor_db/priv/test_plans/*.json`), loaded with `TestPlans.seed_file/2`, which creates or updates cases by
-key and never touches results. A case has a key, a title, a priority from 1 to 4 and steps; a step has a label and
+(a JSON file per release, none in the repository: a plan is written for the build under test). An operator loads it
+on the world it is for with `bezgelor-release --instance <name> eval 'BezgelorDb.TestPlans.seed_file("/path/plan.json")'`,
+which makes it the active plan, creates or updates cases by key and never touches results. A case has a key, a title, a priority from 1 to 4 and steps; a step has a label and
 the command lines (without `/c`) that set it up.
 
 | Priority | Meaning |
@@ -58,9 +60,24 @@ counts every build). "Needs the owner" lists the escalated cases with the latest
 side; an account holding `testing.decide` records a deciding result there (`TestPlans.report/2` with `owner: true`,
 audit action `testing.decide`). Only escalated cases are decided from the page.
 
+## The Testing tab
+
+`addons/BezgelorFieldKit/Testing.lua`, shown (tab *Testing*, also `/fk plan`) only when the server's hello lists
+`tests.list` as allowed: an account holding `tester.tools` on the world it is connected to, or `quests.modify`. On
+the test world every admitted account holds the Tester role; on production nobody does, so the tab never appears
+there and the three ops are refused (nothing was added for this: tester rights are per world).
+
+* The list is `tests.list`: only the cases that need this tester's result, P1 first. A reported case leaves it.
+* Picking a case shows its steps. Each command line has a *Set up* button (`tests.setup` with `case`, `step`,
+  `line`): the server runs the line as typed and answers with it; the command's own words appear in the chat log.
+* *Pass*, *Fail* and *Comment* send `tests.report` with the words in the note box. Fail and Comment need words
+  (the add-on asks for them first). A Fail files the bug report on the server. The note is cut to the limit the list
+  reply names (`max_note`, 500).
+* The reply of `tests.list` also carries `plan` (key), `title` and `max_note`.
+
+Nothing is stored in the add-on: the plan, the results and the lists are the server's.
+
 ## Follow-ups
 
-* Field Kit panel: a Test plan tab on the Tester page (list by priority, a button per setup line, Pass / Fail /
-  Comment).
 * Portal page: a CSV export of the results.
-* A realm-level permission so only permitted accounts see and enter a test world.
+* A plan for the current release (none is shipped).
