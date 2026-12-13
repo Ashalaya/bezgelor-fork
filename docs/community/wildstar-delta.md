@@ -13,7 +13,7 @@ Of the **25,982** pieces of generated data on this page, **3,747** (14.4%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,235 | 50.9% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,000 | 34.6% |
 
-Besides the data, 2,244 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 603 of them are guesses or still to be tuned.
+Besides the data, 2,245 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 603 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -121,8 +121,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 14 / 85 |
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 3 / 37 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 102 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 361 / 821 |
-| **All** | 3,747 | 13,235 | 9,000 | 34.6% | 603 / 2,244 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 361 / 822 |
+| **All** | 3,747 | 13,235 | 9,000 | 34.6% | 603 / 2,245 |
 
 ## Combat and classes
 
@@ -7503,7 +7503,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-821 entries in the [designed-values register](../design/designed-values.md): 361 guess or to tune, 400 designed with a stated basis, 5 deviations from NexusForever, 55 taken from the client.
+822 entries in the [designed-values register](../design/designed-values.md): 361 guess or to tune, 401 designed with a stated basis, 5 deviations from NexusForever, 55 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7526,7 +7526,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Flavour: communicator talking heads and death commentary | 9 | 4 | 4 | 0 | 1 |
 | Genetic Archives (raid, Levels 1-3) | 23 | 10 | 13 | 0 | 0 |
 | Hazards | 1 | 0 | 1 | 0 | 0 |
-| Holotable | 36 | 5 | 21 | 0 | 10 |
+| Holotable | 37 | 5 | 22 | 0 | 10 |
 | Hover creatures (2026-12-06) | 1 | 0 | 1 | 0 | 0 |
 | Imbuements | 1 | 0 | 1 | 0 | 0 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
