@@ -2879,6 +2879,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   :bezgelor_world, step_gates_off: [31923]`. Status: designed; client check: at Meadow Point with 6810 taken the data
   is offered, and Brinlanya stands there once it is recovered.
 
+  **Our choice: Sylvan Test of Courage's guardian arrives once the stone is used** (2026-12-12, player report 2513).
+  "Sylvan Test of Courage" (7024), Den of Courage: "Meet with Consort Yaenna" (12829), "Commune with the Stone of
+  Courage" (12831, optional), "Kill Spirit Guardian Bohumir" (12886) and the hidden, required "Use Stone of Courage"
+  (13142); both stone steps are SucceedCSI on the Stone of Courage (Creature2 33558). The stone's row has
+  `questAnimStateId` 7024 and `questAnimObjectiveIndex` 2 with uiFlags 0xAF: the client offers its activate spell
+  only while objective 2, the kill, is incomplete and active (FUN_1405a8b30, FUN_140550c00). Bohumir's designed
+  spawn (role kill, on the den's marker WorldLocation2 26516) stood there from the start, so a player who killed him
+  first could never use the stone. Ours: he is shown only under Prerequisite 13084 (IsObjectiveActive 7024 index 2,
+  and QuestObjective 7024 index 3 complete), from the stone's use until his kill (`Zone.VisibilityGates`
+  `@step_gates`); a step-gated unit does not stand in for the open objective that names it. Basis: client data (the
+  stone's gate, the client's own 13084); that 13084 is his gate is our reading (no client table names it).
+  "Deadman's Plunder" (6284) has the same shape (a bone pile tied to the kill of the ghost it summons); its units
+  are not changed. A player already past the kill with the stone unused stays stuck until the quest is abandoned
+  and taken again. Switch `config :bezgelor_world, step_gates_off: [33560]`. Status: designed; client check: in the
+  den with 7024 taken the stone is offered and Bohumir appears once it is used.
+
   **Our choice: the Woodhaven Greenbough Guardian appears from the ride step** (2026-12-10, report 1295; player reports
   538, 591, 1187, 1616). "Journey to Woodhaven" (6805): 11577, then "Climb onto the Guardian's back" (11578, Creature2
   31734, the first Guardian), then "Travel with the Greenbough Guardian to Woodhaven" (11579, TargetGroup 7658, whose

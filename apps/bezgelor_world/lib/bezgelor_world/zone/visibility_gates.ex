@@ -103,6 +103,19 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       on the step's shared marker (WorldLocation2 24587), 3 m from the data, so the data was never
       offered while she lived (reports 463, 525, 652, 1687, 1688). Shown from the recovery on; that she
       arrives then is our reading. `config :bezgelor_world, step_gates_off: [31923]` turns it off.
+
+  Or by a quest Prerequisite.tbl entry, applied as above:
+
+    * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
+      `questAnimStateId` 7024, `questAnimObjectiveIndex` 2) is offered by the client only while his kill
+      (12886, index 2) is open, and its hidden step "Use Stone of Courage" (13142) is required. His designed
+      spawn stood on the den's marker from the start, so a player who killed him first could never use
+      the stone and the quest stayed open (report 2513). Shown under 13084 (IsObjectiveActive 7024
+      index 2, and QuestObjective 7024 index 3 complete): from the stone's use until his kill. No client
+      table names 13084; that it is his gate is our reading. `step_gates_off: [33560]` turns it off.
+
+  A step gate is about the step itself, so the unit does not stand in for an open objective that names it
+  (`stand_ins/3`): Bohumir's kill is open from the meeting on.
   """
 
   alias BezgelorData.Store
@@ -137,7 +150,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The Harmonious Portal of Power Uncorrupts (bez-933): shown while the quest is held.
     59_643 => {:quest_held, 9068},
     # The second Greenbough Guardian of Journey to Woodhaven: from its step (11579, index 2) on.
-    47_728 => {:from_step, 6805, 2}
+    47_728 => {:from_step, 6805, 2},
+    # Spirit Guardian Bohumir of Sylvan Test of Courage: from the stone's use to his kill.
+    33_560 => 13_084
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]
@@ -553,7 +568,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       out =
         MapSet.difference(
           gated_out,
-          stand_ins(gated_out, MapSet.difference(present, gated_out), log)
+          gated_out
+          |> MapSet.reject(&is_map_key(@step_gates, &1))
+          |> stand_ins(MapSet.difference(present, gated_out), log)
         )
 
       for {unit_id, creature} <- creatures,
