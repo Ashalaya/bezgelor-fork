@@ -73,6 +73,8 @@ defmodule BezgelorPortalWeb.AdminEvents do
       "search" => "chat.view_logs",
       "mute" => "chat.mute",
       "lift" => "chat.mute",
+      "release_held" => "chat.mute",
+      "return_held" => "chat.mute",
       "close_channel" => "chat.mute",
       "gm_whisper" => "chat.whisper",
       "announce" => "events.broadcast_message",
