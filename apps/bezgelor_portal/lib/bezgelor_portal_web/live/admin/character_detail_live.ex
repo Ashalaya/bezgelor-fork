@@ -93,6 +93,10 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
             Level {@character.level} {GameData.race_name(@character.race)} •
             Owner: <.link navigate={~p"/admin/users/#{@character.account_id}"} class="link link-primary">{@character.account.email}</.link>
           </p>
+          <div class="text-sm flex items-center gap-2">
+            <span class="text-base-content/50">Discord:</span>
+            <BezgelorPortalWeb.Admin.DiscordLink.status account={@character.account} />
+          </div>
         </div>
         <div class="flex gap-2">
           <.link
@@ -791,6 +795,25 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
             <span class="label-text-alt">3-24 characters, letters and numbers only</span>
           </label>
         </div>
+        <div class="form-control">
+          <label class="label">
+            <span class="label-text">Requested on Discord by (user id)</span>
+          </label>
+          <input
+            type="text"
+            name="discord_id"
+            inputmode="numeric"
+            maxlength="20"
+            placeholder="Optional: the requester's numeric Discord user id"
+            class="input input-bordered"
+          />
+          <label class="label">
+            <span class="label-text-alt">
+              For a request made on Discord: the rename is done only when this id is the Discord account
+              linked to the character's account, and the audit log records it.
+            </span>
+          </label>
+        </div>
         <div class="modal-action">
           <button type="button" class="btn" phx-click="hide_rename_modal">Cancel</button>
           <button type="submit" class="btn btn-primary">Rename</button>
@@ -989,39 +1012,25 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
   end
 
   @impl true
-  def handle_event("rename", %{"name" => new_name}, socket) do
-    admin = socket.assigns.current_account
+  def handle_event("rename", %{"name" => new_name} = params, socket) do
     character = socket.assigns.character
-    old_name = character.name
 
-    case Characters.admin_rename(character, new_name) do
-      {:ok, updated} ->
-        Authorization.log_action(admin, "character.rename", "character", character.id, %{
-          old_name: old_name,
-          new_name: new_name
-        })
+    # A request made on Discord: only from the Discord user linked to the character's account
+    # (docs/design/discord-link.md, "Rename requests").
+    case String.trim(params["discord_id"] || "") do
+      "" ->
+        rename(socket, new_name, %{})
 
-        Bezgelor.Events.emit(:character_renamed, %{
-          character_id: character.id,
-          account_id: character.account_id,
-          from: old_name,
-          to: new_name,
-          by: :admin
-        })
+      requester when requester == character.account.discord_id ->
+        rename(socket, new_name, %{requested_by_discord_id: requester})
 
+      _ ->
         {:noreply,
-         socket
-         |> put_flash(:info, "Character renamed to #{new_name}")
-         |> assign(character: updated, show_rename_modal: false, page_title: "Character: #{new_name}")}
-
-      {:error, :name_taken} ->
-        {:noreply, put_flash(socket, :error, "Name is already taken")}
-
-      {:error, :invalid_name} ->
-        {:noreply, put_flash(socket, :error, "Invalid name format")}
-
-      {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Failed to rename character")}
+         put_flash(
+           socket,
+           :error,
+           "Not renamed: that is not the Discord account linked to this character's account."
+         )}
     end
   end
 
@@ -1189,6 +1198,45 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
   end
 
   # Helpers
+
+  defp rename(socket, new_name, request) do
+    admin = socket.assigns.current_account
+    character = socket.assigns.character
+    old_name = character.name
+
+    case Characters.admin_rename(character, new_name) do
+      {:ok, updated} ->
+        Authorization.log_action(
+          admin,
+          "character.rename",
+          "character",
+          character.id,
+          Map.merge(%{old_name: old_name, new_name: new_name}, request)
+        )
+
+        Bezgelor.Events.emit(:character_renamed, %{
+          character_id: character.id,
+          account_id: character.account_id,
+          from: old_name,
+          to: new_name,
+          by: :admin
+        })
+
+        {:noreply,
+         socket
+         |> put_flash(:info, "Character renamed to #{new_name}")
+         |> assign(character: updated, show_rename_modal: false, page_title: "Character: #{new_name}")}
+
+      {:error, :name_taken} ->
+        {:noreply, put_flash(socket, :error, "Name is already taken")}
+
+      {:error, :invalid_name} ->
+        {:noreply, put_flash(socket, :error, "Invalid name format")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Failed to rename character")}
+    end
+  end
 
   defp load_character(id) do
     case Integer.parse(id) do

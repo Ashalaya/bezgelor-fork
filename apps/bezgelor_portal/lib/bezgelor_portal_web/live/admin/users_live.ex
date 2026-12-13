@@ -2,11 +2,12 @@ defmodule BezgelorPortalWeb.Admin.UsersLive do
   @moduledoc """
   Admin LiveView for user management.
 
-  Provides search and listing of user accounts with quick actions.
+  Provides search and listing of user accounts with quick actions. "Discord User ID" finds the
+  account a Discord user linked (docs/design/discord-link.md) and lists its characters.
   """
   use BezgelorPortalWeb, :live_view
 
-  alias BezgelorDb.Accounts
+  alias BezgelorDb.{Accounts, Characters}
   alias BezgelorPortal.GameData
 
   @per_page 25
@@ -63,6 +64,7 @@ defmodule BezgelorPortalWeb.Admin.UsersLive do
                 <option value="email" selected={@search_type == "email"}>Email</option>
                 <option value="character" selected={@search_type == "character"}>Character Name</option>
                 <option value="id" selected={@search_type == "id"}>Account ID</option>
+                <option value="discord" selected={@search_type == "discord"}>Discord User ID</option>
               </select>
             </div>
 
@@ -94,6 +96,15 @@ defmodule BezgelorPortalWeb.Admin.UsersLive do
       <% else %>
         <.users_table users={@users} has_more={@has_more} page={@page} search_type={@search_type} search_query={@search_query} />
       <% end %>
+
+      <div :if={@search_type == "discord" and @users != []} id="discord-lookup-characters">
+        <h2 class="text-lg font-semibold mb-2">Characters on the linked account</h2>
+        <%= if @character_results == [] do %>
+          <p class="text-base-content/50">No characters</p>
+        <% else %>
+          <.character_results_table results={@character_results} />
+        <% end %>
+      </div>
     </div>
     """
   end
@@ -287,6 +298,35 @@ defmodule BezgelorPortalWeb.Admin.UsersLive do
             assign(socket, users: [], character_results: [], has_more: false)
         end
 
+      {"discord", discord_id} ->
+        case Accounts.get_by_discord_id(String.trim(discord_id)) do
+          nil ->
+            assign(socket, users: [], character_results: [], has_more: false)
+
+          account ->
+            characters = Characters.list_characters(account.id)
+
+            results =
+              Enum.map(characters, fn c ->
+                %{
+                  account_id: account.id,
+                  account_email: account.email,
+                  character_id: c.id,
+                  character_name: c.name,
+                  character_level: c.level,
+                  character_class: c.class
+                }
+              end)
+
+            user =
+              account
+              |> Map.take(~w(id email email_verified_at totp_enabled_at discord_id discord_username
+                             deleted_at inserted_at)a)
+              |> Map.put(:character_count, length(characters))
+
+            assign(socket, users: [user], character_results: results, has_more: false)
+        end
+
       {"email", search} ->
         users = Accounts.list_accounts_with_character_counts(
           search: search,
@@ -313,6 +353,7 @@ defmodule BezgelorPortalWeb.Admin.UsersLive do
   defp search_placeholder("email"), do: "Enter email address..."
   defp search_placeholder("character"), do: "Enter character name..."
   defp search_placeholder("id"), do: "Enter account ID..."
+  defp search_placeholder("discord"), do: "Paste the numeric Discord user id..."
 
   defp format_date(nil), do: "-"
   defp format_date(datetime) do

@@ -115,13 +115,7 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
               </div>
               <div>
                 <span class="text-sm text-base-content/50">Discord Link</span>
-                <p class="font-medium">
-                  <%= if @user.discord_id do %>
-                    <span class="text-primary">{@user.discord_username}</span>
-                  <% else %>
-                    <span class="text-base-content/70">Not linked</span>
-                  <% end %>
-                </p>
+                <BezgelorPortalWeb.Admin.DiscordLink.status account={@user} />
               </div>
             </div>
           </div>

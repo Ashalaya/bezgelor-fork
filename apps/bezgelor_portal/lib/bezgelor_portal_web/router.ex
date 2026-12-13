@@ -99,6 +99,10 @@ defmodule BezgelorPortalWeb.Router do
     get "/verify-email-change/:token", EmailChangeController, :show
     post "/verify-email-change/:token", EmailChangeController, :confirm
     delete "/logout", AuthController, :logout
+    # Discord account linking (docs/design/discord-link.md): the start after a fresh password or
+    # code, and Discord's redirect back. Signed in; 404 without a Discord application.
+    post "/settings/discord/link", DiscordLinkController, :start
+    get "/settings/discord/callback", DiscordLinkController, :callback
     # Also allow GET for simple links
     get "/logout", AuthController, :logout
   end

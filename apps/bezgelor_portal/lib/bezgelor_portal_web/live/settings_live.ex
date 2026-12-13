@@ -3,7 +3,9 @@ defmodule BezgelorPortalWeb.SettingsLive do
   LiveView for account settings management.
 
   Provides a tabbed interface for:
-  - Profile: Email management
+  - Profile: Email management; the Discord link (docs/design/discord-link.md), when a Discord
+    application is configured: link and unlink after a fresh password (or two-factor code), and
+    the Linked role opt-out
   - Security: Password change, TOTP setup; with 2FA on, new backup codes and
     the trusted IPs that skip the game login's code
   - Account: Account deletion
@@ -12,8 +14,8 @@ defmodule BezgelorPortalWeb.SettingsLive do
 
   alias BezgelorDb.{Accounts, Authorization, TwoFactor}
   alias BezgelorCrypto.Password
-  alias BezgelorPortal.{Notifier, RateLimiter, TOTP}
-  alias BezgelorPortalWeb.ClientIp
+  alias BezgelorPortal.{Discord, Notifier, RateLimiter, TOTP}
+  alias BezgelorPortalWeb.{ClientIp, DiscordLinkController}
 
   require Logger
 
@@ -35,6 +37,13 @@ defmodule BezgelorPortalWeb.SettingsLive do
        email_form: to_form(%{"new_email" => ""}, as: :email_change),
        email_error: nil,
        email_success: nil,
+       # Discord link (Profile tab): nil, :link or :unlink while the password or code is asked
+       discord_configured: Discord.configured?(),
+       discord_action: nil,
+       discord_form: discord_form(),
+       discord_error: nil,
+       discord_success: nil,
+       discord_start_token: nil,
        # Security tab
        password_form: to_form(%{
          "current_password" => "",
@@ -113,6 +122,15 @@ defmodule BezgelorPortalWeb.SettingsLive do
                 error={@email_error}
                 success={@email_success}
               />
+              <.discord_section
+                :if={@discord_configured}
+                account={@current_account}
+                action={@discord_action}
+                form={@discord_form}
+                error={@discord_error}
+                success={@discord_success}
+                totp_enabled={@totp_enabled}
+              />
             <% "security" -> %>
               <.security_tab
                 form={@password_form}
@@ -148,6 +166,19 @@ defmodule BezgelorPortalWeb.SettingsLive do
         class="hidden"
       >
         <input :if={@resign_token} type="hidden" name="login_token" value={@resign_token} />
+      </.form>
+
+      <%!-- After a fresh password or code: this browser goes to Discord (DiscordLinkController.start/2). --%>
+      <.form
+        :if={@discord_configured}
+        for={%{}}
+        id="discord-link-start"
+        action={~p"/settings/discord/link"}
+        method="post"
+        phx-trigger-action={@discord_start_token != nil}
+        class="hidden"
+      >
+        <input :if={@discord_start_token} type="hidden" name="link_token" value={@discord_start_token} />
       </.form>
     </div>
     """
@@ -217,6 +248,127 @@ defmodule BezgelorPortalWeb.SettingsLive do
             current password; the address does not change until you enter it.
           </p>
         </.form>
+      </div>
+    </div>
+    """
+  end
+
+  # Discord link (Profile tab)
+  attr :account, :map, required: true
+  attr :action, :atom, default: nil
+  attr :form, :map, required: true
+  attr :error, :string, default: nil
+  attr :success, :string, default: nil
+  attr :totp_enabled, :boolean, required: true
+
+  defp discord_section(assigns) do
+    ~H"""
+    <div class="mt-8" id="discord-link">
+      <div class="divider">Discord</div>
+
+      <%= if @account.discord_id do %>
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <p>
+              Linked as <strong>{@account.discord_username || @account.discord_id}</strong>
+              <span :if={@account.discord_linked_at} class="text-base-content/70">
+                since {Calendar.strftime(@account.discord_linked_at, "%B %d, %Y")}
+              </span>
+            </p>
+            <p class="text-sm text-base-content/60">
+              Staff can confirm that a request sent from this Discord account comes from you.
+            </p>
+          </div>
+          <button
+            :if={@action == nil}
+            type="button"
+            id="discord-unlink-button"
+            class="btn btn-sm btn-outline"
+            phx-click="discord_begin"
+            phx-value-action="unlink"
+          >
+            Unlink
+          </button>
+        </div>
+
+        <form id="discord-badge-form" method="post" phx-change="discord_badge" class="mt-4">
+          <label class="label cursor-pointer justify-start gap-3">
+            <input type="hidden" name="show_badge" value="false" />
+            <input
+              type="checkbox"
+              name="show_badge"
+              value="true"
+              class="checkbox checkbox-sm"
+              checked={not @account.discord_badge_hidden}
+            />
+            <span class="label-text">Show the Linked role on the Bezgelor Discord server</span>
+          </label>
+        </form>
+      <% else %>
+        <div class="flex items-center justify-between gap-4">
+          <p class="text-sm text-base-content/60">
+            Link your Discord account so staff can confirm that a request sent on Discord comes from you.
+            Bezgelor reads only your Discord user id and username.
+          </p>
+          <button
+            :if={@action == nil}
+            type="button"
+            id="discord-link-button"
+            class="btn btn-sm btn-primary"
+            phx-click="discord_begin"
+            phx-value-action="link"
+          >
+            Link Discord
+          </button>
+        </div>
+      <% end %>
+
+      <.form
+        :if={@action}
+        method="post"
+        for={@form}
+        id="discord-reauth-form"
+        phx-submit="discord_reauth"
+        class="space-y-4 mt-4"
+      >
+        <p class="text-sm">
+          {if @totp_enabled, do: "Enter a code from your authenticator app", else: "Enter your password"}
+          to {if @action == :link, do: "link a Discord account.", else: "unlink your Discord account."}
+        </p>
+        <%= if @totp_enabled do %>
+          <.input
+            field={@form[:code]}
+            type="text"
+            inputmode="numeric"
+            maxlength="11"
+            label="Authenticator Code"
+            autocomplete="one-time-code"
+            required
+          />
+        <% else %>
+          <.input
+            field={@form[:password]}
+            type="password"
+            label="Current Password"
+            autocomplete="current-password"
+            required
+          />
+        <% end %>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-ghost btn-sm" phx-click="discord_cancel">Cancel</button>
+          <.button type="submit" variant="primary">
+            {if @action == :link, do: "Continue to Discord", else: "Unlink Discord"}
+          </.button>
+        </div>
+      </.form>
+
+      <div :if={@error} class="alert alert-error mt-4">
+        <.icon name="hero-exclamation-circle" class="size-5" />
+        <span>{@error}</span>
+      </div>
+      <div :if={@success} class="alert alert-success mt-4">
+        <.icon name="hero-check-circle" class="size-5" />
+        <span>{@success}</span>
       </div>
     </div>
     """
@@ -598,6 +750,43 @@ defmodule BezgelorPortalWeb.SettingsLive do
     end
   end
 
+  # Discord link: ask for the password (or the two-factor code), then link or unlink.
+  def handle_event("discord_begin", %{"action" => action}, socket) when action in ["link", "unlink"] do
+    {:noreply,
+     assign(socket,
+       discord_action: if(action == "link", do: :link, else: :unlink),
+       discord_form: discord_form(),
+       discord_error: nil,
+       discord_success: nil
+     )}
+  end
+
+  def handle_event("discord_cancel", _params, socket) do
+    {:noreply, assign(socket, discord_action: nil, discord_error: nil, discord_form: discord_form())}
+  end
+
+  def handle_event("discord_reauth", %{"discord_reauth" => params}, %{assigns: %{discord_action: action}} = socket)
+      when action in [:link, :unlink] do
+    account = socket.assigns.current_account
+
+    case reauthenticate(account, params, socket.assigns.client_ip) do
+      :ok ->
+        discord_action(action, account, socket)
+
+      {:error, message} ->
+        {:noreply, assign(socket, discord_error: message, discord_form: discord_form())}
+    end
+  end
+
+  # Without the step that asked for it, nothing.
+  def handle_event("discord_reauth", _params, socket), do: {:noreply, socket}
+
+  def handle_event("discord_badge", params, socket) do
+    hidden = params["show_badge"] != "true"
+    {:ok, account} = Accounts.set_discord_badge_hidden(socket.assigns.current_account, hidden)
+    {:noreply, assign(socket, current_account: account)}
+  end
+
   def handle_event("switch_tab", %{"tab" => tab}, socket) do
     {:noreply, assign(socket, active_tab: tab)}
   end
@@ -691,6 +880,56 @@ defmodule BezgelorPortalWeb.SettingsLive do
   end
 
   # Helpers
+
+  defp discord_form, do: to_form(%{"password" => "", "code" => ""}, as: :discord_reauth)
+
+  # A fresh authentication: the two-factor code when it is on, else the password (with the
+  # signed-in pages' attempt limit).
+  defp reauthenticate(account, params, client_ip) do
+    if TOTP.enabled?(account) do
+      case TOTP.verify_login_code(account, params["code"] || "") do
+        {:ok, _type} -> :ok
+        {:error, reason} -> {:error, TOTP.error_message(reason)}
+      end
+    else
+      password = params["password"] || ""
+
+      with :ok <- RateLimiter.check_account_password(account.id, client_ip),
+           true <- Password.verify_password(account.email, password, account.salt, account.verifier) do
+        RateLimiter.clear_account_password(account.id, client_ip)
+        :ok
+      else
+        {:error, :rate_limited} -> {:error, "Too many wrong passwords. Wait 15 minutes, then try again."}
+        false -> {:error, "Current password is incorrect."}
+      end
+    end
+  end
+
+  # Link: the hidden form takes this browser to Discord (DiscordLinkController.start/2).
+  defp discord_action(:link, account, socket) do
+    {:noreply,
+     assign(socket,
+       discord_action: nil,
+       discord_error: nil,
+       discord_start_token: DiscordLinkController.start_token(account)
+     )}
+  end
+
+  defp discord_action(:unlink, account, socket) do
+    case Accounts.unlink_discord(account) do
+      {:ok, updated} ->
+        {:noreply,
+         assign(socket,
+           current_account: updated,
+           discord_action: nil,
+           discord_error: nil,
+           discord_success: "Your Discord account is unlinked."
+         )}
+
+      {:error, :not_linked} ->
+        {:noreply, assign(socket, discord_action: nil, discord_error: "No Discord account is linked.")}
+    end
+  end
 
   defp change_password(params, account, socket) do
     current_password = params["current_password"]
