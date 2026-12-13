@@ -315,8 +315,9 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 4)",
-   "provenance": "derived"
+   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 4) Bound by ActivePropId to the map prop 7059789, PRP_Shiphand_Door_000 (a PROp record of Map/ShiphandHungerFromtheVoid's area files, within 1 mm of the capture's position, same yaw: derived): the client draws that prop shut over an unbound door unit (issue 1575); a map prop's ActivePropId is its id.",
+   "provenance": "derived",
+   "active_prop_id": 7059789
   },
   {
    "id": "p6-1",
@@ -334,8 +335,9 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 6)",
-   "provenance": "derived"
+   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 6) Bound by ActivePropId to the map prop 7059788, PRP_Shiphand_Door_000 (a PROp record of Map/ShiphandHungerFromtheVoid's area files, within 1 mm of the capture's position, same yaw: derived): the client draws that prop shut over an unbound door unit (issue 1575); a map prop's ActivePropId is its id.",
+   "provenance": "derived",
+   "active_prop_id": 7059788
   },
   {
    "id": "p8-1",
@@ -353,8 +355,9 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 8)",
-   "provenance": "derived"
+   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 8) Bound by ActivePropId to the map prop 7059787, PRP_Shiphand_Door_000 (a PROp record of Map/ShiphandHungerFromtheVoid's area files, within 1 mm of the capture's position, same yaw: derived): the client draws that prop shut over an unbound door unit (issue 1575); a map prop's ActivePropId is its id.",
+   "provenance": "derived",
+   "active_prop_id": 7059787
   },
   {
    "id": "p8-2",
@@ -372,8 +375,9 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 8)",
-   "provenance": "derived"
+   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 8) Bound by ActivePropId to prop 11757, PRP_Shiphand_Door_000, of the Shade's layout STR_ShipHand_003 (.6.dgn, placed by the map as prop 7024516, dressing 6; within 1 mm of the capture's position: derived): the client draws that prop shut over an unbound door unit (issue 1575); a layout prop's ActivePropId is (prop << 32) | placement.",
+   "provenance": "derived",
+   "active_prop_id": 50495937523588
   },
   {
    "id": "p8-3",
@@ -391,8 +395,9 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 8)",
-   "provenance": "derived"
+   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 8) Bound by ActivePropId to the map prop 7024518, PRP_Shiphand_Door_000 (a PROp record of Map/ShiphandHungerFromtheVoid's area files, within 1 mm of the capture's position, same yaw: derived): the client draws that prop shut over an unbound door unit (issue 1575); a map prop's ActivePropId is its id.",
+   "provenance": "derived",
+   "active_prop_id": 7024518
   },
   {
    "id": "p10-1",
@@ -410,8 +415,9 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 10)",
-   "provenance": "derived"
+   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 10) Bound by ActivePropId to the map prop 7024519, PRP_Shiphand_Door_000 (a PROp record of Map/ShiphandHungerFromtheVoid's area files, within 1 mm of the capture's position, same yaw: derived): the client draws that prop shut over an unbound door unit (issue 1575); a map prop's ActivePropId is its id.",
+   "provenance": "derived",
+   "active_prop_id": 7024519
   },
   {
    "id": "p11-1",
@@ -429,8 +435,9 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 11)",
-   "provenance": "derived"
+   "basis": "NF world DB Evil from the Ether.sql: \"Door - W3404 PE781 - DWS\" (entity_event phase 11) Bound by ActivePropId to the map prop 7059786, PRP_Shiphand_Door_000 (a PROp record of Map/ShiphandHungerFromtheVoid's area files, within 1 mm of the capture's position, same yaw: derived): the client draws that prop shut over an unbound door unit (issue 1575); a map prop's ActivePropId is its id.",
+   "provenance": "derived",
+   "active_prop_id": 7059786
   },
   {
    "id": "p5-1",
@@ -2663,8 +2670,9 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "basis": "NF world DB Evil from the Ether.sql: \"Upper Deck Door 1 - W3404 PE781 - KLW\" (entity_event phase 15)",
-   "provenance": "derived"
+   "basis": "NF world DB Evil from the Ether.sql: \"Upper Deck Door 1 - W3404 PE781 - KLW\" (entity_event phase 15) Bound by ActivePropId to the map prop 7024521, PRP_Shiphand_Door_000 (a PROp record of Map/ShiphandHungerFromtheVoid's area files, within 1 mm of the capture's position, same yaw: derived): the client draws that prop shut over an unbound door unit (issue 1575); a map prop's ActivePropId is its id.",
+   "provenance": "derived",
+   "active_prop_id": 7024521
   },
   {
    "id": "p16-1",
@@ -2720,8 +2728,9 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "basis": "NF world DB Evil from the Ether.sql: \"Upper Deck Door 2 - W3404 PE781 - KLW\" (entity_event phase 17)",
-   "provenance": "derived"
+   "basis": "NF world DB Evil from the Ether.sql: \"Upper Deck Door 2 - W3404 PE781 - KLW\" (entity_event phase 17) Bound by ActivePropId to the map prop 7024522, PRP_Shiphand_Door_000 (a PROp record of Map/ShiphandHungerFromtheVoid's area files, within 1 mm of the capture's position, same yaw: derived): the client draws that prop shut over an unbound door unit (issue 1575); a map prop's ActivePropId is its id.",
+   "provenance": "derived",
+   "active_prop_id": 7024522
   },
   {
    "id": "p17-3",
@@ -2739,8 +2748,9 @@
    "outfit_info": 0,
    "faction1": 219,
    "faction2": 219,
-   "basis": "NF world DB Evil from the Ether.sql: \"Upper Deck Door 3 - W3404 PE781 - KLW\" (entity_event phase 17)",
-   "provenance": "derived"
+   "basis": "NF world DB Evil from the Ether.sql: \"Upper Deck Door 3 - W3404 PE781 - KLW\" (entity_event phase 17) Bound by ActivePropId to the map prop 7024523, PRP_Shiphand_Door_000 (a PROp record of Map/ShiphandHungerFromtheVoid's area files, within 1 mm of the capture's position, same yaw: derived): the client draws that prop shut over an unbound door unit (issue 1575); a map prop's ActivePropId is its id.",
+   "provenance": "derived",
+   "active_prop_id": 7024523
   },
   {
    "id": "p18-1",

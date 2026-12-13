@@ -11107,6 +11107,33 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
 - **Phase 16 teleports the group to WorldLocation2 50343 (the upper deck),
   phase 25 back to the start (50210); Drive Schematics (71821) drop where
   Katja stood.** Status: designed.
+- **Evil from the Ether: phase 2 (the group has gathered at the Skyrunner's
+  airlock, objective 4908) takes the group into the Shade's Medical Bay, to
+  WorldLocation2 50688.** Issue 1575: report 2198 stood at the airlock
+  (WorldLocation2 50278) with nothing to take the group on to the Medbay Door
+  (objective 4937, WorldLocation2 50553, 520 m away). Derived: the map's
+  layouts (Map/ShiphandHungerFromtheVoid's area files) join the Skyrunner
+  (STR_ShipHands_006), the shuttle and a connector to the Shade at its Crew
+  Quarters (STR_Shiphands_Custom_000, x -149), and every door between the Crew
+  Quarters and the Medical Bay is a captured door unit of a later phase (10, 8,
+  6, 4), so no walk leads from the airlock to the Medical Bay at phase 2.
+  Guess: that retail moved the group by teleport, and where to: 50688 is the
+  Medical Bay's (zone 4823) one anchor with a facing of its own, inside the
+  layout's north-west door (prop 8216 of STR_ShipHand_003), facing into the
+  room; no table references it. The airlock door (map prop 7024525) and the
+  shuttle's door (7024528) stay unbound and shut. Where:
+  `Scripts.EvilFromTheEther.Event` (`special(2)`). Status: guess.
+- **Evil from the Ether's ten door units (Creature2 71266, 71152, 71153,
+  71154) are bound to the door props they stand on (ActivePropId) and open as
+  their phase begins.** Each stands within 1 mm of a PRP_Shiphand_Door_000
+  prop: nine map props (7059789, 7059788, 7059787, 7024518, 7024519, 7059786,
+  7024521, 7024522, 7024523) and prop 11757 of the Shade's layout
+  STR_ShipHand_003 (placement 7024516, dressing 6). The client draws an
+  unbound prop shut over the unit (issue 1575; Outpost M-13, Fragment Zero).
+  Basis: derived (the area and layout files; the capture's positions). Where:
+  `evil-from-the-ether.json` (`active_prop_id`), `Scripts.Expedition`
+  (`phase_actions/3`), `tools/research/expedition_door_props.py`. Status:
+  derived, not yet seen in the client.
 - **Outpost M-13: creature positions are placed around the objectives'
   WorldLocation2 anchors (NF has none), except the eight raiders outside the
   mine and the ten dead miners, which stand on WorldLocation2 rows of world

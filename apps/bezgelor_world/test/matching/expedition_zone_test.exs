@@ -152,6 +152,10 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       move(zone, player, wl(50_278))
       await_status(zone, 781, 4908, :succeeded)
 
+      # Phase 2: the group is taken from the airlock into the Shade's Medical Bay (issue 1575).
+      into = await_teleport(zone)
+      assert_in_delta elem(into.position, 2), elem(wl(50_688), 2), 1.0
+
       # The decontamination bay (phase 2): refugees, corpses, the door control.
       assert eventually(fn -> count_of(zone, 71_283) == 1 end, 10_000)
       assert length(creatures_of(zone, 71_040, {0.0, 0.0, 0.0}, 100_000.0)) + length(creatures_of(zone, 71_042, {0.0, 0.0, 0.0}, 100_000.0)) == 9
