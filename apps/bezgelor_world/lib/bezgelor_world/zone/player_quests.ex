@@ -628,12 +628,57 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           {map(), outbound()}
   def activated(info, creature_id, unit_guid \\ nil, checklist_bit \\ nil) do
     {info, out} = creature_event(info, {:activate, creature_id}, unit_guid, checklist_bit)
+    {info, ordered} = ordered_activation(info, creature_id)
     # Collecting from a source is also a way to get its quest item: the
     # Loftite Crystals of "By Leaps and Bounds" (faction 219, not attackable)
     # are collected "by jumping through" them, never killed.
     {info, drops} = give_drops(info, creature_id)
     {info, defence} = credit_exo_lab_defence(info, creature_id)
-    {info, out ++ drops ++ defence}
+    {info, out ++ ordered ++ drops ++ defence}
+  end
+
+  # An objective whose units are used in the order its text gives (`ObjectiveRules.activation_order/1`:
+  # "... in this order: 4, 2, 5, 1, 3", Bug Zapper 6891, #1447). How far the player is along the order is
+  # kept in `info.activation_orders` (objective id => units used in order so far, for the zone's life
+  # of the player), and the objective counts once its last unit is used. A unit out of order starts
+  # the order again, at its second step when that unit is the first (designed: docs/design/designed-values.md,
+  # Quests, "Units used in a set order").
+  defp ordered_activation(info, creature_id) do
+    log = log(info)
+
+    steps =
+      for {quest, info_q} <- accepted_quests(log),
+          {o, index} <- Enum.with_index(info_q.objectives),
+          order = ObjectiveRules.activation_order(o),
+          is_list(order) and creature_id in order,
+          QuestLog.objective_active?(log, quest.id, index),
+          do: {o.id, order}
+
+    Enum.reduce(steps, {info, []}, fn {objective_id, order}, {info, out} ->
+      orders = Map.get(info, :activation_orders, %{})
+
+      done =
+        cond do
+          Enum.at(order, Map.get(orders, objective_id, 0)) == creature_id ->
+            Map.get(orders, objective_id, 0) + 1
+
+          hd(order) == creature_id ->
+            1
+
+          true ->
+            0
+        end
+
+      if done == length(order) do
+        info = Map.put(info, :activation_orders, Map.delete(orders, objective_id))
+        match? = fn _quest_id, o -> o.id == objective_id end
+        result = QuestLog.objective_update_matching(log(info), match?, 1)
+        {info, more} = run(info, :activate, creature_id, result)
+        {info, out ++ more}
+      else
+        {Map.put(info, :activation_orders, Map.put(orders, objective_id, done)), out}
+      end
+    end)
   end
 
   # Last One In, Shut the Door (4853) uses a location stand-in for each defence. A player
