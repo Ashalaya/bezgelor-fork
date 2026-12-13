@@ -4,7 +4,8 @@ Use this offline test to check the upper lab in world 2173. The server can accep
 a bot whose straight line goes through scenery. This test estimates whether a standing character fits.
 It never connects to a realm, changes a character or writes extracted geometry.
 The [Explorer Door comparison](#compare-the-explorer-door-in-first-strike-mine) covers one
-stateful object in world 51 separately. The two optional server tests produce inputs for replay.
+stateful object in world 51 and a [walk through its opening](#walk-through-the-mine-door).
+The two optional server tests produce inputs for replay.
 
 ## Run the crossing checks
 
@@ -261,6 +262,33 @@ Exit 0 requires all three states, the expected contact sequence and no contact a
 Exit 1 means a mismatch. Exit 2 means incomplete evidence or unsupported data. The result always
 includes `traversal_verified: false`. The mine floor, nearby rocks, other props and the quest's
 portal are outside this check. A missing collision with the open door does not certify passage.
+
+## Walk through the mine door
+
+Use the same server export to check a separate 18.34 m path through the opening. The two lever
+positions identify the server test. The walk itself runs between the mine floor at
+(3937.5, −1045.167, −3844.5) and the chamber side at (3920, −1044.878, −3850).
+
+```powershell
+& $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX mine .tmp/door.json
+```
+
+Bot Kit generates a walk in each direction offline. Replay the same encoded positions against
+the closed, open and reclosed door. The check includes the two interior sectors of layout
+318454, its dressing and the moving rock in its settled state. The floor includes a rock pile.
+The default body and this line are the entire scope. The results omit moving creatures,
+quest phasing, animation and any other route through the mine.
+
+| Exit | Result | Meaning |
+| --- | --- | --- |
+| 0 | `matched` | Both starts are clear. Prop 884629 blocks the body both ways when closed and both walks clear when open. The observed states are 3, 4, 3. |
+| 1 | `mismatch` | A state, endpoint, blocking object or crossing differs from the expectation. |
+| 2 | `unknown` | The evidence, geometry or path is unsupported. |
+
+Each row gives the first failing sample or the final position, plus the number of positions
+Bot Kit sent for the whole walk. A blocked row means the bot would have kept sending positions
+through the rock. The server observation establishes the door sequence only. A player still
+needs to try walking from both sides in the Windows client to verify the prediction.
 
 ## Lab scope and assumptions
 

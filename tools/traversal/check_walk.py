@@ -130,6 +130,8 @@ def main(argv=None):
     commands.add_parser("pilot", help="compare the crossing with the static model baseline")
     door = commands.add_parser("door", help="compare closed and open Explorer Door contact in world 51")
     door.add_argument("file", type=Path)
+    mine = commands.add_parser("mine", help="replay a fixed Bot Kit path at each settled door state")
+    mine.add_argument("file", type=Path, help="Explorer Door test export")
     route = commands.add_parser("crossing", help="find and replay a ground-following Bot Kit crossing")
     route.add_argument("--via", choices=("auto", "center", "west", "east"), default="auto")
     route.add_argument("--return", dest="reverse", action="store_true", help="walk from the pad to the entrance")
@@ -145,10 +147,16 @@ def main(argv=None):
     args = parser.parse_args(argv)
     report = {"command": args.command, "client_confirmed": False}
     try:
-        if args.command == "door":
-            from door_check import IDENTITY, compare
+        if args.command in ("door", "mine"):
+            from door_check import IDENTITY
 
-            report.update(IDENTITY, scope="Explorer Door contact only", traversal_verified=False,
+            if args.command == "door":
+                from door_check import compare
+                scope = "Explorer Door contact only"
+            else:
+                from mine_check import compare
+                scope = "offline Bot Kit walk on one First Strike Mine line"
+            report.update(IDENTITY, scope=scope, traversal_verified=False,
                           mesh_mapping="derived for settled states")
             report.update(compare(args.index, args.file))
         else:

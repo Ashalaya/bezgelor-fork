@@ -16,6 +16,7 @@ IDENTITY = {"world_id": 51, "build": 16042, "quest_id": 3930, "creature_id": 174
 # ServerEntityStandState.State0/State1. The geometry mapping is derived for
 # this one prop. No movement during opening or closing is modeled.
 MESH = {3: 0, 4: 1}
+EXPECTED_STATES = (3, 4, 3)
 
 
 def contact(faces, start, end, body):
@@ -26,7 +27,7 @@ def contact(faces, start, end, body):
                      body.radius, body.step, body.height).any())
 
 
-def compare(index, trace):
+def read_states(trace):
     data = json.loads(trace.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
     if (not isinstance(data, dict) or data.keys() != IDENTITY.keys() | {"stand_states", "positions"}
             or any(data[k] != value for k, value in IDENTITY.items())
@@ -36,11 +37,16 @@ def compare(index, trace):
     if (not isinstance(states, list) or len(states) != 3
             or any(type(state) is not int or state not in MESH for state in states)):
         raise ValueError("expected three known stand states")
+    return states
+
+
+def compare(index, trace):
+    states = read_states(trace)
     meshes = load_states(index)
     body = Body()
     a, b = STANDING_POINTS
     rows = []
-    for state, expected in zip(states, (3, 4, 3)):
+    for state, expected in zip(states, EXPECTED_STATES):
         faces = meshes[MESH[state]]
         hit = contact(faces, a, b, body)
         endpoints = [contact(faces, p, p, body) for p in (a, b)]

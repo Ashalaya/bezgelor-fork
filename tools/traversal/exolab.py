@@ -78,13 +78,13 @@ def _prop(data):
     return _triangles(memoryview(data)[start + count * 0x40:], nv, vo, ni, io)
 
 
-def _placements(data):
+def _placements(data, dressing=6):
     # As in tools/research/npe/prop_bindings.py, the string table follows
     # count fixed-size records. Each model name is a UTF-16LE string.
     count, = struct.unpack_from("<I", data, 8)
     base = 0x30 + 0x80 * count
-    if data[:4] != b"\x06\0\0\0" or not count or base > len(data):
-        raise ValueError("invalid lab dressing")
+    if data[:4] != struct.pack("<I", dressing) or not count or base > len(data):
+        raise ValueError("invalid structure dressing")
     seen = set()
     for i in range(count):
         rec = 0x30 + 0x80 * i

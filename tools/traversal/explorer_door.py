@@ -24,12 +24,11 @@ _ENTRIES = {
 }
 
 
-def _placement(area):
+def _prop_tables(area):
     if area[:8] != b"aera\0\0\0\0":
         raise ValueError("unsupported Explorer Door area")
     # Walk top-level chunks so a byte pattern inside terrain cannot act as a prop table.
     offset = 8
-    transform = None
     while offset < len(area):
         if offset + 8 > len(area):
             raise ValueError("truncated area chunk header")
@@ -38,11 +37,16 @@ def _placement(area):
         offset = start + size
         if offset > len(area):
             raise ValueError("truncated area chunk")
-        if tag != b"pORP":
-            continue
+        if tag == b"pORP":
+            yield area[start:offset]
+
+
+def _placement(area):
+    transform = None
+    for chunk in _prop_tables(area):
         # See tools/research/npe/prop_bindings.py. Area model offsets start
         # at the chunk payload, unlike dressing-local offsets in exolab.py.
-        chunk = area[start:offset]
+        size = len(chunk)
         if size < 4:
             raise ValueError("missing area prop count")
         count, = struct.unpack_from("<I", chunk)

@@ -14353,3 +14353,15 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   is about 46 m lower. Check the initial closed state, the open state after lever use and the
   closed state after triggering the timer. Allow three seconds for a viewer update, matching the
   existing close assertion. Status is **to tune** against Windows observations.
+- **First Strike Mine walk** in `tools/traversal/mine.py` and `mine_check.py`. Pick a straight
+  line clear of other rocks through the opening of 884629 from XZ (3937.5, −3844.5) to
+  (3920, −3850). Starting heights come from the supporting triangles. Allow 1 cm of lateral
+  error for wire rounding and only the default body. Keep the geometry inside X 3919 to
+  3938.5, Y −1046 to −1042 and Z −3851 to −3843.5 to cover the floor and body along this line.
+  A build 16042 survey of Eastern tile 3847 found only layout 318454 and the door reaching
+  the line. Pin the inventory by hashing sorted lowercase paths, a zero byte and the archive
+  digest of each file (one area, eight dressings, 39 sectors and 606 models). Use interior
+  sectors 1 and 2, dressing 1 with the lab's static prop rules, and the two settled door
+  states. For a prop whose quaternion squared length differs from one by more than 0.001,
+  require clearance even at the larger of the raw and normalized rotation bounds.
+  Status is **to tune** against Windows observations.
