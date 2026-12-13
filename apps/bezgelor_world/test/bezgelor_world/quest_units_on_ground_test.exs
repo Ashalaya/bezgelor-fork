@@ -23,7 +23,8 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
   @cases [
     {22, [30_817, 30_818, 30_819, 30_820, 30_821], "The Storm's Power (6576): storm emitters"},
     {51, [22_696, 22_697, 22_698, 22_699], "Burn the Vermin Out (5360): Alpha and Bravo turrets"},
-    {51, [17_359, 17_361, 22_312, 22_313, 22_318], "Skywatch Must Hold (4733): the Skywatch foes"},
+    {51, [17_359, 17_361, 22_312, 22_313, 22_318],
+     "Skywatch Must Hold (4733): the Skywatch foes"},
     {1061, [38_720], "Radiant Beta Down (7668): the Big Bored Barrel"}
   ]
 
