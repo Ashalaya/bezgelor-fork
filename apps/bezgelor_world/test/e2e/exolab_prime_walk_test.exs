@@ -7,6 +7,8 @@ defmodule BezgelorWorld.E2E.ExolabPrimeWalkTest do
   From apps/bezgelor_world, set EXOLAB_WALK_DIR to an empty directory and run
   `mix test test/e2e/exolab_prime_walk_test.exs`. Replay center.json and west.json
   with `tools/traversal/check_walk.py --index <index> day-one <directory>`.
+  Optionally set EXOLAB_CROSSING to an outbound crossing JSON file to walk to
+  the pad and back too. Pass that file with --crossing during offline replay.
   """
   use BezgelorDb.DataCase, async: false
 
@@ -70,9 +72,17 @@ defmodule BezgelorWorld.E2E.ExolabPrimeWalkTest do
     try do
       bot = Bot.sweep_enter(bot)
       {bot, center} = walk(bot, 0.0)
-      {_bot, west} = walk(bot, -30.0)
+      {bot, west} = walk(bot, -30.0)
 
-      for {file, points} <- [{"center.json", center}, {"west.json", west}] do
+      walks = [{"center.json", center}, {"west.json", west}]
+
+      extra =
+        case System.get_env("EXOLAB_CROSSING") do
+          nil -> []
+          path -> [{"roundtrip.json", round_trip(bot, read_plan(path))}]
+        end
+
+      for {file, points} <- walks ++ extra do
         trace = %{world_id: @world, build: 16042, mode: "walk", positions: points}
         File.write!(Path.join(dir, file), JSON.encode!(trace) <> "\n", [:exclusive])
       end
@@ -117,33 +127,50 @@ defmodule BezgelorWorld.E2E.ExolabPrimeWalkTest do
     |> Bot.sweep_connect()
   end
 
-  defp walk(bot, x) do
+  defp read_plan(path) do
+    %{
+      "world_id" => @world,
+      "build" => 16042,
+      "command" => "crossing",
+      "status" => "clear",
+      "route" => route,
+      "waypoints" => points
+    } = File.read!(path) |> JSON.decode!()
+
+    assert route in ["west", "east"]
+
+    points =
+      Enum.map(points, fn [x, y, z] ->
+        assert is_number(x) and is_number(y) and is_number(z)
+        assert abs(x) <= 42 and y >= -154 and y <= -138 and z >= -304 and z <= 0
+        {x, y, z}
+      end)
+
+    assert_near(hd(points), {0, -147.93, -304})
+    assert_near(List.last(points), {0, -143.93, 0}, 0.01)
+    x = if route == "west", do: -30, else: 30
+    assert Enum.any?(points, fn {px, _, z} -> px == x and z >= -172 and z <= -95 end)
+    assert Enum.all?(Enum.zip(points, tl(points)), fn {{_, _, z}, {_, _, next}} -> next > z end)
+    points
+  end
+
+  defp place(bot, {x, y, z} = expected) do
     # sweep_teleport adds a metre of clearance above its target.
-    bot = bot |> Bot.sweep_teleport(@world, {x, @height - 1.0, -168.0}) |> Bot.sweep_settle()
+    bot = bot |> Bot.sweep_teleport(@world, {x, y - 1.0, z}) |> Bot.sweep_settle()
     assert bot.world == @world
 
     # The bot assumes instance 1 after a teleport. This lab is a private instance.
     assert %{zone_id: @world, instance_id: id} = WorldManager.get_session(bot.account.id)
     bot = %{bot | instance: id}
+    assert_near(server_position(bot), expected)
+    bot
+  end
+
+  defp walk(bot, x) do
+    bot = place(bot, {x, @height, -168.0})
     start = server_position(bot)
-    assert_near(start, {x, @height, -168.0})
-
     target = {x, @height, -160.0}
-    {bot, events} = record_walk(bot, target)
-    refute Enum.any?(events, &(&1[:name] in @interruptions))
-    assert %{zone_id: @world, instance_id: ^id} = WorldManager.get_session(bot.account.id)
-    assert_near(server_position(bot), target)
-
-    steps =
-      for %{from: :client, name: :client_entity_command, payload: payload} <- events do
-        assert {:ok, %{complete: true, commands: [{:set_position, point}]}} =
-                 ClientEntityCommand.read(payload)
-
-        point
-      end
-
-    assert length(steps) > 1
-    assert_near(List.last(steps), target)
+    {bot, steps} = record_walk(bot, [[target]])
 
     Enum.reduce(steps, -168.0, fn {px, py, z}, previous_z ->
       assert_in_delta px, x, 0.001
@@ -156,16 +183,65 @@ defmodule BezgelorWorld.E2E.ExolabPrimeWalkTest do
     {bot, Enum.map([start | steps], &Tuple.to_list/1)}
   end
 
-  # Attach the TestClient recorder in memory only during the walk. Keep login,
-  # character creation, both setup teleports and all raw packets out of the files.
-  defp record_walk(bot, target) do
+  defp round_trip(bot, points) do
+    bot = place(bot, hd(points))
+    start = server_position(bot)
+    legs = [tl(points), tl(Enum.reverse(points))]
+    {_bot, steps} = record_walk(bot, legs)
+
+    # Each requested turn, including the pad, must occur on the wire in order.
+    left =
+      Enum.reduce(steps, {start, List.flatten(legs)}, fn step, {prev, remaining} ->
+        cost = BezgelorCore.MovementBudget.distance(prev, step)
+        assert cost > 0 and cost <= 1.201
+        [target | rest] = remaining
+
+        hit =
+          BezgelorCore.MovementBudget.distance(step, target) <= 0.001 and
+            abs(elem(step, 1) - elem(target, 1)) <= 0.001
+
+        {step, if(hit, do: rest, else: remaining)}
+      end)
+
+    assert {_, []} = left
+    Enum.map([start | steps], &Tuple.to_list/1)
+  end
+
+  # One recorder spans every target, including the turnaround. Setup
+  # teleports, login and raw packets stay out of the exported files.
+  defp record_walk(bot, legs) do
     {:ok, io} = StringIO.open("")
 
     try do
       recorder = %WireRecording{io: io, started_ms: System.monotonic_time(:millisecond)}
       bot = put_in(bot.client.recorder, recorder)
-      {bot, _} = bot |> Bot.sweep_move_to(target) |> Bot.sweep_pump(500)
-      {put_in(bot.client.recorder, nil), TestClient.recorded_events(bot.client)}
+      id = bot.instance
+
+      bot =
+        Enum.reduce(legs, bot, fn targets, bot ->
+          bot =
+            Enum.reduce(targets, bot, fn target, state -> Bot.sweep_move_to(state, target) end)
+
+          {bot, _} = Bot.sweep_pump(bot, 500)
+          assert %{zone_id: @world, instance_id: ^id} = WorldManager.get_session(bot.account.id)
+          assert_near(server_position(bot), List.last(targets))
+          bot
+        end)
+
+      events = TestClient.recorded_events(bot.client)
+      refute Enum.any?(events, &(&1[:name] in @interruptions or &1[:closed] != nil))
+
+      steps =
+        for %{from: :client, name: :client_entity_command, payload: payload} <- events do
+          assert {:ok, %{complete: true, commands: [{:set_position, point}]}} =
+                   ClientEntityCommand.read(payload)
+
+          point
+        end
+
+      assert length(steps) > 1
+      assert_near(List.last(steps), List.last(List.last(legs)))
+      {put_in(bot.client.recorder, nil), steps}
     after
       StringIO.close(io)
     end
@@ -176,9 +252,9 @@ defmodule BezgelorWorld.E2E.ExolabPrimeWalkTest do
     entity.position
   end
 
-  defp assert_near({x, y, z}, {tx, ty, tz}) do
-    assert_in_delta x, tx, 0.001
-    assert_in_delta y, ty, 0.001
-    assert_in_delta z, tz, 0.001
+  defp assert_near({x, y, z}, {tx, ty, tz}, tolerance \\ 0.001) do
+    assert_in_delta x, tx, tolerance
+    assert_in_delta y, ty, tolerance
+    assert_in_delta z, tz, tolerance
   end
 end

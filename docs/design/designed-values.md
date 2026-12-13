@@ -14339,3 +14339,10 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   samples with 0.10 m tolerance, matching the floor sampling interval. Require the destination floor
   to be within a step of its expected height and replay every proposed route through Bot Kit before
   returning it. The three candidates come from the lab pilot. Status is **designed**.
+- **Connected round trip** in `tools/traversal/roundtrip.py` and the Exo-Lab Prime walk test.
+  Use the outbound ramp waypoints in both directions to keep the two halves comparable.
+  Require each endpoint and intermediate position to agree with its planned leg within 1 mm,
+  allowing for float32 encoding. The nominal pad height is rounded, so the plan can start its
+  return within 1 cm of that reference. Use the server's movement budget distance, which includes
+  ascent and horizontal travel. Check the actual descending path against geometry too.
+  Status is **designed**.

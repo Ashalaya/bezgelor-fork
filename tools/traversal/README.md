@@ -146,6 +146,35 @@ block the center line at prop 4911 and clear the west line. Exit 1 means the mod
 Exit 2 means the comparison is incomplete. The two checks are separate so the test server can run
 without the client archive. The offline step cannot establish which server accepted a trace.
 
+### Walk to the pad and back on the test server
+
+1. Save an outbound crossing on the computer with the archive. Use PowerShell 7 and the same
+   environment as above. Choose `--via east` for the other ramp.
+
+   ```powershell
+   & $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX crossing --via west > .tmp/crossing.json
+   if ($LASTEXITCODE) { throw 'The outbound plan did not pass.' }
+   ```
+
+2. Copy the JSON to the test machine and set `EXOLAB_CROSSING` to the absolute filename there.
+   Repeat the Day One test above with this variable exported in the shell. A single placement at
+   the entrance precedes the full walk. Day One follows the destinations to the pad and then
+   follows the same list in reverse. The test checks the server position and instance at both
+   ends. The recorder runs through the turnaround.
+3. After a successful test, copy all three files from the output directory, including
+   `roundtrip.json`, into a fresh folder on the archive computer. Replay the captured positions
+   against the same outbound plan.
+
+   ```powershell
+   & $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX day-one .tmp/day-one-full --crossing .tmp/crossing.json
+   ```
+
+With `--crossing`, exit 0 also requires an uninterrupted trace along both halves of the plan,
+including the waypoint at the pad. The checker verifies forward progress along each leg, checks
+the Day One movement budget and tests the encoded XYZ segments against static geometry.
+A missing turn, incomplete export or mismatched plan gives exit 2. An obstruction gives exit 1.
+The Windows character has walked sections of the passage. The connected round trip uses a bot.
+
 ## Check positions sent by a headless client
 
 Save the initial XYZ position followed by each proposed XYZ position, in order, for one continuous

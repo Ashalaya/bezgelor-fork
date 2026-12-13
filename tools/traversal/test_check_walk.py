@@ -108,6 +108,10 @@ class TraceTest(unittest.TestCase):
         self.assertEqual([r["status"] for r in report["checks"]], ["blocked", "clear"])
         self.loader.return_value = floor, [-1, -1]
         check(1, "mismatch")
+        save("roundtrip", points)
+        check(2, "unknown")
+        code, invalid = run_cli("day-one", str(files), "--crossing", str(files / "center.json"))
+        self.assertEqual((code, invalid["status"]), (2, "unknown"))
 
     @patch("asyncio.sleep")
     def test_botkit_checks_intermediate_positions_and_turns(self, _sleep):

@@ -13,21 +13,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from exolab import load
 from walk import Body, Scene
 from crossing import ENTRY_SIDE, PAD_SIDE, START_HEIGHTS, crossing, passage
+from roundtrip import check_roundtrip, unique_fields
 
 WORLD = 2173
 BUILD = 16042
 LOWER, UPPER = (-42, -154, -310), (42, -138, 17)
 
 
-def _unique_fields(pairs):
-    record = dict(pairs)
-    if len(record) != len(pairs):
-        raise ValueError("duplicate trace field")
-    return record
-
-
 def read_trace(path):
-    data = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_fields)
+    data = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
     if not isinstance(data, dict) or data.keys() != {"world_id", "build", "mode", "positions"}:
         raise ValueError("expected exactly world_id, build, mode and positions")
     if data["world_id"] != WORLD or data["build"] != BUILD or data["mode"] != "walk":
@@ -78,7 +72,7 @@ def pilot(scene):
     return {"status": _baseline_status(checks + approaches), "checks": checks, "approaches": approaches}
 
 
-def day_one(scene, directory):
+def day_one(scene, directory, plan=None):
     """Compare the two measured Day One walks, including their intermediate wire positions."""
     rows = []
     for route, x in (("center", 0), ("west", -30)):
@@ -96,6 +90,11 @@ def day_one(scene, directory):
                    expected=expected, **asdict(result))
         row["matched"] = all(row[k] == v for k, v in expected.items())
         rows.append(row)
+    trip = directory / "roundtrip.json"
+    if plan is not None:
+        rows.append(check_roundtrip(scene, plan, read_trace(trip)))
+    elif trip.exists():
+        raise ValueError("provide the outbound plan with --crossing to check roundtrip.json")
     return {"status": _baseline_status(rows), "checks": rows}
 
 
@@ -109,6 +108,7 @@ def main(argv=None):
     route.add_argument("--return", dest="reverse", action="store_true", help="walk from the pad to the entrance")
     day = commands.add_parser("day-one", help="check the two exported Elixir Day One walks")
     day.add_argument("directory", type=Path)
+    day.add_argument("--crossing", type=Path, help="outbound Bot Kit plan for the recorded round trip")
     trace = commands.add_parser("trace", help="validate one continuous XYZ walk")
     trace.add_argument("file", type=Path)
     trace.add_argument("--step", type=float, default=Body.step, help="maximum rise or drop in metres")
@@ -128,7 +128,7 @@ def main(argv=None):
         elif args.command == "crossing":
             report.update(crossing(scene, WORLD, args.via, args.reverse))
         elif args.command == "day-one":
-            report.update(day_one(scene, args.directory))
+            report.update(day_one(scene, args.directory, args.crossing))
         else:
             if args.command == "botkit":
                 from botkit_walk import simulate
