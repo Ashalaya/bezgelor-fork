@@ -33,11 +33,17 @@ defmodule BezgelorWorld.Combat.DangerZoneTest do
   # A level 50 Medic with Danger Zone on and a creature `distance` metres in front of it.
   defp medic(ctx, id, distance) do
     player = enter_player(ctx.zone, id, class: 4, level: 50, position: @pos, health: 1_000_000)
-    creature = spawn_creature(ctx.world_id, ahead(@pos, 0.0, distance), health: 1_000_000, level: 50)
+
+    creature =
+      spawn_creature(ctx.world_id, ahead(@pos, 0.0, distance), health: 1_000_000, level: 50)
 
     {:ok, %{spell4IdAugment: augment}} = Amps.get(@amp)
     {world_id, instance} = ctx.zone
-    send(GenServer.whereis(Instance.via_tuple(world_id, instance)), {:spec_auras, player, [], [augment]})
+
+    send(
+      GenServer.whereis(Instance.via_tuple(world_id, instance)),
+      {:spec_auras, player, [], [augment]}
+    )
 
     eventually(
       fn -> Enum.any?(Map.values(auras(ctx, player)), &(&1.spell4_id == augment)) end,
