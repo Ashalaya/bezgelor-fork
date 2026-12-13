@@ -668,5 +668,65 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       state = :sys.get_state(GenServer.whereis(Instance.via_tuple(world_id, instance_id)))
       assert Map.has_key?(state.path_hooks.scanbots, guid)
     end
+
+    # #1611: the client keeps a unit's scan info (ServerPathScientistAddCreatureInfoToCreature) only
+    # for a unit it already has (handler case 0x1403edbae returns when the unit lookup 0x3d90d0
+    # fails), and loses it with the unit. The server marked only the units in range at the summon,
+    # so a scan target that came into view later (walking to it with the bot out) was never shown as
+    # one. A target the player's client gets while the bot is out is marked, and marked again each
+    # time the client gets it back.
+    test "a scan target that comes into view after the summon is marked scannable, again after it left view" do
+      {zone, guid} = start(2, 9_101_022)
+      {world_id, instance_id} = zone
+      state = :sys.get_state(GenServer.whereis(Instance.via_tuple(world_id, instance_id)))
+      conn = state.player_info[guid].connection
+      [%{id: spawner}] = for s <- script_list(zone), s.name == "PathTestSpawner", do: s
+
+      Instance.path_mission(zone, guid, {:request_scanbot, 1})
+      _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
+
+      Instance.scripts(
+        zone,
+        {:trigger, spawner, :on_signal,
+         [{:spawn, @vitalium_crystal, {4160.0, -744.0, -5536.0}}, nil]}
+      )
+
+      [crystal | _] =
+        eventually(
+          fn -> creatures_of(zone, @vitalium_crystal, {4160.0, -744.0, -5536.0}, 10.0) end,
+          2_000
+        )
+
+      unit = crystal.entity.guid
+      assert conn in BezgelorWorld.CreatureViewers.viewers(unit)
+      assert await_marker(unit, 10_000), "the crystal that came into view was never marked"
+
+      # The client forgets it (out of view) and gets it back: marked again.
+      BezgelorWorld.CreatureViewers.remove(unit, conn)
+      _ = collect_packets(2_500)
+      BezgelorWorld.CreatureViewers.add(unit, conn)
+      assert await_marker(unit, 10_000), "the crystal was not marked again on its return"
+    end
+  end
+
+  # ServerPathScientistAddCreatureInfoToCreature for `unit` within `timeout` ms.
+  defp await_marker(unit, timeout) do
+    deadline = System.monotonic_time(:millisecond) + timeout
+    marker_until(unit, deadline)
+  end
+
+  defp marker_until(unit, deadline) do
+    left = deadline - System.monotonic_time(:millisecond)
+
+    receive do
+      {:sent, :server_path_scientist_add_creature_info_to_creature, data, :ok} ->
+        {:ok, id, _} = PacketReader.read_bits(PacketReader.new(data), 32)
+        if id == unit, do: true, else: marker_until(unit, deadline)
+
+      {:sent, _op, _data, _verdict} ->
+        marker_until(unit, deadline)
+    after
+      max(left, 0) -> false
+    end
   end
 end

@@ -5817,7 +5817,13 @@ messages; everything below is ours.
   maxSeekDistance (30), taking scanTimeMS (3.2 s), then minCooldownTimeMs
   (5 s) cooldown; each unit once per player per session; Scan missions +20%
   per scan (five scans), checklist kinds one bit per scan; the scan buff
-  (PathScientistCreatureInfo.spell4IdBuff00) is cast on the player. Live
+  (PathScientistCreatureInfo.spell4IdBuff00) is cast on the player. While the
+  bot is out, the units a scan would count are marked scannable
+  (ServerPathScientistAddCreatureInfoToCreature): those in view at the summon,
+  then, at each 1 s tick, any unit the player's client has and was not marked
+  since (it came into view, came back, or a mission opened). The client keeps
+  the mark only for a unit it has and loses it with the unit (handler
+  0x1403edbae). Units the player has scanned are not marked again. Live
   needed the path action key, whose message we don't know. Where:
   `path/scientist.ex`, `zone/path_hooks.ex`. Status: designed.
 - **Experimentation** completes on the first attempt at the experiment unit
