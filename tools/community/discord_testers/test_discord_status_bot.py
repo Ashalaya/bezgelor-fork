@@ -686,8 +686,21 @@ class BotTest(unittest.TestCase):
         self.assertIn('auth up', text)
         self.assertIn('realm up', text)
         self.assertIn('world up', text)
+        self.assertIn('Players: 12 players online', text)
         self.assertFalse(data.get('flags', 0) & 64)                # not ephemeral
         self.assertEqual(rest.calls('/callback')[0][1], f'{sb.API}/interactions/5000/{ITOKEN}/callback')
+
+    def test_status_shows_the_ptr_player_count_and_an_unknown_count(self):
+        ptr_report = health_report()
+        ptr_report['zones']['players'] = 1
+        live_report = health_report()
+        del live_report['zones']['players']
+        live, ptr = self.health(report=live_report), self.health(report=ptr_report)
+        b, rest = self.bot(live.url, ptr.url)
+        b.handle(interaction('status'))
+        text = self.answer(rest)[1]['content']
+        self.assertIn('Players: player count unavailable', text)
+        self.assertIn('PTR: online (ok), 1 player online', text)
 
     def test_status_when_the_health_endpoint_does_not_answer(self):
         b, rest = self.bot(closed_port_url())

@@ -121,7 +121,8 @@ not a server feature. Standard library only.
            Build: 1a2b3c4d5e                            PTR: 3 players online
            Uptime: 2 d 3 h 7 min
            Listeners: auth up, realm up, world up
-           PTR: online (ok)
+           Players: 12 players online
+           PTR: online (ok), 3 players online
 ```
 
 When the health API does not answer, the reply is "the server is not answering": that is the status. The PTR lines

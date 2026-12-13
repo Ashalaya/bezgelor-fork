@@ -697,19 +697,25 @@ def status_text(live, ptr, ptr_configured):
         if live['uptime'] is not None:
             lines.append(f"Uptime: {uptime_text(live['uptime'])}")
         lines.append('Listeners: ' + ', '.join(f'{n} {live["listeners"][n]}' for n in ('auth', 'realm', 'world')))
+        lines.append(f'Players: {player_count(live)}')
     if ptr_configured:
         lines.append(f'PTR: {NOT_ANSWERING}' if ptr is None
-                     else f"PTR: {STATUS_WORDS.get(ptr['status'], 'unknown')}")
+                     else f"PTR: {STATUS_WORDS.get(ptr['status'], 'unknown')}, {player_count(ptr)}")
     return '\n'.join(lines)
+
+
+def player_count(snap):
+    """'12 players online', '1 player online' or 'player count unavailable'."""
+    n = snap['players']
+    if n is None:
+        return 'player count unavailable'
+    return f"{n} {'player' if n == 1 else 'players'} online"
 
 
 def players_line(label, snap):
     if snap is None:
         return f'{label}: {NOT_ANSWERING}'
-    if snap['players'] is None:
-        return f'{label}: player count unavailable'
-    n = snap['players']
-    return f"{label}: {n} {'player' if n == 1 else 'players'} online"
+    return f'{label}: {player_count(snap)}'
 
 
 def players_text(live, ptr, ptr_configured):
