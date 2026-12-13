@@ -154,7 +154,8 @@ defmodule BezgelorWorld.Mail.Admin do
   Let a held mail through: it is delivered to its recipient now (the recipient is told if
   online) and its expiry starts. Logged as `held_released`.
   """
-  @spec release_held(integer(), integer() | nil) :: {:ok, BezgelorDb.Schema.Mail.t()} | {:error, :not_held}
+  @spec release_held(integer(), integer() | nil) ::
+          {:ok, BezgelorDb.Schema.Mail.t()} | {:error, :not_held}
   def release_held(mail_id, admin_account_id) do
     now = DateTime.utc_now()
 
@@ -189,7 +190,11 @@ defmodule BezgelorWorld.Mail.Admin do
 
       log_held("held_returned", returned, admin_account_id, now)
       Service.push(sender.id, [returned.id])
-      Logger.info("[Mail] admin #{inspect(admin_account_id)} returned held mail #{mail_id} to its sender")
+
+      Logger.info(
+        "[Mail] admin #{inspect(admin_account_id)} returned held mail #{mail_id} to its sender"
+      )
+
       {:ok, returned}
     else
       nil -> {:error, :sender_gone}
@@ -212,7 +217,8 @@ defmodule BezgelorWorld.Mail.Admin do
         message: mail.message,
         credits: BezgelorWorld.Mail.Rules.uncollected_credits(mail),
         cod: 0,
-        attachments: Enum.map(mail.attachments, &%{"item_id" => &1.item_id, "quantity" => &1.quantity}),
+        attachments:
+          Enum.map(mail.attachments, &%{"item_id" => &1.item_id, "quantity" => &1.quantity}),
         admin_account_id: admin_account_id,
         details: %{}
       })

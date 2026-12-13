@@ -33,7 +33,10 @@ defmodule BezgelorWorld.Social.ShadowMuteTest do
   defp shadow(c, extra \\ %{}) do
     {:ok, mute} =
       Moderation.mute(
-        Map.merge(%{character_id: c.id, account_id: c.account_id, mode: "shadow", reason: "spam"}, extra)
+        Map.merge(
+          %{character_id: c.id, account_id: c.account_id, mode: "shadow", reason: "spam"},
+          extra
+        )
       )
 
     mute
@@ -75,7 +78,8 @@ defmodule BezgelorWorld.Social.ShadowMuteTest do
     assert Moderation.shadowed?(sibling.id, a.account_id)
   end
 
-  test "a whisper looks sent, reaches nobody and is never throttled, and is logged as shadowed", %{a: a, b: b} do
+  test "a whisper looks sent, reaches nobody and is never throttled, and is logged as shadowed",
+       %{a: a, b: b} do
     shadow(a)
 
     for n <- 1..60 do
@@ -85,7 +89,10 @@ defmodule BezgelorWorld.Social.ShadowMuteTest do
 
     assert packets(:b) == []
     Moderation.flush()
-    assert [%{shadowed: true, sender_character_id: id, recipient_character_id: rid}] = ChatModeration.search(text: "line 1", sender: a.name, limit: 1)
+
+    assert [%{shadowed: true, sender_character_id: id, recipient_character_id: rid}] =
+             ChatModeration.search(text: "line 1", sender: a.name, limit: 1)
+
     assert id == a.id and rid == b.id
   end
 
@@ -106,7 +113,8 @@ defmodule BezgelorWorld.Social.ShadowMuteTest do
   test "a channel line is logged as shadowed and the throttle gives nothing away", %{a: a} do
     shadow(a)
 
-    for n <- 1..40, do: assert(:ok = Moderation.shadow_line(record(a), 18, 5, "channel talk #{n}"))
+    for n <- 1..40,
+        do: assert(:ok = Moderation.shadow_line(record(a), 18, 5, "channel talk #{n}"))
 
     Moderation.flush()
     rows = ChatModeration.search(sender: a.name, limit: 100)

@@ -55,7 +55,10 @@ defmodule BezgelorWorld.ShadowMailTest do
     )
   end
 
-  test "the sender sees the same result and pays the postage, the recipient gets nothing", %{sender: s, receiver: r} do
+  test "the sender sees the same result and pays the postage, the recipient gets nothing", %{
+    sender: s,
+    receiver: r
+  } do
     shadow(s)
 
     assert [%ServerCombatReward{new_value: 99_950}, %ServerMailResult{action: 1, result: :ok}] =
@@ -66,7 +69,10 @@ defmodule BezgelorWorld.ShadowMailTest do
     assert Db.count(r.character.id) == 0
   end
 
-  test "the mail is held for an administrator, with items and credits kept", %{sender: s, receiver: r} do
+  test "the mail is held for an administrator, with items and credits kept", %{
+    sender: s,
+    receiver: r
+  } do
     shadow(s)
     sword = give(s, @single, 1)
 
@@ -116,9 +122,14 @@ defmodule BezgelorWorld.ShadowMailTest do
     assert Db.list_held() == []
   end
 
-  test "mail to a character that does not exist still fails for a shadow-muted sender", %{sender: s} do
+  test "mail to a character that does not exist still fails for a shadow-muted sender", %{
+    sender: s
+  } do
     shadow(s)
-    assert [%ServerMailResult{result: result}] = Mail.send_mail(ctx(s), send_req(%{character: %{name: "Nobodyhere"}}))
+
+    assert [%ServerMailResult{result: result}] =
+             Mail.send_mail(ctx(s), send_req(%{character: %{name: "Nobodyhere"}}))
+
     assert result != :ok
   end
 end

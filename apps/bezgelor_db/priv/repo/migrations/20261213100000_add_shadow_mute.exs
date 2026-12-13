@@ -6,17 +6,17 @@ defmodule BezgelorDb.Repo.Migrations.AddShadowMute do
   # held back (no foreign key: held mail must stay held even if the mute row were ever removed).
   def change do
     alter table(:chat_mutes) do
-      add :mode, :string, null: false, default: "normal"
+      add(:mode, :string, null: false, default: "normal")
     end
 
     alter table(:chat_logs) do
-      add :shadowed, :boolean, null: false, default: false
+      add(:shadowed, :boolean, null: false, default: false)
     end
 
     alter table(:character_mail) do
-      add :held_mute_id, :bigint
+      add(:held_mute_id, :bigint)
     end
 
-    create index(:character_mail, [:held_mute_id], where: "held_mute_id IS NOT NULL")
+    create(index(:character_mail, [:held_mute_id], where: "held_mute_id IS NOT NULL"))
   end
 end

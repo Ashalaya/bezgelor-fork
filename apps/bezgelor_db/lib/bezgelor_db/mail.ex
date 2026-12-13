@@ -192,7 +192,8 @@ defmodule BezgelorDb.Mail do
   Let a held mail through: it is the recipient's from `now` on (its expiry starts then). `{:ok,
   mail}`, or `{:error, :not_held}`.
   """
-  @spec release_held(integer(), DateTime.t(), DateTime.t() | nil) :: {:ok, Mail.t()} | {:error, :not_held}
+  @spec release_held(integer(), DateTime.t(), DateTime.t() | nil) ::
+          {:ok, Mail.t()} | {:error, :not_held}
   def release_held(id, now, expires_at) do
     {n, _} =
       from(m in Mail, where: m.id == ^id and not is_nil(m.held_mute_id))
