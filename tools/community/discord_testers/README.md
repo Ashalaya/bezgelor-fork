@@ -110,10 +110,10 @@ journalctl --user -u bezgelor-discord-testers.service
 
 Run a dry run by hand first and read it; the service applies.
 
-## Status bot (/status, /player-count and /player-details)
+## Status bot (/status, /player-count, /player-details and /records)
 
 `discord_status_bot.py` lets the owner and the members holding the **Contributor** role in the Bezgelor Discord ask
-the bot three things. It is the same bot (same application, same token) as the scripts above, and an operator script,
+the bot four things (`/records` has its own section below). It is the same bot (same application, same token) as the scripts above, and an operator script,
 not a server feature. Standard library only.
 
 ```
@@ -134,8 +134,8 @@ When the health API does not answer, the reply is "the server is not answering":
 appear only when `BEZGELOR_PTR_HEALTH_URL` is set.
 
 ```
-python3 discord_status_bot.py --check       # print both answers from the health API; does not touch Discord
-python3 discord_status_bot.py --register    # once: create /status, /player-count and /player-details in the guild
+python3 discord_status_bot.py --check       # print the answers (and /records when configured); no Discord
+python3 discord_status_bot.py --register    # create /status, /player-count, /player-details and /records in the guild
 python3 discord_status_bot.py               # run (the systemd service does this)
 ```
 
@@ -184,12 +184,13 @@ mistake in Discord's settings cannot open the commands to everyone.
 
 ### What it refuses
 
-* Anything but the two slash commands of this application: buttons, menus, autocomplete, modals, context menus and
-  unknown names are ignored, and there is no command that changes anything.
+* Anything but this application's slash commands: buttons, menus, autocomplete, modals, context menus and unknown
+  names are ignored. The only commands that change anything are `/rescue` and `/restore`, which exist only when the
+  admin API is configured and answer only the users listed for them (see "/rescue and /restore").
 * Any other Discord server, and direct messages (no reply at all).
 * Members who are not allowed (above).
-* More than 3 attempts per user per minute (`RATE_PER_USER`) or 30 in all (`RATE_GLOBAL`), denied ones included:
-  the user gets a short "too many requests" note that only they see.
+* More than 3 attempts per user per minute (`RATE_PER_USER`; a `/records` counts as 2) or 30 in all
+  (`RATE_GLOBAL`), denied ones included: the user gets a short "too many requests" note that only they see.
 * The token is read from the env file (mode 600, or refused), never printed or logged; the log has connection
   events and, every hour, counts (answered, denied, limited, ignored, errors), never names or command text, and user
   ids only for denied attempts with `--verbose`.
@@ -217,7 +218,7 @@ mistake in Discord's settings cannot open the commands to everyone.
 4. **Register the commands once:**
    `python3 /opt/bezgelor-tools/discord_status_bot.py --register --env-file /etc/bezgelor/discord-status-bot.env`.
    They are guild commands, so they appear at once. It replaces this application's commands in that guild with
-   exactly these two; run it again only when they change. If it answers 403, open the bot's invite URL again with
+   exactly these three (the list is replaced as a whole); run it again only when they change. If it answers 403, open the bot's invite URL again with
    the scopes `bot` and `applications.commands` and permissions 0 (that adds no permission).
 5. **Show them to Contributors.** The commands start hidden from everyone but administrators. In Discord: Server
    Settings, Integrations, the bot, Manage; under Roles & Members add **Contributor** (for both commands, or for
@@ -230,3 +231,148 @@ mistake in Discord's settings cannot open the commands to everyone.
    (or a warning that it answers nobody) and `gateway ready`; type `/status` in Discord as a Contributor, and ask
    someone without the role to try: they should get "You do not have access to this command."
    To stop it answering: `systemctl disable --now bezgelor-discord-status-bot`.
+
+### /records
+
+A public reply comparing the last complete UTC day with the day before (day-over-day, DoD) and with the same
+weekday a week earlier (week-over-week, WoW), each line with the best day since that count began (🏆), then
+all-time totals. Counts and dates
+only, never a name or an id. Days are **UTC** days (the login streak counts UTC days too). It looks like this
+(production, 6 December, shortened):
+
+```
+📊 Bezgelor records (UTC days)
+👥 Today so far: 24 players at the peak · yesterday 46 · same day last week 33
+🏆 All-time peak: 46 on Sun 6 Dec
+
+📅 Sun 6 Dec vs the day before (day-over-day, DoD) and vs Sun 29 Nov (week-over-week, WoW)
+🔑 Logins: 763 · DoD 🔼 +32% · WoW 🔼 ×64 · 🏆 new best
+⚔️ Dungeon bosses defeated: 3 · DoD ➖ · WoW 🔼 from 0 · 🏆 equals the best
+🏹 Expedition and adventure bosses defeated: 101 · DoD 🔼 +74% · WoW 🔼 from 0 · 🏆 new best
+🐉 Raid bosses defeated: 0 · DoD ➖ · WoW ➖ · 🏆 none yet
+💰 Gold earned: 1,290 gold · DoD 🔼 +41% · WoW 🔼 ×987 · 🏆 new best
+💸 Gold spent: 276 gold · DoD 🔽 −32% · WoW 🔼 ×4,563 · 🏆 best 500 gold (Fri 4 Dec)
+...
+
+📚 All time (since each count began)
+📜 Quests completed (all time): 38,201 · 🎉 passed 30,000 since yesterday
+⚔️ Dungeon bosses defeated (all time): 10 · 🎉 passed 10 since yesterday
+🏹 Expedition and adventure bosses defeated (all time): 178 · 🎉 passed 100 since yesterday
+🔥 Longest login streak running: 8 days
+```
+
+🔼 🔽 ➖ are up, down and the same; "×64" is a rise of ten times or more; "no data yet" means that day is before the
+count began (a day after it with no rows counts as 0; the boss counts began with the combat events, on 29 November,
+so a day without a raid boss is 0). 🎉 appears when an all-time total passed a round number (a multiple of its
+largest power of ten) yesterday or today. Money is shown as players see it: whole gold (10,000 copper) from 1 gold
+up, silver below that; percentages are worked out on the exact amounts. The reply stays within Discord's 2,000
+(counted in UTF-16 units, where an emoji is two): when the numbers grow past that, the repeated "(all time)" goes
+first, and only then whole lines from the end, ending with "…".
+
+**Where the numbers come from.** The production event store, read by two constant queries (`RECENT_SQL` and
+`HISTORY_SQL` in the script; nothing from Discord reaches them, and a test checks they are sent byte for byte):
+
+| Line | Source |
+|---|---|
+| Peak players | `event_rollups` `world.online` / `global` / `players`: the day's highest per-minute maximum |
+| Logins | `game_events` `session.login` (a password login at the auth server; not `session.connected`) |
+| New characters | `character.created` (it matches `characters.inserted_at`) |
+| Quests, creatures, deaths, level-ups | `quest.completed`; `combat.kill` (one row per creature killed by players); `combat.death` (any killer); `character.level_up` (one row per level) |
+| Dungeon, expedition and adventure, raid bosses defeated | `encounter.defeated` of a creature in the script's `BOSSES` table for that world, each (world, instance, creature) once a day, so a wipe and a re-kill in one run counts once (see "Bosses" below) |
+| Gold earned, spent | `currency.changed` in the player's money (character currency 1: `subject_id` 1, or `data.currency_type` 1 on quest and reward rows; amounts in copper), positive and negative amounts, without transfers between players (`mail`, `mail_send`, `trade`, `cod`). Earned: loot, quest and reward money, vendor sales, salvage. Spent: vendor purchases and buybacks, repairs, taxis and transport, abilities, housing, costumes and dyes, market and postage fees |
+| Player mails | `mail.sent` with `kind` player (system mails left out) |
+| Public events finished (per player) | `public_event.finished`: one per player finishing an event (the store has no run id, so runs are not counted) |
+| Login streak | `account_daily_logins.streak_days` of accounts that logged in today or yesterday: the longest streak still running (the longest ever is not stored) |
+
+**Bosses.** `BOSSES` in the script is a constant derived from the instance data
+(`apps/bezgelor_data/priv/data/instances/*.json`): every encounter with role `boss`, normal and veteran creature ids
+and the units of multi-creature fights (Stormtalon's Lair has no roles: its three bosses count, its two "(optional,
+random)" minibosses do not). Three groups, three lines: "dungeon", the classic five-player dungeons (Stormtalon's
+Lair, Skullcano, Sanctuary of the Swordmaiden, Ruins of Kel Voreth, Protogames Academy, Ultimate Protogames: 6
+worlds, 52 creature ids); "expedition", the expeditions and adventures (8 expeditions, Fragment Zero among them, and 6
+adventures: 14 worlds, 100 ids); "raid" (Datascape, Genetic Archives, Redmoon Terror, Initialization Core Y-83: 4
+worlds, 57 ids). Minibosses, ordinary enemies a script runs as encounters (Fragment Zero's waves, about 4,100 of its 4,300
+`encounter.defeated` rows), the new player tutorial (world 3460), micro instances, PvP maps and open-world bosses
+(world 51) are not counted. A test checks the table against the data both ways; regenerate it when the data changes.
+On production up to 7 December: dungeons 10 (Protogames Academy, all its first boss), expeditions and adventures
+178 (all Fragment Zero, in 53 runs), raids 0.
+
+The recent query (the last 9 UTC days) runs at most once a minute and reads only the recent partitions; the history
+query (every complete day: best days, totals, when each count began) at most every 10 minutes or when the UTC day
+changes. On production on 7 December (04:30 UTC), run as the role: 0.46 s and 0.07 s for the recent pair, 0.40 s and
+0.22 s for the history pair. The history query reads every day, so it grows with the store; it is cached and has an
+8 s statement timeout. A failure is never cached.
+
+**Fail safe.** The reply is always deferred ("thinking...") and then edited. When `psql` is missing, the database
+does not answer, a query fails or times out (a missing grant included), or a row is not a count, the reply is
+"Bezgelor records are unavailable right now." The log gives the reason in a word; psql's own error text is never
+logged.
+
+**How it reads the database: `psql` over the local socket, as itself.** The script stays standard library only, so
+it runs the `psql` client as the bot's own OS user:
+
+```
+psql -h /var/run/postgresql -d bezgelor_production -U bezgelor-discord -X -q -A -t -F <tab> -v ON_ERROR_STOP=1 -f -
+```
+
+The role is named like the service's Unix user, `bezgelor-discord`, so Postgres's peer authentication on the local
+socket lets it in with no password, no connection string and no `pg_ident.conf` mapping. `default_transaction_read_only=on`
+and a statement timeout are also set in `PGOPTIONS` and at the top of each script; those are belt and braces, the role's
+grants and settings are what make it read-only. The env file can change the socket directory, the database, the role
+and the psql binary (`BEZGELOR_RECORDS_SOCKET_DIR`, `BEZGELOR_RECORDS_DATABASE`, `BEZGELOR_RECORDS_ROLE`,
+`BEZGELOR_RECORDS_PSQL`); the defaults are production's. Each value is checked so psql cannot read it as an option.
+
+**The role exists on production** (created by the operator with the owner's approval, 2026-12-06). For the record,
+its definition as read back from `pg_roles` and the grants as `information_schema` lists them:
+
+```sql
+CREATE ROLE "bezgelor-discord" LOGIN NOSUPERUSER NOINHERIT NOBYPASSRLS CONNECTION LIMIT 3;
+ALTER ROLE "bezgelor-discord" SET default_transaction_read_only = on;
+ALTER ROLE "bezgelor-discord" SET statement_timeout = '8s';
+ALTER ROLE "bezgelor-discord" SET idle_in_transaction_session_timeout = '10s';
+GRANT SELECT ON game_events, event_rollups TO "bezgelor-discord";          -- the partitioned parents
+GRANT SELECT (id, inserted_at, deleted_at) ON characters TO "bezgelor-discord";
+GRANT SELECT (account_id, total_days, streak_days, last_login_on) ON account_daily_logins TO "bezgelor-discord";
+```
+
+The queries read `game_events`, `event_rollups` and `account_daily_logins(streak_days, last_login_on)`; without the
+last two columns the history query is refused and every `/records` answers "unavailable". `characters` is not read
+(the event store has the same numbers), so its grant could go. Run as the role, `SELECT name FROM characters` is
+refused.
+
+To switch it on: deploy the script, restart the service, check with `--check` (it prints the `/records` reply), run
+`--register` once more (step 4) and allow Contributor on `/records` in Integrations (step 5).
+
+### /rescue and /restore (game-master commands, owner only)
+
+Two commands for the everyday asks of a stuck player and a lost item. They call the server's **admin API**
+(`BezgelorApi.Admin.Router`, docs/deploy/README.md, "The admin API"), which listens on 127.0.0.1 only, does exactly
+these four things and audits each one under the owner's account in the portal's audit log:
+
+```
+/rescue character:<name> [reason]                       to the bind point, else the faction capital, else the
+                                                        starting place; online now, offline at the next login
+/restore item character:<name> item_id:<id> [count] [reason]    mail the item from the Game Master
+/restore mail character:<name>                          list the character's removed mail (log id, date, contents)
+/restore mail character:<name> log_id:<id> [again] [reason]     send that mail's contents again (once, unless again)
+```
+
+**Who:** only the Discord user ids in `DISCORD_GM_USER_IDS`. Roles, `DISCORD_ADMIN_USER_IDS` and the guild owner do
+not count for these two; with the list empty nobody is answered. Everyone else gets "You do not have access to this
+command." and the admin API is not called.
+
+**Answers** are ephemeral (only the caller sees them) and built from fixed words, numbers, and the character and item
+names the admin API returns (shown only when they are plain text). The caller's text, the reason and mail subjects
+are never repeated. Each costs 2 against the per-user rate limit; the admin API allows 30 requests a minute.
+
+**Switching them on:**
+
+1. On the server, a token: `openssl rand -hex 32`. Put it in the instance's env file as `ADMIN_API_TOKEN`, with
+   `ADMIN_API_ACCOUNT_ID=<the owner's account id>`, and restart the instance (the admin API starts only with both).
+2. In `/etc/bezgelor/discord-status-bot.env`: `BEZGELOR_ADMIN_API_TOKEN=<the same token>` and
+   `DISCORD_GM_USER_IDS=<your Discord user id>` (`BEZGELOR_ADMIN_API_URL` defaults to `http://127.0.0.1:4004`; it
+   must be http on a loopback address).
+3. `--register` once more (the two commands are registered only when the token is set), restart the bot. Leave the
+   two commands hidden in Integrations: the bot's own check is the one that counts.
+
+Without the token the bot registers and answers neither command, exactly as before.

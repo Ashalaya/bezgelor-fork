@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
-"""Answer /status, /player-count and /player-details in the Bezgelor Discord. README.md in this folder ("Status bot") is the runbook.
+"""Answer /status, /player-count, /player-details and /records in the Bezgelor Discord. README.md in this folder
+("Status bot") is the runbook.
 
     python3 discord_status_bot.py --register    # once: create the slash commands in the guild
-    python3 discord_status_bot.py --check       # print the answers from the health API; no Discord
+    python3 discord_status_bot.py --check       # print the answers (health API, and /records when configured)
     python3 discord_status_bot.py               # run: connect to the gateway and answer (the systemd service)
 
 It reads the server's loopback health API (`GET <BEZGELOR_HEALTH_URL>/health`, and the PTR's when
 BEZGELOR_PTR_HEALTH_URL is set) and answers with the status, build, uptime, the three listeners and the number of
 players in the world. /player-details also reads `<BEZGELOR_HEALTH_URL>/api/v1/players/online` on the same loopback
 API and lists the online characters' names: only `character_name`, and only names made of letters; no account,
-position or anything else about a player is ever read into a reply. Nothing listens: the bot keeps one outbound websocket to Discord's gateway (intents 0, no privileged intent)
-and answers each command with the interaction callback over REST.
+position or anything else about a player is ever read into a reply. Nothing listens: the bot keeps one outbound
+websocket to Discord's gateway (intents 0, no privileged intent) and answers each command with the interaction
+callback over REST. /records reads daily counts from the production database with `psql` over the local socket as the
+read-only role named like the bot's OS user (peer authentication; two constant queries, see "/records" below): counts
+and dates only.
 
-Safety: answers only application commands named status, player-count or player-details, from its own application, in the configured
+Safety: answers only application commands named status, player-count, player-details or records, from its own application, in the configured
 guild (DMs and other guilds are ignored), and only to members holding a role in DISCORD_ALLOWED_ROLE_IDS, users in
 DISCORD_ADMIN_USER_IDS or the guild owner, checked here on every command (nobody when both lists are empty; anyone
 else gets an ephemeral "You do not have access to this command."); per-user and global rate limits; never echoes user input (replies are
-built from fixed text, whitelisted words and numbers, with mentions disabled); no write command exists; the token
+built from fixed text, whitelisted words and numbers, with mentions disabled); the only commands that change anything,
+/rescue and /restore, exist only with an admin API token, answer only DISCORD_GM_USER_IDS, and act through the server's
+loopback admin API (README.md, "/rescue and /restore"); the token
 comes from an env file that must be mode 600, and is never printed or logged; logs carry counts only.
 
 Standard library only: the websocket client (RFC 6455: handshake, masking, ping/pong, close, fragmentation) is
@@ -26,6 +32,7 @@ disallowed intents), so systemd does not restart it in a loop.
 import argparse
 import base64
 import collections
+import datetime
 import hashlib
 import ipaddress
 import json
@@ -40,6 +47,7 @@ import socket
 import ssl
 import stat
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -54,6 +62,7 @@ USER_AGENT = 'DiscordBot (https://github.com/jrimmer/bezgelor, 1.0) bezgelor-dis
 ENV_NAME = 'discord-status-bot.env'
 DEFAULT_ENV = os.path.expanduser('~/.config/bezgelor/' + ENV_NAME)
 DEFAULT_HEALTH = 'http://127.0.0.1:4002'
+DEFAULT_ADMIN_API = 'http://127.0.0.1:4004'
 CACHE_SECONDS = 10.0
 HEALTH_TIMEOUT = 2.0
 MAX_HEALTH_BYTES = 1 << 20
@@ -62,7 +71,46 @@ COMMANDS = {
     'status': 'Is the Bezgelor server up? Status, build, uptime and listeners.',
     'player-count': 'How many players are online (and on the PTR).',
     'player-details': 'Who is online: the count and the character names (and the PTR\'s).',
+    'records': 'Daily numbers day over day and week over week, best days and all-time totals.',
 }
+# The game-master commands (README.md, "/rescue and /restore"): registered and answered only when the admin API
+# token is set, and only for DISCORD_GM_USER_IDS. Every answer is ephemeral.
+GM_COMMANDS = {
+    'rescue': {
+        'description': 'Move a character to safety: its bind point, else its capital, else its starting place.',
+        'options': [
+            {'type': 3, 'name': 'character', 'description': 'The character, by name', 'required': True,
+             'max_length': 32},
+            {'type': 3, 'name': 'reason', 'description': 'For the audit log', 'max_length': 300},
+        ],
+    },
+    'restore': {
+        'description': 'Give a character back an item, or send a removed mail again.',
+        'options': [
+            {'type': 1, 'name': 'item', 'description': 'Mail an item to a character from the Game Master',
+             'options': [
+                 {'type': 3, 'name': 'character', 'description': 'The character, by name', 'required': True,
+                  'max_length': 32},
+                 {'type': 4, 'name': 'item_id', 'description': 'The item id', 'required': True,
+                  'min_value': 1, 'max_value': 2147483647},
+                 {'type': 4, 'name': 'count', 'description': 'How many (default 1)', 'min_value': 1,
+                  'max_value': 1000},
+                 {'type': 3, 'name': 'reason', 'description': 'For the audit log', 'max_length': 300},
+             ]},
+            {'type': 1, 'name': 'mail', 'description': 'List removed mail, or send one again by its log id',
+             'options': [
+                 {'type': 3, 'name': 'character', 'description': 'The character, by name', 'required': True,
+                  'max_length': 32},
+                 {'type': 4, 'name': 'log_id', 'description': 'Send this one again (from the list)',
+                  'min_value': 1, 'max_value': 9007199254740991},
+                 {'type': 5, 'name': 'again', 'description': 'Send it even if it was restored before'},
+                 {'type': 3, 'name': 'reason', 'description': 'For the audit log', 'max_length': 300},
+             ]},
+        ],
+    },
+}
+# What a command costs against the per-user rate limit (/records runs database queries; the GM commands write).
+COMMAND_COST = {'records': 2, 'rescue': 2, 'restore': 2}
 # Close codes after which retrying cannot help (bad token, sharding, API version, intents).
 FATAL_CLOSES = {4004, 4010, 4011, 4012, 4013, 4014}
 # Close codes after which the session cannot be resumed.
@@ -134,6 +182,13 @@ class Config:
     global_limit: tuple = (30, 60)     # attempts in all per window
     allowed_role_ids: frozenset = frozenset()   # members holding one of these Discord roles are answered
     admin_user_ids: frozenset = frozenset()     # and these Discord users (the guild owner too, when either is set)
+    records_socket_dir: str = '/var/run/postgresql'     # /records: psql over this local socket directory,
+    records_database: str = 'bezgelor_production'        # to this database,
+    records_role: str = 'bezgelor-discord'               # as this role: the bot's own OS user (peer authentication)
+    records_psql: str = 'psql'
+    admin_api_url: str = DEFAULT_ADMIN_API                 # /rescue and /restore: the admin API on this host,
+    admin_api_token: str = field(default=None, repr=False)  # its token (off while unset),
+    gm_user_ids: frozenset = frozenset()                    # and the only Discord users they answer
 
 
 def _url(name, value):
@@ -159,6 +214,20 @@ def _ids(name, value):
         if not SNOWFLAKE.fullmatch(i):
             raise ConfigError(f'{name} must be a comma-separated list of Discord ids (digits)')
     return frozenset(ids)
+
+
+PG_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_-]{0,62}')
+SOCKET_DIR = re.compile(r'/[A-Za-z0-9._/-]{1,200}')
+PSQL_PATH = re.compile(r'psql|/[A-Za-z0-9._/-]{1,200}')
+
+
+def _records_setting(name, value, default, pattern):
+    """A /records connection setting: a socket directory, a database or role name, or the psql path. Each is checked
+    so nothing in it can be read by psql as an option."""
+    value = (value or '').strip() or default
+    if not pattern.fullmatch(value):
+        raise ConfigError(f'{name} is not valid (README.md, "/records")')
+    return value
 
 
 def read_env_file(path):
@@ -196,7 +265,35 @@ def load_config(path):
         global_limit=_limit('RATE_GLOBAL', v.get('RATE_GLOBAL'), (30, 60)),
         allowed_role_ids=_ids('DISCORD_ALLOWED_ROLE_IDS', v.get('DISCORD_ALLOWED_ROLE_IDS')),
         admin_user_ids=_ids('DISCORD_ADMIN_USER_IDS', v.get('DISCORD_ADMIN_USER_IDS')),
+        records_socket_dir=_records_setting('BEZGELOR_RECORDS_SOCKET_DIR', v.get('BEZGELOR_RECORDS_SOCKET_DIR'),
+                                            '/var/run/postgresql', SOCKET_DIR),
+        records_database=_records_setting('BEZGELOR_RECORDS_DATABASE', v.get('BEZGELOR_RECORDS_DATABASE'),
+                                          'bezgelor_production', PG_NAME),
+        records_role=_records_setting('BEZGELOR_RECORDS_ROLE', v.get('BEZGELOR_RECORDS_ROLE'), 'bezgelor-discord',
+                                      PG_NAME),
+        records_psql=_records_setting('BEZGELOR_RECORDS_PSQL', v.get('BEZGELOR_RECORDS_PSQL'), 'psql', PSQL_PATH),
+        admin_api_url=_admin_url(v.get('BEZGELOR_ADMIN_API_URL') or DEFAULT_ADMIN_API),
+        admin_api_token=_admin_token(v.get('BEZGELOR_ADMIN_API_TOKEN')),
+        gm_user_ids=_ids('DISCORD_GM_USER_IDS', v.get('DISCORD_GM_USER_IDS')),
     )
+
+
+def _admin_url(value):
+    """The admin API's base URL: http on a loopback address only (the API listens on 127.0.0.1 alone)."""
+    value = _url('BEZGELOR_ADMIN_API_URL', value)
+    p = urllib.parse.urlparse(value)
+    if p.scheme != 'http' or p.hostname not in ('127.0.0.1', 'localhost', '::1') or p.path not in ('', '/'):
+        raise ConfigError('BEZGELOR_ADMIN_API_URL must be http://127.0.0.1:<port> (the admin API is loopback only)')
+    return value
+
+
+def _admin_token(value):
+    value = (value or '').strip()
+    if not value:
+        return None
+    if len(value) < 32 or not re.fullmatch(r'[\x21-\x7e]+', value):
+        raise ConfigError('BEZGELOR_ADMIN_API_TOKEN must be 32 or more printable characters (README.md, "/rescue")')
+    return value
 
 
 def log_access(cfg):
@@ -207,6 +304,8 @@ def log_access(cfg):
     else:
         LOG.info('answering the holders of %d role(s), %d admin user(s) and the guild owner',
                  len(cfg.allowed_role_ids), len(cfg.admin_user_ids))
+    if cfg.admin_api_token:
+        LOG.info('/rescue and /restore: on, for %d user(s)', len(cfg.gm_user_ids))
 
 
 def default_env_file():
@@ -777,6 +876,580 @@ def player_details_text(live, ptr, ptr_configured, live_names, ptr_names):
         lines += [players_line('PTR', ptr), names_line(ptr, ptr_names)]
     return '\n'.join(line for line in lines if line)
 
+# -- /records ---------------------------------------------------------------------------------------------------
+#
+# Two constant queries, run by `psql` as a SELECT-only role (README.md, "/records"); nothing from Discord ever
+# reaches them. Each prints rows of four tab-separated fields: kind, UTC day, metric, count. Days are UTC days.
+#
+# The metrics, verified against the production event store (2026-12-06):
+#   logins       session.login: a password login at the auth server (not session.connected, a bare TCP accept)
+#   created      character.created (matches characters.inserted_at day by day)
+#   quests       quest.completed
+#   kills        combat.kill: one row per creature killed by players
+#   dungeon_bosses, expedition_bosses, raid_bosses
+#                encounter.defeated of a creature BOSSES lists for that world: distinct (world, instance, creature) a
+#                day, so a wipe and a re-kill in one run, or several rows of one fight, count once
+#   deaths       combat.death: one row per player death (creature, environment or player killer)
+#   levels       character.level_up: one row per level (every row so far is one level)
+#   money_in     currency.changed in the player's money (character currency 1, which the database and the event
+#                store call "credits"; amounts are copper, 10,000 copper = 1 gold) with a positive amount, without
+#                the transfers between players (mail, trade, cod): loot, vendor sales, salvage, quest and reward
+#                money. Loot, vendor and salvage rows carry the currency in subject_id; quest and reward rows carry
+#                it as data.currency_type with subject_id NULL.
+#   money_out    the negative ones, without the transfers (mail_send, trade, cod): vendor purchases and buybacks,
+#                repairs, taxis and transport, abilities, housing, costumes and dyes, market and postage fees
+#   mails        mail.sent with kind player (the system mails, rewards and returns, are left out)
+#   events       public_event.finished: one row per player finishing a public event (there is no run id)
+#   players      world.online in event_rollups: the highest number of players online in a minute of the day
+
+METRICS = (
+    ('logins', '🔑', 'Logins'),
+    ('created', '🆕', 'New characters'),
+    ('quests', '📜', 'Quests completed'),
+    ('kills', '🗡️', 'Creatures defeated'),
+    ('dungeon_bosses', '⚔️', 'Dungeon bosses defeated'),
+    ('expedition_bosses', '🏹', 'Expedition and adventure bosses defeated'),
+    ('raid_bosses', '🐉', 'Raid bosses defeated'),
+    ('deaths', '💀', 'Player deaths'),
+    ('levels', '⬆️', 'Level-ups'),
+    ('money_in', '💰', 'Gold earned'),
+    ('money_out', '💸', 'Gold spent'),
+    ('mails', '📬', 'Player mails sent'),
+    ('events', '🎪', 'Public events finished (per player)'),
+)
+METRIC_KEYS = tuple(k for k, _e, _l in METRICS)
+MONEY_KEYS = ('money_in', 'money_out')
+DATABASE_MONEY_NAME = 'credits'      # what the database and the event store call currency 1; never in a reply
+# A count begins on its first day above zero, except the bosses: zero is a real answer for them (raids), and
+# encounter.defeated began with the combat events, on the first day of combat.kill.
+COUNTED_SINCE = {'dungeon_bosses': 'kills', 'expedition_bosses': 'kills', 'raid_bosses': 'kills'}
+DISCORD_LIMIT = 2000
+TOTALS = (('quests', '📜', 'Quests completed'), ('kills', '🗡️', 'Creatures defeated'),
+          ('dungeon_bosses', '⚔️', 'Dungeon bosses defeated'),
+          ('expedition_bosses', '🏹', 'Expedition and adventure bosses defeated'),
+          ('raid_bosses', '🐉', 'Raid bosses defeated'),
+          ('deaths', '💀', 'Player deaths'), ('levels', '⬆️', 'Levels gained'))
+
+# The bosses counted by /records: (world id, instance, boss creature ids, normal and veteran), derived from the
+# instance data (apps/bezgelor_data/priv/data/instances/*.json): every encounter with role "boss" (Stormtalon's Lair
+# gives no roles: its three bosses, not its two "(optional, random)" minibosses), creature_id and the creatures of
+# multi-unit fights. Group "dungeon": the classic five-player dungeons (kind dungeon); "expedition": expeditions and
+# adventures; "raid": raids. Micro instances, the
+# tutorials (the new player experience, world 3460), PvP maps and open-world bosses are not instances of either.
+# Ordinary enemies a script runs as encounters (Fragment Zero's waves) are not bosses. A test checks this against
+# the data both ways; regenerate it when the data changes.
+BOSSES = {
+    'dungeon': (
+        (382, 'stormtalons-lair', (17160, 17163, 17166, 32703, 33405, 33406)),
+        (1263, 'skullcano', (24475, 24486, 24489, 24893, 24894, 24895)),
+        (1271, 'sanctuary-of-the-swordmaiden', (28599, 28600, 28720, 28721, 28727, 28728, 28732, 28733, 28735, 28736)),
+        (1336, 'ruins-of-kel-voreth', (32531, 32533, 32534, 32535, 32536, 32539)),
+        (2980, 'ultimate-protogames', (61417, 61463, 61468, 62010, 62324, 62428, 62575, 62902, 63319, 65794)),
+        (3173, 'protogames-academy', (67475, 67594, 67663, 67668, 67757, 67944, 68096, 71082, 71203, 71205, 71209, 71226, 71319, 71538)),
+    ),
+    'expedition': (
+        (1149, 'hycrest-insurrection', (17928, 18445, 23503, 48373, 48613, 48617, 48778, 50758)),
+        (1181, 'malgrave-trail', (19665, 19818, 20584, 20814, 20828, 34427)),
+        (1232, 'infestation', (26833, 69019)),
+        (1233, 'siege-of-tempest-refuge', (21544, 21545, 21546, 21547, 21549, 21550, 21551, 21552, 21557, 22166, 22167, 22168, 22169, 22170, 22171, 22176, 22199, 22244, 51576, 51577, 51578, 51579, 51580, 51582, 51583, 51584, 51590)),
+        (1319, 'outpost-m-13', (23455, 23513, 69078)),
+        (1323, 'crimelords-of-whitevale', (23801, 23809, 23832, 40311, 40406, 52091, 52097, 52102, 52186, 52187, 68151, 68152)),
+        (1393, 'war-of-the-wilds', (25952, 25956, 25958, 25967, 25968, 25970, 52497, 52498, 52499)),
+        (1627, 'rage-logic', (32326, 69099)),
+        (2149, 'space-madness', (46483, 46889, 48107, 48353, 69153, 69162, 69170, 69204)),
+        (2183, 'the-gauntlet', (48554, 69305)),
+        (2188, 'deep-space-exploration', (48703, 48704, 69267, 69299)),
+        (3176, 'bay-of-betrayal', (67701, 68206, 68207)),
+        (3180, 'fragment-zero', (67522, 67526, 67527, 67528, 69088, 69635, 69664, 69672, 69673, 69674)),
+        (3404, 'evil-from-the-ether', (71037, 71039, 71287, 71288)),
+    ),
+    'raid': (
+        (1333, 'datascape', (30495, 30496, 30497, 30498, 30499, 30500, 30501, 30502, 30503, 30504, 30505, 46320, 48041, 48213, 48719, 48720, 48724, 48725, 48907)),
+        (1462, 'genetic-archives', (49198, 49395, 52963, 52964, 52968, 52969, 52970, 52971, 52974, 53608, 54027, 54029, 54030, 54031, 54032, 54629, 58345, 62881, 63344)),
+        (3032, 'redmoon-terror', (65758, 65759, 65800, 65997, 65998, 66083, 66084, 66085, 66154, 66165, 66231, 66233, 66234, 68655, 72758, 73622)),
+        (3040, 'initialization-core-y83', (50423, 50472, 50979)),
+    ),
+}
+
+_DAILY = """SELECT to_char(w.d, 'YYYY-MM-DD'), m.k, m.v FROM (
+  SELECT (occurred_at AT TIME ZONE 'UTC')::date AS d,
+    count(*) FILTER (WHERE type = 'session.login') AS logins,
+    count(*) FILTER (WHERE type = 'character.created') AS created,
+    count(*) FILTER (WHERE type = 'quest.completed') AS quests,
+    count(*) FILTER (WHERE type = 'combat.kill') AS kills,
+    count(*) FILTER (WHERE type = 'combat.death') AS deaths,
+    count(*) FILTER (WHERE type = 'character.level_up') AS levels,
+    coalesce(sum(amount) FILTER (WHERE type = 'currency.changed' AND amount > 0 AND character_id IS NOT NULL
+      AND ((subject_type = 'currency' AND subject_id = 1) OR (subject_id IS NULL AND data->>'currency_type' = '1'))
+      AND coalesce(data->>'source', '') NOT IN ('mail', 'trade', 'cod')), 0)::bigint AS money_in,
+    coalesce(-sum(amount) FILTER (WHERE type = 'currency.changed' AND amount < 0 AND character_id IS NOT NULL
+      AND ((subject_type = 'currency' AND subject_id = 1) OR (subject_id IS NULL AND data->>'currency_type' = '1'))
+      AND coalesce(data->>'sink', '') NOT IN ('mail_send', 'trade', 'cod')), 0)::bigint AS money_out,
+    count(*) FILTER (WHERE type = 'mail.sent' AND data->>'kind' = 'player') AS mails,
+    count(*) FILTER (WHERE type = 'public_event.finished') AS events
+  FROM game_events
+  WHERE type IN ('session.login', 'character.created', 'quest.completed', 'combat.kill', 'combat.death',
+                 'character.level_up', 'currency.changed', 'mail.sent', 'public_event.finished')
+    AND occurred_at RANGE
+  GROUP BY 1
+) w LEFT JOIN (
+  SELECT (occurred_at AT TIME ZONE 'UTC')::date AS d,
+    count(DISTINCT (world_id, instance_id, data->>'creature_id'))
+      FILTER (WHERE (world_id, data->>'creature_id') IN (DUNGEON_PAIRS)) AS dungeon_bosses,
+    count(DISTINCT (world_id, instance_id, data->>'creature_id'))
+      FILTER (WHERE (world_id, data->>'creature_id') IN (EXPEDITION_PAIRS)) AS expedition_bosses,
+    count(DISTINCT (world_id, instance_id, data->>'creature_id'))
+      FILTER (WHERE (world_id, data->>'creature_id') IN (RAID_PAIRS)) AS raid_bosses
+  FROM game_events
+  WHERE type = 'encounter.defeated' AND occurred_at RANGE
+  GROUP BY 1
+) b ON b.d = w.d CROSS JOIN LATERAL (VALUES ('logins', w.logins), ('created', w.created), ('quests', w.quests),
+  ('kills', w.kills), ('dungeon_bosses', coalesce(b.dungeon_bosses, 0)),
+  ('expedition_bosses', coalesce(b.expedition_bosses, 0)), ('raid_bosses', coalesce(b.raid_bosses, 0)),
+  ('deaths', w.deaths),
+  ('levels', w.levels), ('money_in', w.money_in), ('money_out', w.money_out), ('mails', w.mails),
+  ('events', w.events)) m(k, v)"""
+
+
+def boss_pairs(group):
+    """The (world, creature) list of one BOSSES group, as SQL: constant text built from the table."""
+    return ', '.join(f"({w}, '{c}')" for w, _s, ids in BOSSES[group] for c in ids)
+
+
+for _group in BOSSES:
+    _DAILY = _DAILY.replace(_group.upper() + '_PAIRS', boss_pairs(_group))
+_PEAKS = """SELECT to_char((minute AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD'), 'players', max(max)::bigint
+FROM event_rollups
+WHERE type = 'world.online' AND scope = 'global' AND field = 'players' AND minute RANGE
+GROUP BY 1"""
+_TODAY = "((now() AT TIME ZONE 'UTC')::date)::timestamp AT TIME ZONE 'UTC'"
+_EIGHT_DAYS_AGO = "((now() AT TIME ZONE 'UTC')::date - 8)::timestamp AT TIME ZONE 'UTC'"
+_HEAD = """SET default_transaction_read_only = on;
+SET statement_timeout = '8s';
+"""
+
+# Every command, cached 60 s: the UTC days from 8 days ago to now (yesterday, the day before, and yesterday's
+# weekday a week earlier), pruned to the recent partitions.
+RECENT_SQL = ('-- bezgelor records: recent\n' + _HEAD
+              + "SELECT 'today', to_char((now() AT TIME ZONE 'UTC')::date, 'YYYY-MM-DD'), '', 0;\n"
+              + "SELECT 'day', d.* FROM (" + _DAILY.replace('RANGE', '>= ' + _EIGHT_DAYS_AGO) + ') d;\n'
+              + "SELECT 'peak', p.* FROM (" + _PEAKS.replace('RANGE', '>= ' + _EIGHT_DAYS_AGO) + ') p;\n')
+# Every 10 minutes, and when the UTC day changes: every complete day before today (best days, totals, when each
+# count began) and the longest login streak still running (account_daily_logins counts UTC days too).
+HISTORY_SQL = ('-- bezgelor records: history\n' + _HEAD
+               + "SELECT 'hday', d.* FROM (" + _DAILY.replace('RANGE', '< ' + _TODAY) + ') d;\n'
+               + "SELECT 'hpeak', p.* FROM (" + _PEAKS.replace('RANGE', '< ' + _TODAY) + ') p;\n'
+               + "SELECT 'streak', '', 'running', coalesce(max(streak_days), 0) FROM account_daily_logins "
+               + "WHERE last_login_on >= (now() AT TIME ZONE 'UTC')::date - 1;\n")
+RECORDS_QUERIES = (RECENT_SQL, HISTORY_SQL)
+PSQL_ARGS = ('-X', '-q', '-A', '-t', '-F', '\t', '-v', 'ON_ERROR_STOP=1', '-f', '-')
+RECENT_SECONDS = 60
+HISTORY_SECONDS = 600
+PSQL_TIMEOUT = 20
+RECORDS_UNAVAILABLE = 'Bezgelor records are unavailable right now.'
+ROW_KINDS = {'today', 'day', 'peak', 'hday', 'hpeak', 'streak'}
+DAY = re.compile(r'\d{4}-\d{2}-\d{2}')
+COUNT = re.compile(r'-?\d{1,18}')
+
+
+class RecordsError(Exception):
+    pass
+
+
+def records_connection(cfg):
+    return ('-h', cfg.records_socket_dir, '-d', cfg.records_database, '-U', cfg.records_role)
+
+
+def parse_rows(out):
+    """psql's output as [(kind, date or None, metric, int)]. Anything else than the shapes the two queries print
+    refuses the whole answer: a reply is built from these counts only."""
+    rows = []
+    for raw in out.splitlines():
+        if not raw.strip():
+            continue
+        parts = raw.split('\t')
+        if len(parts) != 4:
+            raise RecordsError('unexpected row')
+        kind, day, key, value = parts
+        if kind not in ROW_KINDS or not COUNT.fullmatch(value):
+            raise RecordsError('unexpected row')
+        if kind in ('day', 'hday') and key not in METRIC_KEYS or kind in ('peak', 'hpeak') and key != 'players':
+            raise RecordsError('unexpected row')
+        if kind == 'streak':
+            d = None
+        else:
+            if not DAY.fullmatch(day):
+                raise RecordsError('unexpected row')
+            try:
+                d = datetime.date.fromisoformat(day)
+            except ValueError:
+                raise RecordsError('unexpected row')
+        rows.append((kind, d, key, int(value)))
+    return rows
+
+
+class Records:
+    """Runs the two queries through psql, as the bot's own OS user over the local socket (peer authentication: no
+    password anywhere), read only by the role's grants and settings, by PGOPTIONS and by the SET in each script, and
+    keeps the rows: the recent ones for 60 s, the history for 10 minutes or until the UTC day changes. A failure is
+    never cached."""
+
+    def __init__(self, psql, connection, clock, run=subprocess.run):
+        self.psql = psql
+        self.connection = connection      # ('-h', socket dir, '-d', database, '-U', role)
+        self.clock = clock
+        self.run = run
+        self.recent = None      # (time, rows)
+        self.history = None     # (time, today, rows)
+
+    def query(self, sql):
+        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'LC_ALL': 'C.UTF-8', 'PGCONNECT_TIMEOUT': '5',
+               'PGAPPNAME': 'bezgelor-status-bot',
+               'PGOPTIONS': '-c default_transaction_read_only=on -c statement_timeout=8000'}
+        try:
+            r = self.run([self.psql, *self.connection, *PSQL_ARGS], input=sql, capture_output=True, text=True, timeout=PSQL_TIMEOUT,
+                         env=env)
+        except (OSError, subprocess.SubprocessError) as e:
+            raise RecordsError(type(e).__name__)
+        if r.returncode != 0:
+            raise RecordsError(f'psql exited {r.returncode}')     # its stderr may name the host: never logged
+        return parse_rows(r.stdout)
+
+    def rows(self):
+        now = self.clock()
+        if self.recent is None or now - self.recent[0] >= RECENT_SECONDS:
+            self.recent = (now, self.query(RECENT_SQL))
+        recent = self.recent[1]
+        today = next((d for k, d, _m, _v in recent if k == 'today'), None)
+        if today is None:
+            self.recent = None
+            raise RecordsError('no date')
+        if self.history is None or now - self.history[0] >= HISTORY_SECONDS or self.history[1] != today:
+            self.history = (now, today, self.query(HISTORY_SQL))
+        return today, recent, self.history[2]
+
+    def text(self):
+        try:
+            today, recent, history = self.rows()
+            return records_text(build_records(today, recent, history))
+        except RecordsError as e:
+            LOG.warning('records unavailable (%s)', e)
+            return RECORDS_UNAVAILABLE
+
+
+def _since_first(series, first, day):
+    """The count of `day`: None before the first day with data, 0 for a day without rows after it."""
+    if first is None or day < first:
+        return None
+    return series.get(day, 0)
+
+
+def build_records(today, recent, history):
+    """Everything the reply shows, from the rows of the two queries."""
+    day = collections.defaultdict(dict)       # metric -> {date: count}, the recent days
+    hday = collections.defaultdict(dict)      # metric -> {date: count}, every complete day
+    peak, hpeak, streak = {}, {}, None
+    for kind, d, key, v in recent + history:
+        if kind == 'day':
+            day[key][d] = v
+        elif kind == 'hday':
+            hday[key][d] = v
+        elif kind == 'peak':
+            peak[d] = v
+        elif kind == 'hpeak':
+            hpeak[d] = v
+        elif kind == 'streak':
+            streak = v
+    one = datetime.timedelta(days=1)
+    yesterday = today - one
+    model = {'today': today, 'yesterday': yesterday, 'week_before': yesterday - 7 * one, 'lines': [],
+             'totals': [], 'streak': streak}
+
+    peaks_all = dict(hpeak)
+    peaks_all.update({d: v for d, v in peak.items() if d >= today - 8 * one})
+    first_peak = min((d for d, v in peaks_all.items() if v > 0), default=None)
+    model['peak_today'] = peak.get(today) if today in peak else None
+    model['peak_yesterday'] = _since_first(peaks_all, first_peak, yesterday)
+    model['peak_week'] = _since_first(peaks_all, first_peak, today - 7 * one)
+    best = max(peaks_all.values(), default=0)
+    model['peak_best'] = (best, min(d for d, v in peaks_all.items() if v == best)) if best > 0 else None
+
+    for key, emoji, label in METRICS:
+        series = dict(hday[key])
+        series.update(day[key])
+        began = dict(hday[COUNTED_SINCE.get(key, key)])
+        began.update(day[COUNTED_SINCE.get(key, key)])
+        first = min((d for d, v in began.items() if v > 0 and d < today), default=None)
+        value = _since_first(series, first, yesterday)
+        prior = [(v, d) for d, v in series.items() if first is not None and first <= d < yesterday]
+        prior_best = max(prior, key=lambda p: (p[0], -p[1].toordinal()), default=None)
+        model['lines'].append({
+            'key': key, 'emoji': emoji, 'label': label, 'value': value,
+            'dod': _since_first(series, first, yesterday - one),
+            'wow': _since_first(series, first, yesterday - 7 * one),
+            'best': prior_best})
+    for key, emoji, label in TOTALS:
+        through_yesterday = sum(hday[key].values())
+        now = through_yesterday + day[key].get(today, 0)
+        before = through_yesterday - hday[key].get(yesterday, 0)
+        model['totals'].append({'key': key, 'emoji': emoji, 'label': label, 'value': now,
+                                'milestone': milestone(before, now)})
+    return model
+
+
+def milestone(before, now):
+    """The largest round number passed going from `before` to `now`: a multiple of the largest power of ten not
+    above `now` (40,000 for 40,060; 200,000 for 201,500), or None."""
+    if now < 10 or now <= before:
+        return None
+    step = 10 ** (len(str(now)) - 1)
+    m = now // step * step
+    return m if before < m else None
+
+
+def num(n):
+    return f'{n:,}'
+
+
+def day_text(d):
+    return f'{d:%a} {d.day} {d:%b}'
+
+
+def change(value, prev):
+    if prev is None:
+        return 'no data yet'
+    if value == prev:
+        return '➖'
+    if prev == 0:
+        return '🔼 from 0'
+    if value >= 10 * prev:
+        return f'🔼 ×{num(round(value / prev))}'
+    pct = round(abs(value - prev) * 100 / prev)
+    pct_text = f'{pct}%' if pct else '<1%'
+    return f'🔼 +{pct_text}' if value > prev else f'🔽 −{pct_text}'
+
+
+def gold(copper):
+    """Money as players see it: whole gold from 1 gold up (10,000 copper), silver below that, copper below 1 silver."""
+    if copper >= 10000:
+        return f'{num(copper // 10000)} gold'
+    if copper >= 100:
+        return f'{copper // 100} silver'
+    return f'{copper} copper'
+
+
+def amount(key, value):
+    return gold(value) if key in MONEY_KEYS else num(value)
+
+
+def best_text(value, best, key=None):
+    if best is None:
+        return '🏆 first record'
+    if value > best[0]:
+        return '🏆 new best'
+    if value == best[0] and value > 0:
+        return '🏆 equals the best'
+    if best[0] == 0:
+        return '🏆 none yet'
+    return f'🏆 best {amount(key, best[0])} ({day_text(best[1])})'
+
+
+def records_text(m):
+    def opt(v):
+        return f'**{num(v)}**' if v is not None else 'no data yet'
+
+    lines = ['📊 **Bezgelor records** (UTC days)',
+             f"👥 Today so far: {opt(m['peak_today'])} players at the peak · yesterday {opt(m['peak_yesterday'])} · "
+             f"same day last week {opt(m['peak_week'])}"]
+    if m['peak_best']:
+        v, d = m['peak_best']
+        lines.append(f'🏆 All-time peak: **{num(v)}** on {day_text(d)}'
+                     + (' (today!)' if d == m['today'] else ''))
+    lines += ['', f"📅 **{day_text(m['yesterday'])}** vs the day before (day-over-day, DoD) and vs "
+                  f"{day_text(m['week_before'])} (week-over-week, WoW)"]
+    for ln in m['lines']:
+        if ln['value'] is None:
+            lines.append(f"{ln['emoji']} {ln['label']}: no data yet")
+            continue
+        lines.append(f"{ln['emoji']} {ln['label']}: **{amount(ln['key'], ln['value'])}** · "
+                     f"DoD {change(ln['value'], ln['dod'])} · WoW {change(ln['value'], ln['wow'])} · "
+                     f"{best_text(ln['value'], ln['best'], ln['key'])}")
+    lines += ['', '📚 **All time** (since each count began)']
+    for t in m['totals']:
+        crossed = f" · 🎉 passed **{num(t['milestone'])}** since yesterday" if t.get('milestone') else ''
+        lines.append(f"{t['emoji']} {t['label']} (all time): **{num(t['value'])}**{crossed}")
+    if m['streak'] is not None:
+        n = m['streak']
+        lines.append(f"🔥 Longest login streak running: **{n} {'day' if n == 1 else 'days'}**")
+    return fit(lines)
+
+
+def discord_length(text):
+    """Length as Discord may count it, in UTF-16 units (an emoji is two): the safe measure for its limit."""
+    return len(text.encode('utf-16-le')) // 2
+
+
+def fit(lines):
+    """The reply within Discord's 2,000: without the repeated "(all time)", and as a last resort cut at a whole
+    line with an ellipsis. Only very large numbers need it."""
+    text = '\n'.join(lines)
+    if discord_length(text) <= DISCORD_LIMIT:
+        return text
+    lines = [ln.replace(' (all time):', ':') for ln in lines]
+    while discord_length('\n'.join(lines + ['\u2026'])) > DISCORD_LIMIT:
+        lines.pop()
+    return '\n'.join(lines + ['\u2026'])
+
+
+# -- /rescue and /restore: the admin API ------------------------------------------------------------------------
+
+GM_UNAVAILABLE = 'The admin API is not answering; nothing was done.'
+CHAR_NAME = re.compile(r"[^\x00-\x1f\x7f@#<>`*_~|\\]{1,32}")
+SAFE_TEXT = re.compile(r"[^\x00-\x1f\x7f@<>`*_~|\\]{1,80}")
+REASON_CODE = re.compile(r'[a-z_]{1,40}( \d{1,12})?')
+DATE_PREFIX = re.compile(r'(\d{4}-\d{2}-\d{2})')
+REFUSALS = {
+    'no_such_character': 'No character has that name.',
+    'dead': 'They are dead; they must wake first.',
+    'pending': 'A teleport is already under way for them.',
+    'on_taxi': 'They are on a taxi; try again when they land.',
+    'not_in_world': 'They are between worlds (loading); try again in a moment.',
+    'timeout': "Their game did not answer; check where they are before trying again.",
+    'save_failed': 'Their saved place could not be changed.',
+    'invalid_count': 'The count must be 1 to 1000.',
+    'too_many_attachments': 'That is more than ten stacks; send fewer.',
+    'already_restored': 'That mail was restored before; set again:True to send it once more.',
+    'not_restorable': 'That log entry is not a removed mail.',
+    'nothing_to_restore': 'That mail held nothing.',
+    'not_found': 'No removed mail has that log id.',
+    'unauthorized': 'The admin API refused the bot (check BEZGELOR_ADMIN_API_TOKEN).',
+    'rate_limited': 'The admin API is busy; try again in a minute.',
+}
+VIA_WORDS = {'bind_point': 'their bind point', 'capital': "their faction's capital (no bind point)",
+             'start': "their faction's starting place"}
+
+
+def _options(options):
+    """{name: value} of a command's options, and the subcommand's name (or None)."""
+    if not isinstance(options, list):
+        return None, {}
+    if len(options) == 1 and isinstance(options[0], dict) and options[0].get('type') == 1:
+        sub = options[0]
+        return sub.get('name'), _options(sub.get('options'))[1]
+    return None, {o['name']: o.get('value') for o in options if isinstance(o, dict) and isinstance(o.get('name'), str)}
+
+
+def admin_call(http, cfg, method, path, payload=None):
+    """(status, parsed JSON or None) from the admin API, or (None, None) when it does not answer."""
+    headers = {'User-Agent': USER_AGENT, 'Authorization': f'Bearer {cfg.admin_api_token}'}
+    body = None
+    if payload is not None:
+        headers['Content-Type'] = 'application/json'
+        body = json.dumps(payload).encode()
+    try:
+        status, _h, data = http(method, cfg.admin_api_url.rstrip('/') + path, headers, body, 15)
+    except (OSError, urllib.error.URLError, ValueError):
+        return None, None
+    try:
+        parsed = json.loads(data) if data else None
+    except ValueError:
+        parsed = None
+    return status, parsed if isinstance(parsed, dict) else None
+
+
+def refusal(body):
+    error = body.get('error') if isinstance(body, dict) else None
+    if not isinstance(error, str):
+        return GM_UNAVAILABLE
+    if error in REFUSALS:
+        return REFUSALS[error]
+    if error.startswith('unknown_item'):
+        return 'No item has that id.'
+    return f'Refused ({error}).' if REASON_CODE.fullmatch(error) else 'Refused.'
+
+
+def _name(value):
+    """A name from the server's answer (a character or an item), shown only when it is plain text."""
+    return value if isinstance(value, str) and SAFE_TEXT.fullmatch(value) else None
+
+
+def _int(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+def gm_answer(http, cfg, name, options):
+    """The text of a /rescue or /restore answer. The caller's input goes to the admin API only; the reply is built
+    from fixed words and the API's answer (names checked as plain text, numbers as numbers)."""
+    sub, opts = _options(options)
+    character = opts.get('character')
+    if not isinstance(character, str) or not CHAR_NAME.fullmatch(character.strip() or '-'):
+        return 'Give the character by name.'
+    character = character.strip()
+    reason = opts.get('reason') if isinstance(opts.get('reason'), str) else ''
+    reason = reason[:300]
+
+    if name == 'rescue':
+        status, body = admin_call(http, cfg, 'POST', '/admin/v1/rescue', {'character': character, 'reason': reason})
+        if status != 200 or not body or body.get('ok') is not True:
+            return refusal(body) if status is not None else GM_UNAVAILABLE
+        who = _name(body.get('character')) or 'The character'
+        where = VIA_WORDS.get(body.get('via'), 'a safe place')
+        when = 'now' if body.get('online') is True else 'at their next login (offline)'
+        return f'{who}: moved to {where}, {when}.'
+
+    if name == 'restore' and sub == 'item':
+        item_id, count = _int(opts.get('item_id')), _int(opts.get('count', 1))
+        if not item_id or not count:
+            return 'Give the item id (and a count of 1 to 1000).'
+        status, body = admin_call(http, cfg, 'POST', '/admin/v1/give-item',
+                                  {'character': character, 'item_id': item_id, 'count': count, 'reason': reason})
+        if status != 200 or not body or body.get('ok') is not True:
+            return refusal(body) if status is not None else GM_UNAVAILABLE
+        who = _name(body.get('character')) or 'The character'
+        item = _name(body.get('item')) or 'item'
+        return f'{who}: mailed {num(_int(body.get("count")) or count)} × {item} (item {item_id}) from the Game Master.'
+
+    if name == 'restore' and sub == 'mail':
+        log_id = _int(opts.get('log_id'))
+        if log_id:
+            status, body = admin_call(http, cfg, 'POST', '/admin/v1/restore-mail',
+                                      {'log_id': log_id, 'again': opts.get('again') is True, 'reason': reason})
+            if status != 200 or not body or body.get('ok') is not True:
+                return refusal(body) if status is not None else GM_UNAVAILABLE
+            return f'Log {log_id}: its contents were mailed again from the Game Master.'
+        query = urllib.parse.urlencode({'character': character})
+        status, body = admin_call(http, cfg, 'GET', '/admin/v1/removed-mail?' + query)
+        if status != 200 or not body or body.get('ok') is not True:
+            return refusal(body) if status is not None else GM_UNAVAILABLE
+        return removed_mail_text(body)
+
+    return 'Unknown command.'
+
+
+def removed_mail_text(body):
+    """The removed mail list: per mail its log id, date, why it went, what it held. Never its subject or text
+    (players write those)."""
+    who = _name(body.get('character')) or 'The character'
+    mails = body.get('mails') if isinstance(body.get('mails'), list) else []
+    if not mails:
+        return f'{who}: no removed mail with items or money.'
+    lines = [f'{who}: removed mail, newest first. /restore mail log_id:<id> sends one again.']
+    for m in mails[:10]:
+        if not isinstance(m, dict) or not _int(m.get('log_id')):
+            continue
+        day = DATE_PREFIX.match(str(m.get('at') or ''))
+        held = []
+        for it in (m.get('items') if isinstance(m.get('items'), list) else [])[:10]:
+            if isinstance(it, dict) and _int(it.get('item_id')):
+                held.append(f"{num(_int(it.get('count')) or 1)} × {_name(it.get('item')) or 'item'}")
+        credits = _int(m.get('credits'))
+        if credits:
+            held.append(gold(credits))
+        why = {'expired_deleted': 'expired', 'admin_deleted': 'deleted by an admin'}.get(m.get('event'), 'removed')
+        done = ' (restored before)' if m.get('restored') is True else ''
+        lines.append(f"log {m['log_id']} · {day.group(1) if day else '?'} · {why} · {', '.join(held) or '—'}{done}")
+    return fit(lines)
+
 
 class RateLimiter:
     def __init__(self, user_limit, global_limit, clock):
@@ -789,7 +1462,8 @@ class RateLimiter:
         while q and q[0] <= now - window:
             q.popleft()
 
-    def allow(self, user):
+    def allow(self, user, cost=1):
+        """`cost` counts against the user's limit (a /records is 2); the global limit counts attempts."""
         now = self.clock()
         self._prune(self.all, self.global_limit[1], now)
         if len(self.all) >= self.global_limit[0]:
@@ -798,9 +1472,9 @@ class RateLimiter:
             self.users = {u: q for u, q in self.users.items() if q and q[-1] > now - self.user_limit[1]}
         q = self.users.setdefault(user, collections.deque())
         self._prune(q, self.user_limit[1], now)
-        if len(q) >= self.user_limit[0]:
+        if len(q) + cost > self.user_limit[0]:
             return False
-        q.append(now)
+        q.extend([now] * cost)
         self.all.append(now)
         return True
 
@@ -813,6 +1487,7 @@ class Bot:
         self.cfg = cfg
         self.rest = http
         self.health_http = urllib_http
+        self.admin_http = urllib_http
         self.clock = clock
         self.verbose = verbose
         self.application_id = None
@@ -820,6 +1495,7 @@ class Bot:
         self.owner_tried = None
         self.limiter = RateLimiter(cfg.user_limit, cfg.global_limit, clock)
         self.cache = {}
+        self.records = Records(cfg.records_psql, records_connection(cfg), clock)
         self.counts = collections.Counter()
         self.lock = threading.Lock()
 
@@ -859,12 +1535,15 @@ class Bot:
         if not SNOWFLAKE.fullmatch(str(d.get('id', ''))) or not ITOKEN.fullmatch(str(d.get('token', ''))):
             return None
         data = d.get('data') if isinstance(d.get('data'), dict) else {}
-        if data.get('type', 1) != 1 or data.get('name') not in COMMANDS:
+        if data.get('type', 1) != 1 or data.get('name') not in self.command_names():
             return None
         user = ((d.get('member') or {}).get('user') or {}).get('id')
         if not isinstance(user, str) or not SNOWFLAKE.fullmatch(user):
             return None
         return data['name'], user
+
+    def command_names(self):
+        return set(COMMANDS) | (set(GM_COMMANDS) if self.cfg.admin_api_token else set())
 
     def guild_owner(self):
         """The guild's owner id, fetched once (GET /guilds/{id}) and kept. A failed fetch is retried at most every
@@ -911,11 +1590,13 @@ class Bot:
                 return None
             name, user = accepted
             callback = f"{API}/interactions/{d['id']}/{d['token']}/callback"
-            if not self.limiter.allow(user):                   # denied attempts count too
+            if not self.limiter.allow(user, COMMAND_COST.get(name, 1)):   # denied attempts count too
                 self.counts['limited'] += 1
                 self._post(callback, {'type': 4, 'data': {'content': TOO_MANY, 'flags': 64,
                                                           'allowed_mentions': {'parse': []}}})
                 return 'limited'
+            if name in GM_COMMANDS:
+                return self.handle_gm(d, name, user, callback)
             if not self.authorized(d, user):
                 self.counts['denied'] += 1
                 if self.verbose:
@@ -923,21 +1604,26 @@ class Bot:
                 self._post(callback, {'type': 4, 'data': {'content': DENIED, 'flags': 64,
                                                           'allowed_mentions': {'parse': []}}})
                 return 'denied'
-            urls = [self.cfg.health_url] + ([self.cfg.ptr_health_url] if self.cfg.ptr_health_url else [])
-            keys = urls + ([u + '#names' for u in urls] if name == 'player-details' else [])
-            deferred = not all(self._cached(u) for u in keys)
-            if deferred:
+            if name == 'records':
+                deferred = True                                # the queries may take more than Discord's 3 s
                 self._post(callback, {'type': 5})
-            live, _ = self.snapshot(self.cfg.health_url)
-            ptr = self.snapshot(self.cfg.ptr_health_url)[0] if self.cfg.ptr_health_url else None
-            ptr_on = bool(self.cfg.ptr_health_url)
-            if name == 'status':
-                text = status_text(live, ptr, ptr_on)
-            elif name == 'player-count':
-                text = players_text(live, ptr, ptr_on)
+                text = self.records.text()
             else:
-                text = player_details_text(live, ptr, ptr_on, self.names(self.cfg.health_url),
-                                           self.names(self.cfg.ptr_health_url) if ptr_on else None)
+                urls = [self.cfg.health_url] + ([self.cfg.ptr_health_url] if self.cfg.ptr_health_url else [])
+                keys = urls + ([u + '#names' for u in urls] if name == 'player-details' else [])
+                deferred = not all(self._cached(u) for u in keys)
+                if deferred:
+                    self._post(callback, {'type': 5})
+                live, _ = self.snapshot(self.cfg.health_url)
+                ptr = self.snapshot(self.cfg.ptr_health_url)[0] if self.cfg.ptr_health_url else None
+                ptr_on = bool(self.cfg.ptr_health_url)
+                if name == 'status':
+                    text = status_text(live, ptr, ptr_on)
+                elif name == 'player-count':
+                    text = players_text(live, ptr, ptr_on)
+                else:
+                    text = player_details_text(live, ptr, ptr_on, self.names(self.cfg.health_url),
+                                               self.names(self.cfg.ptr_health_url) if ptr_on else None)
             data = {'content': text, 'allowed_mentions': {'parse': []}}
             if deferred:
                 app = self.application_id or d.get('application_id')
@@ -949,6 +1635,28 @@ class Bot:
                 self._post(callback, {'type': 4, 'data': data})
             self.counts[name] += 1
             return name
+
+    def handle_gm(self, d, name, user, callback):
+        """/rescue and /restore: only DISCORD_GM_USER_IDS (no role, not the guild owner by default), ephemeral
+        answers built from the admin API's answer and fixed words, never the caller's text."""
+        if user not in self.cfg.gm_user_ids:
+            self.counts['denied'] += 1
+            if self.verbose:
+                LOG.info('denied user id %s', user)
+            self._post(callback, {'type': 4, 'data': {'content': DENIED, 'flags': 64,
+                                                      'allowed_mentions': {'parse': []}}})
+            return 'denied'
+        app = self.application_id or d.get('application_id')
+        self._post(callback, {'type': 5, 'data': {'flags': 64}})       # the admin API may take a few seconds
+        text = gm_answer(self.admin_http, self.cfg, name, (d.get('data') or {}).get('options'))
+        if SNOWFLAKE.fullmatch(str(app or '')):
+            self._call('PATCH', f"{API}/webhooks/{app}/{d['token']}/messages/@original",
+                       {'content': text, 'allowed_mentions': {'parse': []}})
+        else:
+            self.counts['errors'] += 1
+        self.counts[name] += 1
+        LOG.info('%s answered', name)
+        return name
 
     def _post(self, url, payload):
         self._call('POST', url, payload)
@@ -968,9 +1676,10 @@ class Bot:
         with self.lock:
             c = dict(self.counts)
             self.counts.clear()
-        LOG.info('answered status %d, player-count %d, player-details %d; denied %d, limited %d, ignored %d, errors %d',
-                 c.get('status', 0), c.get('player-count', 0), c.get('player-details', 0), c.get('denied', 0),
-                 c.get('limited', 0),
+        LOG.info('answered status %d, player-count %d, player-details %d, records %d, rescue %d, restore %d; denied %d, '
+                 'limited %d, ignored %d, errors %d', c.get('status', 0), c.get('player-count', 0),
+                 c.get('player-details', 0), c.get('records', 0),
+                 c.get('rescue', 0), c.get('restore', 0), c.get('denied', 0), c.get('limited', 0),
                  c.get('ignored', 0), c.get('errors', 0))
 
 
@@ -1011,7 +1720,8 @@ class Worker:
 # -- commands --------------------------------------------------------------------------------------------------
 
 def register(cfg, http):
-    """Create (or replace) the guild's commands of this application with exactly /status, /player-count and /player-details."""
+    """Create (or replace) the guild's commands of this application with exactly /status, /player-count,
+    /player-details and /records (the PUT replaces the whole list)."""
     status, me = rest_call(http, 'GET', f'{API}/applications/@me', token=cfg.token)
     if status != 200 or not isinstance(me, dict) or not SNOWFLAKE.fullmatch(str(me.get('id', ''))):
         raise GatewayError(f'GET /applications/@me answered {status}; check the token')
@@ -1019,6 +1729,8 @@ def register(cfg, http):
     # Server Settings > Integrations. A convenience only: the bot's own check (Bot.authorized) is the authority.
     commands = [{'name': n, 'description': text, 'type': 1, 'default_member_permissions': '0'}
                 for n, text in COMMANDS.items()]
+    if cfg.admin_api_token:
+        commands += [dict(spec, name=n, type=1, default_member_permissions='0') for n, spec in GM_COMMANDS.items()]
     status, body = rest_call(http, 'PUT', f"{API}/applications/{me['id']}/guilds/{cfg.guild_id}/commands",
                              token=cfg.token, payload=commands)
     if status != 200:
@@ -1035,14 +1747,15 @@ def check(cfg, http=urllib_http):
     print('\n/player-details:\n' + player_details_text(
         live, ptr, bool(cfg.ptr_health_url), fetch_names(http, cfg.health_url),
         fetch_names(http, cfg.ptr_health_url) if cfg.ptr_health_url else None))
+    print('\n/records:\n' + Records(cfg.records_psql, records_connection(cfg), time.monotonic).text())
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--env-file', default=None, help=f'default: $CREDENTIALS_DIRECTORY/{ENV_NAME}, else {DEFAULT_ENV}')
     mode = ap.add_mutually_exclusive_group()
-    mode.add_argument('--register', action='store_true', help='create the two slash commands in the guild, then exit')
-    mode.add_argument('--check', action='store_true', help='print the two answers from the health API; no Discord')
+    mode.add_argument('--register', action='store_true', help='create the three slash commands in the guild, then exit')
+    mode.add_argument('--check', action='store_true', help='print the answers (health API, /records when configured); no Discord')
     ap.add_argument('--counts-every', type=int, default=3600, help='seconds between count lines in the log')
     ap.add_argument('--verbose', action='store_true', help='also log the Discord user id of each denied attempt')
     args = ap.parse_args(argv)
