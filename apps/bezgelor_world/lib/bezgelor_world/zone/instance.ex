@@ -5027,6 +5027,9 @@ defmodule BezgelorWorld.Zone.Instance do
          stealthed?: PlayerAuras.stealthed?(info),
          arriving?: Arrival.arriving?(info),
          aggro_immune?: PlayerAuras.aggro_immune?(info),
+         # The planes it is in (a ChangePlane aura: Void Slip's Void): creatures that do not see
+         # them neither fight nor aggro on it (Zone.CreatureCombat).
+         planes: PlayerAuras.planes(info),
          # The standings its ReputationModify auras give (Zone.CreatureCombat: no aggro from a
          # creature of a faction they make it friendly or neutral with).
          reputation_overrides: PlayerAuras.reputation_overrides(info),

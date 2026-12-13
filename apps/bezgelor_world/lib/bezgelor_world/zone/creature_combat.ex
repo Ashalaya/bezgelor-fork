@@ -21,8 +21,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     * **Aggro**: an idle creature whose faction is hostile to a live player
       within #{15.0} units (plus both hit radii) attacks it. Neutral creatures
       only fight back, unless a script makes them `aggressive` (`aggro_target/3`).
-      A stealthed player is not seen, and one with an AggroImmune aura (a holoring
-      boost, a cinematic) is left alone. Unlike stealth, AggroImmune does not end a
+      A stealthed player is not seen, nor is one in a plane the creature does not see (a
+      ChangePlane aura: Void Slip's Void, `BezgelorWorld.Spell.Auras.seen_by?/2`), and one
+      with an AggroImmune aura (a holoring boost, a cinematic) is left alone. Unlike stealth, AggroImmune does not end a
       fight already under way, and its holder can still start one by attacking:
       where a spell is meant to shed a fight it carries ThreatModification as well
       ("Clear Aggro" 75992, 75768).
@@ -73,7 +74,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorData.Store
   alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter}
   alias BezgelorWorld.{CreatureViewers, Faction, Sight}
-  alias BezgelorWorld.Spell.{Tether, Unit}
+  alias BezgelorWorld.Spell.{Auras, Tether, Unit}
   alias BezgelorWorld.Zone.{ChaseTerrain, CorpseFall, CreatureAbilityRotation, CreatureTurn, SceneProps}
 
   alias BezgelorProtocol.Packets.World.{
@@ -248,6 +249,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         player.alive?,
         # Stealthed players aren't seen (designed; see Spell.AuraEffects Stealth).
         not Map.get(player, :stealthed?, false),
+        # Nor those in a plane it does not see (a ChangePlane aura: Void Slip).
+        in_plane?(creature_state, player),
         # Still behind its loading screen (Zone.Arrival).
         not Map.get(player, :arriving?, false),
         # Nor are those an AggroImmune aura covers (Spell.AuraEffects): no new fight with them,
@@ -802,14 +805,22 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # the fight, interludes included (a boss gone for a 14 s phase change, invulnerable), and resets it.
   defp timeless?(c), do: Map.has_key?(c, :script_flags)
 
-  # The players a creature can fight: alive, not stealthed, and shown it.
+  # The players a creature can fight: alive, not stealthed, in a plane it sees, and shown it.
+  # One that leaves for another plane (Void Slip: "drops the caster from any creature threat
+  # lists") is dropped as one that stealths is.
   defp live_players(c, players, position) do
     for {guid, %{alive?: true} = p} <- players,
         not Map.get(p, :stealthed?, false),
+        in_plane?(c, p),
         Sight.in_view?(p, guid(c), position),
         into: MapSet.new(),
         do: guid
   end
+
+  # Is the player in a plane creature `c` sees (`Spell.Auras.seen_by?/2`)? Plane 1 for both
+  # unless a ChangePlane aura moved them.
+  defp in_plane?(c, player),
+    do: Auras.seen_by?(Map.get(player, :planes, {1, 1}), Auras.planes(Map.get(c, :auras, %{})))
 
   # Keep the threat entries with an exchange within the threat timeout (and those in `keep`, a
   # taunter or a scripted fixate); an entry with no exchange noted yet (threat put on the list

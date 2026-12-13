@@ -53,8 +53,15 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       ActionSetLib.CodeEnumShortcutSet slot dataBits02 (0 the vehicle bar, 1 the pet bar,
       2 a pet mini bar: 308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. 404 of the rows
       last (259 until removed, 145 timed); "Grant Tether" 72904 (Datascape) gives set 420.
+    * ChangePlane (133): `planes` {dataBits00, dataBits01}, the plane masks its holder is
+      seen in and sees while it lasts, read in the order of ServerPlaneVisibilitySpellSlingerVoid
+      (PlanesCanBeSeen, PlanesCanSee; every row has the two equal). Units are in plane 1;
+      Void Slip (Spell4Base 37920) and Avatus' Dimensional Rift move to 4, "Add Boss to
+      Void" to 5 (both). Creatures neither fight nor aggro on a player they cannot see
+      (`Auras.seen_by?/2`, `BezgelorWorld.Zone.CreatureCombat`): Void Slip's tooltip, "drops
+      the caster from any creature threat lists", has no ThreatModification row to do it.
     * Visual lasting effects listed for the client: DisguiseOutfit (112),
-      Scale (18), ItemVisualSwap (76), FacilityModification (71), ChangePlane (133),
+      Scale (18), ItemVisualSwap (76), FacilityModification (71),
       Disguise (31) and FullScreenEffect (95) (client looks: the server keeps no display
       change). ItemVisualSwap: the client's effect factory (0x140718120) builds an effect
       object of its own for type 76 (case 11, vtable 0x140b6df10), so it draws the swap.
@@ -166,7 +173,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       @effect_item_visual_swap,
       @effect_facility_modification,
       @effect_disguise_outfit,
-      @effect_change_plane,
       @effect_disguise,
       @effect_full_screen_effect
     ]
@@ -474,8 +480,15 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [@effect_fluff, @effect_scale, @effect_item_visual_swap, @effect_facility_modification,
-                     @effect_disguise_outfit, @effect_change_plane],
+                     @effect_disguise_outfit],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
+
+  # ChangePlane (133): the planes its holder is seen in and sees while it lasts (the moduledoc).
+  defp run(@effect_change_plane, effect, effect_id, t, index, spell4, caster, acc),
+    do:
+      lasting(effect, effect_id, t, index, spell4, caster, acc, %{
+        planes: {Map.get(effect, :dataBits00) || 0, Map.get(effect, :dataBits01) || 0}
+      })
 
   # Disguise (31) and FullScreenEffect (95): NexusForever's Disguise sets the target's display
   # to Creature2 dataBits02's, FullScreenEffect is an empty handler (the client draws the
