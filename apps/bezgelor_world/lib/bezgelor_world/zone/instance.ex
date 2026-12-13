@@ -9411,7 +9411,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # and `interaction_reads_checklist_bit?/1`, the lit Signal Flare of "Lighting the Way"); a
   # unit whose gate does not read the bit goes (a freed Trapped Scanbot of 5697, #1324). Nor is a door: a unit that still moves the
   # player (`ObjectiveTeleports.exit_unit/2`) is the way back in after they left before the
-  # quest was done (the Deadrock trap door of 5387, whose "Enter the Hideout" it credits).
+  # quest was done (the Deadrock trap door of 5387, whose "Enter the Hideout" it credits). Nor are
+  # the Explorer Door's levers of First Strike Mine (`Scripts.ExplorerDoor.lever?/1`, 3930): the door shuts
+  # again and they open it.
   # A unit counted for a public event objective is used as one a quest recorded
   # (`event_unit_objectives/3`), and a running event objective it has not counted for keeps
   # it, as a quest objective does: a Cargo Crate of They Came from Fragment Zero!, counted
@@ -9437,6 +9439,7 @@ defmodule BezgelorWorld.Zone.Instance do
         not TremorRidgeCages.cage?(state.zone_id, creature_id) and
         not PlayerPaths.uses_unit?(info, creature_id) and
         not gives_quest?(info, creature_id) and
+        not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and
         not (PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id)) and
                PlayerQuests.interaction_reads_checklist_bit?(creature_id)) and
         ObjectiveTeleports.exit_unit(creature_id, Map.get(info, :quests)) == nil
