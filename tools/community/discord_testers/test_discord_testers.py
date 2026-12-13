@@ -97,7 +97,8 @@ class FakeStore:
                 'realm_id': self.realm_id, 'label': self.label, 'owner_exists': True}
 
     def linked_snapshot(self):
-        return {'linked': list(self.live_linked)}
+        live = {a['id'] for a in self.live_linked}
+        return {'linked': list(self.live_linked), 'unqualified': [a for a in self.linked if a['id'] not in live]}
 
     def apply(self, grants, revokes):
         self.applied.append((sorted(grants), sorted(revokes)))
@@ -358,7 +359,7 @@ class LinkedRole(LinkedCase):
                          [('DELETE', f'https://discord.com/api/v10/guilds/{GUILD}/members/502/roles/{LINKED}'),
                           ('DELETE', f'https://discord.com/api/v10/guilds/{GUILD}/members/503/roles/{LINKED}')])
         self.assertIn('- linked role  account 11', out)
-        self.assertIn('- linked role  (no qualifying account)', out)
+        self.assertIn('- linked role  (no linked account)', out)
 
     def test_idempotent(self):
         discord = FakeDiscord([('501', []), ('502', [LINKED])])
@@ -511,8 +512,9 @@ class ReleaseStoreCommand(unittest.TestCase):
             self.assertIn(needle, code)
 
     def test_linked_snapshot_reads_live_unbanned_accounts_with_the_badge_shown(self):
-        store, calls = self.make(dt.MARK + json.dumps({'linked': [{'id': 10, 'discord_id': '501'}]}) + '\n')
-        self.assertEqual(store.linked_snapshot(), {'linked': [{'id': 10, 'discord_id': '501'}]})
+        snap = {'linked': [{'id': 10, 'discord_id': '501'}], 'unqualified': []}
+        store, calls = self.make(dt.MARK + json.dumps(snap) + '\n')
+        self.assertEqual(store.linked_snapshot(), snap)
         argv, kw = calls[0]
         self.assertEqual(argv[5], 'eval')
         self.assertFalse(kw.get('shell'))

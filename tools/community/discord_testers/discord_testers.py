@@ -259,14 +259,18 @@ _SNAPSHOT = (
     'owner_exists: Repo.get(Account, {owner}) != nil}}'
 )
 
-# The accounts whose Discord user gets the Linked role: linked, not closed, not permanently banned (a suspension
-# with no end, as Accounts.check_suspension/1 reads it), and the badge not hidden by the player.
+# The accounts whose Discord user gets the Linked role (`linked`): linked, not closed, not permanently banned (a
+# suspension with no end, as Accounts.check_suspension/1 reads it), and the badge not hidden by the player. The
+# other linked accounts (`unqualified`) only name the account in the report when the role is taken away.
 _LINKED_SNAPSHOT = (
     'banned = from s in BezgelorDb.Schema.AccountSuspension, where: is_nil(s.end_time), select: s.account_id; '
     'linked = Repo.all(from a in Account, where: not is_nil(a.discord_id) and is_nil(a.deleted_at) and '
     'a.discord_badge_hidden == false and a.id not in subquery(banned), '
     'select: %{id: a.id, discord_id: a.discord_id}); '
-    '%{linked: linked}'
+    'ids = Enum.map(linked, & &1.id); '
+    'unqualified = Repo.all(from a in Account, where: not is_nil(a.discord_id) and a.id not in ^ids, '
+    'select: %{id: a.id, discord_id: a.discord_id}); '
+    '%{linked: linked, unqualified: unqualified}'
 )
 
 # One transaction. A grant is skipped when the account already holds the role in any form; a revoke happens only
@@ -421,9 +425,11 @@ class LinkedPlan:
 
 def make_linked_plan(snap, members, role_id):
     """Members (by Discord id) to give the role and to take it from. Only guild members are touched."""
-    accounts = {str(a['discord_id']): int(a['id']) for a in snap['linked']}
+    qualifying = {str(a['discord_id']): int(a['id']) for a in snap['linked']}
+    accounts = {str(a['discord_id']): int(a['id']) for a in snap.get('unqualified', [])}
+    accounts.update(qualifying)
     holders = {uid for uid, roles in members.items() if role_id in roles}
-    desired = {uid for uid in members if uid in accounts}
+    desired = {uid for uid in members if uid in qualifying}
     return LinkedPlan(adds=sorted(desired - holders, key=int), removes=sorted(holders - desired, key=int),
                       accounts=accounts, qualifying=len(desired), holders=len(holders))
 
@@ -447,7 +453,7 @@ def linked_report(plan, verbose, out):
     print(f'Linked role: {plan.qualifying} members qualify, {plan.holders} hold it.', file=out)
     for sign, uids in (('+', plan.adds), ('-', plan.removes)):
         for uid in uids:
-            who = f'account {plan.accounts[uid]}' if uid in plan.accounts else '(no qualifying account)'
+            who = f'account {plan.accounts[uid]}' if uid in plan.accounts else '(no linked account)'
             print(f'{sign} linked role  {who}' + (f'  discord id {uid}' if verbose else ''), file=out)
 
 
