@@ -1035,6 +1035,23 @@ Within each area the most gameplay-relevant entries come first.
   nothing. Where: `spell/aura_effects.ex` `aggro_immune_row?/1`,
   `zone/creature_combat.ex` `aggro_target/3`. Status: designed (fights under
   way, endless rows), from the tables (meaning, labels only).
+- **ChangePlane (Spell4Effects type 133), the Void:** while the aura lasts its
+  holder is seen in the planes of dataBits00 and sees those of dataBits01
+  (bit masks; every unit is in plane 1 otherwise). A creature neither aggroes
+  on nor keeps fighting a player in no plane it sees: it drops the player from
+  its threat list on its next combat tick, as it does a stealthed one, and the
+  player leaves combat once no creature has them. When the aura ends the
+  player can be aggroed again. Basis: Void Slip's tooltip ("drops the caster
+  from any creature threat lists") on a spell with no ThreatModification row;
+  the values 4 (Void Slip, Avatus' Dimensional Rift), 5 ("Add Boss to Void")
+  and 1 ("Remove Boss from Void") read as masks; the order seen-in then sees
+  is that of ServerPlaneVisibilitySpellSlingerVoid's fields, which no row can
+  confirm (each row has the two equal). Not modelled: the plane does not keep
+  telegraphs, other players or the holder's own casts apart, dataBits04 is
+  not read, and the server does not send ServerPlaneVisibilitySpellSlingerVoid.
+  Where: `spell/aura_effects.ex`, `spell/auras.ex` `planes/1`, `seen_by?/2`,
+  `zone/creature_combat.ex` `in_plane?/2`. Status: designed (creatures only),
+  from the tables (the threat drop).
 - **Spell Surge:** the surged spell is cast while the caster is under a spell
   of spell group 615 (Spell Surge's buff); its own innate cost is the 25 Spell
   Power. Surged and normal versions keep separate cooldowns (their own

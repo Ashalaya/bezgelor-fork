@@ -387,6 +387,31 @@ defmodule BezgelorWorld.Spell.Auras do
   @spec stealthed?(t()) :: boolean()
   def stealthed?(auras), do: Enum.any?(Map.values(auras), &Map.get(&1, :stealth, false))
 
+  # Every unit is in plane 1 and sees plane 1 until a ChangePlane aura moves it.
+  @default_planes {1, 1}
+
+  @doc """
+  The plane masks the auras put their holder in, `{seen_in, sees}`: a ChangePlane (133) aura's
+  (`Spell.AuraEffects`; the newest when there are several), else plane 1 for both.
+  """
+  @spec planes(t()) :: {non_neg_integer(), non_neg_integer()}
+  def planes(auras) do
+    auras
+    |> Map.values()
+    |> Enum.filter(&Map.has_key?(&1, :planes))
+    |> Enum.max_by(&Map.get(&1, :applied_at, 0), fn -> %{planes: @default_planes} end)
+    |> Map.fetch!(:planes)
+  end
+
+  @doc """
+  Is a unit whose planes are `subject` seen by one whose planes are `viewer` (`planes/1`)? When
+  a plane the viewer sees is one the subject is seen in: a creature in plane 1 does not see a player in the
+  Void (Void Slip, plane 4), a boss added to the Void (5) sees both.
+  """
+  @spec seen_by?({non_neg_integer(), non_neg_integer()}, {non_neg_integer(), non_neg_integer()}) ::
+          boolean()
+  def seen_by?({seen_in, _}, {_, sees}), do: Bitwise.band(seen_in, sees) != 0
+
   @doc "Do the auras keep creatures from starting a fight with their holder (AggroImmune)?"
   @spec aggro_immune?(t()) :: boolean()
   def aggro_immune?(auras), do: Enum.any?(Map.values(auras), &Map.get(&1, :aggro_immune, false))
