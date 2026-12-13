@@ -26,8 +26,15 @@ defmodule BezgelorWorld.Zone.AmbientEmoteResetTest do
     {:ok, zone: {@world, 1}}
   end
 
-  test "a Hatchling that played an ambient emote is put back to its idle stand state", %{zone: zone} do
-    bird = zone |> wait_for_creatures() |> Creatures.list() |> Enum.find(&(&1.entity.creature_id == @hatchling))
+  test "a Hatchling that played an ambient emote is put back to its idle stand state", %{
+    zone: zone
+  } do
+    bird =
+      zone
+      |> wait_for_creatures()
+      |> Creatures.list()
+      |> Enum.find(&(&1.entity.creature_id == @hatchling))
+
     guid = bird.entity.guid
     {x, y, z} = bird.entity.position
     conn = enter(zone, {x + 6.0, y, z}, self())
@@ -36,7 +43,13 @@ defmodule BezgelorWorld.Zone.AmbientEmoteResetTest do
     # The first emote comes within one gap (19.5 s) of the creature's first idle tick.
     assert_receive {:sent, :server_emote, <<_::binary>>}, 45_000
 
-    idle = packet(%ServerEntityStandState{unit_id: guid, stand_state: ServerEntityStandState.state0(), emote_id: 0})
+    idle =
+      packet(%ServerEntityStandState{
+        unit_id: guid,
+        stand_state: ServerEntityStandState.state0(),
+        emote_id: 0
+      })
+
     assert_receive {:sent, :server_entity_stand_state, ^idle}, 10_000
   end
 
