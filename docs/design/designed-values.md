@@ -4733,6 +4733,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   the Fortune's Fool where QuestDirection 214 leads (WorldLocation2 17981), not on the marker 17980 at the hull door
   200 m above. Both were first made as moves in `designed_spawn_moves.json`, which is for captured units (the 1.1.6
   gate); the positions are the same. Basis: the capture and the client's direction. Status: derived.
+- **Corrigan Doon's private copy stands at the crash site** (2026-12-13, GitHub #1957, report 2543). "Locating the
+  Crash Site" (6613, Ellevar) is taken in by Corrigan Doon - Private Spawn (Creature2 30560), who also gives "Identifying
+  the Deceased" (6617, at the shuttle crash site in the Burning Wood) and "Copperworth Village" (6644). The rule stood
+  him on 6613's receiver location, WorldLocation2 23597, which is the bar of Lightreach Mission, beside the bar's own
+  Corrigan Doon (30140, shown again once 6613 is no longer Accepted): players saw two. The quest text has him go with
+  the player ("Summon him ... to assist you", "Speak to Corrigan Doon at the Emerald Plains"), and retail summoned the
+  private copy by script, which the server does not have. A correction (`CORRECTED_PLACES` in
+  `tools/designed_spawns/generate.py`) stands him 3 m from the captured Sensor Array Scrap (30312) of the last step
+  (10538, marker 24544), at its height, 90 m from 6617's corpses (marker 23609). The exact spot is ours, not the
+  client's. Status: designed, not checked in a client.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.
