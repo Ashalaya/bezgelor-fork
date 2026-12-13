@@ -46399,15 +46399,16 @@
   },
   {
    "world_id": 1061,
-   "creature_id": 39904,
+   "creature_id": 39841,
    "entity_type": 10,
+   "quest_checklist_idx": 6,
    "position": [
-    2561.295,
-    -1076.192,
-    -1102.908
+    2312.74,
+    -893.56,
+    -1195.382
    ],
    "rotation": [
-    0.0,
+    -1.954768,
     0.0,
     0.0
    ],
@@ -46419,20 +46420,203 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 6 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 5,
+   "position": [
+    2316.085,
+    -893.56,
+    -979.221
+   ],
+   "rotation": [
+    -1.16937,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 5 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 7,
+   "position": [
+    2463.744,
+    -893.561,
+    -1350.455
+   ],
+   "rotation": [
+    -2.740167,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 7 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 4,
+   "position": [
+    2471.056,
+    -893.56,
+    -828.403
+   ],
+   "rotation": [
+    -0.3839719,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 4 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 0,
+   "position": [
+    2679.763,
+    -893.56,
+    -1353.526
+   ],
+   "rotation": [
+    2.757621,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 0 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 3,
+   "position": [
+    2687.45,
+    -893.561,
+    -831.625
+   ],
+   "rotation": [
+    0.4014264,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 3 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 1,
+   "position": [
+    2835.072,
+    -893.56,
+    -1203.007
+   ],
+   "rotation": [
+    1.972223,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 1 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 2,
+   "position": [
+    2838.06,
+    -893.561,
+    -986.519
+   ],
+   "rotation": [
+    1.186824,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 2 (reward pane TargetGroup 7144)",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 6,
    "position": [
-    2564.764,
-    -1076.192,
-    -1110.345
+    2312.74,
+    -893.56,
+    -1195.382
    ],
    "rotation": [
-    0.0,
+    -1.954768,
     0.0,
     0.0
    ],
@@ -46444,20 +46628,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 6",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 5,
    "position": [
-    2565.538,
-    -1076.192,
-    -1111.054
+    2316.085,
+    -893.56,
+    -979.221
    ],
    "rotation": [
-    0.0,
+    -1.16937,
     0.0,
     0.0
    ],
@@ -46469,20 +46654,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 5",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 7,
    "position": [
-    2573.249,
-    -1076.192,
-    -1089.859
+    2463.744,
+    -893.561,
+    -1350.455
    ],
    "rotation": [
-    0.0,
+    -2.740167,
     0.0,
     0.0
    ],
@@ -46494,20 +46680,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 7",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 4,
    "position": [
-    2573.774,
-    -1076.192,
-    -1113.848
+    2471.056,
+    -893.56,
+    -828.403
    ],
    "rotation": [
-    0.0,
+    -0.3839719,
     0.0,
     0.0
    ],
@@ -46519,20 +46706,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 4",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 0,
    "position": [
-    2581.734,
-    -1076.192,
-    -1093.374
+    2679.763,
+    -893.56,
+    -1353.526
    ],
    "rotation": [
-    0.0,
+    2.757621,
     0.0,
     0.0
    ],
@@ -46544,20 +46732,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 0",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 3,
    "position": [
-    2582.097,
-    -1076.192,
-    -1109.965
+    2687.45,
+    -893.561,
+    -831.625
    ],
    "rotation": [
-    0.0,
+    0.4014264,
     0.0,
     0.0
    ],
@@ -46569,20 +46758,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 3",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 1,
    "position": [
-    2585.249,
-    -1076.192,
-    -1101.859
+    2835.072,
+    -893.56,
+    -1203.007
    ],
    "rotation": [
-    0.0,
+    1.972223,
     0.0,
     0.0
    ],
@@ -46594,7 +46784,33 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "objective 14482 marker WorldLocation2 30188 (activate of 8)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 1",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 2,
+   "position": [
+    2838.06,
+    -893.561,
+    -986.519
+   ],
+   "rotation": [
+    1.186824,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 2",
    "provenance": "derived"
   },
   {
@@ -46695,6 +46911,422 @@
    "quest_id": 7972,
    "role": "receiver",
    "basis": "quest 7972 receiver location (WorldLocation2 38659)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 5,
+   "position": [
+    1082.573,
+    -884.184,
+    -1344.293
+   ],
+   "rotation": [
+    -1.868826,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 5 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 4,
+   "position": [
+    1099.666,
+    -884.182,
+    -1125.265
+   ],
+   "rotation": [
+    -1.082976,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 4 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 6,
+   "position": [
+    1223.148,
+    -884.192,
+    -1512.202
+   ],
+   "rotation": [
+    -2.6535,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 6 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 3,
+   "position": [
+    1268.954,
+    -884.193,
+    -984.147
+   ],
+   "rotation": [
+    -0.2967053,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 3 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 7,
+   "position": [
+    1441.825,
+    -884.19,
+    -1531.221
+   ],
+   "rotation": [
+    2.844887,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 7 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 2,
+   "position": [
+    1487.628,
+    -884.173,
+    -1003.907
+   ],
+   "rotation": [
+    0.4880923,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 2 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 0,
+   "position": [
+    1608.438,
+    -884.167,
+    -1388.792
+   ],
+   "rotation": [
+    2.058616,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 0 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 1,
+   "position": [
+    1628.567,
+    -884.189,
+    -1171.877
+   ],
+   "rotation": [
+    1.272766,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 1 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 5,
+   "position": [
+    1082.573,
+    -884.184,
+    -1344.293
+   ],
+   "rotation": [
+    -1.868826,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 5",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 4,
+   "position": [
+    1099.666,
+    -884.182,
+    -1125.265
+   ],
+   "rotation": [
+    -1.082976,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 4",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 6,
+   "position": [
+    1223.148,
+    -884.192,
+    -1512.202
+   ],
+   "rotation": [
+    -2.6535,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 6",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 3,
+   "position": [
+    1268.954,
+    -884.193,
+    -984.147
+   ],
+   "rotation": [
+    -0.2967053,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 3",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 7,
+   "position": [
+    1441.825,
+    -884.19,
+    -1531.221
+   ],
+   "rotation": [
+    2.844887,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 7",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 2,
+   "position": [
+    1487.628,
+    -884.173,
+    -1003.907
+   ],
+   "rotation": [
+    0.4880923,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 2",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 0,
+   "position": [
+    1608.438,
+    -884.167,
+    -1388.792
+   ],
+   "rotation": [
+    2.058616,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 0",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 1,
+   "position": [
+    1628.567,
+    -884.189,
+    -1171.877
+   ],
+   "rotation": [
+    1.272766,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 1",
    "provenance": "derived"
   },
   {
@@ -60298,18 +60930,6 @@
    "role": "giver",
    "quest_id": 8013,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
-   "creature_id": 39841,
-   "role": "activate",
-   "quest_id": 7898,
-   "reason": "objective 14039 has no map marker in a world the server spawns"
-  },
-  {
-   "creature_id": 39841,
-   "role": "activate",
-   "quest_id": 8042,
-   "reason": "objective 14540 has no map marker in a world the server spawns"
   },
   {
    "creature_id": 39860,

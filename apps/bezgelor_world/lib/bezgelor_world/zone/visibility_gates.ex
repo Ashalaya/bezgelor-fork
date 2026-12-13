@@ -40,6 +40,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       follows. The zone numbers the soulrot canisters, which the capture gives no index, and the
       sprays keep the capture's 0: they take their canister's. 69 units of 5 creatures follow.
 
+  Two creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
+  above would leave them out: the Timed Explosive Markers (39841) and Timed Explosives (39904) of
+  "Cutting the Power" (Dominion 7898, Exile 8042), which stand at each Corrupted Generator with its
+  checklist index (`tools/designed_spawns/generate.py`, issue 1261). The marker's gate (15875) is an OR
+  of the two quests: objective 0 active and the unit's bit in it clear. The explosive's (15881): the
+  quest accepted, the unit's bit in objective 0 set and in objective 1 clear. So each generator shows
+  its marker until the player has used it, then its explosive until that is used.
+
   Left out: the fires of 6673, whose units mostly stand far (16 to 240 m) from the fires the step
   counts; three NPCs of "Unlikely Heroes" (4944) 44 to 80 m from the recruits; gates on an
   objective that names no unit (4947, 5917, 6620) or is no checklist (5627); a gate with a
@@ -243,6 +251,22 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     end
   end
 
+  # Units whose client gate reads their own checklist bits beyond `checklist_gate/1` (an OR of the two
+  # factions' quests, a bit that must be set): the zone reads the whole gate per unit, with the unit's
+  # index (see the moduledoc). The Timed Explosive Markers and Timed Explosives of "Cutting the Power".
+  @whole_gates [39_841, 39_904]
+
+  defp whole_gate(creature_id) when creature_id in @whole_gates do
+    case Store.get_creature_full(creature_id) do
+      {:ok, %{prerequisiteIdVisibility: id}} when is_integer(id) and id > 0 -> id
+      _ -> nil
+    end
+  rescue
+    ArgumentError -> nil
+  end
+
+  defp whole_gate(_creature_id), do: nil
+
   @doc """
   The visibility prerequisite of Creature2 `creature_id` when it reads the bits of checklist
   objectives that count other units, not this one: the unit stands for one of them (see the
@@ -358,7 +382,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       |> Enum.reject(&is_nil/1)
       |> Enum.uniq()
 
-    own = for id <- ids, gate = checklist_gate(id), gate != nil, into: %{}, do: {id, gate}
+    own =
+      for id <- ids,
+          gate = checklist_gate(id) || whole_gate(id),
+          gate != nil,
+          into: %{},
+          do: {id, gate}
 
     for id <- ids, gate = follower_gate(id), gate != nil, reduce: own do
       acc -> Map.merge(acc, follow(creatures, ids, id, gate))

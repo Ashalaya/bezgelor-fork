@@ -4566,6 +4566,22 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   one captured unit at its height); Murkmire has no captured creatures at all, so its quest units stand alone; "Buzzkill"
   (8435), a kill objective with neither marker nor direction, is listed unplaced. Status: designed (the rules), derived
   (positions from the client's markers), guess (four entries), none yet seen in a client.
+- **A checklist objective's units stand on the captured checklist units its QuestDirection points at** (2026-12-13,
+  report 2023, issue 1261). An ActivateTargetGroupChecklist objective (type 14) whose units the capture never saw, whose
+  QuestDirection has one entry per unit of its count, each within 8 m of a captured unit of one creature with a
+  QuestChecklistIdx, those indices being 0 to count - 1: its units stand at those entries, one per entry, with the index
+  of the captured unit there, and so do the uncaptured members of its reward-pane TargetGroup (the units of a hidden
+  objective the client shows as this one). They replace what the other rules placed for those creatures in that world.
+  One pair of quests matches, "Cutting the Power" (Dominion 7898, Exile 8042): "Blow up the Corrupted Generators"
+  (14482 / 14541, count 8) counts the Timed Explosives (39904), the hidden 14039 / 14540 the Timed Explosive Markers
+  (39841), reward pane 7144 holds both. The capture has the eight Corrupted Generators (38488) of each installation,
+  indices 0 to 7, on a platform 60 to 85 m above the terrain, and QuestDirection 350 / 392 points 6 m / 1 m from each.
+  The marker rule had stood the Dominion explosives round marker 30188, 11 m under the terrain below the platform and
+  270 m from the generators, and none at the Exile installation; the markers stood nowhere. Now a marker and an
+  explosive stand at each of the 16 entries (32 units). Their client gates read their own bits
+  (`Zone.VisibilityGates`, `@whole_gates`): the marker shows until used, then the explosive. The 8 m reach is ours
+  (the Dominion entries stand 6.1 to 6.3 m from their generators). Status: designed (rule, reach), derived (positions
+  and indices from QuestDirection and the capture), not yet seen in a client.
 - **The band reaches level 30, and Whitevale is a levelling zone** (2026-11-03, milestone 2, levels 16-30): the
   quest-level cap is 30 (it was 20), and Whitevale joined the levelling zones (Galeras and Auroria were in
   already). Up to level 20 a quest is placed wherever its giver stands, as before (`UNGATED_LEVEL`); above 20
