@@ -138,6 +138,16 @@ DIRECTION_OBJECTIVES = {
 # 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why). A correction that matches no
 # placed unit, or more than one, stops the run. Captured units are moved in designed_spawn_moves.json instead.
 CORRECTED_PLACES = {
+    # "The Storm's Power" (6576), objective 10373 "Disable the storm emitters" (ActivateTargetGroupChecklist, 13): of the
+    # ring of six emitters on the marker WorldLocation2 23696, the one the rule stood at (-3597.7, -3273.4), on the steep
+    # side of the ridge 16 m above where the players stand, was never used: every player of the quest since the 1.2.1
+    # release (production quest rows, 2026-12-11 and 12) used the other eleven of the twelve and none had checklist bit 6,
+    # this unit's (progress 11 of 13, checklist 4031). It stands where the player of report 1619 stood beside the ring
+    # (-3583.9, -3264.3), on the terrain there (-756.1), 4.7 m from the emitter at (-3579.7, -3263.0) that players use.
+    (22, 30819, 6576, (-3597.688, -3273.391)): ((-3583.9, -756.137, -3264.3),
+                                                "the rule's ring place on the ridge was never used by any player since the "
+                                                "1.2.1 release (checklist bit 6 never set); stands where the player of "
+                                                "report 1619 stood beside the ring, on the terrain"),
     # "Calling the Arkship" (4926), objective 6960 "Speak with Technician Nanci behind the Chronicle House": the rule put
     # 18761 (Technician Nanci - Personal, never captured) on the marker WorldLocation2 13559 but 3 m to the side, since
     # the capture's Technician Nanci - Objective (18617) stands on it, which was inside the rock behind the Chronicle
@@ -244,6 +254,23 @@ CAPITAL_ZONES = {'Thayd', 'Illium'}
 # Designed values (docs/design/designed-values.md "Designed spawns").
 RING_MIN, RING_MAX = 3.0, 12.0   # units from the marker for several spawns on one marker
 MAX_SPAWNS_PER_OBJECTIVE = 12
+# A checklist objective (QuestObjectiveType 14, ActivateTargetGroupChecklist) counts one bit per unit, the unit's
+# QuestChecklistIdx (`BezgelorWorld.Quest.ChecklistIndex`): a respawned unit has the same bit and counts no more, so
+# such an objective needs `count` units standing, not MAX_SPAWNS_PER_OBJECTIVE (The Storm's Power 6576, objective
+# 10373: 13 emitters to disable, 12 placed, every player stopped at 11). Only a count the 32-bit mask can hold: a
+# larger one (4745's objective 7355, 99) is not one bit per unit, and keeps the plain cap.
+CHECKLIST_TYPES = (14,)
+PATH_CHECKLIST_TYPES = (14, 17)
+MAX_CHECKLIST_UNITS = 32
+
+
+def spawn_target(o, count):
+    """How many units an objective of `count` gets: `count`, at most MAX_SPAWNS_PER_OBJECTIVE (a longer count is
+    covered by the respawn), or all of `count` for a checklist objective of at most MAX_CHECKLIST_UNITS, which a respawn
+    cannot cover."""
+    if o.get('type') in CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS:
+        return count
+    return min(count, MAX_SPAWNS_PER_OBJECTIVE)
 RESPAWN_MS = 60_000              # kill targets and objects to use
 NEARBY = 40.0                    # the same creature isn't placed twice this close
 HIDE_OFFSET = 2.0                # a kill target that hides in another unit stands this far beside it
@@ -632,7 +659,7 @@ def main():
         """Does the objective have fewer live units (captured, and designed so far) than the
         count it needs, as far as the generator places them (MAX_SPAWNS_PER_OBJECTIVE)?"""
         count = max(o.get('count', 1), 1)
-        return count > 1 and sum(live_count(i) for i in ids) < min(count, MAX_SPAWNS_PER_OBJECTIVE)
+        return count > 1 and sum(live_count(i) for i in ids) < spawn_target(o, count)
 
     def target_markers(o, role, ids, worlds):
         """Where an objective's targets are placed: its map markers in `worlds`; when an
@@ -924,7 +951,7 @@ def main():
                     if not mk and not guess_beside_giver(q, world, role, []):
                         continue
                     count = max(o.get('count', 1), 1) if role != 'talk' else 1
-                    n = max(min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids)) if role != 'talk' else len(ids)
+                    n = max(spawn_target(o, count), len(ids)) if role != 'talk' else len(ids)
                     respawn = 0 if role == 'talk' else RESPAWN_MS
                     if mk and place_hiding(world, o, role, ids, mk, n, qid, respawn):
                         continue
@@ -1200,7 +1227,7 @@ def main():
                         mark_unplaced(cid, role, qid, 'objective %d has no map marker in a world the server spawns' % o['ID'])
                     continue
                 count = max(o.get('count', 1), 1) if role != 'talk' else 1
-                n = max(min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids)) if role != 'talk' else len(ids)
+                n = max(spawn_target(o, count), len(ids)) if role != 'talk' else len(ids)
                 respawn = 0 if role == 'talk' else RESPAWN_MS
                 if place_hiding(mk[0]['worldId'], o, role, ids, [m for m in mk if m['worldId'] == mk[0]['worldId']], n, qid, respawn):
                     continue
@@ -1589,7 +1616,10 @@ def main():
                 mark_unplaced(cid, 'path', mid, 'path mission %d has no location in a world the server spawns' % mid)
             continue
         count = max(row.get('count', 1), 1)
-        n = max(min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids))
+        # A checklist mission (Scientist ScanChecklist 14, Explorer ActivateChecklist 17) counts one bit per unit, as a
+        # checklist objective does (`spawn_target`).
+        checklist = m['pathMissionTypeEnum'] in PATH_CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS
+        n = max(count if checklist else min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids))
         for j in range(n):
             cid = ids[j % len(ids)]
             place_on(locs[j % len(locs)]['worldId'], cid, locs, j, n, 0, 'kill' if m['pathMissionTypeEnum'] in (4, 7) else 'activate',
@@ -1618,7 +1648,7 @@ def main():
     # Activation objectives need `count` distinct units (a unit counts once until it
     # respawns). The capture and the rules above may leave fewer live units than count;
     # top the objective up on its own markers until it has count of them (at most
-    # MAX_SPAWNS_PER_OBJECTIVE; a longer count is covered by the respawn). Group members
+    # MAX_SPAWNS_PER_OBJECTIVE, a longer count being covered by the respawn; all of it for a checklist, `spawn_target`). Group members
     # with no spawn yet go first, then members repeat in order. A top-up of a member that
     # already stands nearby is allowed (the 1 m check still keeps units apart); the
     # 40 m spacing only keeps unrelated units from piling up. A kill objective is topped
@@ -1695,7 +1725,7 @@ def main():
                 ids = [i for i in dict.fromkeys(ids) if i in creatures and i not in TRAINING_ROOM]
                 if not ids:
                     continue
-                target = min(count, MAX_SPAWNS_PER_OBJECTIVE)
+                target = spawn_target(o, count)
                 mk = target_markers(o, role, ids, spawn_worlds)
                 if role == 'kill':
                     # A kill objective is topped up only in an area the capture never saw a creature
@@ -1913,9 +1943,13 @@ def main():
 
     def correct_places():
         """Stand the units of CORRECTED_PLACES where the table says, once every rule has placed its units.
-        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world."""
-        for (world, cid, qid), (target, why) in sorted(CORRECTED_PLACES.items()):
-            hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)]
+        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world.
+        A key of (world, creature, quest, (x, z)) picks, of several units of one creature, the one the rules stood within
+        1 m of (x, z)."""
+        for key, (target, why) in sorted(CORRECTED_PLACES.items()):
+            world, cid, qid = key[:3]
+            hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)
+                    and (len(key) == 3 or math.dist((e['position'][0], e['position'][2]), key[3]) <= 1.0)]
             if len(hits) != 1:
                 sys.exit('CORRECTED_PLACES: creature %d of quest %d in world %d matches %d placed units, not 1'
                          % (cid, qid, world, len(hits)))

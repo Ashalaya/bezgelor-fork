@@ -5016,7 +5016,20 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   ones on the objective's markers (`worldLocationsIdIndicator00-03`), spread on
   the same 3-to-12-unit ring, up to `count` in all (at most
   **`MAX_SPAWNS_PER_OBJECTIVE`** = 12; a longer count is covered by the 60 s
-  respawn). Group members with no spawn yet go first, then members repeat in
+  respawn).
+
+  A checklist objective (QuestObjectiveType 14, ActivateTargetGroupChecklist) with a
+  count of at most 32 gets its whole count, and so does a checklist path mission
+  (Scientist ScanChecklist 14, Explorer ActivateChecklist 17): each counts one bit per
+  unit, and a respawned unit has the same bit, so the respawn covers nothing. The
+  Storm's Power (6576) needs 13 emitters and had 12; every player on production
+  stopped at 11. Of its emitters, the one the ring stood on the ridge at
+  (-3597.7, -3273.4) was never used by any player since the 1.2.1 release (its
+  checklist bit never set): it stands by hand (`CORRECTED_PLACES`, whose key may
+  name the rule's (x, z) to pick one of several units of a creature) where a
+  reporting player stood beside the ring, on the terrain. Status: designed.
+
+  Group members with no spawn yet go first, then members repeat in
   order. A top-up is allowed near a spawn of the same creature (the 1 m check
   still keeps the units apart); the 40 m spacing is for unrelated units. Only
   objectives with a marker are topped up; one without is listed under
