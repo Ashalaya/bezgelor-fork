@@ -94,7 +94,8 @@ defmodule BezgelorPortalWeb.SuspendedSessionTest do
       {:ok, _} = Accounts.create_suspension(account, "Cheating", nil)
 
       result = render_click(view, "show_delete_modal", %{})
-      {:ok, _login, html} = follow_redirect(result, recycle(conn))
+      {:ok, login} = follow_redirect(result, recycle(conn))
+      html = html_response(login, 200)
       assert html =~ "This account has been permanently banned."
       assert html =~ @help
     end
