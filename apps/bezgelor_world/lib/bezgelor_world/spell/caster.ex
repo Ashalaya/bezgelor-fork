@@ -698,15 +698,27 @@ defmodule BezgelorWorld.Spell.Caster do
   that is no proxy or threshold step of another: `root_spell4_id` 0): a repeat would
   take the queued press's place, or start a cast that cuts the other one short. The
   held ability's own cast is left to `cast/4`, which knows its taps and charges.
+
+  It waits too while a channel the held ability's press set off through a proxy still
+  runs (Flak Cannon: an instant press, 25623, whose Proxy casts the 2.5 s channel 41090):
+  the channel is that ability's cast, and a repeat after the press's global cooldown
+  would start a second channel beside it, since a repeat ends no channel (`end_channels/4`).
   """
   @spec held_repeat_waits?(t(), non_neg_integer(), integer()) :: boolean()
   def held_repeat_waits?(%__MODULE__{} = caster, spell4_base_id, now) do
     Enum.any?(caster.queued, fn {_channel, request} -> Map.get(request, :held_resend) != true end) or
       Enum.any?(caster.pending, fn {_id, cast} ->
-        Map.get(cast.spell4, :base_spell_id) != spell4_base_id and
-          Map.get(cast, :root_spell4_id, 0) == 0 and
-          Map.get(cast, :started_at, now) + CastMethod.duration(cast.spell4) > now
+        Map.get(cast, :started_at, now) + CastMethod.duration(cast.spell4) > now and
+          if Map.get(cast, :root_spell4_id, 0) == 0,
+            do: Map.get(cast.spell4, :base_spell_id) != spell4_base_id,
+            else: proxied_channel_of?(cast, spell4_base_id)
       end)
+  end
+
+  # A Channeled cast that a press of the ability `spell4_base_id` set off (its root spell).
+  defp proxied_channel_of?(%{root_spell4_id: root, spell4: spell4}, spell4_base_id) do
+    CastMethod.of(spell4) == CastMethod.channeled() and
+      match?({:ok, %{base_spell_id: ^spell4_base_id}}, Store.get(:spells, root))
   end
 
   @effect_spell_force_remove 0x50
