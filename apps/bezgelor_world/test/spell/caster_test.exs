@@ -58,6 +58,17 @@ defmodule BezgelorWorld.Spell.CasterTest do
     ]
   end
 
+  test "running a cast notes its spell for the zone's slow-message log" do
+    {caster, [_, {:schedule, _delay, cast_id}]} =
+      Caster.cast(Caster.new(), %{spell4_base_id: @kick}, @unit, 1_000)
+
+    BezgelorWorld.Zone.SlowMessages.note_spell(nil)
+    Process.delete(:zone_slow_spell4_id)
+    {_caster, _actions} = Caster.execute(caster, cast_id, @unit, 1_000)
+
+    assert is_integer(BezgelorWorld.Zone.SlowMessages.noted_spell())
+  end
+
   test "an instant cast starts, executes immediately, then goes and starts its cooldown" do
     {caster, actions} = Caster.cast(Caster.new(), %{spell4_base_id: @kick}, @unit, 1_000)
 

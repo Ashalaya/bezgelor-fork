@@ -25,11 +25,17 @@ defmodule BezgelorWorld.Zone.SlowMessages do
   and its heap size in words. They separate a stall that was work from one that was a collection
   of a large heap. They are read from `Process.info/2` once per message, at its end, and counted
   from the end of the message before (the gap between two messages is idle).
+
+  A handler can name what a message was about with `note_spell/1` (the spell4 id a cast's
+  `spell_execute` runs). The note is a game table id, never a player's data; it is logged as
+  `spell N` and sent as `spell4_id` in the telemetry metadata, so a slow cast says which spell it
+  was.
   """
 
   require Logger
 
   @default_threshold_ms 250
+  @note_key :zone_slow_spell4_id
 
   @typedoc "What a message is, without its contents."
   @type kind :: {:cast | :call | :info, atom()}
@@ -58,8 +64,10 @@ defmodule BezgelorWorld.Zone.SlowMessages do
   @doc false
   # The `:sys` debug function: `{:in, message}` starts the clock; the callback's
   # result (`:noreply` or `:out`) stops it.
-  def debug(st, {:in, message}, _name),
-    do: %{st | t0: System.monotonic_time(:microsecond), kind: kind(message)}
+  def debug(st, {:in, message}, _name) do
+    Process.delete(@note_key)
+    %{st | t0: System.monotonic_time(:microsecond), kind: kind(message)}
+  end
 
   def debug(%{t0: t0} = st, event, _name)
       when is_integer(t0) and elem(event, 0) in [:noreply, :out] do
@@ -70,6 +78,22 @@ defmodule BezgelorWorld.Zone.SlowMessages do
   end
 
   def debug(st, _event, _name), do: st
+
+  @doc """
+  Names the spell the message being handled is about (a spell4 id), for the slow-message log.
+  Cheap enough to call on every cast message; ignored for anything but an id.
+  """
+  @spec note_spell(term()) :: :ok
+  def note_spell(spell4_id) when is_integer(spell4_id) do
+    Process.put(@note_key, spell4_id)
+    :ok
+  end
+
+  def note_spell(_other), do: :ok
+
+  @doc "The spell the message being handled was noted as being about (`note_spell/1`), or nil."
+  @spec noted_spell() :: non_neg_integer() | nil
+  def noted_spell, do: Process.get(@note_key)
 
   @doc "A message's kind: `{:cast | :call | :info, tag}`, the tag being its first atom (`:other` when none)."
   @spec kind(term()) :: kind()
@@ -112,17 +136,19 @@ defmodule BezgelorWorld.Zone.SlowMessages do
 
   defp slow(%{zone: {zone_id, instance_id}, kind: {how, tag} = kind}, elapsed_us, work) do
     {:message_queue_len, queue_len} = Process.info(self(), :message_queue_len)
+    spell4_id = noted_spell()
 
     Logger.warning(
       "[ZoneSlow] zone #{zone_id}/#{instance_id}: #{how} #{tag} took #{div(elapsed_us, 1_000)} ms " <>
         "(queue #{queue_len}, reductions #{work.reductions}, gc #{work.gcs}" <>
-        "#{if work.full_sweep, do: " incl. a full sweep"}, heap #{work.heap_words} words)"
+        "#{if work.full_sweep, do: " incl. a full sweep"}, heap #{work.heap_words} words" <>
+        "#{if spell4_id, do: ", spell #{spell4_id}"})"
     )
 
     :telemetry.execute(
       [:bezgelor, :zone, :slow_message],
       Map.merge(%{duration_us: elapsed_us, queue_len: queue_len}, work),
-      %{zone_id: zone_id, instance_id: instance_id, kind: kind}
+      %{zone_id: zone_id, instance_id: instance_id, kind: kind, spell4_id: spell4_id}
     )
   end
 end

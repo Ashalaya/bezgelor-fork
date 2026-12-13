@@ -1167,6 +1167,9 @@ defmodule BezgelorWorld.Spell.Caster do
     {%{caster | queued: Map.put(caster.queued, channel, request)}, actions}
   end
 
+  defp pending_spell4_id(%{spell4: %{id: id}}), do: id
+  defp pending_spell4_id(_), do: nil
+
   @doc """
   Run the next execution of a pending cast (its cast time, pulse or phase
   came). `unit` is the caster (a `BezgelorWorld.Spell.Unit` map, or at least
@@ -1179,7 +1182,10 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @spec execute(t(), pos_integer(), map(), integer(), world()) :: {t(), [action()]}
   def execute(%__MODULE__{} = caster, cast_id, unit, now, world \\ %{}) do
-    case Map.get(caster.pending, cast_id) do
+    pending = Map.get(caster.pending, cast_id)
+    BezgelorWorld.Zone.SlowMessages.note_spell(pending_spell4_id(pending))
+
+    case pending do
       # Cancelled or already executed.
       nil ->
         {caster, []}
