@@ -120,7 +120,9 @@ for k in range(10):
     a = INCUBATION[k % len(INCUBATION)] if k < len(INCUBATION) else INCUBATION[k - len(INCUBATION)]
     pts = ring(wl(a), 2.5, 3, 40.0 * k)
     for j, p in enumerate(pts):
-        b.add(3, 68811 if (k + j) % 2 == 0 else 68812, p, 0.0, basis='Objective 4632 "Smash Xenobite Eggs inside the Incubation Complex" (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, "Quest Object"); '
+        # level 1: the eggs' Creature2 rows have minLevel = maxLevel = 1 (derived); at the shiphand's level 6 they had
+        # ~680 health, retail about 70 (https://youtu.be/wUekYjjGdyI?t=197)
+        b.add(3, 68811 if (k + j) % 2 == 0 else 68812, p, 0.0, level=1, basis='Objective 4632 "Smash Xenobite Eggs inside the Incubation Complex" (30, WorldLocation2 48521) (derived); Creature2 68811 Xenobite Egg Small / 68812 Large (faction 248, "Quest Object"); '
               'three eggs on each of ten anchors of the corridor (the unreferenced anchors between the airlock and the Prototypes) is a guess')
 for k, a in enumerate(INCUBATION[2:7]):
     pack(3, a, [67551, 67553, 67551][:2 + k % 2], 3.5, 'Xenobyte wing trash: Creature2 67551 "W-672 Crawler" / 67553 "C-249 Creeper" ("Deep Space Crawler / Creeper", faction 248, derived) in the Incubation Complex; a pair on the unreferenced anchor %d is a guess')
@@ -146,7 +148,7 @@ b.counts[4] -= 1
 b.counts[MATRON_PHASE] = 1
 
 # Phase 5: the Life-Overseer's Creche (the Pell wing).
-b.add(5, 67522, wl(48663), facing(wl(48663), wl(48682)), basis='Objective 4444 "Defeat the Life-Overseer inside the Life-Overseer\'s Creche" at WorldLocation2 48663 (r5) (derived); TargetGroup 12266 = Creature2 67522 / 69635 (derived)', prov='derived', role='boss', encounter='life_overseer')
+b.add(5, 67522, wl(48663), facing(wl(48663), wl(48682)), basis='Objective 4444 "Defeat the Life-Overseer inside the Life-Overseer\'s Creche" at WorldLocation2 48663 (r5) (derived); TargetGroup 12266 = Creature2 67522 / 69635 (derived)', prov='derived', role='boss', encounter='life_overseer', faction=248)
 b.add(5, 67961, wl(48674), 0.0, basis='Objective 4445 "Locate Captain Hugo inside the Life-Overseer\'s Creche" (TargetGroup 12267 = Creature2 67961) at WorldLocation2 48674 (derived)', prov='derived')
 for k, a in enumerate(CRECHE[:8]):
     kinds = [67894, 67895, 67894][:2 + k % 2] if k % 3 != 2 else [68822, 68822]
@@ -195,16 +197,17 @@ b.definition = definition(
            'early_kills': [4423, 4449, 4450, 4417]})
 
 # -- the encounters ---------------------------------------------------------------------------------------------------------
+# scale=1.0: retail damage on normal, not the dungeons' 0.08 (a bot-simulator stopgap, GitHub #169); the other shiphands keep 0.08.
 b.encounters = [
-    K.boss('alpha', 'Prototype Alpha', 4423, ids(67526), 'prototype-alpha-278', 'prototype-alpha-278-veteran', level=6,
+    K.boss('alpha', 'Prototype Alpha', 4423, ids(67526), 'prototype-alpha-278', 'prototype-alpha-278-veteran', level=6, scale=1.0,
            notes='One of the three Xenobyte prototypes of the Incubation Complex; any order (objectives 4423, 4449, 4450 are active together).'),
-    K.boss('beta', 'Prototype Beta', 4449, ids(67527), 'prototype-beta-278', 'prototype-beta-278-veteran', level=6,
+    K.boss('beta', 'Prototype Beta', 4449, ids(67527), 'prototype-beta-278', 'prototype-beta-278-veteran', level=6, scale=1.0,
            notes='One of the three Xenobyte prototypes; the same ability list as Alpha and Delta (the archived pages list the same five spells).'),
-    K.boss('delta', 'Prototype Delta', 4450, ids(67528), 'prototype-delta-278', 'prototype-delta-278-veteran', level=6,
+    K.boss('delta', 'Prototype Delta', 4450, ids(67528), 'prototype-delta-278', 'prototype-delta-278-veteran', level=6, scale=1.0,
            notes='One of the three Xenobyte prototypes; the same ability list as Alpha and Beta.'),
-    K.boss('matron', 'Project "Matron"', 4417, ids(69088), 'project-matron-280', 'project-matron-280-veteran', level=6,
+    K.boss('matron', 'Project "Matron"', 4417, ids(69088), 'project-matron-280', 'project-matron-280-veteran', level=6, scale=1.0,
            notes='The Biomatics Chamber boss (Skeech Queen 2H Staff kit): Arcane Bolt is her auto-attack; the rest are her rotation.'),
-    K.boss('life_overseer', 'Life-Overseer', 4444, ids(67522), 'life-overseer-279', 'life-overseer-279-veteran', level=6,
+    K.boss('life_overseer', 'Life-Overseer', 4444, ids(67522), 'life-overseer-279', 'life-overseer-279-veteran', level=6, scale=1.0,
            notes='The Creche boss, a Pell scientist\'s remote body (Humanoid 2H Staff kit).'),
 ]
 # -- Level 2: what else the mission does ---------------------------------------------------------------------------------------------

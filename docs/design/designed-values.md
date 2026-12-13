@@ -225,6 +225,15 @@ Within each area the most gameplay-relevant entries come first.
   client code or retail source states it. Where: `spell/telegraph_rows.ex`
   `geometry_key/1`, `merge_identical?/1`. Status: guess (stop-gap), to confirm
   in the client.
+- **A few spells hit a unit once however many of their areas hold it.** Evil
+  Eye (Spell4 56490, Fragment Zero's prototypes) has three drawn rows, all
+  phases, no 0x40 row: two cones (8 m 15 degrees, 6 m 90 degrees) and a 5 x 5
+  square. Counted per row, a player in front of the boss took three hits per
+  tick; retail videos show one (10 (39), https://youtu.be/wUekYjjGdyI?t=257; a player
+  in the cone and the square takes one hit, https://youtu.be/LjaOFIiBE80?t=308).
+  Listed spell by spell, each with retail evidence; the general rule above
+  stays. Where: `spell/telegraph_rows.ex` `once_per_unit?/1`,
+  `spell/caster.ex`. Status: reference (retail videos).
 - **Caster vital requirements and costs are checked** (Spell4
   `casterInnateRequirement`, innate costs) before the global cooldown, so an
   unaffordable cast is not queued. NF doesn't check them. Where:
@@ -1525,6 +1534,14 @@ Within each area the most gameplay-relevant entries come first.
   `BezgelorWorld.CreatureProperties` (`@health_per_stamina`,
   `@verified_overrides`). Status: reference (fitted from retail captures;
   docs/design/semantic-registry.md, "Creature max health").
+- **Fragment Zero's Xenobite eggs have no Stamina part in their max health**
+  (Creature2 68811, 68812): 73 at their level 1 instead of 101. Basis: in
+  the retail videos one 76 hit kills an egg, even for a level 9 player
+  (https://youtu.be/wUekYjjGdyI?t=201). Against it: the captures give 101
+  for 140 other creatures of the same profile (archetype 29, difficulty 1,
+  tier 1, level 1). An exception for these two only. Where:
+  `BezgelorWorld.CreatureProperties` (`@no_stamina_health`). Status: designed
+  (retail video against the captures).
 - **Only BaseHealth (7) and Stamina (40) take their Creature2OverrideProperties
   value**; the other overridden properties (interrupt armor, move speed,
   recharge times, regen, armor) keep the CreatureLevel x multiplier default

@@ -3352,6 +3352,13 @@ defmodule BezgelorWorld.Spell.Caster do
           end),
         else: telegraphed
 
+    # A few spells hit a unit once however many of their overlapping areas hold it (Evil Eye's
+    # three drawn rows: TelegraphRows.once_per_unit?/1).
+    telegraphed =
+      if TelegraphRows.once_per_unit?(spell4_id_of(cast)),
+        do: Enum.uniq_by(telegraphed, fn {_t, guid, _target} -> guid end),
+        else: telegraphed
+
     telegraphed = Enum.map(telegraphed, fn {_t, _guid, target} -> target end)
 
     # An area spell takes at most its AoE target count of the units in its hit areas (Mending
