@@ -4365,6 +4365,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (13670, 13899) and Elder Gorganoth (17908). Other ActivateEntity steps on their own unit (a ride, a scan, a
   conversation) still do not count its kill. Basis: the step's text; no client field marks the step as a fight.
   Where: `quest/objective_rules.ex` `defeat_step?/1`. Status: designed.
+- **VirtualCollect steps that name no unit count the units Jabbithole recorded for their quest**
+  (2026-12-07). A VirtualCollect objective with no TargetGroup and no creature in its text gives no
+  way to earn its virtual item. For 18 of them (13 quests: Lucido's Last Nap, Refrigerator Raiders,
+  Scrolls of Flamedancer Lore, Absence Makes the Parts Grow Fonder, Side Effects and others), the
+  creatures Jabbithole recorded for the quest count: those it calls creatures when killed, its
+  objects when used (`virtual_collect_reference.json`, written by
+  `tools/ground_truth/jabbithole_virtual_collect.py` from Jabbithole's database; matched to Creature2
+  by name and world). Jabbithole does not tie a creature to one objective, so a quest with several such
+  steps gives them the same units. Status: reference (the units), designed (counting them for the step).
 - **Marauder pieces dropped as loot** (2026-12-05, 10587 and 10592). The Pantaloons (VirtualCollect 21444 and
   21460, VirtualItem 1227) and the Boots (21458 and 21462, VirtualItem 1228) are steps with no TargetGroup; the
   Clothesline (75495, 75485) and the Footlocker (75358, 75359) stand in for them. **Our choice:** using one of

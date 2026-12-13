@@ -447,6 +447,7 @@ defmodule BezgelorWorld.Sweep.Audit do
     named =
       o
       |> BezgelorWorld.Quest.ObjectiveRules.virtual_collect_text_units()
+      |> Kernel.++(o |> BezgelorWorld.Quest.ObjectiveRules.virtual_collect_reference() |> Map.values() |> Enum.concat())
       |> Enum.filter(&(Scope.spawned?(&1) and creditable?(&1, q.factions)))
 
     Enum.reject([target_group: creditable_members(o.target_group, q.factions), named: named, vendor: buys], fn {_k, ids} -> ids == [] end)

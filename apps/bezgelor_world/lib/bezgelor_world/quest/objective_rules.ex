@@ -307,6 +307,46 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     do: not looted?(objective) and creature_id in virtual_collect_text_units(objective)
 
   @doc """
+  The units Jabbithole recorded for the quest of a VirtualCollect (32) objective that names none (no
+  TargetGroup, no creature in its text): `%{kill: [Creature2], use: [Creature2]}`, the creatures killed
+  and the objects used for its virtual item (`virtual_collect_reference.json`, written by
+  `tools/ground_truth/jabbithole_virtual_collect.py`; provenance reference, the ids matched by name).
+  Empty lists for any other objective.
+  """
+  @spec virtual_collect_reference(map()) :: %{kill: [non_neg_integer()], use: [non_neg_integer()]}
+  def virtual_collect_reference(%{id: id, type: @virtual_collect}),
+    do: Map.get(virtual_references(), id, %{kill: [], use: []})
+
+  def virtual_collect_reference(_objective), do: %{kill: [], use: []}
+
+  @virtual_reference_file "virtual_collect_reference.json"
+
+  defp virtual_references do
+    case :persistent_term.get({__MODULE__, :virtual_references}, nil) do
+      nil ->
+        refs = load_virtual_references()
+        :persistent_term.put({__MODULE__, :virtual_references}, refs)
+        refs
+
+      refs ->
+        refs
+    end
+  end
+
+  defp load_virtual_references do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @virtual_reference_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"objectives" => objectives}} <- Jason.decode(body) do
+      for {id, %{"kill" => kill, "use" => use}} <- objectives,
+          into: %{},
+          do: {String.to_integer(id), %{kill: kill, use: use}}
+    else
+      _ -> %{}
+    end
+  end
+
+  @doc """
   The creatures a VirtualCollect (32) objective with no TargetGroup names in its text, where its
   virtual item comes from (`$(creature=N)`, `$m(creature=N)`, `$creature=N`); `[]` for any other
   objective.
@@ -1134,7 +1174,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         data == creature_id or in_group?.(data) or in_group?.(tg)
 
       {:kill, @virtual_collect} ->
-        in_group?.(tg) or virtual_text_names?(objective, creature_id)
+        # A unit that drops the item as loot (`looted?/1`) is left to the loot, as for the text units.
+        in_group?.(tg) or virtual_text_names?(objective, creature_id) or
+          (not looted?(objective) and creature_id in virtual_collect_reference(objective).kill)
 
       # data 0 + TargetGroup: escort/kill/talk targets as often as objects. A step that says to
       # defeat its own unit counts that unit's kill (`defeat_step?/1`).
@@ -1163,7 +1205,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       # (A looted objective's unit drops the item instead: the loot counts, not the use.)
       {:activate, @virtual_collect} ->
         in_group?.(tg) or (anim_stand_in?(objective, creature_id) and not looted?(objective)) or
-          virtual_text_names?(objective, creature_id)
+          virtual_text_names?(objective, creature_id) or
+          creature_id in virtual_collect_reference(objective).use
 
       {:activate, @gather_resource} ->
         data == creature_id

@@ -1754,13 +1754,20 @@
      "kind": "data-correlation",
      "source": "QuestObjective.tbl (quest_objectives.json), 709 rows of this type",
      "note": "data names a VirtualItem row in 701 of 701 rows with non-zero data; 598 rows have a TargetGroup"
+    },
+    {
+     "kind": "reference",
+     "source": "Jabbithole's database (quest_creatures; tools/ground_truth/jabbithole_virtual_collect.py)",
+     "note": "for 18 objectives in 13 quests that name no unit (no TargetGroup, no creature in the text), the creatures Jabbithole's users' addons recorded for the quest: killed (Jabbithole's creatures) or used (its objects) for the virtual item; matched to Creature2 by name and world (virtual_collect_reference.json)"
     }
    ],
    "consumers": [
     "BezgelorWorld.Quest.ObjectiveRules.matches?/3",
-    "BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3"
+    "BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3",
+    "BezgelorWorld.Quest.ObjectiveRules.virtual_collect_reference/1"
    ],
    "tests": [
+    "apps/bezgelor_world/test/quest/virtual_collect_reference_test.exs",
     "apps/bezgelor_world/test/quest/objective_types_test.exs",
     "apps/bezgelor_world/test/quest/audit_fixes_test.exs",
     "apps/bezgelor_world/test/e2e/client_session_test.exs",

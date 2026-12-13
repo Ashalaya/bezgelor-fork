@@ -5780,15 +5780,14 @@
     },
     "32": {
       "errors": [],
-      "handled": 640,
+      "handled": 630,
       "routes": {
-        "event": 588,
+        "event": 605,
         "purchase": 1,
-        "spell_effect": 22,
-        "undriven": 29
+        "spell_effect": 24
       },
       "rows": 709,
-      "unhandled_count": 69,
+      "unhandled_count": 79,
       "unhandled_sample": [
         6807,
         8037,
@@ -5809,12 +5808,12 @@
         14195,
         14196,
         14270,
+        14698,
         14938,
         14969,
         14984,
         15011,
-        15050,
-        15067
+        15050
       ]
     },
     "33": {

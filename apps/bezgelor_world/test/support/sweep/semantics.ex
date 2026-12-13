@@ -159,6 +159,7 @@ defmodule BezgelorWorld.Sweep.Semantics do
          Map.get(ctx.members, o.data, []) ++
          Map.get(ctx.members, Map.get(o, :target_group, 0), []) ++
          ObjectiveRules.virtual_collect_text_units(o) ++
+         (o |> ObjectiveRules.virtual_collect_reference() |> Map.values() |> Enum.concat()) ++
          faction_members ++ ObjectiveRules.event_use_units(o))
       |> Enum.reject(&(&1 == 0))
       |> Enum.uniq()
