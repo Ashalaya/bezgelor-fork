@@ -280,6 +280,49 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> objective(zone, 2380) == :failed end, 2_000)
   end
 
+  # Lightning Strike (38751): its circle follows the player for the 2 s cast, then the strike is dropped where the
+  # player then stands (proxies 39935 / 63331, cast 1.5 s, at the target); the Channeler's barrier breaks when the
+  # dropped strike lands on it ([DU]: "the circle will stop follow you and will be dropped at your last position").
+  defp lightning_strike(zone, player, from, to) do
+    strikes = fn -> Enum.count(actions(zone), &match?({_, {:cast, :self, 38_751, _}}, &1)) end
+    before = strikes.()
+    Instance.player_moved(zone, player, from, {0.0, 0.0, 0.0})
+    trigger(zone, "Blade-Wind the Invoker", :on_timer, [{:ability, 0}, nil])
+    assert eventually(fn -> strikes.() > before end, 8_000)
+    Instance.player_moved(zone, player, to, {0.0, 0.0, 0.0})
+  end
+
+  defp phase_two(zone, player) do
+    bw = one!(zone, @blade_wind).entity.guid
+    {:ok, :damaged, _} = damage(zone, bw, player, 1)
+    assert eventually(fn -> state_of(zone, bw).phase == 1 end, 2_000)
+    health_to(zone, bw, player, 59)
+    assert state_of(zone, bw).phase == 2
+    channelers = alive(zone, @channeler)
+    for c <- channelers, do: assert(eventually(fn -> 26_613 in auras(zone, c.entity.guid) end, 1_000))
+    # His rotation's own casts (timers of 5 s and more) wait; the strike's shorter steps run.
+    %{id: id} = Enum.find(script_list(zone), &(&1.owner == bw and &1.module == BladeWind))
+    hold_timers(zone, id, 5_000)
+    channelers
+  end
+
+  test "Lightning Strike breaks the barrier of the Channeler it is dropped on, not of one it started on" do
+    zone = start_lair()
+    centre = {-80.0, -11.5, 123.0}
+    player = warrior(zone, 1, centre)
+    [first, second | _] = phase_two(zone, player)
+
+    # Cast with the player in the middle of the room; they walk onto a Channeler before the circle is dropped.
+    lightning_strike(zone, player, centre, first.entity.position)
+    assert eventually(fn -> not Map.get(flags(zone, first.entity.guid), :invulnerable, false) end, 5_000)
+
+    # Cast with the player on a Channeler; they walk off before the circle is dropped: the strike misses.
+    lightning_strike(zone, player, second.entity.position, centre)
+    assert eventually(fn -> objective(zone, 2380) == :failed end, 5_000)
+    assert flags(zone, second.entity.guid)[:invulnerable]
+    assert 26_613 in auras(zone, second.entity.guid)
+  end
+
   test "Aethros's Thunderbolt: none before the first Gusts, 10 s after each Gust phase, then about every 32 s (retail logs)" do
     doc = BezgelorData.Instances.for_world(382)
     aethros = Enum.find(doc["encounters"], &(&1["id"] == "aethros"))
