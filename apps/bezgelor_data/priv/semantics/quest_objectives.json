@@ -713,7 +713,7 @@
       28198
      ],
      "issue": "bez-6t8",
-     "reason": "Designed approach steps above level 15, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Research Assistant Jayna 16595 counts for 6159 (Taken Away 4508, reports 1059 and 1457) and to Varonia Cazalon 28198 for 9737 and 14639 (Trial of Courage 6339, reports 934 and 1836). Off unless inert_steps_listed."
+     "reason": "Designed approach steps above level 15, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Research Assistant Jayna 16595 counts for 6159 (Taken Away 4508, reports 1059 and 1457) and to Varonia Cazalon 28198 for 9737 and 14639 (Trial of Courage 6339, reports 934 and 1836).."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
