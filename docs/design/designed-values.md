@@ -557,8 +557,17 @@ Within each area the most gameplay-relevant entries come first.
   uses; unit activations; and spells with a global cooldown of their own
   (GlobalCooldownEnum 2: the default attacks, which the client resends while the
   button is held). Abilities off the global cooldown (enum 3, e.g. Kick) end it
-  too. Basis: the owner's decision (2026-12-05); no table or client rule for it
-  was read. Where: `spell/caster.ex` `end_channels/4`. Status: designed.
+  too, except a spell the client lets be cast while another cast runs: Spell4
+  propertyFlags 0x10 or 0x1 (Atomize, Power Link, Stim Drone, Crush, Urgency;
+  report 1992: Atomize cancelled Discharge, which it did not on retail). The
+  client's cast check (0x1403afb10) refuses a press while the current cast has
+  time left unless the running spell has 0x40 or the pressed one has 0x10 or
+  0x1 (runtime 0x20, 0x8, 0x4 after the remap at 0x1405688f6; tests at
+  0x1403afc0c-0x1403afc27). That such a press also leaves the running cast is
+  our reading of the flag, not a client rule that was read. Basis: the owner's
+  decision (2026-12-05) for the rule; the client's cast check for the exception.
+  Where: `spell/caster.ex` `end_channels/4`, `spell/cast_method.ex`
+  `cast_while_casting?/1`. Status: designed (exception derived).
 - **Stack types (Spell4StackGroup.stackTypeEnum):** 0 and 2 count a group's
   applications per caster, 1 and 3 across casters; 4 and 5 (and group 2, the
   default for 26,699 spells) don't group. The same spell again replaces its

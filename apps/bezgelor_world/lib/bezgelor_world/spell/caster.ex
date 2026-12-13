@@ -2591,13 +2591,16 @@ defmodule BezgelorWorld.Spell.Caster do
   # the new cast starts, so a refused press, or one still waiting behind a global cooldown,
   # leaves it. Only Channeled spells: a ChanneledField is a placed field the player does not
   # stand channeling (Voidspring, Restraint). Not for casts the player did not press (proxies,
-  # procs), a held key's repeat, item uses, activations, or the casts with a global cooldown of
-  # their own (the default attack, which the client resends while the button is held).
+  # procs), a held key's repeat, item uses, activations, the casts with a global cooldown of
+  # their own (the default attack, which the client resends while the button is held), or a spell
+  # the client lets be cast while another cast runs (`CastMethod.cast_while_casting?/1`,
+  # propertyFlags 0x10 or 0x1: Atomize leaves Discharge pulsing, report 1992).
   defp end_channels(caster, spell4, request, unit) do
     ends? =
       Map.get(unit, :type) != :creature and user_initiated?(request) and not activation?(request) and
         is_nil(Map.get(request, :item_use)) and Map.get(request, :held_resend) != true and
-        Map.get(spell4, :global_cooldown_enum) != @gcd_own
+        Map.get(spell4, :global_cooldown_enum) != @gcd_own and
+        not CastMethod.cast_while_casting?(spell4)
 
     if ends? do
       {caster, actions, _stopped} =

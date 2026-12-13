@@ -59,6 +59,15 @@ defmodule BezgelorWorld.Spell.CastMethod do
   # Quantum Cascade have 0x40 and not 0x200: Mobile, they pulse while the caster runs.
   @moving_interrupted 0x200
 
+  # Spell4 propertyFlags 0x10 and 0x1: the spell may be cast while another cast runs. The client's
+  # cast check (0x1403afb10) refuses a press with SpellAlreadyCasting while the caster's current
+  # cast has time left, and skips that refusal when the running spell has runtime 0x20 (the
+  # table's 0x40) or the pressed one has runtime 0x8 or 0x4 (`test byte [info+0x108], 0x20;
+  # test cl, 8; test cl, 4` at 0x1403afc0c-0x1403afc27). The remap at 0x1405688f6 builds runtime
+  # 0x8 from the table's 0x10 (`shr 4; shl 3`) and runtime 0x4 from its 0x1 (`shl 2`). Atomize,
+  # Power Link, Stim Drone and Reap have 0x10; Crush, Shockwave, Urgency and Gate have 0x1.
+  @cast_while_casting 0x11
+
   def normal, do: @normal
   def channeled, do: @channeled
   def press_hold, do: @press_hold
@@ -92,6 +101,18 @@ defmodule BezgelorWorld.Spell.CastMethod do
     flags = Map.get(Store.get_spell4_casting(id), :propertyFlags, 0) || 0
     Bitwise.band(flags, @moving_interrupted) != 0
   end
+
+  @doc """
+  May the spell be cast while another cast of the caster runs (propertyFlags 0x10 or 0x1)? The
+  client lets such a press through whatever the caster is casting.
+  """
+  @spec cast_while_casting?(map()) :: boolean()
+  def cast_while_casting?(%{id: id}) do
+    flags = Map.get(Store.get_spell4_casting(id), :propertyFlags, 0) || 0
+    Bitwise.band(flags, @cast_while_casting) != 0
+  end
+
+  def cast_while_casting?(_spell4), do: false
 
   @typedoc """
   `kind` :single, :channel or :multiphase; `steps` the executions in order:
