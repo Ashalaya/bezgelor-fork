@@ -144,13 +144,13 @@
    "creature_id": 36660,
    "instance_portal_id": 16,
    "position": [
-    -403.96,
+    -403.39,
     -487.69,
-    115.41
+    114.59
    ],
-   "yaw": -6.88,
+   "yaw": 173.12,
    "provenance": "reference",
-   "basis": "Creature2 36660 (named 'Return to Nexus' in the client, text 335030; entity type 14, InstancePortal 16 = exit, activate spell 39942 'Returning to Nexus', display group 25578 = PRP_Tools_Ladder_Tan_000) (derived): retail has a ladder at Milo's shuttle that takes the group out, the Jabbithole archive's 'Return to Nexus' (4439, a ladder) seen once at -404 -487 115; the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"
+   "basis": "Creature2 36660 (named 'Return to Nexus' in the client, text 335030; entity type 14, InstancePortal 16 = exit, activate spell 39942 'Returning to Nexus', display group 25578 = PRP_Tools_Ladder_Tan_000) (derived): retail has a ladder at Milo's shuttle that takes the group out, the Jabbithole archive's 'Return to Nexus' (4439, a ladder) seen once at -404 -487 115; the place measured in the client by a community tester, then turned round and moved 1 m north-north-east in the client test. It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"
   }
  ],
  "objectives": [],
@@ -2093,11 +2093,11 @@
    "creature_id": 36660,
    "name": "Return to Nexus",
    "position": [
-    -403.96,
+    -403.39,
     -487.69,
-    115.41
+    114.59
    ],
-   "yaw": -6.88,
+   "yaw": 173.12,
    "phase": 6,
    "basis": "The shuttle's ladder out (retail: a ladder that takes the group out, at about this place measured in the client by a community tester; the Jabbithole archive's 'Return to Nexus', 4439, seen once at -404 -487 115). Creature2 36660 (named 'Return to Nexus', text 335030; entity type 14, InstancePortal 16, activate spell 39942, range 3 m, display group 25578 = PRP_Tools_Ladder_Tan_000) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)",
    "entity_type": 14,

@@ -291,7 +291,7 @@ defmodule BezgelorData.InstancesTest do
     # The end (retail, measured in the client): the blue ring beside Milo's shuttle and the shuttle's ladder out
     # (Creature2 36660 "Return to Nexus", a ladder, InstancePortal 16), both with phase 6; no second shuttle unit.
     assert [%{"phase" => 6, "position" => [-382.42, -500.52, 136.91]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 69_886))
-    assert [%{"phase" => 6, "position" => [-403.96, -487.69, 115.41], "entity_type" => 14}] =
+    assert [%{"phase" => 6, "position" => [-403.39, -487.69, 114.59], "entity_type" => 14}] =
              Enum.filter(m13["spawns"], &(&1["creature_id"] == 36_660))
     assert %{slug: "outpost-m-13", direction: :exit} = Instances.portals()[36_660]
     refute Enum.any?(m13["spawns"], &(&1["creature_id"] == 11_470))

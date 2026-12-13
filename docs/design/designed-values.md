@@ -11283,7 +11283,7 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   "Head to Captain Milo's shuttle" (5134) completes at a blue ring beside the shuttle, measured in the client
   (-382.42 -500.52 136.91, radius 5 m: the event's new `centers` key), not on WorldLocation2 51261; the ring is
   Creature2 69886, the map's only ring unit (its use here is a guess). The shuttle's ladder out is Creature2 36660, named
-  "Return to Nexus" in the client (a ladder model, InstancePortal 16; Jabbithole 4439) at about -403.96 -487.69 115.41, standing from phase 6 on (guess); the extra
+  "Return to Nexus" in the client (a ladder model, InstancePortal 16; Jabbithole 4439) at about -403.39 -487.69 114.59 facing yaw 173.12, standing from phase 6 on (guess); the extra
   Shiphand Shuttle unit (11470) is gone (retail shows none).
 - **Outpost M-13's hive and hall from the landing on** (2026-12-13, a community tester). The hive stands from the
   landing (phase 2), not from "Defeat Hive Pods..." (256), so `early_kills` keeps a kill made before that step opens.

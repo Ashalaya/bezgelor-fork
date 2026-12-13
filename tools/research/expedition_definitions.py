@@ -243,8 +243,8 @@ M13_EXIT_PANEL_YAW = 168.24
 # The barracks gate (area prop 2502137) and its Door Controls (measured in the client).
 # The end of the run (measured in the client by a community tester): the blue ring beside Milo's shuttle and its ladder out.
 M13_END_RING = [-382.42, -500.52, 136.91]
-M13_EXIT_LADDER = [-403.96, -487.69, 115.41]
-M13_EXIT_LADDER_YAW = -6.88
+M13_EXIT_LADDER = [-403.39, -487.69, 114.59]
+M13_EXIT_LADDER_YAW = 173.12
 M13_BARRACKS_GATE = [-332.26, -503.97, 156.84]
 # (seen in the client: 2 m higher and half a metre further south-west than measured, kept at that height on the wall)
 M13_DOOR_CONTROLS = [-335.64, -501.54, 152.41]
