@@ -2,18 +2,18 @@ defmodule BezgelorWorld.Zone.FalkrinReturnWhirlwindTest do
   @moduledoc """
   Report 1424 (zone 587 Bloodtalon Perch, "Whirlwind doesn't work") and bez-917i (a Discord report: after killing
   Bride Vultura in her nest, "the whirlwind teleporter that should take the player back does nothing", Secrets of
-  the Falkrin 5515 complete, to hand in to Clanlord Makaza).
+  the Falkrin 5515 complete, to hand in to Clanlord Makaza); issue 510.
 
   The way up is step 8197 "Use the whirlwind to get to Bride Vultura's nest" (objective_teleports.json, 1.1.0): the
   step is credited at the tower marker (WorldLocation2 17720), beside the Teleport Whirlwind (Creature2 25652) there,
   and carries the player to the nest marker 19137. The same unit is captured a second time at the nest's edge
   (-4337.4, -721.9, -1932.4), 82 m from Bride Vultura (24007): the whirlwind down. Neither spawn has an activate
-  spell, and nothing moved a player who stepped into the one at the nest. It now carries the player down to the
-  tower marker 17720, where the way up starts (a guess at the landing, as the way up's landing is).
+  spell, and nothing moved a player who stepped into the one at the nest.
 
-  The landing is a guess with no owner answer behind it (17720 stands 18.5 m above the terrain; whether a tower top is
-  there is not known), so the pad is off by default: `config :bezgelor_world, :teleporters_off, []` turns it on. The
-  tests that follow the trip turn it on; the first test checks the default.
+  The client names the trip down: Spell4 36442 "Q5515 - Teleport to Ground" has a Teleport effect (type 0x41) to
+  WorldLocation2 19143, on the ground 39 m from the tower marker (its pair, 36441 "Q5515 - Teleport to Cliff",
+  teleports to 17723, 18 m from the nest's whirlwind). The whirlwind at the nest carries the player there, and is
+  on by default.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -38,21 +38,27 @@ defmodule BezgelorWorld.Zone.FalkrinReturnWhirlwindTest do
     {:ok, id: id}
   end
 
-  defp pad_on do
-    Application.put_env(:bezgelor_world, :teleporters_off, [])
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :teleporters_off) end)
-  end
-
-  test "the whirlwind down is off by default: the landing waits for the owner" do
-    refute Enum.any?(Teleporters.for_world(22), &(&1.id == "cr25652-nest:down"))
-    assert Teleporters.get("cr25652-nest:down"), "the record is in the data, switched off"
+  test "the whirlwind down is on by default" do
+    assert Enum.any?(Teleporters.live(22), &(&1.id == "cr25652-nest:down"))
     # Control: the other pads of the world are on by default.
     assert Enum.any?(Teleporters.for_world(22), &(&1.id == "wl25080-wl25081:in"))
   end
 
-  test "stepping into the whirlwind at Bride Vultura's nest carries the player down to the tower",
+  test "the landing is the client's own: Spell4 36442 'Teleport to Ground' teleports to the record's marker" do
+    down = Teleporters.get("cr25652-nest:down")
+
+    assert [19_143] ==
+             for(
+               e <- BezgelorData.Store.get_spell4_effects(36_442),
+               Map.get(e, :effectType) == 0x41,
+               do: Map.get(e, :dataBits00)
+             )
+
+    assert down.to_marker == 19_143
+  end
+
+  test "stepping into the whirlwind at Bride Vultura's nest carries the player down to the ground",
        %{id: id} do
-    pad_on()
     zone = start_zone(world_id: 22, instance_id: 840_000 + System.unique_integer([:positive]))
 
     guid =
@@ -72,11 +78,11 @@ defmodule BezgelorWorld.Zone.FalkrinReturnWhirlwindTest do
     Instance.player_moved(zone, guid, @nest_whirlwind, nil)
 
     assert_receive {:teleport_to, location}, 3_000
-    assert {:ok, tower} = Teleport.world_location(17_720)
+    assert {:ok, ground} = Teleport.world_location(19_143)
     assert location.world_id == 22
     # (the record keeps the marker to 3 decimals, as the generator writes its arrivals)
     {x, y, z} = location.position
-    {tx, ty, tz} = tower.position
+    {tx, ty, tz} = ground.position
     assert abs(x - tx) < 0.01 and abs(y - ty) < 0.01 and abs(z - tz) < 0.01
   end
 
@@ -84,16 +90,14 @@ defmodule BezgelorWorld.Zone.FalkrinReturnWhirlwindTest do
     down = Teleporters.get("cr25652-nest:down")
     assert down, "no teleporter at the nest's Teleport Whirlwind"
     assert down.reverse == nil and down.one_way =~ "8197"
-    assert down.provenance == "guess" and down.rule == "designed"
+    assert down.provenance == "derived" and down.rule == "designed"
     assert 5515 in down.quests
-    assert down.to_marker == 17_720
 
-    pad_on()
     pads = Teleporters.for_world(22)
     {nil, state} = Teleporters.step(pads, @nest_beside, nil)
     assert {%{id: "cr25652-nest:down"}, _} = Teleporters.step(pads, @nest_whirlwind, state)
 
-    # Arriving at the tower fires nothing: the way up stays the step's move.
+    # Arriving on the ground fires nothing: the way up stays the step's move.
     assert Teleporters.inside(pads, down.to.position) == []
     assert Teleporters.inside(pads, @tower_whirlwind) == []
   end

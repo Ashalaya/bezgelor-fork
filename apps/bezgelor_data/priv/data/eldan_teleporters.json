@@ -3461,7 +3461,7 @@
    "to_marker": 20473
   },
   {
-   "basis": "Secrets of the Falkrin (5515): the Teleport Whirlwind (Creature2 25652, no activate spell) is captured twice in world 22 (NexusForever world database): at Bloodtalon Tower (-4473.3, -818.6, -1946.5), beside the marker WorldLocation2 17720 of step 8197 'Use the whirlwind to get to Bride Vultura's nest', and at the edge of the nest (-4337.4, -721.9, -1932.4), 82 units from Bride Vultura (24007) and 97 units above the tower: the whirlwind down. The way up is step 8197's move to the nest marker 19137 (objective_teleports.json). The whirlwind down lands on the tower marker 17720, where the way up starts: a guess at the landing, as the way up's is; no capture shows where retail put the player. Production report 1424 and a Discord report: the whirlwind back did nothing. Hand-written (rule designed, kept by the generator). Off by default (Teleporters, @default_off): 17720 stands 18.5 units above the terrain and no data shows a floor there; config :bezgelor_world, :teleporters_off, [] turns it on.",
+   "basis": "Secrets of the Falkrin (5515): the Teleport Whirlwind (Creature2 25652, no activate spell) is captured twice in world 22 (NexusForever world database): at Bloodtalon Tower (-4473.3, -818.6, -1946.5), beside the marker WorldLocation2 17720 of step 8197 'Use the whirlwind to get to Bride Vultura's nest', and at the edge of the nest (-4337.4, -721.9, -1932.4), 82 units from Bride Vultura (24007) and 97 units above the tower: the whirlwind down. The client names the trip down: Spell4 36442 'Q5515 - Teleport to Ground' (proxied by 36429 'Q5515 - Teleport to Ground CSI', ClientSideInteraction 401 'Enter the Teleporter?') lifts the player (ForcedMove) and 2000 ms later teleports it (Teleport, 0x41) to WorldLocation2 19143, on the ground 39 units from the tower marker 17720; its pair 36441 'Q5515 - Teleport to Cliff' teleports to WorldLocation2 17723, 18 units from the nest's whirlwind. No table puts either spell on the whirlwind (no activate spell), so the whirlwind at the nest is a walk-in pad to 19143, one way: the way up stays step 8197's move (objective_teleports.json). Production report 1424, a Discord report and issue 510: the whirlwind back did nothing. Hand-written (rule designed, kept by the generator).",
    "from": {
     "position": [
      -4337.4,
@@ -3479,7 +3479,7 @@
    "id": "cr25652-nest:down",
    "name": "Bloodtalon Perch: the Teleport Whirlwind down from Bride Vultura's nest",
    "one_way": "the way up is step 8197's move (objective_teleports.json); the whirlwind at the tower has no trigger of its own",
-   "provenance": "guess",
+   "provenance": "derived",
    "quests": [
     5515
    ],
@@ -3487,24 +3487,24 @@
    "rule": "designed",
    "to": {
     "arrival": [
-     -4471.93,
-     -821.995,
-     -1947.904
+     -4498.493,
+     -840.585,
+     -1926.546
     ],
     "position": [
-     -4471.93,
-     -821.995,
-     -1947.904
+     -4498.493,
+     -840.585,
+     -1926.546
     ],
     "rotation": [
-     0.0,
+     2.262,
      0.0,
      0.0
     ],
     "world_id": 22,
     "zone_id": 587
    },
-   "to_marker": 17720
+   "to_marker": 19143
   },
   {
    "basis": "Retail captures: ServerChangeWorld 3460 -> 1387 lands on the Star-Comm Station pad at (-2690.8, -1027.7, -5877.9), beside its console; the Elder Vault pad below is the captured Creature2 26007 at (-2711.996, -1327.246, -5896.079). World 3460 may be the new player tutorial, so the capture shows where retail stood a player on that pad, not the trip up from the vault itself.",

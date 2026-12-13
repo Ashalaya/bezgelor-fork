@@ -6491,9 +6491,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
 - **Other arrivals checked against the captured creature floor, not changed** (2026-12-10). Within 60 m of each
   arrival in the same zone, the nearest captured creature. Flagged 3 m or more below it: Exo-Lab 83's way in
   (above, changed), and the whirlwind down from Bride Vultura's nest (`cr25652-nest:down`, arrival -822.0, its
-  nearest creature -818.6 at 1.9 m, default off). The rest stand at the captured pad height (about 4.66 above
-  the unit) or within 1 m of a creature. Status: the nest pad stays off until its owner answers
-  (`:teleporters_on`).
+  nearest creature -818.6 at 1.9 m; its landing is now the client's WorldLocation2 19143, see "The whirlwind down
+  from Bride Vultura's nest"). The rest stand at the captured pad height (about 4.66 above the unit) or within 1 m
+  of a creature. Status: checked.
 - **A door whose map marker is more than 6 units from its trigger has a second trigger on the marker** (2026-11-30,
   production report 136, Exo-Lab 78): the outside end of a quest-direction door is the invisible unit within 30 units
   of the quest's marker, and the unit can stand across the pad from the marker (Exo-Lab 78 14 units, Exo-Lab 79 17,
@@ -6731,6 +6731,19 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `test/teleporters_test.exs`. **On by default** (a player can only gain a way out); `config :bezgelor_world,
   :teleporters_off, [ids]` turns them off, and replaces the default list (`cr25652-nest:down` stays off only if it is
   listed too). Status: guess.
+  1424 and a Discord report: after the kill, the whirlwind back did nothing; landing changed and turned on
+  2026-12-13, issue 510). The Teleport Whirlwind (Creature2 25652, no activate spell) is captured twice: at the
+  tower, beside step 8197's marker 17720, and at the nest's edge (-4337.4, -721.9, -1932.4), 82 m from Bride
+  Vultura. The one at the nest is a walk-in pad (the Eldan Teleporters' rule: a trigger sphere of
+  `Teleporters.radius/0` around the captured unit), one way (the way up stays step 8197's move). The landing is the
+  client's: Spell4 36442 "Q5515 - Teleport to Ground" (proxied by 36429 "Q5515 - Teleport to Ground CSI",
+  ClientSideInteraction 401 "Enter the Teleporter?") lifts the player and 2000 ms later teleports it to
+  WorldLocation2 19143, on the ground 39 m from the tower marker. The earlier landing, 17720, stood 18.5 m above the
+  terrain and the pad was off until this was found. Provenance derived: the destination is the client spell's; that
+  a walk-in trigger, not the yes/no prompt of 36429, starts the trip is designed (no table puts the spell on the
+  unit), and the pad plays the Eldan Teleporter's effects, not 36442's lift. Where: `eldan_teleporters.json`
+  (`cr25652-nest:down`, rule designed); on by default (`config :bezgelor_world, :teleporters_off,
+  ["cr25652-nest:down"]` turns it off). Status: designed, to confirm in a client (the player lands on the ground).
 - **Objective teleports: the way out of Levian Bay, "A Daring Escape" (5866)** (2026-12-02, production reports 344, 533
   and 567): "Use the Navigation Controls aboard the Exile Transport Ship" (8999) is credited by using the controls
   (Creature2 46980), whose activate spell, "Leave Levian Bay for Ellevar Confirmation" (Spell4 45616), is a yes/no
