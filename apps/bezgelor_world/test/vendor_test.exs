@@ -93,7 +93,8 @@ defmodule BezgelorWorld.VendorTest do
     # 16385, retired; the quest material is 81821) and item 12631 (flags 0).
     {:ok, inventory} = BezgelorData.Store.get_vendor_inventory_for_creature(35997)
     page = Enum.map(inventory.items, & &1.item_id)
-    assert 12542 in page and 12631 in page
+    assert 12542 in page, inspect({inventory.vendor_id, inventory.provenance, page})
+    assert 12631 in page
 
     assert {:ok, %{items: items}} = Vendor.stock(35997)
     sold = Enum.map(items, & &1.item_id)
