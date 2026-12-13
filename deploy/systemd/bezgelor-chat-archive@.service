@@ -1,0 +1,15 @@
+# Nightly copy of one instance's chat log, one UTC day at a time, kept for good off the server
+# (bezgelor-chat-archive@<instance>.timer). Runs before the game's CHAT_LOG_RETENTION_DAYS deletes it.
+[Unit]
+Description=Bezgelor %i chat log archive
+Requires=postgresql.service
+After=postgresql.service
+RequiresMountsFor=/mnt/HC_Volume_107775816
+OnFailure=bezgelor-failure@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/bezgelor-chat-archive --instance %i
+Nice=10
+IOSchedulingClass=idle
+SyslogIdentifier=bezgelor-chat-archive-%i
