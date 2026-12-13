@@ -8113,6 +8113,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> ScriptHooks.unit_used(guid, :activate, unit_id, &script_effect/2)
     # (After the scripts: a unit its script set casting, such as an armed mine going off, stays.)
     |> hide_after_activation(guid, unit_id, hide_delay)
+    # Check visibility before standing credit so the bowl stays visible as it does on walk-in.
+    |> credit_lit_flames(guid, unit_id, quests)
     |> BezgelorWorld.Zone.HousingExit.used(guid, unit_id)
     |> BezgelorWorld.Zone.HousingDoors.used(guid, unit_id)
     |> path_unit(guid, unit_id)
@@ -9043,6 +9045,23 @@ defmodule BezgelorWorld.Zone.Instance do
   defp touch_open?(creature_id) do
     not MapSet.member?(ObjectiveRules.touch_collectables(), creature_id) or
       ObjectiveRules.touch_collectable?(creature_id)
+  end
+
+  # Lighting the Flames of the Righteous can open the standing step while the player is
+  # already inside. Check that step alone at cast completion, without replaying the activation.
+  defp credit_lit_flames(state, guid, unit_id, quests_before) do
+    with %{entity: %{creature_id: 40_448 = id}, spawn_position: center} <-
+           state.zone_creatures.creatures[unit_id],
+         {quest_id, index} <- ObjectiveRules.stand_in_step(id),
+         true <- stand_in_open?(state, guid, id),
+         false <- QuestLog.objective_active?(quests_before, quest_id, index),
+         %{position: position} <- state.entities[guid],
+         true <- PassThrough.crossed?(position, position, center, PassThrough.radius(id)) do
+      key = unit_key(state, unit_id, id)
+      update_quests(state, guid, &PlayerQuests.objective_advanced(&1, quest_id, index, 1, key))
+    else
+      _ -> state
+    end
   end
 
   # A unit stood in for one step (`ObjectiveRules.stand_in_step/1`) counts movement only while that step
