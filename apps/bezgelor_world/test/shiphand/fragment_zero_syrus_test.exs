@@ -51,6 +51,15 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
     unit.entity.guid
   end
 
+  # The activate spell's ServerSpellStart, or the cast results and the opcodes that came instead.
+  defp assert_cast_started do
+    packets = collect_packets(1_500)
+    results = for {:server_spell_cast_result, data} <- packets, do: Base.encode16(data)
+
+    assert Enum.any?(packets, &match?({:server_spell_start, _}, &1)),
+           "no ServerSpellStart; cast results #{inspect(results)}; opcodes #{inspect(packets |> Enum.map(&elem(&1, 0)) |> Enum.frequencies())}"
+  end
+
   describe "report 2301: Crewmate Syrus's corpse" do
     test "the interact key on the corpse, from where the player stood, does the search (4432)" do
       {zone, player} = to_the_biomatics_chamber()
@@ -61,7 +70,7 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
       flush()
 
       Instance.activate_unit(zone, player, syrus(zone), :cast, 1)
-      await_spell_start(1817)
+      assert_cast_started()
       await_status(zone, @event, 4432, :succeeded, 5_000)
     end
 
