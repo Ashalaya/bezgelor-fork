@@ -27,7 +27,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorProtocol.Packets.World
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.{Definitions, Rewards}
-  alias BezgelorWorld.Quest.{QuestLog, Relations}
+  alias BezgelorWorld.Instances.Rules, as: InstanceRules
+  alias BezgelorWorld.Quest.{ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Zone.ScriptHooks
 
   @tick_ms 1_000
@@ -831,7 +832,20 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     # A success is "completing the event" for the quest objective that names
     # it (QuestObjectiveType 25 CompleteEvent, data = the PublicEvent id).
-    {effect.(state, {:quest_objective, guid, @complete_event_objective, id, 1}), ts}
+    state = effect.(state, {:quest_objective, guid, @complete_event_objective, id, 1})
+    {prime_steps(state, id, guid, effect), ts}
+  end
+
+  # On veteran difficulty the expedition's success also does its "Expedition: Prime" quest's step
+  # (`ObjectiveRules.prime_event_success_objectives/0`).
+  defp prime_steps(state, id, guid, effect) do
+    if InstanceRules.difficulty_name(get_in(state, [:zone_data, :instance, :difficulty])) == :veteran do
+      for {objective_id, ^id} <- ObjectiveRules.prime_event_success_objectives(),
+          reduce: state,
+          do: (state -> effect.(state, {:quest_advance, guid, objective_id, 1}))
+    else
+      state
+    end
   end
 
   defp log_transitions(state, id, transitions) do

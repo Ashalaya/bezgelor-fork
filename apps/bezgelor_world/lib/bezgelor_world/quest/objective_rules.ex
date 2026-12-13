@@ -445,6 +445,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     anim_unit_steps()
     inert_steps()
     event_success_objectives()
+    prime_event_success_objectives()
     emote_ids(%{id: 0})
     :ok
   end
@@ -1714,13 +1715,40 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       else: %{}
   end
 
-  defp event_success_table do
-    case :persistent_term.get({__MODULE__, :event_success_objectives}, nil) do
+  defp event_success_table,
+    do: cached_table(:event_success_objectives, &build_event_success_objectives/2)
+
+  @prime_expedition_quest_type 7
+
+  @doc """
+  The "Expedition: Prime" quests' steps that the expedition's public event does when it succeeds on veteran
+  difficulty: `%{objective id => PublicEvent id}`. A quest of type 7 whose WorldZone is the WorldZone of exactly one
+  public event of type 19, and its ActivateEntity objectives with no TargetGroup and no marker. "Expedition: Prime
+  They Came from Fragment Zero!" (9909, 9912; WorldZone 4618 = event 680's): its one step "Head to Fragment Zero and
+  find the lost freighter" (18922, 18926) names Creature2 33406, "[STL] e314 - Stormtalon - Veteran", a unit of
+  Stormtalon's Lair that no expedition holds, so no unit could do it (report 2517). All twelve such Prime quests
+  (Fragment Zero, Infestation, Space Madness, Deep Space Exploration, The Gauntlet, Evil from the Ether) carry that
+  `data`; the Prime dungeon quests (Stormtalon's Lair 9843, 9844) kill that very creature "on Prime difficulty". The
+  Prime matching types (MatchingGameType 82, 88) run the maps at veteran difficulty (`Matching.Data.difficulty/1`),
+  so the step is done by the event's success in a veteran instance (`Zone.PublicEvents`), not in a normal one. That
+  the event's success is what did the step is a reading (designed-values.md, Quests). Outpost M-13 (9915, 9916) and
+  Rage Logic (9919, 9920) are not here: their quests' WorldZones (1184, 1642) are not their events' (1582; 1644 and
+  2395). The switch of `event_success_objectives/0` turns this off too.
+  """
+  @spec prime_event_success_objectives() :: %{non_neg_integer() => non_neg_integer()}
+  def prime_event_success_objectives do
+    if Application.get_env(:bezgelor_world, :expedition_quest_on_event, true),
+      do: cached_table(:prime_event_success_objectives, &build_prime_event_success_objectives/2),
+      else: %{}
+  end
+
+  defp cached_table(key, build) do
+    case :persistent_term.get({__MODULE__, key}, nil) do
       nil ->
         quests = Store.list(:quests)
-        table = build_event_success_objectives(quests, Store.list(:public_events))
+        table = build.(quests, Store.list(:public_events))
         # Static data not loaded yet (a test without the Store): don't cache.
-        if quests != [], do: :persistent_term.put({__MODULE__, :event_success_objectives}, table)
+        if quests != [], do: :persistent_term.put({__MODULE__, key}, table)
         table
 
       table ->
@@ -1729,23 +1757,37 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   defp build_event_success_objectives(quests, events) do
+    for {oid, row, event} <- expedition_steps(quests, events, @expedition_quest_type),
+        (Map.get(row, :data) || 0) == 0,
+        not Enum.any?(@indicator_keys, &(marker_world(Map.get(row, &1)) == event.worldId)),
+        into: %{},
+        do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
+  end
+
+  defp build_prime_event_success_objectives(quests, events) do
+    for {oid, row, event} <- expedition_steps(quests, events, @prime_expedition_quest_type),
+        not Enum.any?(@indicator_keys, &((Map.get(row, &1) || 0) != 0)),
+        into: %{},
+        do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
+  end
+
+  # The ActivateEntity objectives with no TargetGroup of the quests of `quest_type` whose WorldZone is the WorldZone
+  # of exactly one expedition event: `{objective id, objective row, event}`.
+  defp expedition_steps(quests, events, quest_type) do
     by_zone =
       events
       |> Enum.filter(&(Map.get(&1, :publicEventTypeEnum) == @expedition_event_type and (Map.get(&1, :worldZoneId) || 0) > 0))
       |> Enum.group_by(& &1.worldZoneId)
 
     for quest <- quests,
-        Map.get(quest, :type) == @expedition_quest_type,
+        Map.get(quest, :type) == quest_type,
         [event] <- [Map.get(by_zone, Map.get(quest, :worldZoneId) || 0, [])],
         key <- @quest_objective_keys,
         (oid = Map.get(quest, key) || 0) != 0,
         {:ok, row} <- [Store.get_quest_objective(oid)],
         Map.get(row, :type) == @activate_entity,
-        (Map.get(row, :data) || 0) == 0,
         (Map.get(row, :targetGroupIdRewardPane) || 0) == 0,
-        not Enum.any?(@indicator_keys, &(marker_world(Map.get(row, &1)) == event.worldId)),
-        into: %{},
-        do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
+        do: {oid, row, event}
   end
 
   defp marker_world(id) when is_integer(id) and id > 0 do
