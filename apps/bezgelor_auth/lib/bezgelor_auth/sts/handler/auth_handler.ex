@@ -27,6 +27,12 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
   # confirmed; if it does not, answer 3002 there.
   @error_email_not_verified 3320
   @error_invalid_credentials 3002
+  # STS error code 3023, answered at /Auth/LoginFinish to a banned or suspended account whose
+  # password proof was right. The client shows text 588395, "This account is currently suspended.
+  # Please contact Customer Support for assistance." for 3023 and 3746 at LoginFinish only
+  # (docs/research/2026-10-11-game-2fa.md, the error-text table); at KeyData it has no such text,
+  # which is why the proof is accepted first.
+  @error_suspended 3023
 
   @doc """
   Handle /Auth/LoginStart
@@ -36,8 +42,9 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
 
   Refused here: an account or address locked out after too many refused passwords (3002,
   BezgelorAuth.LoginThrottle), and nothing else. An account that is banned, suspended, closed or not yet verified gets the same salt and B as
-  any account, and is refused at KeyData once its password proof is right (3002, or 3320 for an
-  unverified email), so LoginStart does not tell which emails have such an account. An unknown
+  any account, so LoginStart does not tell which emails have such an account. Once its password
+  proof is right, a closed account is refused at KeyData (3002), an unverified one too (3320),
+  and a banned or suspended one passes KeyData and is refused at LoginFinish (3023). An unknown
   email gets a made-up salt and B and is refused at KeyData (3002).
   """
   @spec handle_login_start(Packet.t(), Session.t()) ::
@@ -102,38 +109,51 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
     end
   end
 
-  # What an account's state allows once its password proof is right: `:ok`, or the refusal
-  # (status, text, STS code). A banned, suspended or closed account is refused as a wrong
-  # password is (the client shows "Invalid account name or password"); an account whose email is
-  # not verified yet gets the client's own text for 3320 ("The email address associated with this
-  # NCSOFT account has not yet been verified..."). Checked only after the proof, so the refusal
-  # tells nothing to someone who does not know the password.
+  # What an account's state allows at KeyData once its password proof is right: `:ok`, or the
+  # refusal (status, text, STS code). A closed account is refused as a wrong password is (the
+  # client shows "Invalid account name or password"); an account whose email is not verified yet
+  # gets the client's own text for 3320 ("The email address associated with this NCSOFT
+  # account has not yet been verified..."). A banned or suspended account is not refused here:
+  # the client has no suspended text for KeyData, so it passes and `suspension_refusal/1` refuses
+  # it at LoginFinish. Checked only after the proof, so the refusal tells nothing to someone who
+  # does not know the password.
   defp account_refusal(%{deleted_at: closed_at} = account) when closed_at != nil do
     Logger.info("[STS] login refused: account closed", account_id: account.id)
     {:closed, %{account_id: account.id}, 403, "Account closed", @error_invalid_credentials}
   end
 
   defp account_refusal(account) do
-    case Accounts.check_suspension(account) do
+    case Accounts.check_email_verified(account) do
+      :ok ->
+        :ok
+
+      {:error, :email_not_verified} ->
+        # A banned or suspended account is told so at LoginFinish, even when it is not verified.
+        if suspension_refusal(account) do
+          :ok
+        else
+          Logger.info("[STS] login refused: email not verified", account_id: account.id)
+
+          {:email_not_verified, %{account_id: account.id}, 403, "Email not verified",
+           @error_email_not_verified}
+        end
+    end
+  end
+
+  # The refusal of a banned or suspended account at LoginFinish, or nil. The account is read
+  # again, so a ban made after the password proof counts.
+  defp suspension_refusal(account) do
+    case Accounts.check_suspension(Accounts.get_by_id(account.id) || account) do
       {:error, :account_banned} ->
-        Logger.debug("[STS] Account is banned: #{account.email}")
-        {:banned, %{account_id: account.id}, 403, "Account banned", @error_invalid_credentials}
+        Logger.info("[STS] login refused: account banned", account_id: account.id)
+        {:banned, %{account_id: account.id}}
 
       {:error, {:account_suspended, days}} ->
-        Logger.debug("[STS] Account is suspended: #{account.email} (#{days} days remaining)")
-        {:suspended, %{account_id: account.id, days: days}, 403, "Account suspended", @error_invalid_credentials}
+        Logger.info("[STS] login refused: account suspended (#{days} days remaining)", account_id: account.id)
+        {:suspended, %{account_id: account.id, days: days}}
 
       :ok ->
-        case Accounts.check_email_verified(account) do
-          :ok ->
-            :ok
-
-          {:error, :email_not_verified} ->
-            Logger.info("[STS] login refused: email not verified", account_id: account.id)
-
-            {:email_not_verified, %{account_id: account.id}, 403, "Email not verified",
-             @error_email_not_verified}
-        end
+        nil
     end
   end
 
@@ -225,25 +245,39 @@ defmodule BezgelorAuth.Sts.Handler.AuthHandler do
       Logger.warning("[STS] LoginFinish before the password proof (state #{session.state})")
       {:error, 401, "Unauthorized", session}
     else
-      case TwoStep.login_finish(session, packet.body) do
-        {:finish, session} ->
-          {:ok, new_session} = Session.finish_login(session)
-          Logger.info("[STS] login complete", account_id: new_session.account.id)
+      # A banned or suspended account is refused before the 2FA code is asked (the password
+      # proof is already right, so this tells nothing to anyone without the password). The
+      # session stays :key_exchanged, never :authenticated, so RequestGameToken is refused.
+      case suspension_refusal(session.account) do
+        {reason, attrs} ->
+          failed(session, reason, attrs)
+          {:error, 403, "Forbidden", @error_suspended, session}
 
-          Bezgelor.Events.emit(:session_login, %{
-            server: :auth,
-            account_id: new_session.account.id,
-            ip: new_session.client_ip
-          })
-
-          {:ok, build_login_finish_response(new_session.account), new_session}
-
-        {:challenge, body, session} ->
-          {:ok, body, session}
-
-        {:refuse, code, _reason, session} ->
-          {:error, 403, "Forbidden", code, session}
+        nil ->
+          finish_login(session, packet)
       end
+    end
+  end
+
+  defp finish_login(session, packet) do
+    case TwoStep.login_finish(session, packet.body) do
+      {:finish, session} ->
+        {:ok, new_session} = Session.finish_login(session)
+        Logger.info("[STS] login complete", account_id: new_session.account.id)
+
+        Bezgelor.Events.emit(:session_login, %{
+          server: :auth,
+          account_id: new_session.account.id,
+          ip: new_session.client_ip
+        })
+
+        {:ok, build_login_finish_response(new_session.account), new_session}
+
+      {:challenge, body, session} ->
+        {:ok, body, session}
+
+      {:refuse, code, _reason, session} ->
+        {:error, 403, "Forbidden", code, session}
     end
   end
 
