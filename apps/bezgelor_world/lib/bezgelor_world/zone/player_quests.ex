@@ -37,6 +37,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ObjectiveRules,
     QuestLog,
     Relations,
+    StarterItems,
     Store
   }
 
@@ -118,7 +119,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   charge" as a TODO, every item of this kind has one stack of one and no
   charges (`Inventory.ItemUse` treats that as a reusable quest item), and keeping
   it lets a player who abandons the quest start it again. (A designed reading:
-  the client tables do not say.)
+  the client tables do not say.) The exception is an item some unit of the quest is offered only
+  without (`Quest.StarterItems`): the accept takes it and an abandon gives it back.
   """
   @spec accept(map(), non_neg_integer(), non_neg_integer(), map(), non_neg_integer()) ::
           {map(), outbound()}
@@ -237,9 +239,18 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # bags). Refused, the quest is not taken; accepted anyway, the quest would be missing the item
   # its objectives need (bez-d1b: quest 4951 accepted with the bags full, item 12635 never given).
   defp accept_run(info, quest_id, {:ok, _log, events} = result, ctx) do
-    if rewards_fit?(info, events),
-      do: run(info, :accept, quest_id, result, ctx),
-      else: refused_full(info, quest_id, :accept, ctx)
+    if rewards_fit?(info, events) do
+      for item_id <- StarterItems.items(quest_id) do
+        Logger.info(
+          "[Quest] Character #{character_id(info)} quest #{quest_id}: " <>
+            "starter item #{item_id} used up on accept"
+        )
+      end
+
+      run(info, :accept, quest_id, result, ctx)
+    else
+      refused_full(info, quest_id, :accept, ctx)
+    end
   end
 
   defp accept_run(info, quest_id, result, ctx), do: run(info, :accept, quest_id, result, ctx)
@@ -946,7 +957,45 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def items_changed(info, item_ids) do
     {info, out} = collected_changed(info, item_ids)
     {info, more} = resupply(info)
-    {info, out ++ more}
+    {info, used} = release_starters(info)
+    {info, out ++ more ++ used}
+  end
+
+  # A starter item the quest's units ask the player not to hold (`Quest.StarterItems`), still held
+  # with the quest taken: the accept before the rule kept it, and the quest's units were never
+  # offered (Motherly Love 4975, reports 2152, 2243, 2311, 2333). Taken when the bags change and
+  # on a zone change, as the supply above is given.
+  defp release_starters(info) do
+    wanted =
+      for {quest, _info_q} <- accepted_quests(log(info)),
+          item_id <- StarterItems.items(quest.id),
+          uniq: true,
+          do: item_id
+
+    with [_ | _] <- wanted,
+         id when is_integer(id) <- character_id(info) do
+      model = Inventory.load(id)
+      held =
+        for item_id <- wanted,
+            Inventory.item_count(model, item_id) > 0,
+            do: {:take_item, item_id, 1}
+
+      if held == [] do
+        {info, []}
+      else
+        Logger.info(
+          "[Quest] Character #{id} still holds starter items its quests use up: " <>
+            inspect(wanted)
+        )
+        run(info, :resupply, id, {:ok, log(info), held})
+      end
+    else
+      _ -> {info, []}
+    end
+  rescue
+    error ->
+      Logger.warning("[Quest] taking used-up starter items failed: #{Exception.message(error)}")
+      {info, []}
   end
 
   # A quest-gated item the server supplies on accept (`QuestLog.add/2`, `{:supply_item, ...}`) that an
@@ -2182,7 +2231,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   defp perform(info, {kind, item_id, count})
-       when kind in [:item, :push_item, :take_item, :quest_drop, :supply_item] do
+       when kind in [:item, :push_item, :take_item, :quest_drop, :supply_item, :return_item] do
     packets = BezgelorWorld.Quest.ItemRewards.handle(kind, character_id(info), item_id, count)
     {info, more} = collected_changed(info, [item_id])
     {info, Enum.map(packets, &player/1) ++ more}

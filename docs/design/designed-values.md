@@ -2953,6 +2953,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the audit row C14 ("a quest abandoned or completed removes its pushed and collected items") already said so.
   Where: `quest/quest_log.ex` `abandon/2`. Status: designed.
 
+- **A starter item the quest's units ask the player not to hold is used up when the quest is accepted (default
+  off).** An item that starts a quest is kept in the bags on accept and taken at the turn-in
+  (`Zone.PlayerQuests.accept/5`). The Ravenok Eggs of Motherly Love (4975, creature 19277) are offered by the client
+  only while item 12662 is not held: Creature2 `prerequisiteIdAnimState` 7341 is ItemOnCharacter not equal 12662,
+  AND Prerequisite 7340 (QuestState 4975 equal 0 OR IsObjectiveActive 4975 step 0), AND BaseFaction 167. With the
+  item kept the client never offered the eggs and the quest could not be completed. The tables fit one reading: the
+  item is used up on accept. The rule is read from the tables, not listed (`Quest.StarterItems.by_quest/0`): an
+  item counts when a creature's gate can be met with the quest Accepted and the item absent. Only 4975 qualifies.
+  Four other gates name a starter item and do not: 6658 (unit 31162, item 17391), 6798 (31259, 17620) and 6785
+  (31341, 17404) also need the quest untaken (QuestState equal 0), and 7987 (39756, item 21452) likewise, while its
+  units 50286 and 50287 are shown only while the item is held (Prerequisite 20595). The accept takes the item
+  (`QuestLog.add/2`); an abandon gives it back so the quest can be started again (`QuestLog.abandon/2`,
+  `ItemRewards` `:return_item`: only when it is not held, by mail when the bags are full); a player who accepted
+  earlier has it taken when the bags change or the zone does (`PlayerQuests.items_changed/2`). No retail recording
+  says the item was consumed; the client's own prerequisites are the evidence. Status: designed.
+
 - **An account currency quest reward (Quest2Reward type 7) is added to the account's balance when the quest is
   turned in, inside the turn-in's database transaction, and told to the client by ServerAccountCurrencyGrant**
   (#384). Retail's amounts are the table's (`objectId` an AccountCurrencyType, `objectAmount` the amount); what is

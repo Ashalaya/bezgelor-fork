@@ -12,6 +12,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     * `{:item, item_id, count}` - reward an item
     * `{:push_item, item_id, count}` / `{:take_item, item_id, count}` - quest items
       given on accept and reclaimed on completion
+    * `{:return_item, item_id, 1}` - the starter item an abandoned quest gives back
+      (`Quest.StarterItems`; mailed when the bags are full)
     * `{:supply_item, item_id, count}` - a quest-gated item nothing else supplies,
       given on accept when the player doesn't have it (see `Store.quest_activation_items/1`)
 
@@ -42,7 +44,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, Relations}
+  alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, Relations, StarterItems}
   alias BezgelorData.Store
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -526,7 +528,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
       reset: nil
     }
 
-    events = pushed ++ supplied ++ [state_change(quest)]
+    # A starter item the quest's own units ask the player not to hold is used up by the accept
+    # (`Quest.StarterItems`); the take is a no-op for a quest taken without the item.
+    used = for item_id <- StarterItems.items(info.id), do: {:take_item, item_id, 1}
+
+    events = pushed ++ supplied ++ used ++ [state_change(quest)]
 
     # Deviation: a quest without objectives is Achieved straight away (and so
     # is one whose objectives are all optional or undriven, once they're filled).
@@ -1116,13 +1122,19 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
     supplied = for item_id <- Store.quest_activation_items(info.id), do: {item_id, 1}
 
-    for {item_id, count} <-
-          Info.pushed_items(info) ++ collected ++ Info.starter_items(info) ++ supplied,
+    # A starter item used up on accept is not held any more (`Quest.StarterItems`).
+    used = StarterItems.items(info.id)
+    starters = Enum.reject(Info.starter_items(info), fn {item_id, _count} -> item_id in used end)
+
+    for {item_id, count} <- Info.pushed_items(info) ++ collected ++ starters ++ supplied,
         do: {:take_item, item_id, count}
   end
 
+  # An abandoned quest gives back the starter item its accept used up, so it can be started again.
   defp reclaim_events(info, %{state: state}) when state in @active_states or state == @botched,
-    do: quest_item_events(info)
+    do:
+      quest_item_events(info) ++
+        for(item_id <- StarterItems.items(info.id), do: {:return_item, item_id, 1})
 
   defp reclaim_events(_info, _quest), do: []
 
