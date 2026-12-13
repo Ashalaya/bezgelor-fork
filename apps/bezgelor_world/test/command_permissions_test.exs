@@ -68,6 +68,11 @@ defmodule BezgelorWorld.CommandPermissionsTest do
 
     test "forms: the longest match wins, :end is the end of the line, the default covers the rest" do
       assert CommandPermissions.required(~w(tp next)) == "characters.teleport"
+
+      assert CommandPermissions.required(~w(character effectivelevel 9)) ==
+               "characters.modify_level"
+
+      assert CommandPermissions.required(~w(character stat 11 9)) == "characters.modify_level"
       assert CommandPermissions.required(~w(teleport coordinates 1 2 3)) == "characters.teleport"
       assert CommandPermissions.required(~w(loot pinatas)) == "loot.view"
       assert CommandPermissions.required(~w(loot pinatas on)) == "loot.manage"

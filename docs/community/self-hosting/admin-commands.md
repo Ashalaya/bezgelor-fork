@@ -183,6 +183,8 @@ From NexusForever's character commands.
 | `/c character xp <amount>` | `characters.modify_level` | Grant experience |
 | `/c character level <level>` | `characters.modify_level` | Raise your level (2 to 50) by granting the experience it needs, so the normal level-up runs |
 | `/c character resource <vital> <amount>` | `characters.set_resources` | Add to a class resource (negative takes away): 6 the class's own (Kinetic Energy, Psi Points, Volatility, Actuators), 8 Suit Power, 9 Spell Power, 15 Focus |
+| `/c character effectivelevel <level>` | `characters.modify_level` | Scale yourself down to a level (rally and mentoring groundwork): base properties, equipment (item power level capped at it) and combat use it, and the client shows it (stat 11), until you leave the zone. 0, or your own level or above, ends it |
+| `/c character stat <stat> <value>` | `characters.modify_level` | Send any integer stat (0 to 31) to your own unit, client only, to find out what the client reads it for |
 
 ### Death
 

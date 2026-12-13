@@ -40,6 +40,25 @@ Within each area the most gameplay-relevant entries come first.
 
 ## Combat: player
 
+- **Rally and mentoring scale a player to an effective level** (a community contribution). While scaled, base
+  properties are those of the effective level, every equipped item, rune and imbuement counts at most at that level
+  as its power level, and the damage, rating and CC formulas use it; the real level stays for experience, quests,
+  rewards, unlocks and portal checks. The client is told in stat 11. Our choices:
+  * A rallied run scales to the instance's level (`Instances.Rules.scaling_level/1`, the ScalingLevel the portal
+    dialog shows), not to the lowest group member's level and gear as the client's "Rally to Group Level" tooltip
+    says. Basis: it is the level the server already sends with the instance; for a group below the instance's level
+    nobody is scaled either way.
+  * The Group Finder rallies every normal dungeon and adventure, with no option, as retail is remembered
+    to have done (no patch note says so); expeditions (shiphands) are never rallied: their portals (InstancePortal type 1) open no dialog.
+  * Item power is capped at the effective level (retail clamped rallied gear in PvP, patch notes 2015-09-29; the exact retail formula is not known).
+  * Kill experience uses the real level (open question, `LevelScaling` moduledoc).
+  * Mentoring lasts across distance and zones until cancelled, the group is left or a member logs out; the
+    client's "too far apart" countdown (0x43A) is not sent. Mentoring in a rallied run gives the lower of the two.
+  * The effective level lives in the zone's player info: leaving the instance, a relog or a world change ends a
+    rally; mentoring is applied again in the new zone.
+  Where: `level_scaling.ex`, `zone/instance.ex` (`rally_on_entry/3`, `set_mentor_level/3`), `group/core.ex`
+  (`mentor/4`), `matching/manager.ex`. Status: designed.
+
 - **Group loot stays tradable to the group for two hours** (a community contribution). A bind-on-pickup item that
   does not stack and no quest wants, looted by a grouped player, may be traded by that player to the members who were
   eligible for it, once, until it is equipped. The client is told with ServerItemModified, again at login. A server

@@ -217,6 +217,16 @@ defmodule BezgelorWorld.Group.Manager do
     end
   end
 
+  # Mentoring: the mentor's zone scales it (Zone.Instance.set_mentor_level/3).
+  defp deliver(core, {:mentor_level, cid, level}) do
+    with %{online: true, guid: guid, world_id: world_id} = p
+         when is_integer(guid) and is_integer(world_id) <- core.players[cid] do
+      BezgelorWorld.Zone.Instance.set_mentor_level({world_id, p[:instance_id] || 1}, guid, level)
+    end
+  catch
+    :exit, _ -> :ok
+  end
+
   defp deliver(_core, {:zone, zone, packet}) do
     BezgelorWorld.Zone.Instance.broadcast_packet(zone, packet)
   catch

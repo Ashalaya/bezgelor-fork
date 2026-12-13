@@ -52,6 +52,7 @@ defmodule BezgelorWorld.Zone.Instance do
     ServerEntityDestroy,
     ServerEntityHealthUpdate,
     ServerEntityPropertiesUpdate,
+    ServerEntityStatUpdateInteger,
     ServerMovementControl,
     ServerPlayerHealthUpdate,
     ServerResurrectionState,
@@ -62,6 +63,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   alias BezgelorWorld.Inventory
   alias BezgelorWorld.{KillExperience, ObjectiveTeleports, Progress, VehicleRoutes, WorldManager}
+  alias BezgelorWorld.LevelScaling
   alias BezgelorWorld.Zone.{Harvest, Loot}
   alias BezgelorWorld.Zone.HealThreat
   alias BezgelorWorld.Group.ZoneHooks, as: GroupHooks
@@ -481,6 +483,31 @@ defmodule BezgelorWorld.Zone.Instance do
           :ok
   def change_vital({zone_id, instance_id}, guid, vital, delta) do
     GenServer.cast(via_tuple(zone_id, instance_id), {:change_vital, guid, vital, delta})
+  end
+
+  @doc """
+  Scale player `guid` to `level` (`BezgelorWorld.LevelScaling`): its properties,
+  equipment and combat use that level until it leaves the zone. 0, or a level at
+  or above its own, ends the scaling.
+  """
+  @spec set_effective_level(
+          {non_neg_integer(), instance_id()},
+          non_neg_integer(),
+          non_neg_integer()
+        ) :: :ok
+  def set_effective_level({zone_id, instance_id}, guid, level) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:set_effective_level, guid, level})
+  end
+
+  @doc """
+  Mentoring (BezgelorWorld.Group.Core.mentor/4): player `guid` plays at its mentee's
+  `level`, or stops (nil). In a rallied run it plays at the lower of the two, and when
+  the mentoring ends it goes back to the run's level.
+  """
+  @spec set_mentor_level({non_neg_integer(), instance_id()}, non_neg_integer(), pos_integer() | nil) ::
+          :ok
+  def set_mentor_level({zone_id, instance_id}, guid, level) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:set_mentor_level, guid, level})
   end
 
   @doc "A player cancelled one of its casts (ClientSpellStopCast)."
@@ -1910,6 +1937,23 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
+  def handle_cast({:set_effective_level, guid, level}, state),
+    do: {:noreply, apply_effective_level(state, guid, level)}
+
+  def handle_cast({:set_mentor_level, guid, level}, state) do
+    case Map.get(state.player_info, guid) do
+      %{} = info ->
+        state = put_in(state.player_info[guid], Map.put(info, :mentor_level, level))
+        rally = LevelScaling.rally_level(Map.get(state.zone_data, :instance), state.zone_id)
+        effective = [level, rally] |> Enum.filter(&is_integer/1) |> Enum.min(fn -> 0 end)
+        {:noreply, apply_effective_level(state, guid, effective)}
+
+      nil ->
+        {:noreply, state}
+    end
+  end
+
+  @impl true
   def handle_cast({:appearance_effect, guid, kind, id}, state),
     do: {:noreply, AppearanceHooks.effect(state, guid, kind, id)}
 
@@ -2762,6 +2806,8 @@ defmodule BezgelorWorld.Zone.Instance do
     # (Spell.AuraEffects: lasting-until-removed auras).
     if Application.get_env(:bezgelor_world, :innate_passives, true),
       do: send(self(), {:innate_passives, entity.guid})
+
+    state = rally_on_entry(state, entity.guid, connection)
 
     Logger.debug(
       "Player #{entity.guid} entered zone #{state.zone_id} (#{MapSet.size(state.players)} players)"
@@ -4784,6 +4830,83 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       _ -> state
     end
+  end
+
+  # Scale player `guid` to `level` (BezgelorWorld.LevelScaling) or end its scaling (nil after
+  # `LevelScaling.normalize/2`): its properties are computed again as on an equipment change, its
+  # health and shield keep their fraction of the new maximum, and the zone's players are told its
+  # effective level in Stat 11 (0: none).
+  defp apply_effective_level(state, guid, level) do
+    with %{character: character} = info <- Map.get(state.player_info, guid),
+         %Entity{} = entity <- Map.get(state.entities, guid) do
+      old_shield = PlayerResources.shield(info)
+      old_shield_max = PlayerResources.shield_max(info)
+      effective = LevelScaling.normalize(level, Map.get(character, :level) || 1)
+      info = Map.put(info, :effective_level, effective)
+      state = put_in(state.player_info[guid], info)
+      state = BezgelorWorld.EquipmentRefresh.refresh(state, guid)
+
+      # Health keeps its fraction of the maximum (a corpse stays at 0).
+      info = state.player_info[guid]
+      max_health = player_max_health(PlayerResources.effective_properties(info), entity)
+      old_max = max(entity.max_health || max_health, 1)
+      health =
+        if entity.health == 0,
+          do: 0,
+          else: max(div((entity.health || 0) * max_health, old_max), 1)
+
+      state = put_in(state.entities[guid], %{entity | health: health})
+
+      state =
+        change_player_resources(
+          state,
+          guid,
+          &PlayerResources.rescale_shield(&1, guid, old_shield, old_shield_max)
+        )
+
+      Logger.info(
+        "[LevelScaling] #{guid} effective level #{inspect(effective)} (level #{character.level})"
+      )
+
+      send_packet_to_players(state, %ServerEntityStatUpdateInteger{
+        unit_id: guid,
+        stat: ServerEntityStatUpdateInteger.stat_mentor_level(),
+        value: effective || 0
+      })
+
+      push_equipment_stats(state, guid)
+    else
+      _ -> state
+    end
+  end
+
+  # Rally (BezgelorWorld.LevelScaling.rally_level/2): a rallied run scales a player above its
+  # level down to it on entry. Anywhere else the newcomer's own Stat 11 is cleared, for a
+  # client coming out of a rallied run. The newcomer also learns the effective levels of the
+  # players already scaled here (their create packets don't carry it).
+  defp rally_on_entry(state, guid, connection) do
+    for {other, %{effective_level: level}} when is_integer(level) and other != guid <-
+          state.player_info do
+      send_stat(connection, other, ServerEntityStatUpdateInteger.stat_mentor_level(), level)
+    end
+
+    real = get_in(state.player_info, [guid, :character, Access.key(:level)]) || 1
+    rally = LevelScaling.rally_level(Map.get(state.zone_data, :instance), state.zone_id)
+
+    case rally && LevelScaling.normalize(rally, real) do
+      level when is_integer(level) ->
+        apply_effective_level(state, guid, level)
+
+      _ ->
+        send_stat(connection, guid, ServerEntityStatUpdateInteger.stat_mentor_level(), 0)
+        state
+    end
+  end
+
+  defp send_stat(connection, guid, stat, value) do
+    packet = %ServerEntityStatUpdateInteger{unit_id: guid, stat: stat, value: value}
+    {:ok, writer} = ServerEntityStatUpdateInteger.write(packet, PacketWriter.new())
+    Connection.send_packet(connection, ServerEntityStatUpdateInteger.opcode(), PacketWriter.to_binary(writer))
   end
 
   # The properties the client is shown: the player's own with its auras' modifiers (a
@@ -6970,11 +7093,14 @@ defmodule BezgelorWorld.Zone.Instance do
           &MapSet.member?(held, &1.spell4_id)
         )
 
+    # A scaled player's modifiers scale with its effective level (BezgelorWorld.LevelScaling).
+    level = if info[:effective_level], do: LevelScaling.level(info), else: entity.level || 1
+
     properties =
       BezgelorWorld.Spell.PropertyModifiers.apply(
         info.properties,
         auras,
-        entity.level || 1,
+        level,
         &BezgelorData.Store.unit_property_default/1
       )
 
@@ -6985,7 +7111,9 @@ defmodule BezgelorWorld.Zone.Instance do
         quests: Map.get(info, :quests) || QuestLog.new(),
         world_zone_id: info[:world_zone_id] || Map.get(info.character, :world_zone_id),
         # A hoverboard rider's movement (prerequisite 87, Zone.BoardTrail); nil for anyone else.
-        moving?: info[:board_moving?]
+        moving?: info[:board_moving?],
+        # The level the damage, rating and CC formulas use; nil when not scaled.
+        combat_level: LevelScaling.effective_level(info)
       }
 
     entity
@@ -7800,7 +7928,7 @@ defmodule BezgelorWorld.Zone.Instance do
       if is_pid(connection), do: send(connection, {:level_changed, character.level})
       info = update_in(info.spells.abilities, &(&1 ++ new_abilities))
 
-      properties = PlayerProperties.for_character(character)
+      properties = PlayerProperties.for_character(character, nil, LevelScaling.level(info))
       # With the auras, as on an equipment change: the maximum kept and the values sent agree.
       effective = PlayerResources.effective_properties(%{info | properties: properties})
       max_health = player_max_health(effective, entity)

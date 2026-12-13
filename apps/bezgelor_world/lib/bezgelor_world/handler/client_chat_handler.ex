@@ -50,6 +50,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   alias BezgelorProtocol.{PacketReader, PacketWriter, Teleport}
   alias BezgelorProtocol.Packets.World.Chat.{ClientChat, ServerChat, ServerChatAccept}
   alias BezgelorProtocol.Packets.World.ServerCombatReward
+  alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger
   alias BezgelorWorld.BindPoint
   alias BezgelorWorld.CommandPermissions
   alias BezgelorWorld.GmActions
@@ -718,12 +719,53 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
     end
   end
 
+  # Level scaling (BezgelorWorld.LevelScaling): scale yourself down to a level, as rally and
+  # mentoring will. Your properties, equipment and combat use it and the client shows it
+  # (Stat 11) until you leave the zone; 0, or your own level or above, ends it.
+  defp character(["effectivelevel", level], state) do
+    case Integer.parse(level) do
+      {n, ""} when n in 0..50 ->
+        zone_cast(state, &Instance.set_effective_level(&1, &2, n))
+        reply(state, effective_level_text(n))
+
+      _ ->
+        reply(state, "Usage: /c character effectivelevel <level> (1-50, 0 ends it)")
+    end
+  end
+
+  # Any integer stat (0-31) on the player's own unit, for working out which
+  # stat the client reads for what. Client-side only, like effectivelevel.
+  defp character(["stat", stat, value], state) do
+    with {s, ""} when s in 0..31 <- Integer.parse(stat),
+         {v, ""} when v >= 0 <- Integer.parse(value) do
+      {stat_packet(state, s, v) ++ system("Sent stat #{s} = #{v} to your client."), state}
+    else
+      _ -> reply(state, "Usage: /c character stat <stat 0-31> <value>")
+    end
+  end
+
   defp character(_args, state),
     do:
       reply(
         state,
-        "Usage: /c character xp <amount> | /c character level <level> | /c character resource <vital> <amount>"
+        "Usage: /c character xp <amount> | /c character level <level> | /c character resource <vital> <amount> | " <>
+          "/c character effectivelevel <level> | /c character stat <stat> <value>"
       )
+
+  defp stat_packet(state, stat, value) do
+    packet = %ServerEntityStatUpdateInteger{
+      unit_id: state.session_data[:entity_guid] || 0,
+      stat: stat,
+      value: value
+    }
+
+    [{:server_entity_stat_update_integer, encode(packet)}]
+  end
+
+  defp effective_level_text(0), do: "Effective level ended: back to your own level."
+
+  defp effective_level_text(n),
+    do: "Scaled to level #{n} until you leave this zone, if below your own (0 ends it)."
 
   defp item(["add", id | rest], state) do
     with {item_id, ""} <- Integer.parse(id),

@@ -56,7 +56,12 @@ defmodule BezgelorWorld.CommandPermissions do
 
     # Character
     {"character", "characters.set_resources",
-     [{["xp"], "characters.modify_level"}, {["level"], "characters.modify_level"}]},
+     [
+       {["xp"], "characters.modify_level"},
+       {["level"], "characters.modify_level"},
+       {["effectivelevel"], "characters.modify_level"},
+       {["stat"], "characters.modify_level"}
+     ]},
     {"death", "world.death_rules",
      [
        {[:end], "characters.view"},
