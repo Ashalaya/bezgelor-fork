@@ -159,7 +159,6 @@ defmodule BezgelorData.Instances do
 
   def spawns(instance, difficulty) do
     for %{"position" => [x, y, z]} = s <- instance["spawns"] || [],
-        switched_on?(s["switch"]),
         creature_id = creature(s["creature_id"], difficulty),
         is_integer(creature_id) do
       %{
@@ -185,22 +184,6 @@ defmodule BezgelorData.Instances do
         # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
         keep_height: s["keep_height"] == true
       }
-    end
-  end
-
-  # Switches a designed spawn may name (`"switch"`), each with its default: the spawn is left out
-  # while `config :bezgelor_world, <switch>` is false. docs/design/designed-values.md.
-  #   * m13_bridge_door: Outpost M-13's bridge door (Creature2 23591 on map prop 1057013), spawned
-  #     open (issue #965, reports 1575, 1810). On unless configured off (M13_BRIDGE_DOOR,
-  #     config/runtime.exs): a client test drew it open and walked through to the cargo hold.
-  @switches %{"m13_bridge_door" => {:m13_bridge_door, true}}
-
-  defp switched_on?(nil), do: true
-
-  defp switched_on?(name) do
-    case Map.fetch(@switches, name) do
-      {:ok, {key, default}} -> Application.get_env(:bezgelor_world, key, default) == true
-      :error -> true
     end
   end
 

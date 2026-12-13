@@ -360,15 +360,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("FRAGME
   value -> raise "FRAGMENT_ZERO_EXIT is not true or false: #{inspect(value)}"
 end
 
-# M13_BRIDGE_DOOR: true spawns Outpost M-13's bridge door, open (designed; BezgelorData.Instances).
-# Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("M13_BRIDGE_DOOR", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, m13_bridge_door: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, m13_bridge_door: false
-  value -> raise "M13_BRIDGE_DOOR is not true or false: #{inspect(value)}"
-end
-
 # CREATURE_INDEX (on or off) and CREATURE_INDEX_CHECK_EVERY (one query in n checked, 0 off): the
 # creature index (BezgelorWorld.Zone.CreatureIndex). config.exs reads them when the release is built;
 # these read them when the server starts. Unset keeps the built value.

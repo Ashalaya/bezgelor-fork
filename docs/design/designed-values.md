@@ -11341,10 +11341,8 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   area prop's own id as for the captured Explorer Door 884629). Designed: open
   from the start, the expeditions' door rule (no door can lock a group in), as
   Fragment Zero's iris doors; when retail opened it (after Captain Milo, 1441,
-  most likely) is not in the data. Switch: on by default since issue #965
-  (`config :bezgelor_world, m13_bridge_door: true` in config.exs; instance
-  spawn `"switch"`, `BezgelorData.Instances`); `M13_BRIDGE_DOOR=false` turns it
-  off at the start. Client test (2026-12-12, 1.2.2, the switch on): the door is
+  most likely) is not in the data. Always spawned since issue #965 (it
+  was behind a switch while it was untested). Client test (2026-12-12, 1.2.2): the door is
   drawn open and the player walks through it from the bridge to the cargo hold
   (zones 1540 -> 1183 -> 1541). Before, it was on only on the test server
   (review 9) and the group could not leave the bridge (issue #965, reports

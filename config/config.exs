@@ -252,12 +252,6 @@ config :bezgelor_world,
   # speed_pads.json kind jump_pad). false: the rider passes through them, as in 1.1.6. JUMP_PADS
   # overrides it at the start (config/runtime.exs).
   jump_pads: true,
-  # Outpost M-13's bridge door (issue #965, reports 1575, 1810, 2199, 2233): true spawns the door unit
-  # on the bridge's map prop, open from the start (BezgelorData.Instances, outpost-m-13.json spawn p0-5).
-  # Derived place, designed opening; a client test drew it open and walked through to the cargo hold.
-  # false leaves it out, and the group cannot leave the bridge (1.2.2). M13_BRIDGE_DOOR overrides it at
-  # the start (config/runtime.exs).
-  m13_bridge_door: true,
   # The Stalker's Pounce with no foe in reach casts "Pounce - Blink no Target" (Spell4Base 26867: a
   # 25 m leap forward) of the same tier (BezgelorWorld.Spell.DesignedLinks). Designed: no client row
   # casts it; on by default because issue #1001 expects the leap with no enemy target. false keeps

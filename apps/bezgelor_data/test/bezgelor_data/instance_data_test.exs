@@ -270,12 +270,12 @@ defmodule BezgelorData.InstancesTest do
     assert [%{"phase" => 0, "position" => [9687.39, -926.88, 5035.08], "keep_height" => true}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_470))
 
     # The bridge door (issue #965, reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013,
-    # open, behind the switch m13_bridge_door, which is on unless configured off (a client test drew it open).
+    # open (a client test drew it open).
     # In the zone: outpost_m13_bridge_door_test.
     # The barracks gate on the surface (map prop 2502137) stands closed from the start; its Door Controls
     # (41221) appear with phase 8, when "search the mine" (1439) opens, and open it (Scripts.OutpostM13).
     assert [
-             %{"creature_id" => 23_591, "faction1" => 219, "active_prop_id" => 1_057_013, "open" => true, "phase" => 0, "switch" => "m13_bridge_door"},
+             %{"creature_id" => 23_591, "faction1" => 219, "active_prop_id" => 1_057_013, "open" => true, "phase" => 0},
              %{"creature_id" => 41_224, "faction1" => 219, "active_prop_id" => 2_502_137, "phase" => 0} = gate
            ] = Enum.filter(m13["spawns"], &(&1["entity_type"] == 4))
 
