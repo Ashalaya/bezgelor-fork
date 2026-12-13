@@ -98,12 +98,39 @@ defmodule BezgelorDb.TestPlansTest do
     assert %{state: {:done, "pass"}, results: [_]} = Enum.find(rows, &(&1.case.key == "C1"))
   end
 
-  test "the shipped seed is valid" do
-    path = Application.app_dir(:bezgelor_db, "priv/test_plans/1.1.4-r1.json")
+  @tag :tmp_dir
+  test "a plan file loads with seed_file/2 and a second load keeps the results", %{tmp_dir: dir} do
+    path = Path.join(dir, "file-plan.json")
+
+    File.write!(
+      path,
+      Jason.encode!(%{
+        "key" => "file-plan",
+        "title" => "From a file",
+        "cases" => [
+          %{
+            "key" => "F1",
+            "title" => "First",
+            "priority" => 2,
+            "steps" => [%{"label" => "Step 1", "commands" => ["character level 9"]}]
+          },
+          %{"key" => "F2", "title" => "Second", "priority" => 4, "steps" => []}
+        ]
+      })
+    )
+
     assert {:ok, plan} = TestPlans.seed_file(path)
-    rows = TestPlans.summary(plan)
-    assert length(rows) == 64
-    assert Enum.all?(rows, &(&1.case.priority in 1..4))
+    assert plan.active
+    assert keys(TestPlans.summary(plan)) == ["F1", "F2"]
+
+    {:ok, _} =
+      TestPlans.report(TestPlans.get_case(plan.id, "F2"), %{account_id: 1, verdict: "pass"})
+
+    assert {:ok, again} = TestPlans.seed_file(path)
+    assert again.id == plan.id
+
+    assert [%{state: {:done, "pass"}}] =
+             Enum.filter(TestPlans.summary(again), &(&1.case.key == "F2"))
   end
 
   defp keys(rows), do: Enum.map(rows, & &1.case.key)

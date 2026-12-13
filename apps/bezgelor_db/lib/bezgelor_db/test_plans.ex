@@ -4,7 +4,8 @@ defmodule BezgelorDb.TestPlans do
   testers report and what each tester's list shows. Whether a case is settled is computed from its
   results by `BezgelorDb.TestPlans.Quorum`, never stored, so a changed rule applies to old results.
 
-  Plans are data (`priv/test_plans/*.json`): `seed/2` creates or updates a plan and its cases by
+  Plans are data, a JSON file per release that an operator loads (`seed_file/2`; nothing ships in the
+  repository, a plan is written for the build under test): `seed/2` creates or updates a plan and its cases by
   their keys and never touches results.
   """
 

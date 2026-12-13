@@ -109,7 +109,10 @@ defmodule BezgelorWorld.FieldKit.TestsOpsTest do
   } do
     role(account, "Tester")
 
-    assert %{"ok" => true, "data" => %{"plan" => "ops-1", "title" => "Ops plan", "max_note" => 500}} =
+    assert %{
+             "ok" => true,
+             "data" => %{"plan" => "ops-1", "title" => "Ops plan", "max_note" => 500}
+           } =
              reply(state, "tests.list")
 
     Repo.update_all(BezgelorDb.Schema.TestPlan, set: [active: false])
