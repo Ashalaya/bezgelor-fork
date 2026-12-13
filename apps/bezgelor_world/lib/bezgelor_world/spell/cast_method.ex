@@ -155,8 +155,9 @@ defmodule BezgelorWorld.Spell.CastMethod do
   end
 
   @doc """
-  How long a creature stands still for a scripted cast of `spell4`
-  (`Zone.ScriptHooks`, `casting_until`): its cast bar (`duration/1`), except
+  How long a creature stands still for its cast of `spell4` (`Zone.ScriptHooks`,
+  `Zone.CreatureAbilityRotation`, `casting_until`): its NpcExecutionDelay
+  (`npc_execution_delay/1`) when longer than the cast bar; else its cast bar (`duration/1`), except
   for a Multiphase spell without a cast time, which runs its phases while the
   creature goes on fighting (0). Those phases are often a whole sequence
   (Renhakul's Activate Machines 200 s, Kraggar's Tectonic Fracture targeting
@@ -166,10 +167,39 @@ defmodule BezgelorWorld.Spell.CastMethod do
   """
   @spec stand_ms(map()) :: non_neg_integer()
   def stand_ms(spell4) do
-    if of(spell4) == @multiphase and (Map.get(spell4, :cast_time, 0) || 0) == 0,
-      do: 0,
-      else: duration(spell4)
+    bar =
+      if of(spell4) == @multiphase and (Map.get(spell4, :cast_time, 0) || 0) == 0,
+        do: 0,
+        else: duration(spell4)
+
+    max(bar, npc_execution_delay(spell4))
   end
+
+  @npc_execution_delay 0x23
+
+  @doc """
+  The longest NpcExecutionDelay (Spell4Effects type 35) of `spell4`, 0 without one: how
+  long, from the start of its cast, the creature casting it waits before it acts again
+  (`stand_ms/1`).
+
+  Designed: the client only names the type (3,288 rows in 3,230 creature spells, 3,264 of
+  them aimed at the caster). Read as the AI's pause, it is the span of the creature's own
+  spell where the tables say so: King Plush's Blocking (a 1 s cast of a 15 s block, its
+  last proxy at 15 s) waits 15.5 s, Metal Maw's Reckless Bombardment (a 9 s cast) 19.5 s,
+  Mechathorn's Deploy Field Generator (a 1 s cast) 2 s. Read as a delay of the execution
+  instead, the block's effects would come after the block. A creature's cast is not
+  delayed by it: the execution keeps its own timing.
+  """
+  @spec npc_execution_delay(map()) :: non_neg_integer()
+  def npc_execution_delay(%{id: id}) when is_integer(id) do
+    id
+    |> Store.get_spell4_effects()
+    |> Enum.filter(&(Map.get(&1, :effectType) == @npc_execution_delay))
+    |> Enum.map(&(Map.get(&1, :durationTime) || 0))
+    |> Enum.max(fn -> 0 end)
+  end
+
+  def npc_execution_delay(_spell4), do: 0
 
   @doc """
   How long the client's cast bar of `spell4` runs (0x14053d1f0): a channel's

@@ -230,9 +230,14 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
         end
       end
 
-    Enum.find(routes, & &1) ||
+    Enum.find(routes, & &1) || timed(effect) ||
       if EffectCoverage.outcome(effect) != :unhandled and gated?(effect), do: :gated
   end
+
+  # NpcExecutionDelay holds the creature casting it (CastMethod.stand_ms/1) rather than
+  # running at execution: a row with a duration is the cast's timing.
+  defp timed(%{effectType: 0x23} = effect), do: if((Map.get(effect, :durationTime) || 0) > 0, do: :timed)
+  defp timed(_effect), do: nil
 
   # A caster, target or proxy prerequisite our synthetic units don't meet:
   # the route exists, the row's own gate stopped it.

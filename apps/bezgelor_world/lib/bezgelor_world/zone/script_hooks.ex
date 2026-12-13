@@ -2445,7 +2445,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # How long a creature stands for a spell: its cast bar (a channel's max time, else the cast
   # time; the channel columns of a spell that does not channel are not read, #293), but not
-  # the phases of a Multiphase spell without a cast time (`CastMethod.stand_ms/1`).
+  # the phases of a Multiphase spell without a cast time, or its NpcExecutionDelay when longer
+  # (`CastMethod.stand_ms/1`).
   defp spell_busy_ms(spell4_id) do
     case BezgelorData.Store.get(:spells, spell4_id) do
       {:ok, spell} -> BezgelorWorld.Spell.CastMethod.stand_ms(spell)

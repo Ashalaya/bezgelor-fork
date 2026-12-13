@@ -7481,9 +7481,21 @@
     },
     "35": {
       "name": "NpcExecutionDelay",
-      "meaning": "Pauses an NPC's AI for durationTime ms (by name; 3,175 of 3,288 rows have a duration). Not implemented.",
-      "status": "hypothesis",
-      "hypotheses": [],
+      "meaning": "How long, from the start of its cast, the creature casting the spell waits before acting again: the longest row's durationTime (3,175 of 3,288 rows have one). Applied as the creature's stand time (CastMethod.stand_ms/1); the execution keeps its own timing. Designed.",
+      "status": "probable",
+      "hypotheses": [
+        {
+          "statement": "The time from the cast's start to its execution (a warning before an instant telegraphed hit, #273)",
+          "confidence": "low",
+          "evidence": [
+            "Sulak's Corruption Eruption: instant, 1.2 s"
+          ],
+          "counter_evidence": [
+            "King Plush's Blocking (82453): a 1 s cast of a 15 s block whose last proxy fires at 15 s has 15.5 s; Metal Maw's Reckless Bombardment (30824), a 9 s cast, 19.5 s: a delayed execution would land after the spell's own span",
+            "of the 812 single-execution spells with a cast bar, 247 have a delay longer than the cast"
+          ]
+        }
+      ],
       "evidence": [
         {
           "kind": "client-decompile",
@@ -7500,14 +7512,24 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "3288 rows in 3230 spells; 3175 with a duration, 0 with a tickTime, 14 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.tbl, Spell4.tbl",
+          "note": "where the creature's spell lasts, the delay spans it: Blocking 82453 (cast 1 s, duration 15 s, proxy at 15 s) 15,500 ms; Reckless Bombardment 30824 (cast 9 s) 19,500 ms; Deploy Field Generator 65457 (cast 1 s) 2,000 ms; Skug's Charged Melee Attack 4109 (cast 3 s) 3,000 ms"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.CastMethod",
+        "BezgelorWorld.Zone.CreatureAbilityRotation",
+        "BezgelorWorld.Zone.ScriptHooks"
+      ],
       "tests": [
+        "apps/bezgelor_world/test/spell/npc_execution_delay_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 3230 spells.",
+      "next_experiment": "A retail capture of a creature casting one of these spells: when its next action starts.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",

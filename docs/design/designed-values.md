@@ -2188,10 +2188,10 @@ Within each area the most gameplay-relevant entries come first.
 
   Held back: an ability that would hit as its telegraph appears, or 250 ms or
   less after it, as the server runs it (`unwarned?/1`, `@min_warning_ms`;
-  proxied spells followed). There is no time to step out. Most of them wait for
-  NpcExecutionDelay (Spell4Effects type 35, the wait between a creature's
-  telegraph and its hit, #273), which the spell pipeline does not support; the
-  250 ms bound is ours. Telegraph rows the client never draws count too. A
+  proxied spells followed). There is no time to step out (#273); the 250 ms
+  bound is ours. NpcExecutionDelay (Spell4Effects type 35) is read as how long
+  the caster waits before acting again, not as a delay of the hit (see
+  "NpcExecutionDelay holds the creature"). Telegraph rows the client never draws count too. A
   spell with no telegraph in its chain is not an area to step out of and is
   cast. A multiphase spell's phases run from the start of the cast in this
   server, whatever its cast time, so some with a cast bar are held too.
@@ -14534,6 +14534,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   names none and every recorded kind was also recorded in another event (the three Hidden Mines of Algoroc record
   each other's units), the creature of the text's word is kept ("Exterminate Marauders": the Marauder
   Electroscanner).
+- **NpcExecutionDelay holds the creature** (2026-12-07): a creature casting a spell with NpcExecutionDelay rows (Spell4Effects type 35; 3,288 rows in 3,230 creature spells, the client only names the type) stands and starts nothing else until the longest row's duration has passed from the cast's start, or its cast bar when longer (`CastMethod.stand_ms/1`, the ability rotation and scripted casts). The execution keeps its own timing. Basis: where a creature's spell lasts, the delay spans it (King Plush's Blocking, a 1 s cast of a 15 s block whose last proxy fires at 15 s: 15.5 s; Metal Maw's Reckless Bombardment, a 9 s cast: 19.5 s); read as a delay of the execution, the block's effects would come after the block. Status: designed.
 - **AchievementAdvance spell effect** (2026-12-05). Spell4Effects type 0x5C (48 rows) advances an achievement of each
   player it hits: dataBits00 is the Achievement, dataBits01 the progress ("Snow Smash" 3504 from the Northern Wilds
   avalanche, "The Big Cheese" 4245, "Spines of Doom" 4217 with value 15, the emotes at capital NPCs 4778-4791). Read
