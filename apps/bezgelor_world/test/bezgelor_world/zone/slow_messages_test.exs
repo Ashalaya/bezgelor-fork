@@ -112,6 +112,30 @@ defmodule BezgelorWorld.Zone.SlowMessagesTest do
     assert log =~ ~r/\(queue \d+, reductions \d+, gc \d+(?: incl\. a full sweep)?, heap \d+ words\)/
   end
 
+  test "a slow message names the spell it was about, and only that message" do
+    zone_id = start_zone(50)
+    attach()
+
+    log =
+      capture_log(fn ->
+        :ok =
+          Instance.update_entity({zone_id, 1}, 4242, fn e ->
+            SlowMessages.note_spell(23_456)
+            Process.sleep(80)
+            e
+          end)
+
+        assert_receive {:slow, _, %{kind: {:call, :update_entity}, spell4_id: 23_456}}, 1_000
+
+        # The next slow message was about no spell: the note does not carry over.
+        :ok = Instance.update_entity({zone_id, 1}, 4242, fn e -> Process.sleep(80) && e end)
+        assert_receive {:slow, _, %{kind: {:call, :update_entity}, spell4_id: nil}}, 1_000
+      end)
+
+    assert log =~ ~r/heap \d+ words, spell 23456\)/
+    assert length(Regex.scan(~r/spell 23456/, log)) == 1
+  end
+
   test "a quick message says nothing" do
     zone_id = start_zone(50)
 
