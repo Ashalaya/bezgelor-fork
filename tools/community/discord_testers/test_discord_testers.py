@@ -437,9 +437,10 @@ class LinkedSafety(LinkedCase):
         self.assertIn('no account qualifies', err)
 
     def test_a_write_refused_by_discord_stops_with_exit_2(self):
-        discord = FakeDiscord([('501', []), ('502', [])])
+        discord = FakeDiscord([('501', []), ('502', []), ('503', [LINKED])])
         discord.write_status = 403
-        code, _, err = self.run_sync(discord, FakeStore(linked=[(10, '501'), (11, '502')]), '--apply')
+        store = FakeStore(linked=[(10, '501'), (11, '502'), (12, '503')])
+        code, _, err = self.run_sync(discord, store, '--apply')
         self.assertEqual(code, 2)
         self.assertIn('Manage Roles', err)
         self.assertEqual(len(discord.writes()), 1)

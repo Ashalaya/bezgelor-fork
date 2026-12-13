@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Make the holders of a Discord role testers on the PTR, and only them. README.md in this folder is the runbook.
+"""Make the holders of a Discord role testers on the PTR, and only them; and keep the Linked role on the members
+whose Discord account is linked to a live Bezgelor account. README.md in this folder is the runbook.
 
     python3 discord_testers.py                      # dry run: print what would change
     python3 discord_testers.py --apply              # make the changes
@@ -21,6 +22,14 @@ Refuses (exit 1, nothing changed) when more than --max-changes accounts would ch
 overrides), when Discord shows nobody with the role while accounts hold the sync's assignment (an outage or a
 permission error looks like that), when the role is missing or holds a staff permission, or when the PTR realm is
 the instance's own realm. Exit 2 on a configuration, Discord or eval error. Standard library only.
+
+The Linked role (DISCORD_LINKED_ROLE_ID set; issue #2048): a guild member gets it when their Discord id is linked
+(`accounts.discord_id`) to an account that is not closed, not permanently banned, and has the badge shown
+(`accounts.discord_badge_hidden` false); every other member holding it loses it. The accounts are read with the
+same eval; the role is changed on Discord (PUT and DELETE /guilds/{guild}/members/{user}/roles/{role}, which need
+Manage Roles and the bot's role above Linked). Its own refusals: more than --max-changes changes, nobody on Discord
+holding the role while more than one member would get it (a wrong role id, or the first run: --force-large), and
+no qualifying account while members hold it (a database read problem). Either job's refusal leaves the other.
 """
 import argparse
 import json
@@ -41,6 +50,7 @@ MAX_RETRIES = 5
 USER_AGENT = 'DiscordBot (https://github.com/jrimmer/bezgelor, 1.0) bezgelor-discord-testers'
 DEFAULT_ENV = os.path.expanduser('~/.config/bezgelor/discord-testers.env')
 DEFAULT_ROLE = 'PTR Tester'
+AUDIT_REASON = 'Bezgelor linked account sync'
 MARK = 'DISCORD_TESTERS_JSON '
 
 
@@ -69,6 +79,7 @@ class Config:
     instance: str = 'production'
     release_cmd: str = 'bezgelor-release'
     max_changes: int = 25
+    linked_role_id: str = None
 
 
 def check_role_name(name):
@@ -125,14 +136,28 @@ def load_config(path):
         instance=instance,
         release_cmd=v.get('BEZGELOR_RELEASE_CMD', 'bezgelor-release'),
         max_changes=_int('MAX_CHANGES', v.get('MAX_CHANGES', '25')),
+        linked_role_id=_linked_role(v),
     )
+
+
+def _linked_role(v):
+    """DISCORD_LINKED_ROLE_ID, or None when the Linked role is not kept. Never the tester role or @everyone."""
+    value = v.get('DISCORD_LINKED_ROLE_ID')
+    if not value:
+        return None
+    _snowflake('DISCORD_LINKED_ROLE_ID', value)
+    if value in (v.get('DISCORD_TESTER_ROLE_ID'), v.get('DISCORD_GUILD_ID')):
+        raise ConfigError('DISCORD_LINKED_ROLE_ID must be its own role, not the tester role or @everyone')
+    return value
 
 
 # -- Discord ---------------------------------------------------------------------------------------------------
 
 def urllib_http(method, url, headers):
     """(status, headers, body) for one request; HTTP errors are returned, not raised. Never logs headers."""
-    req = urllib.request.Request(url, method=method, headers=headers)
+    # A PUT or DELETE carries an empty body, so it is sent with Content-Length: 0.
+    data = None if method == 'GET' else b''
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             return resp.status, dict(resp.headers), resp.read()
@@ -148,32 +173,50 @@ class DiscordClient:
         self._http = http
         self._sleep = sleep
 
-    def _get(self, url):
+    def _send(self, method, url, headers):
+        """(status, body) after waiting out 429s; the caller judges the status."""
         for _ in range(MAX_RETRIES + 1):
-            status, headers, body = self._http('GET', url, self._headers)
+            status, resp_headers, body = self._http(method, url, headers)
             if status == 429:
-                self._sleep(_retry_after(headers, body))
+                self._sleep(_retry_after(resp_headers, body))
                 continue
-            if status != 200:
-                raise DiscordError(f'Discord answered {status} for the member list ({_message(body)}); '
-                                   'check the bot token, that the bot is in the guild and that the Server '
-                                   'Members intent is on')
-            if str(headers.get('X-RateLimit-Remaining', '1')) == '0':
-                self._sleep(float(headers.get('X-RateLimit-Reset-After', '1')))
-            return json.loads(body)
+            if str(resp_headers.get('X-RateLimit-Remaining', '1')) == '0':
+                self._sleep(float(resp_headers.get('X-RateLimit-Reset-After', '1')))
+            return status, body
         raise DiscordError(f'Discord kept rate limiting after {MAX_RETRIES} retries')
 
-    def members_with_role(self, guild_id, role_id):
-        """The user ids of the guild's members holding role_id, over every page."""
-        ids, after = set(), 0
+    def _get(self, url):
+        status, body = self._send('GET', url, self._headers)
+        if status != 200:
+            raise DiscordError(f'Discord answered {status} for the member list ({_message(body)}); '
+                               'check the bot token, that the bot is in the guild and that the Server '
+                               'Members intent is on')
+        return json.loads(body)
+
+    def members(self, guild_id):
+        """{user id: set of role ids} for every member of the guild, over every page."""
+        roles, after = {}, 0
         while True:
             page = self._get(f'{API}/guilds/{guild_id}/members?limit={PAGE}&after={after}')
             for m in page:
-                if role_id in (m.get('roles') or []):
-                    ids.add(str(m['user']['id']))
+                roles[str(m['user']['id'])] = set(m.get('roles') or [])
             if len(page) < PAGE:
-                return ids
+                return roles
             after = max(int(m['user']['id']) for m in page)
+
+    def members_with_role(self, guild_id, role_id):
+        """The user ids of the guild's members holding role_id, over every page."""
+        return {uid for uid, roles in self.members(guild_id).items() if role_id in roles}
+
+    def set_role(self, guild_id, user_id, role_id, present):
+        """Add (PUT) or remove (DELETE) one role of one member; Discord answers 204."""
+        method = 'PUT' if present else 'DELETE'
+        url = f'{API}/guilds/{guild_id}/members/{int(user_id)}/roles/{int(role_id)}'
+        headers = dict(self._headers, **{'X-Audit-Log-Reason': AUDIT_REASON})
+        status, body = self._send(method, url, headers)
+        if status != 204:
+            raise DiscordError(f'Discord answered {status} to a role change ({_message(body)}); the bot needs '
+                               'Manage Roles and its own role above the Linked role (README.md)')
 
 
 def _retry_after(headers, body):
@@ -214,6 +257,16 @@ _SNAPSHOT = (
     'staff_keys: Enum.filter(keys, &(&1 in staff))}}, linked: linked, holders: holders, staff_ids: staff_ids, '
     'realm_id: BezgelorCore.Realm.id(), label: BezgelorCore.Realm.label(), '
     'owner_exists: Repo.get(Account, {owner}) != nil}}'
+)
+
+# The accounts whose Discord user gets the Linked role: linked, not closed, not permanently banned (a suspension
+# with no end, as Accounts.check_suspension/1 reads it), and the badge not hidden by the player.
+_LINKED_SNAPSHOT = (
+    'banned = from s in BezgelorDb.Schema.AccountSuspension, where: is_nil(s.end_time), select: s.account_id; '
+    'linked = Repo.all(from a in Account, where: not is_nil(a.discord_id) and is_nil(a.deleted_at) and '
+    'a.discord_badge_hidden == false and a.id not in subquery(banned), '
+    'select: %{id: a.id, discord_id: a.discord_id}); '
+    '%{linked: linked}'
 )
 
 # One transaction. A grant is skipped when the account already holds the role in any form; a revoke happens only
@@ -271,6 +324,9 @@ class ReleaseStore:
     def snapshot(self):
         role = json.dumps(check_role_name(self.cfg.role_name))
         return self._eval(_wrap(_SNAPSHOT.format(role=role, owner=int(self.cfg.owner_account_id))))
+
+    def linked_snapshot(self):
+        return self._eval(_wrap(_LINKED_SNAPSHOT))
 
     def apply(self, grants, revokes):
         role = json.dumps(check_role_name(self.cfg.role_name))
@@ -352,6 +408,85 @@ def report(plan, member_ids, verbose, out):
               file=out)
 
 
+# -- the Linked role -------------------------------------------------------------------------------------------
+
+@dataclass
+class LinkedPlan:
+    adds: list
+    removes: list
+    accounts: dict
+    qualifying: int
+    holders: int
+
+
+def make_linked_plan(snap, members, role_id):
+    """Members (by Discord id) to give the role and to take it from. Only guild members are touched."""
+    accounts = {str(a['discord_id']): int(a['id']) for a in snap['linked']}
+    holders = {uid for uid, roles in members.items() if role_id in roles}
+    desired = {uid for uid in members if uid in accounts}
+    return LinkedPlan(adds=sorted(desired - holders, key=int), removes=sorted(holders - desired, key=int),
+                      accounts=accounts, qualifying=len(desired), holders=len(holders))
+
+
+def linked_refusals(plan, cfg, force_large):
+    out = []
+    if plan.holders == 0 and len(plan.adds) > 1 and not force_large:
+        out.append(f'nobody holds the Linked role on Discord while {len(plan.adds)} members would get it: a wrong '
+                   'DISCORD_LINKED_ROLE_ID, or the first run after creating the role (then rerun with --force-large)')
+    if plan.qualifying == 0 and plan.holders:
+        out.append(f'no account qualifies for the Linked role while {plan.holders} members hold it: likely a '
+                   'database read problem, so nothing is removed (remove the role on Discord if that is right)')
+    n = len(plan.adds) + len(plan.removes)
+    if n > cfg.max_changes and not force_large:
+        out.append(f'{n} Linked role changes, more than the limit of {cfg.max_changes}; '
+                   'rerun with --force-large if that is right')
+    return out
+
+
+def linked_report(plan, verbose, out):
+    print(f'Linked role: {plan.qualifying} members qualify, {plan.holders} hold it.', file=out)
+    for sign, uids in (('+', plan.adds), ('-', plan.removes)):
+        for uid in uids:
+            who = f'account {plan.accounts[uid]}' if uid in plan.accounts else '(no qualifying account)'
+            print(f'{sign} linked role  {who}' + (f'  discord id {uid}' if verbose else ''), file=out)
+
+
+def run_linked(cfg, client, members, store, args):
+    """The Linked role job: 0 done or nothing to do, 1 refused, 2 a Discord or eval error."""
+    try:
+        snap = store.linked_snapshot()
+    except StoreError as e:
+        print(f'error: Linked role: {e}', file=sys.stderr)
+        return 2
+    plan = make_linked_plan(snap, members, cfg.linked_role_id)
+    linked_report(plan, args.verbose, sys.stdout)
+    refused = linked_refusals(plan, cfg, args.force_large)
+    if refused:
+        for r in refused:
+            print(f'refused: {r}', file=sys.stderr)
+        return 1
+    if not plan.adds and not plan.removes:
+        print('Linked role: no changes.')
+        return 0
+    if not args.apply:
+        print(f'Dry run: Linked role to {len(plan.adds)} members, from {len(plan.removes)}. '
+              'Run with --apply to make these changes.')
+        return 0
+    done = 0
+    try:
+        for uid in plan.adds:
+            client.set_role(cfg.guild_id, uid, cfg.linked_role_id, True)
+            done += 1
+        for uid in plan.removes:
+            client.set_role(cfg.guild_id, uid, cfg.linked_role_id, False)
+            done += 1
+    except DiscordError as e:
+        print(f'error: {e} ({done} of {len(plan.adds) + len(plan.removes)} changes made)', file=sys.stderr)
+        return 2
+    print(f'Linked role: given to {len(plan.adds)}, taken from {len(plan.removes)}.')
+    return 0
+
+
 # -- main ------------------------------------------------------------------------------------------------------
 
 def main(argv=None, http=urllib_http, store_factory=ReleaseStore, sleep=time.sleep):
@@ -360,21 +495,31 @@ def main(argv=None, http=urllib_http, store_factory=ReleaseStore, sleep=time.sle
     p.add_argument('--apply', action='store_true', help='make the changes (default: dry run)')
     p.add_argument('--force-large', action='store_true', help='allow more than --max-changes changes')
     p.add_argument('--max-changes', type=int, help='refuse above this many changes (default MAX_CHANGES or 25)')
-    p.add_argument('--verbose', action='store_true', help='print the Discord ids of members with no linked account')
+    p.add_argument('--verbose', action='store_true',
+                   help='print the Discord ids of members with no linked account and of Linked role changes')
     args = p.parse_args(argv)
 
     try:
         cfg = load_config(args.env_file)
         if args.max_changes is not None:
             cfg.max_changes = args.max_changes
-        member_ids = DiscordClient(cfg.token, http=http, sleep=sleep).members_with_role(
-            cfg.guild_id, cfg.discord_role_id)
+        client = DiscordClient(cfg.token, http=http, sleep=sleep)
+        members = client.members(cfg.guild_id)
+        member_ids = {uid for uid, roles in members.items() if cfg.discord_role_id in roles}
         store = store_factory(cfg)
         snap = store.snapshot()
     except (ConfigError, DiscordError, StoreError) as e:
         print(f'error: {e}', file=sys.stderr)
         return 2
 
+    code = run_testers(snap, member_ids, cfg, store, args)
+    if cfg.linked_role_id:
+        code = max(code, run_linked(cfg, client, members, store, args))
+    return code
+
+
+def run_testers(snap, member_ids, cfg, store, args):
+    """The tester job: 0 done or nothing to do, 1 refused, 2 an eval error."""
     plan = make_plan(snap, member_ids, cfg)
     report(plan, member_ids, args.verbose, sys.stdout)
 
