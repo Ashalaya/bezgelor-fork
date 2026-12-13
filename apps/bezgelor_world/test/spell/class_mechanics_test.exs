@@ -377,6 +377,23 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert c.thresholds == %{}
     end
 
+    # The client sends one release when the key comes up (0x1403bd8b0) and no press while a key is
+    # held (0x1403bd3d0 returns early for a key in its held list), so nothing follows a release that
+    # a wait would have to catch: the stage fires when the release arrives.
+    test "the release fires the third stage at once" do
+      unit = player(7, %{})
+      {c, _} = Caster.cast(Caster.new(), %{spell4_base_id: @charged_shot}, unit, 0)
+      {c, _} = Caster.threshold_expired(c, 34718, unit, 1000)
+      {c, _} = Caster.threshold_expired(c, 34718, unit, 2400)
+      {c, actions} = Caster.release(c, @charged_shot, unit, 2500)
+      Enum.each(actions, &check/1)
+
+      refute Enum.any?(actions, &match?({:schedule_threshold, _, 34718}, &1))
+      assert stage_casts(c, 34718) == [36691]
+      assert c.thresholds == %{}
+      assert c.cooldowns[34718] == 12_500
+    end
+
     # Quick Draw (Spellslinger, level 1): Spell4Base 27638, its Pistol Shots 43498 and 43499.
     @quick_draw 27638
 
