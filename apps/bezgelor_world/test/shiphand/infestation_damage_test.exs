@@ -12,7 +12,7 @@ end
 
 defmodule BezgelorWorld.Shiphand.InfestationDamageTest do
   @moduledoc """
-  Measures the damage of Infestation's two bosses in a real zone instance (ScriptCase): spawn one boss, pull it,
+  Measures the damage of Infestation's Cyclopean Parasite and the medbay holdout's Lashing Terror in a real zone instance (ScriptCase): spawn one boss, pull it,
   keep only the ability being measured, and read the player's health every 10 ms. Prints each hit; run the same
   file on two branches (main: damage_scale 0.08, this branch: 1.0) and compare. The player has no armor or
   shield, so a hit is the formula's number before mitigation.
@@ -48,7 +48,7 @@ defmodule BezgelorWorld.Shiphand.InfestationDamageTest do
     measure(@cyclopean, "Muck Rake", ["Muck Rake"], false, 10_000)
   end
 
-  test "Lashing Fiend: Slashing Frenzy and Tainted Frenzy" do
+  test "Lashing Terror (Creature2 53820, the medbay holdout's boss): Slashing Frenzy and Tainted Frenzy" do
     measure(@fiend, "Slashing Frenzy", ["Slashing Frenzy"], false, 10_000)
     measure(@fiend, "Tainted Frenzy", ["Tainted Frenzy"], false, 10_000)
   end
