@@ -1111,6 +1111,166 @@
   },
   {
    "id": "p2-38",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -244.0,
+    -498.0,
+    8.0
+   ],
+   "yaw": -180.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-39",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -249.0,
+    -498.0,
+    9.5
+   ],
+   "yaw": -42.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-40",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -224.2,
+    -498.0,
+    12.4
+   ],
+   "yaw": 95.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-41",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -229.2,
+    -498.0,
+    13.9
+   ],
+   "yaw": -127.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-42",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -220.3,
+    -508.0,
+    -52.3
+   ],
+   "yaw": 10.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-43",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -225.3,
+    -508.0,
+    -50.8
+   ],
+   "yaw": 147.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-44",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -212.3,
+    -498.0,
+    23.3
+   ],
+   "yaw": -75.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-45",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -217.3,
+    -498.0,
+    24.8
+   ],
+   "yaw": 62.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-46",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -205.9,
+    -498.0,
+    -13.1
+   ],
+   "yaw": -160.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-47",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -210.9,
+    -498.0,
+    -11.6
+   ],
+   "yaw": -22.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-48",
    "creature_id": 29471,
    "name": "M-13 Security Guard",
    "position": [
@@ -1126,7 +1286,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-39",
+   "id": "p2-49",
    "creature_id": 29477,
    "name": "M-13 Security Guard",
    "position": [
@@ -1142,7 +1302,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-40",
+   "id": "p2-50",
    "creature_id": 29471,
    "name": "M-13 Security Guard",
    "position": [
@@ -1158,7 +1318,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-41",
+   "id": "p2-51",
    "creature_id": 29469,
    "name": "M-13 Miner",
    "position": [
@@ -1174,7 +1334,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-42",
+   "id": "p2-52",
    "creature_id": 29469,
    "name": "M-13 Miner",
    "position": [
@@ -1190,7 +1350,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-43",
+   "id": "p2-53",
    "creature_id": 29470,
    "name": "M-13 Miner",
    "position": [
@@ -1206,7 +1366,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-44",
+   "id": "p2-54",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1222,7 +1382,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-45",
+   "id": "p2-55",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1238,7 +1398,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-46",
+   "id": "p2-56",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1254,7 +1414,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-47",
+   "id": "p2-57",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1270,7 +1430,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-48",
+   "id": "p2-58",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1286,7 +1446,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-49",
+   "id": "p2-59",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1302,7 +1462,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-50",
+   "id": "p2-60",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1318,7 +1478,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-51",
+   "id": "p2-61",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1334,7 +1494,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-52",
+   "id": "p2-62",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1350,7 +1510,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-53",
+   "id": "p2-63",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1366,7 +1526,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-54",
+   "id": "p2-64",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1382,7 +1542,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-55",
+   "id": "p2-65",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1398,7 +1558,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-56",
+   "id": "p2-66",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1414,7 +1574,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-57",
+   "id": "p2-67",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1430,7 +1590,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-58",
+   "id": "p2-68",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1446,7 +1606,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-59",
+   "id": "p2-69",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1462,7 +1622,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-60",
+   "id": "p2-70",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1478,7 +1638,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-61",
+   "id": "p2-71",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1494,7 +1654,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-62",
+   "id": "p2-72",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1510,7 +1670,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-63",
+   "id": "p2-73",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1526,7 +1686,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-64",
+   "id": "p2-74",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1542,7 +1702,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-65",
+   "id": "p2-75",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1558,7 +1718,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-66",
+   "id": "p2-76",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1574,7 +1734,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-67",
+   "id": "p2-77",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1590,7 +1750,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-68",
+   "id": "p2-78",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1606,7 +1766,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-69",
+   "id": "p2-79",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1622,7 +1782,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-70",
+   "id": "p2-80",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1638,7 +1798,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-71",
+   "id": "p2-81",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1654,7 +1814,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-72",
+   "id": "p2-82",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1670,7 +1830,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-73",
+   "id": "p2-83",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1686,7 +1846,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-74",
+   "id": "p2-84",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1702,7 +1862,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-75",
+   "id": "p2-85",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1718,7 +1878,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-76",
+   "id": "p2-86",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1734,7 +1894,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-77",
+   "id": "p2-87",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1750,7 +1910,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-78",
+   "id": "p2-88",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1766,7 +1926,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-79",
+   "id": "p2-89",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1782,7 +1942,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-80",
+   "id": "p2-90",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -2876,7 +3036,7 @@
   "counts": {
    "0": 7,
    "1": 17,
-   "2": 80,
+   "2": 90,
    "3": 9,
    "4": 40,
    "5": 1,

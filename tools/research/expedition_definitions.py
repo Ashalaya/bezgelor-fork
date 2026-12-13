@@ -193,6 +193,8 @@ M13_FACTIONS = {29612: 513, 29703: 513, 23626: 858, 23539: 859, 23560: 843, 2351
 # Mercenaries (Jabbithole 11697, Creature2 23560/23511), which the captures saw at the dead miners and the
 # larvae (a later step of the run, not yet known), the one miner seen on a dead miner's spot and the larva
 # seen on the Door Controls' spot.
+# Frizlet pairs beside five Fraz groups of the field (+3/+2 and -2/+3.5 m in x/z; see m13_spawns): a guess.
+M13_FRIZLET_PAIRS = [[-244.0, -498.0, 8.0], [-249.0, -498.0, 9.5], [-224.2, -498.0, 12.4], [-229.2, -498.0, 13.9], [-220.3, -508.0, -52.3], [-225.3, -508.0, -50.8], [-212.3, -498.0, 23.3], [-217.3, -498.0, 24.8], [-205.9, -498.0, -13.1], [-210.9, -498.0, -11.6]]
 # The hatching ground of the free embryos (x, z corners measured in the client by a community tester).
 M13_EMBRYO_GROUND = [(-234.43, 120.41), (-294.89, 75.19), (-325.44, 118.31), (-285.96, 131.50)]
 M13_SURFACE = {
@@ -317,6 +319,10 @@ def m13_spawns():
                 'Retail sightings of Jabbithole creature %d "%s" (level 13) in Outpost M-13, merged within %s (reference); the facing is a guess'
                 % (jh, name, {'Space Fraz': '15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten', 'Larval Infector': '7 m', 'Infector Embryo': '7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z)'}.get(name, '4 m')),
                 'reference')
+        if name == 'Space Frizlet':
+            for i, p in enumerate(M13_FRIZLET_PAIRS):
+                add(2, 23539, name, p, round((i * 137.5) % 360 - 180, 1),
+                    'Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess')
 
     camp = wl(49536)
     for i, loc in enumerate(CAMP_POINTS):

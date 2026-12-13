@@ -11235,7 +11235,8 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   Space Fraz (23626), Space Frizlets (23539),
   M-13 Security Guards and Miners stand at the Jabbithole archive's retail sightings in
   Outpost M-13 (level 13, merged within 4 m; the Fraz within 15 m, 11 of them: they roam, so
-  nearby sightings are the same animal, and a retail minimap shows about ten), and the 16 dead miners at its sightings of
+  nearby sightings are the same animal, and a retail minimap shows about ten; ten more Space Frizlets
+  stand in pairs beside five Fraz groups, for the about fourteen yellow dots of that minimap: a guess), and the 16 dead miners at its sightings of
   "Dead M-13 Miner" (10 datachrons are needed). Asteroids fall: every 6 to 12 s, 2 to
   10 m from a random living player outside the mine (north of z 290), Creature2 30936
   casts Spell4 34578 and goes 6 s later. Basis: the client tables (34077, 30398, 30936,
