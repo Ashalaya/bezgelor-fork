@@ -14365,3 +14365,14 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   states. For a prop whose quaternion squared length differs from one by more than 0.001,
   require clearance even at the larger of the raw and normalized rotation bounds.
   Status is **to tune** against Windows observations.
+- **Connected mine walks** in `tools/traversal/mine_check.py` and the Day One mine test.
+  Compare a round trip with the door shut and another with it open. Use one setup teleport.
+  Day One formats its coordinates to two decimal places, so only the first start uses the
+  rounded floor height of −1044.88 m. Start on the chamber side because lever 20371 is
+  within activation range there. Lever 17463 is 8.1 m from the mine endpoint and the
+  client offers it within 5 m according to `Zone.ReachLog`. Check the actual distance
+  before activation without logging slack. Check every position against Day One's equal steps
+  of up to 1.2 m, allowing 1 mm for wire rounding as in the lab. This takes 16 movement
+  messages per leg. Allow eight seconds for the lever as in the scripted quest test, then
+  process packets for a second to drain the lever updates before recording the next walk.
+  Status is **designed**.

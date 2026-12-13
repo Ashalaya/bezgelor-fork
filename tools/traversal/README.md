@@ -5,7 +5,7 @@ a bot whose straight line goes through scenery. This test estimates whether a st
 It never connects to a realm, changes a character or writes extracted geometry.
 The [Explorer Door comparison](#compare-the-explorer-door-in-first-strike-mine) covers one
 stateful object in world 51 and a [walk through its opening](#walk-through-the-mine-door).
-The two optional server tests produce inputs for replay.
+The optional server tests produce inputs for replay.
 
 ## Run the crossing checks
 
@@ -289,6 +289,38 @@ Each row gives the first failing sample or the final position, plus the number o
 Bot Kit sent for the whole walk. A blocked row means the bot would have kept sending positions
 through the rock. The server observation establishes the door sequence only. A player still
 needs to try walking from both sides in the Windows client to verify the prediction.
+
+## Compare connected Day One walks through the mine
+
+The [mine walk test](../../apps/bezgelor_world/test/e2e/mine_walk_test.exs) uses the same
+straight line. It puts a disposable character on the chamber side once. The bot walks to the
+mine and back with the door closed. The test checks that the chamber lever is within the
+client's activation range, activates it through the zone and repeats the round trip with
+the door open. It checks the server's door state
+and character position at each end. It exports coordinates from the movement messages.
+
+1. On the test server with build 16042 data and the test database, run
+
+   ```sh
+   out=$(mktemp -d) || exit 1
+   echo "$out"
+   (cd apps/bezgelor_world && MINE_WALK_DIR="$out" REQUIRE_DATABASE=1 REQUIRE_CLIENT_DATA=1 \
+     mix test test/e2e/mine_walk_test.exs --seed 0)
+   ```
+
+2. After the test passes, copy `walks.json` from that directory to the archive computer
+   under `.tmp`. In the PowerShell environment above, run
+
+   ```powershell
+   & $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX mine-day-one .tmp/walks.json
+   ```
+
+The server accepts all four walks today. The replay expects **blocked, blocked, clear, clear**
+in that order. Exit 0 means it reproduced the difference. Exit 1 means the collision results
+differ. Exit 2 means the four walks were incomplete, inconsistent or outside known coverage.
+The replay checks all 16 movement messages per leg, even those beyond a predicted collision.
+The connected test uses the zone's door state. Use the separate `door` check for the viewer's
+packet sequence and reclosure. Neither test exercises the Windows client's response to the door.
 
 ## Lab scope and assumptions
 

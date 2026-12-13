@@ -132,6 +132,8 @@ def main(argv=None):
     door.add_argument("file", type=Path)
     mine = commands.add_parser("mine", help="replay a fixed Bot Kit path at each settled door state")
     mine.add_argument("file", type=Path, help="Explorer Door test export")
+    connected = commands.add_parser("mine-day-one", help="check two connected round trips through the mine")
+    connected.add_argument("file", type=Path, help="Day One mine walks.json")
     route = commands.add_parser("crossing", help="find and replay a ground-following Bot Kit crossing")
     route.add_argument("--via", choices=("auto", "center", "west", "east"), default="auto")
     route.add_argument("--return", dest="reverse", action="store_true", help="walk from the pad to the entrance")
@@ -147,16 +149,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     report = {"command": args.command, "client_confirmed": False}
     try:
-        if args.command in ("door", "mine"):
-            from door_check import IDENTITY
+        if args.command in ("door", "mine", "mine-day-one"):
+            from door_check import IDENTITY as identity
 
             if args.command == "door":
                 from door_check import compare
                 scope = "Explorer Door contact only"
-            else:
+            elif args.command == "mine":
                 from mine_check import compare
                 scope = "offline Bot Kit walk on one First Strike Mine line"
-            report.update(IDENTITY, scope=scope, traversal_verified=False,
+            else:
+                from mine_check import WALK_IDENTITY as identity, day_one as compare
+                scope = "connected Day One walks on one First Strike Mine line"
+            report.update(identity, scope=scope, traversal_verified=False,
                           mesh_mapping="derived for settled states")
             report.update(compare(args.index, args.file))
         else:
