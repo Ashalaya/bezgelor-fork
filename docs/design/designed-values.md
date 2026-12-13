@@ -3766,6 +3766,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Hidden objectives nothing can drive** (hidden flag, no data, no target
   group, no marker) complete along with the quest's other objectives.
   Status: designed.
+  A hidden VirtualCollect (32) with no target group, no marker, no text and no
+  unit the client ties to it (`ObjectiveRules.anim_tied?/1`) is one of them:
+  its `data` is a virtual item, not a unit, and no spell, script or creature
+  names it. Fifteen required rows in nine quests (Side Effects 7752/8076,
+  Refrigerator Raiders 8025/8848, Absence Makes the Parts Grow Fonder
+  9149/9161, Lucido's Last Nap 7148, Scrolls of Flamedancer Lore 7380,
+  Lifecaller Initiation 6369, All Broke Up 9958) and fourteen optional ones
+  have this shape; "Side Effects" stayed at 0/4 on 18062 after its visible
+  steps were done (GitHub 1958). In Absence Makes the Parts Grow Fonder the
+  sequential "Reassemble" step still waits for the two hidden rows before it
+  (`QuestLog.can_update?/4`), so that quest is not finished by this rule.
+  Where: `Info.undriven?/1`. Status: designed (2026-12-13).
 - **Kill credit goes to everyone on the threat list** (NF), plus group members
   (see Groups). Status: NF-default.
 - **VirtualCollect** advances on activating or killing a creature of its

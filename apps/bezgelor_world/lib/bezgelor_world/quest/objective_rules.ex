@@ -526,6 +526,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def anim_stand_in?(_objective, _creature_id), do: false
 
+  @doc "Does a unit stand in for `objective` (`anim_stand_in?/2`) for some creature?"
+  @spec anim_tied?(map()) :: boolean()
+  def anim_tied?(%{id: objective_id}),
+    do: Enum.any?(anim_stand_ins(), fn {_creature, ids} -> MapSet.member?(ids, objective_id) end)
+
+  def anim_tied?(_objective), do: false
+
   @doc "Every `anim_stand_in?/2` pair, as creature id => objective ids, built once from the client tables."
   @spec anim_stand_ins() :: %{non_neg_integer() => MapSet.t()}
   def anim_stand_ins, do: anim_tables() |> elem(0)
