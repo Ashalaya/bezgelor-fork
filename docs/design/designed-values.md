@@ -2143,6 +2143,14 @@ Within each area the most gameplay-relevant entries come first.
   checked; the jitter, the first delay and the exclusions are ours. Where: `BezgelorCore.AmbientEmotes`,
   `Zone.Creatures` `ambient_emote/3`. Status: reference (data, on the contributor's account) and designed
   (schedule); not tried in a client.
+- **Creature ambient emote hold:** a played ambient emote is followed, 3 s later (or half the creature's gap, when
+  that is shorter), by the creature's return to State0 with no emote (`ServerEntityStandState`, stand state 3, emote
+  0). Basis: 1,545 of the 1,546 creatures in `creature_ambient_emotes.json` have only emotes whose Emotes row sets
+  ChangesStandState with StandState 7, and the client keeps such a unit in that stand state, looping the animation
+  and sound, until its stand state changes (WildStar64 0x1404739b0 calls 0x14045bf30, which stores state and emote
+  on the unit). Nothing in the client tables gives an emote's length (it is in each model's own animation), so the
+  hold is our choice. Where: `BezgelorCore.AmbientEmotes.hold_ms/1`, `Zone.Creatures` `end_emote/3`. Status:
+  designed; not tried in a client.
 - **Corpse despawn:** min(30 s, respawn / 2), so a corpse never visibly stands
   up. Where: `zone/creatures.ex` `@corpse_ms`, `corpse_ms/1`. Status: designed.
 - **A dead flyer falls to the terrain straight below it** (#405; retail: dying

@@ -1731,7 +1731,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       active?(creature_state.ai) ->
         before = creature_state.ai.state
-        creature_state = creature_state |> Map.delete(:next_emote_at) |> recharge_armor(now)
+        creature_state = creature_state |> Map.drop([:next_emote_at, :emote_ends_at]) |> recharge_armor(now)
         {creature_state, new_casts} = CreatureCombat.tick(creature_state, players, now)
         cs = put(cs, creature_state)
 
@@ -1845,11 +1845,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # An idle tick would leave this creature as it is: it stands (or is dead), does not look at the players, is
-  # not sparring and has no emote due (`idle_ai_tick/5` and `ambient_emote/3` would both do nothing).
+  # not sparring, has no emote due and none to end (`idle_ai_tick/5` and `ambient_emote/3` would both do nothing).
   defp quiet_idle?(%{ai: %{state: :dead}}, _scan?, _now), do: true
 
   defp quiet_idle?(%{ai: %{state: :idle} = ai} = c, scan?, now) do
     not scan? and not ai.patrol_enabled and not ai.wander_enabled and not Map.has_key?(c, :spar_partner) and
+      not Map.has_key?(c, :emote_ends_at) and
       ((is_integer(Map.get(c, :next_emote_at)) and c.next_emote_at > now) or
          BezgelorData.AmbientEmotes.get(c.entity.creature_id) == nil)
   end
@@ -1898,6 +1899,23 @@ defmodule BezgelorWorld.Zone.Creatures do
   # BezgelorCore.AmbientEmotes) to whoever sees it. Not a scripted or busy unit, one under crowd
   # control, or a quest scene's (its pose is the scene).
   defp ambient_emote(cs, guid, now) do
+    cs |> end_emote(guid, now) |> play_ambient_emote(guid, now)
+  end
+
+  # The client holds an emote that changes the stand state until the stand state changes again: the creature is put
+  # back to its idle one when the emote's hold is over (`BezgelorCore.AmbientEmotes.hold_ms/1`).
+  defp end_emote(cs, guid, now) do
+    case Map.get(cs.creatures, guid) do
+      %{emote_ends_at: ends_at} = c when ends_at <= now ->
+        idle_stand_state(guid)
+        put(cs, Map.delete(c, :emote_ends_at))
+
+      _ ->
+        cs
+    end
+  end
+
+  defp play_ambient_emote(cs, guid, now) do
     with %{ai: %{state: state}, entity: %{creature_id: creature_id}} = c when state in [:idle, :patrol, :wandering] <-
            Map.get(cs.creatures, guid),
          # Not due yet: `AmbientEmotes.step/3` waits and keeps the time, whoever may emote.
@@ -1905,9 +1923,16 @@ defmodule BezgelorWorld.Zone.Creatures do
          %{gap_ms: gap} = entry <- BezgelorData.AmbientEmotes.get(creature_id),
          true <- may_emote?(c, now) do
       {what, next_at} = BezgelorCore.AmbientEmotes.step(Map.get(c, :next_emote_at), gap, now)
-      if what == :play, do: play_emote(guid, BezgelorCore.AmbientEmotes.pick(entry))
 
-      if next_at == Map.get(c, :next_emote_at),
+      c =
+        if what == :play do
+          play_emote(guid, BezgelorCore.AmbientEmotes.pick(entry))
+          Map.put(c, :emote_ends_at, now + BezgelorCore.AmbientEmotes.hold_ms(gap))
+        else
+          c
+        end
+
+      if next_at == Map.get(c, :next_emote_at) and what != :play,
         do: cs,
         else: put(cs, Map.put(c, :next_emote_at, next_at))
     else
@@ -1944,6 +1969,20 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     for pid <- CreatureViewers.viewers(guid),
         do: BezgelorProtocol.Connection.send_packet(pid, :server_emote, data)
+
+    :ok
+  end
+
+  # Back to State0, standing idle, and no emote (what `CreatureCombat.combat_stance/2` sends on leaving combat).
+  defp idle_stand_state(guid) do
+    alias BezgelorProtocol.Packets.World.ServerEntityStandState
+
+    packet = %ServerEntityStandState{unit_id: guid, stand_state: ServerEntityStandState.state0(), emote_id: 0}
+    {:ok, writer} = ServerEntityStandState.write(packet, BezgelorProtocol.PacketWriter.new())
+    data = BezgelorProtocol.PacketWriter.to_binary(writer)
+
+    for pid <- CreatureViewers.viewers(guid),
+        do: BezgelorProtocol.Connection.send_packet(pid, :server_entity_stand_state, data)
 
     :ok
   end
