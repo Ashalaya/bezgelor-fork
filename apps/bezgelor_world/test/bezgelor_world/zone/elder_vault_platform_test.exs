@@ -11,7 +11,9 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorData.Paths, as: PathData
   alias BezgelorData.Store
+  alias BezgelorWorld.Path.{Explorer, Missions}
   alias BezgelorWorld.Zone.{Creatures, Instance, Lifts}
 
   @world 1387
@@ -22,6 +24,12 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
   # The capture of the panel, and the vista mission's place (WorldLocation2 20055).
   @panel_at {-2746.737, -1330.5, -6122.9}
   @vista 20_055
+  @mission 1340
+  # "Star-Comm Station Door - Levian Bay - Act 2 - m1340 - Explorer Vista": captured as a Door (entity type 4) on the
+  # map prop 2675 of the layout STR_Exolab_010 (placement word 0x00112FD0, dressing 2), whose model is
+  # PRP_Door_IrisEldanMicro_000.m3 at the capture's place (read from the client's layout .2.dgn).
+  @door 48_216
+  @door_prop 2675 * 4_294_967_296 + 0x00112FD0
 
   defp dist({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
@@ -110,6 +118,53 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
       Instance.activate_unit(zone, guid, panel)
 
       assert eventually(fn -> match?(%{moving: %{to: :top}}, lift.()) end, 8_000)
+    end
+  end
+
+  describe "the way from the top of the ride to the vista" do
+    defp top_of_ride do
+      {:ok, spline} = Store.get_spline(@spline)
+      spline.nodes |> List.last() |> node_position()
+    end
+
+    defp captured_door do
+      {:ok, zone} = Store.get_creature_spawns(@world)
+      [door] = for s <- Map.get(zone, :object_spawns, []), s.creature_id == @door, do: s
+      door
+    end
+
+    test "the mission's door is captured on its map prop, on the line from the top of the ride to the vista" do
+      door = captured_door()
+      assert door.entity_type == 4
+      assert door.active_prop_id == @door_prop
+
+      [dx, dy, dz] = door.position
+      {tx, ty, tz} = top_of_ride()
+      {:ok, vista} = Store.get_world_location(@vista)
+
+      # The three stand on one line (x -2712), the door halfway, at the floor's height.
+      assert abs(dx - tx) < 0.5 and abs(dx - vista.position0) < 0.5
+      assert (tz - dz) * (dz - vista.position2) > 0
+      assert abs(dy - ty) < 2.5
+    end
+
+    test "the zone does not spawn the door, so no unit stands in place of its map prop" do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(@world)
+      assert for(d <- defs, d.creature_id == @door, do: d) == []
+    end
+
+    test "the vista counts past the door, not at the top of the ride nor in the doorway on its side" do
+      row = PathData.mission(@mission)
+      progress = Missions.new(row)
+      {:ok, vista} = Store.get_world_location(@vista)
+      at_vista = {vista.position0, vista.position1, vista.position2}
+      [dx, dy, dz] = captured_door().position
+
+      assert [{0, %{world: @world}}] = Explorer.nodes(row)
+      assert Explorer.reached(row, progress, at_vista) == [0]
+      assert Explorer.reached(row, progress, top_of_ride()) == []
+      # A step short of the door on the ride's side.
+      assert Explorer.reached(row, progress, {dx, dy + 2.0, dz + 0.5}) == []
     end
   end
 
