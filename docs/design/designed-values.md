@@ -11295,7 +11295,7 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   other sightings are gone. The hall's young are no document spawns: `Scripts.OutpostM13.Event` puts by each of
   seven dead miners marked on the client's map a group drawn at random each run (three Larval Infectors, two and
   two Infector Embryos, one and three, or four embryos), 2.5 m round the corpse (guess). A Rescued Miner jogs
-  (4 m/s, guess) towards the mine's mouth (-340/300, guess) and is gone once there, at most 15 s later. The M-13
+  (8 m/s, twice a jog as a community tester asked) towards the mine's mouth (-340/300, guess) and is gone once there, at most 15 s later. The M-13
   Miners stand on each of their five sightings (Jabbithole 6106), the guards on the two of the level 50 rows
   (28523), and the two northern Steady Traveler Mercenary sightings (11697) have one each.
 - **Outpost M-13's creature abilities** (2026-12-13). The Jabbithole pages of this map's Hive Infector (4438), Larval

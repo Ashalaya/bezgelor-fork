@@ -68,7 +68,7 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
     :ok = fire(zone, :on_unit_death, [pod, nil], OutpostM13)
     assert eventually(fn -> length(creatures_of(zone, 23_571, at, 1.0)) == 1 end, 5_000)
     # then jogs out of the mine (retail): off towards the mine's mouth, and is gone after
-    assert_action(zone, {:move_to, {:spawned, {:rescued_miner, 900_002}}, _, 4.0}, 3_000)
+    assert_action(zone, {:move_to, {:spawned, {:rescued_miner, 900_002}}, _, 8.0}, 3_000)
   end
 
   test "by each of the hall's seven dead miners a group of three or four of the hive's young" do

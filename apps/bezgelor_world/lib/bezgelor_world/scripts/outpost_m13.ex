@@ -86,7 +86,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   @friendly 219
   # Where a rescued miner runs: the mine's mouth by the barracks (guess), at a jog.
   @mine_mouth {-340.0, -530.0, 300.0}
-  @jog_speed 4.0
+  @jog_speed 8.0
   @stand_up_ms 1_500
   @run_max_ms 15_000
 
