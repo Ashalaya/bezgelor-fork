@@ -88,6 +88,20 @@ defmodule BezgelorWorld.VendorTest do
     assert Vendor.selected_unit() == 91
   end
 
+  test "a vendor never sells a retired item (Item2 flags 0x4000), and keeps the others (issue 1264)" do
+    # U-Craft Lite Vendbot (Creature2 35997): its archived page lists Iron Chunk 12542 (flags
+    # 16385, retired; the quest material is 81821) and item 12631 (flags 0).
+    {:ok, inventory} = BezgelorData.Store.get_vendor_inventory_for_creature(35997)
+    page = Enum.map(inventory.items, & &1.item_id)
+    assert 12542 in page and 12631 in page
+
+    assert {:ok, %{items: items}} = Vendor.stock(35997)
+    sold = Enum.map(items, & &1.item_id)
+    refute 12542 in sold
+    assert 12631 in sold
+    assert Enum.map(items, & &1.index) == Enum.to_list(1..length(items))
+  end
+
   test "a guessed vendor opens its filtered generated stock, not an empty shop (issue 213)" do
     guessed =
       BezgelorData.Store.get_all_vendors()
