@@ -34,6 +34,7 @@ defmodule BezgelorPortalWeb.AdminEvents do
       "reset_password" => "users.reset_password",
       "mark_email_verified" => "users.reset_password",
       "reset_2fa" => "users.reset_2fa",
+      "discord_unlink" => "users.reset_2fa",
       "delete_account" => "users.delete",
       "restore_account" => "users.restore",
       "toggle_role" => "admin.assign_roles"

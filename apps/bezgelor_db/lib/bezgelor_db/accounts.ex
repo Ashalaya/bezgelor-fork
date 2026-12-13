@@ -1214,9 +1214,15 @@ defmodule BezgelorDb.Accounts do
   @doc """
   Remove the account's Discord link and write an `account.discord_unlink` audit row carrying the
   Discord id (the cooldown of `link_discord/3` reads it). `{:error, :not_linked}` when there is none.
+
+  With `by: staff_account` the unlink is a staff action: its audit row is `user.discord_unlink`
+  under the staff account, and it starts no cooldown, so the Discord user can link a new account
+  (one that replaces a closed account, say) at once. It works on a closed account.
   """
   @spec unlink_discord(Account.t(), keyword()) :: {:ok, Account.t()} | {:error, :not_linked}
-  def unlink_discord(%Account{} = account, _opts \\ []) do
+  def unlink_discord(%Account{} = account, opts \\ []) do
+    staff = Keyword.get(opts, :by)
+
     Repo.transaction(fn ->
       current = Repo.one!(from(a in Account, where: a.id == ^account.id, lock: "FOR UPDATE"))
 
@@ -1227,7 +1233,12 @@ defmodule BezgelorDb.Accounts do
           |> Repo.update()
 
         details = %{discord_id: current.discord_id, discord_username: current.discord_username}
-        {:ok, _} = discord_audit(updated, "account.discord_unlink", details)
+
+        {:ok, _} =
+          if staff,
+            do: BezgelorDb.Authorization.log_action(staff, "user.discord_unlink", "account", updated.id, details),
+            else: discord_audit(updated, "account.discord_unlink", details)
+
         updated
       else
         Repo.rollback(:not_linked)

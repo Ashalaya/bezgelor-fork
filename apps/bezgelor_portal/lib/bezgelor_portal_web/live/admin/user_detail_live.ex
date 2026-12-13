@@ -116,6 +116,16 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
               <div>
                 <span class="text-sm text-base-content/50">Discord Link</span>
                 <BezgelorPortalWeb.Admin.DiscordLink.status account={@user} />
+                <button
+                  :if={"users.reset_2fa" in @permissions and @user.discord_id != nil}
+                  type="button"
+                  class="btn btn-outline btn-warning btn-xs ml-2"
+                  phx-click="discord_unlink"
+                  id="discord-staff-unlink"
+                  data-confirm="Remove this account's Discord link? The Discord user can then link another account at once. Only do this after verifying the owner's identity."
+                >
+                  Remove link
+                </button>
               </div>
             </div>
           </div>
@@ -546,6 +556,32 @@ defmodule BezgelorPortalWeb.Admin.UserDetailLive do
 
           {:error, _} ->
             {:noreply, put_flash(socket, :error, "Failed to reset two-factor authentication.")}
+        end
+    end
+  end
+
+  # Removes a Discord link for the owner, for instance so the Discord user can link the account
+  # that replaced a closed one. Same permission as the 2FA reset, the other identity reset.
+  @impl true
+  def handle_event("discord_unlink", _, socket) do
+    user = socket.assigns.user
+
+    cond do
+      "users.reset_2fa" not in socket.assigns.permissions ->
+        {:noreply, put_flash(socket, :error, "You don't have permission to remove a Discord link.")}
+
+      true ->
+        case Accounts.unlink_discord(user, by: socket.assigns.current_account) do
+          {:ok, _} ->
+            {:ok, user} = load_user(Integer.to_string(user.id))
+
+            {:noreply,
+             socket
+             |> assign(user: user)
+             |> put_flash(:info, "Discord link removed. The Discord user can link another account now.")}
+
+          {:error, :not_linked} ->
+            {:noreply, put_flash(socket, :info, "This account has no Discord link.")}
         end
     end
   end
