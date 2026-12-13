@@ -420,6 +420,19 @@ Within each area the most gameplay-relevant entries come first.
 
 ## Spells: auras and effects
 
+- **Knockback, Pushback and Pull move the creature they land on with the spell their CC row names** (2026-12-13,
+  issue 1235: Grapple rooted and did not pull). A CCStateSet of state 16, 17 or 18 names a CCStateAdditionalData row
+  (`dataBits07`) of the same state; every such row names in `dataInt00` a "Generic Knockback / Pushback / Pull" spell
+  whose one row is a ForcedMove on its target (Grapple's row 72: Spell4 36297, kind 9, to the caster). The client's CC
+  apply (WildStar64.exe 1.7.8, 0x14045de60) has no case for these states. Ours: when such a state lands on a creature
+  (not blocked by interrupt armor, not resisted away), the caster casts the named spell at it as a proxy, and the
+  ForcedMove rules of `Spell.SupportEffects` move it (kind 9 stops 1.5 m short of the caster; kind 4 and 12 push it
+  away). A spell with a ForcedMove row of its own on its targets is left alone (20 rows), and players are not moved.
+  The named spells of kind 3 (46 Pull rows: Stalker's Collapse, the "Generic Pull - N m" spells) move nothing yet,
+  because the server has no reading of kind 3 on a unit other than the caster. Basis: the tables (the named spells'
+  names and rows) and the client function above; who casts the move in retail is not in the data. Where:
+  `Spell.AuraEffects` `cc_move/6`. Status: designed, not checked in a client.
+
 - **A snared creature chases slower** (2026-12-08). The share is the client's (CCStateAdditionalData `dataFloat00` of
   the row the Snare names; Chill's tooltip, text 405870, prints it as the Movement Speed it takes off). Ours: the
   strongest Snare counts (they do not add up), never under 0.5 m a second. The chase of a fight is slowed, and a snared
