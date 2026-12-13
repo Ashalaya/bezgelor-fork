@@ -1218,6 +1218,15 @@ defmodule BezgelorWorld.Zone.Instance do
   def scripts({zone_id, instance_id}, request),
     do: GenServer.call(via_tuple(zone_id, instance_id), {:scripts, request}, @call_timeout)
 
+  @doc """
+  ClientReplayLevelRequest: the player asks for the level-up effect of `level` again. Only a level
+  from 2 up to the player's own plays.
+  """
+  @spec replay_level_up({non_neg_integer(), instance_id()}, non_neg_integer(), non_neg_integer()) ::
+          :ok
+  def replay_level_up({zone_id, instance_id}, guid, level),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:replay_level_up, guid, level})
+
   @doc "ClientCinematicState from a player's client (the cinematic queue, `Zone.ScriptHooks`)."
   def cinematic_state({zone_id, instance_id}, guid, client_state),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:cinematic_state, guid, client_state})
@@ -1792,6 +1801,17 @@ defmodule BezgelorWorld.Zone.Instance do
   # Housing (a residence's decor, remodel, privacy, plugs): BezgelorWorld.Zone.HousingHooks.
   def handle_cast({:housing, guid, request}, state),
     do: {:noreply, BezgelorWorld.Zone.HousingHooks.cast(state, guid, request)}
+
+  @impl true
+  def handle_cast({:replay_level_up, guid, level}, state) do
+    case state.entities[guid] do
+      %{level: own} when is_integer(own) and level >= 2 and level <= own ->
+        {:noreply, level_up_visual(state, guid, level)}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
 
   @impl true
   def handle_cast({:cinematic_state, guid, client_state}, state),

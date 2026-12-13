@@ -290,6 +290,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Cinematics (NexusForever ClientCinematicStateHandler; the queue is the zone's,
     # BezgelorWorld.Zone.ScriptHooks)
     {:client_cinematic_state, CinematicHandler},
+    # GameLib.ReplayLevelUp (NexusForever ClientReplayLevelHandler)
+    {:client_replay_level_request, BezgelorWorld.Handler.ReplayLevelHandler},
     # Loot (not handled in NexusForever; BezgelorWorld.Zone.Loot)
     {:client_loot_item, LootHandler.LootItem},
     {:client_loot_vacuum, LootHandler.Vacuum},
