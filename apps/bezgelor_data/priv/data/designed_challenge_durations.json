@@ -60,6 +60,34 @@
    "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=iqxKnpQNp9Y&t=8. Timer at the start: 4:59; HUD at 0:08.5 with 04:59, ticks to 04:58 at ~0:09.25; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=352."
   },
   {
+   "id": 45,
+   "name": "Darkspur Massacre",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 27 - The Power of Air', 2018-11-26, https://www.youtube.com/watch?v=0-5VBoB2ULc&t=1953. Timer at the start: 5:00; 5:00 on two frames at 68% (a kill started it and counted), 4:58 at 1954."
+  },
+  {
+   "id": 47,
+   "name": "Supply Run",
+   "duration_ms": 200000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 29 - Mad as Pell', 2018-11-28, https://www.youtube.com/watch?v=eVh0iGo8G2g&t=251. Timer at the start: 3:20; 3:20 on two frames, tiers 1:20/1:50/3:20 left (limit - 120 s, limit - 90 s, limit), 3:18 at 252."
+  },
+  {
+   "id": 48,
+   "name": "Buzz Off",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 32 - The Osun', 2018-11-28, https://www.youtube.com/watch?v=bMhf3yv4yYI&t=457. Timer at the start: 5:00; 5:00 on two frames at 82% (a kill started it and counted), 4:58 at 458."
+  },
+  {
+   "id": 50,
+   "name": "Bleeder of the Pack",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 32 - The Osun', 2018-11-28, https://www.youtube.com/watch?v=bMhf3yv4yYI&t=1550. Timer at the start: 5:00; 5:00 on two frames at 24% (a kill started it and counted), 4:58 at 1551.5."
+  },
+  {
    "id": 54,
    "name": "Cartel Slayer",
    "duration_ms": 500000,
@@ -76,16 +104,16 @@
   {
    "id": 58,
    "name": "Grim Reaper",
-   "duration_ms": 180000,
+   "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=W5FffaGD0nE&t=6. Timer at the start: 2:59; HUD at 0:06.5 with 02:59, ticks to 02:58 at ~0:07.25; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1135."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=266. Timer at the start: 4:59; 4:59 on the first two frames at 52% (a kill started it), 4:56 at 269.5: a 300 s run; 2014 recordings show 180 s. Earlier recordings read 180 s (Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=W5FffaGD0nE&t=6); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1135); the most recent one is used."
   },
   {
    "id": 59,
    "name": "Smush Shrooms",
-   "duration_ms": 240000,
+   "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=6i6zgrldTi0&t=7. Timer at the start: 3:59; HUD at 0:07.0 with 03:59, ticks to 03:58 at ~0:07.75; HUD tiers 10/17 (client table 5/10); agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1058."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=793. Timer at the start: 5:00; 5:00 on two frames at 1/5 (the first spore started it), 4:58 at 794.5. Earlier recordings read 240 s (Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=6i6zgrldTi0&t=7); 240 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1058); the most recent one is used."
   },
   {
    "id": 61,
@@ -95,18 +123,53 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 9 - Gallow's Judge, Jury and Executioner', 2018-11-23, https://www.youtube.com/watch?v=NtYtp_dlICg&t=1515. Timer at the start: 5:00; 5:00 on two frames, 1/3 (the first stone started it). Earlier recordings read 180 s (Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=kQ_fTR82ZPM&t=7); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=799); the most recent one is used."
   },
   {
+   "id": 63,
+   "name": "Cooking with Fire",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 28 - Advance Recon: Durek's Destroyers, Prison Break & Excavation Site A83', 2018-11-28, https://www.youtube.com/watch?v=i_Qe1iHPViY&t=950. Timer at the start: 5:00; 5:00 on two frames at 0/3 (flag 0x04: starts at its place, nothing counted yet), 4:58 at 951.5."
+  },
+  {
+   "id": 64,
+   "name": "Dominate the Dominion",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 30 - Operation Raidbreaker & The Falkrin War', 2018-11-28, https://www.youtube.com/watch?v=f94Z51rNdSU&t=682. Timer at the start: 5:00; 5:00 on two frames at 21% (a kill started it and counted), 4:58 at 683."
+  },
+  {
+   "id": 65,
+   "name": "Data Recovery",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 28 - Advance Recon: Durek's Destroyers, Prison Break & Excavation Site A83', 2018-11-28, https://www.youtube.com/watch?v=i_Qe1iHPViY&t=5038. Timer at the start: 5:00; 5:00 on two frames at 1/3 (no flag 0x04: the first core started it and counted), 4:58 at 5039."
+  },
+  {
+   "id": 69,
+   "name": "Reaping Ravenok",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 26 - Take Back What's Ours: Tempest Refuge', 2018-11-26, https://www.youtube.com/watch?v=jraZCSa5L7s&t=2964. Timer at the start: 5:00; 5:00 on two frames right after a kill, 4:58 at 2965; 4:42 at 2981 agrees."
+  },
+  {
+   "id": 70,
+   "name": "A Thorny Problem",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 25 - Walls of Thayd: Into No Man's Land', 2018-11-26, https://www.youtube.com/watch?v=zu0BlT9GGKI&t=2729. Timer at the start: 4:59; 4:59 on the first frame after the banner (2728), 4:54 at 2733.5."
+  },
+  {
    "id": 76,
    "name": "Canimid Killer",
    "duration_ms": 360000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=PQ-uZccuqus&t=7. Timer at the start: 5:59; HUD fades in at 0:07.0 with 05:59, ticks to 05:58 at ~0:07.75; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1282."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=2298. Timer at the start: 6:00; 6:00 on two frames at 10% (no flag 0x04: a kill started it and counted), 5:58 at 2299. The same time in: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=PQ-uZccuqus&t=7; cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1282."
   },
   {
    "id": 77,
    "name": "Grinding Up Gronyx",
-   "duration_ms": 180000,
+   "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=YOCyDZqc_X8&t=6. Timer at the start: 2:59; HUD at 0:06.0 with 02:59, ticks to 02:58 at ~0:06.75; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1726."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=3518. Timer at the start: 5:00; 5:00 on two frames at 25% right after a kill (no flag 0x04: the kill started it and counted), 4:58 at 3519. Earlier recordings read 180 s (Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=YOCyDZqc_X8&t=6); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1726); the most recent one is used."
   },
   {
    "id": 78,
@@ -118,9 +181,9 @@
   {
    "id": 80,
    "name": "Scrap Yard",
-   "duration_ms": 150000,
+   "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=1Dd9baEudlc&t=8. Timer at the start: 2:29; HUD at 0:08.0 with 02:29, ticks to 02:28 at ~0:08.75; Algoroc. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1344."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=2378. Timer at the start: 5:00; 5:00 at 1/4 beside a running Canimid Killer (first scrap started it), 4:04 at 2434; not there at 2377.5; 2014 recordings show 150 s. The same time in: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=2680. Earlier recordings read 150 s (Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=1Dd9baEudlc&t=8); 150 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1344); the most recent one is used."
   },
   {
    "id": 103,
@@ -135,6 +198,13 @@
    "duration_ms": 300000,
    "provenance": "reference",
    "basis": "Retail recording: Menelamdir, 'WildStar Part 2 - Northern Wilds Rescue', 2018-11-21, https://www.youtube.com/watch?v=8erG0E3TwxI&t=1765. Timer at the start: 5:00; 5:00 on two frames (34%: the kill that started it counted). The same time in: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=7WgF6qjWasY&t=9."
+  },
+  {
+   "id": 106,
+   "name": "Gone with the Wind",
+   "duration_ms": 540000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 27 - The Power of Air', 2018-11-26, https://www.youtube.com/watch?v=0-5VBoB2ULc&t=1131. Timer at the start: 9:00; 9:00 on two frames at 1/4 (no flag 0x04: the first core started it and counted), 8:58 at 1132."
   },
   {
    "id": 107,
@@ -162,7 +232,7 @@
    "name": "The Grid",
    "duration_ms": 30000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=Yjig816cYZg&t=7. Timer at the start: 0:29; HUD fades in at 0:07.0 with 00:29, ticks to 00:28 at ~0:07.75; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=549."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 7 - The Crystal Shards', 2018-11-22, https://www.youtube.com/watch?v=WrWMOmqEqLM&t=818. Timer at the start: 0:30; 0:30 on two frames; failed at 0:00 and retried at 860 with 0:30 again. The same time in: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=Yjig816cYZg&t=7; cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=549."
   },
   {
    "id": 117,
@@ -176,7 +246,14 @@
    "name": "Eldan Wall Scaler",
    "duration_ms": 90000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=y_EHvN-H0DY&t=9. Timer at the start: 1:29; time-tiered (HUD tier marks 00/30/40); HUD fades in at 0:09.25 with 01:29, ticks to 01:28 at ~0:10.0; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1777; cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1818."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=4381. Timer at the start: 1:30; 1:30 on two frames, tiers 0:50/1:00/1:30 left (limit - 40 s, limit - 30 s, limit), 1:28 at 4382.5. The same time in: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=y_EHvN-H0DY&t=9; cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1777; cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1818."
+  },
+  {
+   "id": 119,
+   "name": "Eldan Construct Border Scaler",
+   "duration_ms": 90000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=5338. Timer at the start: 1:30; 1:30 on two frames, tiers 0:50/1:00/1:30 left, 1:28 at 5339.5."
   },
   {
    "id": 134,
@@ -198,6 +275,97 @@
    "duration_ms": 300000,
    "provenance": "reference",
    "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=c-yJr6K9Dew&t=6. Timer at the start: 4:59; HUD at 0:06.75 with 04:59, ticks to 04:58 at ~0:07.5; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=870."
+  },
+  {
+   "id": 154,
+   "name": "Cooling Down",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 26 - Take Back What's Ours: Tempest Refuge', 2018-11-26, https://www.youtube.com/watch?v=jraZCSa5L7s&t=2068. Timer at the start: 2:00; 2:00 on two frames at 0/4 (flag 0x04: starts at its place, the NPC window covered the moment)."
+  },
+  {
+   "id": 167,
+   "name": "Crushing the Crimson Legion",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 25 - Walls of Thayd: Into No Man's Land', 2018-11-26, https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1662. Timer at the start: 4:59; 4:59 on the first two frames at 1% (a kill started it), 4:56 at 1665."
+  },
+  {
+   "id": 172,
+   "name": "Whimsical Whimfibers",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 25 - Walls of Thayd: Into No Man's Land', 2018-11-26, https://www.youtube.com/watch?v=zu0BlT9GGKI&t=287. Timer at the start: 4:00; 4:00 at 1/5 on the first frame (no flag 0x04: the first whimfiber started it and counted), 3:58 at 287.5."
+  },
+  {
+   "id": 178,
+   "name": "Pummel the Pumera",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 39 - The Forests of Whitevale & The Alchemist's Experiments', 2018-12-02, https://www.youtube.com/watch?v=docx-U2J2H0&t=1360. Timer at the start: 5:00; 5:00 on two frames at 14% (a kill started it and counted), 4:58 at 1361.5."
+  },
+  {
+   "id": 180,
+   "name": "Break the Bots",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 38 - Friend or Freebot', 2018-12-02, https://www.youtube.com/watch?v=bKAnlVVyyy8&t=157. Timer at the start: 4:00; 4:00 on two frames right after a kill, count above 0 (it started it and counted), 3:58 at 158; 3:36 at 180 agrees."
+  },
+  {
+   "id": 181,
+   "name": "Slay the Silversnout",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 35 - Welcome to Thermock Hold in Whitevale', 2018-12-01, https://www.youtube.com/watch?v=dW2jEQ4te-E&t=2331. Timer at the start: 5:00; 5:00 on the first frame at 84% (a kill started it and counted), 4:58 at 2331.5."
+  },
+  {
+   "id": 182,
+   "name": "Exploding Icetails",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 39 - The Forests of Whitevale & The Alchemist's Experiments', 2018-12-02, https://www.youtube.com/watch?v=docx-U2J2H0&t=409. Timer at the start: 4:00; 4:00 on two frames at 0/8 (flag 0x04: starts at its place, nothing counted yet), 3:58 at 410.5."
+  },
+  {
+   "id": 185,
+   "name": "Green Thumb",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 30 - Operation Raidbreaker & The Falkrin War', 2018-11-28, https://www.youtube.com/watch?v=f94Z51rNdSU&t=464. Timer at the start: 3:00; 3:00 on two frames at 1/4 (no flag 0x04: the first vegetable started it and counted), 2:58 at 465."
+  },
+  {
+   "id": 191,
+   "name": "Uplifting Updrafts",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 27 - The Power of Air', 2018-11-26, https://www.youtube.com/watch?v=0-5VBoB2ULc&t=3342. Timer at the start: 5:00; 5:00 on two frames at 1/5 (no flag 0x04: the first accumulation started it and counted), 4:58 at 3343."
+  },
+  {
+   "id": 206,
+   "name": "Bot Basher",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 28 - Advance Recon: Durek's Destroyers, Prison Break & Excavation Site A83', 2018-11-28, https://www.youtube.com/watch?v=i_Qe1iHPViY&t=317. Timer at the start: 5:00; 5:00 on two frames at 24% (a kill started it and counted), 4:58 at 318."
+  },
+  {
+   "id": 207,
+   "name": "Deadly Focus",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 28 - Advance Recon: Durek's Destroyers, Prison Break & Excavation Site A83', 2018-11-28, https://www.youtube.com/watch?v=i_Qe1iHPViY&t=3925. Timer at the start: 5:00; 5:00 on two frames at 56% right after a kill (it started it and counted), 4:58 at 3926.5."
+  },
+  {
+   "id": 211,
+   "name": "Subvert the Scientists",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 38 - Friend or Freebot', 2018-12-02, https://www.youtube.com/watch?v=bKAnlVVyyy8&t=1204. Timer at the start: 3:00; 3:00 on three frames at 31% (flags 0x80 only: a kill started it and counted), 2:58 at 1206. The same time in: Menelamdir, 'WildStar Part 38 - Friend or Freebot', 2018-12-02, https://www.youtube.com/watch?v=bKAnlVVyyy8&t=1368."
+  },
+  {
+   "id": 213,
+   "name": "Spying on the Spies",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 38 - Friend or Freebot', 2018-12-02, https://www.youtube.com/watch?v=bKAnlVVyyy8&t=1382. Timer at the start: 3:00; retry button: 3:00 at 0 on two frames, 2:59 at 1382.5."
   },
   {
    "id": 236,
@@ -295,14 +463,21 @@
    "name": "Snuff the Snoglug",
    "duration_ms": 210000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 26 - Here Comes the Lopp', 2018-10-28, https://www.youtube.com/watch?v=3aV00w4TjXI&t=1441. Timer at the start: 3:30; 3:30 on two frames; 87% already at the first frame (the kill that started it counted; the banner was not on screen before)."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 35 - Welcome to Thermock Hold in Whitevale', 2018-12-01, https://www.youtube.com/watch?v=dW2jEQ4te-E&t=723. Timer at the start: 3:29; no HUD 653-723 (2 s steps); the banner comes at 723.5 after a kill, 3:29 at 42% until 725.25, 3:28 at 725.5, then a second a second: a 210 s run (the 3:30 frame not seen). The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 26 - Here Comes the Lopp', 2018-10-28, https://www.youtube.com/watch?v=3aV00w4TjXI&t=1441."
   },
   {
    "id": 285,
    "name": "Squish the Squirg",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 27 - The Terraformer Apocalypse', 2018-10-28, https://www.youtube.com/watch?v=uueIsInCGe8&t=974. Timer at the start: 5:00; 5:00 on two frames (25%: the kill that started it counted)."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 42 - The Terraformer Apocalypse', 2018-12-04, https://www.youtube.com/watch?v=HIdwWEYKnos&t=501. Timer at the start: 5:00; 5:00 at 501.5 under an NPC window, 51% right after a kill (it started it and counted), 4:58 at 502. The same time in: Menelamdir, 'WildStar Part 42 - The Terraformer Apocalypse', 2018-12-04, https://www.youtube.com/watch?v=HIdwWEYKnos&t=811; FlamingGnats, 'Wildstar Dominion Playthrough - 27 - The Terraformer Apocalypse', 2018-10-28, https://www.youtube.com/watch?v=uueIsInCGe8&t=974."
+  },
+  {
+   "id": 286,
+   "name": "Snow's Fall: Snowball Fight",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 41 - Here Comes The Lopp (A Wigwalli Wedding Delayed)', 2018-12-02, https://www.youtube.com/watch?v=iL367Ypmmvw&t=2911. Timer at the start: 3:00; 3:00 on two frames at 0/12 (flag 0x04: starts at its place, nothing counted yet), 2:58 at 2912."
   },
   {
    "id": 300,
@@ -442,14 +617,14 @@
    "name": "Guardian Crusher",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: CutenessDoom, 2017-01-15, https://www.youtube.com/watch?v=_Ygcx-WGjVo&t=113. Timer at the start: 5:00; LATER CLIENT (2017 UI); started by the first kill: HUD appears at 1:54.0 with 5:00 and 25%, jumps to 4:58 at ~1:55.0; description 'Bronze: (5 Minutes)'."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 14 - Into Everbloom: Elderoot's Awakening & Withering', 2018-11-23, https://www.youtube.com/watch?v=g1FjPf9Qis4&t=1335. Timer at the start: 5:00; 5:00 on two frames (25%: the kill that started it counted). The same time in: CutenessDoom, 2017-01-15, https://www.youtube.com/watch?v=_Ygcx-WGjVo&t=113."
   },
   {
    "id": 410,
    "name": "Flitterfly Chaser",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: CutenessDoom, 2017-01-15, https://www.youtube.com/watch?v=_Ygcx-WGjVo&t=60. Timer at the start: 5:00; LATER CLIENT (2017 free-to-play UI, 'Challenge Active!' banner, circular HUD, tracker '(4:49) Flitterfly Chaser'); HUD appears at 1:01.1 showing 5:00 (whole value, unlike the 2014 HUD which shows 4:59 first), holds 5:00 for ~1 s then jumps to 4:58 at 1:02.1; video description also says 'Bronze: (5 Minutes)'. The same time in: Byrnage, 2014-06-29, https://www.youtube.com/watch?v=wCaTWx8GE6s&t=31."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 14 - Into Everbloom: Elderoot's Awakening & Withering', 2018-11-23, https://www.youtube.com/watch?v=g1FjPf9Qis4&t=1734. Timer at the start: 5:00; 5:00 on two frames, 1/6 (the first flitterfly caught started it). The same time in: CutenessDoom, 2017-01-15, https://www.youtube.com/watch?v=_Ygcx-WGjVo&t=60; Byrnage, 2014-06-29, https://www.youtube.com/watch?v=wCaTWx8GE6s&t=31."
   },
   {
    "id": 426,
@@ -506,6 +681,13 @@
    "duration_ms": 180000,
    "provenance": "derived",
    "basis": "The twin of 440 (the same name, objective text and tiers, another start place), whose time a retail recording shows; the HUD cannot tell the two apart. 440: Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=1947. Timer at the start: 3:00; 3:00 on two frames (24% at the start); 441 has the same name, text and tiers at Fort Vigilance (440 is Fool's Hope): which one this is cannot be told from the HUD."
+  },
+  {
+   "id": 449,
+   "name": "Firestorm Fighter",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 16 - Celestion Dominion', 2018-11-23, https://www.youtube.com/watch?v=lOU0VZM5j_E&t=243. Timer at the start: 6:00; 6:00 on the first frame at 19% (the kill that started it counted), 5:56 at 245.5."
   },
   {
    "id": 450,
@@ -606,6 +788,13 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 11 - The Spider's Web', 2018-10-21, https://www.youtube.com/watch?v=jcd16h1UZfw&t=596. Timer at the start: 0:25; 0:25 on two frames, 0/4."
   },
   {
+   "id": 500,
+   "name": "Murgh Along",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 31 - Stormwing Assault & Demise', 2018-11-28, https://www.youtube.com/watch?v=H-ON5Q5OeBU&t=632. Timer at the start: 2:00; 2:00 on two frames, tiers 1:00/1:30/2:00 left (limit - 60 s, limit - 30 s, limit), 1:58 at 633."
+  },
+  {
    "id": 503,
    "name": "Wrecking the Bio-Mech",
    "duration_ms": 150000,
@@ -641,6 +830,13 @@
    "basis": "Retail recording: Rex Smashington, 2014-04-23, https://www.youtube.com/watch?v=Pb88yMDWcoI&t=1. Timer at the start: 0:59; BETA footage (2014-04-23); time-tiered (HUD tier marks :00/:10/:20, matching client tiers 0/10000/20000 ms); after the race countdown 'GO!', HUD fades in at 0:01.25 with 00:59, ticks to 00:58 at ~0:02.0."
   },
   {
+   "id": 514,
+   "name": "Close Quarters Grenadier",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 23 - Double on Negative & The Eldan Legacy', 2018-11-25, https://www.youtube.com/watch?v=RbVgbQDsVh8&t=1252. Timer at the start: 5:00; 5:00 on two frames, 0/6; the banner came back at 1305.5 with 4:06, as a 300 s run started at 1252 would show."
+  },
+  {
    "id": 515,
    "name": "Shock to Your Systems",
    "duration_ms": 90000,
@@ -648,11 +844,39 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=1982. Timer at the start: 1:30; 1:30 on two frames; time-tiered: the medal time 0:45 is 1:30 minus the 45000 ms tier."
   },
   {
+   "id": 517,
+   "name": "Fruit of the Bloom",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 21 - Primal Life', 2018-11-25, https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=610. Timer at the start: 5:00; 5:00 on two frames, 0/8 (flag 0x04: started at its place, nothing counted yet)."
+  },
+  {
+   "id": 518,
+   "name": "Torine Troubles",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 21 - Primal Life', 2018-11-25, https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=885. Timer at the start: 5:00; 5:00 on two frames (78%: the kill that started it counted)."
+  },
+  {
    "id": 519,
    "name": "Rapid Execution",
    "duration_ms": 300000,
    "provenance": "reference",
    "basis": "Retail recording: Menelamdir, 'WildStar Part 22 - The Grim Reapers', 2018-11-25, https://www.youtube.com/watch?v=JAcnPV5m9iI&t=424. Timer at the start: 4:55 at 428; computed: an NPC window covers the start; the banner shows under it from 424, and 4:55 at 428 and 4:01 at 483 both fit a 300 s run started at 423-424."
+  },
+  {
+   "id": 520,
+   "name": "Lifeglade Kills",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 21 - Primal Life', 2018-11-25, https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=1782. Timer at the start: 5:00; 5:00 on two frames (88%: the kill that started it counted)."
+  },
+  {
+   "id": 525,
+   "name": "It's in the Ooze",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 23 - Double on Negative & The Eldan Legacy', 2018-11-25, https://www.youtube.com/watch?v=RbVgbQDsVh8&t=2838. Timer at the start: 3:00; 3:00 on two frames, 1/6 (the first GOOP started it); 1:36 at 2922.5 fits."
   },
   {
    "id": 527,
@@ -811,9 +1035,9 @@
   {
    "id": 621,
    "name": "Bull's-Eye!",
-   "duration_ms": 180000,
+   "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=W-LYIYlWV-w&t=13. Timer at the start: 2:59; HUD fades in at 0:13.75 with 02:59, ticks to 02:58 at ~0:14.5; confirms the beta Algoroc reading (02:59 hidden there); Algoroc. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1199."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=1655. Timer at the start: 5:00; 5:00 on two frames at 0/25 under an NPC window (flag 0x04, starts at its place), 4:58 at 1656. Earlier recordings read 180 s (Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=W-LYIYlWV-w&t=13); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1199); the most recent one is used."
   },
   {
    "id": 649,
@@ -862,7 +1086,14 @@
    "name": "Breakneck Bouncing",
    "duration_ms": 90000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-21, https://www.youtube.com/watch?v=q0332-JFCUM&t=6. Timer at the start: 1:29; HUD fades in at 0:06.5, 01:29 clear at 0:06.75, ticks to 01:28 at ~0:07.25; Whitevale, Thermock Hold."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 35 - Welcome to Thermock Hold in Whitevale', 2018-12-01, https://www.youtube.com/watch?v=dW2jEQ4te-E&t=1567. Timer at the start: 1:30; 1:30 on two frames at 0/8 (flag 0x04: starts at its place, nothing counted yet), 1:28 at 1568. The same time in: Wildstar Academy, 2014-08-21, https://www.youtube.com/watch?v=q0332-JFCUM&t=6."
+  },
+  {
+   "id": 702,
+   "name": "Walatusk Meat",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 41 - Here Comes The Lopp (A Wigwalli Wedding Delayed)', 2018-12-02, https://www.youtube.com/watch?v=iL367Ypmmvw&t=1464. Timer at the start: 4:00; 4:00 on two frames at 1/5 (no flag 0x04: the first meat started it and counted), 3:58 at 1465."
   },
   {
    "id": 708,
@@ -919,6 +1150,13 @@
    "duration_ms": 600000,
    "provenance": "reference",
    "basis": "Retail recording: Freedom, 2014-06-06, https://www.youtube.com/watch?v=l81-7a82FlA&t=7. Timer at the start: 9:59; Farside teleporter maze; time-tiered (HUD tier marks :00 / 9:00 / 9:30, matching client tiers 0/540000/570000 ms); HUD fades in at 0:07.5, 09:59 clear at 0:07.75, ticks to 09:58 at ~0:08.5."
+  },
+  {
+   "id": 938,
+   "name": "Cutting Vines",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 21 - Primal Life', 2018-11-25, https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=2697. Timer at the start: 4:57 at 2699; computed: an NPC window covers the start; the banner shows under it from 2697, and 4:57 at 2699 and 3:41 at 2776 fit a 300 s run started at 2696-2697."
   },
   {
    "id": 948,
@@ -1030,7 +1268,7 @@
    "name": "Skittering Slaughter",
    "duration_ms": 360000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=eVDEp0FeczY&t=7. Timer at the start: 5:59; HUD at 0:07.25 with 05:59, ticks to 05:58 at ~0:07.75; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1649."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=6153. Timer at the start: 6:00; 6:00 on two frames at 6% (a kill started it), 5:58 at 6154. The same time in: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=eVDEp0FeczY&t=7; cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1649."
   },
   {
    "id": 1045,
@@ -1052,6 +1290,20 @@
    "duration_ms": 240000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=1531. Timer at the start: 4:00; 4:00 on two frames, 1/3 (tiers 3/5/7)."
+  },
+  {
+   "id": 1083,
+   "name": "Surveillance Scrounger",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 29 - Mad as Pell', 2018-11-28, https://www.youtube.com/watch?v=eVh0iGo8G2g&t=2009. Timer at the start: 5:00; 5:00 on two frames at 1/4 (no flag 0x04: the first camera started it and counted), 4:58 at 2010."
+  },
+  {
+   "id": 1085,
+   "name": "Windy Climb",
+   "duration_ms": 105000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 27 - The Power of Air', 2018-11-26, https://www.youtube.com/watch?v=0-5VBoB2ULc&t=2862. Timer at the start: 1:45; 1:45 on two frames, tiers 0:30/1:08/1:45 left (limit - 75 s, limit - 37 s, limit), 1:43 at 2863.5."
   },
   {
    "id": 1086,
