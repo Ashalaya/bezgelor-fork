@@ -13820,8 +13820,40 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `TRAMPOLINE_JUMPS_FOR_ALL`, default on (designed: the client's reaction has not been checked). Off restores the
   six-spell list `@pad_jumps`. Where: `Spell.SupportEffects` (`lifts_player?/4`, `damaging_spell?/2`).
   Status: established (the rows and their arc heights in the client tables), designed (the narrowing and the
-  one-row rule), not checked in a client. The Celestion waterspouts are not in this entry: a spout's trampoline
-  cast by the rider is a self row and needs a trigger the server does not yet place (open, #951).
+  one-row rule), not checked in a client. The Celestion waterspouts are in the next entry (Waterspout launches).
+
+## Waterspout launches
+
+- **A Celestion waterspout launches a rider who crosses it** (GitHub #951, Surf's Way Up 7028; designed, not checked in a
+  client). Two records in `speed_pads.json` (kind `waterspout`, `on_foot`: any player) make the spouts pads of the speed-pad
+  mechanism. A launch is the existing pad path, unchanged: the rider casts the pad's spell on itself (as a hoverboard pad
+  does, `Zone.Instance.speed_pad_cast`), and the spell's kind 11 ForcedMove row, whose target flags are 1 (self), is the
+  jump (`Spell.SupportEffects`, `@pad_jumps`). Each launch is also the activation of the spout's unit for the quest log
+  (`activates`, `Zone.Instance.launched_by_spout/3`, through `use_unit/3`), so 7028's step 13659 ("Use the Big Waterspout to
+  get to the floating islands", TargetGroup 7664 = Big Waterspout 34306) is credited by the launch.
+  - **Which spell goes with which spout.** Big Waterspout 34306 takes Spell4 82854, an existing pad jump whose kind 11 row
+    arcs 100 m (dataBits06 = 100.0). From the spout's ground (-798.7 m) the apex is at -698.7 m, above the four floating
+    islands of 7028 (WorldLocation2 26717 to 26720, surfaces -709 to -726 m). Waterspout 33102 takes 82554, an existing
+    pad jump arcing 50 m, the nearest existing arc below the 64 m of its own trampoline 36349. Its spawns are not under the
+    islands (its nearest spawn to one is 7.5 m across and 125 m below it), so this pairing is a guess (provenance `guess`).
+  - **Why not the spouts' own trampolines.** Spell4 38247 (96 m) and 36349 (64 m) are the spouts' telegraph trampolines:
+    their kind 11 rows have target flags 4 (telegraph), and `Spell.Caster.select_targets` never hits the caster with a
+    telegraph, so a self-cast of either reaches no one. They are kept as retail data and not used by the launch.
+  - **Trigger.** A 5 m radius, centred on the spawn point (the telegraph radius of Spell4Telegraph 31369 and 31368,
+    TelegraphDamage 10838, param00 5.0).
+  - **Re-trigger cooldown.** `Zone.SpeedPads.cooldown/1` is the spell's longest effect duration, at least 1000 ms. Both
+    82854 and 82554 have effects shorter than 1 s, so the cooldown is 1000 ms for the Big Waterspout and for the smaller one.
+  - **Other players in the circle.** Unchanged from the pad path: a kind 11 row is listed for the caster only
+    (`lifts_player?`, the caster is the player), so a bystander in the circle is neither lifted nor credited. Checked by
+    the bystander case in `waterspout_launch_test.exs` and by the second-player case in `waterspout_launch_zone_test.exs`.
+  - **Not covered.** The Auger Enhancements geysers (6978) and the Pools of Vitara geysers named in #951 are other units
+    and are not launched by this rule.
+  - **Status: designed; to tune (the 82554 arc).** The zone test runs a zone instance with the real speed-pad index: the crossing fires the pad, the spell's
+    row lifts the rider, and step 13659 is credited once, with a second crossing inside the cooldown neither launching nor
+    counting. It does not run the client. Open, to check in a client: that the client makes the jump from a self-cast pad
+    row, as it does for the hoverboard pads, and the 50 m arc of 82554. In-game check: on 7028, stand within 5 m of the Big
+    Waterspout (`/c teleport coordinates 2485.0 -798.7 -3243.6 51`) and confirm the launch reaches an island and step
+    13659 completes.
 
 ## A crowd-control state a player puts on itself
 
