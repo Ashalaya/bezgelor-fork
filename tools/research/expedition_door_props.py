@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The door props of the expeditions' maps, and the door units bound to them (issues 1575, 1240).
+"""The door props of the expeditions' maps, and the door units bound to them (issues 1575, 1251, 1240).
 
     python3 -I tools/research/expedition_door_props.py --index <Patch/ClientData.index> [--check]
 
@@ -13,7 +13,7 @@ Without --check this lists, for each world, every door prop of the map and of it
 bound to it, if any. --check exits 1 when a bound spawn of the instance documents does not stand within 0.05 m of
 its prop, or when a binding below names a prop the map does not have.
 
-The bindings (the generators read them: expedition_phases.py, shiphand_infestation.py):
+The bindings (the generators read them: expedition_phases.py, shiphand_infestation.py, shiphand_rage_logic.py):
 
 * Evil from the Ether (world 3404): the capture's ten door units stand within 1 mm of a door prop each, nine of the
   map and one of the Shade's layout (STR_ShipHand_003 .6.dgn, placed as 7024516). Map/ShiphandHungerFromtheVoid has
@@ -25,6 +25,12 @@ The bindings (the generators read them: expedition_phases.py, shiphand_infestati
   Supplies at (-64.7, -512.9, 138.8)) and the one between the medical supplies and the Medical Bay (1070904). Each
   gets Creature2 22494, the mission's own door (CreationTypeEnum 4, display 24764, the prop's model), open from the
   start (designed: no door locks a group in).
+* Rage Logic (world 1627): no capture. Map/ShiphandRageLogic has seven door props: six on the Positron (the
+  bridge's door 1351900, 2.8 m from report 1903, and the ones between the bridge and the speeder bay of objective
+  781) and the Ragebot factory's on the asteroid (2617564, 10.8 m from the anchor 36417 of objective 786, the way
+  into the factory). The Positron's layout adds three door props of its own, two within 0.7 m of the map's. The
+  mission has no door Creature2 of its own: Infestation's 22494 stands in (the prop's model, display 24764, and no
+  animation prerequisite, unlike Outpost M-13's 23591), open from the start.
 """
 import argparse
 import math
@@ -79,9 +85,49 @@ INFESTATION_DOOR_BASIS = ('The door of Map/ShiphandInfestation\'s area files pla
                           'prop shut. Open from the start: designed (no door locks a group in; when retail opened it is not in the '
                           'data)')
 
+RAGE_LOGIC_DOORS = [
+    (1351900, [1129.9, 22.54, -1788.82], -90.0),
+    (1350561, [1151.69, 6.24, -1788.78], -90.0),
+    (1351896, [1168.19, 22.54, -1788.74], -90.0),
+    (1351895, [1247.78, 12.11, -1836.85], -180.0),
+    (1350551, [1247.78, 12.11, -1740.14], -180.0),
+    (1350565, [1321.56, 22.25, -1889.97], -90.0),
+    # The Positron's layout (STR_ShipHands_006 .1.dgn, placed as 1350125) has door props of its own, three of them
+    # within 0.7 m of the map's or at the bay's far end: (prop << 32) | placement; the yaw is the layout prop's
+    # through the placement's.
+    ((13 << 32) | 1350125, [1247.7, 11.77, -1704.03], 0.1),
+    ((14 << 32) | 1350125, [1151.53, 6.84, -1788.71], 90.6),
+    ((15 << 32) | 1350125, [1321.56, 21.91, -1889.96], 90.1),
+    # The factory's door lies tilted in the asteroid (rotation (0.391, -0.391, -0.589, 0.589)): the yaw is that
+    # rotation's by the same rule.
+    (2617564, [207.06, -756.1, -114.55], 112.9),
+]
+RAGE_LOGIC_DOOR_BASIS = ('The door %s, PRP_Shiphand_Door_000 (position and rotation: derived), %s (issue 1251). It is bound to '
+                         'the prop by ActivePropId (%s), '
+                         'since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 "Shiphand Door - W1232 - '
+                         'Shiphand Infestation - Door" (CreationTypeEnum 4, display 24764, the prop\'s model, no animation '
+                         'prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a '
+                         'group in; when retail opened it is not in the data)')
+RAGE_LOGIC_DOOR_WHERE = {
+    1351900: "the Positron bridge's door",
+    2617564: "the way into the Ragebot factory, 10.8 m from objective 786's anchor 36417",
+}
+RAGE_LOGIC_DOOR_ON_THE_SHIP = 'on the Positron, between the bridge and the speeder bay of objective 781'
+
+
+def rage_logic_door_basis(prop):
+    where = RAGE_LOGIC_DOOR_WHERE.get(prop, RAGE_LOGIC_DOOR_ON_THE_SHIP)
+    if prop >= 2 ** 32:
+        return RAGE_LOGIC_DOOR_BASIS % (
+            'prop %d of the Positron\'s layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop %d)'
+            % (prop >> 32, prop & 0xFFFFFFFF), where, '(prop << 32) | placement')
+    return RAGE_LOGIC_DOOR_BASIS % ('of Map/ShiphandRageLogic\'s area files placed as prop %d' % prop, where, 'a map prop\'s own id')
+
+
 WORLDS = {
     3404: ('Map/ShiphandHungerFromtheVoid', 'evil-from-the-ether'),
     1232: ('Map/ShiphandInfestation', 'infestation'),
+    1627: ('Map/ShiphandRageLogic', 'rage-logic'),
 }
 
 
@@ -134,7 +180,8 @@ def main():
     import json
     bad = []
     named = {3404: set(EFTE_BINDINGS.values()),
-             1232: {p for p, _, _ in INFESTATION_DOORS}}
+             1232: {p for p, _, _ in INFESTATION_DOORS},
+             1627: {p for p, _, _ in RAGE_LOGIC_DOORS}}
     for world, (map_path, slug) in sorted(WORLDS.items()):
         props = door_props(args.index, map_path)
         doc = json.load(open(os.path.join(ROOT, 'apps/bezgelor_data/priv/data/instances/%s.json' % slug)))

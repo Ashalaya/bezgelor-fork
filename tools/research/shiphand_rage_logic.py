@@ -16,6 +16,7 @@ sys.path.insert(0, HERE)
 from shiphand_common import *  # noqa: F401,F403
 from shiphand_common import Build, definition, write_definition, wl, facing, ring, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals
 import shiphand_kits as K  # noqa: E402
+from expedition_door_props import RAGE_LOGIC_DOORS, INFESTATION_DOOR, rage_logic_door_basis  # noqa: E402
 
 VET_OVERRIDE.update({32323: 69094, 32322: 69095, 32302: 69096, 32324: 69097, 32303: 69098, 32326: 69099, 32325: 69100, 32368: 69101, 32370: 69102,
                      43273: 69103, 43276: 69104, 43284: 69105, 43827: 69106, 44232: 69107, 43879: 69179})
@@ -50,6 +51,13 @@ ARRIVAL = 49650
 for k, cid in enumerate((32249, 43809, 43810)):
     p = off(wl(24890), 6.0 * (k - 1), 0.0)
     b.add(0, cid, p, 0.0, basis='Objective 781 "Choose a Vehicle to use for your assault" (event 213, at WorldLocation2 24890 r27, TargetGroup 3820) (derived); Creature2 %d "%s" ("OBJ 781 - Vehicle", derived); three speeders side by side on the Positron\'s deck is a guess' % (cid, cname(cid)), prov='guess')
+
+# The map's doors (issue 1251): a door unit bound to each door prop (expedition_door_props.py), open from the start.
+for prop, pos, yaw in RAGE_LOGIC_DOORS:
+    s = b.add(0, INFESTATION_DOOR, pos, yaw, basis=rage_logic_door_basis(prop), prov='derived', name='Shiphand Door', faction=219,
+              entity_type=4, display=24764)
+    s['active_prop_id'] = prop
+    s['open'] = True
 
 SURFACE_MIX = [32302, 32302, 32302, 32325, 43273, 43276, 43284, 32324, 43276]
 for a in SURFACE_SITES:

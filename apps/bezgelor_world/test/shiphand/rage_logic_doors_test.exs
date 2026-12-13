@@ -23,7 +23,11 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
     {1_351_895, {1247.78, 12.11, -1836.85}},
     {1_350_551, {1247.78, 12.11, -1740.14}},
     {1_350_565, {1321.56, 22.25, -1889.97}},
-    {2_617_564, {207.06, -756.1, -114.55}}
+    {2_617_564, {207.06, -756.1, -114.55}},
+    # The Positron's layout (STR_ShipHands_006, placed as 1350125) has door props of its own: (prop << 32) | placement.
+    {13 * 4_294_967_296 + 1_350_125, {1247.7, 11.77, -1704.03}},
+    {14 * 4_294_967_296 + 1_350_125, {1151.53, 6.84, -1788.71}},
+    {15 * 4_294_967_296 + 1_350_125, {1321.56, 21.91, -1889.96}}
   ]
 
   defp rage_logic do
@@ -39,7 +43,11 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
     zone = rage_logic()
 
     for {prop, at} <- @doors do
-      assert [door] = creatures_of(zone, @door, at, 1.0), "no door on prop #{prop}"
+      # (two of the layout's doors stand within 0.7 m of the map's: the one nearest the prop is its unit)
+      assert [door | _] =
+               creatures_of(zone, @door, at, 1.0) |> Enum.sort_by(&dist(&1.entity.position, at)),
+             "no door on prop #{prop}"
+
       create = ServerEntityCreate.from_creature(door)
       assert create.active_prop_id == prop
       assert create.entity_type == 4
@@ -48,6 +56,8 @@ defmodule BezgelorWorld.Shiphand.RageLogicDoorsTest do
              "the door on #{prop} is not open: #{inspect(create.stats)}"
     end
   end
+
+  defp dist({x, y, z}, {a, b, c}), do: :math.sqrt((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2)
 
   test "control: the three speeders still stand in the bay" do
     zone = rage_logic()
