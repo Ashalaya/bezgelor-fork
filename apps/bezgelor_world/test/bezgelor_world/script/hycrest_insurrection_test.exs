@@ -191,7 +191,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
       end
     end
 
-    test "stage 3 follows the guides' pairs; the other pairs draw one of the three; the env fixes it" do
+    test "stage 3 follows the table for all nine pairs; a pair outside it draws one of the three; the env fixes it" do
+      # reported: the guides and a community tester (seven pairs); the last two follow the missions' kinds (guess)
       assert Adventure.third(420, 424) == 426
       assert Adventure.third(421, 424) == 427
       assert Adventure.third(420, 425) == 427
@@ -199,13 +200,19 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
       assert Adventure.third(420, 423) == 426
       assert Adventure.third(422, 423) == 427
       assert Adventure.third(422, 424) == 428
+      assert Adventure.third(421, 423) == 426
+      assert Adventure.third(422, 425) == 428
 
-      drawn = for _ <- 1..60, do: Adventure.third(422, 425)
+      # every stage 3 comes from three of the nine pairs
+      thirds = for first <- [420, 421, 422], second <- [423, 424, 425], do: Adventure.third(first, second)
+      assert Enum.frequencies(thirds) == %{426 => 3, 427 => 3, 428 => 3}
+
+      drawn = for _ <- 1..60, do: Adventure.third(420, 0)
       assert Enum.all?(drawn, &(&1 in [426, 427, 428])) and length(Enum.uniq(drawn)) > 1
 
       Application.put_env(:bezgelor_world, :hycrest_third, 428)
       on_exit(fn -> Application.delete_env(:bezgelor_world, :hycrest_third) end)
-      assert Adventure.third(422, 425) == 428
+      assert Adventure.third(420, 424) == 428
     end
 
     test "stage 4's vote follows stage 3 and the finale follows stage 4" do

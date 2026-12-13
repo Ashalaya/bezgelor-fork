@@ -591,7 +591,7 @@ sub-event anchors (JSON spawns are only the objective targets).
 
 ## Open questions
 
-1. The full stage-3 mapping for all nine vote-1/vote-2 combinations.
+1. The stage-3 mapping: seven of nine pairs are reported (GameSkinny, a community tester); The Science of Revenge -> The Great Escape and Leveling the Field -> Jailbreak follow the missions' Merciful/Tactical/Militant tags (guess).
 2. Medal thresholds (sources disagree; client objectives carry no medal points).
 3. Positions of most sub-event NPCs and waves.
 
