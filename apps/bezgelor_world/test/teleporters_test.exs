@@ -92,7 +92,8 @@ defmodule BezgelorWorld.TeleportersTest do
     end
 
     # The same shape anywhere: a way into a zone that lands on the zone's exit marker, where that marker belongs to
-    # another zone, does not land in the zone.
+    # another zone, does not land in the zone. A way in is a pair's `:in` record; the way out of a lab may land on an
+    # exit marker that stands at the door outside (Exo-Lab 22's copy in world 2997, zone 4396, exits at its door).
     test "a way into a zone that lands on the zone's exit marker lands in that zone" do
       exits =
         Enum.group_by(
@@ -103,6 +104,7 @@ defmodule BezgelorWorld.TeleportersTest do
 
       bad =
         for t <- all(),
+            String.ends_with?(t.id, ":in"),
             zone <- Map.get(exits, t.to_marker, []),
             not within?(marker_zone(t.from_marker), zone),
             not within?(marker_zone(t.to_marker), zone),
