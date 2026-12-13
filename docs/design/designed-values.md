@@ -8169,13 +8169,32 @@ environment in `config/runtime.exs`.
   `BezgelorPortal.RateLimiter.check_password_change/1` (config `:bezgelor_portal, :rate_limits,
   password_change: {limit, window_ms}`). Status: designed.
 - **A banned, suspended, closed or unverified account is refused after the password proof, not
-  at LoginStart.** LoginStart answers it with a salt and B as it answers any account; a right
-  password gets 3002 (3320 for an unverified email), a wrong one the usual 3002, and neither
-  makes a session key or a game token. Why: refusing at LoginStart told anyone which emails had
-  such an account, the same leak the made-up salt closes for unknown emails. The refusal of a
-  right password is not counted for the lockout (it is no guess). Where:
-  `BezgelorAuth.Sts.Handler.AuthHandler` (`account_refusal/1`). Status: designed, to check in the
-  client (3320 after the proof).
+  at LoginStart.** LoginStart answers it with a salt and B as it answers any account, and a wrong
+  password gets the usual 3002. A right password on a closed account gets 3002 at KeyData, on an
+  unverified email 3320 at KeyData. A banned or suspended account passes KeyData and gets 3023 at
+  LoginFinish, the one place the client shows its text 588395, "This account is currently suspended.
+  Please contact Customer Support for assistance."; that check comes before the 2FA code step, so
+  such a player is not asked for a code first, and it reads the account again, so a ban made after
+  the proof counts. None makes a game token, and the session never reaches `:authenticated`. Why:
+  refusing at LoginStart told anyone which emails had such an account, the same leak the made-up
+  salt closes for unknown emails; 3002 told a banned player their password was wrong. The refusal
+  of a right password is not counted for the lockout (it is no guess). Where:
+  `BezgelorAuth.Sts.Handler.AuthHandler` (`account_refusal/1`, `suspension_refusal/1`). Status:
+  designed, to check in the client (3320 after the proof; 3023 at LoginFinish).
+- **The sign-in page gives the support address with the banned and suspended messages.** The same
+  address as the community pages (`BezgelorPortalWeb.Community.contact_email/0`), as a mailto link.
+  Where: `BezgelorPortalWeb.LoginLive`. Status: designed.
+- **A ban or suspension in force, or closing the account, ends its website sessions.** Its open
+  pages are disconnected at once: `[:bezgelor, :account, :suspended]` and `[:bezgelor, :account,
+  :closed]` broadcast `"disconnect"` on the account's live socket id, the one a password reset
+  uses. The next page or event signs the browser out (the session's account keys go) and the
+  sign-in page shows the banned, suspended or closed message, with the support address for a ban
+  or suspension. Only the account's own sessions are named, so the admin who issued the ban keeps
+  theirs. A password change on the settings page broadcasts nothing: the account's other sessions
+  already end at their next page or event, and a broadcast would cut the changing page before it
+  signs its own browser in again. Where: `BezgelorPortal.SessionEnd`,
+  `BezgelorPortalWeb.Plugs.FetchCurrentAccount`, `BezgelorPortalWeb.Live.Hooks`,
+  `BezgelorPortal.Auth.end_refused_session/2`. Status: designed.
 - **An unknown email gets a made-up salt and B at LoginStart and the 3002 refusal at KeyData.**
   The salt (16 bytes, as an account's) and a verifier for a password nobody has are HMACs of the
   email under a server secret, so the salt is the same at every try, as an account's is; B is new
