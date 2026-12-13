@@ -281,6 +281,12 @@ TERRAIN_MARKERS = {
     # there being -868.1: open ground, not a cave.
     12815: "Skywatch Must Hold (4733): the marker is 10.6 m under the terrain at Skywatch; its six foes stood 9 to 11 m "
            "under the ground and attacked from there (report 2280)",
+    # The Justice Assembly (4784), objective 6634 ("Defend Judge Kain", TargetGroup 7565): WorldLocation2 13034 (Kain's
+    # Camp, zone 2843) stands at -997.3, 2.5 m under the terrain (-994.8 at its centre). The captured Judge Kain (17215)
+    # and Justice Graybank (17633) beside it stand on the terrain (within 0.4 m): open ground. Its three Cartel thugs
+    # (17558-17560) stood 2.2 to 2.8 m under the ground, out of sight while they fought Kain (report 2044, #1267).
+    13034: "The Justice Assembly (4784): the marker is 2.5 m under the terrain at Kain's Camp, where Kain stands; its "
+           "three Cartel thugs stood 2.2-2.8 m under the ground, unseen (report 2044)",
 }
 
 # Creatures of the Combat Training Room (an instanced map, #103): placed by its
