@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import struct
+from collections.abc import Callable
 
 from . import client_messages as cm
 from . import opcodes as op
@@ -51,14 +52,21 @@ class GameConnection:
         """Switch to the session key (after ClientHelloRealm, as the client does)."""
         self.crypt = PacketCrypt(key_from_ticket(session_key))
 
-    async def send(self, message: cm.Message, *, plain: bool = False) -> None:
-        """Send one client message (encrypted on a world server unless `plain`)."""
-        opcode, payload = message
-        if self.world and not plain:
-            inner = struct.pack("<H", opcode) + payload
-            opcode, payload = cm.encrypted(self.crypt.encrypt(inner))
+    async def send(
+        self, message: cm.Message, *, plain: bool = False,
+        before_write: Callable[[], None] | None = None, on_written: Callable[[], None] | None = None,
+    ) -> None:
+        """Send one message. Check and record a step under the lock, before yielding to drain."""
         async with self._send_lock:
+            if before_write is not None:
+                before_write()
+            opcode, payload = message
+            if self.world and not plain:
+                inner = struct.pack("<H", opcode) + payload
+                opcode, payload = cm.encrypted(self.crypt.encrypt(inner))
             self._writer.write(frame(opcode, payload))
+            if on_written is not None:
+                on_written()
             await self._writer.drain()
 
     async def receive(self) -> tuple[int, bytes]:

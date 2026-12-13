@@ -160,6 +160,8 @@ The [headless walking tests](tools/traversal/README.md) compare Bot Kit and Day 
 with collision geometry from your build 16042 client. The server can accept a walk through
 scenery. A comparison passes when it catches the known obstructions and clears the controls.
 Check the individual walk's result before using a route. Treat `unknown` as unverified.
+For a connected Bot Kit run, [CheckedBot](tools/traversal/README.md#check-a-walk-before-sending-it)
+can reject a blocked or unverified leg before it sends the first position.
 
 The opt-in tests cover [Exo-Lab Prime](tools/traversal/README.md#compare-day-one-with-the-server)
 and [First Strike Mine](tools/traversal/README.md#compare-connected-day-one-walks-through-the-mine).

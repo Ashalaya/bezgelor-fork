@@ -1,11 +1,12 @@
 # Check headless walks against client geometry
 
-Use this offline test to check the upper lab in world 2173. The server can accept movement packets from
+Use the offline tests to check the upper lab in world 2173. The server can accept movement packets from
 a bot whose straight line goes through scenery. This test estimates whether a standing character fits.
-It never connects to a realm, changes a character or writes extracted geometry.
+The offline commands never connect to a realm, change a character or write extracted geometry.
 The [Explorer Door comparison](#compare-the-explorer-door-in-first-strike-mine) covers one
 stateful object in world 51 and a [walk through its opening](#walk-through-the-mine-door).
-The optional server tests produce inputs for replay.
+The optional server tests produce inputs for replay. A connected Python bot can also
+[check each leg before sending it](#check-a-walk-before-sending-it).
 
 ## Run the crossing checks
 
@@ -116,6 +117,67 @@ emitted XYZ trace, including changes in height, after Bot Kit finishes. The `las
 is the final encoded position. The `leg` field counts intervals between positions, including
 stop messages. One `--to` can produce many intervals. There is no server acknowledgement or
 client physics in this run.
+
+## Check a walk before sending it
+
+`CheckedBot` is an opt-in subclass of [Bot Kit's Bot](../botkit/README.md). Install the
+traversal requirements and set the client index as above. To test the guard locally without
+logging in, run the following from the repository root. The two archive tests need the index.
+
+```powershell
+& $python -B -m unittest discover -s tools/traversal -p test_checked_bot.py -v
+```
+
+For a connected test, import the helper from the checkout. This example assumes your existing
+Bot Kit test logs a test character into world 51 at `CHAMBER_SIDE`. It sends real movement
+when the path is clear. Wait for the door to be visible and its animation to finish first.
+
+```python
+import os
+import sys
+
+sys.path.insert(0, "tools/traversal")
+from checked_bot import CheckedBot, WalkRejected
+from mine import MINE_SIDE
+
+bot = CheckedBot(index=os.environ["WILDSTAR_CLIENT_INDEX"], world_id=51)
+
+async def cross_from_chamber(bot):
+    try:
+        return await bot.move_to(MINE_SIDE, within=0.01, timeout=10)
+    except WalkRejected as error:
+        print(error.status, error.result or str(error))
+        raise
+```
+
+Construct the bot before connecting. Use the usual login and character selection, then call
+`await cross_from_chamber(bot)`. For the upper lab, select `world_id=2173` and walk to a
+destination within the [lab bounds](#lab-scope-and-assumptions). Other worlds are unsupported.
+The helper reads the archive once, requires movement control of a living player and previews
+the full leg at the current update interval, requested speed and arrival radius. It checks
+the encoded XYZ positions, including the stop. A blocked or unknown preview raises
+`WalkRejected` before any movement. Its `result` contains the failing sample when available.
+
+In the mine, the bot needs one visible door of creature type 17462 bound to prop 884629.
+It selects the raised mesh for stand state 3 and the lowered mesh for 4. Coverage ends
+1 cm off the [measured line](#walk-through-the-mine-door). A state change during a walk
+halts further progress. The bot can send a stationary stop at the last written position
+while it still controls the same player there. It discards a stale walk after a teleport,
+server correction or loss of control. A malformed tracked update can require re-entering
+the world. Allow up to one extra second for a stationary stop after cancellation or timeout.
+If the stop stalls, further walks are refused until the world reloads. A partially sent
+walk cannot be undone. Recheck the character before retrying.
+
+This applies to `move_to` and the walk in `move_near`. Raw messages, other clients and the
+default Bot are unchanged. The server can still accept impossible movement. A clear prediction
+does not model animation, sliding, hostile creatures or the time before an update arrives.
+
+On 2026-12-13 a private realm reported the door shut. The guarded bot rejected the crossing
+from the chamber at prop 884629, sent zero position messages and stayed at the start. After
+lever activation and a pause for the door to open, the bot sent 22 position messages each
+way including each stop. The server recorded both endpoints within 1 mm of the plan.
+The [four Windows walks](#windows-mine-walks-on-2026-12-13) independently checked contact
+and passage.
 
 ## Compare Day One with the server
 

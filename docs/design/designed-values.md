@@ -14385,3 +14385,13 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   messages per leg. Allow eight seconds for the lever as in the scripted quest test, then
   process packets for a second to drain the lever updates before recording the next walk.
   Status is **designed**.
+- **Connected Bot Kit checks** in `tools/traversal/checked_bot.py`. Preview at most 4096
+  moving frames plus the stationary stop per leg to bound memory and work at low speeds.
+  At 7 m/s and the usual 125 ms interval this covers over 3.5 km, well beyond the lab.
+  Keep each leg inside one modeled area and require a clear sweep before sending it.
+  Use the default body and the existing mine corridor tolerance. Invalidate the leg on
+  a door transition, even when a second transition restores the original state between
+  steps. Repeating the same open state renews the lever timer and allows the walk to continue.
+  Give the stationary stop one second to finish, eight normal update intervals, so a
+  blocked socket cannot hold up timeout cleanup indefinitely.
+  Status is **designed**.
