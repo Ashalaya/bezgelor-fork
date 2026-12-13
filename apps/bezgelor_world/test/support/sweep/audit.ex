@@ -113,7 +113,7 @@ defmodule BezgelorWorld.Sweep.Audit do
 
     quest_reasons =
       List.flatten([
-        giver_reasons(givers, comm?),
+        giver_reasons(info),
         no_giver_reason(givers, comm?, info),
         receiver_reasons(receivers, comm?),
         accept_prereq(info),
@@ -148,11 +148,19 @@ defmodule BezgelorWorld.Sweep.Audit do
     end
   end
 
-  defp giver_reasons([], true), do: []
-  defp giver_reasons([], false), do: []
+  @doc """
+  The `giver_no_spawn` reason of a quest (an id or its `Info`): `[]` when a player can take it, else the
+  givers none of whom stands in the world.
+  """
+  def giver_reasons(quest_id) when is_integer(quest_id) do
+    {:ok, info} = Info.get(quest_id)
+    giver_reasons(info)
+  end
 
-  defp giver_reasons(givers, comm?) do
-    if comm? or Scope.spawned_any?(givers),
+  def giver_reasons(info) do
+    givers = Relations.givers(info.id)
+
+    if givers == [] or Info.communicator_received?(info) or Scope.spawned_any?(givers),
       do: [],
       else: [reason("giver_no_spawn", "blocked", "givers #{names(givers)} have no spawn", givers: givers)]
   end
