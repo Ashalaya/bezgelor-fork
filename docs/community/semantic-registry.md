@@ -595,7 +595,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 130 | SupportStuck | unknown | 2 | 100% |  |
 | 131 | MiniMapIcon | unknown | 3 | 0% |  |
 | 132 | Disembark | unknown | 63 | 100% |  |
-| 133 | ChangePlane | hypothesis | 16 | 100% | `BezgelorWorld.Spell.AuraEffects` |
+| 133 | ChangePlane | hypothesis | 16 | 100% | `BezgelorWorld.Spell.AuraEffects`, `BezgelorWorld.Zone.CreatureCombat` |
 | 134 | ModifyRestedXP | unknown | 3 | 0% |  |
 | 135 | HousingPlantSeed | unknown | 20 | 0% |  |
 | 136 | UnlockVanityPet | established | 278 | 100% | `BezgelorWorld.Zone.AppearanceHooks` |
