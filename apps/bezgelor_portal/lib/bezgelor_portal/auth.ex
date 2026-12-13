@@ -203,6 +203,47 @@ defmodule BezgelorPortal.Auth do
   @spec live_socket_id(integer()) :: String.t()
   def live_socket_id(account_id), do: "account_sessions:#{account_id}"
 
+  @doc """
+  Why a signed-in account may no longer use the website because of its state: `:banned`,
+  `{:suspended, days}` (days left), `:closed`, or nil (none of these; a session can still have
+  ended for another reason, `open_account/3`).
+  """
+  @spec account_refusal(integer() | nil) :: :banned | {:suspended, number()} | :closed | nil
+  def account_refusal(account_id) when is_integer(account_id) do
+    case Accounts.get_by_id(account_id) do
+      nil ->
+        nil
+
+      %Account{deleted_at: closed} when closed != nil ->
+        :closed
+
+      account ->
+        case Accounts.check_suspension(account) do
+          {:error, :account_banned} -> :banned
+          {:error, {:account_suspended, days}} -> {:suspended, days}
+          :ok -> nil
+        end
+    end
+  end
+
+  def account_refusal(_), do: nil
+
+  @doc """
+  Sign the browser out because its account is banned, suspended or closed: the session's account
+  keys go, and the flash `:account_refused` carries the reason to the sign-in page
+  (`BezgelorPortalWeb.LoginLive`).
+  """
+  @spec end_refused_session(Plug.Conn.t(), atom() | tuple()) :: Plug.Conn.t()
+  def end_refused_session(conn, refusal) do
+    conn
+    |> Plug.Conn.delete_session(@session_key)
+    |> Plug.Conn.delete_session(@epoch_key)
+    |> Plug.Conn.delete_session(@signed_in_key)
+    |> Plug.Conn.delete_session(:live_socket_id)
+    |> Plug.Conn.configure_session(renew: true)
+    |> Phoenix.Controller.put_flash(:account_refused, refusal)
+  end
+
   @doc "Disconnect the account's open pages; they come back to a session that no longer works."
   @spec end_sessions(Account.t()) :: :ok
   def end_sessions(%Account{id: id}) do

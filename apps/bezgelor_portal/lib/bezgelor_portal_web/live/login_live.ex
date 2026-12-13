@@ -64,7 +64,8 @@ defmodule BezgelorPortalWeb.LoginLive do
          resend_notice: nil,
          resend_error: nil,
          callback_token: nil
-       )}
+       )
+       |> assign_refusal(Phoenix.Flash.get(socket.assigns.flash, :account_refused))}
     end
   end
 
@@ -246,20 +247,13 @@ defmodule BezgelorPortalWeb.LoginLive do
         {:noreply, assign(socket, error: "Invalid email or password.")}
 
       {:error, :account_closed} ->
-        {:noreply, assign(socket, error: "This account is closed.")}
+        {:noreply, assign_refusal(socket, :closed)}
 
       {:error, :account_banned} ->
-        {:noreply,
-         assign(socket, error: "This account has been permanently banned.", error_help: true)}
+        {:noreply, assign_refusal(socket, :banned)}
 
       {:error, {:account_suspended, days}} ->
-        days_text = if days < 1, do: "less than a day", else: "#{Float.round(days, 1)} days"
-
-        {:noreply,
-         assign(socket,
-           error: "This account is suspended. Time remaining: #{days_text}.",
-           error_help: true
-         )}
+        {:noreply, assign_refusal(socket, {:suspended, days})}
 
       {:error, :email_not_verified} ->
         {:noreply,
@@ -272,6 +266,21 @@ defmodule BezgelorPortalWeb.LoginLive do
          )}
     end
   end
+
+  # The message for an account that cannot sign in because of its state, at sign-in or when a
+  # session ends for it (flash `:account_refused`, BezgelorPortal.Auth.end_refused_session/2). A
+  # banned or suspended account also gets the support address.
+  defp assign_refusal(socket, :closed), do: assign(socket, error: "This account is closed.", error_help: false)
+
+  defp assign_refusal(socket, :banned),
+    do: assign(socket, error: "This account has been permanently banned.", error_help: true)
+
+  defp assign_refusal(socket, {:suspended, days}) do
+    days_text = if days < 1, do: "less than a day", else: "#{Float.round(days * 1.0, 1)} days"
+    assign(socket, error: "This account is suspended. Time remaining: #{days_text}.", error_help: true)
+  end
+
+  defp assign_refusal(socket, _other), do: socket
 
   # Sends only to an account that exists, is not deleted and is not verified yet. The mail
   # goes out from a separate process, so the reply takes the same time either way.
