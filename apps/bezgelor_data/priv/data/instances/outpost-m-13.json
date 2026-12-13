@@ -136,6 +136,21 @@
    "yaw": 11.5,
    "basis": "creature_spawns.json world 22 (object spawns): Creature2 51752 'Transport to Steady Traveler - Ellevar - CM1', entity type 14, InstancePortal 15",
    "provenance": "derived"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Return to Nexus (the shuttle's ladder at the end)",
+   "world_id": 1319,
+   "creature_id": 23596,
+   "instance_portal_id": 16,
+   "position": [
+    -403.96,
+    -487.69,
+    115.41
+   ],
+   "yaw": -6.88,
+   "provenance": "reference",
+   "basis": "Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644) (derived): retail has a ladder at Milo's shuttle that teleports out; the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"
   }
  ],
  "objectives": [],
@@ -794,13 +809,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -247.0,
-    -498.0,
-    6.0
+    -223.3,
+    -508.0,
+    -54.3
    ],
    "yaw": -180.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -810,13 +825,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -227.2,
-    -498.0,
-    10.4
+    -198.5,
+    -523.0,
+    -89.2
    ],
    "yaw": -42.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -826,13 +841,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -223.3,
-    -508.0,
-    -54.3
+    -180.0,
+    -523.0,
+    -102.5
    ],
    "yaw": 95.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -842,13 +857,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -215.3,
-    -498.0,
-    21.3
+    -146.0,
+    -450.0,
+    -11.0
    ],
    "yaw": -127.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -858,13 +873,13 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -208.9,
-    -498.0,
-    -15.1
+    -141.0,
+    -460.0,
+    -31.0
    ],
    "yaw": 10.0,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
@@ -874,99 +889,19 @@
    "creature_id": 23626,
    "name": "Space Fraz",
    "position": [
-    -206.5,
-    -499.0,
-    -33.5
+    -139.0,
+    -498.0,
+    -78.0
    ],
    "yaw": 147.5,
    "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
    "faction1": 858,
    "faction2": 858,
    "provenance": "reference"
   },
   {
    "id": "p2-24",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -198.5,
-    -523.0,
-    -89.2
-   ],
-   "yaw": -75.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-25",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -180.0,
-    -523.0,
-    -102.5
-   ],
-   "yaw": 62.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-26",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -146.0,
-    -450.0,
-    -11.0
-   ],
-   "yaw": -160.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-27",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -141.0,
-    -460.0,
-    -31.0
-   ],
-   "yaw": -22.5,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-28",
-   "creature_id": 23626,
-   "name": "Space Fraz",
-   "position": [
-    -139.0,
-    -498.0,
-    -78.0
-   ],
-   "yaw": 115.0,
-   "phase": 2,
-   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten (reference); the facing is a guess",
-   "faction1": 858,
-   "faction2": 858,
-   "provenance": "reference"
-  },
-  {
-   "id": "p2-29",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -982,7 +917,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-30",
+   "id": "p2-25",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -998,7 +933,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-31",
+   "id": "p2-26",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1014,7 +949,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-32",
+   "id": "p2-27",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1030,7 +965,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-33",
+   "id": "p2-28",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1046,7 +981,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-34",
+   "id": "p2-29",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1062,7 +997,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-35",
+   "id": "p2-30",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1078,7 +1013,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-36",
+   "id": "p2-31",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1094,7 +1029,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-37",
+   "id": "p2-32",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
@@ -1110,17 +1045,97 @@
    "provenance": "reference"
   },
   {
+   "id": "p2-33",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -220.3,
+    -508.0,
+    -52.3
+   ],
+   "yaw": -180.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-34",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -225.3,
+    -508.0,
+    -50.8
+   ],
+   "yaw": -42.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-35",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -177.0,
+    -523.0,
+    -100.5
+   ],
+   "yaw": 95.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-36",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -182.0,
+    -523.0,
+    -99.0
+   ],
+   "yaw": -127.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-37",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -143.0,
+    -450.0,
+    -9.0
+   ],
+   "yaw": 10.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
    "id": "p2-38",
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
-    -244.0,
-    -498.0,
-    8.0
+    -148.0,
+    -450.0,
+    -7.5
    ],
-   "yaw": -180.0,
+   "yaw": 147.5,
    "phase": 2,
-   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
    "faction1": 859,
    "faction2": 859,
    "provenance": "guess"
@@ -1130,13 +1145,13 @@
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
-    -249.0,
-    -498.0,
-    9.5
+    -138.0,
+    -460.0,
+    -29.0
    ],
-   "yaw": -42.5,
+   "yaw": -75.0,
    "phase": 2,
-   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
    "faction1": 859,
    "faction2": 859,
    "provenance": "guess"
@@ -1146,13 +1161,13 @@
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
-    -224.2,
-    -498.0,
-    12.4
+    -143.0,
+    -460.0,
+    -27.5
    ],
-   "yaw": 95.0,
+   "yaw": 62.5,
    "phase": 2,
-   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
    "faction1": 859,
    "faction2": 859,
    "provenance": "guess"
@@ -1162,13 +1177,13 @@
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
-    -229.2,
+    -136.0,
     -498.0,
-    13.9
+    -76.0
    ],
-   "yaw": -127.5,
+   "yaw": -160.0,
    "phase": 2,
-   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
    "faction1": 859,
    "faction2": 859,
    "provenance": "guess"
@@ -1178,99 +1193,19 @@
    "creature_id": 23539,
    "name": "Space Frizlet",
    "position": [
-    -220.3,
-    -508.0,
-    -52.3
+    -141.0,
+    -498.0,
+    -74.5
    ],
-   "yaw": 10.0,
+   "yaw": -22.5,
    "phase": 2,
-   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
    "faction1": 859,
    "faction2": 859,
    "provenance": "guess"
   },
   {
    "id": "p2-43",
-   "creature_id": 23539,
-   "name": "Space Frizlet",
-   "position": [
-    -225.3,
-    -508.0,
-    -50.8
-   ],
-   "yaw": 147.5,
-   "phase": 2,
-   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
-   "faction1": 859,
-   "faction2": 859,
-   "provenance": "guess"
-  },
-  {
-   "id": "p2-44",
-   "creature_id": 23539,
-   "name": "Space Frizlet",
-   "position": [
-    -212.3,
-    -498.0,
-    23.3
-   ],
-   "yaw": -75.0,
-   "phase": 2,
-   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
-   "faction1": 859,
-   "faction2": 859,
-   "provenance": "guess"
-  },
-  {
-   "id": "p2-45",
-   "creature_id": 23539,
-   "name": "Space Frizlet",
-   "position": [
-    -217.3,
-    -498.0,
-    24.8
-   ],
-   "yaw": 62.5,
-   "phase": 2,
-   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
-   "faction1": 859,
-   "faction2": 859,
-   "provenance": "guess"
-  },
-  {
-   "id": "p2-46",
-   "creature_id": 23539,
-   "name": "Space Frizlet",
-   "position": [
-    -205.9,
-    -498.0,
-    -13.1
-   ],
-   "yaw": -160.0,
-   "phase": 2,
-   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
-   "faction1": 859,
-   "faction2": 859,
-   "provenance": "guess"
-  },
-  {
-   "id": "p2-47",
-   "creature_id": 23539,
-   "name": "Space Frizlet",
-   "position": [
-    -210.9,
-    -498.0,
-    -11.6
-   ],
-   "yaw": -22.5,
-   "phase": 2,
-   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess",
-   "faction1": 859,
-   "faction2": 859,
-   "provenance": "guess"
-  },
-  {
-   "id": "p2-48",
    "creature_id": 29471,
    "name": "M-13 Security Guard",
    "position": [
@@ -1286,7 +1221,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-49",
+   "id": "p2-44",
    "creature_id": 29477,
    "name": "M-13 Security Guard",
    "position": [
@@ -1302,7 +1237,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-50",
+   "id": "p2-45",
    "creature_id": 29471,
    "name": "M-13 Security Guard",
    "position": [
@@ -1318,7 +1253,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-51",
+   "id": "p2-46",
    "creature_id": 29469,
    "name": "M-13 Miner",
    "position": [
@@ -1334,7 +1269,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-52",
+   "id": "p2-47",
    "creature_id": 29469,
    "name": "M-13 Miner",
    "position": [
@@ -1350,7 +1285,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-53",
+   "id": "p2-48",
    "creature_id": 29470,
    "name": "M-13 Miner",
    "position": [
@@ -1366,7 +1301,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-54",
+   "id": "p2-49",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1382,7 +1317,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-55",
+   "id": "p2-50",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1398,7 +1333,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-56",
+   "id": "p2-51",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1414,7 +1349,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-57",
+   "id": "p2-52",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1430,7 +1365,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-58",
+   "id": "p2-53",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1446,7 +1381,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-59",
+   "id": "p2-54",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1462,7 +1397,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-60",
+   "id": "p2-55",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1478,7 +1413,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-61",
+   "id": "p2-56",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1494,7 +1429,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-62",
+   "id": "p2-57",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1510,7 +1445,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-63",
+   "id": "p2-58",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1526,7 +1461,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-64",
+   "id": "p2-59",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1542,7 +1477,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-65",
+   "id": "p2-60",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1558,7 +1493,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-66",
+   "id": "p2-61",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1574,7 +1509,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-67",
+   "id": "p2-62",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1590,7 +1525,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-68",
+   "id": "p2-63",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1606,7 +1541,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-69",
+   "id": "p2-64",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1622,7 +1557,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-70",
+   "id": "p2-65",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1638,7 +1573,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-71",
+   "id": "p2-66",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1654,7 +1589,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-72",
+   "id": "p2-67",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1670,7 +1605,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-73",
+   "id": "p2-68",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1686,7 +1621,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-74",
+   "id": "p2-69",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1702,7 +1637,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-75",
+   "id": "p2-70",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1718,7 +1653,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-76",
+   "id": "p2-71",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1734,7 +1669,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-77",
+   "id": "p2-72",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1750,7 +1685,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-78",
+   "id": "p2-73",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1766,7 +1701,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-79",
+   "id": "p2-74",
    "creature_id": 29612,
    "name": "Larval Infector",
    "position": [
@@ -1782,7 +1717,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-80",
+   "id": "p2-75",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1798,7 +1733,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-81",
+   "id": "p2-76",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1814,7 +1749,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-82",
+   "id": "p2-77",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1830,7 +1765,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-83",
+   "id": "p2-78",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1846,7 +1781,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-84",
+   "id": "p2-79",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1862,7 +1797,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-85",
+   "id": "p2-80",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1878,7 +1813,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-86",
+   "id": "p2-81",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1894,7 +1829,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-87",
+   "id": "p2-82",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1910,7 +1845,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-88",
+   "id": "p2-83",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1926,7 +1861,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-89",
+   "id": "p2-84",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1942,7 +1877,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-90",
+   "id": "p2-85",
    "creature_id": 29703,
    "name": "Infector Embryo",
    "position": [
@@ -1958,7 +1893,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-91",
+   "id": "p2-86",
    "creature_id": 29718,
    "name": "Lonely Lost Larva",
    "position": [
@@ -1974,7 +1909,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-92",
+   "id": "p2-87",
    "creature_id": 29718,
    "name": "Lonely Lost Larva",
    "position": [
@@ -1990,7 +1925,7 @@
    "provenance": "reference"
   },
   {
-   "id": "p2-93",
+   "id": "p2-88",
    "creature_id": 29718,
    "name": "Lonely Lost Larva",
    "position": [
@@ -2827,19 +2762,36 @@
   },
   {
    "id": "p6-2",
-   "creature_id": 11470,
-   "name": "Shiphand Shuttle",
+   "creature_id": 69886,
+   "name": "Objective Ring",
    "position": [
-    -396.38,
-    -487.7,
-    117.48
+    -382.42,
+    -500.52,
+    136.91
    ],
-   "yaw": 270.0,
+   "yaw": 0.0,
    "phase": 6,
-   "basis": "Creature2 11470 \"Shiphand Shuttle\"; next to Milo (guess)",
+   "basis": "The ring that marks the end (retail: a blue ring here, stepping in completes the expedition; the place measured in the client by a community tester). Creature2 69886 'W1319 - Gather Marker Veteran Outside' is this map's only ring unit (display group 32958, the client's objective ring); that it serves here too is a guess",
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
+  },
+  {
+   "id": "p6-3",
+   "creature_id": 23596,
+   "name": "Return to Nexus",
+   "position": [
+    -403.96,
+    -487.69,
+    115.41
+   ],
+   "yaw": -6.88,
+   "phase": 6,
+   "basis": "The shuttle's ladder out (retail: a ladder that teleports out, at about this place measured in the client by a community tester). Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644, range 3 m) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)",
+   "entity_type": 14,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "reference"
   },
   {
    "id": "p8-1",
@@ -3084,18 +3036,18 @@
   "counts": {
    "0": 7,
    "1": 17,
-   "2": 93,
+   "2": 88,
    "3": 9,
    "4": 40,
    "5": 1,
-   "6": 2,
+   "6": 3,
    "7": 1,
    "8": 1
   }
  },
  "notes": [
   "Open-world doors: four Creature2 'Transport to Steady Traveler' portals (entity type 14) stand in the static spawn data of Algoroc (Exile) and Auroria (Dominion), InstancePortal 29 and 15, levels 12-16; the expedition is also entered through the group finder, !instance enter 1319 or the admin portal.",
-  "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16) but no capture places them in the map: players leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
+  "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 23596 stands as the shuttle's ladder at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
   "Encounter scripts (script blocks of the encounters): tools/research/expedition_encounters.py."
  ],
  "sources": [

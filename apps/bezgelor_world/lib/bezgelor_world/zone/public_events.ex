@@ -371,17 +371,16 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   defp presence(state, event) do
     enter = Map.get(event.definition, :enter, [])
     radii = Map.get(event.definition, :radii, %{})
+    centers = Map.get(event.definition, :centers, %{})
     enter_zones = enter_zones(event.definition)
     zones = get(state).zones
 
     for {oid, %{status: :active, def: %{type: type, location: loc}}} <- event.objectives,
         type == :participants_in_trigger_volume or oid in enter,
-        loc > 0,
-        {:ok, wl} <- [BezgelorData.get_world_location(loc)],
+        {center, wl_radius} <- area_of(loc, centers[oid]),
         into: %{} do
-      center = {wl.position0, wl.position1, wl.position2}
       # (the definition's radius where it gives one, `radii`)
-      r = radii[oid] || max(wl.radius || 0.0, 5.0)
+      r = radii[oid] || max(wl_radius || 0.0, 5.0)
       # An `enter` objective of `enter_zones` is also done by a member inside that WorldZone (as its client last reported it).
       zone = if oid in enter, do: enter_zones[oid]
 
@@ -397,6 +396,17 @@ defmodule BezgelorWorld.Zone.PublicEvents do
        end)}
     end
   end
+
+  # An objective's area: its WorldLocation2, or the definition's centre (`centers`) where it gives one.
+  defp area_of(loc, nil) when loc > 0 do
+    case BezgelorData.get_world_location(loc) do
+      {:ok, wl} -> [{{wl.position0, wl.position1, wl.position2}, wl.radius}]
+      _ -> []
+    end
+  end
+
+  defp area_of(_loc, nil), do: []
+  defp area_of(_loc, {_, _, _} = center), do: [{center, nil}]
 
   # `enter_zones` (designed reading of the client data, docs/design/designed-values.md, Public events):
   # `config :bezgelor_world, event_enter_zones: false` leaves every `enter` objective to its place alone.

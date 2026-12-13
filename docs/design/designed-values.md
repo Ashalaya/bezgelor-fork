@@ -11274,6 +11274,21 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   437.44, -479.85 -504.73 424.88), from the landing on (phase 2); activating one counts for achievement 1922 "Love of
   the Larva" (type 15, interact with 29718). Where: `outpost-m-13.json` phase 2, `expedition_definitions.py`.
   Status: reference.
+- **Outpost M-13's outpost hall and its end** (2026-12-13). A community tester marked the hall between the barracks
+  gate and the way down to the field on the client's map, between two places measured in the client (-332.44/158.16
+  and -203.77/-28.08); its outline is read off that map within a few metres (M13_OUTPOST_HALL,
+  `Scripts.OutpostM13Asteroids`). Retail: no Space Fraz inside it (five of the eleven Fraz groups and the frizlet
+  pairs beside them are gone; the four frizlet pairs moved to the Fraz groups outside, a guess) and no asteroid
+  strikes in it (a strike point inside is drawn again, up to twelve times, else the strike is skipped).
+  "Head to Captain Milo's shuttle" (5134) completes at a blue ring beside the shuttle, measured in the client
+  (-382.42 -500.52 136.91, radius 5 m: the event's new `centers` key), not on WorldLocation2 51261; the ring is
+  Creature2 69886, the map's only ring unit (its use here is a guess). The shuttle's ladder out is Creature2 23596
+  "Return to Nexus" (InstancePortal 16) at about -403.96 -487.69 115.41, standing from phase 6 on (guess); the extra
+  Shiphand Shuttle unit (11470) is gone (retail shows none).
+- **Outpost M-13's creature abilities** (2026-12-13). The Jabbithole pages of this map's Hive Infector (4438), Larval
+  Infector (4415), Space Fraz (12022) and Space Frizlet (11872) list more than the generic list had for their
+  Creature2 rows (and nothing for the veteran rows): designed records in creature_abilities.json give each row, normal
+  and veteran, the page's spells without its auto-attacks.
 - **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at
   the place measured in the client (9687.39 -926.88 5035.08, on the wall: `keep_height`, new for instance spawns; the Jabbithole
   archive's one retail sighting, 9687 -926 5035, agrees); using it completes 262 "Go to the asteroid surface" and the

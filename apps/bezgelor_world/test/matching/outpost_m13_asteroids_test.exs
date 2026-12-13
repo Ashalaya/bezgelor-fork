@@ -92,4 +92,30 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
     assert OutpostM13Asteroids.on_surface?(%{alive?: true, position: {-121.55, -520.33, -158.35}})
     refute OutpostM13Asteroids.on_surface?(%{alive?: false, position: {-121.55, -520.33, -158.35}})
   end
+
+  test "no asteroid strikes in the outpost hall" do
+    # Krause's spot and the barracks gate lie in the hall; the arrival and the field outside do not.
+    assert OutpostM13Asteroids.in_hall?({-240.64, -497.86, 17.35})
+    assert OutpostM13Asteroids.in_hall?({-332.26, -503.97, 156.84})
+    refute OutpostM13Asteroids.in_hall?({-121.55, -520.33, -158.35})
+    refute OutpostM13Asteroids.in_hall?({-139.0, -498.0, -78.0})
+
+    # deep inside: no point 2 to 10 m away is outside, so no strike
+    assert OutpostM13Asteroids.strike_point({-260.0, -503.0, 70.0}) == nil
+
+    # near the edge: whatever falls, falls outside
+    for _ <- 1..50 do
+      at = OutpostM13Asteroids.strike_point({-150.0, -498.0, 30.0})
+      assert at == nil or not OutpostM13Asteroids.in_hall?(at)
+    end
+  end
+
+  test "a player in the hall draws no asteroid" do
+    zone = m13_zone()
+    _player = enter(zone, connection(), position: {-260.0, -503.0, 70.0}, id: 7_806, health: 100_000_000)
+
+    :ok = fire(zone, :on_public_event_objective, [108, 262, :succeeded, 1])
+    Process.sleep(6_000)
+    refute Enum.any?(actions(zone), &match?({_, {:spawn, @hazard, _, _}}, &1))
+  end
 end

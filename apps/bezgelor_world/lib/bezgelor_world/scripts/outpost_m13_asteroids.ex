@@ -10,6 +10,13 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
   knock back). Every 6 to 12 s one falls 2 to 10 m from a random living player
   on the surface (not in the mine: the hive lies north of z 290); the unit goes
   6 s later. The timing, the distance and the mine's edge are ours (designed).
+
+  None strike in the outpost hall between the barracks gate and the way down to
+  the field (a community tester marked it on the client's map between two places
+  measured in the client, -332.44/158.16 and -203.77/-28.08; the outline is read
+  off that map within a few metres, the same as M13_OUTPOST_HALL in
+  tools/research/expedition_definitions.py): a strike point in it is drawn again,
+  and a player deep inside gets none.
   """
   use BezgelorWorld.Script, map: 1319
 
@@ -32,6 +39,20 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
   @clear_after_ms 6_000
   # The mine (hive and queen) lies north of this line; no asteroids fall in it.
   @mine_z 290.0
+  # The outpost hall (x, z): no strikes inside.
+  @hall [
+    {-184.2, 171.7},
+    {-283.6, 173.5},
+    {-341.1, 166.0},
+    {-347.7, 82.8},
+    {-330.7, 23.0},
+    {-283.7, -29.6},
+    {-217.0, -38.2},
+    {-162.6, -23.1},
+    {-153.5, 32.6},
+    {-166.0, 142.3}
+  ]
+  @tries 12
   # A few strikes may be on the way at once: each has its own tag, used by turns.
   @slots [:asteroid_0, :asteroid_1, :asteroid_2, :asteroid_3]
 
@@ -65,20 +86,18 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
       true ->
         next = [{:timer, :asteroid, between(@every_ms)}]
 
-        case Enum.filter(Context.players(ctx), &on_surface?/1) do
-          [] ->
-            next
+        with [_ | _] = players <- Enum.filter(Context.players(ctx), &on_surface?/1),
+             at when at != nil <- strike_point(Enum.random(players).position) do
+          tag = Enum.at(@slots, rem(s.next, length(@slots)))
 
-          players ->
-            target = Enum.random(players)
-            tag = Enum.at(@slots, rem(s.next, length(@slots)))
-
-            {[
-               {:despawn, {:spawned, tag}},
-               {:spawn, @hazard, near(target.position), %{tag: tag, level: @level, faction: @faction}},
-               {:timer, {:fall, tag}, @cast_after_ms},
-               {:timer, {:clear, tag}, @clear_after_ms}
-             ] ++ next, %{s | next: s.next + 1}}
+          {[
+             {:despawn, {:spawned, tag}},
+             {:spawn, @hazard, at, %{tag: tag, level: @level, faction: @faction}},
+             {:timer, {:fall, tag}, @cast_after_ms},
+             {:timer, {:clear, tag}, @clear_after_ms}
+           ] ++ next, %{s | next: s.next + 1}}
+        else
+          _ -> next
         end
     end
   end
@@ -93,6 +112,25 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
   @doc false
   def on_surface?(%{alive?: true, position: {_x, _y, z}}), do: z < @mine_z
   def on_surface?(_player), do: false
+
+  @doc false
+  # A point 2 to 10 m from `pos` outside the hall, or nil when a few draws all land in it.
+  def strike_point(pos), do: Enum.find_value(1..@tries, fn _ -> near(pos) |> outside_hall() end)
+
+  defp outside_hall(at), do: if(in_hall?(at), do: nil, else: at)
+
+  @doc false
+  # Ray casting in x/z: does the point lie inside the hall's outline?
+  def in_hall?({x, _y, z}) do
+    crossings =
+      @hall
+      |> Enum.zip(tl(@hall) ++ [hd(@hall)])
+      |> Enum.count(fn {{x1, z1}, {x2, z2}} ->
+        z1 > z != z2 > z and x < (x2 - x1) * (z - z1) / (z2 - z1) + x1
+      end)
+
+    rem(crossings, 2) == 1
+  end
 
   defp near({x, y, z}) do
     {lo, hi} = @near

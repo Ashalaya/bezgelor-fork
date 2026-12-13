@@ -148,6 +148,10 @@ M13 = {
     "script_activates": [4702, 252],
     "hold_unless_failed": [252],
     "enter": [1439],
+    # "Head to Captain Milo's shuttle" ends the run at a ring beside the shuttle, measured in the client by a community
+    # tester (retail: a blue ring there, and stepping in completes the expedition), not on WorldLocation2 51261 (Milo).
+    "centers": {"5134": M13_END_RING},
+    "radii": {"5134": 5.0},
     "counts": {"1441": 1, "1440": 1, "4697": 8},
     "sequence": [[1441], [1442], [253], [254], [262], [1440], [656], [4701], [4697, 4700], [1439], [256], [257], [5134]],
     "credit": {
@@ -193,14 +197,19 @@ M13_FACTIONS = {29612: 513, 29703: 513, 23626: 858, 23539: 859, 23560: 843, 2351
 # Mercenaries (Jabbithole 11697, Creature2 23560/23511), which the captures saw at the dead miners and the
 # larvae (a later step of the run, not yet known), the one miner seen on a dead miner's spot and the larva
 # seen on the Door Controls' spot.
-# Frizlet pairs beside five Fraz groups of the field (+3/+2 and -2/+3.5 m in x/z; see m13_spawns): a guess.
-M13_FRIZLET_PAIRS = [[-244.0, -498.0, 8.0], [-249.0, -498.0, 9.5], [-224.2, -498.0, 12.4], [-229.2, -498.0, 13.9], [-220.3, -508.0, -52.3], [-225.3, -508.0, -50.8], [-212.3, -498.0, 23.3], [-217.3, -498.0, 24.8], [-205.9, -498.0, -13.1], [-210.9, -498.0, -11.6]]
+# Frizlet pairs beside the five Fraz groups outside the outpost hall (+3/+2 and -2/+3.5 m in x/z; see m13_spawns): a guess.
+M13_FRIZLET_PAIRS = [[-220.3, -508.0, -52.3], [-225.3, -508.0, -50.8], [-177.0, -523.0, -100.5], [-182.0, -523.0, -99.0], [-143.0, -450.0, -9.0], [-148.0, -450.0, -7.5], [-138.0, -460.0, -29.0], [-143.0, -460.0, -27.5], [-136.0, -498.0, -76.0], [-141.0, -498.0, -74.5]]
 # The three Lonely Lost Larvae (Creature2 29718, achievement 1922), measured in the client: (x, y, z), yaw.
 M13_LOST_LARVAE = [[[-466.58, -504.69, 434.6], 139.0], [[-478.99, -504.78, 437.44], 130.35], [[-479.85, -504.73, 424.88], 142.26]]
+# The outpost hall between the barracks gate and the way down to the field (x, z; a community tester marked it on
+# the client's map between two places measured in the client, -332.44/158.16 and -203.77/-28.08, the outline read
+# off that map within a few metres): no Space Fraz inside (retail) and no asteroid strikes in it
+# (BezgelorWorld.Scripts.OutpostM13Asteroids keeps the same outline).
+M13_OUTPOST_HALL = [(-184.2, 171.7), (-283.6, 173.5), (-341.1, 166.0), (-347.7, 82.8), (-330.7, 23.0), (-283.7, -29.6), (-217.0, -38.2), (-162.6, -23.1), (-153.5, 32.6), (-166.0, 142.3)]
 # The hatching ground of the free embryos (x, z corners measured in the client by a community tester).
 M13_EMBRYO_GROUND = [(-234.43, 120.41), (-294.89, 75.19), (-325.44, 118.31), (-285.96, 131.50)]
 M13_SURFACE = {
-    'Space Fraz': ([23626], 858, 12022, [[-247.0, -498.0, 6.0], [-227.2, -498.0, 10.4], [-223.3, -508.0, -54.3], [-215.3, -498.0, 21.3], [-208.9, -498.0, -15.1], [-206.5, -499.0, -33.5], [-198.5, -523.0, -89.2], [-180.0, -523.0, -102.5], [-146.0, -450.0, -11.0], [-141.0, -460.0, -31.0], [-139.0, -498.0, -78.0]]),
+    'Space Fraz': ([23626], 858, 12022, [[-223.3, -508.0, -54.3], [-198.5, -523.0, -89.2], [-180.0, -523.0, -102.5], [-146.0, -450.0, -11.0], [-141.0, -460.0, -31.0], [-139.0, -498.0, -78.0]]),
     'Space Frizlet': ([23539], 859, 11872, [[-352.0, -511.7, 196.0], [-353.0, -511.0, 191.0], [-356.0, -513.0, 197.0], [-196.0, -523.0, -79.0], [-199.0, -523.0, -89.0], [-192.0, -523.0, -91.0], [-198.0, -523.0, -99.0], [-378.0, -517.0, 208.0], [-384.0, -517.0, 209.0]]),
     'M-13 Security Guard': ([29471, 29477], 466, 5739, [[-228.0, -498.0, 33.0], [-201.0, -498.0, 36.0], [-234.0, -498.0, 27.0]]),
     'M-13 Miner': ([29469, 29470], 466, 6106, [[-251.5, -498.0, -3.0], [-241.0, -498.0, 16.0], [-197.0, -497.0, 34.0]]),
@@ -226,6 +235,10 @@ M13_LOWER_EXIT_YAW = -89.53
 M13_EXIT_PANEL = [9687.39, -926.88, 5035.08]
 M13_EXIT_PANEL_YAW = 168.24
 # The barracks gate (area prop 2502137) and its Door Controls (measured in the client).
+# The end of the run (measured in the client by a community tester): the blue ring beside Milo's shuttle and its ladder.
+M13_END_RING = [-382.42, -500.52, 136.91]
+M13_EXIT_LADDER = [-403.96, -487.69, 115.41]
+M13_EXIT_LADDER_YAW = -6.88
 M13_BARRACKS_GATE = [-332.26, -503.97, 156.84]
 # (seen in the client: 2 m higher and half a metre further south-west than measured, kept at that height on the wall)
 M13_DOOR_CONTROLS = [-335.64, -501.54, 152.41]
@@ -319,12 +332,12 @@ def m13_spawns():
         for i, p in enumerate(points):
             add(2, cids[i % len(cids)], name, p, round((i * 137.5) % 360 - 180, 1),
                 'Retail sightings of Jabbithole creature %d "%s" (level 13) in Outpost M-13, merged within %s (reference); the facing is a guess'
-                % (jh, name, {'Space Fraz': '15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten', 'Larval Infector': '7 m', 'Infector Embryo': '7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z)'}.get(name, '4 m')),
+                % (jh, name, {'Space Fraz': '15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester)', 'Larval Infector': '7 m', 'Infector Embryo': '7 m, without those within 6 m of a dead miner (hatched from it) and only those inside the hatching ground a community tester marked in the client (-234.43/120.41, -294.89/75.19, -325.44/118.31, -285.96/131.50, x/z)'}.get(name, '4 m')),
                 'reference')
         if name == 'Space Frizlet':
             for i, p in enumerate(M13_FRIZLET_PAIRS):
                 add(2, 23539, name, p, round((i * 137.5) % 360 - 180, 1),
-                    'Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess')
+                    'Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess')
 
     # The Lonely Lost Larvae for "Love of the Larva" (1922): friendly, activated once each (Creature2 29718).
     for p, yaw in M13_LOST_LARVAE:
@@ -357,8 +370,14 @@ def m13_spawns():
     shuttle = wl(51261)
     add(6, 23532, 'Captain Milo', shuttle, 0.0,
         'Objective 5134 "Head to Captain Milo\'s shuttle outside the mine" at WorldLocation2 51261 (derived, completes the event: flag 0x10)', 'derived')
-    add(6, 11470, 'Shiphand Shuttle', [shuttle[0] + 6, shuttle[1], shuttle[2]], 270.0,
-        'Creature2 11470 "Shiphand Shuttle"; next to Milo (guess)')
+    # The end: a blue ring beside the shuttle (stepping in completes 5134, the event's `centers`) and the shuttle's
+    # ladder out of the expedition. (No extra shuttle unit: the shuttle is part of the map; retail shows no second one.)
+    add(6, 69886, 'Objective Ring', M13_END_RING, 0.0,
+        "The ring that marks the end (retail: a blue ring here, stepping in completes the expedition; the place measured in the client by a community tester). Creature2 69886 'W1319 - Gather Marker Veteran Outside' is this map's only ring unit (display group 32958, the client's objective ring); that it serves here too is a guess")
+    spawns[-1].update({'faction1': 219, 'faction2': 219})
+    add(6, 23596, 'Return to Nexus', M13_EXIT_LADDER, M13_EXIT_LADDER_YAW,
+        "The shuttle's ladder out (retail: a ladder that teleports out, at about this place measured in the client by a community tester). Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644, range 3 m) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)", 'reference')
+    spawns[-1].update({'entity_type': 14, 'faction1': 219, 'faction2': 219})
     return spawns
 
 
@@ -382,6 +401,10 @@ M13_PORTALS = [
      "creature_id": 51752, "instance_portal_id": 15, "position": [-2375.09, -770.31, -3383.74], "yaw": 11.5,
      "source": "derived",
      "basis": "creature_spawns.json world 22 (object spawns): Creature2 51752 'Transport to Steady Traveler - Ellevar - CM1', entity type 14, InstancePortal 15"},
+    {"kind": "exit_portal", "label": "Return to Nexus (the shuttle's ladder at the end)", "world_id": 1319,
+     "creature_id": 23596, "instance_portal_id": 16, "position": M13_EXIT_LADDER, "yaw": M13_EXIT_LADDER_YAW,
+     "provenance": "reference",
+     "basis": "Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644) (derived): retail has a ladder at Milo's shuttle that teleports out; the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"},
 ]
 
 
@@ -420,7 +443,7 @@ def m13_doc():
         "phases": {"event_id": 108, "basis": "Designed rooms (expedition_definitions.py): see public_event_definitions.json phase_on", "counts": {}},
         "notes": [
             "Open-world doors: four Creature2 'Transport to Steady Traveler' portals (entity type 14) stand in the static spawn data of Algoroc (Exile) and Auroria (Dominion), InstancePortal 29 and 15, levels 12-16; the expedition is also entered through the group finder, !instance enter 1319 or the admin portal.",
-            "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16) but no capture places them in the map: players leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
+            "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 23596 stands as the shuttle's ladder at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
             "Encounter scripts (script blocks of the encounters): tools/research/expedition_encounters.py."
         ],
         "sources": ["docs/raids/expeditions-and-shiphands.md"]

@@ -337,8 +337,8 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       assert eventually(fn -> count_of(zone, 23_513) == 1 end, 10_000)
       advance(zone, 108, 257)
 
-      # Back to Milo's shuttle.
-      move(zone, player, wl(51_261))
+      # Back to Milo's shuttle: the blue ring beside it (measured in the client; the event's `centers`).
+      move(zone, player, {-382.42, -500.52, 136.91})
       await_status(zone, 108, 5134, :succeeded)
       assert %{status: :success} = event(zone, 108)
       # both bonus objectives held: gold
