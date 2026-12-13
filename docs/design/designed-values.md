@@ -11668,6 +11668,13 @@ rotation and phases; **the cadence, first casts, geometry and the way a
 mechanic is built are ours.** Every phase, ability and spawn in the JSON carries
 its own label and basis.
 
+- **The receiver of [Dungeon] Into the Flames** (2026-12-13, GitHub #1948, report 2524). Quest 9446 (Dominion) is handed
+  in to the Toric Antevian hologram (Creature2 47082, `questIdReceive00` 9446) at its receiver location, WorldLocation2
+  45073 in this world (`112.0 -873.8 58.2`). The hologram had no spawn here, only the designed one at the alternate
+  location in Auroria (WorldLocation2 45075), and its activate and anim-state prerequisite 19203 is event 161's
+  objective 1695 (the briefing) done, which holds only in the dungeon. `Scripts.RuinsOfKelVoreth` spawns it at 45073 on
+  load (faction 170, no facing). Status: derived (the receiver and its place are the client's; the spawn is ours).
+
 - **Medals by points, like the other dungeons (`medal: "points"`): thresholds
   bronze 4250, silver 6750, gold 8350.** Basis: derived points (the objectives'
   medalPointValue: bosses 3 x 500, optionals 6 x 375 + Gurka 500, timer bonus
