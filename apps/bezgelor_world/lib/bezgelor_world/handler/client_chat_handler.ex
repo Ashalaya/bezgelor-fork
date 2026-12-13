@@ -157,6 +157,11 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
 
         {:reply_multi_world_encrypted, Enum.map(packets, &packet/1), state}
 
+      # Shadow mute: the line is accepted as for anyone and goes to nobody; no refusal, no throttle.
+      match?({:shadow, _}, Moderation.check(player.character_id, player.account_id)) ->
+        Moderation.shadow_line(player, channel, chat.chat_id, chat.message)
+        {:reply_multi_world_encrypted, [accept_packet(chat, player)], state}
+
       not RateLimit.allow?({:chat, player.character_id}, Config.get(:chat_throttle)) ->
         Logger.warning("[Chat] #{player.name} is throttled on channel #{channel}")
         refuse(chat, :throttled, state)
@@ -238,15 +243,16 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       recipient_kind: recipient_kind(chat.channel_type)
     })
 
-    packet =
-      packet(%ServerChatAccept{
-        chat_message_id: chat.chat_message_id,
-        gm: player[:gm] || false,
-        sender_name: player.name,
-        unit_id: player.guid || 0
-      })
+    {:reply_multi_world_encrypted, [accept_packet(chat, player)], state}
+  end
 
-    {:reply_multi_world_encrypted, [packet], state}
+  defp accept_packet(chat, player) do
+    packet(%ServerChatAccept{
+      chat_message_id: chat.chat_message_id,
+      gm: player[:gm] || false,
+      sender_name: player.name,
+      unit_id: player.guid || 0
+    })
   end
 
   defp recipient_kind(@party_channel), do: :group

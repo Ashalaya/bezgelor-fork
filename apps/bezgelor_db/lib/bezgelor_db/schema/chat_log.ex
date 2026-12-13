@@ -21,12 +21,13 @@ defmodule BezgelorDb.Schema.ChatLog do
     field :recipient_name, :string
     field :text, :string
     field :gm, :boolean, default: false
+    field :shadowed, :boolean, default: false
 
     field :inserted_at, :utc_datetime_usec
   end
 
   @fields ~w(channel_type chat_id channel_name sender_character_id sender_account_id sender_name
-             recipient_character_id recipient_name text gm inserted_at)a
+             recipient_character_id recipient_name text gm shadowed inserted_at)a
 
   @doc "The column names a row is built from."
   def fields, do: @fields

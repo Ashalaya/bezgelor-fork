@@ -33,6 +33,7 @@ defmodule BezgelorWorld.Mail do
   alias BezgelorDb.Schema.Mail, as: MailRow
   alias BezgelorWorld.{EconomyEvents, Inventory, Vendor}
   alias BezgelorWorld.Mail.{Rules, Service}
+  alias BezgelorWorld.Social.Moderation
 
   alias BezgelorProtocol.Packets.World.{
     ServerCombatReward,
@@ -108,14 +109,19 @@ defmodule BezgelorWorld.Mail do
         [send_result(0, reason)]
 
       {:ok, plan} ->
-        case store_player_mail(ctx, req, plan, model, recipient) do
+        # A shadow-muted sender pays and sees the mail sent; it is held back from the recipient.
+        held_by = Moderation.shadow_mute(cid)
+
+        case store_player_mail(ctx, req, plan, model, recipient, held_by && held_by.id) do
           {:ok, mail, balance, inventory_packets, item_deltas} ->
-            mail_events(:sent, ctx, mail, recipient.id, %{
-              kind: :player,
-              credits: req.credits,
-              items: length(req.item_guids),
-              cod: req.cash_on_delivery
-            })
+            if held_by == nil do
+              mail_events(:sent, ctx, mail, recipient.id, %{
+                kind: :player,
+                credits: req.credits,
+                items: length(req.item_guids),
+                cod: req.cash_on_delivery
+              })
+            end
 
             EconomyEvents.currency(cid, @credits, -plan.postage, nil, :mail_postage, %{mail_id: mail.id})
             EconomyEvents.currency(cid, @credits, -req.credits, balance, :mail_send, %{mail_id: mail.id})
@@ -127,7 +133,7 @@ defmodule BezgelorWorld.Mail do
                 "COD #{req.cash_on_delivery}, #{plan.speed}"
             )
 
-            Service.push(recipient.id, [mail.id])
+            if held_by == nil, do: Service.push(recipient.id, [mail.id])
 
             currency =
               if plan.postage + req.credits > 0,
@@ -144,7 +150,7 @@ defmodule BezgelorWorld.Mail do
   end
 
   # One transaction: credits, items, mail, log.
-  defp store_player_mail(ctx, req, plan, model, recipient) do
+  defp store_player_mail(ctx, req, plan, model, recipient, held_mute_id) do
     now = DateTime.utc_now()
 
     tx(ctx, fn ->
@@ -183,12 +189,13 @@ defmodule BezgelorWorld.Mail do
         delivery_time: Rules.speed_value(plan.speed),
         create_time: now,
         deliver_at: Rules.deliver_at(now, plan.speed),
-        expires_at: Rules.expires_at(now, :default)
+        expires_at: if(held_mute_id, do: nil, else: Rules.expires_at(now, :default)),
+        held_mute_id: held_mute_id
       }
 
       attachments = taken |> Enum.reverse() |> Enum.map(&attachment_attrs/1)
       mail = insert!(attrs, attachments)
-      log!("sent", mail, recipient.name, %{}, now)
+      log!("sent", mail, recipient.name, if(held_mute_id, do: %{held: true}, else: %{}), now)
       {mail, balance, inventory_packets, Inventory.item_deltas(model)}
     end)
     |> case do
@@ -786,7 +793,7 @@ defmodule BezgelorWorld.Mail do
         Repo.rollback(:mail_does_not_exist)
 
       mail ->
-        if Rules.delivered?(mail, now) and not Rules.expired?(mail, now),
+        if mail.held_mute_id == nil and Rules.delivered?(mail, now) and not Rules.expired?(mail, now),
           do: mail,
           else: Repo.rollback(:mail_does_not_exist)
     end

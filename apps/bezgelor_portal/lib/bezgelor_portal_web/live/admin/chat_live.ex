@@ -8,8 +8,11 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
     to the audit log with its filters.
   - **Mutes:** silence a character (optionally its whole account) for a number
     of minutes or until lifted, see who is muted, lift a mute. Needs
-    `chat.mute`. The player gets a System message and every chat line it sends
-    is refused by the server until the mute ends.
+    `chat.mute`. A normal mute tells the player with a System message and every chat line it
+    sends is refused by the server until the mute ends. A shadow mute tells the player nothing:
+    its lines, whispers, mail, invites and requests look sent and reach nobody. Its chat lines
+    are still logged, marked as shadowed, and its mail is held on the Mutes tab for release or
+    return (`chat.release_held_mail`, `chat.return_held_mail`).
   - **Whisper:** whisper to an online player as a GM ("GM <name>" in the
     chat). Needs `chat.whisper`.
   - **Channels:** the custom chat channels with their owners and members;
@@ -19,14 +22,14 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
     `events.broadcast_message`.
 
   Every action is audited (`chat.search`, `chat.mute`, `chat.unmute`,
-  `chat.gm_whisper`, `chat.close_channel`, `chat.announce`,
+  `chat.release_held_mail`, `chat.return_held_mail`, `chat.gm_whisper`, `chat.close_channel`, `chat.announce`,
   `chat.delete_logs`). The log keeps what players wrote to each other,
   whispers included: it is kept `:chat_log_retention_days` (default 7) and only
   the channel types in `:chat_log_channels`; see `docs/research/2026-10-11-social.md`.
   """
   use BezgelorPortalWeb, :live_view
 
-  alias BezgelorDb.{Authorization, ChatModeration, Friendships}
+  alias BezgelorDb.{Authorization, Characters, ChatModeration, Friendships}
   alias BezgelorWorld.Portal
   alias BezgelorWorld.Social.Config
 
@@ -69,6 +72,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
         results: nil,
         result_count: 0,
         mutes: [],
+        held_mail: [],
         channels: [],
         online: [],
         retention_days: Config.chat_log_retention_days(),
@@ -88,7 +92,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
   end
 
   defp load_tab(%{assigns: %{tab: :mutes}} = socket),
-    do: assign(socket, mutes: load_mutes())
+    do: assign(socket, mutes: load_mutes(), held_mail: load_held_mail())
 
   defp load_tab(%{assigns: %{tab: :channels}} = socket),
     do: assign(socket, channels: Portal.chat_channels())
@@ -97,6 +101,37 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
     do: assign(socket, online: Portal.online_characters())
 
   defp load_tab(socket), do: socket
+
+  defp held_mail_action(socket, id, fun, action, done) do
+    with :ok <- allowed(socket, "chat.mute"),
+         {mail_id, ""} <- Integer.parse(id),
+         {:ok, mail} <- fun.(mail_id, socket.assigns.current_account.id) do
+      Authorization.log_action(socket.assigns.current_account, action, "mail", mail.id, %{
+        sender_id: mail.sender_id,
+        recipient_id: mail.recipient_id
+      })
+
+      {:noreply, socket |> put_flash(:info, done) |> load_tab()}
+    else
+      {:error, reason} when reason in [:not_held, :sender_gone] ->
+        {:noreply, socket |> put_flash(:error, "That mail is no longer held, or its sender is gone") |> load_tab()}
+
+      {:error, _} = error ->
+        {:noreply, error_flash(socket, error)}
+
+      %Phoenix.LiveView.Socket{} = socket ->
+        {:noreply, socket}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, "Invalid mail")}
+    end
+  end
+
+  defp load_held_mail do
+    held = Portal.held_mail()
+    names = Characters.names_by_id(Enum.flat_map(held, &[&1.sender_id, &1.recipient_id]))
+    Enum.map(held, &Map.merge(&1, %{sender_label: names[&1.sender_id], recipient_label: names[&1.recipient_id]}))
+  end
 
   defp load_mutes do
     names = Map.new(Portal.online_characters(), &{&1.character_id, &1.name})
@@ -153,13 +188,15 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
              minutes: minutes,
              reason: blank(params["reason"]),
              account_wide: params["account_wide"] == "true",
+             mode: if(params["mode"] == "shadow", do: "shadow", else: "normal"),
              admin_account_id: socket.assigns.current_account.id
            ) do
       Authorization.log_action(socket.assigns.current_account, "chat.mute", "character", character.id, %{
         mute_id: mute.id,
         minutes: minutes,
         reason: blank(params["reason"]),
-        account_wide: mute.account_wide
+        account_wide: mute.account_wide,
+        mode: mute.mode
       })
 
       {:noreply, socket |> put_flash(:info, "#{character.name} is muted") |> load_tab()}
@@ -186,6 +223,12 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
       _ -> {:noreply, put_flash(socket, :error, "Invalid mute")}
     end
   end
+
+  def handle_event("release_held", %{"id" => id}, socket),
+    do: held_mail_action(socket, id, &Portal.release_held_mail/2, "chat.release_held_mail", "Mail released")
+
+  def handle_event("return_held", %{"id" => id}, socket),
+    do: held_mail_action(socket, id, &Portal.return_held_mail/2, "chat.return_held_mail", "Mail returned to its sender")
 
   def handle_event("gm_whisper", %{"name" => name, "label" => label, "text" => text}, socket) do
     text = String.trim(text)
@@ -385,7 +428,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
             can_delete={"chat.delete_logs" in @permissions}
           />
         <% :mutes -> %>
-          <.mutes_tab mutes={@mutes} prefill={@prefill} />
+          <.mutes_tab mutes={@mutes} held_mail={@held_mail} prefill={@prefill} />
         <% :whisper -> %>
           <.whisper_tab online={@online} prefill={@prefill} />
         <% :channels -> %>
@@ -469,6 +512,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
                   <td>
                     {line.sender_name}
                     <span :if={line.gm} class="badge badge-info badge-xs">GM</span>
+                    <span :if={line.shadowed} data-shadow class="badge badge-error badge-xs">shadowed</span>
                   </td>
                   <td>{line.recipient_name || line.channel_name}</td>
                   <td class="max-w-xl break-words">{line.text}</td>
@@ -500,6 +544,7 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
   end
 
   attr :mutes, :list, required: true
+  attr :held_mail, :list, default: []
   attr :prefill, :string, default: ""
 
   defp mutes_tab(assigns) do
@@ -509,8 +554,11 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
         <div class="card-body">
           <h2 class="card-title">Silence a character</h2>
           <p class="text-sm text-base-content/70">
-            Its chat lines (say, yell, zone, party, whispers, channels) are refused by the server
-            until the mute ends. It is told when and why. Commands still work.
+            Normal: its chat lines (say, yell, zone, party, whispers, channels) are refused by the
+            server until the mute ends. It is told when and why. Commands still work.
+            Shadow: it is told nothing. Everything it sends looks as if it worked and reaches nobody:
+            chat lines are logged as shadowed, mail is held below, and group, trade, friend and
+            ignore requests are dropped.
           </p>
           <form method="post" id="mute-form" phx-submit="mute" class="space-y-3 mt-2">
             <label class="form-control">
@@ -522,7 +570,14 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
               <input type="number" min="1" name="minutes" class="input input-bordered" />
             </label>
             <label class="form-control">
-              <span class="label-text">Reason (shown to the player)</span>
+              <span class="label-text">Mode</span>
+              <select name="mode" class="select select-bordered">
+                <option value="normal">Normal (the player is told)</option>
+                <option value="shadow">Shadow (the player is told nothing)</option>
+              </select>
+            </label>
+            <label class="form-control">
+              <span class="label-text">Reason (shown to the player in a normal mute, never in a shadow mute)</span>
               <input type="text" name="reason" maxlength="255" class="input input-bordered" />
             </label>
             <label class="label cursor-pointer justify-start gap-3">
@@ -549,12 +604,49 @@ defmodule BezgelorPortalWeb.Admin.ChatLive do
                 <td>
                   {mute.character_name}
                   <span :if={mute.account_wide} class="badge badge-ghost badge-xs">account</span>
+                  <span :if={mute.mode == "shadow"} data-shadow class="badge badge-error badge-xs">shadow</span>
                 </td>
                 <td class="font-mono text-xs">{if mute.expires_at, do: time(mute.expires_at), else: "until lifted"}</td>
                 <td>{mute.reason}</td>
                 <td>
                   <button type="button" class="btn btn-ghost btn-xs" phx-click="lift" phx-value-id={mute.id}>
                     Lift
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card bg-base-100 shadow lg:col-span-2" id="held-mail">
+        <div class="card-body">
+          <h2 class="card-title">Held mail ({length(@held_mail)})</h2>
+          <p class="text-sm text-base-content/70">
+            Mail sent by shadow-muted characters. The sender saw it sent and paid the postage; the
+            recipient has not received it. Release delivers it. Return gives it, with its items and
+            credits, back to the sender.
+          </p>
+          <p :if={@held_mail == []} class="text-base-content/50">No mail is held.</p>
+          <table :if={@held_mail != []} class="table table-sm" id="held-mail-table">
+            <thead>
+              <tr><th>Sent</th><th>From</th><th>To</th><th>Subject</th><th>Message</th><th>Credits</th><th>Items</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr :for={mail <- @held_mail}>
+                <td class="font-mono text-xs whitespace-nowrap">{time(mail.create_time)}</td>
+                <td>{mail.sender_label}</td>
+                <td>{mail.recipient_label}</td>
+                <td>{mail.subject}</td>
+                <td class="max-w-md break-words">{mail.message}</td>
+                <td>{mail.currency_amount}{if mail.is_cash_on_delivery, do: " (COD)"}</td>
+                <td>{Enum.map_join(mail.attachments, ", ", &"#{&1.item_id} x#{&1.quantity}")}</td>
+                <td class="whitespace-nowrap">
+                  <button type="button" class="btn btn-ghost btn-xs" phx-click="release_held" phx-value-id={mail.id}>
+                    Release
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-xs" phx-click="return_held" phx-value-id={mail.id}>
+                    Return
                   </button>
                 </td>
               </tr>

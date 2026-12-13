@@ -7540,6 +7540,18 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   gets `GMMuted` and a System line at most every 30 s; expiry is checked at
   use and swept every 30 s; an account-wide option. Where: `Social.Moderation`.
   Status: designed.
+- **Shadow mute (mode `shadow` on a mute):** the player is told nothing, when the mute is set,
+  lifted or ends. Chat lines, whispers (to a recipient who can be reached) and the `Zone`, party,
+  channel and guild lines are accepted and relayed to nobody; they are logged with `shadowed`
+  set, at most one line per chat-throttle window (the throttle limits only the logging, and sends
+  no message). Mail is paid for and stored as usual with `character_mail.held_mute_id` set, so no
+  recipient query (inbox, count, delivery, expiry) sees it; an administrator releases it (delivered
+  from then on, 30-day expiry restarting) or returns it (items and credits go back to the sender).
+  A held mail never expires. Group invites and join requests, trade requests, and friend, ignore
+  and account friend requests are dropped without an answer. A mute is one mode: the newest mute
+  of a character replaces an older one in the in-memory table. Basis: the owner's moderation
+  decision for accounts that abuse chat and mail. Where: `Social.Moderation.shadow_mute/2`,
+  `shadow_log/1`, `Mail.Admin.release_held/2`. Status: designed.
 - **GM whisper:** shown from `"GM <label>"` (default label `Team`, 24
   characters), with the GM bit of ServerChat; players can't reply. Where:
   `Social.Moderation.gm_whisper/4`. Status: designed.
