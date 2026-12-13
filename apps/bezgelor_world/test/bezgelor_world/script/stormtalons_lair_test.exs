@@ -33,7 +33,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     start_zone(
       world_id: @world,
       instance_id: 900_000 + System.unique_integer([:positive]),
-      instance: %{kind: :dungeon, difficulty: 0, owner: {:solo, 1}},
+      instance: %{kind: :dungeon, difficulty: Keyword.get(opts, :difficulty, 0), owner: {:solo, 1}},
       scripts: [map | creature_bindings]
     )
   end
@@ -490,6 +490,35 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> match?(%{145 => %{status: :success}}, public_events(zone)) or public_events(zone)[145] == nil end, 3_000)
     assert eventually(fn -> match(alive(zone, 40_770, arena)) end, 2_000)
     assert script_state(zone, "StormtalonsLair").complete
+  end
+
+  # Veteran: the Lightning Rod's player is disoriented for the rod's 15 s (Spell4 63801 "(V) Lightning Rod - Proxy
+  # Disorient": CCStateSet 11 for 15 s; [DU]: "That player will be disoriented"); normal has no such spell.
+  test "Eye of the Storm: the Lightning Rod's player is disoriented on veteran, not on normal" do
+    cases = [{1, 33_406, 32_703, true}, {0, @stormtalon, @aethros, false}]
+
+    for {difficulty, stormtalon, aethros, disorient?} <- cases do
+      zone = start_lair(difficulty: difficulty)
+      arena = StormtalonsLair.arena()
+      {x, y, z} = arena
+      [p1, _p2] = for n <- 1..2, do: warrior(zone, n, {x - 40.0 - n, y, z})
+      {:ok, :killed, _} = kill(zone, one!(zone, aethros).entity.guid, p1)
+      Instance.player_moved(zone, p1, {x + 5.0, y, z}, {0.0, 0.0, 0.0})
+      st = eventually(fn -> match(alive(zone, stormtalon, arena)) end, 5_000) || flunk("Stormtalon was not summoned")
+      st = hd(st).entity.guid
+      {:ok, :damaged, _} = damage(zone, st, p1, 1)
+      health_to(zone, st, p1, 49)
+      assert eventually(fn -> state_of(zone, st).eye end, 2_000)
+
+      trigger(zone, "Stormtalon", :on_timer, [:rod, nil])
+      assert_action(zone, {:cast, :self, 39_793, _})
+      [rod] = for {_, {:cast, :self, 39_793, t}} <- actions(zone), uniq: true, do: t
+      assert is_integer(rod)
+
+      if disorient?,
+        do: assert_action(zone, {:cast, :self, 63_801, ^rod}),
+        else: refute(Enum.any?(actions(zone), &match?({_, {:cast, :self, 63_801, _}}, &1)))
+    end
   end
 
   test "challenges: Stormtalon's Lightning Strike and the twisters lose theirs" do
