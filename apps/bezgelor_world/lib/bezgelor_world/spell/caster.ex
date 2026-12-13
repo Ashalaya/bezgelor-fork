@@ -3386,12 +3386,24 @@ defmodule BezgelorWorld.Spell.Caster do
         else: primary
 
     # Spells for "yourself or an ally" (Spell4TargetMechanic 4: Mind Over Body,
-    # Phantasmal Armor) land on the caster unless an ally is targeted.
+    # Phantasmal Armor) land on the caster unless an ally is targeted. That is a
+    # press's rule: a cast the server aims at another unit (a proxy row's spell cast
+    # at each unit it hit, a periodic proxy's tick, a script's cast) is for that unit,
+    # and aimed at a foe it lands on no one. Blade-Wind's Lightning Strike proxies
+    # his opening 63171 (mechanic 4) at the players under it: it held him 8.5 s.
+    # Rows meant for the caster aim at it (targetFlags 0x1) and still reach it.
     {caster_flags, primary} =
-      if self_or_ally?(cast.spell4) and
-           not Enum.any?(primary, &SupportEffects.healable?(&1.unit, unit)),
-         do: {Bitwise.bor(@target_caster, @target_primary), []},
-         else: {@target_caster, primary}
+      cond do
+        not self_or_ally?(cast.spell4) or
+            Enum.any?(primary, &SupportEffects.healable?(&1.unit, unit)) ->
+          {@target_caster, primary}
+
+        aimed_by_server?(cast, unit) ->
+          {@target_caster, []}
+
+        true ->
+          {Bitwise.bor(@target_caster, @target_primary), []}
+      end
 
     # A cast that names its own caster as the primary target (a pad's boost cast
     # on the rider, a self-buff the client aimed at itself): the caster is also
@@ -3472,6 +3484,12 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp self_or_ally?(_spell4), do: false
+
+  # A cast the server made at a unit other than its caster (as `primary_target/2` reads it).
+  defp aimed_by_server?(%{user_initiated: false, target_id: id}, %{guid: guid}),
+    do: is_integer(id) and id > 0 and id != guid
+
+  defp aimed_by_server?(_cast, _unit), do: false
 
   defp target(flags, unit), do: %{flags: flags, unit: unit, effects: []}
 

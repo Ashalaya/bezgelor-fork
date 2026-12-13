@@ -420,6 +420,19 @@ Within each area the most gameplay-relevant entries come first.
 
 ## Spells: auras and effects
 
+- **A "yourself or an ally" spell the server aims at a foe lands on no one** (2026-12-13). Spell4TargetMechanics 4
+  sends a player's press of such a spell (Mind Over Body, Phantasmal Armor) to the player when a foe is targeted, and
+  that stays. A cast the server makes at another unit (a Proxy row's spell cast at each unit it hit, a periodic
+  proxy's tick, a script's cast) no longer falls back to its caster: aimed at an ally it lands on the ally, aimed at a
+  foe its rows aimed at the primary target land on no one; rows aimed at the caster (targetFlags 0x1) still reach it.
+  Basis: the proxy rows name the unit, not the caster (644 Proxy and ProxyLinearAE rows cast a mechanic-4 spell at
+  their targets 0x2 or 0x4; those meant for the caster carry 0x1, as Dual Fire's Focus refund 60617 and Punish's
+  fluff 70775 do). Blade-Wind's Lightning Strike proxy 63331 casts his opening 63171 (CCStateSet 9, 8.5 s) at each
+  unit under the strike; on the players it fell back to him and held his rotation 8.5 s after every strike. Not
+  chosen: landing on the foe. Some proxied rows read as meant for it (the Walatusk's Wallop proxies Generic Safe Fall
+  39551 at the players it knocks back; hazards proxy a regeneration debuff 40375 at the units they hit), but no
+  capture or client check settles it. Where: `Spell.Caster` `select_targets/5`. Status: designed.
+
 - **A snared creature chases slower** (2026-12-08). The share is the client's (CCStateAdditionalData `dataFloat00` of
   the row the Snare names; Chill's tooltip, text 405870, prints it as the Movement Speed it takes off). Ours: the
   strongest Snare counts (they do not add up), never under 0.5 m a second. The chase of a fight is slowed, and a snared
