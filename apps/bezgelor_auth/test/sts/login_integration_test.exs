@@ -184,7 +184,7 @@ defmodule BezgelorAuth.Sts.LoginIntegrationTest do
         assert {_c, 200, _salt, _b} = StsClient.login_start(c, email)
       end
 
-      if unquote(kind) == :closed do
+      if kind == :closed do
         test "the right password is refused with 3002 and gets no game token", %{
           port: port,
           email: email,
