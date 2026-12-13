@@ -726,6 +726,30 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert count(timed, :server_spell_go) >= 1
     end
 
+    # Blade-Wind's opening 63171 ("Static Barrier - MOO", Spell4Base 41319, target mechanic 4: "yourself or an
+    # ally"; CCStateSet 9 for 8.5 s on the primary target). Lightning Strike's proxy 63331 casts it at each unit its
+    # circle hits (Proxy row 158986, targetFlags 4). A cast the server aims at a unit is for that unit: aimed at a foe,
+    # it does not fall back to its caster as a player's press of such a spell does (Mind Over Body, above).
+    test "a server's cast of a 'yourself or an ally' spell at a foe does not land on its caster" do
+      boss = creature(1, @pos)
+      foe = %{player(1, %{}) | guid: 0x2000_0002, position: ahead(3.0)}
+      ally = creature(2, ahead(3.0))
+      w = world([boss, foe, ally])
+
+      opening_on = fn request ->
+        {_c, _unit, timed} = run(Caster.new(), Map.put(request, :user_initiated, false), boss, 0, w)
+        for {_t, {:apply_aura, guid, %{spell4_id: 63_171}}} <- timed, uniq: true, do: guid
+      end
+
+      assert opening_on.(%{spell4_id: 63_171, target_id: foe.guid}) == []
+      # Lightning Strike's NPC proxy at the player under the strike: still nothing on Blade-Wind.
+      assert opening_on.(%{spell4_id: 63_331, target_id: foe.guid, target_position: foe.position}) == []
+      # Aimed at an ally, at the caster itself (the Channeler's own cast) or at no unit, it lands as before.
+      assert opening_on.(%{spell4_id: 63_171, target_id: ally.guid}) == [ally.guid]
+      assert opening_on.(%{spell4_id: 63_171, target_id: boss.guid}) == [boss.guid]
+      assert opening_on.(%{spell4_id: 63_171}) == [boss.guid]
+    end
+
     test "Gate moves the caster 20 m along its facing" do
       unit = player(7, %{})
       {_c, _unit, timed} = run(Caster.new(), %{spell4_base_id: @gate}, unit, 0, world([]))
