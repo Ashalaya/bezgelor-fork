@@ -5,7 +5,10 @@
   "commonly 5 minutes'. A challenge not listed here runs 5 minutes (docs/design/designed-values.md, Challenges).",
   "The times come from retail recordings: the challenge timer on the first frame after 'Challenge Active!' appears.",
   "Clients of 2014 and 2015 show the limit minus one second on that frame (4:59 for 5:00), later clients the limit itself;",
-  "times read from the early clients have that second added back. Where recordings of different years differ, the most",
+  "times read from the early clients have that second added back. A few later starts show the limit minus one second too",
+  "(9:59 for a 10-minute challenge); they are read the same way, and `basis` says so. Every time is a multiple of 5 s, so a",
+  "first value one second under one (4:59, 3:29, 2:14) is read as it; the one exception, Race to the Unknown (112 s), has",
+  "medal tiers of 45 and 56 s in the client. Where recordings of different years differ, the most",
   "recent one is used and the others are named in `basis`.",
   "Add a challenge when a retail source shows its time, with the video's URL and the moment in `basis`."
  ],
@@ -15,14 +18,14 @@
    "name": "Savannah Slayer",
    "duration_ms": 240000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 03 - Moodies!', 2018-10-18, https://www.youtube.com/watch?v=Kgm7kpQ9ILA&t=1013. Timer at the start: 4:00; 4:00 at the first HUD frame (3:59 a second later)."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 03 - Moodies!', 2018-10-18, https://www.youtube.com/watch?v=Kgm7kpQ9ILA&t=1013. Timer at the start: 4:00; 4:00 at the first HUD frame (3:59 a second later). The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 1', 2018-09-08, https://www.youtube.com/watch?v=5wVZMeb-G7U&t=5451."
   },
   {
    "id": 20,
    "name": "Deadwind Slayer",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 03 - Moodies!', 2018-10-18, https://www.youtube.com/watch?v=Kgm7kpQ9ILA&t=2158. Timer at the start: 5:00; 5:00 on two frames, percentage goal."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 03 - Moodies!', 2018-10-18, https://www.youtube.com/watch?v=Kgm7kpQ9ILA&t=2158. Timer at the start: 5:00; 5:00 on two frames, percentage goal. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 2', 2018-09-09, https://www.youtube.com/watch?v=44mSwFcTDNI&t=12; Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 1', 2018-09-08, https://www.youtube.com/watch?v=5wVZMeb-G7U&t=5818."
   },
   {
    "id": 21,
@@ -368,18 +371,39 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 38 - Friend or Freebot', 2018-12-02, https://www.youtube.com/watch?v=bKAnlVVyyy8&t=1382. Timer at the start: 3:00; retry button: 3:00 at 0 on two frames, 2:59 at 1382.5."
   },
   {
+   "id": 219,
+   "name": "Stray Slayer",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 10', 2018-10-15, https://www.youtube.com/watch?v=Mn02UC39-6k&t=6390. Timer at the start: 4:00; 4:00 on two frames at 16% (a kill started it and counted), 3:58 at 6391."
+  },
+  {
+   "id": 234,
+   "name": "Augmented Tissue Samples",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 11', 2018-10-18, https://www.youtube.com/watch?v=BzqExx-j1_4&t=2753. Timer at the start: 6:00; 6:00 on two frames at 1/10 (no flag 0x04: the first sample started it and counted), 5:58 at 2754."
+  },
+  {
+   "id": 235,
+   "name": "Bugs or Pests?",
+   "duration_ms": 540000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 10', 2018-10-15, https://www.youtube.com/watch?v=Mn02UC39-6k&t=4407. Timer at the start: 9:00; 9:00 on two frames at 1/5 (no flag 0x04: the first Jabbit started it and counted), 8:58 at 4408."
+  },
+  {
    "id": 236,
    "name": "Defusing the Situation",
    "duration_ms": 150000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 23 - Claiming the Frozen Lands', 2018-10-25, https://www.youtube.com/watch?v=5i0SZPn5AGw&t=2419. Timer at the start: 2:30; 2:30 on two frames, 1/8 (the first mine started it)."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 23 - Claiming the Frozen Lands', 2018-10-25, https://www.youtube.com/watch?v=5i0SZPn5AGw&t=2419. Timer at the start: 2:30; 2:30 on two frames, 1/8 (the first mine started it). The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 10', 2018-10-15, https://www.youtube.com/watch?v=Mn02UC39-6k&t=6138."
   },
   {
    "id": 251,
    "name": "Dreg Destroyer",
    "duration_ms": 360000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 02 - The Great Hunt', 2018-10-18, https://www.youtube.com/watch?v=ofQteqN0Kms&t=368. Timer at the start: 6:00; 6:00 on two frames."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 02 - The Great Hunt', 2018-10-18, https://www.youtube.com/watch?v=ofQteqN0Kms&t=368. Timer at the start: 6:00; 6:00 on two frames. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 1', 2018-09-08, https://www.youtube.com/watch?v=5wVZMeb-G7U&t=3135."
   },
   {
    "id": 252,
@@ -389,11 +413,18 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 02 - The Great Hunt', 2018-10-18, https://www.youtube.com/watch?v=ofQteqN0Kms&t=121. Timer at the start: 6:00; 6:00 on two frames; the objective text is 252's. The same time in: OSWguild, 2014-03-31, https://www.youtube.com/watch?v=Ln2kASoYEHE&t=12."
   },
   {
+   "id": 253,
+   "name": "Egg Smasher",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 1', 2018-09-08, https://www.youtube.com/watch?v=5wVZMeb-G7U&t=2365. Timer at the start: 6:00; 6:00 on two frames at 1/8 (no flag 0x04: the first egg started it and counted), 5:58 at 2366.5."
+  },
+  {
    "id": 263,
    "name": "Road Rage",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 27 - The Terraformer Apocalypse', 2018-10-28, https://www.youtube.com/watch?v=uueIsInCGe8&t=1790. Timer at the start: 3:00; 3:00 on two frames, 2/20. The same time in: Bog Otter, 2014-06-06, https://www.youtube.com/watch?v=bd8ZRSDT1IA&t=52."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 27 - The Terraformer Apocalypse', 2018-10-28, https://www.youtube.com/watch?v=uueIsInCGe8&t=1790. Timer at the start: 3:00; 3:00 on two frames, 2/20. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 14', 2018-10-23, https://www.youtube.com/watch?v=XQnqI7pRpQ4&t=128; Bog Otter, 2014-06-06, https://www.youtube.com/watch?v=bd8ZRSDT1IA&t=52."
   },
   {
    "id": 268,
@@ -421,21 +452,21 @@
    "name": "Cellar Dwellers",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=865. Timer at the start: 5:00; 5:00 on two frames; time-tiered: the medal times 2:30 / 4:00 are 5:00 minus the tiers 150000 / 60000 ms. The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=78."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=865. Timer at the start: 5:00; 5:00 on two frames; time-tiered: the medal times 2:30 / 4:00 are 5:00 minus the tiers 150000 / 60000 ms. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 7', 2018-09-22, https://www.youtube.com/watch?v=eWJBaijrNjU&t=1223; PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=78."
   },
   {
    "id": 272,
    "name": "Vandarin Vandalizer",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1905. Timer at the start: 3:00; 3:00 on two frames. The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=428."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1905. Timer at the start: 3:00; 3:00 on two frames. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 7', 2018-09-22, https://www.youtube.com/watch?v=eWJBaijrNjU&t=2083; PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=428."
   },
   {
    "id": 273,
    "name": "Bringin' the Bingberries",
    "duration_ms": 360000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1527. Timer at the start: 6:00; 6:00 on two frames; time-tiered: the medal times shown, 3:00 / 4:20 / 6:00, are 6:00 minus the tiers 180000 / 100000 / 0 ms. The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=236."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1527. Timer at the start: 6:00; 6:00 on two frames; time-tiered: the medal times shown, 3:00 / 4:20 / 6:00, are 6:00 minus the tiers 180000 / 100000 / 0 ms. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 7', 2018-09-22, https://www.youtube.com/watch?v=eWJBaijrNjU&t=409; PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=236."
   },
   {
    "id": 274,
@@ -449,21 +480,21 @@
    "name": "Poxbrew Punisher",
    "duration_ms": 240000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=1510. Timer at the start: 3:59 at +1.5 s; the start HUD is behind an NPC window; 3:59 1.5 s after the banner, so 4:00."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=1510. Timer at the start: 3:59 at +1.5 s; the start HUD is behind an NPC window; 3:59 1.5 s after the banner, so 4:00. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 7', 2018-09-22, https://www.youtube.com/watch?v=eWJBaijrNjU&t=10103."
   },
   {
    "id": 276,
    "name": "Surveying Device Says...",
    "duration_ms": 240000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=632. Timer at the start: 4:00; 4:00 on two frames; time-tiered: the medal times 2:00 / 3:15 are 4:00 minus the tiers 120000 / 45000 ms."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=632. Timer at the start: 4:00; 4:00 on two frames; time-tiered: the medal times 2:00 / 3:15 are 4:00 minus the tiers 120000 / 45000 ms. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 7', 2018-09-22, https://www.youtube.com/watch?v=eWJBaijrNjU&t=2432."
   },
   {
    "id": 284,
    "name": "Snuff the Snoglug",
    "duration_ms": 210000,
    "provenance": "reference",
-   "basis": "Retail recording: Menelamdir, 'WildStar Part 35 - Welcome to Thermock Hold in Whitevale', 2018-12-01, https://www.youtube.com/watch?v=dW2jEQ4te-E&t=723. Timer at the start: 3:29; no HUD 653-723 (2 s steps); the banner comes at 723.5 after a kill, 3:29 at 42% until 725.25, 3:28 at 725.5, then a second a second: a 210 s run (the 3:30 frame not seen). The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 26 - Here Comes the Lopp', 2018-10-28, https://www.youtube.com/watch?v=3aV00w4TjXI&t=1441."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 35 - Welcome to Thermock Hold in Whitevale', 2018-12-01, https://www.youtube.com/watch?v=dW2jEQ4te-E&t=723. Timer at the start: 3:29; no HUD 653-723 (2 s steps); the HUD comes at 723.5 after a kill with 3:29 at 42%, holds 3:29 to 725.25, then 3:28 at 725.5: the first value is one second under the limit, as on a few other starts, so 210 s (FlamingGnats' recording shows 3:30). The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 26 - Here Comes the Lopp', 2018-10-28, https://www.youtube.com/watch?v=3aV00w4TjXI&t=1441; Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 12', 2018-10-22, https://www.youtube.com/watch?v=H2GGyQxfU1g&t=1927."
   },
   {
    "id": 285,
@@ -491,7 +522,7 @@
    "name": "Terminite Troubles",
    "duration_ms": 270000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 04 - Spider Problem', 2018-10-19, https://www.youtube.com/watch?v=jlQiniGVWnU&t=2366. Timer at the start: 4:30; 4:30 on two frames (34%: the kill that started it counted)."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 04 - Spider Problem', 2018-10-19, https://www.youtube.com/watch?v=jlQiniGVWnU&t=2366. Timer at the start: 4:30; 4:30 on two frames (34%: the kill that started it counted). The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 2', 2018-09-09, https://www.youtube.com/watch?v=44mSwFcTDNI&t=4312."
   },
   {
    "id": 302,
@@ -501,25 +532,39 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 04 - Spider Problem', 2018-10-19, https://www.youtube.com/watch?v=jlQiniGVWnU&t=3040. Timer at the start: 3:45; 3:45 on two frames, 1/5 (the first egg started it)."
   },
   {
+   "id": 308,
+   "name": "Fallen Feathers",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 3', 2018-09-10, https://www.youtube.com/watch?v=lF0yIyhHMYE&t=1881. Timer at the start: 5:00; 5:00 on the first frame at 4% (a kill started it and counted) beside the running War Banners HUD, 4:59 at 1881.5, 4:58 at 1882.5; no second HUD at 1880.5."
+  },
+  {
    "id": 309,
    "name": "Falkrin War Banners",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 06 - Falkrin Diplomacy', 2018-10-19, https://www.youtube.com/watch?v=rbgoos4ydQk&t=961. Timer at the start: 5:00; 5:00 on two frames, 0/6 (checklist)."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 06 - Falkrin Diplomacy', 2018-10-19, https://www.youtube.com/watch?v=rbgoos4ydQk&t=961. Timer at the start: 5:00; 5:00 on two frames, 0/6 (checklist). The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 3', 2018-09-10, https://www.youtube.com/watch?v=lF0yIyhHMYE&t=1828."
   },
   {
    "id": 315,
    "name": "Record Time",
    "duration_ms": 240000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 05 - Feralplain Testing Range', 2018-10-19, https://www.youtube.com/watch?v=DApHEKFYoEk&t=1191. Timer at the start: 4:00; first HUD frame 4:00, 1/5 (the first beacon started it)."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 05 - Feralplain Testing Range', 2018-10-19, https://www.youtube.com/watch?v=DApHEKFYoEk&t=1191. Timer at the start: 4:00; first HUD frame 4:00, 1/5 (the first beacon started it). The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 3', 2018-09-10, https://www.youtube.com/watch?v=lF0yIyhHMYE&t=2712."
+  },
+  {
+   "id": 325,
+   "name": "Owanee Speedway",
+   "duration_ms": 90000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 5', 2018-09-13, https://www.youtube.com/watch?v=2P4U8AG2L7M&t=1736. Timer at the start: 1:30; 1:30 on two frames, tiers 0:50/1:00/1:30 left (limit - 40 s, limit - 30 s, limit), 1:28 at 1737."
   },
   {
    "id": 326,
    "name": "Grimvoid Rampage",
    "duration_ms": 240000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=583. Timer at the start: 4:00; 4:00 on two frames, percentage goal."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=583. Timer at the start: 4:00; 4:00 on two frames, percentage goal. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 3', 2018-09-10, https://www.youtube.com/watch?v=lF0yIyhHMYE&t=4394."
   },
   {
    "id": 328,
@@ -529,18 +574,25 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 00 - Intro', 2018-10-17, https://www.youtube.com/watch?v=6pbJg81Xss8&t=1966. Timer at the start: 3:00; first HUD frame 3:00, count 1/6 (the first mollusk started it)."
   },
   {
+   "id": 329,
+   "name": "Race to the Top",
+   "duration_ms": 65000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 14', 2018-10-23, https://www.youtube.com/watch?v=XQnqI7pRpQ4&t=3287. Timer at the start: 1:05; 1:05 on two frames, tiers 0:32/0:37/1:05 left (limit - 33 s, limit - 28 s, limit); no HUD at 3286."
+  },
+  {
    "id": 330,
    "name": "Cuboar Deprecation",
    "duration_ms": 140000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=2326. Timer at the start: 2:20; 2:20 on two frames at the start (32%: the kill that started it counted, one of the first tier's 3); the banner came back at 2398 with 1:09, as a 140 s run started at 2326 would show. The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=1062."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=2326. Timer at the start: 2:20; 2:20 on two frames at the start (32%: the kill that started it counted, one of the first tier's 3); the banner came back at 2398 with 1:09, as a 140 s run started at 2326 would show. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 7', 2018-09-22, https://www.youtube.com/watch?v=eWJBaijrNjU&t=5498; PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=1062."
   },
   {
    "id": 331,
    "name": "Smarter than the Average Girrok",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=1132. Timer at the start: 2:59; BETA footage (uploaded 2014-05-14, before launch; the video says it was recorded in the beta); HUD fades in at 18:52.0 with 02:59 (clear), ticks to 02:58 at ~18:53.0."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 7', 2018-09-22, https://www.youtube.com/watch?v=eWJBaijrNjU&t=6771. Timer at the start: 3:00; 3:00 on two frames at 24% (kills started it and counted), 2:58 at 6772.5; no HUD at 6771. The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=1132."
   },
   {
    "id": 333,
@@ -548,6 +600,13 @@
    "duration_ms": 300000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 17 - The Great Honey Spill', 2018-10-23, https://www.youtube.com/watch?v=VLYvHBS30GM&t=1702. Timer at the start: 5:00; 5:00 on two frames, 1/4 (the first kill started it)."
+  },
+  {
+   "id": 334,
+   "name": "Silverscale Slaughter",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 14', 2018-10-23, https://www.youtube.com/watch?v=XQnqI7pRpQ4&t=2648. Timer at the start: 4:00; 4:00 on two frames at 14% (a kill started it and counted), 3:58 at 2649."
   },
   {
    "id": 335,
@@ -568,7 +627,7 @@
    "name": "Doomtide Destroyer",
    "duration_ms": 210000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 29 - Ascended Disciples', 2018-10-29, https://www.youtube.com/watch?v=F2_qgcXwiBA&t=1181. Timer at the start: 3:30; 3:30 on two frames; the banner came back at 1272.5 with 1:59 and at 1373 with 0:18, both as a 210 s run started at 1181 would show."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 29 - Ascended Disciples', 2018-10-29, https://www.youtube.com/watch?v=F2_qgcXwiBA&t=1181. Timer at the start: 3:30; 3:30 on two frames; the banner came back at 1272.5 with 1:59 and at 1373 with 0:18, both as a 210 s run started at 1181 would show. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 14', 2018-10-23, https://www.youtube.com/watch?v=XQnqI7pRpQ4&t=3439."
   },
   {
    "id": 343,
@@ -589,21 +648,21 @@
    "name": "The Culling of Owanee Basin",
    "duration_ms": 480000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=1276. Timer at the start: 8:00; 8:00 on two frames, percentage goal."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=1276. Timer at the start: 8:00; 8:00 on two frames, percentage goal. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 5', 2018-09-13, https://www.youtube.com/watch?v=2P4U8AG2L7M&t=1077."
   },
   {
    "id": 359,
    "name": "Stinger Extraction",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 17 - The Great Honey Spill', 2018-10-23, https://www.youtube.com/watch?v=VLYvHBS30GM&t=2227. Timer at the start: 5:00; 5:00 on two frames, 1/4."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 17 - The Great Honey Spill', 2018-10-23, https://www.youtube.com/watch?v=VLYvHBS30GM&t=2227. Timer at the start: 5:00; 5:00 on two frames, 1/4. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 7', 2018-09-22, https://www.youtube.com/watch?v=eWJBaijrNjU&t=7230."
   },
   {
    "id": 397,
    "name": "Rock Breaker",
    "duration_ms": 200000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 04 - Spider Problem', 2018-10-19, https://www.youtube.com/watch?v=jlQiniGVWnU&t=86. Timer at the start: 3:20; 3:20 on two frames (38% at the start)."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 04 - Spider Problem', 2018-10-19, https://www.youtube.com/watch?v=jlQiniGVWnU&t=86. Timer at the start: 3:20; 3:20 on two frames (38% at the start). The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 2', 2018-09-09, https://www.youtube.com/watch?v=44mSwFcTDNI&t=2020."
   },
   {
    "id": 399,
@@ -620,6 +679,13 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 14 - Into Everbloom: Elderoot's Awakening & Withering', 2018-11-23, https://www.youtube.com/watch?v=g1FjPf9Qis4&t=1335. Timer at the start: 5:00; 5:00 on two frames (25%: the kill that started it counted). The same time in: CutenessDoom, 2017-01-15, https://www.youtube.com/watch?v=_Ygcx-WGjVo&t=113."
   },
   {
+   "id": 409,
+   "name": "Extraterrestrial Exterminator",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 34', 2018-11-20, https://www.youtube.com/watch?v=qH9foYuzoBc&t=1855. Timer at the start: 5:00; 5:00 at 79% (kills started it and counted) beside the running Meteorites HUD, from its first frame at 1855.75 (none at 1855.5, 4 fps) to 1856.5, then 4:59."
+  },
+  {
    "id": 410,
    "name": "Flitterfly Chaser",
    "duration_ms": 300000,
@@ -627,18 +693,53 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 14 - Into Everbloom: Elderoot's Awakening & Withering', 2018-11-23, https://www.youtube.com/watch?v=g1FjPf9Qis4&t=1734. Timer at the start: 5:00; 5:00 on two frames, 1/6 (the first flitterfly caught started it). The same time in: CutenessDoom, 2017-01-15, https://www.youtube.com/watch?v=_Ygcx-WGjVo&t=60; Byrnage, 2014-06-29, https://www.youtube.com/watch?v=wCaTWx8GE6s&t=31."
   },
   {
+   "id": 416,
+   "name": "Challenge: The Witchrock Passage",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 2', 2018-09-09, https://www.youtube.com/watch?v=44mSwFcTDNI&t=692. Timer at the start: 2:00; 2:00 on two frames (flag 0x04: starts at its place), 1:58 at 693.5."
+  },
+  {
+   "id": 417,
+   "name": "Now They Can Fly",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 9', 2018-10-07, https://www.youtube.com/watch?v=ton8YvqSm3g&t=1042. Timer at the start: 2:00; 2:00 on two frames at 0/3, 1:58 at 1043; no HUD at 1041.5."
+  },
+  {
    "id": 426,
    "name": "Pinchers of Peril",
    "duration_ms": 540000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 34 - The Derelict Silo', 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=3193. Timer at the start: 9:00; 9:00 on two frames (15%)."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 34', 2018-11-20, https://www.youtube.com/watch?v=qH9foYuzoBc&t=4379. Timer at the start: 9:00; 9:00 on two frames at 35% (kills started it and counted), 8:58 at 4380.5; no HUD at 4379. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 34 - The Derelict Silo', 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=3193."
+  },
+  {
+   "id": 427,
+   "name": "Shallow Impact",
+   "duration_ms": 540000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 34', 2018-11-20, https://www.youtube.com/watch?v=qH9foYuzoBc&t=1813. Timer at the start: 9:00; 9:00 on two frames at 1/5 (the first pickup started it and counted) beside an NPC window, 8:58 at 1814.5; no HUD at 1813."
+  },
+  {
+   "id": 428,
+   "name": "They're Around Here Somewhere",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 7', 2018-09-22, https://www.youtube.com/watch?v=eWJBaijrNjU&t=11433. Timer at the start: 4:00; 4:00 on two frames at 15% (a kill started it and counted; the objective names Streaked Needlers, creature 28424), 3:58 at 11434.5."
+  },
+  {
+   "id": 429,
+   "name": "They Grow Anywhere",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 7', 2018-09-22, https://www.youtube.com/watch?v=eWJBaijrNjU&t=12567. Timer at the start: 5:00; 5:00 on two frames at 1/4 (the first pickup started it and counted), 4:59 at 12568."
   },
   {
    "id": 430,
    "name": "Blackheart Annihilator",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 18 - The Skeech Invasion', 2018-10-23, https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=1428. Timer at the start: 5:00; 5:00 on two frames."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 18 - The Skeech Invasion', 2018-10-23, https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=1428. Timer at the start: 5:00; 5:00 on two frames. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 9', 2018-10-07, https://www.youtube.com/watch?v=ton8YvqSm3g&t=6161."
   },
   {
    "id": 431,
@@ -652,7 +753,7 @@
    "name": "Krogg Slog",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 18 - The Skeech Invasion', 2018-10-23, https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=2399. Timer at the start: 3:00; 3:00 on two frames (31% at the start). The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=940."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 18 - The Skeech Invasion', 2018-10-23, https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=2399. Timer at the start: 3:00; 3:00 on two frames (31% at the start). The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 9', 2018-10-07, https://www.youtube.com/watch?v=ton8YvqSm3g&t=585; PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=940."
   },
   {
    "id": 436,
@@ -669,18 +770,25 @@
    "basis": "Retail recording: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=818. Timer at the start: 4:59; BETA footage (uploaded 2014-05-14, before launch; the video says it was recorded in the beta); HUD fades in at 13:38.0 with 04:59 (clear), ticks to 04:58 at ~13:38.7; HUD tiers 2/4/10 match the table."
   },
   {
+   "id": 439,
+   "name": "Felling the Wildfallen",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=3170. Timer at the start: 6:00; 6:00 on two frames at 59% (a kill started it and counted), 5:58 at 3171.5."
+  },
+  {
    "id": 440,
    "name": "Splorg Stomp",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=1947. Timer at the start: 3:00; 3:00 on two frames (24% at the start); 441 has the same name, text and tiers at Fort Vigilance (440 is Fool's Hope): which one this is cannot be told from the HUD."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=1947. Timer at the start: 3:00; 3:00 on two frames (24% at the start); 441 has the same name, text and tiers at Fort Vigilance (440 is Fool's Hope): which one this is cannot be told from the HUD. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=409."
   },
   {
    "id": 441,
    "name": "Splorg Stomp",
    "duration_ms": 180000,
    "provenance": "derived",
-   "basis": "The twin of 440 (the same name, objective text and tiers, another start place), whose time a retail recording shows; the HUD cannot tell the two apart. 440: Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=1947. Timer at the start: 3:00; 3:00 on two frames (24% at the start); 441 has the same name, text and tiers at Fort Vigilance (440 is Fool's Hope): which one this is cannot be told from the HUD."
+   "basis": "The twin of 440 (the same name, objective text and tiers, another start place), whose time a retail recording shows; the HUD cannot tell the two apart. 440: Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=1947. Timer at the start: 3:00; 3:00 on two frames (24% at the start); 441 has the same name, text and tiers at Fort Vigilance (440 is Fool's Hope): which one this is cannot be told from the HUD. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=409."
   },
   {
    "id": 449,
@@ -697,6 +805,27 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 19 - The Woodhaven Watcher & Gargantuan Troubles', 2018-11-25, https://www.youtube.com/watch?v=DmPXlaJapXs&t=955. Timer at the start: 5:00; 5:00 on two frames (44%: the kill that started it counted)."
   },
   {
+   "id": 454,
+   "name": "Snoglug Squasher",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=6165. Timer at the start: 5:00; 5:00 on two frames at 21% (kills started it and counted), 4:58 at 6166.5; no HUD at 6165."
+  },
+  {
+   "id": 455,
+   "name": "Near Enough Counts",
+   "duration_ms": 95000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=86. Timer at the start: 1:35; 1:35 on two frames at 0/7 (flag 0x04: starts at its place), 1:33 at 87.5; no HUD at 86."
+  },
+  {
+   "id": 456,
+   "name": "Contents Under Pressure",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=5377. Timer at the start: 3:00; 3:00 on two frames, tiers 0:45/1:30/3:00 left (limit - 135 s, limit - 90 s, limit), 2:58 at 5378; no HUD at 5376.5."
+  },
+  {
    "id": 457,
    "name": "Hear Ye, Hear Ye",
    "duration_ms": 60000,
@@ -704,11 +833,25 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 09 - A Tour of Illium', 2018-10-20, https://www.youtube.com/watch?v=Umk6iB4Wt4s&t=2061. Timer at the start: 1:00; 1:00 on two frames, 0/12."
   },
   {
+   "id": 458,
+   "name": "On the Prowl",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=6782. Timer at the start: 2:30; 2:30 at 88% (kills started it and counted) on three frames 6782.0-6783.0, 2:28 at 6783.5; no HUD at 6781.5."
+  },
+  {
+   "id": 459,
+   "name": "Satisfying Crunch",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=6612. Timer at the start: 5:00; 5:00 at 10% (an egg started it and counted) from the banner's first frame at 6612.75 (none at 6612.5, 4 fps) to 6613.5, 4:58 at 6613.75."
+  },
+  {
    "id": 460,
    "name": "What's on Tap?",
    "duration_ms": 90000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 09 - A Tour of Illium', 2018-10-20, https://www.youtube.com/watch?v=Umk6iB4Wt4s&t=2196. Timer at the start: 1:23 at +6 s; computed: the challenge's own drink bar hides the timer at the start; 1:23 left 6 s after the banner (2196 to 2202) gives 89 s, so 1:30."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=5689. Timer at the start: 1:30; 1:30 on two frames at 1/7 (the first serve started it and counted), 1:28 at 5690; no HUD at 5688.5. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 09 - A Tour of Illium', 2018-10-20, https://www.youtube.com/watch?v=Umk6iB4Wt4s&t=2196."
   },
   {
    "id": 464,
@@ -718,11 +861,32 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 21 - CAUTION: Falling Drop Pods', 2018-10-24, https://www.youtube.com/watch?v=GNLUegs5t2Y&t=90. Timer at the start: 1:59 at the first frame; the first HUD frame reads 1:59 (18%: the use that started it counted), 1:58 a second later: 2:00 inferred."
   },
   {
+   "id": 465,
+   "name": "Heavy Metal",
+   "duration_ms": 270000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 8', 2018-10-02, https://www.youtube.com/watch?v=zx9Q0qlVSuQ&t=752. Timer at the start: 4:30; 4:30 on two frames at 1/6 (the first pickup started it and counted; the objective names Voreth Chain Links, creature 31582), 4:28 at 753; no HUD at 751.5."
+  },
+  {
+   "id": 466,
+   "name": "Vulcarrion Vaccination",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 9', 2018-10-07, https://www.youtube.com/watch?v=ton8YvqSm3g&t=3625. Timer at the start: 4:00; 4:00 on two frames at 0/5, 3:58 at 3626; no HUD at 3624.5."
+  },
+  {
+   "id": 467,
+   "name": "Hot Hand",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 9', 2018-10-07, https://www.youtube.com/watch?v=ton8YvqSm3g&t=4797. Timer at the start: 4:00; 4:00 on two frames at 1/6 (the first use started it and counted), 3:58 at 4798; no HUD at 4796.5."
+  },
+  {
    "id": 468,
    "name": "Drowning in Pell",
    "duration_ms": 200000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 11 - The Spider's Web', 2018-10-21, https://www.youtube.com/watch?v=jcd16h1UZfw&t=88. Timer at the start: 3:20; 3:20 on two frames at the start, 3:19 after."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=8238. Timer at the start: 3:20; 3:20 on two frames at 9% (a kill started it and counted), 3:18 at 8239.5; no HUD at 8238. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 11 - The Spider's Web', 2018-10-21, https://www.youtube.com/watch?v=jcd16h1UZfw&t=88."
   },
   {
    "id": 473,
@@ -743,28 +907,35 @@
    "name": "Shiny Snacks",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 10 - The Rising Storm', 2018-10-21, https://www.youtube.com/watch?v=vq1BMLZoYXg&t=181. Timer at the start: 5:00; 5:00 on two frames, 1/15 (the first pickup started it)."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=194. Timer at the start: 5:00; 5:00 on two frames at 1/15 (the first pickup started it and counted), 4:58 at 195.5; no HUD at 194. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 10 - The Rising Storm', 2018-10-21, https://www.youtube.com/watch?v=vq1BMLZoYXg&t=181."
   },
   {
    "id": 487,
    "name": "Fell the Forge Thralls",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 20 - The Fires of Kel'Voreth', 2018-10-24, https://www.youtube.com/watch?v=ClWySlrnkuU&t=1913. Timer at the start: 3:00; 3:00 on two frames."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 20 - The Fires of Kel'Voreth', 2018-10-24, https://www.youtube.com/watch?v=ClWySlrnkuU&t=1913. Timer at the start: 3:00; 3:00 on two frames. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 9', 2018-10-07, https://www.youtube.com/watch?v=ton8YvqSm3g&t=2446."
   },
   {
    "id": 488,
    "name": "Ride the Updraft",
    "duration_ms": 120000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 20 - The Fires of Kel'Voreth', 2018-10-24, https://www.youtube.com/watch?v=ClWySlrnkuU&t=2382. Timer at the start: 2:00; 2:00 on two frames, 0/8."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 20 - The Fires of Kel'Voreth', 2018-10-24, https://www.youtube.com/watch?v=ClWySlrnkuU&t=2382. Timer at the start: 2:00; 2:00 on two frames, 0/8. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 9', 2018-10-07, https://www.youtube.com/watch?v=ton8YvqSm3g&t=2947."
   },
   {
    "id": 491,
    "name": "Voreth Vanquisher",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 22 - Assault on Kel'Voreth', 2018-10-25, https://www.youtube.com/watch?v=uLFs1lDMA-s&t=97. Timer at the start: 4:59 at the first frame; 4:59 on the first two frames (31%: the kill that started it counted), 4:58 after: 5:00 inferred."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 22 - Assault on Kel'Voreth', 2018-10-25, https://www.youtube.com/watch?v=uLFs1lDMA-s&t=97. Timer at the start: 4:59 at the first frame; 4:59 on the first two frames (31%: the kill that started it counted), 4:58 after: 5:00 inferred. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 8', 2018-10-02, https://www.youtube.com/watch?v=zx9Q0qlVSuQ&t=3489."
+  },
+  {
+   "id": 492,
+   "name": "Battlesworn Medallion Collector",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 8', 2018-10-02, https://www.youtube.com/watch?v=zx9Q0qlVSuQ&t=4469. Timer at the start: 5:00; 5:00 on two frames at 1/4 (the first pickup started it and counted), 4:58 at 4470.5; no HUD at 4469."
   },
   {
    "id": 493,
@@ -799,7 +970,7 @@
    "name": "Wrecking the Bio-Mech",
    "duration_ms": 150000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=42. Timer at the start: 2:30; 2:30 on two frames."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=3555. Timer at the start: 2:30; 2:30 on two frames at 15% (a kill started it and counted), 2:28 at 3556.5; no HUD at 3555. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=42."
   },
   {
    "id": 504,
@@ -813,14 +984,14 @@
    "name": "Lowland Lavender Eggs",
    "duration_ms": 160000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=31. Timer at the start: 2:40; 2:40 on two frames, 1/6 (the first egg started it), 2:38 after."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=2268. Timer at the start: 2:40; 2:40 on two frames at 1/6 (the first pickup started it and counted), 2:38 at 2269.5; no HUD at 2268. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=31."
   },
   {
    "id": 507,
    "name": "Augmented Menaces",
    "duration_ms": 210000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=1673. Timer at the start: 3:30; 3:30 on two frames (34%: the kill that started it counted)."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=2829. Timer at the start: 3:30; 3:30 on two frames at 71% (kills started it and counted), 3:28 at 2830.5; no HUD at 2829. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=1673."
   },
   {
    "id": 511,
@@ -841,7 +1012,7 @@
    "name": "Shock to Your Systems",
    "duration_ms": 90000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=1982. Timer at the start: 1:30; 1:30 on two frames; time-tiered: the medal time 0:45 is 1:30 minus the 45000 ms tier."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=3054. Timer at the start: 1:30; 1:30 on two frames, tiers 0:45/1:30 left (limit - 45 s, limit), 1:28 at 3055.5; no HUD at 3054. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=1982."
   },
   {
    "id": 517,
@@ -883,7 +1054,7 @@
    "name": "A Quick Snog(lug)",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 11 - The Spider's Web', 2018-10-21, https://www.youtube.com/watch?v=jcd16h1UZfw&t=1722. Timer at the start: 3:00; 3:00 on two frames, percentage goal."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 40', 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=1761. Timer at the start: 3:00; 3:00 on two frames at 66% (kills started it and counted), 2:59 at 1762.5, 2:57 at 1763.5; no HUD at 1761. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 11 - The Spider's Web', 2018-10-21, https://www.youtube.com/watch?v=jcd16h1UZfw&t=1722."
   },
   {
    "id": 528,
@@ -900,11 +1071,25 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 19 - The Woodhaven Watcher & Gargantuan Troubles', 2018-11-25, https://www.youtube.com/watch?v=DmPXlaJapXs&t=1674. Timer at the start: 2:00; 2:00 at the first frame, 1/8 (the first Lolli-Lopp licked started it), 1:58 a second later."
   },
   {
+   "id": 534,
+   "name": "Douse the Ghostpyre",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 35', 2018-11-22, https://www.youtube.com/watch?v=yfWlym6QxtE&t=708. Timer at the start: 4:59; 4:59 at 46% from the banner's first frame at 708.5 (none at 708.25, 4 fps) to 709.25, then 4:58: the first value is one second under the limit here, as for Elemental Extermination, so 300 s."
+  },
+  {
+   "id": 535,
+   "name": "End the Suffering",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 35', 2018-11-22, https://www.youtube.com/watch?v=yfWlym6QxtE&t=157. Timer at the start: 5:00; 5:00 at 34% (kills started it and counted) from the banner's first frame at 157.75 (none at 157.5, 4 fps) to 158.25, 4:58 at 158.5. A Dominion playthrough: 535 is the Dominion copy, 1081 the Exile one."
+  },
+  {
    "id": 549,
    "name": "Who Ya Gunna Call?",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 41 - Desert Moonshine', 2018-11-02, https://www.youtube.com/watch?v=EAeZVcP5kWY&t=935. Timer at the start: 5:00; 5:00 on two frames (17%: the kill that started it counted); the banner came back at 1089.5 with 2:25, as a 300 s run started at 935.5 would show. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=8UDRb9eEIxg&t=6."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=731. Timer at the start: 5:00; 5:00 on the first frame at 23% (a kill started it and counted), 4:59 at 731.5. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 41 - Desert Moonshine', 2018-11-02, https://www.youtube.com/watch?v=EAeZVcP5kWY&t=935; Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=8UDRb9eEIxg&t=6."
   },
   {
    "id": 550,
@@ -925,14 +1110,14 @@
    "name": "Picking the Desert Rose",
    "duration_ms": 210000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=5-NOrvMJoo0&t=6. Timer at the start: 3:29; HUD fades in at 0:06.75, 03:29 clear at 0:07.0, ticks to 03:28 at ~0:07.5; Malgrave."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 18', 2018-11-02, https://www.youtube.com/watch?v=XzSjGebK0Xc&t=2288. Timer at the start: 3:30; a second HUD appears at 2288 beside Scrapping the Scrab: 3:30 on two frames at 1/5 (the first rose started it and counted), 3:28 at 2289. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=5-NOrvMJoo0&t=6."
   },
   {
    "id": 553,
    "name": "Efficiency is Key",
    "duration_ms": 480000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=TrgLsEY7w8Y&t=7. Timer at the start: 7:59; HUD fades in at 0:07.25 with 07:59, ticks to 07:58 at ~0:08.0; Malgrave (video title 'Efficency is Key')."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=1566. Timer at the start: 8:00; 8:00 on the first frame at 10% (a kill started it and counted). The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=TrgLsEY7w8Y&t=7."
   },
   {
    "id": 554,
@@ -942,11 +1127,18 @@
    "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=mwnLzJzGaBc&t=6. Timer at the start: 1:19; HUD fades in at 0:06.5, 01:19 clear at 0:06.75, ticks to 01:18 at ~0:07.25; Malgrave."
   },
   {
+   "id": 557,
+   "name": "Tar and Feather",
+   "duration_ms": 600000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=5764. Timer at the start: 10:00; 10:00 on two frames at 0/7 (flag 0x04: starts at its place), 9:57 at 5766."
+  },
+  {
    "id": 558,
    "name": "Stolen Goods",
    "duration_ms": 210000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=LtJQl1lcESs&t=6. Timer at the start: 3:29; HUD fades in at 0:06.75 with 03:29, ticks to 03:28 at ~0:07.5; tiers 10/20/30; Malgrave."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=4213. Timer at the start: 3:30; 3:30 on two frames at 1/10 (no flag 0x04: the first stolen good started it and counted), 3:28 at 4214. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=LtJQl1lcESs&t=6."
   },
   {
    "id": 559,
@@ -967,14 +1159,14 @@
    "name": "Spider Stomping",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-25, https://www.youtube.com/watch?v=xQ-FUtgXq_8&t=6. Timer at the start: 4:59; HUD at 0:06.25 with 04:59, ticks to 04:58 at ~0:07.0; agrees with Justino. The same time in: Justino “Jsnow” Nievas, 2014-06-18, https://www.youtube.com/watch?v=ftWg3zqu4_w&t=34."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 22', 2018-11-07, https://www.youtube.com/watch?v=d2Ug33ZNTys&t=1353. Timer at the start: 5:00; 5:00 on two frames at 23% (a kill started it and counted), 4:58 at 1354. The same time in: Kirsti, 'Let's Play WildStar [Part 116] - Dangers of the Desert', 2015-06-01, https://www.youtube.com/watch?v=FpBOP5VG2YM&t=138; Wildstar Academy, 2014-08-25, https://www.youtube.com/watch?v=xQ-FUtgXq_8&t=6; Justino “Jsnow” Nievas, 2014-06-18, https://www.youtube.com/watch?v=ftWg3zqu4_w&t=34."
   },
   {
    "id": 574,
    "name": "Murgh Slayer",
    "duration_ms": 240000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=Jw7Y7YpbNpA&t=6. Timer at the start: 3:59; HUD fades in at 0:06.5 with 03:59, ticks to 03:58 at ~0:07.25; Malgrave."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=8269. Timer at the start: 4:00; 4:00 on the first frame at 51% (a kill started it and counted). The same time in: Kirsti, 'Let's Play WildStar [Part 116] - Dangers of the Desert', 2015-06-01, https://www.youtube.com/watch?v=FpBOP5VG2YM&t=1378; Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=Jw7Y7YpbNpA&t=6."
   },
   {
    "id": 575,
@@ -988,7 +1180,7 @@
    "name": "Roan Skulls",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=iMQQqn4F00g&t=6. Timer at the start: 2:59; HUD at 0:06.0 with 02:59, ticks to 02:58 at ~0:06.75; Malgrave."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=10329. Timer at the start: 3:00; 3:00 on two frames at 1/5 (no flag 0x04: the first skull started it and counted). The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=iMQQqn4F00g&t=6."
   },
   {
    "id": 577,
@@ -1009,7 +1201,7 @@
    "name": "A Spirited Climb",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 42 - The Terminus Complex', 2018-11-02, https://www.youtube.com/watch?v=EvVxcemutV0&t=1087. Timer at the start: 3:00; 3:00 on two frames; time-tiered: the medal times 2:25 / 2:40 are 3:00 minus the tiers 35000 / 20000 ms. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=E1UD7dBmnwE&t=7."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=8890. Timer at the start: 3:00; 3:00 on the first frame, tiers 2:25/2:40/2:55 left (limit - 35 s, limit - 20 s, limit - 5 s). The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 42 - The Terminus Complex', 2018-11-02, https://www.youtube.com/watch?v=EvVxcemutV0&t=1087; Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=E1UD7dBmnwE&t=7."
   },
   {
    "id": 581,
@@ -1023,7 +1215,21 @@
    "name": "Storming the Flamedancers",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=92aeL8U4QHQ&t=6. Timer at the start: 4:59; HUD first seen at 0:07.0 with 04:59 (2 fps sampling, none at 0:06.5), ticks to 04:58 by 0:07.5; Malgrave."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=2029. Timer at the start: 4:59; 4:59 on the first frame at 24% (a kill started it and counted): a 300 s run. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=92aeL8U4QHQ&t=6."
+  },
+  {
+   "id": 606,
+   "name": "Life Splice",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 27', 2018-11-13, https://www.youtube.com/watch?v=rLtFAZT1oQc&t=6402. Timer at the start: 5:00; 5:00 on two frames at 0/30, 4:58 at 6403.5; no HUD at 6402."
+  },
+  {
+   "id": 610,
+   "name": "Coastal Scarhide Executioner",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 27', 2018-11-13, https://www.youtube.com/watch?v=rLtFAZT1oQc&t=3604. Timer at the start: 5:00; 5:00 on two frames at 17% (kills started it and counted), 4:58 at 3605.5; no HUD at 3604."
   },
   {
    "id": 620,
@@ -1040,6 +1246,13 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=1655. Timer at the start: 5:00; 5:00 on two frames at 0/25 under an NPC window (flag 0x04, starts at its place), 4:58 at 1656. Earlier recordings read 180 s (Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=W-LYIYlWV-w&t=13); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1199); the most recent one is used."
   },
   {
+   "id": 647,
+   "name": "Tanglevine Trouble",
+   "duration_ms": 420000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 29', 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2959. Timer at the start: 7:00; 7:00 on two frames at 22% (kills started it and counted), 6:58 at 2961; no HUD at 2959."
+  },
+  {
    "id": 649,
    "name": "This Ain't No Bathtub Hooch!",
    "duration_ms": 60000,
@@ -1051,28 +1264,105 @@
    "name": "Grimvault Reaper",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 43 - The Indestructable Wall (Final)', 2018-11-02, https://www.youtube.com/watch?v=pnmU9KW--VE&t=2345. Timer at the start: 4:57 at +2.5 s; computed: an NPC window hides the start; 4:57 left 2.5 s after the banner (2345.0), so 5:00."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 24', 2018-11-09, https://www.youtube.com/watch?v=ruuZRgLYlWQ&t=1523. Timer at the start: 5:00; 5:00 on the first frame at 11% (a kill started it and counted), 4:59 at 1524; no HUD at 1523. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 43 - The Indestructable Wall (Final)', 2018-11-02, https://www.youtube.com/watch?v=pnmU9KW--VE&t=2345."
   },
   {
    "id": 662,
    "name": "View From a Hill",
    "duration_ms": 120000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 33 - The Ekose's Elegy', 2018-10-30, https://www.youtube.com/watch?v=l3DeahmxNIg&t=260. Timer at the start: 2:00; 2:00 on two frames; time-tiered: the medal times 0:45 / 1:00 are 2:00 minus the tiers 75000 / 60000 ms."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 34', 2018-11-20, https://www.youtube.com/watch?v=qH9foYuzoBc&t=1196. Timer at the start: 2:00; 2:00 on two frames, tiers 0:45/1:00/2:00 left (limit - 75 s, limit - 60 s, limit), 1:58 at 1197.5; no HUD at 1196. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 33 - The Ekose's Elegy', 2018-10-30, https://www.youtube.com/watch?v=l3DeahmxNIg&t=260."
+  },
+  {
+   "id": 672,
+   "name": "Elemental Extermination",
+   "duration_ms": 600000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 29', 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=4335. Timer at the start: 9:59; 9:59 at 1% from the banner's first frame (4335.75, none at 4335.5) on four frames at 4 fps, then 9:58 at 4336.75 and one second a second: the first value is one second under the limit here, as in the 2014 clients, so 600 s (a limit of 9:59 is not a round time)."
+  },
+  {
+   "id": 673,
+   "name": "A Bouquet of Willoweep",
+   "duration_ms": 600000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 29', 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=783. Timer at the start: 10:00; 10:00 on two frames at 1/6 (the first pickup started it and counted), 9:58 at 784; no HUD at 782.5."
+  },
+  {
+   "id": 675,
+   "name": "Hard as Iron",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=5871. Timer at the start: 6:00; 6:00 on two frames at 9% (a kill started it and counted), 5:58 at 5872."
+  },
+  {
+   "id": 676,
+   "name": "Airdrop Gone Wrong",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 17', 2018-10-31, https://www.youtube.com/watch?v=75Gnbj6rpDk&t=3199. Timer at the start: 5:00; 5:00 on two frames at 1/10 (no flag 0x04: the first Depot Supplies started it and counted), 4:58 at 3200."
   },
   {
    "id": 680,
    "name": "Race to the Unknown",
    "duration_ms": 112000,
    "provenance": "reference",
-   "basis": "Retail recording: ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=YISTZ4z37l4&t=35. Timer at the start: 1:51; time-tiered (HUD tier marks :00 / :45 / :56, matching client tiers 0/45000/56000 ms); HUD fades in at 35.25 s with 01:51 (clear), ticks to 01:50 at ~36.0 s; codex row also 01:51; read 111 s, duration_s assumes +1 s offset (112 = 2 x 56 gold mark)."
+   "basis": "Retail recording: ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=YISTZ4z37l4&t=35. Timer at the start: 1:51; started from the Codex (2014 client; the row read 'Race to the Unknown Failed!' before this retry); the tracker appears at 35.375 (none at 35.25, 8 fps) with 01:51, holds it to 36.0, 01:50 at 36.125: limit minus one second, so 112 s. Not a multiple of 5 s, but the client's medal tiers for this race are 45 and 56 s, and 112 s is twice 56."
   },
   {
    "id": 682,
    "name": "Tending the Garden",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 39 - The Luminai Project', 2018-11-01, https://www.youtube.com/watch?v=Gm4G7fytg0g&t=99. Timer at the start: 5:00; 5:00 on two frames (42%: the kill that started it counted)."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 39 - The Luminai Project', 2018-11-01, https://www.youtube.com/watch?v=Gm4G7fytg0g&t=99. Timer at the start: 5:00; 5:00 on two frames (42%: the kill that started it counted). The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 17', 2018-10-31, https://www.youtube.com/watch?v=75Gnbj6rpDk&t=4758."
+  },
+  {
+   "id": 683,
+   "name": "Podsweeper",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 17', 2018-10-31, https://www.youtube.com/watch?v=75Gnbj6rpDk&t=5192. Timer at the start: 2:00; 2:00 on two frames at 26% (a kill started it and counted), 1:58 at 5193.5."
+  },
+  {
+   "id": 684,
+   "name": "Gator Hater",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 17', 2018-10-31, https://www.youtube.com/watch?v=75Gnbj6rpDk&t=1978. Timer at the start: 6:00; 6:00 on two frames at 26% (a kill started it and counted), 5:58 at 1979.5."
+  },
+  {
+   "id": 685,
+   "name": "Claw and Staff",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 17', 2018-10-31, https://www.youtube.com/watch?v=75Gnbj6rpDk&t=4456. Timer at the start: 5:00; 5:00 on two frames at 14% under an NPC window (a kill started it and counted), 4:58 at 4457."
+  },
+  {
+   "id": 687,
+   "name": "Loot of the Lost",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 17', 2018-10-31, https://www.youtube.com/watch?v=75Gnbj6rpDk&t=92. Timer at the start: 5:00; 5:00 on two frames at 1/4 (no flag 0x04: the first pile started it and counted), 4:58 at 93."
+  },
+  {
+   "id": 688,
+   "name": "Dastardly Duskfangs",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 17', 2018-10-31, https://www.youtube.com/watch?v=75Gnbj6rpDk&t=5559. Timer at the start: 4:00; 4:00 on two frames at 12% (a kill started it and counted), 3:58 at 5560.5."
+  },
+  {
+   "id": 689,
+   "name": "Disarming Fingers",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 23', 2018-11-08, https://www.youtube.com/watch?v=StqAo21EmHQ&t=8580. Timer at the start: 4:58; the banner comes at 8580 (flag 0x04, 0/3), 4:58 at 8581 and 4:56 at 8583: a 300 s run (the 5:00 frame not sampled). The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 22', 2018-11-07, https://www.youtube.com/watch?v=d2Ug33ZNTys&t=8216."
+  },
+  {
+   "id": 693,
+   "name": "Get Off My Ship!",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 24', 2018-11-09, https://www.youtube.com/watch?v=ruuZRgLYlWQ&t=7154. Timer at the start: 5:00; 5:00 at 11% (a kill started it and counted) on the first frame with the HUD under a public event bar (1 fps), 4:58 at 7155, 4:57 at 7156; no HUD at 7150, a spell flash 7151-7153."
   },
   {
    "id": 700,
@@ -1093,7 +1383,7 @@
    "name": "Walatusk Meat",
    "duration_ms": 240000,
    "provenance": "reference",
-   "basis": "Retail recording: Menelamdir, 'WildStar Part 41 - Here Comes The Lopp (A Wigwalli Wedding Delayed)', 2018-12-02, https://www.youtube.com/watch?v=iL367Ypmmvw&t=1464. Timer at the start: 4:00; 4:00 on two frames at 1/5 (no flag 0x04: the first meat started it and counted), 3:58 at 1465."
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 41 - Here Comes The Lopp (A Wigwalli Wedding Delayed)', 2018-12-02, https://www.youtube.com/watch?v=iL367Ypmmvw&t=1464. Timer at the start: 4:00; 4:00 on two frames at 1/5 (no flag 0x04: the first meat started it and counted), 3:58 at 1465. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 12', 2018-10-22, https://www.youtube.com/watch?v=H2GGyQxfU1g&t=2600."
   },
   {
    "id": 708,
@@ -1107,14 +1397,14 @@
    "name": "Capital Trash",
    "duration_ms": 160000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 09 - A Tour of Illium', 2018-10-20, https://www.youtube.com/watch?v=Umk6iB4Wt4s&t=634. Timer at the start: 2:40; 2:40 at the first HUD frame (1/6: the first pickup started it), 2:38 a second later; an uncommon value, read twice."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 09 - A Tour of Illium', 2018-10-20, https://www.youtube.com/watch?v=Umk6iB4Wt4s&t=634. Timer at the start: 2:40; 2:40 at the first HUD frame (1/6: the first pickup started it), 2:38 a second later; an uncommon value, read twice. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 6', 2018-09-18, https://www.youtube.com/watch?v=drsvVDjloAY&t=39."
   },
   {
    "id": 737,
    "name": "Scrapping the Scrab",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=khGbrtQ5zvE&t=12. Timer at the start: 4:59; HUD fades in at 0:12.0 with 04:59, ticks to 04:58 at ~0:13.0; Malgrave."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 18', 2018-11-02, https://www.youtube.com/watch?v=XzSjGebK0Xc&t=2284. Timer at the start: 5:00; 5:00 on the first frame at 69% (a kill started it and counted), 4:58 at 2285. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=khGbrtQ5zvE&t=12."
   },
   {
    "id": 740,
@@ -1180,11 +1470,18 @@
    "basis": "Retail recording: Lactres, 2015-01-25, https://www.youtube.com/watch?v=oldfrbYrAeI&t=47. Timer at the start: 1:04; time-tiered (HUD tier marks 00 / 18 / 25); HUD appears 47.4 s with 01:04 (clear), ticks to 01:03 at ~48.2 s; read 64 s, duration_s assumes +1 s offset; Illium Obstacle Course; 2015 client. The same time in: Loremaster Aera, 2014-06-13, https://www.youtube.com/watch?v=TMTpOJaB1Uw&t=2."
   },
   {
+   "id": 957,
+   "name": "Just Keep Swinging",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 34', 2018-11-20, https://www.youtube.com/watch?v=qH9foYuzoBc&t=1352. Timer at the start: 6:00; 6:00 on four frames at 4 fps (1352.5-1353.25; none at 1352.25), tiers 3:00/4:30/6:00 left (limit - 180 s, limit - 90 s, limit), 5:58 at 1353.5."
+  },
+  {
    "id": 958,
    "name": "Shipside Delivery",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 14 - Into the Diluvian Depths', 2018-10-22, https://www.youtube.com/watch?v=K2AMgW7wcU4&t=1872. Timer at the start: 3:00; 3:00 on two frames, 0/3."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 14 - Into the Diluvian Depths', 2018-10-22, https://www.youtube.com/watch?v=K2AMgW7wcU4&t=1872. Timer at the start: 3:00; 3:00 on two frames, 0/3. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 6', 2018-09-18, https://www.youtube.com/watch?v=drsvVDjloAY&t=1377."
   },
   {
    "id": 963,
@@ -1192,6 +1489,13 @@
    "duration_ms": 135000,
    "provenance": "reference",
    "basis": "Retail recording: Lactres, 2015-06-07, https://www.youtube.com/watch?v=PpGRN8Qt_wA&t=47. Timer at the start: 2:14; HUD slides in at 47.7 s, 02:14 clearly legible from 48.0 s, ticks to 02:13 at ~48.7 s; read 2:14 = 134 s, duration_s assumes the +1 s offset (see summary); housing plot challenge; 2015 client. The same time in: DillonMeow, 2015-01-20, https://www.youtube.com/watch?v=Dqh26aDMrY8&t=10; wildstar, 2014-07-06, https://www.youtube.com/watch?v=tIfdpysuoY8&t=29."
+  },
+  {
+   "id": 973,
+   "name": "Red Light Green Light",
+   "duration_ms": 130000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=2446. Timer at the start: 2:10; 2:10 on the first frame, tiers 1:45/1:55/2:10 left (limit - 25 s, limit - 15 s, limit), 2:08 at 2447."
   },
   {
    "id": 974,
@@ -1205,7 +1509,7 @@
    "name": "Bird Watching",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=3163. Timer at the start: 3:00; 3:00 on two frames, 0/2."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=3163. Timer at the start: 3:00; 3:00 on two frames, 0/2. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=1979."
   },
   {
    "id": 989,
@@ -1220,6 +1524,27 @@
    "duration_ms": 100000,
    "provenance": "reference",
    "basis": "Retail recording: WildGuides, 2014-07-26, https://www.youtube.com/watch?v=M7cfKBsDlLE&t=24. Timer at the start: 1:39; housing challenge; HUD at 0:24.0 with 01:39 (0/25), ticks to 01:38 at ~0:24.75. The same time in: MoebiusGaming, 2014-06-10, https://www.youtube.com/watch?v=g_aS9pSWIzs&t=96."
+  },
+  {
+   "id": 991,
+   "name": "Holo-Visions",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 24', 2018-11-09, https://www.youtube.com/watch?v=ruuZRgLYlWQ&t=9270. Timer at the start: 3:00; 3:00 on two frames at 1/4, 2:58 at 9271; no HUD at 9269.5."
+  },
+  {
+   "id": 993,
+   "name": "Vile Evisceration",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', 2018-11-11, https://www.youtube.com/watch?v=xZeLIMBL320&t=2202. Timer at the start: 3:00; 3:00 on two frames under a spell flash at 28% (kills started it and counted), 2:58 at 2203; no HUD 2194-2201.5."
+  },
+  {
+   "id": 997,
+   "name": "Hacking the System",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', 2018-11-11, https://www.youtube.com/watch?v=xZeLIMBL320&t=5669. Timer at the start: 2:00; 2:00 on two frames at 9% (a pickup started it and counted; the objective names Data Bytes, creature 51777), 1:58 at 5670.5; no HUD at 5669."
   },
   {
    "id": 1000,
@@ -1264,6 +1589,48 @@
    "basis": "Retail recording: ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=yKt3Us7JVIk&t=8. Timer at the start: 2:29; Widowmaker (Grimvault); started from Codex; HUD fades in at 8.85 s with 02:29 (codex row also 02:29), ticks to 02:28 at ~9.75 s; END MEASURED: HUD showed 00:01 to the end, 00:00 never shown, 'Time Expired: Silver Achieved' at 2:38.6 = 149.75 s after the HUD appeared -> 150 s."
   },
   {
+   "id": 1008,
+   "name": "Smackdown in the Swamp",
+   "duration_ms": 600000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 35', 2018-11-22, https://www.youtube.com/watch?v=yfWlym6QxtE&t=7854. Timer at the start: 9:59; 9:59 at 73% from the banner's first frame at 7854.75 (none at 7854.5, 4 fps) to 7856.5, 9:58 at 7857: the first value is one second under the limit here, as for Elemental Extermination, so 600 s."
+  },
+  {
+   "id": 1009,
+   "name": "The Element of Destruction",
+   "duration_ms": 600000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 35', 2018-11-22, https://www.youtube.com/watch?v=yfWlym6QxtE&t=8768. Timer at the start: 10:00; 10:00 at 44% (kills started it and counted) from the banner's first frame at 8768.75 (none at 8768.5, 4 fps) to 8769.25, 9:58 at 8769.5."
+  },
+  {
+   "id": 1013,
+   "name": "Between a Rock and a Hot Place",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 27', 2018-11-13, https://www.youtube.com/watch?v=rLtFAZT1oQc&t=364. Timer at the start: 2:00; 2:00 at 364.5 at 49% (several kills started it and counted), 1:58 at 365; the HUD appears at 364 under a spell flash with its timer unreadable."
+  },
+  {
+   "id": 1015,
+   "name": "Subterranean Simians",
+   "duration_ms": 180000,
+   "provenance": "derived",
+   "basis": "The Exile copy of 1095 (the same name, objective text and tiers; the tables keep one row per faction), whose time a retail Dominion recording shows. 1095: Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', 2018-11-11, https://www.youtube.com/watch?v=xZeLIMBL320&t=7607. Timer at the start: 3:00; 3:00 on four frames at 4 fps at 31% (kills started it and counted), 2:58 at 7608.5; no HUD at 7607.25. A Dominion playthrough: 1095 is the Dominion copy (Empyreal Caverns), 1015 the Exile one."
+  },
+  {
+   "id": 1032,
+   "name": "Cannonball",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', 2018-11-11, https://www.youtube.com/watch?v=xZeLIMBL320&t=8509. Timer at the start: 3:00; 3:00 on the first frame at 0/10, 2:58 at 8509.5; no HUD at 8508.5."
+  },
+  {
+   "id": 1033,
+   "name": "Speedy Shroomery",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', 2018-11-11, https://www.youtube.com/watch?v=xZeLIMBL320&t=10200. Timer at the start: 3:00; 3:00 on two frames at 1/10 (the first pickup started it and counted; the objective names Cankershrooms, vitem 968), 2:58 at 10201; no HUD at 10199.5."
+  },
+  {
    "id": 1044,
    "name": "Skittering Slaughter",
    "duration_ms": 360000,
@@ -1282,7 +1649,7 @@
    "name": "The Gooed, the Bad, and the Ugly",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=3343. Timer at the start: 3:11 at +108 s; computed: the start HUD is behind an NPC window; 3:11 left 108 s after the banner came up (3343 to 3451) gives 299 s, so 5:00."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=3343. Timer at the start: 3:11 at +108 s; computed: the start HUD is behind an NPC window; 3:11 left 108 s after the banner came up (3343 to 3451) gives 299 s, so 5:00. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 3', 2018-09-10, https://www.youtube.com/watch?v=lF0yIyhHMYE&t=5651."
   },
   {
    "id": 1047,
@@ -1290,6 +1657,41 @@
    "duration_ms": 240000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=1531. Timer at the start: 4:00; 4:00 on two frames, 1/3 (tiers 3/5/7)."
+  },
+  {
+   "id": 1076,
+   "name": "Brain Drain",
+   "duration_ms": 220000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 36', 2018-11-23, https://www.youtube.com/watch?v=s-BcN7FxYtI&t=740. Timer at the start: 3:40; 3:40 at 56% (kills started it and counted) from the banner's first frame at 740.5 (none at 740.25, 4 fps) to 741.25; 3:22 at 758 and 3:20 at 759.5 agree."
+  },
+  {
+   "id": 1078,
+   "name": "Diagnostic Tests",
+   "duration_ms": 480000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 36', 2018-11-23, https://www.youtube.com/watch?v=s-BcN7FxYtI&t=1009. Timer at the start: 8:00; a notice covers the timer on the first frames, but the medal times beside it read 3:35/5:00/8:00 at 1009.5 (none at 1009) and 3:33/4:58 at 1010.5: with the client's tiers 265000/180000/0 ms they are the timer minus 265 s, minus 180 s and the timer itself, so the timer showed 8:00."
+  },
+  {
+   "id": 1079,
+   "name": "Resonance Runner",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 27', 2018-11-13, https://www.youtube.com/watch?v=rLtFAZT1oQc&t=2219. Timer at the start: 2:30; 2:30 on four frames at 4 fps after a 3-2-1 countdown (2219.25-2220.0), tiers 1:00/1:45/2:30 left (limit - 90 s, limit - 45 s, limit), 2:28 at 2220.25."
+  },
+  {
+   "id": 1080,
+   "name": "A Buzz Cut",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 36', 2018-11-23, https://www.youtube.com/watch?v=s-BcN7FxYtI&t=4233. Timer at the start: 2:00; 2:00 on two frames at 71% (kills started it and counted), 1:58 at 4234; no HUD at 4232.5."
+  },
+  {
+   "id": 1081,
+   "name": "End the Suffering",
+   "duration_ms": 300000,
+   "provenance": "derived",
+   "basis": "The Exile copy of 535 (the same name, objective text and tiers; the tables keep one row per faction), whose time a retail Dominion recording shows. 535: Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 35', 2018-11-22, https://www.youtube.com/watch?v=yfWlym6QxtE&t=157. Timer at the start: 5:00; 5:00 at 34% (kills started it and counted) from the banner's first frame at 157.75 (none at 157.5, 4 fps) to 158.25, 4:58 at 158.5. A Dominion playthrough: 535 is the Dominion copy, 1081 the Exile one."
   },
   {
    "id": 1083,
@@ -1310,14 +1712,35 @@
    "name": "Face Off",
    "duration_ms": 240000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 34 - The Derelict Silo', 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=836. Timer at the start: 3:59 at the first frame; 3:59 on the first three frames (16%: the kill that started it counted), 3:58 after: 4:00 inferred."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 34', 2018-11-20, https://www.youtube.com/watch?v=qH9foYuzoBc&t=5638. Timer at the start: 4:00; 4:00 at 16% on the first frame (a kill started it and counted), 3:59 at 5638.5, 3:58 at 5639; no HUD at 5637.5. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 34 - The Derelict Silo', 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=836."
   },
   {
    "id": 1087,
    "name": "Plasma Donors",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 34 - The Derelict Silo', 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=2313. Timer at the start: 5:00; 5:00 on two frames, 1/5 (the first kill started it)."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 34', 2018-11-20, https://www.youtube.com/watch?v=qH9foYuzoBc&t=3749. Timer at the start: 5:00; 5:00 on two frames at 1/5 (the first pickup started it and counted), 4:58 at 3750.5; no HUD at 3749. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 34 - The Derelict Silo', 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=2313."
+  },
+  {
+   "id": 1089,
+   "name": "Always A Bigger Fish",
+   "duration_ms": 600000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 41', 2018-11-27, https://www.youtube.com/watch?v=P-fFi40lxeY&t=488. Timer at the start: 10:00; 10:00 at 0/6 from the banner's first frame at 488.0 (none at 487.75, 4 fps) to 488.5, 9:58 at 489."
+  },
+  {
+   "id": 1093,
+   "name": "Star-Comm Decimation",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 41', 2018-11-27, https://www.youtube.com/watch?v=P-fFi40lxeY&t=274. Timer at the start: 5:00; 5:00 at 23% (kills started it and counted) from the banner's first frame at 274.75 (none at 274.5, 4 fps) to 275.25, 4:58 at 275.75."
+  },
+  {
+   "id": 1095,
+   "name": "Subterranean Simians",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', 2018-11-11, https://www.youtube.com/watch?v=xZeLIMBL320&t=7607. Timer at the start: 3:00; 3:00 on four frames at 4 fps at 31% (kills started it and counted), 2:58 at 7608.5; no HUD at 7607.25. A Dominion playthrough: 1095 is the Dominion copy (Empyreal Caverns), 1015 the Exile one."
   },
   {
    "id": 1096,
@@ -1325,6 +1748,20 @@
    "duration_ms": 165000,
    "provenance": "reference",
    "basis": "Retail recording: ZaFrostPet, 2014-07-10, https://www.youtube.com/watch?v=quS5GF0TAUI&t=5. Timer at the start: 2:44; housing FABkit (Strain Maw); HUD fades in at 0:05.25 with 02:44, ticks to 02:43 at ~0:06.0; HUD count 0/6 and text 'Save Slippery Jabbits by kicking the corrupted Jabbits into the...' (client table: tier 20, different text); non-round value read clearly."
+  },
+  {
+   "id": 1106,
+   "name": "Another Scruffy Mess",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 36', 2018-11-23, https://www.youtube.com/watch?v=s-BcN7FxYtI&t=4190. Timer at the start: 2:00; 2:00 on two frames, tiers 1:00/1:30/2:00 left (limit - 60 s, limit - 30 s, limit), 1:58 at 4191.5; no HUD at 4190."
+  },
+  {
+   "id": 1130,
+   "name": "Moving Mountains",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 41', 2018-11-27, https://www.youtube.com/watch?v=P-fFi40lxeY&t=3261. Timer at the start: 6:00; 6:00 on two frames at 53% (kills started it and counted), 5:58 at 3262.5; no HUD at 3261."
   }
  ]
 }

@@ -345,7 +345,7 @@ defmodule BezgelorWorld.ChallengeTest do
     {s, _} = Challenge.activate(s, @first_strike, 0, %{force: true})
     {s, out} = Challenge.progress(s, @first_strike, 20, 1_000)
     assert {9, 1} in results(out)
-    {_s, out} = Challenge.tick(s, 300_000, %{})
+    {_s, out} = Challenge.tick(s, Challenge.duration_ms(@first_strike), %{})
     assert {:reward, @first_strike, 2, false} in out
     assert completed_voice(info, out) == [nil]
 
