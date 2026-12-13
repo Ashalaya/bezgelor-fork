@@ -389,10 +389,15 @@ Within each area the most gameplay-relevant entries come first.
   only the packet models. Where: `spell/caster.ex`, see
   `docs/research/2026-10-10-spell-thresholds.md`. Status: designed, awaiting
   client check.
-- **ChargeRelease:** the current stage fires 200 ms after the key is released
-  unless pressed again (guards against the client's press/release pairs about
-  100 ms apart). NF ignores releases. Where: `spell/caster.ex`
-  `@release_grace`. Status: designed.
+- **ChargeRelease:** the current stage fires when the release arrives, with no
+  wait (2026-12-12). A 200 ms wait, called off by a press inside it, guarded
+  against press/release pairs about 100 ms apart while a key was held; the
+  client sends no such pairs (its press function 0x1403bd3d0 returns early for
+  a key already in its held list, and 0x1403bd8b0 sends the one release and
+  takes the key off the list; the pairs seen were taps). The release carries no
+  client time (ClientCastSpellContinuous: bag index, target, button bit), so
+  the server's clock decides the stage. NF ignores releases. Where:
+  `spell/caster.ex` `release/4`. Status: derived (client functions above).
 - **Default attack** follows the client: the Class table's
   `spell4IdAttackPrimary00` with a weapon in slot 16, else
   `spell4IdAttackUnarmed00`. NF reads the packet and does nothing. Where:

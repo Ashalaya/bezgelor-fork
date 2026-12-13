@@ -524,11 +524,10 @@ defmodule BezgelorWorld.Spell.Caster do
       {caster,
        cancel_actions ++ channel_actions ++ actions ++ charge_actions ++ threshold_actions}
     else
-      # A press while a ChargeRelease spell charges (a quick second tap, or the
-      # zone's repeat of a held key): it keeps charging, and a release just
-      # before it is called off.
-      {:ignore, spell4_id} ->
-        {cancel_release(caster, spell4_id), []}
+      # A press while a ChargeRelease spell charges (the zone's repeat of a
+      # held key): it keeps charging.
+      {:ignore, _spell4_id} ->
+        {caster, []}
 
       # A press of a spell the player is still casting (a double-tap of its key):
       # the cast goes on. The client's object for the press, if it made one, is
@@ -618,12 +617,6 @@ defmodule BezgelorWorld.Spell.Caster do
           do: fire_charge(caster, open, unit, now),
           else: close_threshold(caster, open, now)
 
-      %{kind: :charge, release_at: release_at} = open
-      when is_integer(release_at) and release_at <= now ->
-        if unit,
-          do: fire_charge(caster, open, unit, now),
-          else: close_threshold(caster, open, now)
-
       %{kind: :charge} = open ->
         charge_tick(caster, open, unit, now)
 
@@ -635,31 +628,26 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  @release_grace 200
-
   @doc """
   The player let go of an ability's key (a cast packet with ButtonPressed
   false). A charging ChargeRelease spell of that Spell4Base fires at its
-  current stage `@release_grace` ms later, unless a press of it comes first;
-  anything else ignores it (NexusForever ignores releases). The base is the
-  one the press named (the action bar's, which a Spell Surge alternate does
-  not change), falling back to the cast spell's own base.
+  current stage at once; anything else ignores it (NexusForever ignores
+  releases). The base is the one the press named (the action bar's, which a
+  Spell Surge alternate does not change), falling back to the cast spell's own
+  base.
 
-  The grace is a guard: a press of the spell that comes within it (a quick
-  second tap) calls the release off and the spell keeps charging. The zone's
+  The client sends one press when the key goes down and one release when it
+  comes up (0x1403bd3d0 returns early for a key already in its held list,
+  0x1403bd8b0 sends the release and takes the key off it), so no press of the
+  same key follows a release that a wait would have to catch. The zone's
   repeats of a held key (`Zone.Instance`, `:held_cast`) stop at the release.
   """
-  @spec release(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
-  def release(%__MODULE__{} = caster, spell4_base_id, _unit, now) do
+  @spec release(t(), non_neg_integer(), map() | nil, integer()) :: {t(), [action()]}
+  def release(%__MODULE__{} = caster, spell4_base_id, unit, now) do
     case charge_of(caster, spell4_base_id) do
-      {id, open} ->
-        open = Map.put(open, :release_at, now + @release_grace)
-
-        {%{caster | thresholds: Map.put(caster.thresholds, id, open)},
-         [{:schedule_threshold, @release_grace, id}]}
-
-      nil ->
-        {caster, []}
+      {_id, open} when unit != nil -> fire_charge(caster, open, unit, now)
+      {_id, open} -> close_threshold(caster, open, now)
+      nil -> {caster, []}
     end
   end
 
@@ -686,19 +674,6 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp with_pressed(request, %{id: pressed_id}, _alternate),
     do: Map.put(request, :pressed_spell4_id, pressed_id)
-
-  defp cancel_release(caster, spell4_id) do
-    case Map.get(caster.thresholds, spell4_id) do
-      %{kind: :charge} = open ->
-        %{
-          caster
-          | thresholds: Map.put(caster.thresholds, spell4_id, Map.put(open, :release_at, nil))
-        }
-
-      _ ->
-        caster
-    end
-  end
 
   @doc """
   The held key of `spell4_base_id` came up: forget the casts its repeats
@@ -1292,14 +1267,14 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # Is a ChargeRelease spell other than this press's held (open, not let go, not run out)?
+  # Is a ChargeRelease spell other than this press's held (open, not run out)?
   defp charging_other?(caster, spell4, request, threshold, now) do
     pressed_base = Map.get(request, :spell4_base_id) || Map.get(spell4, :base_spell_id)
 
     user_initiated?(request) and is_nil(threshold) and is_nil(Map.get(request, :item_use)) and
       Enum.any?(caster.thresholds, fn {_id, open} ->
         Map.get(open, :kind) == :charge and charge_base(open) != pressed_base and
-          is_nil(Map.get(open, :release_at)) and Map.get(open, :expires_at, now) > now
+          Map.get(open, :expires_at, now) > now
       end)
   end
 
