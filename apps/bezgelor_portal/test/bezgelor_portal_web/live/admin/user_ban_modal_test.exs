@@ -33,7 +33,11 @@ defmodule BezgelorPortalWeb.Admin.UserBanModalTest do
     account = account()
     {:ok, view, _html} = live(conn, ~p"/admin/users/#{account.id}")
 
-    for selector <- ["#ban-modal button", "#ban-modal button[aria-label=close]", "#ban-modal .modal-backdrop button"] do
+    for selector <- [
+          "#ban-modal button",
+          "#ban-modal button[aria-label=close]",
+          "#ban-modal .modal-backdrop button"
+        ] do
       view |> element("button", "Ban/Suspend") |> render_click()
       assert has_element?(view, "dialog#ban-modal[open]")
 
@@ -50,7 +54,10 @@ defmodule BezgelorPortalWeb.Admin.UserBanModalTest do
     assert has_element?(view, "dialog#ban-modal[open]")
 
     view
-    |> form("#ban-modal form[phx-submit=ban_account]", %{"reason" => "Cheating", "duration" => "7"})
+    |> form("#ban-modal form[phx-submit=ban_account]", %{
+      "reason" => "Cheating",
+      "duration" => "7"
+    })
     |> render_submit()
 
     assert Accounts.get_active_suspension(account)
