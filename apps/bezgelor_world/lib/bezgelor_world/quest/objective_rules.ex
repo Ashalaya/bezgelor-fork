@@ -970,9 +970,24 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # names 36601. On unless `construction_wait_steps: false`.
   @construction_units %{13_760 => {36_601, 12.0}}
 
+  # Steps to watch a scene retail's server script played, done by being at it, on the same terms as the
+  # construction wait above. "Watch Mitsy feed Wiggles the medicine" (Splorg Sniffles 5063, 7315; GitHub
+  # #1960, report 2549): ActivateEntity on TargetGroup 7599, the personal-phase Mr. Wiggles "Happy
+  # Vignette" 20499 (no activate spell, no gossip), sequential after "Return to Mitsy" (7314). Its
+  # designed spawn stands on the step's marker beside Mitsy (WorldLocation2 14794), and nothing completed
+  # the step. Reach 10 m, ours: the scene is watched from where Mitsy is talked to (her captured spawn
+  # stands 2.8 m from Wiggles', the personal-phase one 5 m). Our choice, not retail evidence
+  # (docs/design/designed-values.md, Quests).
+  @watch_units %{7_315 => {20_499, 10.0}}
+
   defp construction_entry(creature_id) do
-    Enum.find(@construction_units, fn {_objective, {unit, _reach}} -> unit == creature_id end)
+    Enum.find(Map.merge(@construction_units, @watch_units), fn {_objective, {unit, _reach}} ->
+      unit == creature_id
+    end)
   end
+
+  defp watch_unit?(creature_id),
+    do: Enum.any?(@watch_units, fn {_objective, {unit, _reach}} -> unit == creature_id end)
 
   defp approach_reach(creature_id) do
     case construction_entry(creature_id) do
@@ -988,7 +1003,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       (creature_id in Map.values(@designed_approach_units) and
          Application.get_env(:bezgelor_world, :designed_approach_steps, false)) or
         (construction_unit?(creature_id) and
-           Application.get_env(:bezgelor_world, :construction_wait_steps, true))
+           Application.get_env(:bezgelor_world, :construction_wait_steps, true)) or
+        watch_unit?(creature_id)
 
   # Steps done by standing in their unit, only while that step is the open one, by creature:
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is
