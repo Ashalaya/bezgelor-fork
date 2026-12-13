@@ -7761,6 +7761,11 @@ See [discord-link.md](discord-link.md).
   action. 72 hours covers a weekend of unanswered requests and is short enough that a player who
   linked the wrong Discord account is not stuck for long. Where:
   `BezgelorDb.Accounts:@discord_relink_cooldown_seconds`. Status: designed.
+- **A staff removal of a link (Remove link on the admin user page) starts no cooldown and needs
+  `users.reset_2fa`.** Why: staff remove a link after verifying the owner, usually so the Discord user
+  can link the account that replaced a closed one; a wait would only delay that. `users.reset_2fa` is
+  the permission of the other identity reset, the 2FA reset. Where: `BezgelorDb.Accounts.unlink_discord/2`
+  (`by:`), `BezgelorPortalWeb.AdminEvents`. Status: designed.
 - **Link and unlink need a fresh password, or an authenticator code when two-step verification is on;
   the link must reach Discord within 60 seconds of it and come back within 10 minutes.** Why: a signed-in
   session left open must not be enough to attach someone's Discord account; 60 seconds is the

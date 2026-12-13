@@ -73,6 +73,11 @@ strings, the API version in the path). Discord's authorization server metadata
 * The user search has **Discord User ID**: the linked account and its characters (`users.view`, the
   permission of the user pages).
 * A rename can carry the requester's Discord user id (above).
+* **Remove link** on the user page (`users.reset_2fa`, the other identity reset) removes an account's
+  link, a closed account's included. A closed account keeps its link, so this is how a player who
+  closed an account and opened a new one links the same Discord user again. Verify the owner first,
+  as for a 2FA reset. It is audited as `user.discord_unlink` under the staff account and starts no
+  cooldown: the Discord user can link the new account at once.
 
 ## Setup
 
