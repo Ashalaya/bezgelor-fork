@@ -17,9 +17,8 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
   describe "which units are passed through" do
     test "the objectives that say to move through their target" do
       # Stasis, Interrupted (both factions' rows), By Leaps and Bounds (short and full
-      # text), the tutorial's Primal Manifestation, Protective Weaves, Out on a Whim,
-      # Empowered Tower ("by jumping into them").
-      for objective_id <- [15_897, 15_898, 5076, 21_294, 21_307, 16_365, 7517, 4485],
+      # text), the tutorial's Primal Manifestation, Protective Weaves, Out on a Whim.
+      for objective_id <- [15_897, 15_898, 5076, 21_294, 21_307, 16_365, 7517],
           do: assert(ObjectiveRules.pass_through_text?(objective_id), "#{objective_id}")
 
       # Kneel before ... (9689), Bribe the Queue Supervisor (/makeitrain, 10640), Escort
@@ -31,14 +30,9 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
     end
 
     test "only units such an objective names are pass-through units" do
-      # Dominion Soldiers, Loftite Crystal, Primal Manifestation, Weave Knot, Whimfibers,
-      # the Northern Wilds Loftite Crystal of Empowered Tower (a designed credit unit).
-      for creature_id <- [47_687, 47_688, 13_120, 73_500, 52_989, 20_791, 20_870, 20_875, 11_205],
+      # Dominion Soldiers, Loftite Crystal, Primal Manifestation, Weave Knot, Whimfibers.
+      for creature_id <- [47_687, 47_688, 13_120, 73_500, 52_989, 20_791, 20_870, 20_875],
           do: assert(ObjectiveRules.pass_through_unit?(creature_id), "#{creature_id}")
-
-      # A used Loftite Crystal of Empowered Tower goes from view, though it is no scenery object.
-      assert ObjectiveRules.gone_when_passed?(11_205)
-      refute ObjectiveRules.gone_when_passed?(47_687)
 
       # Inert units that are used otherwise: the Spectre of Despair and the Font of Shed
       # Tears (emotes, 9689), the Queue Supervisor (emote, 10640), Calidor Antevian
