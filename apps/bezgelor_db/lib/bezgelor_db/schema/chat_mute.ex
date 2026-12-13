@@ -16,9 +16,6 @@ defmodule BezgelorDb.Schema.ChatMute do
   @doc "The modes a mute can have."
   def modes, do: @modes
 
-  @doc "Is this a shadow mute?"
-  def shadow?(%__MODULE__{mode: mode}), do: mode == "shadow"
-
   schema "chat_mutes" do
     belongs_to :character, BezgelorDb.Schema.Character
     field :account_id, :integer
