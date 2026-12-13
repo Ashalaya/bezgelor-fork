@@ -135,9 +135,14 @@ defmodule BezgelorWorld.Zone.SceneProps do
   def unrun_event?(_creature_id), do: false
 
   # Corpses (designed, 2026-12-02): a "Fallen Soldier - Northern Wilds - Flavor NPC" lying dead
-  # aggroed and attacked a player. The client tables carry no "drawn dead" field the server can
-  # read (not the flags, the display or the visual type); the designers' own Creature2
-  # descriptions mark them: a corpse word in the name part ("[CORPSE] Rusthorn Runner", "Dead
+  # aggroed and attacked a player. The client draws a unit dead from its creation when its Creature2
+  # `uiFlags` has 0x100 (#1531): ServerEntityCreate (WildStar64 0x140456960) copies the row's flag
+  # words onto the unit (0x140458a40: flags +0x24, uiFlags +0x28) and, with 0x100 in the second,
+  # sets the corpse flag (+0x1348) and Health 0, whatever health the create carries; the animation
+  # update (0x14046cdc0) then plays the death sequence. Only ServerUnitFlags (0x0889) without the bit
+  # stands it up. 345 spawned creatures (1,995 spawns) have it, among them Lieutenant Jareus
+  # (25031), a body players examine, who aggroed Exiles and fought lying down. The designers' own
+  # Creature2 descriptions mark corpses too: a corpse word in the name part ("[CORPSE] Rusthorn Runner", "Dead
   # Falkrin", "Fallen Trooper Corpse") and a flavor, corpse, prop or quest object label ("Flavor
   # NPC", "Flavor Corpse", "spawns ... as prop", "Quest Object"). 130 spawned creatures match
   # (1,011 spawns), 72 of them not objects (736 spawns): they could aggro.
@@ -149,17 +154,20 @@ defmodule BezgelorWorld.Zone.SceneProps do
   # spawned creatures (409 spawns), every one a corpse or an object. "Fallen" still needs the
   # label: it names live units too ("Fallen Sigil of Pain - Invisible Unit").
   @corpse_word ~r/\b(corpses?|dead|bod(y|ies)|slain|deceased|remains|carcass|cadavers?)\b/i
+  # Creature2 uiFlags: the client creates the unit as a corpse (see above).
+  @drawn_dead 0x100
   @fallen ~r/\bfallen\b/i
   @corpse_label ~r/flavor|corpse|\bprop\b|quest object/i
 
-  @doc "Does the Creature2 row describe a corpse (see the comment above)?"
+  @doc "Does the Creature2 row mark or describe a corpse (see the comment above)?"
   @spec row_corpse?(map()) :: boolean()
   def row_corpse?(row) do
     description = Map.get(row, :description) || ""
     head = description |> String.split(" - ", parts: 2) |> hd()
     shown = BezgelorData.Names.text(Map.get(row, :localizedTextIdName)) || ""
 
-    Regex.match?(@corpse_word, head) or Regex.match?(@corpse_word, shown) or
+    Bitwise.band(Map.get(row, :uiFlags) || 0, @drawn_dead) != 0 or
+      Regex.match?(@corpse_word, head) or Regex.match?(@corpse_word, shown) or
       (Regex.match?(@fallen, head) and Regex.match?(@corpse_label, description))
   end
 

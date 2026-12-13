@@ -1381,10 +1381,14 @@ Within each area the most gameplay-relevant entries come first.
 ## Combat: creatures
 
 - **Corpses never fight (2026-12-02).** Dead bodies spawned as creatures aggroed and fought back (a "Fallen
-  Soldier" attacked a player; the Landing Site's Dead Crash Victims hit back and dropped loot). The client
-  tables have no "drawn dead" field the server can read; the designers' names have: a corpse word (corpse,
-  dead, deceased, remains, carcass, cadaver, body, slain) in the description's name part or in the name
-  players see, or "fallen" with a flavor, corpse, prop or quest object label. About 200 spawned creatures.
+  Soldier" attacked a player; the Landing Site's Dead Crash Victims hit back and dropped loot). A corpse is
+  a unit the client draws dead, Creature2 `uiFlags` 0x100 (2026-12-13, #1531: Lieutenant Jareus, 25031, a
+  body players examine, aggroed Exiles and fought lying down; ServerEntityCreate, WildStar64 0x140456960,
+  copies the row's flag words onto the unit and with 0x100 sets its corpse flag and Health 0, whatever the
+  create says: 345 spawned creatures, 1,995 spawns), or one the designers' names call so: a corpse word
+  (corpse, dead, deceased, remains, carcass, cadaver, body, slain) in the description's name part or in the
+  name players see, or "fallen" with a flavor, corpse, prop or quest object label. The flag adds 179
+  spawned creatures (578 spawns) the names missed.
   One with something to use (an activate spell or text, a quest, a path mission) keeps it and never starts a
   fight (`corpse`); one with nothing to use is a scene prop (never attackable), lowered onto the ground like a
   creature, not sent at its captured height (2026-12-03: so sent, a Dead Crash Victim floated about 1 m up).
