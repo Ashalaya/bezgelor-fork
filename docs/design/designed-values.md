@@ -9134,7 +9134,7 @@ it is designed.
 Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 `docs/research/2026-10-11-events-challenges.md`. NexusForever has none.
 
-- `Time limit 5 minutes for every challenge` — no table column; NF's capture notes on ServerChallengeUpdate: "varies, most commonly 5 minutes" — `Challenge:@duration_ms` — designed (reference)
+- `Time limit per challenge: a retail time where a source shows one, else 5 minutes` — no table column: the retail server sent it (ServerChallengeUpdate TimeTotalActive; NF's capture notes: "varies, most commonly 5 minutes"). A challenge whose timer a retail recording shows at the start is listed in `apps/bezgelor_data/priv/data/designed_challenge_durations.json` with the recording in `basis` (Record Time 315: 4 minutes, FlamingGnats 2018-10-19); the rest keep 5 minutes until a source is found — `Challenge.duration_ms/1` — reference (listed), designed (the 5-minute default) (2026-12-13)
 - `Cooldown 30 minutes after a completion or a failure` — NF's notes: "typically 30 minutes" — `Challenge:@cooldown_ms` — designed (reference)
 - `Out of the area: 10 s to come back before the challenge fails` — NF's notes: "typically 10 seconds" — `Challenge:@area_fail_ms` — designed (reference)
 - `Unlock on entering the challenge's area (worldZoneIdRestriction, else worldZoneId)` — the log groups by zone; area entry avoids a flood of 28 "Unlocked!" popups per zone — `Challenge.area_index/0` — designed

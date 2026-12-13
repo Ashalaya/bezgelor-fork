@@ -1,0 +1,18 @@
+{
+ "_comment": [
+  "How long each challenge runs (BezgelorWorld.Challenge.duration_ms/1). The client tables have no column for it: the",
+  "retail server sent it in ServerChallengeUpdate (TimeTotalActive), and NexusForever's captures note it 'varies, most",
+  "commonly 5 minutes'. A challenge not listed here runs 5 minutes (docs/design/designed-values.md, Challenges).",
+  "Add a challenge when a retail source shows its time: a recording of the challenge's timer at the start, with the",
+  "video's URL and the moment in `basis`."
+ ],
+ "challenges": [
+  {
+   "id": 315,
+   "name": "Record Time",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 05 - Feralplain Testing Range', 2018-10-19, https://www.youtube.com/watch?v=DApHEKFYoEk&t=1190. The timer reads 4:00 when the challenge comes up (19:51.1), 3:59 a second later, and 1:50 at 22:00, 129 s after the start, as a 240 s timer would."
+  }
+ ]
+}

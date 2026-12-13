@@ -46,9 +46,10 @@ defmodule BezgelorWorld.Challenge do
       `worldLocation2IdStartLocation` when it has one, by itself on its first
       counted kill, use, touch or cast when it has no flag 0x04 (Record Time's
       first Data Beacon), else on walking into its start place;
-    * designed times (NexusForever's capture notes: "most commonly 5
-      minutes", cooldown "typically 30 minutes", area fail "typically 10
-      seconds").
+    * the time limit per challenge (`duration_ms/1`: a retail time from
+      `designed_challenge_durations.json`, else 5 minutes, NexusForever's
+      capture notes: "varies, most commonly 5 minutes"); designed cooldown
+      ("typically 30 minutes") and area fail ("typically 10 seconds").
   """
 
   import Bitwise
@@ -92,9 +93,47 @@ defmodule BezgelorWorld.Challenge do
 
   @type t :: %__MODULE__{}
 
-  @doc "Designed times: `%{duration_ms, cooldown_ms, area_fail_ms}`."
+  @doc "Designed times: `%{duration_ms, cooldown_ms, area_fail_ms}` (`duration_ms`: the default, see `duration_ms/1`)."
   def times,
     do: %{duration_ms: @duration_ms, cooldown_ms: @cooldown_ms, area_fail_ms: @area_fail_ms}
+
+  @durations_file "designed_challenge_durations.json"
+
+  @doc """
+  How long challenge `id` runs, in ms. The client tables do not say: the retail server sent it
+  (ServerChallengeUpdate TimeTotalActive). A challenge whose time a retail source shows has it in
+  `apps/bezgelor_data/priv/data/designed_challenge_durations.json` (Record Time, 315: 4 minutes,
+  from a recording); any other runs #{div(@duration_ms, 60_000)} minutes, the time NexusForever's
+  captures saw most often.
+  """
+  @spec duration_ms(non_neg_integer()) :: pos_integer()
+  def duration_ms(id), do: Map.get(durations(), id, @duration_ms)
+
+  defp durations do
+    case :persistent_term.get({__MODULE__, :durations}, nil) do
+      nil ->
+        durations = load_durations()
+        :persistent_term.put({__MODULE__, :durations}, durations)
+        durations
+
+      durations ->
+        durations
+    end
+  end
+
+  defp load_durations do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @durations_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"challenges" => rows}} when is_list(rows) <- Jason.decode(body) do
+      for %{"id" => id, "duration_ms" => ms} <- rows,
+          is_integer(id) and is_integer(ms) and ms > 0,
+          into: %{},
+          do: {id, ms}
+    else
+      _ -> %{}
+    end
+  end
 
   # -- table ------------------------------------------------------------------------------
 
@@ -162,6 +201,7 @@ defmodule BezgelorWorld.Challenge do
   @doc "Build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
   @spec warm() :: :ok
   def warm do
+    durations()
     collect_creatures(0)
     touch_creatures(0)
     area_index()
@@ -557,7 +597,7 @@ defmodule BezgelorWorld.Challenge do
           on_cooldown: run == nil and cooldown_left > 0,
           left_area: run != nil and run.area_fail_at != nil,
           time_activated_dt: if(run, do: max(run.deadline - now, 0), else: 0),
-          time_total_active: if(run, do: run.duration, else: @duration_ms),
+          time_total_active: if(run, do: run.duration, else: duration_ms(id)),
           time_cooldown_dt: if(run, do: 0, else: cooldown_left),
           time_total_cooldown: @cooldown_ms,
           time_area_fail_dt:
@@ -700,8 +740,8 @@ defmodule BezgelorWorld.Challenge do
           count: 0,
           tier: 0,
           started_at: now,
-          duration: @duration_ms,
-          deadline: now + @duration_ms,
+          duration: duration_ms(id),
+          deadline: now + duration_ms(id),
           area_fail_at: nil
         }
 
