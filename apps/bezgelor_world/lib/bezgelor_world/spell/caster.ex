@@ -1515,17 +1515,21 @@ defmodule BezgelorWorld.Spell.Caster do
         # a creature's were placed when its cast started.
         # A repeating cast's are placed again at each execution, where its caster now faces: a Fire Totem turns
         # while it holds its cone on (`repeat_ms`).
+        # A player's cast at another unit (`aimed_at/2`) places its target rows on that unit.
+        aim = aim_point(cast, world)
+        placement = Map.get(cast, :ground_position) || aim
+
         telegraphs =
           cond do
             repeats?(cast) ->
-              telegraphs(spell4, placed_unit(unit, cast), Map.get(cast, :ground_position))
+              telegraphs(spell4, placed_unit(unit, cast), placement)
 
             origin = Map.get(cast, :pre_move_origin) ->
-              pre_move_telegraphs(spell4, unit, origin, Map.get(cast, :ground_position))
+              pre_move_telegraphs(spell4, unit, origin, placement)
 
             true ->
               Map.get(cast, :telegraphs) ||
-                telegraphs(spell4, placed_unit(unit, cast), Map.get(cast, :ground_position))
+                telegraphs(spell4, placed_unit(unit, cast), placement)
           end
 
         # A multiphase spell's telegraphs, like its effects, belong to phases
@@ -1571,6 +1575,11 @@ defmodule BezgelorWorld.Spell.Caster do
 
         {targets, effect_actions, proxies} = execute_effects(spell4, unit, targets, world, params)
         proxies = proxies ++ ground_proxies(spell4, cast, targets, unit, params)
+        proxies = proxies ++ empty_point_proxies(spell4, cast, proxies, telegraphs, unit, params)
+
+        # The field unit an empty-point shot is aimed at is placed now, ahead of its shot.
+        field_spawns =
+          for %{field_unit: field, field_spawned: true} <- proxies, do: {:spawn_field_unit, field}
         proxies = at_marker(proxies, marker)
 
         effect_actions =
@@ -1726,7 +1735,7 @@ defmodule BezgelorWorld.Spell.Caster do
                 Map.get(cast, :go_shift, 0),
                 Map.get(cast, :target_visuals, true)
               ),
-            initial_positions: [initial_position(unit)],
+            initial_positions: go_initial_positions(unit, Map.get(cast, :aimed_at), aim),
             telegraph_positions: go_telegraph_positions(telegraphs, cast, unit),
             phase: step.phase
           })
@@ -1761,7 +1770,8 @@ defmodule BezgelorWorld.Spell.Caster do
           end
 
         {caster,
-         cost_actions ++
+         field_spawns ++
+           cost_actions ++
            item_actions ++
            cooldown_actions ++
            modify_actions ++
@@ -2702,6 +2712,10 @@ defmodule BezgelorWorld.Spell.Caster do
       spell4: spell4,
       client_cast_id: Map.get(request, :client_cast_id, 0),
       target_id: Map.get(request, :target_id, 0),
+      # A player's cast the server makes at another unit (`aimed_at/2`): that unit, and where it
+      # stood when the cast was made (`with_target_position/3`).
+      aimed_at: aimed_at(unit, request),
+      target_position: Map.get(request, :target_position),
       # The point a ground-targeted cast is aimed at (`ground_position/3`), or nil.
       ground_position: ground,
       # Its invisible unit at the point (Spell.FieldUnit), and whether this cast placed it.
@@ -2819,7 +2833,7 @@ defmodule BezgelorWorld.Spell.Caster do
         primary_target_id: primary_target(unit, request),
         field_position: ground || unit.position,
         yaw: yaw(unit),
-        initial_positions: [start_initial_position(unit)],
+        initial_positions: start_initial_positions(unit, request),
         telegraph_positions:
           if(Map.get(request, :draw_telegraphs, true) == false,
             do: [],
@@ -2850,7 +2864,10 @@ defmodule BezgelorWorld.Spell.Caster do
     start_request = Map.put(request, :field_position, ground || unit.position)
 
     # The field unit is created first: the client looks the primary target up as the start arrives.
-    spawn = if own_field?, do: [{:spawn_field_unit, field}], else: []
+    spawn =
+      if own_field? and not Map.get(request, :field_spawned, false),
+        do: [{:spawn_field_unit, field}],
+        else: []
 
     # A creature's telegraphed cast: it turns to the facing its telegraphs were placed with, and
     # holds it until the cast is done (`Zone.CreatureCombat.hold_facing/2`). The client draws a
@@ -2888,8 +2905,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # A ground cast placed by the player or by an explicit scripted request gets the spell's
   # positional unit at that point (Spell.FieldUnit) as its primary target. A proxy that already
   # carries the parent's field unit does not allocate another one.
+  # (A cast at an empty-point shot's field unit is placed by that shot: `empty_point_proxies/6`.)
   defp field_unit(_spell4, %{field_unit: %{guid: _} = field} = request, _ground, _unit),
-    do: {request, field, false}
+    do: {request, field, Map.get(request, :places_field_unit, false) == true}
 
   defp field_unit(spell4, request, {_, _, _} = ground, unit) do
     with true <- user_initiated?(request) or Map.get(request, :place_field_unit, false),
@@ -2971,7 +2989,7 @@ defmodule BezgelorWorld.Spell.Caster do
         primary_target_id: primary_target(unit, request),
         position: Map.get(request, :field_position, unit.position),
         yaw: yaw(unit),
-        initial_positions: [start_initial_position(unit)],
+        initial_positions: start_initial_positions(unit, request),
         telegraph_positions: Enum.map(start_telegraphs, &telegraph_position(&1, unit))
       })
 
@@ -4758,6 +4776,68 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp ground_proxies(_spell4, _cast, _targets, _unit, _params), do: []
 
+  # Empty-point shots: a player spell that proxies its AoE onto each foe in a telegraph ahead (a
+  # Proxy row aimed at telegraph targets) and, on retail, still fired it when no foe was there, at
+  # its hit area farthest from the caster. The spell's base names a positional unit (Spell4Base
+  # creature2IdPositionalAoe). As for a ground cast (Spell.FieldUnit), a cast that found no foe
+  # places that unit at the point and casts the AoE at it, and the unit goes when that cast
+  # finishes. The unit is placed with the cast and the AoE is cast `@field_unit_lead_ms` later:
+  # cast in the same instant, the client dropped the first one.
+  #
+  # Empty-point shots are kept to the spells listed.
+  @shots_at_empty_point [
+    # Rapid Fire: taps 1, 2 and 4, the T8 extra tap, and their Surged versions
+    21_056,
+    21_057,
+    21_059,
+    23_306,
+    53_001,
+    53_002,
+    53_004,
+    62_207
+  ]
+  @field_unit_lead_ms 100
+
+  defp empty_point_proxies(%{base_spell_id: base} = spell4, cast, proxies, telegraphs, %{type: :player} = unit, params)
+       when base in @shots_at_empty_point do
+    rows =
+      for effect <- Store.get_spell4_effects(spell4.id),
+          Map.get(effect, :effectType) == @effect_proxy,
+          Bitwise.band(Map.get(effect, :targetFlags, 0) || 0, @target_telegraph) != 0,
+          CastMethod.in_phase?(effect, Map.get(params, :phase, -1)),
+          Prerequisite.met?(Map.get(effect, :dataBits06, 0), unit),
+          do: effect
+
+    # The cast's other Proxy rows (one on the caster, say) don't count: only a shot of its
+    # telegraph-target row that found a foe does.
+    shots = Enum.map(rows, &proxied_spell/1)
+    fired? = Enum.any?(proxies, fn p -> Enum.any?(shots, &(Map.take(p, Map.keys(&1)) == &1)) end)
+
+    with false <- fired?,
+         nil <- Map.get(cast, :ground_position),
+         [_ | _] = areas <- TelegraphRows.hit_areas(telegraphs),
+         %{position: {_, _, _} = point} <- Enum.max_by(areas, &Telegraph.distance(unit.position, &1.position)),
+         %{} = field <- FieldUnit.new(spell4, point, unit) do
+      for effect <- rows,
+          do:
+            effect
+            |> proxied_spell()
+            |> Map.merge(%{
+              target_id: field.guid,
+              field_unit: field,
+              places_field_unit: true,
+              field_spawned: true,
+              ground_position: field.position,
+              target_position: field.position,
+              proxy_delay_ms: max(proxy_delay(effect, spell4), @field_unit_lead_ms)
+            })
+    else
+      _ -> []
+    end
+  end
+
+  defp empty_point_proxies(_spell4, _cast, _proxies, _telegraphs, _unit, _params), do: []
+
   # False Retreat's Return (Spell.DesignedLinks.marker_creature/2): the caster's own marker, the
   # nearest living unit of the creature the first press summoned that the caster owns, within the
   # Return's AoE range (Spell4AoeTargetConstraints maxRange, else its range), is its telegraph
@@ -5712,13 +5792,66 @@ defmodule BezgelorWorld.Spell.Caster do
   # went off. Creatures' casts are placed at their start and keep both bits.
   # `config :bezgelor_world, player_start_caster_position: true` sends both bits, as before.
   @initial_primary_target 0x2
+  @initial_caster 0x1
 
-  defp start_initial_position(unit) do
-    if Map.get(unit, :type) == :player and
-         Application.get_env(:bezgelor_world, :player_start_caster_position, false) != true,
-       do: Map.put(initial_position(unit), :target_flags, @initial_primary_target),
-       else: initial_position(unit)
+  defp start_initial_positions(unit, request) do
+    case aimed_at(unit, request) do
+      nil ->
+        if Map.get(unit, :type) == :player and
+             Application.get_env(:bezgelor_world, :player_start_caster_position, false) != true,
+           do: [Map.put(initial_position(unit), :target_flags, @initial_primary_target)],
+           else: [initial_position(unit)]
+
+      target ->
+        aimed_initial_positions(unit, target, Map.get(request, :target_position))
+    end
   end
+
+  # A player's cast the server makes at another unit: a proxy row's spell cast at the unit the
+  # proxy hit. Its primary target is that unit (`primary_target/2`), and its InitialPositions name
+  # the caster as caster (0x1) and the unit as primary target (0x2) where it stands. Naming only
+  # the caster (0x2 in the start, 0x3 in the Go) made the client draw the spell's target rows
+  # (TelegraphDamage targetTypeFlags 0x2) under the player, and a start without 0x1 played none of
+  # the spell's caster visuals (Spell4Visual targetTypeFlags 0x1), such as its sound. The unit or nil.
+  defp aimed_at(%{type: :player, guid: guid}, request) do
+    with false <- user_initiated?(request),
+         false <- Map.has_key?(request, :field_unit) and not Map.get(request, :places_field_unit, false),
+         target when is_integer(target) and target > 0 and target != guid <- Map.get(request, :target_id) do
+      target
+    else
+      _ -> nil
+    end
+  end
+
+  defp aimed_at(_unit, _request), do: nil
+
+  # Where a player's cast at another unit is placed when it executes: where that unit stands now,
+  # or, if it is no longer found, where it stood when the cast was made. nil for other casts.
+  defp aim_point(%{aimed_at: target} = cast, world) when is_integer(target) do
+    with lookup when is_function(lookup, 1) <- Map.get(world || %{}, :unit),
+         %{position: {_, _, _} = position} <- lookup.(target) do
+      position
+    else
+      _ -> Map.get(cast, :target_position)
+    end
+  end
+
+  defp aim_point(_cast, _world), do: nil
+
+  defp aimed_initial_positions(unit, _target, nil),
+    do: [Map.put(initial_position(unit), :target_flags, @initial_caster)]
+
+  defp aimed_initial_positions(unit, target, {_, _, _} = position) do
+    [
+      Map.put(initial_position(unit), :target_flags, @initial_caster),
+      %{unit_id: target, target_flags: @initial_primary_target, position: position, yaw: yaw(unit)}
+    ]
+  end
+
+  # ServerSpellGo's InitialPositions: the caster (0x3), or for a player's cast at another unit
+  # (`aimed_at/2`) the caster and that unit where it now stands.
+  defp go_initial_positions(unit, nil, _aim), do: [initial_position(unit)]
+  defp go_initial_positions(unit, target, aim), do: aimed_initial_positions(unit, target, aim)
 
   # TelegraphDamage.targetTypeFlags 0x2: the shape is placed on the spell's
   # target, not its caster (designed reading of the client table: 1 on cones
@@ -5750,10 +5883,10 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
-  # A proxy a creature casts at a unit its spell hit: where that unit stands
+  # A proxy a creature or a player casts at a unit its spell hit: where that unit stands
   # (for telegraphs placed on the target).
-  defp with_target_position(%{target_id: id} = request, %{type: :creature} = unit, world)
-       when is_integer(id) and id != 0 do
+  defp with_target_position(%{target_id: id} = request, %{type: type} = unit, world)
+       when type in [:creature, :player] and is_integer(id) and id != 0 do
     with false <- id == unit.guid,
          lookup when is_function(lookup, 1) <- Map.get(world || %{}, :unit),
          %{position: {_, _, _} = position} <- lookup.(id) do
