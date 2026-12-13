@@ -241,10 +241,10 @@ M13_LOWER_EXIT_YAW = -89.53
 M13_EXIT_PANEL = [9687.39, -926.88, 5035.08]
 M13_EXIT_PANEL_YAW = 168.24
 # The barracks gate (area prop 2502137) and its Door Controls (measured in the client).
-# The end of the run (measured in the client by a community tester): the blue ring beside Milo's shuttle and its control panel out.
+# The end of the run (measured in the client by a community tester): the blue ring beside Milo's shuttle and its ladder out.
 M13_END_RING = [-382.42, -500.52, 136.91]
-M13_EXIT_PANEL_OUT = [-403.96, -487.69, 115.41]
-M13_EXIT_PANEL_OUT_YAW = -6.88
+M13_EXIT_LADDER = [-403.96, -487.69, 115.41]
+M13_EXIT_LADDER_YAW = -6.88
 M13_BARRACKS_GATE = [-332.26, -503.97, 156.84]
 # (seen in the client: 2 m higher and half a metre further south-west than measured, kept at that height on the wall)
 M13_DOOR_CONTROLS = [-335.64, -501.54, 152.41]
@@ -380,12 +380,12 @@ def m13_spawns():
     add(6, 23532, 'Captain Milo', shuttle, 0.0,
         'Objective 5134 "Head to Captain Milo\'s shuttle outside the mine" at WorldLocation2 51261 (derived, completes the event: flag 0x10)', 'derived')
     # The end: a blue ring beside the shuttle (stepping in completes 5134, the event's `centers`) and the shuttle's
-    # control panel out of the expedition. (No extra shuttle unit: the shuttle is part of the map; retail shows no second one.)
+    # ladder out of the expedition. (No extra shuttle unit: the shuttle is part of the map; retail shows no second one.)
     add(6, 69886, 'Objective Ring', M13_END_RING, 0.0,
         "The ring that marks the end (retail: a blue ring here, stepping in completes the expedition; the place measured in the client by a community tester). Creature2 69886 'W1319 - Gather Marker Veteran Outside' is this map's only ring unit (display group 32958, the client's objective ring); that it serves here too is a guess")
     spawns[-1].update({'faction1': 219, 'faction2': 219})
-    add(6, 23596, 'Return to Nexus', M13_EXIT_PANEL_OUT, M13_EXIT_PANEL_OUT_YAW,
-        "The shuttle's control panel out (retail: a panel that takes the group out, display group 27219 = PRP_ControlPanel_ShipHand_000, at about this place measured in the client by a community tester). Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644, range 3 m) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)", 'reference')
+    add(6, 36660, 'Return to Nexus', M13_EXIT_LADDER, M13_EXIT_LADDER_YAW,
+        "The shuttle's ladder out (retail: a ladder that takes the group out, at about this place measured in the client by a community tester; the Jabbithole archive's 'Return to Nexus', 4439, seen once at -404 -487 115). Creature2 36660 (named 'Return to Nexus', text 335030; entity type 14, InstancePortal 16, activate spell 39942, range 3 m, display group 25578 = PRP_Tools_Ladder_Tan_000) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)", 'reference')
     spawns[-1].update({'entity_type': 14, 'faction1': 219, 'faction2': 219})
     return spawns
 
@@ -410,10 +410,10 @@ M13_PORTALS = [
      "creature_id": 51752, "instance_portal_id": 15, "position": [-2375.09, -770.31, -3383.74], "yaw": 11.5,
      "source": "derived",
      "basis": "creature_spawns.json world 22 (object spawns): Creature2 51752 'Transport to Steady Traveler - Ellevar - CM1', entity type 14, InstancePortal 15"},
-    {"kind": "exit_portal", "label": "Return to Nexus (the shuttle's control panel at the end)", "world_id": 1319,
-     "creature_id": 23596, "instance_portal_id": 16, "position": M13_EXIT_PANEL_OUT, "yaw": M13_EXIT_PANEL_OUT_YAW,
+    {"kind": "exit_portal", "label": "Return to Nexus (the shuttle's ladder at the end)", "world_id": 1319,
+     "creature_id": 36660, "instance_portal_id": 16, "position": M13_EXIT_LADDER, "yaw": M13_EXIT_LADDER_YAW,
      "provenance": "reference",
-     "basis": "Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644) (derived): retail has a control panel at Milo's shuttle that takes the group out (display group 27219 = PRP_ControlPanel_ShipHand_000); the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"},
+     "basis": "Creature2 36660 (named 'Return to Nexus' in the client, text 335030; entity type 14, InstancePortal 16 = exit, activate spell 39942 'Returning to Nexus', display group 25578 = PRP_Tools_Ladder_Tan_000) (derived): retail has a ladder at Milo's shuttle that takes the group out, the Jabbithole archive's 'Return to Nexus' (4439, a ladder) seen once at -404 -487 115; the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"},
 ]
 
 
@@ -452,7 +452,7 @@ def m13_doc():
         "phases": {"event_id": 108, "basis": "Designed rooms (expedition_definitions.py): see public_event_definitions.json phase_on", "counts": {}},
         "notes": [
             "Open-world doors: four Creature2 'Transport to Steady Traveler' portals (entity type 14) stand in the static spawn data of Algoroc (Exile) and Auroria (Dominion), InstancePortal 29 and 15, levels 12-16; the expedition is also entered through the group finder, !instance enter 1319 or the admin portal.",
-            "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 23596 stands as the shuttle's control panel at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
+            "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 36660 (named 'Return to Nexus' in the client) stands as the shuttle's ladder at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
             "Encounter scripts (script blocks of the encounters): tools/research/expedition_encounters.py."
         ],
         "sources": ["docs/raids/expeditions-and-shiphands.md"]

@@ -139,9 +139,9 @@
   },
   {
    "kind": "exit_portal",
-   "label": "Return to Nexus (the shuttle's control panel at the end)",
+   "label": "Return to Nexus (the shuttle's ladder at the end)",
    "world_id": 1319,
-   "creature_id": 23596,
+   "creature_id": 36660,
    "instance_portal_id": 16,
    "position": [
     -403.96,
@@ -150,7 +150,7 @@
    ],
    "yaw": -6.88,
    "provenance": "reference",
-   "basis": "Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644) (derived): retail has a control panel at Milo's shuttle that takes the group out (display group 27219 = PRP_ControlPanel_ShipHand_000); the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"
+   "basis": "Creature2 36660 (named 'Return to Nexus' in the client, text 335030; entity type 14, InstancePortal 16 = exit, activate spell 39942 'Returning to Nexus', display group 25578 = PRP_Tools_Ladder_Tan_000) (derived): retail has a ladder at Milo's shuttle that takes the group out, the Jabbithole archive's 'Return to Nexus' (4439, a ladder) seen once at -404 -487 115; the place measured in the client by a community tester (about there). It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"
   }
  ],
  "objectives": [],
@@ -2090,7 +2090,7 @@
   },
   {
    "id": "p6-3",
-   "creature_id": 23596,
+   "creature_id": 36660,
    "name": "Return to Nexus",
    "position": [
     -403.96,
@@ -2099,7 +2099,7 @@
    ],
    "yaw": -6.88,
    "phase": 6,
-   "basis": "The shuttle's control panel out (retail: a panel that takes the group out, display group 27219 = PRP_ControlPanel_ShipHand_000, at about this place measured in the client by a community tester). Creature2 23596 'Return to Nexus - W1319 - Exits Instance' (entity type 14, InstancePortal 16, activate spell 29644, range 3 m) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)",
+   "basis": "The shuttle's ladder out (retail: a ladder that takes the group out, at about this place measured in the client by a community tester; the Jabbithole archive's 'Return to Nexus', 4439, seen once at -404 -487 115). Creature2 36660 (named 'Return to Nexus', text 335030; entity type 14, InstancePortal 16, activate spell 39942, range 3 m, display group 25578 = PRP_Tools_Ladder_Tan_000) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)",
    "entity_type": 14,
    "faction1": 219,
    "faction2": 219,
@@ -2358,7 +2358,7 @@
  },
  "notes": [
   "Open-world doors: four Creature2 'Transport to Steady Traveler' portals (entity type 14) stand in the static spawn data of Algoroc (Exile) and Auroria (Dominion), InstancePortal 29 and 15, levels 12-16; the expedition is also entered through the group finder, !instance enter 1319 or the admin portal.",
-  "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 23596 stands as the shuttle's control panel at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
+  "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 36660 (named 'Return to Nexus' in the client) stands as the shuttle's ladder at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
   "Encounter scripts (script blocks of the encounters): tools/research/expedition_encounters.py."
  ],
  "sources": [

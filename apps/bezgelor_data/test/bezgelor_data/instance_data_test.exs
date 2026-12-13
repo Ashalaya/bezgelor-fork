@@ -255,8 +255,8 @@ defmodule BezgelorData.InstancesTest do
     # Every spawn has the faction of its Creature2 row (without one a creature stands neutral, faction 219).
     # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt;
     # the Exit Panel, 23470, and the Door Controls, 41221, are consoles; the Lonely Lost Larvae, 29718, are friendly to all;
-    # the end's ring, 69886, and the control panel out, 23596, are objects.)
-    for s <- Instances.spawns(m13, :normal), s.creature_id not in [23_451, 23_470, 41_221, 29_718, 69_886, 23_596], s.entity_type != 4,
+    # the end's ring, 69886, and the ladder out, 36660, are objects.)
+    for s <- Instances.spawns(m13, :normal), s.creature_id not in [23_451, 23_470, 41_221, 29_718, 69_886, 36_660], s.entity_type != 4,
         do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466, 858, 859, 843], "#{s.id} #{s.creature_id}")
 
     # The cargo hold (retail): 17 shards on the floor, no marauders waiting (they come in at the exits,
@@ -288,12 +288,12 @@ defmodule BezgelorData.InstancesTest do
     assert [[-466.58, -504.69, 434.6], [-478.99, -504.78, 437.44], [-479.85, -504.73, 424.88]] =
              for(%{"creature_id" => 29_718, "phase" => 2, "faction1" => 219} = s <- m13["spawns"], do: s["position"])
 
-    # The end (retail, measured in the client): the blue ring beside Milo's shuttle and the shuttle's control panel out
-    # (Creature2 23596, InstancePortal 16), both with phase 6; no second shuttle unit.
+    # The end (retail, measured in the client): the blue ring beside Milo's shuttle and the shuttle's ladder out
+    # (Creature2 36660 "Return to Nexus", a ladder, InstancePortal 16), both with phase 6; no second shuttle unit.
     assert [%{"phase" => 6, "position" => [-382.42, -500.52, 136.91]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 69_886))
     assert [%{"phase" => 6, "position" => [-403.96, -487.69, 115.41], "entity_type" => 14}] =
-             Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_596))
-    assert %{slug: "outpost-m-13", direction: :exit} = Instances.portals()[23_596]
+             Enum.filter(m13["spawns"], &(&1["creature_id"] == 36_660))
+    assert %{slug: "outpost-m-13", direction: :exit} = Instances.portals()[36_660]
     refute Enum.any?(m13["spawns"], &(&1["creature_id"] == 11_470))
 
     # No Space Fraz in the outpost hall (retail, a community tester): only the six groups outside it
