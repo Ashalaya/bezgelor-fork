@@ -165,7 +165,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   Every spawn definition of the open world `world_id` as the zone spawns it, before the
   overlap check: the captured creatures, the object spawns that become units
   (collectables, mailboxes, Transmat Terminals, portals, nodes, crafting stations) and the
-  designed spawns. `{:ok, defs, designed}` (`designed` is the designed ones alone), or
+  designed spawns, with the datacubes the capture lacks (`BezgelorWorld.Lore.DatacubeSpawns`).
+  `{:ok, defs, designed}` (`designed` is the designed ones alone), or
   `:error` when the world has no spawn data.
 
   A world with no captured units still spawns its designed ones: Arcterra (3335), the Northern
@@ -177,7 +178,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     designed =
       BezgelorWorld.DesignedSpawns.for_world(world_id) ++
         BezgelorWorld.PropBindings.designed_spawns(world_id) ++
-        BezgelorWorld.Zone.Lifts.spawn_defs(world_id)
+        BezgelorWorld.Zone.Lifts.spawn_defs(world_id) ++
+        BezgelorWorld.Lore.DatacubeSpawns.spawn_defs(world_id)
 
     case captured_or_empty(world_id, designed) do
       {:ok, zone_data} ->

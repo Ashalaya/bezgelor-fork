@@ -5682,6 +5682,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   unit with a unit target has a cluster like it (the sixteen Creature2 39170 of Algoroc, 1.5 to 6 m under, are a
   different case and are not moved). Derived from the heightmap; only a client visit confirms the sight of them.
   Status: designed (moves), derived (heights).
+- **Datacubes the capture lacks** (2026-12-13, player report 2520). A plain datacube (Datacube type 0) names a
+  WorldLocation2, and its Creature2 (`datacubeId`) is the object it is picked up from. The captured datacubes stand
+  on theirs: of the 191 captured in the world of their location, 187 lie within 0.1 m of it. A type 0 datacube with
+  a location and one unit, where no captured or designed spawn of that unit exists in any world, is spawned at its
+  WorldLocation2: 42 datacubes in 6 worlds when written, among them "Manual Override" in Levian Bay (Creature2
+  26960, WorldLocation2 47955). Facing 0 (the WorldLocation2 facings and the captured rotations follow no rule we
+  could read), entity type 10 and a 300 s respawn as the captured datacubes have. Not placed: tales (several parts,
+  one location), journal entries (no location in the client data), datacubes with two units, and Coldburrow
+  Cavern's "Decelerated Gestation" (Creature2 22286), which a map script places. Where:
+  `Lore.DatacubeSpawns`, added in `Zone.Creatures.world_spawn_defs/1`. Status: derived place, designed facing.
 - **The same move for the ship controls of Camp Icefury** (2026-11-30, production report 22, bez-ujtb). In "More
   Important Than Revenge" (quest 3963, objective 5201, Northern Wilds 426) the two ship controls (Creature2 27196)
   were captured 6 m above the ground, inside the Dominion Icestalker Cruisers (20990, 20991) that the capture never
