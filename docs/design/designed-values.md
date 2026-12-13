@@ -2749,6 +2749,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 
 ## Quests
 
+- **A Loyal Subject's prison** (2026-12-13, report 1767: "The quest step completes, but the forcefield does not
+  disengage"). The Eldan Prison that holds Scientist Bizi in Augment Facility X426 (Creature2 26934, shared with the
+  Exile quest 5932) is drawn open by the client under its first animation priority that holds: UnderSpell(32297 "Q5932
+  Vis Check"), then 5932 Achieved or Completed. No priority names the Dominion quest 8109, and nothing in the client
+  data puts a player under 32297; the controls' activate spell 42287 sends a Dominion-only RavelSignal (13654) to
+  retail's server script. Ours: when the last step of 8109 (objective 14655, "Deactivate the Prison Force Field
+  Controls") is done, the player casts 32297 on itself, so its client draws the prison open
+  (`BezgelorWorld.Scripts.LoyalSubject`). That retail's script gave 32297 is our reading. The tag is not saved, so
+  after a new login the prison is shut again for that player. Status: designed; not yet seen in a client.
+
 - **Exile Status Report in Greyshore** (2026-12-11). Creature2 51022 says "Read" and its activate spell is gated
   on completing "Girrok Ate My Status Report" (8964, Prerequisite 20950). The cast now shows the authored Greyshore
   report (LocalizedText 464282) to the reader only. A default story panel tagged Paper for 10 seconds is our choice, based
