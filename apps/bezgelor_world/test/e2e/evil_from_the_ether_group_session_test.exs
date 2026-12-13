@@ -6,7 +6,7 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
   Captain Weir's first talk to the last:
 
     * the group walks to the airlock, the power plant, the crew quarters, the teleport controls
-      (ClientEntityCommand), is taken to the upper deck and back by the phase scripts;
+      (ClientEntityCommand), is taken into the Medical Bay, to the upper deck and back by the phase scripts;
     * the rooms' creatures appear as their phase begins; the Katja Zarkhov fight is the creature's
       death by damage (she is killed, not fought), the drive schematics drop where she stood;
     * the clicks (the door control, the crates, the repaired control, the logs) are advanced through
@@ -98,6 +98,20 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     wait_count(zone, 71_003, 1)
     clients = gather(clients, 50_278)
     status(zone, 4908, :succeeded)
+
+    # Phase 2: the server takes the group from the airlock into the Shade's Medical Bay (issue 1575), through
+    # ChangeWorld into the same instance, as for the upper deck.
+    clients =
+      for c <- clients do
+        {c, @world} = GroupRun.change_world(c)
+        {c, _} = TestClient.expect(c, :server_instance_settings)
+        GroupRun.loaded(c)
+      end
+
+    until(
+      fn -> GroupRun.public_event(zone, @event).members == 5 end,
+      "the five in the event in the Medical Bay"
+    )
 
     # The decontamination bay, the crates, the repaired control, the medbay.
     wait_count(zone, 71_283, 1)
