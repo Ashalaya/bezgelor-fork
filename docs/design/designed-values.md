@@ -5243,6 +5243,17 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   server has no such launch. It now stands on the ground 3 m east of the geyser at the client terrain's height
   (-793.07). Where: `designed_spawn_moves.json`. Status: designed (a guess at a reachable place; to be taken out if
   the geyser launch is ever implemented).
+- **The Abandoned Scanbots of "Scientific Recovery" stand on the terrain** (2026-12-12, GitHub #1080, player reports
+  2051, 2179 and 2349). The capture stands all eight Abandoned Scanbots (Creature2 21237, quest 4515, objective 7585
+  "Activate Abandoned Scanbot", count 4, Galeras 51) 2.1 to 2.6 m under the heightmap, while the other science bots of
+  the capture (22201, 21433, 21740, 21757, 53281) stand within 0.3 m of it and the targets of the quest's first step
+  within 1 m. A player sees nothing there ("invisible or in the ground"), and the unit's activate spell reaches 3 m
+  (`activateSpellMaxRange`), so a player on the ground could only use one from straight above it. Eight designed
+  moves (`designed_spawn_moves.json`) raise them onto the terrain, same x and z, each keeping its checklist index. Why
+  the capture is low (a pit the client's world lacks, or a unit that emerged on use) is not known; no other quest
+  unit with a unit target has a cluster like it (the sixteen Creature2 39170 of Algoroc, 1.5 to 6 m under, are a
+  different case and are not moved). Derived from the heightmap; only a client visit confirms the sight of them.
+  Status: designed (moves), derived (heights).
 - **The same move for the ship controls of Camp Icefury** (2026-11-30, production report 22, bez-ujtb). In "More
   Important Than Revenge" (quest 3963, objective 5201, Northern Wilds 426) the two ship controls (Creature2 27196)
   were captured 6 m above the ground, inside the Dominion Icestalker Cruisers (20990, 20991) that the capture never
