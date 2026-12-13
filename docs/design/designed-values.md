@@ -6931,8 +6931,9 @@ stated.
 
 - **Dismount when hit by a creature** (stands in for retail's Daze CC; creature
   abilities aren't in any table), with a CombatLogMount "dismounted" entry.
-  Where: `zone/instance.ex` `dismount_player(..., dismounted_by_damage: true)`.
-  Status: designed.
+  Where: `zone/instance.ex` `damage_player/5` (`dismount_player(..., dismounted_by_damage: true)`),
+  guarded by `zone/mounts.ex` `damage_dismounts?/1`. A vehicle whose vehicle bar is how its pilot
+  acts (the rocket bike, below) does not dismount its pilot. Status: designed.
 - **Mount ability items at Ability slots 256 and up**, so class abilities keep
   the lower slots (ours are computed, not stored). Where:
   `bezgelor_protocol/ability_packets.ex` `@mount_slot_base`. Status: designed.
@@ -6969,10 +6970,20 @@ stated.
   the bike's pilot is shown set 320 in the vehicle slot (ShortcutSet 0) while riding, hidden on
   dismount; the button casts Spell4 36177 (shortcut type 7 is read as a Spell4 for it). Where:
   `zone/mounts.ex` `@vehicle_bars`, `zone/instance.ex` `summon_mount/3`, `dismount_player/3`,
-  `bar_button`. Status: designed, the link read from the names. The huts, Creature2 17332 "Q4670 -
+  `bar_button`. Status: designed, the link read from the names.
+  The huts, Creature2 17332 "Q4670 -
   Murgh Hut", have no spawn in the captures, NexusForever or the client tables: four are placed on the
   four script units of WorldLocation2 12818 (`designed_scenery.json`, provenance guess; retail's
   positions are unknown). Status: guess.
+- **Storm the Gates (4670): the pilot stays aboard the rocket bike when hit** (2026-12-12). Before, a creature's hit
+  dismounted every rider, so the bike vanished on the first hit and the quest could not be finished
+  (reports 2123, 2470). Basis: the bar's abilities are the pilot's only actions and the
+  quest asks the pilot to fight from it; retail's behaviour was not captured. The rule is the cast
+  rule (`cast_dismounts?/1`) applied to a hit: a hit takes off an ordinary rider, and not a pilot
+  of a vehicle with a vehicle bar. A fall's damage takes the same path, so the pilot keeps the bike
+  through a fall too. Not changed: a pilot's death still dismounts it; the default attack and item
+  use still dismount (not on the bar); a duel's start dismounts both players. No switch. Where:
+  `zone/mounts.ex` `damage_dismounts?/1`, `zone/instance.ex` `damage_player/5`. Status: designed.
 - **A Provisionary licence's buff survives logout and world changes, for the time it
   had left.** Summoning a rental mount needs the licence's buff (Prerequisite 36100,
   "has Spell4Group 576"; the licence's text says it lasts two hours), and player auras
