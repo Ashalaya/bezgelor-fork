@@ -308,9 +308,9 @@ dump, dumps older than 14 days are deleted (`BACKUP_KEEP_DAYS`), but the newest 
 (`BACKUP_KEEP_MIN`). Retention, the backup directory and the copy command can be set for every instance in
 `/etc/bezgelor/backup.env` and overridden for one in `/etc/bezgelor/<i>.backup.env`.
 
-**Off-server copies** are made by `bezgelor-offsite`: each good dump is encrypted by restic and copied to an
-S3-compatible store (`OFFSITE_S3_*` and the key pair in `/etc/bezgelor/offsite.env`), and the copies are kept
-7 daily and 4 weekly. `BACKUP_COPY_COMMAND=/usr/local/sbin/bezgelor-offsite put` in `/etc/bezgelor/backup.env` turns
+**Off-server copies** are made by `bezgelor-offsite`: each good dump is encrypted by restic and copied to a Storage
+Box over SFTP (`OFFSITE_SFTP_*`) or an S3-compatible store (`OFFSITE_S3_*`), set in `/etc/bezgelor/offsite.env`, and
+the copies are kept 7 daily, 4 weekly and 12 monthly. `BACKUP_COPY_COMMAND=/usr/local/sbin/bezgelor-offsite put` in `/etc/bezgelor/backup.env` turns
 it on. `bezgelor-offsite init`, `list`, `check`, `fetch INSTANCE DIR` and `verify INSTANCE` are the other commands
 (the header of [`deploy/bin/bezgelor-offsite`](../../deploy/bin/bezgelor-offsite) lists them). The production
 setup is in [production-go-live.md](production-go-live.md), step 9. Turning on Hetzner's own server backups as well
@@ -325,6 +325,20 @@ bezgelor-backup --instance <i> --dry-run dump       # what it would do
 
 Run `verify` after setting an instance up and from time to time, so the backups are known to restore. Restoring is
 in the runbook above.
+
+**The chat log archive.** The game deletes chat log rows after `CHAT_LOG_RETENTION_DAYS` (production: 30).
+Before that, `bezgelor-chat-archive@<i>.timer` (00:20 UTC) runs `bezgelor-chat-archive --instance <i>`. It writes each
+of the last two whole UTC days to `<BACKUP_DIR>/chat-archive/<i>/<year>/<i>-chat-<day>.csv.gz` (root only), then
+copies it off the server with `bezgelor-offsite archive chat-<i> FILE`. Each copy is a restic snapshot tagged
+`chat-<i>` only. `bezgelor-offsite prune` forgets only dump snapshots (tag `bezgelor`), so the archive is kept for
+good. Nothing deletes the local copies either. Running it again for a day is safe. Pass days to backfill:
+
+```bash
+bezgelor-chat-archive --instance <i> 2026-12-06 2026-12-07   # archive these days now
+bezgelor-offsite archive-list chat-<i>                        # what is off the server
+```
+
+The archive holds whispers. Treat it like the database: root only, for moderation.
 
 ## 6. Health and alerts
 
