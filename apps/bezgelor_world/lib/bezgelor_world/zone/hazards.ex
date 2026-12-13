@@ -1,10 +1,10 @@
 defmodule BezgelorWorld.Zone.Hazards do
   @moduledoc """
-  Hazard units (lasers, traps, falling rock) cast their spell while a player is in reach.
+  Hazard units (lasers, traps, falling rock, cactoids) cast their spell while a player is in reach.
 
-  Such a unit is at peace with players or is drawn as an object, so it never enters a fight, and
-  a creature casts only in one: an idle hazard did nothing unless a script drove it (reports 551
-  and 1058).
+  Such a unit is at peace with players, is drawn as an object or has no attack of its own, so it
+  never enters a fight, and a creature casts only in one: an idle hazard did nothing unless a
+  script drove it (reports 551, 1058 and 1448).
 
   The rule is ours (designed; docs/design/designed-values.md, Hazards): the client tables hold
   the spells but not which unit casts one when. Each entry of the list was checked on its own:
@@ -39,7 +39,11 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Lightning strike (Celestion): the marked spot, 2.5 s warning.
     38_674 => %{spell: 41_004, reach: 2.5, every_ms: 8_000},
     # Everstar Bee Swarm: stings for 6 s.
-    46_431 => %{spell: 45_211, reach: 3.0, every_ms: 6_000}
+    46_431 => %{spell: 45_211, reach: 3.0, every_ms: 6_000},
+    # Cactoid (Deradune; The Defile): Spines of Shezka, a 1 s cast whose 4 m circle poisons
+    # and snares for 10 s. Hostile, but with no attack of its own it never starts a fight.
+    23_155 => %{spell: 29_862, reach: 4.0, every_ms: 8_000},
+    48_281 => %{spell: 46_676, reach: 4.0, every_ms: 8_000}
   }
 
   @doc "The designed hazard list."
