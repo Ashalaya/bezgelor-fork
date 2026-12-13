@@ -4589,8 +4589,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   tasks at the marker ("Protect the Provisions from enraged wildlife", "HOLDOUT:
   Stolen Supplies"), and 9 of them are 9 to 34 levels below the entry level of
   the instance whose event they name (Recognition of Faith 6, Lost In The Woods 9;
-  Dark Moodie Magic now uses the local fight below). The 13 at or above the entry level keep waiting for
-  the run. Where: `quest/objective_rules.ex` `unserved?/1`, `quest/info.ex`
+  Dark Moodie Magic now uses the local fight below). Since 2026-12-13 (GitHub #2020) the level no longer
+  matters for an instance's event: a CompleteEvent naming an event of an adventure, dungeon, arena or
+  battleground in a world that is none of the quest's is stood in for by its marker at any level, since the
+  run that starts it is in another world the quest's players do not enter for it. The 15 quests that had
+  waited for such a run (5724, 6919, 7068, 7069, 7095, 7372, 7426, 7464, 7670, 7753, 8075, 8095, 8568, 9493,
+  9494) all have a marker in the open world and an objective text that describes an open-world task ("Defend
+  the Locked Cryo Pod", "Survive the attacking Probes", "Destroy the Eldan Defense Constructs guarding Stealth
+  Generator Epsilon"). In Too Deep (7670) names Leveling the Field (422), a step of the Hycrest Insurrection,
+  while its Exile twin 8127 names an event the server does not run, so its marker already did the step; the
+  2015-05-05 patch notes call it an open-world holdout of five, then three, waves. No source names the
+  attackers, so being at the marker does the step and no wave spawns. The level rule stays for open-world
+  events. Where: `quest/objective_rules.ex` `unserved?/1`, `quest/info.ex`
   (`quest_level`), mirrored in `tools/community/event_quests.py`. Status:
   designed (client check: does a level 6 Dominion character complete Recognition
   of Faith at the marker?).
