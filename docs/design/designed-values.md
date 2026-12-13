@@ -1123,6 +1123,19 @@ Within each area the most gameplay-relevant entries come first.
   hits its primary target** (the Bruiser Bot's Crush channel, targetFlags 4,
   no Spell4Telegraph row). NF would hit nothing; players keep the strict
   reading. Where: `spell/caster.ex` `select_targets/4`. Status: designed.
+- **A creature's telegraphed spell whose effects aim at the primary target only together with the
+  telegraph hits that target only inside a hit area** (issue 1964). The XT-9 Probe's Laser Barrage
+  (Spell4 41187, 4 s cast) draws a 2 m circle on its target (TelegraphDamage 2777, targetTypeFlags 2,
+  shown 0 to 4000 ms) and every damage row has targetFlags 0x6 (primary or telegraph). The target was
+  always taken as the primary target, so it was hit after it left the circle. Now, when a creature's
+  cast has a hit area and no row of the spell aims at the primary target alone (0x2 without 0x4), the
+  primary target is taken only when it stands in a hit area at execution. Spells with a row aimed at
+  the primary target alone, and players' spells, are unchanged. 98 creature abilities with telegraphs
+  have damage rows of 0x6, 90 of them with the circle drawn on the target. Basis: client data (the rows
+  above) and the rule that a creature's telegraph hits whoever is inside it at execution; retail's
+  server code is not available and no capture was checked. NF takes the primary target wherever it
+  stands. Where: `spell/caster.ex` `select_targets/5`, `primary_only_with_telegraph?/1`. Status:
+  designed.
 - **A creature holds its facing for a telegraphed cast.** When a creature's cast places
   telegraphs, it is turned (SetRotation, before ServerSpellStart) to the yaw they were placed with
   (towards its target when the cast starts, for a script's cast and for a telegraphed attack alike)

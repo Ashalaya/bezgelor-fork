@@ -3372,6 +3372,7 @@ defmodule BezgelorWorld.Spell.Caster do
         else: telegraphed
 
     telegraphed = Enum.map(telegraphed, fn {_t, _guid, target} -> target end)
+    in_hit_areas = MapSet.new(telegraphed, & &1.unit.guid)
 
     # An area spell takes at most its AoE target count of the units in its hit areas (Mending
     # Probes: "yourself and 4 allies"), the ones it is for, by its selection rule (Spell.AoeTargets).
@@ -3415,6 +3416,18 @@ defmodule BezgelorWorld.Spell.Caster do
       if telegraphs == [] and Map.get(unit, :type) == :creature,
         do: Enum.map(primary, &%{&1 | flags: Bitwise.bor(@target_primary, @target_telegraph)}),
         else: primary
+
+    # A creature's telegraphed cast whose rows aim at its primary target only together with the
+    # telegraph (targetFlags 0x6, none at the primary target alone) hits that target only inside
+    # a hit area: a player who left the XT-9 Probe's Laser Barrage circle (41187, drawn on them)
+    # was hit anyway (issue 1964). Designed; NexusForever takes the primary target wherever it is.
+    primary =
+      if hit_areas != [] and Map.get(unit, :type) == :creature and
+           primary_only_with_telegraph?(cast.spell4) do
+        Enum.filter(primary, &MapSet.member?(in_hit_areas, &1.unit.guid))
+      else
+        primary
+      end
 
     # The unit that circle is round is inside it: it is hit by the rows aimed at the telegraph too.
     primary =
@@ -3509,6 +3522,19 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp self_or_ally?(_spell4), do: false
+
+  # Every effect row of the spell that aims at the primary target (0x2) aims at the telegraph
+  # (0x4) too, and at least one does.
+  defp primary_only_with_telegraph?(%{id: id}) do
+    rows =
+      for row <- Store.get_spell4_effects(id),
+          Bitwise.band(Map.get(row, :targetFlags, 0) || 0, @target_primary) != 0,
+          do: Map.get(row, :targetFlags, 0) || 0
+
+    rows != [] and Enum.all?(rows, &(Bitwise.band(&1, @target_telegraph) != 0))
+  end
+
+  defp primary_only_with_telegraph?(_spell4), do: false
 
   defp target(flags, unit), do: %{flags: flags, unit: unit, effects: []}
 
