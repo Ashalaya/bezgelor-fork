@@ -600,6 +600,29 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   @doc """
+  `objective_update_matching/3` for a kill of the unit `unit_key`: an objective that this unit
+  already advanced for the player (an activation of it, `quest.used_units`) is skipped, so a unit
+  that is both used and killed (the Murgh a Rocket Barrage hits: its Activate effect, then its
+  death, both count for the ActivateEntity objective "Use the rockets to kill Murgh") counts once.
+  Nothing is recorded: a unit dies once a life.
+  """
+  @spec objective_update_unless_used(t(), (non_neg_integer(), map() -> boolean()), integer(), term()) ::
+          {:ok, t(), [event()]}
+  def objective_update_unless_used(log, match?, progress, nil),
+    do: objective_update_matching(log, match?, progress)
+
+  def objective_update_unless_used(log, match?, progress, unit_key) do
+    update_active(log, fn quest, info ->
+      quest_objective_update(
+        quest,
+        info,
+        fn o -> match?.(quest.id, o) and not unit_used?(quest, o.id, unit_key) end,
+        &apply_progress(&1, &2, progress)
+      )
+    end)
+  end
+
+  @doc """
   `objective_update_matching/3` for an activation of the unit `unit_key`: an
   objective that this unit already advanced for the player (`quest.used_units`)
   is skipped, and every objective that moves records the unit, so pressing one

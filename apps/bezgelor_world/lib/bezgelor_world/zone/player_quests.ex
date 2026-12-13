@@ -450,9 +450,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   ActivateEntity by TargetGroup, ...) and the creature's quest item drops
   (`quest_drops/2`).
   """
-  @spec creature_killed(map(), non_neg_integer()) :: {map(), outbound()}
-  def creature_killed(info, creature_id) do
-    {info, out} = creature_event(info, {:kill, creature_id}, nil)
+  # `unit_key` (the zone's key of the unit killed, or nil): an objective its activation already
+  # advanced for the player does not count its death too (`QuestLog.objective_update_unless_used/4`).
+  @spec creature_killed(map(), non_neg_integer(), term()) :: {map(), outbound()}
+  def creature_killed(info, creature_id, unit_key \\ nil) do
+    {info, out} = kill_event(info, creature_id, unit_key)
     {info, imbued} = complete_imbuements(info)
     {info, drops} = give_drops(info, creature_id)
     {info, out ++ imbued ++ drops}
@@ -904,6 +906,16 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     else
       {info, out}
     end
+  end
+
+  defp kill_event(info, creature_id, unit_key) do
+    groups = MapSet.new(Relations.target_groups(creature_id))
+
+    match? = fn quest_id, o ->
+      ObjectiveRules.matches?(o, {:kill, creature_id}, groups) and imbuement_worn?(info, quest_id)
+    end
+
+    run(info, :kill, creature_id, QuestLog.objective_update_unless_used(log(info), match?, 1, unit_key))
   end
 
   defp credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit) do

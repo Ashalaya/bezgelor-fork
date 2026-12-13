@@ -6011,23 +6011,41 @@ defmodule BezgelorWorld.Spell.Caster do
   # cast its ground point (`ground_position/3`).
   @telegraph_at_target 0x2
 
+  # TelegraphDamage.targetTypeFlags 0x8: the shape is placed at the spell's field position, the
+  # point a ground-targeted cast was aimed at. The client (WildStar64.exe 1.7.8.16042) files a
+  # spell's TelegraphDamage rows by these flags (index built at 0x14056259e: 0x1 group 0, 0x2 group
+  # 1, 0x4 group 2, 0x8 group 3) and places each group in a mode (0x140541130 -> 0x140543630): group
+  # 0 on the caster, group 1 on the target, group 3 at the field position (call at 0x1405423a2). A
+  # row with none of the flags is in no group, so the client places it nowhere.
+  @telegraph_at_field 0x8
+  @target_type_ground_spell 4
+
   @doc """
   The spell's telegraphs placed for `unit` (position and yaw), as
   `BezgelorCore.Telegraph`s; those whose TelegraphDamage targets the spell's
   target (targetTypeFlags 0x2) at `target_position` when it is given (a
   creature's target, or the point a ground-targeted cast was placed at).
+
+  For a ground-targeted spell (target type 4) placed at a point, the rows the client draws at the
+  field position (0x8) are at that point too, and so are the rows it draws nowhere (no flag; designed:
+  a ground cast's shape is where it was aimed). The Mark IX Rocket Bike's Rocket Barrage (36177, row
+  9327: no flag, a 5 m circle) landed under the pilot instead of where it was aimed.
   """
   @spec telegraphs(map(), map()) :: [BezgelorCore.Telegraph.t()]
   def telegraphs(spell4, unit, target_position \\ nil) do
     # The caster's own hit radius comes off a cone's start and goes onto its radius
     # (NexusForever Telegraph.casterHitRadius): a unit against the caster's body is in the cone.
     opts = [caster_hit_radius: Map.get(unit, :hit_radius) || 0.0]
+    at_point? = target_position != nil and Store.spell4_target_type(spell4) == @target_type_ground_spell
 
     spell4.id
     |> Store.get_spell4_telegraphs()
     |> Enum.map(fn td ->
+      flags = Map.get(td, :targetTypeFlags) || 0
+
       if target_position != nil and
-           Bitwise.band(Map.get(td, :targetTypeFlags) || 0, @telegraph_at_target) != 0,
+           (Bitwise.band(flags, @telegraph_at_target) != 0 or
+              (at_point? and (flags == 0 or Bitwise.band(flags, @telegraph_at_field) != 0))),
          do: BezgelorCore.Telegraph.new(td, target_position, yaw(unit), opts),
          else: BezgelorCore.Telegraph.new(td, unit.position, yaw(unit), opts)
     end)

@@ -7345,6 +7345,22 @@ stated.
   through a fall too. Not changed: a pilot's death still dismounts it; the default attack and item
   use still dismount (not on the bar); a duel's start dismounts both players. No switch. Where:
   `zone/mounts.ex` `damage_dismounts?/1`, `zone/instance.ex` `damage_player/5`. Status: designed.
+  The barrage lands where it is aimed (2026-12-12, GitHub #1735): its one telegraph (TelegraphDamage
+  9327, a 5 m circle) has no targetTypeFlags, so the client places it nowhere (below, "Ground-targeted
+  telegraphs"); the server took it under the pilot and now places it at the point. Its rows on
+  a Murgh are a damage and an Activate, and 6424 is an ActivateEntity objective that counts both; a
+  kill now skips an objective the same unit's activation already advanced
+  (`QuestLog.objective_update_unless_used/4`), so each Murgh counts once. Status: designed.
+- **Ground-targeted telegraphs** (2026-12-12). The client files a spell's TelegraphDamage rows by
+  targetTypeFlags (WildStar64.exe 1.7.8.16042, index at 0x14056259e: 0x1 group 0, 0x2 group 1, 0x4
+  group 2, 0x8 group 3) and places each group in a mode (0x140541130 -> 0x140543630: group 0 on the
+  caster, group 1 on the target, group 3 at the field position, the call at 0x1405423a2); a row with no
+  flag is in no group and is drawn nowhere. For a ground-targeted spell (target type 4) cast at a point,
+  the server places 0x8 rows at the point (57 such spells: Concussion Grenade 28562, Dynamite Toss
+  28220), and rows with no flag there too (112 spells have only such rows: the Rocket Barrage, the
+  Veggie Cannons, Bomber Fire; the client draws them nowhere, the server still hits with them, at the
+  point the cast was aimed at). Where: `Spell.Caster.telegraphs/3`. Status: client (the grouping),
+  designed (where a row the client does not place hits).
 - **A Provisionary licence's buff survives logout and world changes, for the time it
   had left.** Summoning a rental mount needs the licence's buff (Prerequisite 36100,
   "has Spell4Group 576"; the licence's text says it lasts two hours), and player auras

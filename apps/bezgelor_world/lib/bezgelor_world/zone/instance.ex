@@ -4814,7 +4814,8 @@ defmodule BezgelorWorld.Zone.Instance do
     BezgelorWorld.Zone.EventHooks.killed(state, killer, credited, creature)
 
     Enum.reduce(credited, state, fn guid, state ->
-      state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id))
+      key = unit_key(state, creature.guid, creature_id)
+      state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key))
       state = refresh_imbued(state, guid)
       state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
