@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Scripts.KelUlgarOsunDoorTest do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Scripts.KelUlgarOsunDoor
 
   @world 22
   @door 59_905
@@ -102,5 +103,31 @@ defmodule BezgelorWorld.Scripts.KelUlgarOsunDoorTest do
 
     assert stand_state_sent?(guid, @state1), "no StandState State1 was sent for the door"
     assert open?(zone, guid), "the door is created shut for a player arriving after it opened"
+  end
+
+  test "the door shuts again when the timer of its latest use runs out", %{id: id, zone: zone} do
+    conn = connection()
+    player = enter(zone, conn, id: id, position: @beside, health: 10_000)
+    collect_packets(200)
+    guid = door(zone)
+    # The player's client has the door (a real connection records it when it is sent the unit).
+    viewing(guid, conn)
+
+    Instance.activate_unit(zone, player, guid)
+    assert eventually(fn -> open?(zone, guid) end, 5_000)
+
+    # A timer made for an earlier use finds a newer one and does nothing.
+    trigger(zone, "KelUlgarOsunDoor", :on_timer, [:close, 0])
+    Process.sleep(300)
+    assert open?(zone, guid)
+
+    trigger(zone, "KelUlgarOsunDoor", :on_timer, [:close, 1])
+    assert stand_state_sent?(guid, 3), "no StandState State0 was sent for the door"
+    assert {12, 2, 3} in stats(zone, guid)
+  end
+
+  test "the script is bound to the Osun Door, and the designed value" do
+    assert {KelUlgarOsunDoor, nil} in BezgelorWorld.Script.Registry.lookup(:creature, @door)
+    assert KelUlgarOsunDoor.open_ms() == 600_000
   end
 end

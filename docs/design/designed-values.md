@@ -13925,6 +13925,17 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   10 minutes (`open_ms/0`), renewed by every use, then shuts, and opens again the same way. Status: designed; that the
   door's own activation opens it is read from its Creature2 row, and that State1 lets the client through is derived
   from NexusForever's door entity, not tried in a client.
+- **Kel Ulgar Osun Door** (2026-12-13, player report: the door does not open). Creature2 59905 "Raid Key - Osun
+  Door - MBC" in Wilderrun's Kel Ulgar, on the way to Guardian Pyralos (raid attunement quest 9478), is a Simple unit
+  (entity type 10) on map prop 5668806 with the generic Activate spell 1817 ("Unlocking", 1 s, 1 m) and nothing else:
+  no quest, prerequisite, quest animation state or animation priority. Its model (display 26926,
+  PRP_Cage_Generic_Rusty_Door_001.m3) opens and shuts by StandState (AP_State0_Idle, AP_State0_State1,
+  AP_State1_Idle, AP_State1_State0), and nothing but the server sets it, so using it did nothing.
+  `Scripts.KelUlgarOsunDoor` opens it when its own activation succeeds (StandState State1), and a unit a script has
+  opened or shut is created in that state for a player who comes into view later. Our choice: it stays open
+  10 minutes (`open_ms/0`), renewed by every use, then shuts, as the Grimveil cage doors. Status: designed; that its
+  activation opens it is read from its Creature2 row and model, and that State1 lets a player through is not tried
+  in a client.
 - **The Blighted Tunnel puzzle** (2026-12-04). The Scientist puzzle of the Everstar Grove's Blighted Tunnel (world
   990, area 1416): three Exo-Lab Security Panels (Creature2 52888-52890, activate spell 1817), the Outer and Inner
   Eldan Security Panels (59084, 59085, activate spell 49876 "Opening Door") and the Barkblight Scientist Door (59086,
