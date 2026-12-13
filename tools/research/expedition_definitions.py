@@ -195,6 +195,8 @@ M13_FACTIONS = {29612: 513, 29703: 513, 23626: 858, 23539: 859, 23560: 843, 2351
 # seen on the Door Controls' spot.
 # Frizlet pairs beside five Fraz groups of the field (+3/+2 and -2/+3.5 m in x/z; see m13_spawns): a guess.
 M13_FRIZLET_PAIRS = [[-244.0, -498.0, 8.0], [-249.0, -498.0, 9.5], [-224.2, -498.0, 12.4], [-229.2, -498.0, 13.9], [-220.3, -508.0, -52.3], [-225.3, -508.0, -50.8], [-212.3, -498.0, 23.3], [-217.3, -498.0, 24.8], [-205.9, -498.0, -13.1], [-210.9, -498.0, -11.6]]
+# The three Lonely Lost Larvae (Creature2 29718, achievement 1922), measured in the client: (x, y, z), yaw.
+M13_LOST_LARVAE = [[[-466.58, -504.69, 434.6], 139.0], [[-478.99, -504.78, 437.44], 130.35], [[-479.85, -504.73, 424.88], 142.26]]
 # The hatching ground of the free embryos (x, z corners measured in the client by a community tester).
 M13_EMBRYO_GROUND = [(-234.43, 120.41), (-294.89, 75.19), (-325.44, 118.31), (-285.96, 131.50)]
 M13_SURFACE = {
@@ -323,6 +325,11 @@ def m13_spawns():
             for i, p in enumerate(M13_FRIZLET_PAIRS):
                 add(2, 23539, name, p, round((i * 137.5) % 360 - 180, 1),
                     'Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of five Fraz groups of the field is a guess')
+
+    # The Lonely Lost Larvae for "Love of the Larva" (1922): friendly, activated once each (Creature2 29718).
+    for p, yaw in M13_LOST_LARVAE:
+        add(2, 29718, 'Lonely Lost Larva', p, yaw, 'Achievement 1922 "Love of the Larva" (type 15: interact with Creature2 29718) (derived); Creature2 29718 \'Lonely Lost Larva - Shiphand - Asteroid Mine - W1319 - Mini Pet\' (Friendly To All 219, activate spell 31722, a 2.5 s activation) (derived). One larva at each of three places measured in the client by a community tester, facing as measured (retail: friendly, clicked once for the achievement)', 'reference')
+        spawns[-1].update({'faction1': 219, 'faction2': 219})
 
     camp = wl(49536)
     for i, loc in enumerate(CAMP_POINTS):

@@ -254,8 +254,8 @@ defmodule BezgelorData.InstancesTest do
 
     # Every spawn has the faction of its Creature2 row (without one a creature stands neutral, faction 219).
     # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt;
-    # the Exit Panel, 23470, and the Door Controls, 41221, are consoles.)
-    for s <- Instances.spawns(m13, :normal), s.creature_id not in [11_470, 23_451, 23_470, 41_221], s.entity_type != 4,
+    # the Exit Panel, 23470, and the Door Controls, 41221, are consoles; the Lonely Lost Larvae, 29718, are friendly to all.)
+    for s <- Instances.spawns(m13, :normal), s.creature_id not in [11_470, 23_451, 23_470, 41_221, 29_718], s.entity_type != 4,
         do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466, 858, 859, 843], "#{s.id} #{s.creature_id}")
 
     # The cargo hold (retail): 17 shards on the floor, no marauders waiting (they come in at the exits,
@@ -281,6 +281,11 @@ defmodule BezgelorData.InstancesTest do
     refute Map.has_key?(gate, "open")
     assert [%{creature_id: 41_224}] = Enum.filter(Instances.spawns(m13, :normal), &(&1.entity_type == 4))
     assert [%{"phase" => 8, "position" => [-335.64, -501.54, 152.41], "yaw" => -47.69, "keep_height" => true}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 41_221))
+
+    # The three Lonely Lost Larvae (achievement 1922 "Love of the Larva": activate Creature2 29718), friendly, where they
+    # were measured in the client.
+    assert [[-466.58, -504.69, 434.6], [-478.99, -504.78, 437.44], [-479.85, -504.73, 424.88]] =
+             for(%{"creature_id" => 29_718, "phase" => 2, "faction1" => 219} = s <- m13["spawns"], do: s["position"])
 
     # The Steady Traveler Mercenaries are left out for now (seen at the dead miners; their step is not yet known).
     refute Enum.any?(m13["spawns"], &(&1["creature_id"] in [23_560, 23_511]))

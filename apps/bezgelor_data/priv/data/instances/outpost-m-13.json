@@ -1958,6 +1958,54 @@
    "provenance": "reference"
   },
   {
+   "id": "p2-91",
+   "creature_id": 29718,
+   "name": "Lonely Lost Larva",
+   "position": [
+    -466.58,
+    -504.69,
+    434.6
+   ],
+   "yaw": 139.0,
+   "phase": 2,
+   "basis": "Achievement 1922 \"Love of the Larva\" (type 15: interact with Creature2 29718) (derived); Creature2 29718 'Lonely Lost Larva - Shiphand - Asteroid Mine - W1319 - Mini Pet' (Friendly To All 219, activate spell 31722, a 2.5 s activation) (derived). One larva at each of three places measured in the client by a community tester, facing as measured (retail: friendly, clicked once for the achievement)",
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-92",
+   "creature_id": 29718,
+   "name": "Lonely Lost Larva",
+   "position": [
+    -478.99,
+    -504.78,
+    437.44
+   ],
+   "yaw": 130.35,
+   "phase": 2,
+   "basis": "Achievement 1922 \"Love of the Larva\" (type 15: interact with Creature2 29718) (derived); Creature2 29718 'Lonely Lost Larva - Shiphand - Asteroid Mine - W1319 - Mini Pet' (Friendly To All 219, activate spell 31722, a 2.5 s activation) (derived). One larva at each of three places measured in the client by a community tester, facing as measured (retail: friendly, clicked once for the achievement)",
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-93",
+   "creature_id": 29718,
+   "name": "Lonely Lost Larva",
+   "position": [
+    -479.85,
+    -504.73,
+    424.88
+   ],
+   "yaw": 142.26,
+   "phase": 2,
+   "basis": "Achievement 1922 \"Love of the Larva\" (type 15: interact with Creature2 29718) (derived); Creature2 29718 'Lonely Lost Larva - Shiphand - Asteroid Mine - W1319 - Mini Pet' (Friendly To All 219, activate spell 31722, a 2.5 s activation) (derived). One larva at each of three places measured in the client by a community tester, facing as measured (retail: friendly, clicked once for the achievement)",
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "reference"
+  },
+  {
    "id": "p3-1",
    "creature_id": 23453,
    "name": "Novaburn Corsair",
@@ -3036,7 +3084,7 @@
   "counts": {
    "0": 7,
    "1": 17,
-   "2": 90,
+   "2": 93,
    "3": 9,
    "4": 40,
    "5": 1,

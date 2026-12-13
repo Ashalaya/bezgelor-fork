@@ -11269,6 +11269,11 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   where it stood (retail); that he stays there is ours. Where: `outpost-m-13.json` phase 4,
   `public_event_expeditions.json` event 108 credit 256, `Scripts.OutpostM13`, `expedition_definitions.py`.
   Status: reference (places, weights), designed (the rescued miner staying).
+- **Outpost M-13's Lonely Lost Larvae.** Three Lonely Lost Larvae (Creature2 29718, friendly to all, activate
+  spell 31722) stand where a community tester measured them in the client (-466.58 -504.69 434.60, -478.99 -504.78
+  437.44, -479.85 -504.73 424.88), from the landing on (phase 2); activating one counts for achievement 1922 "Love of
+  the Larva" (type 15, interact with 29718). Where: `outpost-m-13.json` phase 2, `expedition_definitions.py`.
+  Status: reference.
 - **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at
   the place measured in the client (9687.39 -926.88 5035.08, on the wall: `keep_height`, new for instance spawns; the Jabbithole
   archive's one retail sighting, 9687 -926 5035, agrees); using it completes 262 "Go to the asteroid surface" and the
