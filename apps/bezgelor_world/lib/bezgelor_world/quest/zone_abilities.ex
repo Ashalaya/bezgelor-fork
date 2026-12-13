@@ -63,6 +63,13 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # "Use Gambler's Glue to slow Ric Longchanks" (You Can Run... 5257, 7722) has no unit activation.
   # Its spell (29062) is granted by no table. Both the objective and the spell's cast group name
   # only Ric (21646). Reach is the spell's targetMaxRange. The cast does not use Ric up.
+  #
+  # "Use the Cleansing Torch on Surface Corruption in Sister's Watch" (Encroaching Corruption 7782, Wilderrun;
+  # GitHub #1959: QuestObjective 13987, ActivateTargetGroupChecklist on TargetGroup 4906 = Surface Corruption
+  # 39082, which has no activate spell). Taking the Cleansing Torch (40239, the step before) gives nothing to
+  # use; Spell4 41170 "Cleansing Fireball - Q7782" (0.6 s, 20 m) is granted by no table, and its one row is an
+  # Activate on its target 1.9 s after the cast, so the corruption it is cast at is the cast's. Reach: its
+  # targetMaxRange, 20 m.
   @designed %{
     9_447 => {32_541, 5.0},
     15_812 => {45_251, 25.0},
@@ -70,6 +77,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     6_619 => {26_731, 10.0},
     7_722 => {29_062, 32.0},
     13_944 => {40_662, 10.0},
+    13_987 => {41_170, 20.0},
     18_322 => {72_901, 20.0},
     18_324 => {72_901, 20.0}
   }

@@ -3340,6 +3340,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   28198) get it above that level, by id. Training the XAS (4621, 6342, count 5, "demonstrate weapon skills") is not
   listed. Behind `config :bezgelor_world, inert_steps_listed: true` (off by default: the owner's call). Where:
   `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
+- **The Cleansing Fireball of Encroaching Corruption** (2026-12-12, GitHub #1959, report 2548): Spell4 41170 "Cleansing
+  Fireball - Q7782" (0.6 s, 20 m, one Activate on its target 1.9 s later) is granted by no table, and the Surface
+  Corruption (39082, TargetGroup 4906) that QuestObjective 13987 names has no activate spell, so the step could not be
+  done. Designed: 41170 is the step's quest ability (`@designed` in `quest/zone_abilities.ex`, reach its
+  targetMaxRange, 20 m); a cast is for the nearest corruption the player has not used, which its Activate uses.
+  Status: designed, client check pending.
 - **The torch of the Shade's Eve effigy quests** (2026-12-08, reports 293, 1299, 1920, 1964, 1969): Spell4 72901
   "Throw Torch", the `data` of QuestObjectives 18322 (9588) and 18324 (9589), is their quest ability, though no client
   table grants it. As for the other designed zone abilities, a press needs an unused Sinister Effigy (63228) within
