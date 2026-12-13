@@ -87,9 +87,9 @@ defmodule BezgelorWorld.Zone.PilferingPearlsZoneTest do
   end
 
   @tag skip: @needs_client_data
-  test "with challenge_use_starts off, a mollusk used before the start is logged as unlocked but not started" do
-    Application.put_env(:bezgelor_world, :challenge_use_starts, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_use_starts) end)
+  test "with challenge_event_starts off, a mollusk used before the start is logged as unlocked but not started" do
+    Application.put_env(:bezgelor_world, :challenge_event_starts, false)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_event_starts) end)
 
     {zone, player} = enter_levian_bay()
     assert :ok = activity(zone, {:challenge, player, :unlock, @pearls, 1})

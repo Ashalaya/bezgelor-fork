@@ -93,10 +93,10 @@ defmodule BezgelorWorld.Zone.ChallengePlainPressTest do
     assert count(zone, guid) == 1, "the press did not start Record Time"
   end
 
-  test "with challenge_use_starts off, a beacon counts nothing while Record Time is not running",
+  test "with challenge_event_starts off, a beacon counts nothing while Record Time is not running",
        %{zone: zone, beacon: beacon} do
-    Application.put_env(:bezgelor_world, :challenge_use_starts, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_use_starts) end)
+    Application.put_env(:bezgelor_world, :challenge_event_starts, false)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_event_starts) end)
 
     far = beside(beacon)
     guid = join(zone, far, false)
