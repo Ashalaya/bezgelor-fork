@@ -99,7 +99,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
           assert text != ""
         end
 
-        for a <- enc["abilities"], hz = a["hazard"], do: assert({:ok, _} = BezgelorData.Store.get_creature_full(hz["creature"]))
+        for a <- enc["abilities"], hz = a["hazard"], id <- per_difficulty(hz["creature"]),
+            do: assert({:ok, _} = BezgelorData.Store.get_creature_full(id))
       end
 
       for d <- doc()["doors"], do: assert({:ok, _} = BezgelorData.Store.get_creature_full(d["creature_id"]))
@@ -241,6 +242,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
   end
 
   # -- the zone: shared helpers --------------------------------------------------------------------
+
+  defp per_difficulty(%{} = by), do: Map.values(by)
+  defp per_difficulty(v), do: [v]
 
   defp spec(creature_id, opts) do
     spec = spec_for(creature_id)
@@ -482,6 +486,80 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert {:ok, :damaged, _} = damage(zone, guid, player, 5)
     end
 
+    test "Inferno is cast by a Fissure unit on the player (the logs' damage source), not by Trogun" do
+      assert Enum.find(spec_for(@trogun).abilities, &(&1.name == "Inferno")).hazard.creature == 51_431
+      assert Enum.find(spec_for(@trogun_vet).abilities, &(&1.name == "Inferno")).hazard.creature == 67_360
+
+      spec = spec(@trogun, abilities: ["Inferno"], every: 4_000)
+      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      flush()
+      # (the pull: he may already have aggroed on the player and be invulnerable)
+      damage(zone, guid, player, 1)
+      assert eventually(fn -> state_of(zone, guid).phase == 2 end, 20_000)
+      assert_action(zone, {:spawn, 51_431, {6.0, +0.0, +0.0}, _}, 3_000)
+      assert 51_991 not in casts(zone), "Trogun cast Inferno himself"
+
+      # Three Infernos, three Fissures standing (180 s each): each Fissure casts its own Inferno once, at itself.
+      # (with one tag per ability, every standing Fissure recast each new Inferno at the oldest: 1 + 2 + 3 casts)
+      fissures = fn -> Enum.count(actions(zone), &match?({_, {:spawn, 51_431, _, _}}, &1)) end
+      assert eventually(fn -> fissures.() == 3 end, 10_000)
+      starts = inferno_starts([], System.monotonic_time(:millisecond) + 2_500)
+      assert fissures.() == 3
+      assert length(starts) == 3, "Inferno casts: #{inspect(starts)}"
+      assert Enum.all?(starts, &(&1.caster_id == &1.primary_target_id)), "a Fissure cast at another: #{inspect(starts)}"
+      assert starts |> Enum.map(& &1.caster_id) |> Enum.uniq() |> length() == 3, "one Fissure cast twice"
+    end
+
+    test "a hazard stays its linger_ms, not the spell's length; gone hazards leave no tag behind" do
+      # Wild Barrage 66359 (Crimelords, Hycrest) runs in phases; an earlier version stretched its hazard's 2300 ms
+      # stay to every phase (twice the hits) in fights nobody checked. Its 2300 ms stand.
+      base = spec(@trogun, abilities: ["Inferno"], every: 700)
+
+      abilities =
+        for a <- base.abilities,
+            do: %{a | spell4_id: 66_359, hazard: %{a.hazard | linger_ms: 2_300}}
+
+      {zone, player, guid} = fight(@trogun, %{base | abilities: abilities}, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      flush()
+      damage(zone, guid, player, 1)
+      assert eventually(fn -> state_of(zone, guid).phase == 2 end, 20_000)
+      assert_action(zone, {:timer, {:hazard, _}, 2_300}, 3_000)
+
+      # Eight hazards in about 5.6 s, each gone 2.3 s after it came: at most four tags at any time.
+      hazards = fn -> Enum.count(actions(zone), &match?({_, {:timer, {:hazard, _}, _}}, &1)) end
+      assert eventually(fn -> hazards.() >= 8 end, 10_000)
+
+      key = {:creature, guid, Encounter}
+      tags = BezgelorWorld.Zone.Scripts.get(BezgelorWorld.Zone.ScriptHooks.scripts(BezgelorWorld.CombatCase.zone_state(zone)), key).spawned
+      hazard_tags = for {{name, _}, _} <- tags, String.starts_with?(Atom.to_string(name), "hazard_"), do: name
+      assert length(hazard_tags) <= 4, "#{hazards.()} hazards, #{length(hazard_tags)} tags kept"
+    end
+
+    test "Metal Maw Prime's Reckless Plasma Barrage (66608) stays long enough to land" do
+      # Its hazard stayed 800 ms against the spell's 1500 ms: 0 of 10 missiles landed. Trogun's Inferno ability
+      # carries it here, with the world boss's own hazard entry.
+      plasma =
+        Application.app_dir(:bezgelor_data, "priv/data/instances/world-bosses.json")
+        |> File.read!()
+        |> Jason.decode!()
+        |> get_in(["instances", Access.all(), "encounters", Access.all(), "script", "encounter", "abilities"])
+        |> List.flatten()
+        |> Enum.filter(&(is_map(&1) and &1["spell4_id"] == 66_608 and is_map(&1["hazard"])))
+
+      assert length(plasma) == 2
+      [%{"hazard" => %{"creature" => creature, "linger_ms" => linger}} | _] = plasma
+
+      base = spec(@trogun, abilities: ["Inferno"], every: 4_000)
+      abilities = for a <- base.abilities, do: %{a | spell4_id: 66_608, hazard: %{a.hazard | creature: creature, linger_ms: linger}}
+      {zone, player, guid} = fight(@trogun, %{base | abilities: abilities}, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      damage(zone, guid, player, 1)
+      assert eventually(fn -> state_of(zone, guid).phase == 2 end, 20_000)
+      # Each missile's start, then its go (it landed) or nothing (its unit went first): count the goes.
+      {starts, goes} = plasma_casts(MapSet.new(), [], System.monotonic_time(:millisecond) + 9_000)
+      assert MapSet.size(starts) >= 2, "Plasma Barrage casts: #{MapSet.size(starts)}"
+      assert Enum.count(goes, &MapSet.member?(starts, &1)) >= 1, "none of #{MapSet.size(starts)} landed (stay #{linger} ms)"
+    end
+
     test "a pull that takes 1% does not skip the opening; phase 2 comes only from Exanite Weapon's end" do
       spec = spec(@trogun, abilities: ["Volcanic Strike"])
       {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
@@ -519,6 +597,30 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       # the lanes are around his forge: they reach Trogun, and the map script loses challenge 977
       assert eventually(fn -> lost?(zone, 977) end, 40_000), "challenge 977 lost"
       assert eventually(fn -> creatures_of(zone, 53_854, forge, 200.0) == [] end, 10_000), "the spheres are gone"
+    end
+  end
+
+  # The ServerSpellStart of Inferno (51991) the player has seen, and sees until `deadline`.
+  defp plasma_casts(starts, goes, deadline) do
+    receive do
+      {:sent, :server_spell_start, data, _} ->
+        start = BezgelorWorld.Test.SpellPacketDecode.start(data)
+        plasma_casts(if(start.spell4_id == 66_608, do: MapSet.put(starts, start.server_unique_id), else: starts), goes, deadline)
+
+      {:sent, :server_spell_go, data, _} ->
+        plasma_casts(starts, [BezgelorWorld.Test.SpellPacketDecode.go(data).server_unique_id | goes], deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> {starts, goes}
+    end
+  end
+
+  defp inferno_starts(acc, deadline) do
+    receive do
+      {:sent, :server_spell_start, data, _} ->
+        start = BezgelorWorld.Test.SpellPacketDecode.start(data)
+        inferno_starts(if(start.spell4_id == 51_991, do: acc ++ [start], else: acc), deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> acc
     end
   end
 

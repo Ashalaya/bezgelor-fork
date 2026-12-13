@@ -2222,12 +2222,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       else: BezgelorWorld.CreatureProperties.faction(creature_id)
   end
 
+  defp hazard_tag?({name, n}) when is_atom(name) and is_integer(n), do: String.starts_with?(Atom.to_string(name), "hazard_")
+  defp hazard_tag?(_tag), do: false
+
   defp tag_spawn(instance, nil, _guid), do: instance
 
   defp tag_spawn(instance, tag, guid),
     do: %{instance | spawned: Map.update(instance.spawned, tag, [guid], &(&1 ++ [guid]))}
 
-  # Forget spawned unit ids that are gone (despawned, or a script spawn's corpse removed).
+  # Forget spawned unit ids that are gone (despawned, or a script spawn's corpse removed), and an encounter's
+  # one-unit hazard tags (`{:hazard_<i>, n}`, a new one per hazard) once their unit is gone.
   defp prune_spawned(state) do
     creatures = state.zone_creatures.creatures
 
@@ -2238,9 +2242,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           %{
             i
             | spawned:
-                Map.new(i.spawned, fn {tag, guids} ->
-                  {tag, Enum.filter(guids, &Map.has_key?(creatures, &1))}
-                end)
+                i.spawned
+                |> Map.new(fn {tag, guids} -> {tag, Enum.filter(guids, &Map.has_key?(creatures, &1))} end)
+                |> Map.reject(fn {tag, guids} -> guids == [] and hazard_tag?(tag) end)
           }
         end)
       end)
