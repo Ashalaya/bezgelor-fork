@@ -3950,6 +3950,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`sync_quest_abilities`), `handler/quest_handler.ex` `CastObjectiveAbility`.
   Status: designed, client check pending (is the button drawn, does the key
   cast?).
+- **Quest grenades that despawn a unit of the kill's group (2026-12-12).** `tools/quest_zone_abilities.py`'s
+  seventh rule (derived): a quest-tagged, tooltip-bearing Spell4 granted by no table, whose effects are a
+  DespawnUnit and only DespawnUnits, Fluffs and RavelSignals, and whose base's cast group (TargetGroup) holds
+  units of a KillCreature objective of the same quest (the kill's own creature is in the group, the cast
+  group is not), is that objective's ability. It links Deletion Grenade (43117, System Sweep 8582, objective
+  15351): the cast is for Energy Worm 50558 (cast group 5708), the kill counts Twitchy Surgeling 50557
+  (TargetGroup 7728). Reach: the spell's targetMaxRange, 25 m, derived. The worm is used up (the grenade
+  leaves it out of view). The 50557 spawns are the designed ones, always present, and are not changed by
+  this link. Provenance `derived`, with the basis in `quest_zone_abilities.json`. The rule finds no other
+  quest in the client tables, so the link is the rule, with no switch. The zone takes the cast's unit as the nearest worm in reach
+  (`ZoneAbilities.targets/1`), not from the objective's own units, since the kill objective is not advanced
+  by a despawn.
+
 - **Quest abilities with an Activate effect (2026-12-06).** `tools/quest_zone_abilities.py`'s fifth
   rule (derived): a quest-tagged, tooltip-bearing Spell4 granted by no table, with an Activate (0x07)
   effect, is the ability of every SucceedCSI objective whose `data` creature has no activate spell and
