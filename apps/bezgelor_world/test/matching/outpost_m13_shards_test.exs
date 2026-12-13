@@ -79,6 +79,8 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     [west, east] = OutpostM13Shards.entries()
     near = fn at -> Enum.count(thieves(zone), &(BezgelorWorld.Script.Context.distance(&1.entity.position, at) < 10.0)) end
     assert near.(west) == 2 and near.(east) == 2
+    # They come for the shards, not for the group: sent at it, they ran straight through the walls.
+    refute Enum.any?(actions(zone), &match?({_, {:spawn, k, _, %{aggro: true}}} when k in @thieves, &1))
     # (the first pair after 16 to 24 s; nobody at the lower exit, Rorgh's door)
     Process.sleep(2_000)
     assert length(thieves(zone)) == 4

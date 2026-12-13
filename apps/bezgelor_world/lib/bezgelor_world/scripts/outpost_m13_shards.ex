@@ -126,7 +126,10 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
     else
       # Two at each side when the hold opens, then the pairs (east first).
       s = %{s | active: true}
-      {opening, s} = Enum.reduce([@west, @west, @east, @east], {[], s}, fn at, {acc, s} -> spawn_thief(at, ctx, s, acc) end)
+      # (The shards are spawned in this same moment, with phase 1: none is there yet to see, but the opening four
+      # come for them, not for the group. Sent at the group, they ran straight at it, through the walls.)
+      {opening, s} =
+        Enum.reduce([@west, @west, @east, @east], {[], s}, fn at, {acc, s} -> spawn_thief(at, ctx, s, acc, :opening) end)
       # The optional "Defend the Accelerite Shards" opens with the hold (retail tracker: beside 253).
       {opening ++
          [{:public_event, :activate, @event, @defend_objective}, remaining(s)] ++
@@ -258,12 +261,12 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   # -- the steps -------------------------------------------------------------------------
 
   # One marauder at an exit (Corsair and Plunderer by turns), unless 8 are about already.
-  defp spawn_thief(at, ctx, s, acc) do
+  defp spawn_thief(at, ctx, s, acc, moment \\ :wave) do
     if map_size(live_thieves(ctx)) + pending(acc) < @max_thieves do
       kind = Enum.at(@thieves, rem(s.next_kind, 2))
       opts = %{tag: :thieves, level: @level, faction: faction(kind)}
-      # Nothing left to steal: it comes for the group.
-      opts = if free_shards(ctx, s) == [], do: Map.put(opts, :aggro, true), else: opts
+      # Nothing left to steal: it comes for the group (not at the opening, before the shards are in).
+      opts = if moment != :opening and free_shards(ctx, s) == [], do: Map.put(opts, :aggro, true), else: opts
       {acc ++ [{:spawn, kind, at, opts}], %{s | next_kind: s.next_kind + 1}}
     else
       {acc, s}
