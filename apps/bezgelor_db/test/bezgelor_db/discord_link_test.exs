@@ -121,12 +121,15 @@ defmodule BezgelorDb.DiscordLinkTest do
       assert {:ok, account} = Accounts.unlink_discord(account, now: now)
 
       cooldown = Accounts.discord_relink_cooldown_seconds()
-      ends = DateTime.add(now, cooldown, :second) |> DateTime.truncate(:second)
+      ends = DateTime.add(now, cooldown, :second)
 
-      assert {:error, {:cooldown, ^ends}} =
+      # The cooldown counts from the unlink's audit row, written within a moment of `now`
+      assert {:error, {:cooldown, until}} =
                Accounts.link_discord(account, @bob,
                  now: DateTime.add(now, cooldown - 60, :second)
                )
+
+      assert abs(DateTime.diff(until, ends, :second)) <= 2
 
       assert reload(account).discord_id == nil
 

@@ -1134,6 +1134,148 @@ defmodule BezgelorDb.Accounts do
   def deleted?(%Account{deleted_at: _}), do: true
 
   # ============================================================================
+  # Discord link (issue #2048, docs/design/discord-link.md)
+  # ============================================================================
+
+  # After an unlink, the account cannot link a different Discord user, and that Discord user cannot
+  # link to a different account, for this long (docs/design/designed-values.md, "Discord link").
+  @discord_relink_cooldown_seconds 72 * 3600
+
+  @doc """
+  How long after an unlink the account can link only the same Discord user again, and that Discord
+  user only the same account: 72 hours, so a link cannot be moved while staff answer a request
+  made under it.
+  """
+  @spec discord_relink_cooldown_seconds() :: pos_integer()
+  def discord_relink_cooldown_seconds, do: @discord_relink_cooldown_seconds
+
+  @doc "True for a Discord user id: a snowflake, sent by Discord as a string of up to 20 digits."
+  @spec valid_discord_id?(term()) :: boolean()
+  def valid_discord_id?(id), do: is_binary(id) and Regex.match?(~r/\A[0-9]{1,20}\z/, id)
+
+  @doc "The account linked to a Discord user id (closed accounts included), or nil."
+  @spec get_by_discord_id(term()) :: Account.t() | nil
+  def get_by_discord_id(discord_id) do
+    if valid_discord_id?(discord_id), do: Repo.get_by(Account, discord_id: discord_id)
+  end
+
+  @doc """
+  Link a Discord user (`%{id: snowflake, username: name}`, from Discord's `/users/@me`) to the
+  account, and write an `account.discord_link` audit row carrying the id. The caller has checked
+  that the person holds both (the portal's OAuth2 flow).
+
+  Refused with `{:error, :invalid_id}`, `{:error, :taken}` (linked to another account),
+  `{:error, :already_linked}` (the account is linked to a different Discord user: unlink first)
+  or `{:error, {:cooldown, until}}` (see `discord_relink_cooldown_seconds/0`). Linking the same
+  Discord user again refreshes the name and the date.
+
+  Options: `:ip_address` for the audit row, `:now`.
+  """
+  @spec link_discord(Account.t(), %{id: String.t(), username: String.t() | nil}, keyword()) ::
+          {:ok, Account.t()}
+          | {:error, :invalid_id | :taken | :already_linked | {:cooldown, DateTime.t()}}
+  def link_discord(%Account{} = account, %{id: id} = user, opts \\ []) do
+    now = opts |> Keyword.get(:now, DateTime.utc_now()) |> DateTime.truncate(:second)
+    username = Map.get(user, :username)
+
+    if valid_discord_id?(id) do
+      Repo.transaction(fn ->
+        current = Repo.one!(from(a in Account, where: a.id == ^account.id, lock: "FOR UPDATE"))
+
+        cond do
+          current.discord_id not in [nil, id] ->
+            Repo.rollback(:already_linked)
+
+          Repo.exists?(from(a in Account, where: a.discord_id == ^id and a.id != ^current.id)) ->
+            Repo.rollback(:taken)
+
+          until = current.discord_id == nil && discord_cooldown_until(current.id, id, now) ->
+            Repo.rollback({:cooldown, until})
+
+          true ->
+            attrs = %{discord_id: id, discord_username: username, discord_linked_at: now}
+
+            case current |> Account.discord_changeset(attrs) |> Repo.update() do
+              {:ok, updated} ->
+                details = %{discord_id: id, discord_username: username}
+                {:ok, _} = discord_audit(updated, "account.discord_link", details, opts)
+                updated
+
+              {:error, %Ecto.Changeset{errors: errors}} ->
+                Repo.rollback(if errors[:discord_id], do: :taken, else: :invalid_id)
+            end
+        end
+      end)
+    else
+      {:error, :invalid_id}
+    end
+  end
+
+  @doc """
+  Remove the account's Discord link and write an `account.discord_unlink` audit row carrying the
+  Discord id (the cooldown of `link_discord/3` reads it). `{:error, :not_linked}` when there is none.
+  Options: `:ip_address`.
+  """
+  @spec unlink_discord(Account.t(), keyword()) :: {:ok, Account.t()} | {:error, :not_linked}
+  def unlink_discord(%Account{} = account, opts \\ []) do
+    Repo.transaction(fn ->
+      current = Repo.one!(from(a in Account, where: a.id == ^account.id, lock: "FOR UPDATE"))
+
+      if current.discord_id do
+        {:ok, updated} =
+          current
+          |> Ecto.Changeset.change(discord_id: nil, discord_username: nil, discord_linked_at: nil)
+          |> Repo.update()
+
+        details = %{discord_id: current.discord_id, discord_username: current.discord_username}
+        {:ok, _} = discord_audit(updated, "account.discord_unlink", details, opts)
+        updated
+      else
+        Repo.rollback(:not_linked)
+      end
+    end)
+  end
+
+  @doc "The player's choice to hide the Linked role the community bot gives on Discord."
+  @spec set_discord_badge_hidden(Account.t(), boolean()) ::
+          {:ok, Account.t()} | {:error, Ecto.Changeset.t()}
+  def set_discord_badge_hidden(%Account{} = account, hidden) when is_boolean(hidden) do
+    account |> Ecto.Changeset.change(discord_badge_hidden: hidden) |> Repo.update()
+  end
+
+  # The player acts on their own account: the audit row names the account as actor and target.
+  defp discord_audit(account, action, details, opts) do
+    BezgelorDb.Authorization.log_action(
+      account,
+      action,
+      "account",
+      account.id,
+      details,
+      Keyword.get(opts, :ip_address)
+    )
+  end
+
+  # The end of the cooldown when an unlink within it moves the account to another Discord user, or
+  # the Discord user to another account; nil when there is none.
+  defp discord_cooldown_until(account_id, discord_id, now) do
+    since = DateTime.add(now, -@discord_relink_cooldown_seconds, :second)
+
+    from(l in BezgelorDb.Schema.AdminAuditLog,
+      where: l.action == "account.discord_unlink" and l.target_type == "account",
+      where: l.inserted_at > ^since,
+      where:
+        (l.target_id == ^account_id and fragment("?->>'discord_id'", l.details) != ^discord_id) or
+          (l.target_id != ^account_id and fragment("?->>'discord_id'", l.details) == ^discord_id),
+      select: max(l.inserted_at)
+    )
+    |> Repo.one()
+    |> case do
+      nil -> nil
+      last -> DateTime.add(last, @discord_relink_cooldown_seconds, :second)
+    end
+  end
+
+  # ============================================================================
   # Default Role Assignment
   # ============================================================================
 
