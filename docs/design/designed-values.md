@@ -3684,6 +3684,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   change. Where: `quest/checklist_index.ex`, `zone/creatures.ex`
   `world_spawn_defs/1`; checked for levels 1-15 by
   `test/quest/checklist_indices_data_test.exs`. Status: derived.
+- **Defense Breach (4753), the Groundswell Drills in Tempest Refuge.** Creature2 20414 names the
+  quest and town. Its animation prerequisite 26533 reads the bit of the Chua Tunnel Entrance
+  (17549, objective 6596). Both use visibility prerequisite 26535, which reads the same bit of
+  hidden objective 17804 and hides both once the quest is achieved or completed. In
+  `Zone.Creatures.checklist_scenery` each drill shares its entrance's position, rotation and
+  assigned checklist index. `Zone.VisibilityGates` checks both units for each player. The placement
+  is derived from the prerequisites and report 2272. No capture gives the exact position.
 - **A unit whose visibility prerequisite needs a checklist bit clear goes once the bit is set**
   (2026-12-11, #1324): a Creature2 `prerequisiteIdVisibility` that needs checklist bits clear
   (type 94, NotEqual, through plain AND references), its other conditions being quest

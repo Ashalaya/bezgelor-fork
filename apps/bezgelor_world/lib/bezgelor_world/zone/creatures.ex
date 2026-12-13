@@ -196,8 +196,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # Captured units on a world prop the capture didn't bind them to (BezgelorWorld.PropBindings).
         defs = BezgelorWorld.PropBindings.apply(defs ++ occupants, world_id)
-        flames = skeech_hut_flames(defs, world_id)
-        {:ok, defs ++ flames, designed ++ occupants ++ flames}
+        scenery = checklist_scenery(defs, world_id)
+        {:ok, defs ++ scenery, designed ++ occupants ++ scenery}
 
       :error ->
         :error
@@ -207,15 +207,20 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Fiery Distraction (3886): the capture has the huts (13623) but not their flame
   # model (16726, DisplayInfo 25428). The fire uses the hut's position and captured
   # checklist index; its Creature2 visibility prerequisite 8589 reads that bit.
-  defp skeech_hut_flames(defs, 426) do
-    for %{creature_id: 13_623, quest_checklist_idx: bit} = hut <- defs, bit in 0..31 do
-      hut
+  defp checklist_scenery(defs, 426), do: checklist_scenery(defs, 13_623, 16_726)
+
+  # Defense Breach (4753, report 2272): the Groundswell Drill's animation reads the
+  # checklist bit assigned to its Chua Tunnel Entrance (prerequisite 26533).
+  defp checklist_scenery(defs, 51), do: checklist_scenery(defs, 17_549, 20_414)
+  defp checklist_scenery(_defs, _world_id), do: []
+
+  defp checklist_scenery(defs, target_id, scenery_id) do
+    for %{creature_id: ^target_id, quest_checklist_idx: bit} = target <- defs, bit in 0..31 do
+      target
       |> Map.take([:position, :rotation, :quest_checklist_idx])
-      |> Map.merge(%{creature_id: 16_726, entity_type: 10, designed: true})
+      |> Map.merge(%{creature_id: scenery_id, entity_type: 10, designed: true})
     end
   end
-
-  defp skeech_hut_flames(_defs, _world_id), do: []
 
   # The world's captured spawn data; a world without any but with designed spawns gets empty data.
   defp captured_or_empty(world_id, designed) do
