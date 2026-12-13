@@ -128,6 +128,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> Map.get(:objectives, [])
           |> Enum.take(count)
           |> then(&(&1 ++ List.duplicate(0, count - length(&1))))
+          |> reopen_checklist_followers(quest.state, info.objectives)
 
         normalised = %{
           id: id,
@@ -159,6 +160,19 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
     %__MODULE__{quests: quests}
   end
+
+  # Older saves could finish the visible objective on the first unit (Survey Says).
+  # Reopen it only while its own hidden checklist still has units left.
+  defp reopen_checklist_followers(progress, @accepted, objectives) do
+    pairs = Enum.zip(objectives, progress)
+    unfinished = for {o, value} <- pairs, not complete?(o, value), do: o
+
+    for {o, value} <- pairs do
+      if complete?(o, value) and Info.checklist_follower?(o, unfinished), do: 0, else: value
+    end
+  end
+
+  defp reopen_checklist_followers(progress, _state, _objectives), do: progress
 
   @doc "A quest's state, or nil."
   @spec quest_state(t(), non_neg_integer()) :: non_neg_integer() | nil

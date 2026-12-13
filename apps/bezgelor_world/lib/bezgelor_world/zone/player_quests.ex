@@ -2496,6 +2496,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       |> Enum.with_index()
       |> Enum.any?(fn {o, index} ->
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
+          not Info.checklist_follower?(o, info_q.objectives) and
           ((not QuestLog.unit_used?(quest, o.id, unit_key) and
               (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
                  BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or
