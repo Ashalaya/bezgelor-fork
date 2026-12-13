@@ -4749,6 +4749,19 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   quest pane names the bushes as the objective's units; in retail the ambusher
   came out of the bush the grenade hit, which the server does not script.
   Status: designed (the ambushers stand beside the bushes from the start).
+- **Timed Explosives are planted beside the Kel Ulgar Forges** (2026-12-13, #1259; `ON_UNIT_OBJECTIVES` in
+  `tools/designed_spawns/generate.py`, `firebomb_the_forges_test.exs`). "Firebomb the Forges" (7911, Wilderrun),
+  objective 14310 (count 4): "Plant Timed Explosives on $m(creature=38061) in Kel Ulgar". Its unit, Plant Timed
+  Explosive 38957 (TargetGroup 4876; an invisible box in its Creature2 description, activate spell 41157 within 5 m),
+  has no capture. The rules stood four of them on the centres of the objective's markers (WorldLocation2 44911-44913,
+  150 to 160 m wide) at the markers' heights, which in Kel Ulgar's multi-level fortress put the one the players went to
+  6.6 m over the floor of report 2012 and 23.7 m over that of report 2510. The terrain is no floor there (the reporters
+  stood 39 and 56 m above it). The captured Kel Ulgar Forges (38061, "Q7911 - Firebomb the Forges" in their
+  description, an animation prerequisite on 7911) stand on the fortress's floors. One explosive now stands **2 m**
+  beside each forge inside the objective's markers (15 of the 19 captured; the two raised forges at y -572 and the two
+  outside the areas have none), at the forge's height, nearest the first marker first. Basis: the objective text and
+  the forges' captured positions (derived). One per forge rather than the count of 4 is our choice: retail's
+  placement is not captured, and every forge a player goes to has one. Status: designed.
 - **An activation checklist with no marker stands where its QuestDirection
   leads** (2026-10-21, bez-wla): an activation objective that needs more units
   than exist (a used unit counts once until it respawns) and has no map marker

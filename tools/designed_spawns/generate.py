@@ -14,7 +14,8 @@ where the quest says they are, from the client's own tables:
     vehicle to board, and the ride after it with the same TargetGroup: the
     vehicle alone, not the tour's sights the group also holds); a kill target that hides in
     another unit (the objective's targetGroupIdRewardPane names that unit too)
-    beside that unit's captured spawns within the markers, one per spawn;
+    beside that unit's captured spawns within the markers, one per spawn; so do the units of an
+    objective whose text puts them on another unit (ON_UNIT_OBJECTIVES: Firebomb the Forges 7911);
   * givers: the receiver location of the quest it is given after (the chain
     rule), else its own quest's receiver location when the giver is the receiver
     too, else the first objective's marker;
@@ -132,6 +133,18 @@ DIRECTION_OBJECTIVES = {
     # (33948) stood beside the quest giver on the surface, 1.37 km from the chamber; QuestDirection 171's first entry,
     # WorldLocation2 26368, is in the chamber (zone 1755), and the player reports filed there stood within 6 m of it.
     12794: 'Follow the Data (6970): the Identity Module in the Identity Core Chamber',
+}
+# Objectives whose units go on another unit the objective's text names, beside each captured spawn of it inside the
+# objective's markers, at that spawn's height, rather than on the markers (`place_on_hosts`). Objective -> (the unit
+# they go on, why).
+ON_UNIT_OBJECTIVES = {
+    # "Firebomb the Forges" (7911, Wilderrun), objective 14310: "Plant Timed Explosives on $m(creature=38061) in Kel
+    # Ulgar". Its unit 38957 (TargetGroup 4876, "invisible medium box", Spell4 41157 within 5 m) was never captured; on
+    # the centres of its markers (WorldLocation2 44911-44913, 150 to 160 m wide) it stood in Kel Ulgar's fortress at the
+    # markers' heights, 6.6 m over the floor of report 2012 and 23.7 m over that of report 2510. The Kel Ulgar Forges
+    # (38061, "Q7911 - Firebomb the Forges" in their description; their animation prerequisite 15935 names 7911) are
+    # captured on the fortress's floors: 15 of them inside the markers.
+    14310: (38061, 'Firebomb the Forges (7911): the explosives go on the Kel Ulgar Forges (reports 2012, 2510)'),
 }
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
@@ -838,6 +851,27 @@ def main():
                      % (o['ID'], hid, o['targetGroupIdRewardPane'], role, n), respawn)
         return True
 
+    def place_on_hosts(world, o, role, ids, mk, qid, respawn):
+        """An objective of ON_UNIT_OBJECTIVES: one unit beside each captured spawn of the unit its text names, inside
+        the objective's markers (`hiding_places`' rule of the area), HIDE_OFFSET from it at its height, nearest the
+        first marker first. One per spawn, so each one a player goes to has one. True when the rule applied."""
+        if o['ID'] not in ON_UNIT_OBJECTIVES:
+            return False
+        host = ON_UNIT_OBJECTIVES[o['ID']][0]
+        areas = [((m['position0'], m['position1'], m['position2']), m['radius']) for m in mk]
+        found = sorted((tuple(p) for p in live_in_world[world].get(host, [])
+                        if any(math.dist(tuple(p), c) <= r for c, r in areas)),
+                       key=lambda p: (math.dist(p, areas[0][0]), p))
+        if not found:
+            return False
+        zone = mk[0].get('worldZoneId', 0)
+        for j, (x, y, z) in enumerate(found):
+            # The spawns of the host may stand closer than NEARBY: `repeat` waives that spacing (the 1 m rule stays).
+            place_on(world, ids[j % len(ids)], [point_marker((x + HIDE_OFFSET, y, z), 0.0, zone)], 0, 1, qid, role,
+                     'objective %d: beside a captured spawn of %d its text names (%d of %d)' % (o['ID'], host, j + 1, len(found)),
+                     respawn, repeat=True)
+        return True
+
     def one_pass():
         before = len(out)
         for world in WORLDS:
@@ -926,7 +960,8 @@ def main():
                     count = max(o.get('count', 1), 1) if role != 'talk' else 1
                     n = max(min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids)) if role != 'talk' else len(ids)
                     respawn = 0 if role == 'talk' else RESPAWN_MS
-                    if mk and place_hiding(world, o, role, ids, mk, n, qid, respawn):
+                    if mk and (place_on_hosts(world, o, role, ids, mk, qid, respawn)
+                               or place_hiding(world, o, role, ids, mk, n, qid, respawn)):
                         continue
                     for j in range(n):
                         cid = ids[j % len(ids)]
@@ -1202,7 +1237,9 @@ def main():
                 count = max(o.get('count', 1), 1) if role != 'talk' else 1
                 n = max(min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids)) if role != 'talk' else len(ids)
                 respawn = 0 if role == 'talk' else RESPAWN_MS
-                if place_hiding(mk[0]['worldId'], o, role, ids, [m for m in mk if m['worldId'] == mk[0]['worldId']], n, qid, respawn):
+                same_world = [m for m in mk if m['worldId'] == mk[0]['worldId']]
+                if (place_on_hosts(mk[0]['worldId'], o, role, ids, same_world, qid, respawn)
+                        or place_hiding(mk[0]['worldId'], o, role, ids, same_world, n, qid, respawn)):
                     continue
                 for j in range(n):
                     cid = ids[j % len(ids)]
