@@ -8097,7 +8097,13 @@ defmodule BezgelorWorld.Zone.Instance do
              TremorRidgeCages.checked?(info.quests, creature_id, bit) do
           {info, []}
         else
-          PlayerQuests.activated(info, creature_id, unit_key(state, unit_id, creature_id), bit)
+          PlayerQuests.activated(
+            info,
+            creature_id,
+            unit_key(state, unit_id, creature_id),
+            bit,
+            unit_id
+          )
         end
       end),
       &release_tremor_ridge_captive(&1, guid, unit_id, bit, &2, &3)
@@ -8411,7 +8417,8 @@ defmodule BezgelorWorld.Zone.Instance do
             &1,
             creature_id,
             unit_key(state, unit_id, creature_id),
-            checklist_bit(state, unit_id)
+            checklist_bit(state, unit_id),
+            unit_id
           )
         )
         |> update_quests(
@@ -8788,7 +8795,8 @@ defmodule BezgelorWorld.Zone.Instance do
           info,
           creature_id,
           unit_key(state, unit_id, creature_id),
-          checklist_bit(state, unit_id)
+          checklist_bit(state, unit_id),
+          unit_id
         )
       end)
     else
@@ -9133,7 +9141,8 @@ defmodule BezgelorWorld.Zone.Instance do
           info,
           creature_id,
           unit_key(state, unit_id, creature_id),
-          checklist_bit(state, unit_id)
+          checklist_bit(state, unit_id),
+          unit_id
         )
       end)
       |> update_quests(guid, fn info, _entity ->

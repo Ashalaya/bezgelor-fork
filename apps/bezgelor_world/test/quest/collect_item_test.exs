@@ -186,7 +186,7 @@ defmodule BezgelorWorld.Quest.CollectItemTest do
     assert fragments(character.id) == 2
   end
 
-  test "a fragment collected from a crystal flies from the crystal to the player (ServerLootGrant)", %{
+  test "a collected fragment flies from the crystal to the player", %{
     character: character,
     zone: zone
   } do
@@ -195,7 +195,13 @@ defmodule BezgelorWorld.Quest.CollectItemTest do
     # 0x1403db050 -> 0x1403dab40): when no unit has the grant's LootUnitId it flies a
     # Spell4ClientMissile from the owner unit to the looter, 3956 (Icon_Missle_Collectable) for a
     # CollectableUnit owner, else 3898 with the item's LootPinataInfo model. Nothing was sent.
-    MemoryStore.save_quest(character.id, %{id: @quest, state: 1, flags: 2, objectives: [1, 1, 0], reset: nil})
+    MemoryStore.save_quest(character.id, %{
+      id: @quest,
+      state: 1,
+      flags: 2,
+      objectives: [1, 1, 0],
+      reset: nil
+    })
 
     player = %Entity{
       guid: EntityId.player(character.id),
