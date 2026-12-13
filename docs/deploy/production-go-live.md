@@ -178,6 +178,7 @@ nano /etc/bezgelor/production.env
 
 * `RESEND_API_KEY`: set it to the key from Resend (Sending access, for bezgelor.com). The release refuses to start while it is empty.
 * `DISCORD_INVITE_URL`: set it to the community's invite if there is one, or leave it unset. Unset hides every Discord link on the website.
+* `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`: for Discord account linking in account settings, set both from the OAuth2 page of the community bot's existing Discord application (the client id and the client secret, never the bot token), and add `https://<PHX_HOST>/settings/discord/callback` under that page's Redirects. Leave both unset to hide the feature. See [design/discord-link.md](../design/discord-link.md).
 * Leave `STOREFRONT_JOKES` and `INSTANCE_DEFAULT_ROLES` unset. The release refuses them on production, but they should not be there at all.
 
 Settings do not take effect until the server is started, so nothing needs restarting yet.

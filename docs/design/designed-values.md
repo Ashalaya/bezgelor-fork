@@ -7750,6 +7750,29 @@ decompiled client, the values below are ours.
   session check reads the suspensions on every page and event (one more query). Where:
   `BezgelorPortal.Auth.open_account/3`. Status: designed.
 
+### Discord link (#2048)
+
+See [discord-link.md](discord-link.md).
+
+- **72 hours after an unlink, the account can link only the same Discord user again, and that Discord
+  user only the same account.** Counted from the `account.discord_unlink` audit row. Why: the link is
+  what staff check before acting on a request sent on Discord; without a wait, a link could be moved
+  to another Discord user (or the Discord user to another account) between the request and the
+  action. 72 hours covers a weekend of unanswered requests and is short enough that a player who
+  linked the wrong Discord account is not stuck for long. Where:
+  `BezgelorDb.Accounts:@discord_relink_cooldown_seconds`. Status: designed.
+- **Link and unlink need a fresh password, or an authenticator code when two-step verification is on;
+  the link must reach Discord within 60 seconds of it and come back within 10 minutes.** Why: a signed-in
+  session left open must not be enough to attach someone's Discord account; 60 seconds is the
+  sign-in handoff tokens' limit (`BezgelorPortal.Auth`), 10 minutes leaves time to sign in to Discord.
+  Where: `BezgelorPortalWeb.DiscordLinkController:@start_max_age`, `@flow_max_age`. Status: designed.
+- **The username stored is Discord's `username` (the account name), not `global_name` (the display
+  name).** Why: staff search Discord by it; it is shown with the numeric id, which is what staff match
+  on. Where: `BezgelorPortal.Discord.fetch_user/2`. Status: designed.
+- **The authorization page is asked with `prompt=consent`.** Why: the player sees which Discord account
+  is being linked every time, even one that authorized the application before. Where:
+  `BezgelorPortal.Discord.authorize_url/2`. Status: designed.
+
 ## Account security: password guessing
 
 Refused passwords are counted by `BezgelorAuth.LoginThrottle`, shared by the game login (STS)

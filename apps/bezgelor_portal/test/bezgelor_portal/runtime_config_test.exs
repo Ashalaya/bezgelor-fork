@@ -21,7 +21,7 @@ defmodule BezgelorPortal.RuntimeConfigTest do
 
   @optional ~w(PHX_IP API_IP API_PORT AUTH_PORT REALM_PORT WORLD_PORT REALM_NAME REALM_ID
                START_AUTH START_REALM CHAT_LOG_RETENTION_DAYS REALM_HANDOFF_SECRET HANDOFF_REALMS
-               HANDOFF_LISTEN HANDOFF_URL)
+               HANDOFF_LISTEN HANDOFF_URL DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET)
 
   setup do
     names = Map.keys(@base) ++ @optional
@@ -173,6 +173,21 @@ defmodule BezgelorPortal.RuntimeConfigTest do
 
     config = read(Map.put(@base, "PHX_HOST", "bezgelor.com"))
     assert config[:bezgelor_portal][BezgelorPortalWeb.Endpoint][:url][:host] == "bezgelor.com"
+  end
+
+  test "Discord account linking is on with both DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET" do
+    assert read(@base)[:bezgelor_portal][:discord_oauth] == nil
+
+    config =
+      read(Map.merge(@base, %{"DISCORD_CLIENT_ID" => "1234", "DISCORD_CLIENT_SECRET" => "secret"}))
+
+    assert config[:bezgelor_portal][:discord_oauth] == [client_id: "1234", client_secret: "secret"]
+
+    for half <- [%{"DISCORD_CLIENT_ID" => "1234"}, %{"DISCORD_CLIENT_SECRET" => "secret"}] do
+      assert_raise RuntimeError, ~r/set together or not at all/, fn ->
+        read(Map.merge(@base, half))
+      end
+    end
   end
 
   test "CHAT_LOG_RETENTION_DAYS from the environment, read when the release starts" do
