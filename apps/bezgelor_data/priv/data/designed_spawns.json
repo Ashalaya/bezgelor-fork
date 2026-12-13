@@ -5664,6 +5664,81 @@
   },
   {
    "world_id": 22,
+   "creature_id": 28005,
+   "entity_type": 0,
+   "position": [
+    1577.095,
+    -767.816,
+    -2620.015
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1492,
+   "display_info": 25236,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 6372,
+   "role": "cast",
+   "basis": "objective 9771 marker WorldLocation2 39636: SpellSuccess 33300 is cast at the creature the text names ($p), and no spawn of it lies within 50 m of the marker",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 28005,
+   "entity_type": 0,
+   "position": [
+    1747.512,
+    -727.203,
+    -2548.34
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 25236,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 6372,
+   "role": "cast",
+   "basis": "objective 9768 marker WorldLocation2 21756: SpellSuccess 33300 is cast at the creature the text names ($p), and no spawn of it lies within 50 m of the marker",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 28005,
+   "entity_type": 0,
+   "position": [
+    2036.665,
+    -827.533,
+    -2801.853
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 25236,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 6372,
+   "role": "cast",
+   "basis": "objective 9770 marker WorldLocation2 21757: SpellSuccess 33300 is cast at the creature the text names ($p), and no spawn of it lies within 50 m of the marker",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 28381,
    "entity_type": 0,
    "position": [

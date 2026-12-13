@@ -5374,6 +5374,33 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   this way is our reading (no capture). It is the only such pair in the client data. Where: `quest/info.ex`; switch
   `config :bezgelor_world, checklist_followers: false`. Status: designed stand-in; client check: in the Howling Hills,
   the objective text stays after the first surveyor and the quest is achieved after the fifth.
+- **The creature a SpellSuccess photograph or cast is aimed at stands on its marker** (2026-12-12, issue 1053,
+  three reports; Everpool Escapade 6372, Dominion, Wilderrun). Objective 9771 "Take $p(creature=28005) photograph near
+  Giant's Wall" (SpellSuccess, Spell4 33300 "Q6372 - Artemis Zin's Camera", WorldLocation2 39636), 9768 (21756) and 9770
+  (21757) are cast at Artemis Zin 28005, who was captured nowhere near the markers (no 28005 within 100 m of them); with
+  no Artemis there is nothing to cast the spell at, and players could not complete the quest. Rule (`place_cast_targets`
+  in `tools/designed_spawns/generate.py`): a SpellSuccess objective (QuestObjectiveType 11, 13, 35, 36, `data` a Spell4)
+  whose text names a creature with a pronoun, `$p(creature=N)`, gets N on each of its markers in a world the tool
+  places, when no spawn of N (captured or designed) lies within `MARKER_RANGE` (50 m, the reach the receiver and
+  objective rules already use) of the marker; one unit per marker, on the marker's centre. Only the pronoun form is
+  taken: `$(creature=N)` and `$m(creature=N)` name things the player uses ("Use the $(creature=46520) to attack ...", a
+  tool, and "Use $m(creature=49979) to lure ...", a lure), and standing those on a marker is not shown to be right. The
+  rule adds three spawns, all of quest 6372 (role `cast`, respawn 0: the photograph does not use Artemis up). The
+  pronoun is not always the cast's target: four other SpellSuccess objectives use it, and the rule's other filters
+  leave them out, not the text. 16358 and 16469 (quests 9055 and 9119, "Resist $p(creature=59537) attempt to drain your
+  life", where the creature is the attacker) have no marker; 14592 and 16449 (quests 8017 and 9106, "Test the TMI-zer
+  2000 on $p(creature=39506)") belong to repeatable quests, which the tool does not place for. A new objective of this
+  form gets a unit only after its text has been read. Left out by the pronoun-only filter: 9399 and 9401 of quest 6174
+  ("Shout to $(creature=27455)") and the tool-named units above. Height: the unit stands at the marker's height, and two
+  markers are far above the terrain heightmap, which has no structures: 39636 by 38 m and 21756 ("atop the giant vine")
+  by 46 m. At 39636 a floor is at the marker's height (a stored character position at y -768.5 and two report
+  positions at -768.4 and -768.9, all within 7 m of the marker, against the marker's -767.8). For 21756 no position is
+  on record. The camera's caster prerequisite (Prerequisite 28544) needs the player within 12 m of one of the markers,
+  so the client expects a standable surface there. Artemis on the marker's centre is then within the spell's 45 m
+  range whether or not she stands on that surface. Basis: the spell is cast at the
+  creature the pronoun names (the client's text); the marker is where the client draws the objective. Status: derived (the place of the marker, the rule's reach is ours,
+  `MARKER_RANGE`); the test is `apps/bezgelor_world/test/bezgelor_world/everpool_escapade_test.exs`; client check pending: at Giant's Wall (marker 39636) and atop the giant vine (21756), Artemis stands
+  on a surface or within the camera's range of one, and the photograph credits 9771 and 9768.
 
 ## Wounded quest units
 
