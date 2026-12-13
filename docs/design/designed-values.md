@@ -1536,6 +1536,20 @@ Within each area the most gameplay-relevant entries come first.
   targeting players. Retail's cadence and the scale of its values are not in the client. Where:
   `zone/creature_combat.ex` `sync_threat_list/2`, `show_threat_list/2`, `clear_threat_list/2`.
   Status: designed.
+- **A creature is hostile in the client to every player on its threat list (2026-12-13)** (player
+  report: a neutral mob that fought back kept its neutral health bar). The client's
+  `Unit::GetDispositionTo` (0x14045a950) answers Hostile, before any faction rule, when the
+  creature's own threat map holds the player with a non-zero value; ServerEntityTargetUnit (0x0908)
+  and ServerEntityThreatUpdate (0x090A) write that map through one function (0x14045bdc0: a value
+  sets the target's entry, 0 erases it). Our 0x090A after a new target carried 0, which erased the
+  entry 0x0908 had just set. Rule: both carry the target's threat (at least 1); after each combat or
+  evade tick a player who joined the threat list gets a 0x090A with its threat and one who left it
+  (every one at an evade) a 0x090A with 0, and a creature that dies sends 0 for each (NexusForever
+  `ThreatManager.RemoveHostile` and `ClearThreatList`), as a respawn reuses the client's unit. The
+  values are not resent as threat changes: the client only tests for non-zero. Retail's cadence is
+  not in the client; NexusForever sends the threat with the target and 0 on removal. Where:
+  `zone/creature_combat.ex` `sync_hostility/1`, `clear_hostility/1`, `announce_target/3`.
+  Status: designed.
 - **A creature fights only a player whose client is shown it, and it can see**
   (test reports 36, 37 and 51, "something invisible is hitting me"). One rule,
   either way between a player and a creature:
