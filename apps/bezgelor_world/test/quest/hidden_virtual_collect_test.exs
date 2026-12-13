@@ -72,7 +72,10 @@ defmodule BezgelorWorld.Quest.HiddenVirtualCollectTest do
     end
   end
 
-  test "the shape: the required rows are the two Side Effects, Refrigerator Raiders and Absence Makes the Parts Grow Fonder" do
+  # The required rows of the shape: Lucido's Last Nap 7148 (13426), Scrolls of Flamedancer Lore 7380 (the
+  # "Comm Only" tallies 13839-13842), Lifecaller Initiation 6369 (14698), Refrigerator Raiders 8025/8848, Absence
+  # Makes the Parts Grow Fonder 9149/9161, Side Effects 7752/8076 and All Broke Up 9958 (19001).
+  test "the shape holds fifteen required rows" do
     rows =
       for q <- Store.list(:quests),
           {:ok, info} <- [Info.get(quest_id(q))],
@@ -80,6 +83,22 @@ defmodule BezgelorWorld.Quest.HiddenVirtualCollectTest do
           o.type == @virtual_collect and Info.undriven?(o) and not Info.optional?(o),
           do: o.id
 
-    assert Enum.sort(rows) == [16_145, 16_147, 16_574, 18_061, 18_062, 18_168, 18_170]
+    assert Enum.sort(rows) == [
+             13_426,
+             13_839,
+             13_840,
+             13_841,
+             13_842,
+             14_698,
+             16_145,
+             16_147,
+             16_508,
+             16_574,
+             18_061,
+             18_062,
+             18_168,
+             18_170,
+             19_001
+           ]
   end
 end

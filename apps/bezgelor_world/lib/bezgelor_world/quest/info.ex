@@ -631,9 +631,8 @@ defmodule BezgelorWorld.Quest.Info do
       unit the client ties to it: its `data` is a virtual item, not a unit, so it names
       nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
       item 1060 "Researcher Anton's Field Journal Notes", count 4, beside the visible
-      "Collect Anton's Field Journal Pages" (15932). Seven required rows have this shape
-      (Side Effects 7752 and 8076, Refrigerator Raiders 8025 and 8848, Absence Makes the
-      Parts Grow Fonder 9149 and 9161); twelve more are optional;
+      "Collect Anton's Field Journal Pages" (15932). Fifteen required rows in nine quests
+      have this shape, fourteen more are optional;
     * the designed stand-in of audit class `sole_step` (`ObjectiveRules.sole_step_stand_in?/1`:
       "Look to the sky", They're Back! 3766, the quest's only objective). Our design,
       not retail evidence (bez-8fzv).
