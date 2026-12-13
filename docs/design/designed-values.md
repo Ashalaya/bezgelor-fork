@@ -7949,7 +7949,9 @@ trade. "Rules" is `BezgelorWorld.Trade.Rules`, "Core" the state machine
   flags are only 0x00 or 0x01, which is unexplained. None of the 130 pages carries
   0x10 (no archived page shows bind on equip). The client names no bit, so the bits
   are not confirmed in the client; the in-game check is still pending. Bind on equip
-  (0x10) is not refused here.
+  (0x10) is not refused here. Mail makes one exception: an account tradeable item
+  may go to another character on the sender's account (next to "Which items may be
+  mailed" under Mail).
 - **Quest items can't be traded**: any item a quest pushes (Quest2
   `pushed_itemId*`) or collects (QuestObjective type 4 `data`). Where:
   `Rules.quest_items/0`. Status: designed.
@@ -8465,7 +8467,21 @@ Ported from NexusForever `MailManager`; see `docs/research/2026-10-11-mail.md`.
 - **Which items may be mailed:** only items in the bags, not equipped or in the
   bank, not bound (`MailInvalidInventorySlot`, `MailCannotTransferItem`). NF has
   a TODO for tradeability. At most 10 attachments, none twice. Where:
-  `Rules.check_items/1`, `Inventory.take_whole/3`. Status: designed.
+  `Rules.check_items/2`, `Inventory.take_whole/3`. Status: designed.
+- **Account tradeable items may be mailed to the sender's other characters.** A
+  soulbound item (bound row, or bind on pickup) whose Item2 `flags` has 0x40000
+  goes to another character on the same account and keeps its binding; to any
+  other account it is still `MailCannotTransferItem`. Basis: the client's
+  `Item:IsAccountTradeable()` (WildStar64.exe 0x140419cb0) is true for that bit
+  (or the item's own AccountTradeable flag 0x40, which the server never sends),
+  and Mail.lua accepts an attachment that is always or account tradeable, so the
+  client lets the player attach it to any mail and leaves the account check to
+  the server; patch 1.5.4 (2016) made AMP and tier items account tradeable.
+  Returning and COD need nothing more: a return goes back to the sender, and a
+  COD to an alt is checked like any send. Where: `Trade.Rules.account_tradeable?/1`,
+  `Rules.check_items/2`, `Mail.do_send/2` (`same_account?`). Trade, the auction
+  house and the guild bank still refuse these items. Status: designed (which
+  items carry the bit is the client's data; the in-game check is pending).
 - **Cross-faction mail is allowed and the Realm field is ignored** (one
   realm), as in NF. Recipients are matched by name, case-insensitively,
   trimmed. Open question whether retail forbade cross-faction mail. Where:

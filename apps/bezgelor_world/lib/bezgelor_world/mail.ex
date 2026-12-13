@@ -98,7 +98,8 @@ defmodule BezgelorWorld.Mail do
       sell_credits: Enum.map(items, &sell_credits/1),
       credits: Map.get(DbInventory.money(cid), @credits, 0),
       recipient_mail_count: if(recipient, do: Db.count(recipient.id), else: 0),
-      blocked?: blocked?(recipient, cid)
+      blocked?: blocked?(recipient, cid),
+      same_account?: items != [] and same_account?(recipient, cid)
     }
 
     case Rules.check_send(req, facts) do
@@ -228,6 +229,17 @@ defmodule BezgelorWorld.Mail do
 
       :error ->
         0
+    end
+  end
+
+  # Is the recipient another character on the sender's account? Account tradeable items
+  # (`Trade.Rules.account_tradeable?/1`) may then be attached although they are soulbound.
+  defp same_account?(nil, _sender_id), do: false
+
+  defp same_account?(recipient, sender_id) do
+    case Characters.get_character(sender_id) do
+      %{account_id: account_id} when is_integer(account_id) -> recipient.account_id == account_id
+      _ -> false
     end
   end
 
