@@ -4159,7 +4159,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   world.** A quest of type 11 whose WorldZone is the WorldZone of exactly one public event of type 19, and its
   ActivateEntity objectives with no data, no TargetGroup and no marker in that event's world: "Expedition: They Came
   from Fragment Zero!" 10126 (19344, event 680), Infestation 10127 (19346, event 95), Space Madness 10128 (19348,
-  event 390). Basis: 19344's only marker, WorldLocation2 49362, is the Deradune transport in world 22 (the one
+  event 390), "Expedition: Outpost M-13" 10125 (19343, event 108; markers 22151 and 41092 in world 22). A quest's
+  WorldZone matches the event's, or lies inside it (the nearest zone up the parentZoneId chain with an event): 10125
+  is in 1184, inside 2014, inside 1582 = event 108's, and never moved when the run was won (2026-12-13, a community
+  tester); no other type-11 quest changes by the chain. Basis: 19344's only marker, WorldLocation2 49362, is the Deradune transport in world 22 (the one
   "Lost in the Ring" 9837 sends players to), so reading it as the place did the step for a player walking past it
   and never for one who finished the run (reports 1511, 1513, 1543, 756; production 2026-12-08: 127 characters at
   0). The instance's Lola (71762) gives and receives 10126 and its completed summary tells the whole run. Deep Space
