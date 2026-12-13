@@ -4318,8 +4318,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`Quest.Abilities` `@designed_casts`: 10594 34887, 10595 35581, 10596 35582, 10597 35627; ServerQuestSpellShortcut
   on the tracker, one at a time as the steps are sequential), and a cast of one while its step is open does
   the step (`Scripts.NoRefunds`); the steps are no longer places. The target the steps name (Creature2 31716,
-  "Veggie Cannon Marker - Personal Phase - Q6779") has no captured spawn, so a cast needs none. Switch
-  `config :bezgelor_world, veggie_cannons: false` brings the marker stand-in back. Status: designed (the
+  "Veggie Cannon Marker - Personal Phase - Q6779") has no captured spawn, so a cast needs none. Status: designed (the
   spells are the client's, named by the steps' text; that a cast is the step is ours).
 - **ActivateEntity with `data` a TargetGroup** (#345, about 30 rows, "Into the Wild" 8565): the group's units count
   by activation, interaction or kill, like `targetGroupIdRewardPane`. A Creature2 id wins over a
