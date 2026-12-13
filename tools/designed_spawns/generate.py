@@ -2052,6 +2052,88 @@ def main():
 
     correct_places()
 
+    # Units that stand on captured checklist units (#1261). An ActivateTargetGroupChecklist objective (type 14) whose
+    # units the capture never saw, whose QuestDirection lists one entry per unit of its count, each within
+    # CHECKLIST_REACH of a captured unit of one creature that carries a QuestChecklistIdx, those indices being
+    # 0 to count - 1: its units stand at those entries, one per entry, with the index of the captured unit there, and
+    # so do the members of its reward-pane TargetGroup the capture never saw (the units of a hidden objective of the
+    # same quest that the client shows as this one). Each replaces whatever the rules above placed for those
+    # creatures in that world. "Cutting the Power" (Dominion 7898, Exile 8042): objective 14482 / 14541 "Blow up the
+    # Corrupted Generators" counts the Timed Explosives (39904), and the hidden 14039 / 14540 the Timed Explosive
+    # Markers (39841, reward pane 7144 holds both); the capture has the eight Corrupted Generators (38488, indices 0-7)
+    # of each installation on the platform 60-85 m above the terrain, and QuestDirection 350 / 392 points 6 m / 1 m
+    # from each generator. The marker rule had stood the eight explosives of 7898 round marker WorldLocation2 30188,
+    # 11 m under the terrain below the platform, and none at the Exile installation (marker 30187), since the
+    # creature stood in the world already (report 2023). The two creatures' visibility prerequisites (15875, 15881)
+    # read their own checklist bits, so the marker and the explosive of one generator share its index.
+    CHECKLIST_REACH = 8.0
+    checklist_units = collections.defaultdict(list)   # world -> [(position, rotation, area, index, creature)]
+    for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']:
+        for s in z.get('creature_spawns', []):
+            if s.get('quest_checklist_idx') is not None:
+                checklist_units[z['world_id']].append(
+                    (s['position'], s.get('rotation') or [0.0, 0.0, 0.0], s.get('area_id', 0),
+                     s['quest_checklist_idx'], s['creature_id']))
+
+    def checklist_spots(o):
+        """[(entry position, world, captured unit)] for objective `o` when the rule above holds, else []."""
+        d = directions.get(o.get('questDirectionId', 0))
+        if not d:
+            return []
+        locs = [wl.get(direction_entries[e]['worldLocation2Id'])
+                for e in (d.get('questDirectionEntryId%02d' % i, 0) for i in range(16)) if e in direction_entries]
+        locs = [w for w in locs if w]
+        if len(locs) != o.get('count', 0):
+            return []
+        spots = []
+        for w in locs:
+            p = (w['position0'], w['position1'], w['position2'])
+            near = [(math.dist(p, u[0]), u) for u in checklist_units[w['worldId']]]
+            near = [n for n in near if n[0] <= CHECKLIST_REACH]
+            if not near:
+                return []
+            spots.append((list(p), w['worldId'], min(near, key=lambda n: n[0])[1]))
+        if (len({u[4] for _, _, u in spots}) != 1
+                or sorted(u[3] for _, _, u in spots) != list(range(len(spots)))):
+            return []
+        return spots
+
+    on_checklist_units = []
+    for qid in sorted(quests):
+        q = quests[qid]
+        if beyond_band(q) or not quest_in_sweep_scope(qid, q):
+            continue
+        for o in quest_objectives(q):
+            if o['type'] != 14:
+                continue
+            ids = [i for i in members(o['data']) if i in creatures and not captured_live_count[i]]
+            if not ids or len(ids) != len(members(o['data'])):
+                continue
+            spots = checklist_spots(o)
+            if not spots:
+                continue
+            extra = [i for i in members(o.get('targetGroupIdRewardPane', 0))
+                     if i in creatures and i not in ids and not captured_live_count[i]]
+            for cid in ids + extra:
+                for pos, world, (_p, rot, area, idx, held) in spots:
+                    c = creatures[cid]
+                    on_checklist_units.append({
+                        'world_id': world, 'creature_id': cid, 'entity_type': entity_type(c),
+                        'quest_checklist_idx': idx, 'position': [round(v, 3) for v in pos],
+                        'rotation': [round(v, 7) for v in rot], 'area_id': area, 'display_info': display_info(cid),
+                        'faction1': c.get('factionId', 0), 'faction2': c.get('factionId', 0),
+                        'level': c.get('maxLevel') or c.get('minLevel') or 1, 'respawn_time_ms': RESPAWN_MS,
+                        'quest_id': qid, 'role': 'activate',
+                        'basis': ('objective %d QuestDirection %d entry at the captured %d with checklist index %d%s'
+                                  % (o['ID'], o['questDirectionId'], held, idx,
+                                     '' if cid in ids else
+                                     ' (reward pane TargetGroup %d)' % o['targetGroupIdRewardPane'])),
+                        'provenance': 'derived',
+                    })
+    replaced = {(e['world_id'], e['creature_id']) for e in on_checklist_units}
+    out = [e for e in out if (e['world_id'], e['creature_id']) not in replaced] + on_checklist_units
+    unplaced = [u for u in unplaced if u.get('creature_id') not in {cid for _, cid in replaced}]
+
     # An objective's unit that designed_scenery.json already places for the same quest and world is not placed again by a
     # guess (the Leg Bone display 53703 of 9129 stands in the museum from designed_scenery.json; the rule's copy stood 1.3 km
     # away beside its giver). Receivers are left alone: a hand-in may have a copy at each of its locations.
