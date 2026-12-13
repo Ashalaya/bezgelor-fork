@@ -905,8 +905,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   `inert_units_moved/4`, the column of `BezgelorWorld.Zone.PassThrough`), or nil when coming near
   it does nothing: a unit of an `inert_step?/1` that is not a `marker_step?/1`. The column's radius is
   the unit's hit radius (`BezgelorWorld.Spell.Unit.hit_radius/1`) plus the approach reach
-  (`#{@approach_reach}` m, 12 m for the Horizon construction: `approach_reach/1`), its height
-  `approach_height/1`.
+  (`#{@approach_reach}` m by default, 5.8 m for the wedding caravan and 12 m for the Horizon
+  construction). Its height is `approach_height/1`.
 
   The first such step was designed by hand: "Break up the fighting at The Emperor's Blessing"
   (Vigilance 6604, Dominion, level 6), QuestObjective 11553: ActivateEntity (5), `data` 0, TargetGroup
@@ -956,9 +956,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # objective: our choice, not retail evidence (docs/design/designed-values.md, Quests). "Find the wedding
   # party caravan" (Where Have All the Groomsmen Gone? 5539, 8204): Lopp Groomsman 24218 alone, on the
   # step's marker, with no activate spell or gossip; players can attack him, so he is not an
-  # `inert_step?/1` unit, and arriving gave nothing (reports 462 and 469). Off unless switched on: the
-  # quest is above level 15, and whether the approach rule goes that far is an open question.
-  @designed_approach_units %{8_204 => 24_218}
+  # `inert_step?/1` unit. His 1.2 m hit radius plus 5.8 m covers the walk that passed 6.3 m
+  # from him near report 2261. On unless `designed_approach_steps: false`.
+  @designed_approach_units %{8_204 => {24_218, 5.8}}
 
   # "Wait as the Teleporter is constructed" (Horizon 6959, 13760): retail's wait was a server script.
   # Its one unit, the invisible Building Teleporter 36601 beside the materials, gives the player nothing
@@ -970,25 +970,25 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # names 36601. On unless `construction_wait_steps: false`.
   @construction_units %{13_760 => {36_601, 12.0}}
 
-  defp construction_entry(creature_id) do
-    Enum.find(@construction_units, fn {_objective, {unit, _reach}} -> unit == creature_id end)
-  end
+  @designed_reaches Map.new(Map.values(@designed_approach_units))
+  @construction_reaches Map.new(Map.values(@construction_units))
 
   defp approach_reach(creature_id) do
-    case construction_entry(creature_id) do
-      {_objective, {_unit, reach}} -> reach
-      nil -> @approach_reach
-    end
+    @designed_reaches[creature_id] || @construction_reaches[creature_id] || @approach_reach
   end
 
-  defp construction_unit?(creature_id), do: construction_entry(creature_id) != nil
+  defp designed_approach_unit?(creature_id) do
+    cond do
+      Map.has_key?(@designed_reaches, creature_id) ->
+        Application.get_env(:bezgelor_world, :designed_approach_steps, true)
 
-  defp designed_approach_unit?(creature_id),
-    do:
-      (creature_id in Map.values(@designed_approach_units) and
-         Application.get_env(:bezgelor_world, :designed_approach_steps, false)) or
-        (construction_unit?(creature_id) and
-           Application.get_env(:bezgelor_world, :construction_wait_steps, true))
+      Map.has_key?(@construction_reaches, creature_id) ->
+        Application.get_env(:bezgelor_world, :construction_wait_steps, true)
+
+      true ->
+        false
+    end
+  end
 
   # Steps done by standing in their unit, only while that step is the open one, by creature:
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is

@@ -3328,7 +3328,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `Quest.ObjectiveRules.location_objective?/1`. Status: derived (the type's own rule), no switch.
 - **The wait for Horizon's teleporter** (2026-12-08, reports 1151, 1844, 1935, 1983, 1995, 2113, 2131): "Wait as the
   Teleporter is constructed" (6959, 13760, sequential after the materials) is done by being within the approach column
-  of the invisible Building Teleporter 36601: its hit radius plus a 12 m reach, where other approach units use 4 m. The
+  of the invisible Building Teleporter 36601: its hit radius plus a 12 m reach, where the default reach is 4 m. The
   seven reports stood 0.8 to 10.8 m from it, 1844 furthest. The reach is keyed by objective in `@construction_units`
   (`Quest.ObjectiveRules`); no other objective or spawn names 36601. There is no wall or level check: the rule is the
   distance alone, so a player can finish it from the far side of the fence. Retail ran a script; how long it waited is
@@ -4404,14 +4404,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   already stuck talk to Ram once more. Of the 14 hidden VirtualCollects with a TargetGroup, only 8340 follows a TalkTo.
   Status: designed, not checked in a client.
 - **Where Have All the Groomsmen Gone? (5539): the caravan is found by coming up to it** (2026-12-08, reports 462,
-  469). Objective 8204 "Find the wedding party caravan" is an ActivateEntity over TargetGroup 7645, Lopp Groomsman
+  469 and 2261). Objective 8204 "Find the wedding party caravan" is an ActivateEntity over TargetGroup 7645, Lopp Groomsman
   24218 alone, on the step's marker WorldLocation2 17755. He has no activate spell and no gossip, and nothing in the
-  client data says how retail ended the step. Our choice: coming within his hit radius + 4 m counts (the approach
-  column of the Vigilance entry). Only 8204; attacking him still counts as before. The next step, "Find the
-  groomsmen" (8307), still waits for it, so players who talked to the groomsmen early talk to them again. Code:
-  `quest/objective_rules.ex` `@designed_approach_units`. **Off by default**: the quest is above level 15, and whether
-  coming up to a unit counts there is an open question. Switch: `config :bezgelor_world,
-  designed_approach_steps: true` turns it on. Status: designed, off, not checked in a client.
+  client data says how retail ended the step. A walk that passed 3.4 m from report 2261 stayed 6.3 m from the
+  groomsman and missed discovery. The chosen 7 m radius around his spawn (1.2 m hit radius plus 5.8 m reach)
+  covers that approach. Only 8204 advances. Killing him still counts. The next step, "Find the groomsmen"
+  (8307), still waits for discovery, so players who talked to the groomsmen early talk to them again.
+  `quest/objective_rules.ex` enables this rule by default in `@designed_approach_units`. Set
+  `config :bezgelor_world, designed_approach_steps: false` to disable it.
 - **Toxin Feeders (5347) and Neurotoxin Samples (5348): the Toxic Fraz and Frizlets count** (2026-12-10, reports 2184,
   2185, 2190, 2191). Objectives 7898 (KillTargetGroups) and 7911 (VirtualCollect) name the Blackfrost group in their
   rows (TargetGroup 2351 and 6209 = Blackfrost Security 22680, Blackfrost Analyst 22681); the texts name the Toxic Fraz
