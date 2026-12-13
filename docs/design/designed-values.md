@@ -4880,6 +4880,19 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   No blanket snap is applied: many designed units in worlds 51, 426, 990, 1061 and 1387
   stand more than 3 m under the terrain, and captured spawns of the same areas stand
   under it in places, so the marker list stays per place until each is checked.
+- **A unit out of reach above the ground the creatures around it stand on stands on that ground**
+  (2026-12-13, `on_floor`; `quest_units_on_ground_test.exs`, #1271). A unit placed on a marker or
+  location that stands more than 5 m (the client's reach) above the terrain, where at least two
+  captured creatures stand within 20 m of it across the ground and every one of them stands on the
+  terrain (within 1 m), stands on the terrain, same x and z: the floor there is the ground they stand
+  on and nothing holds the unit up. A wide marker's centre is the middle of an area, not a floor: the
+  Big Bored Barrel 38720 of 7668 stood on the centre of WorldLocation2 49372 (Radiant Beta Down, 70 m
+  wide), 8.8 m above the terrain the captured creatures 5 to 8 m from it stand on and where the player
+  of report 2080 stood. The rule moved six units 5 to 11 m down (38720; 39876 of path mission 2347;
+  67347 and 67348 of 9744; 34986 of 7147; 55049 of 9178). A unit under the terrain is left (it may be
+  in a cave the capture saw no one in), as is a unit with a hovering or raised creature near it, and
+  positions taken from a third-party database. The 5 m, 20 m and two-creature thresholds are ours.
+  Basis: derived (the client's terrain and the captured creatures). Status: designed.
 - **A giver must stand in the zone its quest's accept prerequisite names**
   (2026-10-17, `:prerequisites` at accept for Levian Bay 10088-10090): some
   quests exist as per-zone copies that exclude each other (Crimson Isle's 10084
