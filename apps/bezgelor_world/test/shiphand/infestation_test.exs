@@ -111,18 +111,18 @@ defmodule BezgelorWorld.Shiphand.InfestationTest do
       player = enter_sturdy(zone, connection(), position: at, id: 7_701)
       flush()
       assert eventually(fn -> event(zone, @event) end, 3_000)
-      assert eventually(fn -> count_of(zone, 22_493) == 3 end, 5_000)
-      [vent | _] = creatures_of(zone, 22_493, at, 3.0)
+      # (the test zone is not world 1232: the document's phase 0, the three vents among it, is not loaded, so one is put here)
+      {:ok, vent} = Instance.spawn_creature(zone, 22_493, at)
       out = fn -> length(creatures_of(zone, 22_670, at, 12.0)) end
       assert out.() == 0
 
       # ClientActivateUnitCast: "Closing Vent" (Spell4 42366) is a 4 s cast; the vent counts when it succeeds.
-      Instance.activate_unit(zone, player, vent.entity.guid, :cast, 1)
+      Instance.activate_unit(zone, player, vent, :cast, 1)
       assert eventually(fn -> match?(%{count: 1}, objective(zone, @event, 228)) end, 8_000)
       assert eventually(fn -> out.() == 3 end, 3_000), "no parasites came out of the closed vent"
 
       # The same vent used again brings no more.
-      Instance.activate_unit(zone, player, vent.entity.guid, :cast, 1)
+      Instance.activate_unit(zone, player, vent, :cast, 1)
       Process.sleep(5_000)
       assert out.() == 3
     end
