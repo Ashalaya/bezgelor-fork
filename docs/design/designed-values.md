@@ -3332,7 +3332,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   were read at half a second. `Scripts.ShowAndTell` owns three of the steps (`use BezgelorWorld.Script, objectives:`;
   the general rules leave them alone, `Script.Registry.owned_objective?/1`):
   - Talking to Radu (6637) gives the bar of Spell4 26722 "Project Fears" (ActionBarSet 138: the four threats 26718
-    to 26721, C-F1 to C-F4 in the recording) and his lines 158487 and, 4 s later, 158145.
+    to 26721, C-F1 to C-F4 in the recording) and his lines 158487 and, 5 s later, 158145 (13.8 s and 18.8 s in the
+    recording, read at a quarter second). The bar is a separate one above the action bar, as recorded: an
+    ActionBarSet row whose slot word (dataBits02) is 0 goes to the FloatingSpellBar slot (7), not the VehicleBar
+    (0), in which the stock ActionBarFrame hides the action bar (its Lua, from the client's archive); 308 of the
+    405 rows have 0, mostly quest-item bars ("Turret Action Bar", "Scarebot Action Bar"). Checked in the client:
+    the bar shows the four threats on C-F1 to C-F4 beside the normal action bar. Where:
+    `Spell.AuraEffects` (ActionBarSet). Status: derived (the recording, the stock UI).
   - A threat near the airman (20 m, designed) brings five phantoms of its creature (17645, 17646, 17648, 17647) about
     him for 6 s (their number and ring are designed: the recording shows several); 3 s after the cast he answers
     (158161, 158162, 158176, 158177) and 7 s after it Radu judges (158186; for the buzzbing 158185, which does "Use

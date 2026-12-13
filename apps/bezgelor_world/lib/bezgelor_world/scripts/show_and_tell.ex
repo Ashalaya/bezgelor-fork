@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   marker of step 4) do not do them.
 
     * **Radu** (step 0 done): the illusions' bar (Spell4 26722 "Project Fears", ActionBarSet 138: the four
-      threats 26718-26721) and his two lines, "Thank you for coming..." (text 158487) and 4 s later "Fear is
+      threats 26718-26721) and his two lines, "Thank you for coming..." (text 158487) and 5 s later "Fear is
       a powerful weapon..." (158145).
     * **A threat** near the airman (`Threats`): five phantoms of the threat's creature (Phantom Jabbit
       17645, Girrok 17646, Buzzbing 17648, Gronyx 17647) run about the airman for 6 s; 3 s after the cast
@@ -66,10 +66,10 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   @laugh 29
   @cower 239
 
-  # From the recording (the chat log's lines at half a second): Radu's second line 4 s after his first; a
+  # From the recording (the chat log's lines at a quarter second): Radu's second line 5 s after his first; a
   # threat answered 3 s after the cast and judged 7 s after it; the phantoms about the airman for 6 s; after
   # the return the airman at 3 s, Radu at 8 s (the captive gone) and 12 s, the last step at 14.5 s.
-  @ask_ms 4_000
+  @ask_ms 5_000
   @reaction_ms 3_000
   # The airman cowers 5.5 s after the buzzbing (recording 0:35.0 to 0:40.5).
   @cower_ms 5_500

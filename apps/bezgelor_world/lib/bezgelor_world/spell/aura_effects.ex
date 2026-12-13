@@ -48,10 +48,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     * AggroImmune (77): `aggro_immune: true` while it has an end (`aggro_immune_row?/1`):
       creatures don't start a fight with a player who holds it
       (`BezgelorWorld.Zone.CreatureCombat.aggro_target/3`).
-    * ActionBarSet (23): `action_bar` %{shortcut_set: dataBits02, set_id: dataBits00}, an
-      ActionBarShortcutSet the holder's client shows while the aura lasts, in the
-      ActionSetLib.CodeEnumShortcutSet slot dataBits02 (0 the vehicle bar, 1 the pet bar,
-      2 a pet mini bar: 308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. 404 of the rows
+    * ActionBarSet (23): `action_bar` %{shortcut_set: slot, set_id: dataBits00}, an
+      ActionBarShortcutSet the holder's client shows while the aura lasts, in an
+      ActionSetLib.CodeEnumShortcutSet slot from dataBits02: 0 the FloatingSpellBar (7), a
+      separate bar above the action bar (the quest bars: "Project Fears" 26722 floats on the retail
+      recording of Show and Tell, where the VehicleBar slot would hide the action bar); 1 the pet
+      bar, 2 a pet mini bar (308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. 404 of the rows
       last (259 until removed, 145 timed); "Grant Tether" 72904 (Datascape) gives set 420.
     * Visual lasting effects listed for the client: DisguiseOutfit (112),
       Scale (18), ItemVisualSwap (76), FacilityModification (71), ChangePlane (133),
@@ -465,7 +467,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(@effect_action_bar_set, effect, effect_id, t, index, spell4, caster, acc) do
     bar = %{
-      shortcut_set: Map.get(effect, :dataBits02, 0),
+      shortcut_set: bar_slot(Map.get(effect, :dataBits02, 0)),
       set_id: Map.get(effect, :dataBits00, 0)
     }
 
@@ -871,4 +873,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp proc_filter(0, 0), do: nil
   defp proc_filter(selector, id), do: {selector, id}
+
+  # ActionSetLib.CodeEnumShortcutSet: VehicleBar 0, PrimaryPetBar 1, PetMiniBar0..4 2-6,
+  # FloatingSpellBar 7. An ActionBarSet row's slot word 0 is the floating bar (see the moduledoc).
+  @floating_spell_bar 7
+  defp bar_slot(0), do: @floating_spell_bar
+  defp bar_slot(slot), do: slot
 end

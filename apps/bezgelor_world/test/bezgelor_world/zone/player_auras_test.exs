@@ -77,6 +77,26 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
              check(out)
   end
 
+  test "an ActionBarSet aura of slot 0 floats its bar above the action bar, as retail showed" do
+    # "Project Fears" 26722 (Show and Tell): ActionBarShortcutSet 138, the effect's slot word (dataBits02) 0.
+    # The retail recording shows it as a separate bar above the normal one (C-F1 to C-F4), the stock
+    # ActionBarShortcut add-on's FloatingSpellBar (7); in the VehicleBar slot (0) the stock ActionBarFrame
+    # hides the whole action bar instead.
+    {:ok, spell4} = BezgelorData.Store.get(:spells, 26_722)
+    [effect] = BezgelorData.Store.get_spell4_effects(26_722)
+    t = %{unit: %{guid: @guid}, effects: []}
+
+    {_, [{:apply_aura, @guid, aura}], _} =
+      BezgelorWorld.Spell.AuraEffects.apply(effect, 9, t, 0, spell4, %{guid: @guid}, {[t], [], []})
+
+    assert aura.action_bar == %{shortcut_set: 7, set_id: 138}
+
+    {info, out, _} = PlayerAuras.apply(info(), @guid, Map.put(aura, :cast_id, 1), 0)
+    assert [shown] = for({:to_player, :server_show_action_bar, bin} <- out, do: bin)
+    assert bits(shown) == {7, 138, @guid}
+    assert PlayerAuras.shown_bar(info, 7) == 138 and PlayerAuras.shown_bar(info, 0) == nil
+  end
+
   test "an ActionBarSet aura shows its bar to the holder and hides it when it ends" do
     # "c957 - charge retractor action bar" 44469: ActionBarShortcutSet 409 in the pet bar slot (1).
     {:ok, spell4} = BezgelorData.Store.get(:spells, 44_469)

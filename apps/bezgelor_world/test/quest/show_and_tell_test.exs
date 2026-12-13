@@ -54,17 +54,21 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     refute ObjectiveRules.stand_in_step(@radu)
   end
 
-  # Recording 0:14 and 0:18: the bar comes as Radu is talked to, with his line; the second 4 s later.
-  test "talking to Radu: the illusions' bar and his two lines, 4 s apart", %{id: id, zone: zone} do
+  # Recording 0:13.8 and 0:18.8: the bar comes as Radu is talked to, with his line; the second 5 s later.
+  # The bar is a separate one above the action bar (C-F1 to C-F4): the FloatingSpellBar slot, 7.
+  test "talking to Radu: the illusions' bar above the action bar and his two lines, 5 s apart", %{
+    id: id,
+    zone: zone
+  } do
     guid = at(zone, id, [0, 0, 0, 0, 0], @at_radu)
     [radu] = creatures_of(zone, @radu, @at_radu, 20.0)
 
     Instance.entity_interact(zone, guid, radu.entity.guid)
     assert eventually(fn -> objectives(id) == [1, 0, 0, 0, 0] end, 3_000), inspect(objectives(id))
     assert line(3_000) == 158_487
-    refute line(3_000)
-    assert line(3_000) == 158_145
-    assert await_packet(:server_show_action_bar, 10_000)
+    refute line(4_500)
+    assert line(1_500) == 158_145
+    assert bar_fields(await_packet(:server_show_action_bar, 10_000)) == {7, 138}
   end
 
   test "clicking the airman does not learn his fear", %{id: id, zone: zone} do
@@ -277,4 +281,12 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
 
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
+
+  # ServerShowActionBar's {ShortcutSet slot, ActionBarShortcutSet}.
+  defp bar_fields(bin) do
+    r = BezgelorProtocol.PacketReader.new(bin)
+    {:ok, slot, r} = BezgelorProtocol.PacketReader.read_bits(r, 4)
+    {:ok, set, _} = BezgelorProtocol.PacketReader.read_bits(r, 14)
+    {slot, set}
+  end
 end
