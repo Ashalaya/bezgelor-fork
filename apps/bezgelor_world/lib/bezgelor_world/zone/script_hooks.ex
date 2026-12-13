@@ -1045,9 +1045,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               _ -> {{x, y, z}, {yaw, pitch, roll}}
             end
 
+          # (`state <n>`: its StandState sent to every viewer, nothing moved)
+          with {:stand_state, n} <- op,
+               do: to_viewers(target, %World.ServerEntityStandState{unit_id: target, stand_state: n})
+
           # (a unit keeps its pitch and roll: a tipped hull breach moved stays tipped)
           state =
-            if op == :show,
+            if op == :show or match?({:stand_state, _}, op),
               do: state,
               else:
                 update_creatures(
