@@ -268,8 +268,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Exo-Lab 729: its entrance (11276, BezgelorWorld.Scripts.ExoLab729Entrance) and the Scientist
   # door (18671, BezgelorWorld.Scripts.ExoLab729Puzzle), and First Strike Mine's Explorer Door (17462,
   # BezgelorWorld.Scripts.ExplorerDoor), and the Explorer door of Celestion's Nanite
-  # Repository (33455, opened by its controller, BezgelorWorld.Scripts.NaniteRepositoryDoor).
-  @scripted_doors [11_276, 16_799, 17_462, 18_671, 31_974, 33_455, 59_086]
+  # Repository (33455, opened by its controller, BezgelorWorld.Scripts.NaniteRepositoryDoor), and Whitevale's
+  # Botcave Door (20359, opened by its two Door Control Panels, BezgelorWorld.Scripts.BotcaveDoor).
+  @scripted_doors [11_276, 16_799, 17_462, 18_671, 20_359, 31_974, 33_455, 59_086]
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
   # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit
