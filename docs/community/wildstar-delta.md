@@ -4113,7 +4113,7 @@ Five-player instances at level 15 and above. 4,154 records in 9 files: reference
 |---|---|---|
 | `entrances[0]` | Ruins of Kel Voreth | WorldLocation2 40297 (yaw 182, i.e. facing into the dungeon) sits next to the quest receiver anchor 45073 and the public event anchor 18557 at the south end; |
 | `doors[0]` | e444 - Blood Pit Gate - Door - Kel Voreth | Creature2 32777 "e444 - Blood Pit Gate - Door"; closes behind the group as they drop in. Not spawned: the geometry of the entry is unknown, the group drops into the pit (reference) and there is nothing to close. |
-| `doors[1]` | e444 - To Act 2 Gate - Door - Kel Voreth | Creature2 32779 "e444 - To Act 2 Gate - Door" opens after Grond; WL25150 is the unassigned anchor on the far side of the pit. |
+| `doors[1]` | e444 - To Act 2 Gate - Door - Kel Voreth | Creature2 32779 "e444 - To Act 2 Gate - Door" (CreationType 4, a Door; display group 24113, no model: derived) opens after Grond. It is created on the map prop 1382663, PRP_Door_Osun_A_000 (a PROp record of Map/OsunDungeon's area file... |
 | `doors[2]` | Drokk Door | Creature2 34155 "\[KV\] e446 - Drokk - Door"; open until the fight: it closes behind the group when Drokk is engaged (no retreat) and opens when he is down or the fight resets (guess) |
 | `doors[3]` | Post-Drokk Force Field | Creature2 54221 "e446 - Drokk - Post Drokk Forcefield": closed until Drokk is down (guess); it stands between his room and the forges |
 | `spawns[0]` | Grond the Corpsemaker | Objective 444 anchor WorldLocation2 25145 (derived); Grond enters after 3 packs (reference https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth).; |

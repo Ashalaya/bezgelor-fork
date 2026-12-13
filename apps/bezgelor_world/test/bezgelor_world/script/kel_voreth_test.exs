@@ -556,7 +556,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       zone = dungeon_zone()
       assert eventually(fn -> public_events(zone)[161] end, 3_000)
       assert eventually(fn -> Enum.any?(public_events(zone)[161].objective_states, &(&1.id == 1695 and &1.status == :succeeded)) end, 3_000)
-      doors = creatures_of(zone, 32_779, {121.97, -899.21, 302.89}, 5.0)
+      doors = creatures_of(zone, 32_779, {268.81, -915.3, 296.38}, 5.0)
       assert length(doors) == 1
       assert Enum.any?(actions(zone), &match?({_, {:door, {:spawned, {:door, 34_155}}, :open}}, &1))
       assert creatures_of(zone, 54_221, {615.94, -881.04, 976.97}, 5.0) != []

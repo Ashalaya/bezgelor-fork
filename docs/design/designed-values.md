@@ -11339,6 +11339,17 @@ its own label and basis.
   forcefield (54221) opens when he is down. The Blood Pit gate (32777) is not
   spawned.** Basis: guess (the geometry is unknown; the group drops into the
   pit). Where: map script, `doors`.
+- **The Act 2 gate (32779) stands on the map's door prop 1382663, the
+  north-east PRP_Door_Osun_A_000 of the Blood Pit, as its ActivePropId.** The
+  unit has no model (display group 24113); the client draws the door itself and
+  keeps an unbound one shut, so the gate stayed shut after Grond (issue 1257).
+  Basis: derived prop (the area file's PROp record); guess which of the arena's
+  three PRP_Door_Osun_A_000 props is the gate: the north-east one, where the lit
+  stairs climb towards the rest of the dungeon. The Drokk door and the
+  forcefield are not bound yet: the map has five boss walls in Drokk's room for
+  two units. Where: `ruins-of-kel-voreth.json` `doors` (`active_prop_id`),
+  `tools/research/kel_voreth.py` `ACT2_GATE`. Status: designed, not yet seen in
+  the client.
 - **Phase Blast (the exo-lab defenses): every 25 s a blast is aimed at a
   random player within 60 m of a blaster until the five Eldan Phase Monitors
   (459) are disabled; it is the 20 s Phase Blast 36864 cast by a hazard

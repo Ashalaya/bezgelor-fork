@@ -5107,7 +5107,7 @@
   "32763": {"guesses":[{"what":"drops"}]},
   "32764": {"guesses":[{"what":"drops"}]},
   "32777": {"instance":"ruins-of-kel-voreth","guesses":[{"what":{"text_id":289931},"basis":"Creature2 32777 \"e444 - Blood Pit Gate - Door\"; closes behind the group as they drop in. Not spawned: the geometry of the entry is unknown, the group drops i..."}],"name":{"text_id":289931}},
-  "32779": {"instance":"ruins-of-kel-voreth","guesses":[{"what":{"text_id":289933},"basis":"Creature2 32779 \"e444 - To Act 2 Gate - Door\" opens after Grond; WL25150 is the unassigned anchor on the far side of the pit."}],"name":{"text_id":289933}},
+  "32779": {"instance":"ruins-of-kel-voreth","guesses":[{"what":{"text_id":289933},"basis":"Guess: which of the arena's three PRP_Door_Osun_A_000 props is this gate."}],"name":{"text_id":289933}},
   "32780": {"guesses":[{"what":"drops"}]},
   "32781": {"guesses":[{"what":"drops"}]},
   "32789": {"guesses":[{"what":"drops"}]},

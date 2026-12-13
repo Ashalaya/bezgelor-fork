@@ -7,9 +7,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
     * starts public event 161 "Forging an Armageddon" and completes its
       briefing (designed: the Comm Call hologram is not spawned);
-    * the doors (`doors` of the instance data): the Act 2 gate opens when Grond
-      is down, the Drokk door closes behind the group while Drokk is engaged,
-      the forcefield after Drokk opens when he is down;
+    * the doors (`doors` of the instance data): the Act 2 gate, bound to the
+      map's door prop it stands for (`active_prop_id`), opens when Grond is
+      down, the Drokk door closes behind the group while Drokk is engaged, the
+      forcefield after Drokk opens when he is down;
     * Grond's **Bone Cages**: eight cages stand in the arena while he is
       engaged; a player or a flea within 2.5 m of a cage is clamped (Bone Clamp
       40784: stun 3.5 s) and the cage is spent for 25 s. After the veteran
@@ -385,9 +386,11 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   defp door(id, state), do: {:door, {:spawned, {:door, id}}, state}
 
+  # The Drokk door stands open until the fight; the others are closed. A door unit with no model stands in for a
+  # door the client draws itself (`active_prop_id`, the map prop): unbound, that prop stays shut whatever the unit says.
   defp door_spawn(%{"creature_id" => id, "position" => [x, y, z]} = d) do
-    # The Drokk door stands open until the fight; the others are closed.
-    {:spawn, id, {x / 1, y / 1, z / 1}, door: true, tag: {:door, id}, yaw: (d["yaw"] || 0) / 1 * :math.pi() / 180}
+    prop = if is_integer(d["active_prop_id"]), do: [active_prop_id: d["active_prop_id"]], else: []
+    {:spawn, id, {x / 1, y / 1, z / 1}, [door: true, tag: {:door, id}, yaw: (d["yaw"] || 0) / 1 * :math.pi() / 180] ++ prop}
   end
 end
 

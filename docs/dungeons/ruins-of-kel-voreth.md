@@ -64,7 +64,10 @@ matching [KVW]'s "The Arena", "Eldan Ruins" and "The Exanite Forge" (reference).
    time; kill 3 packs, the rest leave, and Grond enters (reference, [KVW];
    objective 445 "Fight your way through the Blood Pit" counts 3, derived). Grond's
    anchor WL25145 (195.4, -899.4, 225.7) (derived, objective 444). Door 32779 "To
-   Act 2 Gate" (derived) opens after him (guess: at WL25150).
+   Act 2 Gate" (derived) opens after him. It has no model: it is bound
+   (ActivePropId) to the map's door prop 1382663, PRP_Door_Osun_A_000 at
+   (268.8, -915.3, 296.4), the north-east of the arena's three Osun doors, where
+   the stairs to the rest of the dungeon start (derived prop; guess which door).
 2. **Eldan ruins / Digsite: Scar** (objective area WL25607 (612.3, -862.5, 684.5)
    r160, derived). Slow sweeping lasers, disabled by using satellite dishes,
    climbing the green platforms they spawn and switching off the panel at the top
