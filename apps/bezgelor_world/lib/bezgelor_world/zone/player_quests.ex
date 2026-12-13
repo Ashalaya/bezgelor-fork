@@ -883,7 +883,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # sharing a unit ("Use Prototype Veggie Cannon 2.0 ... 5.0", quest 2716) still
   # chain on the same unit. `unit_key` nil (a caller without a unit, a test)
   # keeps the every-activation-counts behaviour, and so do kills.
-  defp creature_event(info, {kind, creature_id} = event, unit_key, checklist_bit \\ nil) do
+  defp creature_event(info, {kind, creature_id} = event, unit_key, checklist_bit) do
     groups = MapSet.new(Relations.target_groups(creature_id))
 
     match? = fn quest_id, o ->

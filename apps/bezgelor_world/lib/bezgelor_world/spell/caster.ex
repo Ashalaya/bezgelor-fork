@@ -1095,7 +1095,6 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A surged cast puts the pressed spell on cooldown too (`pressed_id`): the client's action bar shows the
   # pressed spell, and a cooldown told only for the alternate's own id never reached its icon.
-  defp start_cooldown(caster, spell4, now, unit, pressed_id \\ nil)
 
   defp start_cooldown(caster, %{cooldown: cooldown} = spell4, now, unit, pressed_id)
        when is_integer(cooldown) and cooldown > 0 do

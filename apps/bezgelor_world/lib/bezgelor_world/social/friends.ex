@@ -561,8 +561,6 @@ defmodule BezgelorWorld.Social.Friends do
   end
 
   defp presence(:zone, record, _old) do
-    cid = record.character_id
-
     # Character friends are not told: the stock addon cannot take an unasked location (issue 1328).
     with_account(record, &Accounts.zone_changed/1)
   end
