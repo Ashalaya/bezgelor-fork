@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
 
   alias BezgelorProtocol.{ClientOracle, CreatureView, PacketReader}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
-  alias BezgelorWorld.{CreatureViewers, Instances, TransportShips}
+  alias BezgelorWorld.{CreatureViewers, Instances, SocialCase, TransportShips}
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
   alias BezgelorWorld.Scripts.ExplorerDoor
   alias BezgelorWorld.Zone.{Instance, PortalPads}
@@ -47,7 +47,16 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
   @chamber {3781.11, -1080.738, -3929.22}
   @mine_marker {3981.5, -1044.8, -3882.4}
 
-  setup do
+  setup_all do
+    # The quest store is in memory. When the database is available the
+    # presence and mail services also need access to the test transaction.
+    excluded = ExUnit.configuration()[:exclude]
+    shared = :database not in excluded and BezgelorDb.DataCase.database_available?()
+    {:ok, shared: shared}
+  end
+
+  setup tags do
+    if tags.shared, do: BezgelorDb.DataCase.checkout_sandbox(tags)
     id = 75_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
@@ -72,8 +81,9 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
         scripts: [{:map, :all, ExplorerDoor, nil}]
       )
 
-    guid =
-      enter(zone, connection(), id: id, position: at, character: [level: 12], health: 1_000_000)
+    conn = connection()
+    on_exit(fn -> SocialCase.logout(%{id: id}, conn) end)
+    guid = enter(zone, conn, id: id, position: at, character: [level: 12], health: 1_000_000)
 
     collect_packets(200)
     {zone, guid}

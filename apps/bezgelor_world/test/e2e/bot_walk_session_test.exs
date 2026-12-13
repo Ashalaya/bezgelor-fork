@@ -14,6 +14,7 @@ defmodule BezgelorWorld.E2E.BotWalkSessionTest do
   alias BezgelorDb.{Accounts, Repo}
   alias BezgelorProtocol.TcpListener
   alias BezgelorWorld.DayOne.{Bot, Wire}
+  alias BezgelorWorld.{SocialCase, TestHelpers}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag :database
@@ -59,6 +60,17 @@ defmodule BezgelorWorld.E2E.BotWalkSessionTest do
       fn _event, measurements, meta, _config -> send(me, {:violation, measurements, meta}) end,
       nil
     )
+
+    on_exit(fn ->
+      # Closing the client socket starts server-side position and played-time
+      # saves. Keep this test's shared database owner until those have finished.
+      TestHelpers.wait_until(
+        fn -> TcpListener.connection_count(:e2e_bot_walk_listener) == 0 end,
+        10_000
+      )
+
+      SocialCase.settle()
+    end)
 
     on_exit(fn ->
       :telemetry.detach(handler)
