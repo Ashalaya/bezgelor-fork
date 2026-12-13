@@ -13925,6 +13925,29 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   10 minutes (`open_ms/0`), renewed by every use, then shuts, and opens again the same way. Status: designed; that the
   door's own activation opens it is read from its Creature2 row, and that State1 lets the client through is derived
   from NexusForever's door entity, not tried in a client.
+- **Unstable Ground: the step of "A Great Discovery" (8551 Dominion, 7375 Exile) counts at the floor** (2026-12-13,
+  player report 2061: "the cracked floor does not break"). The quest's one step (QuestObjective 15226, 13656) is
+  EnterZone 1978, Exo-Lab XC42, whose child zones 4237 to 4240 are the quest micro-instance world 1833
+  (`Map\Malgrave2ElderCubeMicro`). The way in is the Unstable Ground (Creature2 36236, CreationTypeEnum 4 Door,
+  ActivePropId 1966618) on the step's marker (WorldLocation2 28512); QuestDirection 408 sends a player outside the lab
+  to 32715, "Exo-Lab XC42", the same spot. Its activate spell 64956 "Opening Sinkhole Door" (2 s, 5 m) is Activate and
+  SetBusy only, and the client offers it only with 7375 or 8551 accepted, achieved or completed (prerequisiteIdAnimState
+  16933). The zone loader skipped every door, so nothing stood on the floor's prop to use. `Zone.Creatures` now spawns
+  it shut (`@scripted_doors`) and `Scripts.UnstableGround` opens it when its own activation succeeds (StandState
+  State1, as the Grimveil cage doors). Using it completes the step in place (`ObjectiveRules`
+  `@designed_credit_units`, as the Genetic Analysis Probe stands in for an adventure no step enters); the player
+  stays in Malgrave. Arriving in the zone still counts. Our choices: the floor stays open 30 s
+  (`UnstableGround.open_ms/0`), renewed by every use; and the move into the lab waits until world 1833 has content.
+  The lab's own portal unit (37367, InstancePortal 34, type 0) has no captured spawn and world 1833 has no spawns or
+  instance data, so a player sent there would stand in an empty map, and the follow-on quests ("A Race Against Time"
+  7376, "No Time to Lose" 7377, "Defenders of the Cube" 7384) cannot be done inside it. When the lab is built, the
+  arrival is WorldLocation2 29589: the exit location of WorldZone 1978 and of its child 4240, the zone whose
+  QuestDirection entry (610) sends the player on into the lab, as the Combat Training Room's starts are its zones'
+  exit locations. Today the designed spawns of the lab's units (Kevo 36265 for 7376, the Eldan constructs 35924 to
+  35928 for 7384) stand on the floor itself, placed at QuestDirection entry 773 (zone 0, the way to the lab); in the
+  test a level 45 player at the floor was killed before the 2 s cast ended until every unit within 90 m was laid down.
+  They are left as they are: 7384 can only be done there. Where: `Zone.Creatures`, `Scripts.UnstableGround`,
+  `ObjectiveRules`, `Zone.GreatDiscoveryTest`. Status: designed, not tried in a client.
 - **The Blighted Tunnel puzzle** (2026-12-04). The Scientist puzzle of the Everstar Grove's Blighted Tunnel (world
   990, area 1416): three Exo-Lab Security Panels (Creature2 52888-52890, activate spell 1817), the Outer and Inner
   Eldan Security Panels (59084, 59085, activate spell 49876 "Opening Door") and the Barkblight Scientist Door (59086,
