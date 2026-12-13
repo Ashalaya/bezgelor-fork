@@ -103,6 +103,21 @@ defmodule BezgelorWorld.FieldKit.TestsOpsTest do
     assert entry.details["via"] == "field_kit" and entry.details["permission"] == "tester.tools"
   end
 
+  test "the list names the plan and the longest note a result may carry, for the panel", %{
+    account: account,
+    state: state
+  } do
+    role(account, "Tester")
+
+    assert %{"ok" => true, "data" => %{"plan" => "ops-1", "title" => "Ops plan", "max_note" => 500}} =
+             reply(state, "tests.list")
+
+    Repo.update_all(BezgelorDb.Schema.TestPlan, set: [active: false])
+
+    assert %{"ok" => true, "data" => %{"plan" => nil, "cases" => [], "max_note" => 500}} =
+             reply(state, "tests.list")
+  end
+
   test "a setup line runs as typed: outside the world the level command says so", %{
     account: account,
     state: state
