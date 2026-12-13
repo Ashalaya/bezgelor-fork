@@ -14,6 +14,8 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
 
   @event 680
   @syrus 67_931
+  # WorldZone 4622 "Biomatics Chamber", the parent of its rooms 4626-4631.
+  @biomatics_chamber 4622
   # Report 2301: where the player stood.
   @report_position {10_474.5, -841.8, -6_171.8}
 
@@ -96,11 +98,11 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
       await_status(zone, @event, 4432, :succeeded, 5_000)
     end
 
-    test "walking into the chamber's last room (WorldZone 4629) away from the marker of the search, the corpse opens" do
+    test "inside the Biomatics Chamber, as the client reports it, away from the marker of the search: the corpse opens" do
       {zone, player} = to_the_chamber_airlock()
 
-      # Through the chamber's rooms as the client reports them, to the last one, then along its south side to Syrus: never
-      # within the marker's 5 m (48732, at the room's door 72 m from Syrus).
+      # Through the chamber's rooms as the client reports them (the airlock 4630 first), to the last one, then along its
+      # south side to Syrus: never within the marker's 5 m (48732, at the last room's door, 72 m from Syrus).
       for {world_zone, wl} <- [{4630, 49_340}, {4627, 49_355}, {4628, 49_349}, {4629, 49_356}] do
         Instance.zone_entered(zone, player, world_zone)
         move(zone, player, wl(wl))
@@ -117,16 +119,25 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
       await_status(zone, @event, 4432, :succeeded, 5_000)
     end
 
-    test "control: the earlier rooms of the chamber do not do the search" do
-      {zone, player} = to_the_chamber_airlock()
+    test "the search counts in any room of the Biomatics Chamber: they are all WorldZone 4622's" do
+      d = BezgelorWorld.PublicEvent.Definitions.get(@event)
+      assert d.enter_zones[4420] == @biomatics_chamber
 
-      for {world_zone, wl} <- [{4630, 49_340}, {4627, 49_355}, {4628, 49_349}] do
-        Instance.zone_entered(zone, player, world_zone)
-        move(zone, player, wl(wl))
+      for room <- [4626, 4627, 4628, 4629, 4630, 4631] do
+        assert {:ok, %{parent_zone_id: @biomatics_chamber}} = BezgelorData.get_zone(room)
       end
+    end
 
-      Process.sleep(2_500)
-      assert %{status: :active} = objective(zone, @event, 4420)
+    test "control: before the step opens, being inside the Biomatics Chamber does nothing" do
+      zone = zone()
+      player = enter_sturdy(zone, connection(), position: wl(48_725), character: [level: 6])
+      flush()
+      assert eventually(fn -> event(zone, @event) end, 3_000)
+
+      Instance.zone_entered(zone, player, 4629)
+      move(zone, player, @report_position)
+      Process.sleep(1_500)
+      assert %{status: :inactive} = objective(zone, @event, 4420)
       assert %{status: :inactive} = objective(zone, @event, 4432)
     end
   end
