@@ -8,6 +8,9 @@ defmodule BezgelorWorld.Mail.Admin do
     * `restore/2` - send what an expired or admin-deleted mail held again
     * `delete_mail/3` - delete a mail (also one with attachments), logged
     * `mailbox/1` - a character's whole mailbox, for the read-only viewer
+    * `held/1`, `release_held/2`, `return_held/2` - mail held back because its sender is
+      under a shadow mute (`BezgelorWorld.Social.Moderation`): read it, let it through, or
+      give it (items and credits too) back to the sender
 
   Every mail sent here is logged (`admin_sent`, with the admin's account id) in
   the same transaction as the mail; the LiveViews add the portal audit log
@@ -141,6 +144,80 @@ defmodule BezgelorWorld.Mail.Admin do
       nil ->
         {:error, :not_found}
     end
+  end
+
+  @doc "Mail held back from its recipient by a shadow mute, newest first (see `BezgelorDb.Mail.list_held/1`)."
+  @spec held(keyword()) :: [BezgelorDb.Schema.Mail.t()]
+  def held(opts \\ []), do: Db.list_held(opts)
+
+  @doc """
+  Let a held mail through: it is delivered to its recipient now (the recipient is told if
+  online) and its expiry starts. Logged as `held_released`.
+  """
+  @spec release_held(integer(), integer() | nil) :: {:ok, BezgelorDb.Schema.Mail.t()} | {:error, :not_held}
+  def release_held(mail_id, admin_account_id) do
+    now = DateTime.utc_now()
+
+    with %{held_mute_id: held} when not is_nil(held) <- Db.get_mail(mail_id),
+         {:ok, mail} <- Db.release_held(mail_id, now, Mail.Rules.expires_at(now, :default)) do
+      log_held("held_released", mail, admin_account_id, now)
+      Service.push(mail.recipient_id, [mail.id])
+      Logger.info("[Mail] admin #{inspect(admin_account_id)} released held mail #{mail.id}")
+      {:ok, mail}
+    else
+      _ -> {:error, :not_held}
+    end
+  end
+
+  @doc """
+  Give a held mail back to its sender with its items and credits, as a returned mail from the
+  recipient. Logged as `held_returned`. `{:error, :not_held}` or `{:error, :sender_gone}`.
+  """
+  @spec return_held(integer(), integer() | nil) ::
+          {:ok, BezgelorDb.Schema.Mail.t()} | {:error, :not_held | :sender_gone}
+  def return_held(mail_id, admin_account_id) do
+    now = DateTime.utc_now()
+
+    with %{held_mute_id: held} = mail when not is_nil(held) <- Db.get_mail(mail_id),
+         %{} = sender <- Characters.get_character(mail.sender_id),
+         %{} = recipient <- Characters.get_character(mail.recipient_id) do
+      {:ok, returned} =
+        Db.return_mail(mail, %{id: recipient.id, name: recipient.name},
+          now: now,
+          expires_at: Mail.Rules.expires_at(now, :default)
+        )
+
+      log_held("held_returned", returned, admin_account_id, now)
+      Service.push(sender.id, [returned.id])
+      Logger.info("[Mail] admin #{inspect(admin_account_id)} returned held mail #{mail_id} to its sender")
+      {:ok, returned}
+    else
+      nil -> {:error, :sender_gone}
+      _ -> {:error, :not_held}
+    end
+  end
+
+  defp log_held(event, mail, admin_account_id, now) do
+    {:ok, _} =
+      Db.log(%{
+        at: now,
+        event: event,
+        mail_id: mail.id,
+        sender_type: mail.sender_type,
+        sender_id: mail.sender_id,
+        sender_name: mail.sender_name,
+        recipient_id: mail.recipient_id,
+        recipient_name: Characters.names_by_id([mail.recipient_id])[mail.recipient_id],
+        subject: mail.subject,
+        message: mail.message,
+        credits: BezgelorWorld.Mail.Rules.uncollected_credits(mail),
+        cod: 0,
+        attachments: Enum.map(mail.attachments, &%{"item_id" => &1.item_id, "quantity" => &1.quantity}),
+        admin_account_id: admin_account_id,
+        details: %{}
+      })
+
+    :ok
   end
 
   @doc """

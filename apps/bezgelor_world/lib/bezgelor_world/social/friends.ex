@@ -65,9 +65,10 @@ defmodule BezgelorWorld.Social.Friends do
   ## Requests (casts, run by the process)
 
   def add_by_name(cid, name, realm_name, type, note),
-    do: cast({:add, cid, {:name, name, realm_name}, type, blank(note)})
+    do: shadow_gate(cid, {:add, cid, {:name, name, realm_name}, type, blank(note)})
 
-  def add_by_identity(cid, {_realm, id}, type, note), do: cast({:add, cid, {:id, id}, type, blank(note)})
+  def add_by_identity(cid, {_realm, id}, type, note),
+    do: shadow_gate(cid, {:add, cid, {:id, id}, type, blank(note)})
   def respond(cid, invite_id, response), do: cast({:respond, cid, invite_id, response})
   def mark_seen(cid, invite_ids), do: cast({:mark_seen, cid, invite_ids})
   def remove_by_identity(cid, {_realm, id}, type), do: cast({:remove, cid, {:id, id}, type})
@@ -81,10 +82,18 @@ defmodule BezgelorWorld.Social.Friends do
   def set_presence(cid, presence), do: cast({:set_presence, cid, presence})
 
   @doc "An account friend request; `request` is one of the tuples `Friends.Accounts` handles."
+  def account(cid, request) when is_tuple(request) and elem(request, 0) in [:add_by_email, :upgrade],
+    do: shadow_gate(cid, {:account, cid, request})
+
   def account(cid, request), do: cast({:account, cid, request})
 
   @doc "Wait until every earlier cast has been handled (tests)."
   def sync, do: GenServer.call(__MODULE__, :sync)
+
+  # Friend, ignore and account friend requests of a shadow-muted player go nowhere, without an answer.
+  defp shadow_gate(cid, msg) do
+    if BezgelorWorld.Social.Moderation.shadowed?(cid), do: :ok, else: cast(msg)
+  end
 
   defp cast(msg) do
     GenServer.cast(__MODULE__, msg)
