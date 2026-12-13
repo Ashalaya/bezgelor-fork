@@ -108,7 +108,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         {52_367, "Elderoot Tendril", 167},
         {39_598, "falling rock", 167},
         {38_674, "lightning strike", 167},
-        {46_431, "Bee Swarm", 167}
+        {46_431, "Bee Swarm", 167},
+        {39_170, "Strainpod of Vitara's Refuge", 166}
       ] do
     test "the #{name} (#{creature_id}) hurts a player who walks into it", %{
       zone: zone,
@@ -138,10 +139,23 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
-  test "every listed hazard casts the spell recorded as its ability" do
+  # Hazards whose spell no table links to the unit: the spell's base is named for it (#1955).
+  @named_by_base %{39_170 => "Strainpod"}
+
+  test "every listed hazard casts the spell recorded as its ability, or one named for it" do
     for {creature_id, %{spell: spell}} <- Hazards.all() do
-      assert spell in BezgelorData.CreatureAbilities.spell_ids(creature_id)
-      assert {:ok, _} = BezgelorData.Store.get(:spells, spell)
+      assert {:ok, row} = BezgelorData.Store.get(:spells, spell)
+
+      case @named_by_base[creature_id] do
+        nil ->
+          assert spell in BezgelorData.CreatureAbilities.spell_ids(creature_id)
+
+        name ->
+          assert {:ok, creature} = BezgelorData.get_creature(creature_id)
+          assert String.starts_with?(creature.description, name)
+          assert {:ok, base} = BezgelorData.Store.get(:spell4_bases, row.base_spell_id)
+          assert BezgelorData.Names.text(base.localizedTextIdName) == name <> " Proximity"
+      end
     end
   end
 
