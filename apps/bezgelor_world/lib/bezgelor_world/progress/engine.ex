@@ -105,9 +105,13 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:path_changed, path}, _now),
     do: {put_character(state, :active_path, path), [], []}
 
-  # the tradeskill tiers (`%{tradeskill_id => tier}`) Prerequisite type 19 reads
-  defp core_event(state, {:tradeskill_tiers, tiers}, _now),
-    do: {put_character(state, :tradeskills, tiers), [], []}
+  # the tradeskill tiers (`%{tradeskill_id => tier}`) Prerequisite type 19 reads, and every tier
+  # they reach counts as a TradeskillTier reached (type 37). A tier the character already holds
+  # completes its achievement at the next refresh (world entry, a tradeskill granted by level).
+  defp core_event(state, {:tradeskill_tiers, tiers} = event, now) do
+    state = put_character(state, :tradeskills, tiers)
+    count(state, event, now)
+  end
 
   defp core_event(state, {:kill, creature_id, creature_faction} = event, now) do
     {state, effects, follow_ups} = count(state, event, now)
@@ -411,6 +415,16 @@ defmodule BezgelorWorld.Progress.Engine do
   # an achievement completed counts for the achievements that list it (type 7)
   def probes({:achievement_completed, id}), do: [{:achievement, id, 0, 1}]
   def probes({:tradeskill_tier, tier_id}), do: [{:tradeskill_tier, tier_id, 0, 1}]
+
+  # every tier up to the one reached (learning is tier 1); a repeat refresh is a no-op, since a
+  # completed achievement takes no more progress
+  def probes({:tradeskill_tiers, tiers}) do
+    for {tradeskill_id, reached} <- tiers,
+        tier <- BezgelorData.Tradeskills.tiers(tradeskill_id),
+        tier.tier >= 1 and tier.tier <= reached,
+        do: {:tradeskill_tier, tier.id, 0, 1}
+  end
+
   def probes({:schematic_learned, schematic_id}), do: [{:schematic_learned, schematic_id, 0, 1}]
 
   # an item salvaged: counted by its own id (77) and under every objective

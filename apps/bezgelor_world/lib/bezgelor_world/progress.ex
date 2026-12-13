@@ -37,6 +37,7 @@ defmodule BezgelorWorld.Progress do
       {:challenge, challenge_id, tiers, first_gold?}  a challenge completed
       {:craft, item_id, count}                crafts of a schematic that makes item_id (BezgelorWorld.Crafting)
       {:tradeskill_tier, tier_id}             a TradeskillTier reached (learning is tier 1)
+      {:tradeskill_tiers, tiers}              the character's tiers (`%{tradeskill_id => tier}`); every tier reached counts
 
   `achievement criteria` that no event feeds yet are listed in
   `BezgelorData.AchievementTypes` and the research doc.
