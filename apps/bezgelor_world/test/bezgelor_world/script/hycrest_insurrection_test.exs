@@ -196,6 +196,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
       assert Adventure.third(421, 424) == 427
       assert Adventure.third(420, 425) == 427
       assert Adventure.third(421, 425) == 428
+      assert Adventure.third(420, 423) == 426
 
       drawn = for _ <- 1..60, do: Adventure.third(422, 423)
       assert Enum.all?(drawn, &(&1 in [426, 427, 428])) and length(Enum.uniq(drawn)) > 1
