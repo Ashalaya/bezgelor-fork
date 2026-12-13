@@ -3010,12 +3010,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   and the Exile twin had placed the three creatures 90 m away at Varill: 46429, 46525 and 56504 now stand at Fezar's
   marker (WorldLocation2 37974), derived from the objective markers (`tools/designed_spawns/generate.py`
   `OWN_MARKER_QUESTS`). Not done: the walk of the Dazed Mutation to Varill or Fezar (the quest's retail script;
-  the "leash too short" of the report has no counterpart here, the unit simply leaves). Switches: `config
-  :bezgelor_world, lure_recording: false` takes the links and the reunion rule out (on by default, as the quest
-  cannot be finished otherwise); the Dominion units carry their own switch, `fezar_units`, off in
-  `config/config.exs`: the Loving Mutation is a hostile level 25 boss with no visibility gate and would stand
-  2.5 m from Fezar for every player (the Exile twin's units already stand so beside Varill). Where: `quest/zone_abilities.ex`, `quest/objective_rules.ex`,
-  `quest/quest_log.ex`, `designed_spawns.ex`; test `test/quest/all_consuming_passion_test.exs`. Status: designed;
+  the "leash too short" of the report has no counterpart here, the unit simply leaves); (4) the Loving Mutation
+  (46525, hostile, level 25, no visibility prerequisite) is shown only while the kill step (index 3, 15817 /
+  15827) is the player's current step, for either quest (`Zone.VisibilityGates` `@step_gates`, `{:any, gates}`):
+  the quest's summary (text 427048) has the mate devour him "before mutating again and turning on you", so the
+  Loving Mutation comes after the reunion; before (2026-12-13) it stood 2.5 m from Varill for every player who
+  came by, and that kept the Dominion units off. The Dominion units are now on by default (2026-12-13; reports
+  474, 1779: no mate at Fezar). Switches: `config :bezgelor_world, lure_recording: false` takes the links and
+  the reunion rule out (on by default, as the quest cannot be finished otherwise); the Dominion units carry
+  their own switch, `fezar_units` (on); `step_gates_off: [46525]` shows the Loving Mutation to everyone again.
+  Where: `quest/zone_abilities.ex`, `quest/objective_rules.ex`, `quest/quest_log.ex`, `designed_spawns.ex`,
+  `zone/visibility_gates.ex`; test `test/quest/all_consuming_passion_test.exs`. Status: designed;
   client check: the button "Play Recording" appears on the lure step near the Dazed Mutation, the mutation goes, the
   quest reaches the kill step, and the Loving Mutation (a hostile boss beside the NPC) can be fought. Not checked:
   whether the client draws the Dominion units (display ids from the Creature2 display group).

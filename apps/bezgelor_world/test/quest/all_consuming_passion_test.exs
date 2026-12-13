@@ -9,8 +9,8 @@ defmodule BezgelorWorld.Quest.AllConsumingPassionTest do
 
   Designed (docs/design/designed-values.md, Quests): the recording is the quest ability of the lure step, cast
   within reach of the Dazed Mutation; the reunion completes with the lure; the Dominion units stand at the
-  Dominion markers. Switch `config :bezgelor_world, lure_recording: false`; the Dominion units carry
-  `fezar_units`, off in config/config.exs.
+  Dominion markers, and the Loving Mutation shows only on the kill step (`Zone.VisibilityGates`). Switch
+  `config :bezgelor_world, lure_recording: false`; the Dominion units carry `fezar_units`.
   """
   use BezgelorWorld.ScriptCase, async: false
 
