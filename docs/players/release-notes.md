@@ -5,14 +5,6 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-13: Protogames Academy: Wrathbone reworked
-
-### ⬆️ Improvements
-
-**World**
-
-- Protogames Academy: Wrathbone has been reworked and now plays close to the live fight, with his transitions, Magma Rock, Elemental Swarm and Inevitable Destruction. (Community contribution)
-
 ## 2026-12-12: 1.2.2: Stylists open, Soldier SWAT missions finish, and 49 quest and combat fixes
 
 ### ✨ New Features
