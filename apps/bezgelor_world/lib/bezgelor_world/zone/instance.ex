@@ -2335,24 +2335,27 @@ defmodule BezgelorWorld.Zone.Instance do
      |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &unit_activated/3)}
   end
 
-  # A played emote: objectives that name it and the unit it was aimed at (`emote_unit/4`).
+  # A played emote: objectives that name it and the unit it was aimed at (`emote_unit/4`), and
+  # the spells it casts near a unit (`emote_spells/3`).
   def handle_cast({:entity_emote, guid, unit_id, emote_id}, state) do
-    {:noreply,
-     update_quests(state, guid, fn info, entity ->
-       case emote_unit(state, info, entity, unit_id, emote_id) do
-         nil ->
-           {info, []}
+    state =
+      update_quests(state, guid, fn info, entity ->
+        case emote_unit(state, info, entity, unit_id, emote_id) do
+          nil ->
+            {info, []}
 
-         {unit_id, creature_id} ->
-           PlayerQuests.emoted(
-             info,
-             creature_id,
-             emote_id,
-             unit_key(state, unit_id, creature_id),
-             checklist_bit(state, unit_id)
-           )
-       end
-     end)}
+          {unit_id, creature_id} ->
+            PlayerQuests.emoted(
+              info,
+              creature_id,
+              emote_id,
+              unit_key(state, unit_id, creature_id),
+              checklist_bit(state, unit_id)
+            )
+        end
+      end)
+
+    {:noreply, emote_spells(state, guid, emote_id)}
   end
 
   @impl true
@@ -9214,6 +9217,36 @@ defmodule BezgelorWorld.Zone.Instance do
         o <- info.objectives,
         o.id in ids,
         do: o
+  end
+
+  # Spells an emote casts on the player near a unit (`Progress.ScriptedAwards.for_emote/1`: /kneel
+  # before the Thayd cheese casts Cheesy Goodness, which advances "The Big Cheese"): each one whose
+  # unit is within the spell's own range (Spell4 `max_range`) of the player, once per emote.
+  defp emote_spells(state, guid, emote_id) do
+    with [_ | _] = rules <- BezgelorWorld.Progress.ScriptedAwards.for_emote(emote_id),
+         %Entity{position: position} <- state.entities[guid] do
+      now = now()
+
+      rules
+      |> Enum.filter(fn {creature_id, spell4_id} ->
+        with {:ok, %{max_range: range}} when is_number(range) and range > 0 <-
+               BezgelorData.Store.get(:spells, spell4_id) do
+          state.zone_creatures
+          |> Creatures.in_range(position, range / 1, false, now)
+          |> Enum.any?(&(&1.entity.creature_id == creature_id))
+        else
+          _ -> false
+        end
+      end)
+      |> Enum.map(&elem(&1, 1))
+      |> Enum.uniq()
+      |> Enum.reduce(state, fn spell4_id, state ->
+        request = %{spell4_id: spell4_id, target_id: guid, user_initiated: false}
+        elem(handle_cast({:cast_spell, guid, request}, state), 1)
+      end)
+    else
+      _ -> state
+    end
   end
 
   # An emote is meant for a unit within this reach (m) of the player (designed: the client's own
