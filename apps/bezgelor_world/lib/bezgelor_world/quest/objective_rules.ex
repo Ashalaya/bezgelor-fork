@@ -160,6 +160,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   CreationTypeEnum 8) with no activate spell, activation prompt or datacube, in the reward pane of a
   VirtualCollect objective that holds only such units? "Collect Singed Pages" (The Burned Journal 7192, QuestObjective 13192,
   TargetGroup 8632 = 34983) is the one such in the client tables (player reports 730, 1542, 1601).
+  The reward pane of an Item or Collect challenge that holds only such units names a challenge one:
+  the Data Beacon (33085) of "Record Time" (315, pane 5336), the one such (issue #982).
   It is collected by running into it, and by a press should the client send one. Designed
   (docs/design/designed-values.md, Quests): `config :bezgelor_world, :touch_collectables, false`
   counts neither.
@@ -176,7 +178,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     case :persistent_term.get({__MODULE__, :touch_collectables}, nil) do
       nil ->
         objectives = Store.list(:quest_objectives)
-        units = build_touch_collectables(objectives)
+        units = MapSet.union(build_touch_collectables(objectives), challenge_touch_collectables())
         # Static data not loaded yet (a test without the Store): don't cache.
         if objectives != [], do: :persistent_term.put({__MODULE__, :touch_collectables}, units)
         units
@@ -190,6 +192,22 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # press ("eldan relic fragment" 32819 beside its fellows) has its way already.
   defp build_touch_collectables(objectives) do
     for %{type: @virtual_collect} = row <- objectives,
+        group = Map.get(row, :targetGroupIdRewardPane, 0),
+        group != 0,
+        units = BezgelorData.Paths.target_group_creatures(group),
+        units != [],
+        Enum.all?(units, &bare_collectable?/1),
+        unit <- units,
+        into: MapSet.new(),
+        do: unit
+  end
+
+  # Item (4) and Collect (5) challenges, whose pane's units count when used (`BezgelorWorld.Challenge`).
+  @collect_challenge_types [4, 5]
+
+  defp challenge_touch_collectables do
+    for %{challengeTypeEnum: type} = row <- Store.list(:challenges),
+        type in @collect_challenge_types,
         group = Map.get(row, :targetGroupIdRewardPane, 0),
         group != 0,
         units = BezgelorData.Paths.target_group_creatures(group),
