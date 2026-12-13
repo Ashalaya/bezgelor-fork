@@ -66,6 +66,15 @@ defmodule BezgelorWorld.Zone.FallDamageTest do
     end
   end
 
+  # A rider took fall damage in retail: the client data gives riders their own immunities, which
+  # an exempt rider would not need. The hoverboard zTrack's launches (Spell4 82933 and 82934, "Mount
+  # Spell Mega Jump") and 88-Proof Boardwax (82341, a MountSpeedMultiplier boost) carry a
+  # FallingDamageMultiplier with no value; the mount summon itself (Hoverboard (Flux) 38544), the
+  # Riding License (52539) and Mount Sprint (80530) carry none.
+  test "a mounted player takes a fall" do
+    assert health(fall(state(%{mount: %{}}))) in 1..999
+  end
+
   test "immunity (a falling damage multiplier with no value), slow fall, jump and gravity auras are exempt" do
     # 134 with no value: Safefall 27398, Falling Damage Immunity 63134, 44137's type 4; 180, 129
     # and 130: slow falls (79423 also sets 134 to x0), jump boosts, gravity.
