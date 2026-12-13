@@ -119,4 +119,16 @@ defmodule BezgelorWorld.Combat.NeutralDispositionTest do
     refute hostile?(map1, creature, one)
     refute hostile?(map1, creature, two)
   end
+
+  test "a creature that dies is neutral again when it respawns", ctx do
+    %{zone: zone, one: one, creature: creature} = ctx
+    {:ok, :damaged, _} = Instance.damage_creature(zone, creature, one, 500)
+    map1 = client_threat(%{}, 1_000, 1)
+    assert hostile?(map1, creature, one)
+
+    {:ok, :killed, _} = Instance.damage_creature(zone, creature, one, 100_000)
+    map1 = client_threat(map1, 1_000, 1)
+
+    refute hostile?(map1, creature, one)
+  end
 end
