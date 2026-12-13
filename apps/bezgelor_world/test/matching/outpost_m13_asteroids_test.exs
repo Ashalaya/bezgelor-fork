@@ -40,6 +40,25 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
     assert_action(zone, {:cast, _, @strike, :self}, 2_000)
   end
 
+  test "once on the surface, a player who comes into the map wears the helmet in the low gravity" do
+    zone = m13_zone()
+    :ok = fire(zone, :on_public_event_objective, [108, 262, :succeeded, 1], OutpostM13)
+
+    # (the teleport down takes a player out of the map and back in: they arrive here)
+    _ = enter(zone, connection(), position: OutpostM13.Event.outpost_arrival().position, id: 7_804, health: 100_000_000)
+    player = player_guid(7_804)
+    assert_action(zone, {:apply_aura, ^player, 34_077}, 3_000)
+    assert_action(zone, {:apply_aura, ^player, 30_398}, 3_000)
+  end
+
+  test "before the surface a player who comes in gets neither" do
+    zone = m13_zone()
+    _ = enter(zone, connection(), position: {9687.39, -928.88, 5036.08}, id: 7_805, health: 100_000_000)
+    player = player_guid(7_805)
+    Process.sleep(300)
+    refute Enum.any?(actions(zone), &match?({_, {:apply_aura, ^player, s}} when s in [34_077, 30_398], &1))
+  end
+
   test "a broken Hive Pod lets out a Rescued Miner where it stood" do
     zone = m13_zone()
     at = {-364.0, -540.0, 383.0}

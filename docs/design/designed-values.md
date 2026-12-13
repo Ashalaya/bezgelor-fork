@@ -11229,7 +11229,9 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
 - **Outpost M-13's surface.** The Exit Panel sets the group down where retail did
   (-121.55 -520.33 -158.35, measured in the client), not on Foreman Krause's marker
   (WorldLocation2 33042); every player then wears the mission's flashlight helmet
-  (Spell4 34077, a DisguiseOutfit 9286) and the asteroid's low gravity (30398). The
+  (Spell4 34077, a DisguiseOutfit 9286, shown by `Zone.OutfitAuras`) and the asteroid's low gravity (30398),
+  given again to each player who comes into the map once the group is on the surface (the teleport down drops
+  them: a community tester saw neither; `Scripts.OutpostM13.on_add_to_map`). The
   Space Fraz (23626), Space Frizlets (23539),
   M-13 Security Guards and Miners stand at the Jabbithole archive's retail sightings in
   Outpost M-13 (level 13, merged within 4 m; the Fraz within 15 m, 11 of them: they roam, so

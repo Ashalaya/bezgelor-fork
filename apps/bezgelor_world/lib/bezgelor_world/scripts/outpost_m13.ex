@@ -114,10 +114,34 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   # hold" (1442) is done (the retail tracker showed no timer on the bridge; a community tester).
   @gold_timer 4702
   @cargo_hold 1442
+  @surface 262
+  # The surface's auras (`Event`): the mission's flashlight helmet (34077) and the asteroid's low gravity (30398).
+  @surface_auras [34_077, 30_398]
+
+  # A player who comes into the map once the group is on the surface gets the surface's auras. The teleport down
+  # takes each player out of the map and back in, which drops the auras `Event` gave just before it (a community
+  # tester saw neither the helmet nor the low gravity), so they are given again here, on arrival.
+  @impl true
+  def on_add_to_map(%{type: :player, guid: guid}, ctx) do
+    if Map.get(Context.state(ctx) || %{}, :surface),
+      do: for(spell <- @surface_auras, do: {:apply_aura, guid, spell}),
+      else: :ok
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
+
+  @doc "The surface's auras: the flashlight helmet and the low gravity."
+  def surface_auras, do: @surface_auras
 
   @impl true
   def on_public_event_objective(@public_event, @cargo_hold, :succeeded, _count, _ctx),
     do: [{:public_event, :activate, @public_event, @gold_timer}]
+
+  # "Go to the asteroid surface" (262) done: the group is taken down (`Event`, phase 2), and from now on every
+  # player who comes into the map (the teleport down, a rejoin) wears the mission's helmet in the low gravity.
+  def on_public_event_objective(@public_event, @surface, :succeeded, _count, ctx) do
+    {[], Map.put(Context.state(ctx) || %{}, :surface, true)}
+  end
 
   def on_public_event_objective(@public_event, objective, :active, _count, ctx) when objective in @veteran_only do
     if veteran?(ctx), do: :ok, else: [{:public_event, :succeed, @public_event, objective}]
