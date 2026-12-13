@@ -5918,18 +5918,24 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   a door's two ends are each the other's destination, so a player who arrives on the pad must not be sent
   back. Walking off by radius + margin arms it. Where: `Teleporters` `@default_rearm_margin`; config
   `:teleporter_rearm_margin`. Status: designed.
-- **Exo-Lab 83's way in lands on the lab floor, at -835.2** (2026-12-10, issue 1079, reports 2011 and 2155). The
-  captured arrival (WorldLocation2 20386, y -840.25) is 4.5 m under the lab's captured interior floor: Creature2
-  19333 at y -835.7 (57 m from the arrival), 23420 at -834.7 (57 m), 36301 at -834.7 (33 m). A player who lands
-  there falls through the floor to about y -2000. The designed arrival keeps x and z and stands 0.5 m above
-  -835.7, a small lift so the player does not spawn into the floor. The captured height stays as `to.arrival`.
-  Where: `eldan_teleporters.json`, record `wl16051-wl20386:in`, `designed_arrival` (generate.py
-  `DESIGNED_ARRIVALS`); switch `config :bezgelor_world, :teleporter_designed_arrivals` (default on; `false` keeps
-  the captured arrivals). Basis: the captured floor, not a retail trace; the client's own floor is unverified.
-  Status: designed, to confirm in a client (does the player stand on the lab floor, not fall?).
+- **An exit marker that belongs to another zone is not the pad inside; Exo-Lab 83's way in lands on the lab's own
+  pad** (2026-12-13, issues 1079 and 1769, reports 2011, 2155, 2336). WorldZone 1118 (Exo-Lab 83) exits at
+  WorldLocation2 20386, a marker of the Excavation Site around it (1017), 33 m west of the nearest unit captured in
+  the lab; a player landing there fell below the map. The designed arrival of 2026-12-10 (the same x and z, lifted
+  to -835.2) did not help: report 2336, on a build with it, fell straight down at its x and z. Where a zone's exit
+  marker stands in another zone, the generator takes as the pad inside the one marker of the zone that stands on a
+  captured teleporter pad: for Exo-Lab 83, WorldLocation2 16000 (zone 1118) on the captured "Eldan Teleporter -
+  Galeras Tract 2 - Exo-Lab 83" (Creature2 36301). The player lands on that marker, 0.84 above the unit, as on any
+  marker that stands on its pad; the same pad is the way out. Of the ways in that land on a zone's exit marker, only
+  Exo-Lab 83's stood outside its zone. The designed arrival is withdrawn (`DESIGNED_ARRIVALS` is empty; the switch
+  `:teleporter_designed_arrivals` stays, with nothing to act on). Where: `tools/teleporters/generate.py`
+  `pad_inside`, `eldan_teleporters.json` records `wl16051-wl16000:in` and `:out`. Basis: derived (client
+  WorldLocation2 and WorldZone, the captured pad unit); the pad's height in the client is unverified (the same
+  display stands 4.66 under its marker elsewhere). Status: derived, to confirm in a client (does the player stand
+  in the lab, on or beside the pad?).
 - **Other arrivals checked against the captured creature floor, not changed** (2026-12-10). Within 60 m of each
   arrival in the same zone, the nearest captured creature. Flagged 3 m or more below it: Exo-Lab 83's way in
-  (above, changed), and the whirlwind down from Bride Vultura's nest (`cr25652-nest:down`, arrival -822.0, its
+  (changed, and since 2026-12-13 landing on the lab's own pad, above), and the whirlwind down from Bride Vultura's nest (`cr25652-nest:down`, arrival -822.0, its
   nearest creature -818.6 at 1.9 m, default off). The rest stand at the captured pad height (about 4.66 above
   the unit) or within 1 m of a creature. Status: the nest pad stays off until its owner answers
   (`:teleporters_on`).
