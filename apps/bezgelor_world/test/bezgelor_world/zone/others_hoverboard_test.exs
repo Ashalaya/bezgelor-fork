@@ -229,6 +229,8 @@ defmodule BezgelorWorld.Zone.OthersHoverboardTest do
     drain()
 
     Instance.player_moved(zone, b_guid, @pos, {0.0, 0.0, 0.0})
+    # The zone's once-a-second view sync, now (the move is a cast; this call follows it).
+    :ok = Instance.sync_player_views(zone)
     assert_sees_ride(collect(:b), zone, a_guid, mount)
   end
 end
