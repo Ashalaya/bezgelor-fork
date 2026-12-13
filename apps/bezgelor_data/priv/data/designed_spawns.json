@@ -47902,6 +47902,31 @@
    "creature_id": 40921,
    "entity_type": 0,
    "position": [
+    1377.718,
+    -953.512,
+    -44.737
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2695,
+   "display_info": 28153,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 46,
+   "respawn_time_ms": 0,
+   "quest_id": 8129,
+   "role": "receiver",
+   "basis": "quest 8129 hand-in where its last step is done: completion QuestDirection 675 (an objective's too) entry 1364, WorldLocation2 39790; the receiver location 39350 is the way in",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40921,
+   "entity_type": 0,
+   "position": [
     1378.044,
     -966.842,
     330.721

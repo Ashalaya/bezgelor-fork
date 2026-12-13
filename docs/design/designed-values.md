@@ -4941,6 +4941,20 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   While the escort walks, the escorting player does not see the world's Calidors, this one included
   (`Scripts.Escorts`). Where: `tools/designed_spawns/generate.py` (`escort_walks_to_hand_in`),
   `test/quest/escort_hand_in_receiver_test.exs`. Status: derived (the client's own receiver location).
+- **A quest handed in where its last step is done gets a receiver there** (2026-12-13, report 1719, "Search and
+  Rescue" 8129): the quest's completion direction (Quest2 `questDirectionIdCompletion`, the client's arrow to the
+  hand-in) is also one of its objectives' directions, and the receiver location is one of that direction's entries
+  (where a player outside the place is sent first: the way in). The direction's first entry is then where the step
+  is done and the receiver found; when no receiver of the quest stands within 50 m (`MARKER_RANGE`) of it, the
+  receiver the client shows there (no visibility prerequisite, or one naming the quest) gets a spawn on it. 8129's
+  receiver location (WorldLocation2 39350) is the mouth of the Ethereal Hollow, the marker of every step; its last
+  step ("Look for Micah in the core", 14747) and its hand-in share QuestDirection 675, whose first entry (zone 2695)
+  is WorldLocation2 39790 in the core, where the Shivering Box Micah hides in stands, 376 m from the mouth, beyond
+  the 200 m in which a player sees units; the completed summary reads "found Micah shaken but alive" at "the end of
+  the Ethereal Hollow". One quest gains a spawn: Micah Ferrystone (40921) in the core, 3 m from the box. The one at
+  the receiver location stays, where the map marks the hand-in. Where: `tools/designed_spawns/generate.py`
+  (`place_completion_receivers`), `test/quest/search_and_rescue_hand_in_test.exs`. Status: derived (the client's own
+  direction rows); keeping the Micah at the mouth, visible before the rescue, is a choice.
 - **A quest with only alternate hand-ins has a receiver at each of them** (2026-12-02, production reports 139 and 305,
   "Getting a Head" 5863): a quest whose own receiver location is 0 (Quest2 `WorldLocation2IdReceiver`) lists up to
   three alternates (`worldLocation2IdAltReceiver00-02`), and the client marks the one whose
