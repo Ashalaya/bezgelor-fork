@@ -4,6 +4,10 @@ defmodule BezgelorPortalWeb.Endpoint do
   # The session will be stored in the cookie and signed,
   # this means its contents can be read but not tampered with.
   # Set :encryption_salt if you would also like to encrypt it.
+  #
+  # These options read the cookie (here and in the LiveView socket's connect_info below). The
+  # `secure` flag only matters where the cookie is written, so it is added per request in
+  # session/2 rather than here: these options are fixed when the endpoint is compiled.
   @session_options [
     store: :cookie,
     key: "_bezgelor_portal_key",
@@ -51,6 +55,30 @@ defmodule BezgelorPortalWeb.Endpoint do
 
   plug Plug.MethodOverride
   plug Plug.Head
-  plug Plug.Session, @session_options
+  plug :session
   plug BezgelorPortalWeb.Router
+
+  # Plug.Session with the cookie's `secure` flag set by secure_cookie?/1.
+  defp session(conn, _opts) do
+    options = Keyword.put(@session_options, :secure, secure_cookie?(conn))
+    Plug.Session.call(conn, Plug.Session.init(options))
+  end
+
+  @doc """
+  Whether the session cookie is marked `Secure` (sent back by the browser over HTTPS only).
+
+  By default it is when the request came over HTTPS: directly, or through the reverse proxy in
+  front, which says so in `X-Forwarded-Proto` (production's `force_ssl` reads it, config/prod.exs,
+  and redirects every plain-HTTP request but those to localhost to HTTPS). A site served over
+  plain HTTP, such as a test box on a local network or a release reached on localhost, keeps a
+  cookie its browser will send back. `SESSION_COOKIE_SECURE` (config/runtime.exs) overrides it:
+  `true` always, `false` never.
+  """
+  @spec secure_cookie?(Plug.Conn.t()) :: boolean()
+  def secure_cookie?(conn) do
+    case Application.get_env(:bezgelor_portal, :session_cookie_secure, :auto) do
+      secure when is_boolean(secure) -> secure
+      _auto -> conn.scheme == :https
+    end
+  end
 end

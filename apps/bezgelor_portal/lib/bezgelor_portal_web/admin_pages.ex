@@ -70,6 +70,9 @@ defmodule BezgelorPortalWeb.AdminPages do
 
   @paths %{
     "/admin/dashboard" => "server.view_metrics",
+    # Caddy's forward_auth check for Grafana (GrafanaAuthController); server.manage_monitoring
+    # makes the account a Grafana administrator
+    "/admin/grafana-auth" => "server.view_metrics",
     "/admin/event-stream/export" => "stream.export"
   }
 

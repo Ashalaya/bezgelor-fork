@@ -25,14 +25,16 @@ defmodule BezgelorPortalWeb.Live.Hooks do
     receives needs the key `BezgelorPortalWeb.AdminEvents` names for it
   - `{:require_permission, key}` - `:require_admin`, and the permission `key` (Phoenix LiveDashboard
     uses `"server.view_metrics"`)
+
+  `:require_admin` and `{:require_permission, key}` apply `BezgelorPortalWeb.AdminAccess.check/2`,
+  the rule `BezgelorPortalWeb.GrafanaAuthController` applies too.
   """
 
   import Phoenix.LiveView
   import Phoenix.Component
 
   alias BezgelorDb.{Accounts, Authorization}
-  alias BezgelorPortal.TOTP
-  alias BezgelorPortalWeb.{AdminEvents, AdminPages}
+  alias BezgelorPortalWeb.{AdminAccess, AdminEvents, AdminPages}
 
   @session_key :current_account_id
 
@@ -57,7 +59,7 @@ defmodule BezgelorPortalWeb.Live.Hooks do
       socket =
         socket
         |> watch_session(session)
-        |> assign(:has_admin_access, has_admin_access?(socket.assigns.current_account))
+        |> assign(:has_admin_access, AdminAccess.staff?(socket.assigns.current_account))
         |> assign_server_status()
         |> maybe_schedule_status_refresh()
 
@@ -95,36 +97,10 @@ defmodule BezgelorPortalWeb.Live.Hooks do
 
   def on_mount(:require_admin, _params, session, socket) do
     socket = assign_current_account(socket, session)
-    account = socket.assigns.current_account
 
-    cond do
-      is_nil(account) ->
-        socket =
-          socket
-          |> put_flash(:error, "You must be logged in to access this page.")
-          |> redirect(to: "/login")
-
-        {:halt, socket}
-
-      not has_admin_access?(account) ->
-        socket =
-          socket
-          |> put_flash(:error, "You don't have permission to access the admin panel.")
-          |> redirect(to: "/dashboard")
-
-        {:halt, socket}
-
-      not TOTP.enabled?(account) ->
-        # Admin users must have TOTP enabled
-        socket =
-          socket
-          |> put_flash(:warning, "Two-factor authentication is required for admin access. Please set it up first.")
-          |> redirect(to: "/settings/totp/setup")
-
-        {:halt, socket}
-
-      true ->
-        {:cont, watch_session(socket, session)}
+    case AdminAccess.check(socket.assigns.current_account) do
+      :ok -> {:cont, watch_session(socket, session)}
+      {:error, refusal} -> {:halt, refuse(socket, refusal)}
     end
   end
 
@@ -154,23 +130,42 @@ defmodule BezgelorPortalWeb.Live.Hooks do
     end
   end
 
-  def on_mount({:require_permission, key}, params, session, socket) do
-    case on_mount(:require_admin, params, session, socket) do
-      {:cont, socket} ->
-        if Authorization.has_permission?(socket.assigns.current_account, key) do
-          {:cont, socket}
-        else
-          socket =
-            socket
-            |> put_flash(:error, "You don't have the #{key} permission.")
-            |> redirect(to: "/admin")
+  # The same rule as BezgelorPortalWeb.GrafanaAuthController's, through AdminAccess.check/2.
+  def on_mount({:require_permission, key}, _params, session, socket) do
+    socket = assign_current_account(socket, session)
 
-          {:halt, socket}
-        end
-
-      {:halt, socket} ->
-        {:halt, socket}
+    case AdminAccess.check(socket.assigns.current_account, key) do
+      :ok -> {:cont, watch_session(socket, session)}
+      {:error, refusal} -> {:halt, refuse(socket, refusal)}
     end
+  end
+
+  defp refuse(socket, :not_signed_in) do
+    socket
+    |> put_flash(:error, "You must be logged in to access this page.")
+    |> redirect(to: "/login")
+  end
+
+  defp refuse(socket, :not_staff) do
+    socket
+    |> put_flash(:error, "You don't have permission to access the admin panel.")
+    |> redirect(to: "/dashboard")
+  end
+
+  # Admin users must have TOTP enabled
+  defp refuse(socket, :totp_required) do
+    socket
+    |> put_flash(
+      :warning,
+      "Two-factor authentication is required for admin access. Please set it up first."
+    )
+    |> redirect(to: "/settings/totp/setup")
+  end
+
+  defp refuse(socket, {:missing_permission, key}) do
+    socket
+    |> put_flash(:error, "You don't have the #{key} permission.")
+    |> redirect(to: "/admin")
   end
 
   # A page left open outlives the check at mount: each event asks again, so a password reset or
@@ -215,12 +210,6 @@ defmodule BezgelorPortalWeb.Live.Hooks do
         account = BezgelorPortal.Auth.open_account(account_id, session["session_epoch"], session["signed_in_at"])
         assign(socket, :current_account, account)
     end
-  end
-
-  # Any staff permission (every declared key but the account entitlements) opens the admin panel;
-  # each page then needs its own key (BezgelorPortalWeb.AdminPages).
-  defp has_admin_access?(account) do
-    Authorization.has_any_permission?(account, BezgelorDb.Authorization.Registry.staff_keys())
   end
 
   # Server status helpers

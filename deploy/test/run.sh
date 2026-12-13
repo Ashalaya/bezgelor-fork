@@ -599,6 +599,41 @@ before="$(cat "$P")"
 assert_eq "an existing env file is kept" "$before" "$(cat "$P")"
 assert_contains "list shows both" "$("$INST" list 2>&1)" "testing"
 
+# Grafana in the admin area: a route only when the settings file names GRAFANA_UPSTREAM.
+section "bezgelor-instance: Grafana behind the portal's sign-in"
+site="$T/caddy/production.caddy"
+assert_not_contains "no Grafana route by default" "$(cat "$site")" "grafana"
+assert_eq "the default site is the template without its optional blocks" \
+  "$(sed -e '/^# \(BEGIN\|END\) www$/d' -e '/^# BEGIN grafana$/,/^# END grafana$/d' -e 's|@INSTANCE@|production|g' \
+    -e 's|@HOST@|prod.example|g' -e 's|@PORTAL_PORT@|4000|g' "$repo/deploy/caddy-site.tmpl")" "$(cat "$site")"
+printf 'GRAFANA_UPSTREAM=192.0.2.20:3000\n' >>"$P"
+out="$("$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 --dry-run 2>&1)"
+assert_contains "dry run names the Grafana route" "$out" "/admin/grafana/ -> 192.0.2.20:3000"
+"$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 >/dev/null 2>&1 && ok || fail "add with Grafana"
+g="$(cat "$site")"
+assert_contains "grafana: the paths" "$g" "@grafana path /admin/grafana /admin/grafana/*"
+assert_contains "grafana: asks the portal" "$g" "forward_auth 127.0.0.1:4000 {"
+assert_contains "grafana: the check" "$g" "uri /admin/grafana-auth"
+assert_contains "grafana: copies the answer's headers" "$g" "copy_headers X-Webauth-User X-Webauth-Email X-Webauth-Name X-Webauth-Role"
+for h in User Email Name Role; do
+  assert_contains "grafana: drops the visitor's X-Webauth-$h" "$g" "request_header -X-Webauth-$h"
+done
+assert_contains "grafana: proxies to the upstream" "$g" "reverse_proxy 192.0.2.20:3000"
+assert_contains "grafana: the portal is still proxied" "$g" "reverse_proxy 127.0.0.1:4000"
+assert_eq "grafana: the headers are dropped before the check" 1 \
+  "$(printf '%s\n' "$g" | awk '/request_header -X-Webauth-Role/{r=NR} /forward_auth/{f=NR} END{print (r && f && r < f) ? 1 : 0}')"
+assert_eq "grafana: the Grafana route comes before the portal's" 1 \
+  "$(printf '%s\n' "$g" | awk '/handle @grafana/{h=NR} /reverse_proxy 127.0.0.1:4000/{p=NR} END{print (h && p && h < p) ? 1 : 0}')"
+assert_eq "grafana: no placeholder or marker is left" "" "$(printf '%s\n' "$g" | grep -E '@[A-Z_]+@|^# (BEGIN|END) ')"
+if caddy version >/dev/null 2>&1; then
+  if caddy adapt --adapter caddyfile --config "$site" >/dev/null 2>&1; then ok; else fail "caddy adapt the site with Grafana"; fi
+fi
+printf 'GRAFANA_UPSTREAM=grafana host:3000/x\n' >>"$P"
+assert_fails "a GRAFANA_UPSTREAM that is not host:port" "$INST" add production --host prod.example --www --auth --public-address 192.0.2.10
+sed -i '/^GRAFANA_UPSTREAM=/d' "$P"
+"$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 >/dev/null 2>&1 && ok || fail "add without Grafana again"
+assert_not_contains "the Grafana route goes with the setting" "$(cat "$site")" "grafana"
+
 # A disposable test world (Arboria): its settings, its units, no backups.
 section "bezgelor-instance: a disposable test world"
 assert_fails "--disposable with --auth" "$INST" add bad --host b.example --disposable --auth --auth-port 6601 --realm-port 23116 --public-address 192.0.2.10

@@ -47,7 +47,7 @@ version reaches the right roles by itself.
 | **Game Master** | `read`, `assist` and `character` everywhere | Teleports, revives, sets levels, runs quests, grants titles and reputation. Cannot create currency or items, or change the world |
 | **Senior GM** | The Game Master's tiers, and `economy` and `world` | Also grants currency, items and mounts, runs the store, starts events, uses the script and loot test aids |
 | **Admin** | Every tier | Everything, including bans, accounts and server settings, except managing roles |
-| **Super Admin** | Everything | Including giving roles, creating and editing them, and a few dangerous switches (system mail to everyone, maintenance mode) |
+| **Super Admin** | Everything | Including giving roles, creating and editing them, a few dangerous switches (system mail to everyone, maintenance mode) and Grafana administration (`server.manage_monitoring`) |
 
 The built-in roles cannot be deleted and their rules cannot be changed on the website: the server sets them at
 every start.

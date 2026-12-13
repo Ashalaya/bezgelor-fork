@@ -15,7 +15,8 @@
 #   /opt/bezgelor/NAME/releases/    where bezgelor-release installs releases
 #   /var/lib/bezgelor/NAME/         the service's home (scratch, data, terrain)
 #   a Postgres role and database    named bezgelor_NAME (dashes become underscores)
-#   /etc/caddy/sites/NAME.caddy     the web host name, with automatic TLS
+#   /etc/caddy/sites/NAME.caddy     the web host name, with automatic TLS (and Grafana under
+#                                   /admin/grafana/ when the settings file names GRAFANA_UPSTREAM)
 #   the units bezgelor@NAME, bezgelor-backup@NAME.timer and bezgelor-health@NAME.timer
 #   firewall rules for the instance's game ports
 # and prints what to do next (set RESEND_API_KEY, deploy a release).
@@ -339,13 +340,15 @@ SQL
   if [ "$caddy" = 1 ]; then
     log "Caddy site $host"
     [ -f "$TEMPLATE_DIR/caddy-site.tmpl" ] || die "no template $TEMPLATE_DIR/caddy-site.tmpl"
-    local site="$CADDY_SITES_DIR/$name.caddy"
+    local site="$CADDY_SITES_DIR/$name.caddy" grafana
+    grafana="$(grafana_upstream "$ENV_FILE")"
     if [ "$DRY_RUN" = 1 ]; then
-      printf '[dry-run] write %s: %s -> 127.0.0.1:%s%s\n' "$site" "$host" "$portal_port" "$([ "$www" = 1 ] && echo ", www.$host redirects")"
+      printf '[dry-run] write %s: %s -> 127.0.0.1:%s%s%s\n' "$site" "$host" "$portal_port" "$([ "$www" = 1 ] && echo ", www.$host redirects")" \
+        "$([ -n "$grafana" ] && echo ", /admin/grafana/ -> $grafana behind the portal's sign-in")"
       printf '[dry-run] caddy validate, then systemctl reload caddy\n'
     else
       install -d -m 0755 "$CADDY_SITES_DIR"
-      render_caddy "$name" "$host" "$portal_port" "$www" >"$site.new"
+      render_caddy "$name" "$host" "$portal_port" "$www" "$grafana" >"$site.new"
       mv "$site.new" "$site"
       if command -v caddy >/dev/null 2>&1 && [ -f /etc/caddy/Caddyfile ]; then
         runuser -u caddy -- caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null
@@ -426,12 +429,29 @@ EOF
   fi
 }
 
-# The Caddy site for an instance from the template: the www block only with --www.
-render_caddy() { # name host port www
-  local name="$1" host="$2" port="$3" www="$4" keep='/^# BEGIN www$/,/^# END www$/d'
+# The Caddy site for an instance from the template: the www block only with --www, the Grafana
+# block only with an upstream (GRAFANA_UPSTREAM in the settings file).
+render_caddy() { # name host port www grafana-upstream
+  local name="$1" host="$2" port="$3" www="$4" grafana="${5:-}"
+  local keep='/^# BEGIN www$/,/^# END www$/d' keep_grafana='/^# BEGIN grafana$/,/^# END grafana$/d'
   if [ "$www" = 1 ]; then keep='/^# \(BEGIN\|END\) www$/d'; fi
-  sed -e "$keep" -e "s|@INSTANCE@|$name|g" -e "s|@HOST@|$host|g" -e "s|@PORTAL_PORT@|$port|g" \
+  if [ -n "$grafana" ]; then keep_grafana='/^# \(BEGIN\|END\) grafana$/d'; fi
+  sed -e "$keep" -e "$keep_grafana" -e "s|@INSTANCE@|$name|g" -e "s|@HOST@|$host|g" \
+    -e "s|@PORTAL_PORT@|$port|g" -e "s|@GRAFANA_UPSTREAM@|$grafana|g" \
     "$TEMPLATE_DIR/caddy-site.tmpl"
+}
+
+# GRAFANA_UPSTREAM in a settings file (its last assignment), or nothing: where Caddy reaches
+# Grafana (docs/observability.md, "Grafana in the admin area"). host:port or http(s)://host:port.
+grafana_upstream() { # env-file
+  local v=""
+  if [ -f "$1" ]; then
+    v="$(sed -n 's/^GRAFANA_UPSTREAM=//p' "$1" | tail -n1 | tr -d '"'"'"' ')"
+  fi
+  if [ -n "$v" ] && [[ ! "$v" =~ ^(https?://)?([A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\]):[0-9]{1,5}$ ]]; then
+    die "GRAFANA_UPSTREAM in $1 is not host:port or http(s)://host:port: $v"
+  fi
+  printf '%s' "$v"
 }
 
 # --- wipe and remove: disposable instances only ----------------------------------------------

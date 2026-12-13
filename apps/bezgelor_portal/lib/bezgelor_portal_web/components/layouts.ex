@@ -217,6 +217,7 @@ defmodule BezgelorPortalWeb.Layouts do
       assigns
       |> assign(:permission_set, permission_set)
       |> assign(:dev_routes_enabled, dev_routes_enabled)
+      |> assign(:grafana_links, grafana_links())
 
     ~H"""
     <aside class="w-64 bg-base-100 border-r border-base-300 hidden lg:block">
@@ -294,7 +295,8 @@ defmodule BezgelorPortalWeb.Layouts do
             %{href: "/admin/analytics", label: "Analytics", permission: "server.view_logs"},
             %{href: "/admin/metrics", label: "Metrics", permission: "server.view_metrics"},
             %{href: "/admin/logging", label: "Log Levels", permission: "server.view_metrics"},
-            %{href: "/admin/dashboard", label: "LiveDashboard", permission: "server.view_metrics"},
+            %{href: "/admin/dashboard", label: "LiveDashboard", permission: "server.view_metrics"}
+          ] ++ @grafana_links ++ [
             %{href: "/admin/event-stream", label: "Event Stream", permission: "stream.view"},
             %{href: "/admin/insights", label: "Insights", permission: "stream.view"},
             %{href: "/admin/abuse", label: "Abuse", permission: "stream.view"}
@@ -340,6 +342,18 @@ defmodule BezgelorPortalWeb.Layouts do
       </nav>
     </aside>
     """
+  end
+
+  # Grafana, served on this site behind the portal's sign-in (GRAFANA_PATH, config/runtime.exs;
+  # BezgelorPortalWeb.GrafanaAuthController): a page outside the portal, so an ordinary link.
+  defp grafana_links do
+    case Application.get_env(:bezgelor_portal, :grafana_path) do
+      path when is_binary(path) and path != "" ->
+        [%{href: path, label: "Grafana", permission: "server.view_metrics"}]
+
+      _ ->
+        []
+    end
   end
 
   attr :title, :string, required: true

@@ -21,7 +21,7 @@ defmodule BezgelorPortal.RuntimeConfigTest do
 
   @optional ~w(PHX_IP API_IP API_PORT AUTH_PORT REALM_PORT WORLD_PORT REALM_NAME REALM_ID
                START_AUTH START_REALM CHAT_LOG_RETENTION_DAYS REALM_HANDOFF_SECRET HANDOFF_REALMS
-               HANDOFF_LISTEN HANDOFF_URL)
+               HANDOFF_LISTEN HANDOFF_URL GRAFANA_PATH SESSION_COOKIE_SECURE)
 
   setup do
     names = Map.keys(@base) ++ @optional
@@ -193,6 +193,37 @@ defmodule BezgelorPortal.RuntimeConfigTest do
 
     assert_raise RuntimeError, ~r/CHAT_LOG_RETENTION_DAYS is not a whole number/, fn ->
       read(Map.put(@base, "CHAT_LOG_RETENTION_DAYS", "a week"))
+    end
+  end
+
+  test "GRAFANA_PATH: the admin sidebar's Grafana link, a path on this website" do
+    assert read(@base)[:bezgelor_portal][:grafana_path] == nil
+    assert read(Map.put(@base, "GRAFANA_PATH", ""))[:bezgelor_portal][:grafana_path] == nil
+
+    assert read(Map.put(@base, "GRAFANA_PATH", "/admin/grafana/"))[:bezgelor_portal][
+             :grafana_path
+           ] == "/admin/grafana/"
+
+    for value <- ["https://grafana.example/", "//grafana.example/", "admin/grafana"] do
+      assert_raise RuntimeError, ~r/GRAFANA_PATH is not a path on this website/, fn ->
+        read(Map.put(@base, "GRAFANA_PATH", value))
+      end
+    end
+  end
+
+  test "SESSION_COOKIE_SECURE: unset follows the request's scheme, or forced on or off" do
+    assert read(@base)[:bezgelor_portal][:session_cookie_secure] == nil
+
+    assert read(Map.put(@base, "SESSION_COOKIE_SECURE", "true"))[:bezgelor_portal][
+             :session_cookie_secure
+           ] == true
+
+    assert read(Map.put(@base, "SESSION_COOKIE_SECURE", "false"))[:bezgelor_portal][
+             :session_cookie_secure
+           ] == false
+
+    assert_raise RuntimeError, ~r/SESSION_COOKIE_SECURE is not true or false/, fn ->
+      read(Map.put(@base, "SESSION_COOKIE_SECURE", "sometimes"))
     end
   end
 end

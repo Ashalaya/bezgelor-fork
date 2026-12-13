@@ -291,6 +291,9 @@ built with them stay on the server; they are never published or offered for down
   marked, with tag and commit), the service state and the health report; `bezgelor-instance list` shows every
   instance.
 * **Settings only:** edit `/etc/bezgelor/<i>.env`, then `systemctl restart bezgelor@<i>`.
+* **Grafana in the admin area:** `GRAFANA_UPSTREAM` and `GRAFANA_PATH` in the env file, then
+  `bezgelor-instance add` again for the Caddy route; Grafana's own settings and firewall rule are in
+  [observability.md](../observability.md#grafana-in-the-admin-area).
 * **Stop and restart** only with `systemctl stop|restart bezgelor@<i>`, never `kill -9`: a clean stop logs players
   out and saves the queued player progress first, and can take up to the unit's `TimeoutStopSec` (three
   minutes) on a slow disk. What a crash costs, and the settings:

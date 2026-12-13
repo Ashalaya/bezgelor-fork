@@ -15,6 +15,7 @@ measurements: `docs/research/2026-10-11-observability.md`.
 | Database: the wait for a pool connection and the query time (p50, p95, max over the last 4,096 queries; p95 over the last 30 minutes), the share of queries that waited, the pool size | portal `/admin/insights`, card "Database: pool wait and query time" | `stream.view` |
 | Client messages that have no handler, ranked by the connections that sent them | portal `/admin/insights`, card "Client messages without a handler" | `stream.view` |
 | Alerts | banner on `/admin` and `/admin/metrics`; `[Alert]` warnings in the log | `server.view_metrics` |
+| Grafana dashboards, when a Grafana server is set up | portal `/admin/grafana/` ([Grafana in the admin area](#grafana-in-the-admin-area)) | `server.view_metrics` (Viewer); `server.manage_monitoring` as well (Admin) |
 | Health | `GET :4002/health` (JSON, 503 when down), `GET :4002/health/live`, `scripts/health.sh` | none |
 | Logs | console, `logs/dev.log` (dev), JSON lines in production (`LOG_FORMAT=json`) | |
 
@@ -257,6 +258,57 @@ A rule that starts firing logs one `[Alert]` warning, emits
 config :bezgelor_world, :alerts,
   zone_tick_p95_ms: 100, zone_stalled_ms: 5_000, script_errors_per_min: 10, check_ms: 10_000
 ```
+
+## Grafana in the admin area
+
+The portal can show a Grafana server at `https://<site>/admin/grafana/`, signed in with the portal account. Grafana
+runs on its own host and is not part of the release. Turning it on:
+
+1. In Grafana's `grafana.ini`, then restart Grafana:
+
+   ```ini
+   [server]
+   root_url = https://<site>/admin/grafana/
+   serve_from_sub_path = true
+
+   [auth.proxy]
+   enabled = true
+   header_name = X-WEBAUTH-USER
+   header_property = username
+   auto_sign_up = true
+   headers = Email:X-WEBAUTH-EMAIL Name:X-WEBAUTH-NAME Role:X-WEBAUTH-ROLE
+   whitelist = <the portal server's address, as Grafana sees it>
+   ```
+
+2. Allow Grafana's port (3000 by default) from the portal server only. Grafana believes the `X-WEBAUTH-*` headers of
+   any request from a whitelisted address, so nothing else may reach that port.
+3. On the portal server, add to `/etc/bezgelor/<i>.env`:
+
+   ```bash
+   GRAFANA_UPSTREAM=<grafana host>:3000
+   GRAFANA_PATH=/admin/grafana/
+   ```
+
+4. Run `bezgelor-instance add <i> --host <site>` again, with the options the instance was created with (`--www`,
+   `--auth`): it keeps the settings file, writes the Grafana route into the instance's Caddy site, checks it and
+   reloads Caddy. Then `systemctl restart bezgelor@<i>`, which adds the Grafana link to the admin sidebar.
+5. Sign in to the portal and open Admin, Server, Grafana.
+
+To turn it off, remove the two lines and repeat step 4.
+
+**Who may open it.** The admin pages' rule (`BezgelorPortalWeb.AdminAccess`): an open account with two-factor
+authentication and `server.view_metrics` is a Grafana Viewer; with `server.manage_monitoring` as well (Super Admin
+holds it) it is a Grafana Admin. A visitor without a session is sent to the sign-in page and brought back to the
+Grafana page afterwards; a signed-in account without the permission gets HTTP 403. Grafana creates the user at its
+first visit. The login is `account-<id>`, from the account id, which never changes; the email address is sent
+too and can change. Accounts have no display name, so no name is sent and Grafana shows the login.
+
+**How it works.** For every request under `/admin/grafana/`, Caddy first asks the portal, `GET /admin/grafana-auth`
+with the visitor's cookie (`forward_auth`). On HTTP 200 it copies the answer's `X-Webauth-User`, `X-Webauth-Email`
+and `X-Webauth-Role` onto the request and passes it to `GRAFANA_UPSTREAM`; any other answer goes back to the
+visitor. Caddy removes `X-Webauth-*` headers the visitor sent before asking, so a request cannot name its own user
+or role. The answers say `Cache-Control: no-store`. The route is the `grafana` block of `deploy/caddy-site.tmpl`,
+written only when `GRAFANA_UPSTREAM` is set.
 
 ## Adding telemetry to a feature
 
