@@ -1,0 +1,91 @@
+defmodule BezgelorWorld.Zone.ChallengePlainPressTest do
+  @moduledoc """
+  "Record Time" (315, issue #982, reports 887, 1620, 1664): its reward pane (5336) holds the Data
+  Beacon (33085) alone, a CollectableUnit (creation type 8) with no activate spell, activation prompt
+  or datacube, so the server counted neither a press nor a run into one.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorWorld.Zone.Instance
+
+  @record_time 315
+  @beacon 33_085
+  # Among the captured beacons in Feraplain Park (world 22).
+  @park {-4852.2, -901.4, -1259.6}
+
+  setup do
+    zone = start_zone(world_id: 22, instance_id: 849_000 + System.unique_integer([:positive]))
+    [beacon | _] = creatures_of(zone, @beacon, @park, 10.0)
+    {:ok, zone: zone, beacon: beacon}
+  end
+
+  defp join(zone, position, start? \\ true) do
+    guid =
+      enter(zone, connection(),
+        id: 78_000 + System.unique_integer([:positive]),
+        position: position,
+        character: [level: 12, faction_id: 166]
+      )
+
+    assert activity(zone, {:challenge, guid, :unlock, @record_time, 1}) == :ok
+
+    if start?,
+      do: assert(activity(zone, {:challenge, guid, :activate, @record_time, 1}) == :ok)
+
+    guid
+  end
+
+  defp count(zone, guid) do
+    case activity(zone, {:player_challenges, guid}).challenges.active[@record_time] do
+      %{count: n} -> n
+      nil -> nil
+    end
+  end
+
+  # 15 m from the beacon: out of its reach, and a step short enough to count as movement.
+  defp beside(beacon) do
+    {x, y, z} = beacon.entity.position
+    {x, y, z - 15.0}
+  end
+
+  test "pressing a Data Beacon counts for Record Time, once", %{zone: zone, beacon: beacon} do
+    guid = join(zone, beside(beacon))
+
+    Instance.activate_unit(zone, guid, beacon.entity.guid, :plain, 0)
+    _ = Instance.info(zone)
+    assert count(zone, guid) == 1, "pressing the beacon did not count"
+
+    Instance.activate_unit(zone, guid, beacon.entity.guid, :plain, 0)
+    _ = Instance.info(zone)
+    assert count(zone, guid) == 1
+  end
+
+  test "running into a Data Beacon counts for Record Time, once", %{zone: zone, beacon: beacon} do
+    far = beside(beacon)
+    guid = join(zone, far)
+
+    Instance.player_moved(zone, guid, far, nil)
+    _ = Instance.info(zone)
+    assert count(zone, guid) == 0
+
+    Instance.player_moved(zone, guid, beacon.entity.position, nil)
+    _ = Instance.info(zone)
+    assert count(zone, guid) == 1, "running into the beacon did not count"
+
+    Instance.player_moved(zone, guid, far, nil)
+    Instance.player_moved(zone, guid, beacon.entity.position, nil)
+    _ = Instance.info(zone)
+    assert count(zone, guid) == 1
+  end
+
+  test "a beacon counts nothing while Record Time is not running", %{zone: zone, beacon: beacon} do
+    far = beside(beacon)
+    guid = join(zone, far, false)
+
+    Instance.activate_unit(zone, guid, beacon.entity.guid, :plain, 0)
+    Instance.player_moved(zone, guid, far, nil)
+    Instance.player_moved(zone, guid, beacon.entity.position, nil)
+    _ = Instance.info(zone)
+    assert count(zone, guid) == nil
+  end
+end
