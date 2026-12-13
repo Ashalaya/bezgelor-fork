@@ -13757,6 +13757,17 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   from the rows, as the Wildstarproject's NexusForever server does. Our choices: a progress of 0 (two rows, both for
   "Great Balls of Fire!" 5305, value 0) counts as one, and the count completes the achievement at its value, at one
   when it has none (`Progress.Engine`). Status: derived.
+- **Spells an emote casts near a unit** (2026-12-13). No client table says what casts an AchievementAdvance spell that
+  an emote earns. "The Big Cheese" (4245, type 12, zone 122: "You found the hidden shrine in Thayd and kneeled before
+  it") is advanced by Spell4 55422 "Cheesy Goodness - Thayd - Flavor Buff - DWS"; the shrine is the cheese of Crooked
+  Corners (Creature2 52687 "Thayd Flavor - Cheese - DWS", same author tag, spawned at 4159.2 -813.5 -1973.7) and the
+  emote is /kneel (Emotes 20) from the text. Our choices: /kneel with or without a target casts 55422 on the player
+  (the player as caster) when a unit of 52687 is within the spell's own `max_range` (10 m), every time; the spell's
+  own effects apply (its 10 s buff, the advance, which completes the achievement once). Where:
+  `Progress.ScriptedAwards.for_emote/1`, `Zone.Instance.emote_spells/3`. Status: derived (achievement, spell, unit,
+  emote), designed (the range and the caster). The capital-NPC emote achievements (4778-4791, Spell4 61177-61243
+  "You Emoted Near ...") fit the same rule but are not listed: each needs its NPC's capital spawn and some name no
+  emote ("took a nap", "watched a vidfeed").
 - **Items from spells** (2026-12-05). GiveItemToPlayer (Spell4Effects 43, 38 rows) gives dataBits01 (at least one) of
   Item2 dataBits00 to each player it hits: the Soldier's Weapon Locker (55640) hands out its four weapons this way
   (55643 gives the Atom Neutralizer Gun 37259, then 60906, 60907, 60909), from the buttons of its bar (ActionBarSet;
