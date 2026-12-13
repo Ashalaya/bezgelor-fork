@@ -23,7 +23,12 @@ defmodule BezgelorPortalWeb.LoginSuspendedTest do
   end
 
   defp account do
-    {:ok, account} = Accounts.create_account("susp#{System.unique_integer([:positive])}@example.invalid", @password)
+    {:ok, account} =
+      Accounts.create_account(
+        "susp#{System.unique_integer([:positive])}@example.invalid",
+        @password
+      )
+
     account
   end
 
@@ -72,9 +77,17 @@ defmodule BezgelorPortalWeb.LoginSuspendedTest do
     a = account()
     {:ok, _} = Accounts.create_suspension(a, "test", nil)
     {:ok, view, _} = live(build_conn(), ~p"/login")
-    html = render_submit(view, "login", %{"login" => %{"email" => a.email, "password" => @password}})
+
+    html =
+      render_submit(view, "login", %{"login" => %{"email" => a.email, "password" => @password}})
+
     assert html =~ "help@bezgelor.com"
-    html = render_submit(view, "login", %{"login" => %{"email" => a.email, "password" => "wrong-password-1"}})
+
+    html =
+      render_submit(view, "login", %{
+        "login" => %{"email" => a.email, "password" => "wrong-password-1"}
+      })
+
     assert html =~ "Invalid email or password."
     refute html =~ "help@bezgelor.com"
   end
