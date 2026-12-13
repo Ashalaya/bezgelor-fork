@@ -7223,8 +7223,25 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   logged out"); NF sends negative days, which the FriendsList addon shows as
   "1 minute". Where: `Friends.Core.days_offline/2`. Status: NF deviation.
 - **A teleport is a presence move, not a logout and login** (same
-  connection), so friends see location changes, not flapping. Where:
+  connection), so friends do not flap between offline and online. Where:
   `Social.Presence`. Status: designed.
+- **Character friends' locations are sent only when asked
+  (ClientFriendshipGetLocations), not pushed.** Nothing is pushed at login, on a friend's zone
+  change, or when a friend is added or becomes a rival. Why: the stock FriendsList addon's `OnFriendshipLocation`
+  (FriendsList.lua:650-651) reads `wndMain`, which exists only once the Friends
+  tab has been opened, so a push while it is closed raises `attempt to index
+  field 'wndMain' (a nil value)` (issue 1328; reports 981, 1641, 2363, 2364,
+  2406). NexusForever sends a location only in reply to a request, and the
+  addon asks only while its tab is drawn. Account friends are not gated: their
+  zone change is ServerFriendshipAccountCharacterZoneChanged (0x03A4), which
+  the stock addon routes to FriendshipAccountDataUpdate, not to
+  FriendshipLocation, so no path from it reaches line 651. Trade-offs: a friend's zone in an open Friends list stays as it was until the
+  list is next drawn, because the addon's location timer is one-shot
+  (FriendsList.lua:279) and its only refresh is DrawList (line 752). A reply to
+  a GetLocations request that is already in flight can still reach line 651 if
+  the player switches tabs first, since SocialPanel.lua:106 destroys the window;
+  the server cannot prevent that. Whether retail pushed locations is not
+  confirmed by a capture. Where: `Social.Friends`. Status: designed; revisit with a retail capture.
 - **Friend invite confirmation:** the inviter gets `RequestSent` (NF is
   silent on success). Where: `Social.Friends`. Status: NF deviation.
 - **Ignore semantics:** whispers from an ignored player are dropped and the
