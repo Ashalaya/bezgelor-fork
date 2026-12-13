@@ -18,6 +18,7 @@ defmodule BezgelorWorld.Quest.AllConsumingPassionTest do
 
   alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog, ZoneAbilities}
+  alias BezgelorWorld.Zone.VisibilityGates
 
   @exile_quest 8806
   @dominion_quest 8818
@@ -77,8 +78,39 @@ defmodule BezgelorWorld.Quest.AllConsumingPassionTest do
       assert Enum.all?(units, &(&1.switch == :fezar_units))
     end
 
-    test "are off by default (config/config.exs), so no hostile boss stands beside Fezar" do
-      refute Enum.any?(DesignedSpawns.for_world(51), &(&1.quest_id == @dominion_quest))
+    test "stand at Fezar by default, so the Dominion lure has its Dazed Mutation (report 474)" do
+      units =
+        for s <- DesignedSpawns.for_world(51), s.quest_id == @dominion_quest, do: s.creature_id
+
+      assert @dominion_mutation in units
+      assert @loving_mutation in units
+    end
+  end
+
+  describe "the Loving Mutation" do
+    # The Loving Mutation is what the Dazed Mutation becomes once she has devoured her mate (the
+    # quest's summary, text 427048: "Once there, she lovingly devoured him before mutating again and
+    # turning on you"), so it is there only for the kill step after the reunion (index 3).
+    test "is not shown before the reunion, nor without the quest, nor once it is killed" do
+      for quest <- [@exile_quest, @dominion_quest],
+          progress <- [[0, 0, 0, 0], [1, 0, 0, 0]] do
+        assert MapSet.member?(loving_hidden(log(quest, progress)), 0),
+               "shown to #{quest} at #{inspect(progress)}"
+      end
+
+      assert MapSet.member?(loving_hidden(QuestLog.new()), 0)
+
+      achieved =
+        QuestLog.new([
+          %{id: @exile_quest, state: 2, flags: 2, objectives: [1, 1, 1, 1], reset: nil}
+        ])
+
+      assert MapSet.member?(loving_hidden(achieved), 0)
+    end
+
+    test "is shown on the kill step of either quest" do
+      refute MapSet.member?(loving_hidden(log(@exile_quest, [1, 1, 1, 0])), 0)
+      refute MapSet.member?(loving_hidden(log(@dominion_quest, [1, 1, 1, 0])), 0)
     end
   end
 
@@ -135,6 +167,18 @@ defmodule BezgelorWorld.Quest.AllConsumingPassionTest do
 
     assert eventually(fn -> quest(id, quest)[:state] == QuestLog.state(:achieved) end, 5_000),
            inspect(quest(id, quest))
+  end
+
+  # The Loving Mutation (unit 0) beside a Dazed Mutation (unit 1), as the designed spawns stand them.
+  defp loving_hidden(log) do
+    zone = %{
+      creatures: %{
+        0 => %{entity: %{creature_id: @loving_mutation}},
+        1 => %{entity: %{creature_id: @dominion_mutation}}
+      }
+    }
+
+    VisibilityGates.hidden(zone, VisibilityGates.index(zone), log)
   end
 
   defp dist({ax, ay, az}, {bx, by, bz}),
