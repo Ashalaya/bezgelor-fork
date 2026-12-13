@@ -755,6 +755,14 @@ TABLE_CONFIG = {
         'transform': lambda records: group_entries(records, 'creature2OutfitGroupId', 'creature2OutfitInfoId'),
         'compact': True
     },
+    # The item visuals of each Creature2OutfitInfo (see transform_outfit_infos): what a DisguiseOutfit (Spell4 effect 112,
+    # dataBits00) puts on a player, as Fragment Zero's Space Helmet.
+    'Creature2OutfitInfo.tbl': {
+        'output': 'Creature2OutfitInfo.json',
+        'key': 'creature2outfitinfo',
+        'transform': lambda records: transform_outfit_infos(records),
+        'compact': True
+    },
     # Each creature model's auto-attack spell (see transform_creature_auto_attacks)
     'CreatureAutoAttacks': {
         'source': 'Creature2ModelInfo.tbl',
@@ -1515,6 +1523,25 @@ def group_entries(records: list, group_field: str, info_field: str) -> list:
         if r.get(info_field):
             groups.setdefault(r[group_field], []).append([r[info_field], r.get('weight', 1)])
     return [{'ID': g, 'entries': e} for g, e in sorted(groups.items())]
+
+
+def transform_outfit_infos(records: list) -> list:
+    """Creature2OutfitInfo rows as item visuals: [{'ID', 'visuals': [[itemSlotId, itemDisplayId, itemColorSetId], ...]}], the slot
+    from ItemDisplay.item2TypeId -> Item2Type.itemSlotId (a display without a slot is left out). 9286, the shiphand Space Helmet:
+    [[3, 3038, 0]] (ArmorHead, AMR_Helm_ShipHand_Bubble_Head)."""
+    displays = {d['ID']: d for d in TblExtractor(str(TBL_DIR / 'ItemDisplay.tbl')).extract()}
+    slots = {t['ID']: t['itemSlotId'] for t in TblExtractor(str(TBL_DIR / 'Item2Type.tbl')).extract()}
+    out = []
+    for r in sorted(records, key=lambda r: r['ID']):
+        visuals = []
+        for n in range(6):
+            display = r.get('itemDisplayId%02d' % n) or 0
+            slot = slots.get((displays.get(display) or {}).get('item2TypeId') or 0) or 0
+            if display and slot:
+                visuals.append([slot, display, r.get('itemColorSetId%02d' % n) or 0])
+        if visuals:
+            out.append({'ID': r['ID'], 'visuals': visuals})
+    return out
 
 
 def transform_creature_overrides(records: list) -> list:

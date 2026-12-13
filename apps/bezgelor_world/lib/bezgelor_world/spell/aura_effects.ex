@@ -472,9 +472,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     lasting(effect, effect_id, t, index, spell4, caster, acc, %{action_bar: bar})
   end
 
+  # DisguiseOutfit (112): the Creature2OutfitInfo in dataBits00 is worn over the unit's gear while the aura lasts (on a player:
+  # `Zone.OutfitAuras`, Fragment Zero's Space Helmet).
+  defp run(@effect_disguise_outfit, effect, effect_id, t, index, spell4, caster, acc),
+    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{outfit_info: Map.get(effect, :dataBits00, 0)})
+
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [@effect_fluff, @effect_scale, @effect_item_visual_swap, @effect_facility_modification,
-                     @effect_disguise_outfit, @effect_change_plane],
+                     @effect_change_plane],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
 
   # Disguise (31) and FullScreenEffect (95): NexusForever's Disguise sets the target's display

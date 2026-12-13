@@ -165,6 +165,8 @@ defmodule BezgelorWorld.EquipmentRefresh do
   @spec visual_update(map(), non_neg_integer(), map()) :: ServerEntityVisualUpdate.t()
   def visual_update(state, guid, character) do
     update = visual_update(guid, character)
+    # (a DisguiseOutfit the player wears stays over the gear: Zone.OutfitAuras)
+    update = %{update | item_visuals: BezgelorWorld.Zone.OutfitAuras.overlay(update.item_visuals, get_in(state, [:player_info, guid]))}
 
     case BezgelorWorld.Zone.Mounts.pilot_visual(get_in(state, [:player_info, guid, :mount])) do
       nil -> update

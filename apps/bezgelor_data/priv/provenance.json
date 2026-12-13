@@ -441,6 +441,7 @@
    "mount_creatures.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "Creature2DisplayGroupEntry.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "Creature2OutfitGroupEntry.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
+   "Creature2OutfitInfo.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "path_episodes.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "path_missions.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",
    "path_rewards.json": "Extract of client tables (tools/tbl_extractor/extract_game_data.py)",

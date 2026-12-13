@@ -294,6 +294,8 @@ defmodule BezgelorData.Store do
     # Creature2DisplayGroupEntry / Creature2OutfitGroupEntry, one record per group
     :creature_display_groups,
     :creature_outfit_groups,
+    # Creature2OutfitInfo: the item visuals of an outfit (a DisguiseOutfit on a player)
+    :creature_outfit_infos,
     # Creatures summoned by mount spells (display info, UnitVehicle)
     :mount_creatures,
     # Creature default properties (CreatureLevel x archetype/difficulty/tier multipliers)
@@ -2361,6 +2363,20 @@ defmodule BezgelorData.Store do
   def outfit_info_for_group(group_id, pick \\ 0.0),
     do: pick_group_entry(:creature_outfit_groups, group_id, pick)
 
+  @doc """
+  The item visuals of a Creature2OutfitInfo as `{item_slot_id, item_display_id, item_color_set_id}` (the slot from the display's
+  Item2Type); `[]` for an unknown outfit. A DisguiseOutfit (Spell4 effect 112) names one in dataBits00.
+  """
+  @spec outfit_visuals(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer(), non_neg_integer()}]
+  def outfit_visuals(outfit_info_id) when is_integer(outfit_info_id) and outfit_info_id > 0 do
+    case get(:creature_outfit_infos, outfit_info_id) do
+      {:ok, %{visuals: visuals}} when is_list(visuals) -> for [slot, display, colour] <- visuals, do: {slot, display, colour}
+      _ -> []
+    end
+  end
+
+  def outfit_visuals(_outfit_info_id), do: []
+
   defp pick_group_entry(_table, group_id, _pick) when not is_integer(group_id) or group_id <= 0,
     do: 0
 
@@ -3484,6 +3500,9 @@ defmodule BezgelorData.Store do
           "Creature2OutfitGroupEntry.json",
           "creature2outfitgroupentry"
         )
+      end,
+      fn ->
+        load_client_table(:creature_outfit_infos, "Creature2OutfitInfo.json", "creature2outfitinfo")
       end,
       fn ->
         load_client_table(
