@@ -90,6 +90,19 @@ defmodule BezgelorProtocol.OpcodeTest do
     end
   end
 
+  test "krakal's names for numbers NexusForever does not name yet" do
+    assert Opcode.from_integer(0x0459) == {:ok, :client_zone_map_ping}
+    assert Opcode.from_integer(0x045A) == {:ok, :server_zone_map_ping}
+    assert Opcode.from_integer(0x0461) == {:ok, :server_quest_share_result}
+    assert Opcode.from_integer(0x0101) == {:ok, :server_force_resurrect}
+    assert Opcode.name(0x0438) == "ServerGroupMemberOrderChanged"
+
+    # The spline placeholders resolve to their names.
+    assert Opcode.from_integer(0x081A) == {:ok, :server_spline_add}
+    assert Opcode.to_integer(:server081b) == 0x081B
+    assert Opcode.canonical(:server081c) == :server_spline_remove
+  end
+
   describe "names NexusForever gave later" do
     # Numbers we named first, or whose earlier NexusForever name our code uses, keep our atom;
     # NexusForever's current name resolves to the same number.
