@@ -4,6 +4,9 @@
   "retail server sent it in ServerChallengeUpdate (TimeTotalActive), and NexusForever's captures note it 'varies, most",
   "commonly 5 minutes'. A challenge not listed here runs 5 minutes (docs/design/designed-values.md, Challenges).",
   "The times come from retail recordings: the challenge timer on the first frame after 'Challenge Active!' appears.",
+  "Clients of 2014 and 2015 show the limit minus one second on that frame (4:59 for 5:00), later clients the limit itself;",
+  "times read from the early clients have that second added back. Where recordings of different years differ, the most",
+  "recent one is used and the others are named in `basis`.",
   "Add a challenge when a retail source shows its time, with the video's URL and the moment in `basis`."
  ],
  "challenges": [
@@ -29,6 +32,174 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 03 - Moodies!', 2018-10-18, https://www.youtube.com/watch?v=Kgm7kpQ9ILA&t=2050. Timer at the start: 5:00; 5:00 on two frames, percentage goal."
   },
   {
+   "id": 39,
+   "name": "Scale the Loftite Cliffs",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 4 - Red Rock Algoroc', 2018-11-22, https://www.youtube.com/watch?v=xBaVscrTvhg&t=1270. Timer at the start: 1:50 at +9 s; computed: an NPC window hides the timer for the first 9 s; the banner is up at 1270, 1:50 at 1279 and 1:30 at 1299 fit a 120 s run started at 1269-1270. Earlier recordings read 60 s (Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=Av5GYOnBlyk&t=8); 60 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=154); the most recent one is used."
+  },
+  {
+   "id": 40,
+   "name": "Loftite Collector",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=_qVZEWJeFqI&t=6. Timer at the start: 1:59; HUD fades in at 0:06.5 with 01:59 (0/10), ticks to 01:58 at ~0:07.25; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=216."
+  },
+  {
+   "id": 42,
+   "name": "Tremor Ridge Defender",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=0BR6oPVIIss&t=8. Timer at the start: 4:59; HUD fades in at 0:08.25, 04:59 clear at 0:08.5, ticks to 04:58 at ~0:09.0; Algoroc. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=410."
+  },
+  {
+   "id": 44,
+   "name": "Cavern Clearing",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=iqxKnpQNp9Y&t=8. Timer at the start: 4:59; HUD at 0:08.5 with 04:59, ticks to 04:58 at ~0:09.25; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=352."
+  },
+  {
+   "id": 54,
+   "name": "Cartel Slayer",
+   "duration_ms": 500000,
+   "provenance": "reference",
+   "basis": "Retail recording: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=969. Timer at the start: 8:19; BETA footage (uploaded before the 3 June 2014 launch); HUD fades in at 16:09.5 with 08:19 (clear), ticks to 08:18 at ~16:10.0; HUD tiers 10/17 differ from the client table (4/8), so this beta duration may not match the shipped client."
+  },
+  {
+   "id": 55,
+   "name": "Swiftpaw Slayer",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 8 - Demonclaw Pass, Gallow Fields & Crowe Family Homesteads', 2018-11-23, https://www.youtube.com/watch?v=5VRInZDbvcs&t=1502. Timer at the start: 5:00; 5:00 on two frames (78%); the banner came back at 1531 with 4:32, as a 300 s run started at 1502.5 would show. Earlier recordings read 180 s (Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=QlFrXCpTPzg&t=6); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=611); the most recent one is used."
+  },
+  {
+   "id": 58,
+   "name": "Grim Reaper",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=W5FffaGD0nE&t=6. Timer at the start: 2:59; HUD at 0:06.5 with 02:59, ticks to 02:58 at ~0:07.25; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1135."
+  },
+  {
+   "id": 59,
+   "name": "Smush Shrooms",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=6i6zgrldTi0&t=7. Timer at the start: 3:59; HUD at 0:07.0 with 03:59, ticks to 03:58 at ~0:07.75; HUD tiers 10/17 (client table 5/10); agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1058."
+  },
+  {
+   "id": 61,
+   "name": "Energized Stones",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 9 - Gallow's Judge, Jury and Executioner', 2018-11-23, https://www.youtube.com/watch?v=NtYtp_dlICg&t=1515. Timer at the start: 5:00; 5:00 on two frames, 1/3 (the first stone started it). Earlier recordings read 180 s (Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=kQ_fTR82ZPM&t=7); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=799); the most recent one is used."
+  },
+  {
+   "id": 76,
+   "name": "Canimid Killer",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=PQ-uZccuqus&t=7. Timer at the start: 5:59; HUD fades in at 0:07.0 with 05:59, ticks to 05:58 at ~0:07.75; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1282."
+  },
+  {
+   "id": 77,
+   "name": "Grinding Up Gronyx",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=YOCyDZqc_X8&t=6. Timer at the start: 2:59; HUD at 0:06.0 with 02:59, ticks to 02:58 at ~0:06.75; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1726."
+  },
+  {
+   "id": 78,
+   "name": "Protector Rejector",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=hrINdKbtdPI&t=7. Timer at the start: 4:59; HUD fades in at 0:07.5 with 04:59, ticks to 04:58 at ~0:08.25; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1401."
+  },
+  {
+   "id": 80,
+   "name": "Scrap Yard",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=1Dd9baEudlc&t=8. Timer at the start: 2:29; HUD at 0:08.0 with 02:29, ticks to 02:28 at ~0:08.75; Algoroc. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1344."
+  },
+  {
+   "id": 103,
+   "name": "Skeech Slayer",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=5_p0uddEc20&t=7. Timer at the start: 4:59; HUD at 0:07.0 with 04:59, ticks to 04:58 at ~0:07.75; objective 'Kill the Skeech' and tier 5 match id 103 (Northern Wilds); id 336 (Levian Bay) has a different objective text."
+  },
+  {
+   "id": 105,
+   "name": "Rootbrute Slayer",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 2 - Northern Wilds Rescue', 2018-11-21, https://www.youtube.com/watch?v=8erG0E3TwxI&t=1765. Timer at the start: 5:00; 5:00 on two frames (34%: the kill that started it counted). The same time in: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=7WgF6qjWasY&t=9."
+  },
+  {
+   "id": 107,
+   "name": "Xenobite Egg Smasher",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 2 - Northern Wilds Rescue', 2018-11-21, https://www.youtube.com/watch?v=8erG0E3TwxI&t=2566. Timer at the start: 5:00; 5:00 on two frames (28%: the egg that started it counted). The same time in: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=HMgxj17K1ok&t=7."
+  },
+  {
+   "id": 113,
+   "name": "Scale the Loftite Pillar",
+   "duration_ms": 70000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=nbGz5gQ9KZ4&t=7. Timer at the start: 1:09; HUD at 0:07.0 with 01:09, ticks to 01:08 at ~0:07.75; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=474."
+  },
+  {
+   "id": 114,
+   "name": "Minefield Mayhem",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=jlwLFEKhsAg&t=7. Timer at the start: 2:29; HUD at 0:07.0 with 02:29 (0/8), ticks to 02:28 at ~0:07.75; confirms the beta Algoroc reading (02:29 hidden there)."
+  },
+  {
+   "id": 116,
+   "name": "The Grid",
+   "duration_ms": 30000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=Yjig816cYZg&t=7. Timer at the start: 0:29; HUD fades in at 0:07.0 with 00:29, ticks to 00:28 at ~0:07.75; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=549."
+  },
+  {
+   "id": 117,
+   "name": "Snatching Snoglug Eggs",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 4 - Red Rock Algoroc', 2018-11-22, https://www.youtube.com/watch?v=xBaVscrTvhg&t=1706. Timer at the start: 5:00; 5:00 on two frames, 1/5 (the first egg started it). The same time in: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=-MTru_hq3eY&t=7; cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=281."
+  },
+  {
+   "id": 118,
+   "name": "Eldan Wall Scaler",
+   "duration_ms": 90000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=y_EHvN-H0DY&t=9. Timer at the start: 1:29; time-tiered (HUD tier marks 00/30/40); HUD fades in at 0:09.25 with 01:29, ticks to 01:28 at ~0:10.0; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1777; cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1818."
+  },
+  {
+   "id": 134,
+   "name": "Skug Egg Destroyer",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 8 - Demonclaw Pass, Gallow Fields & Crowe Family Homesteads', 2018-11-23, https://www.youtube.com/watch?v=5VRInZDbvcs&t=1737. Timer at the start: 5:00; 5:00 on two frames, 1/4 (the first egg started it). Earlier recordings read 180 s (Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=Hwi8PWE2cKQ&t=6); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=730); the most recent one is used."
+  },
+  {
+   "id": 138,
+   "name": "Roan Tipping",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 8 - Demonclaw Pass, Gallow Fields & Crowe Family Homesteads', 2018-11-23, https://www.youtube.com/watch?v=5VRInZDbvcs&t=2786. Timer at the start: 5:00; 5:00 on two frames, 1/3 (the first Sleeping Longhorn tipped started it). Earlier recordings read 120 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=660); the most recent one is used."
+  },
+  {
+   "id": 140,
+   "name": "Collect Crowe Masks",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-23, https://www.youtube.com/watch?v=c-yJr6K9Dew&t=6. Timer at the start: 4:59; HUD at 0:06.75 with 04:59, ticks to 04:58 at ~0:07.5; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=870."
+  },
+  {
    "id": 236,
    "name": "Defusing the Situation",
    "duration_ms": 150000,
@@ -47,14 +218,14 @@
    "name": "Arachnicide",
    "duration_ms": 360000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 02 - The Great Hunt', 2018-10-18, https://www.youtube.com/watch?v=ofQteqN0Kms&t=121. Timer at the start: 6:00; 6:00 on two frames; the objective text is 252's."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 02 - The Great Hunt', 2018-10-18, https://www.youtube.com/watch?v=ofQteqN0Kms&t=121. Timer at the start: 6:00; 6:00 on two frames; the objective text is 252's. The same time in: OSWguild, 2014-03-31, https://www.youtube.com/watch?v=Ln2kASoYEHE&t=12."
   },
   {
    "id": 263,
    "name": "Road Rage",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 27 - The Terraformer Apocalypse', 2018-10-28, https://www.youtube.com/watch?v=uueIsInCGe8&t=1790. Timer at the start: 3:00; 3:00 on two frames, 2/20."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 27 - The Terraformer Apocalypse', 2018-10-28, https://www.youtube.com/watch?v=uueIsInCGe8&t=1790. Timer at the start: 3:00; 3:00 on two frames, 2/20. The same time in: Bog Otter, 2014-06-06, https://www.youtube.com/watch?v=bd8ZRSDT1IA&t=52."
   },
   {
    "id": 268,
@@ -71,32 +242,39 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1004. Timer at the start: 2:00; 2:00 on two frames."
   },
   {
+   "id": 270,
+   "name": "Purging the Plague",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=325. Timer at the start: 3:59; BETA footage (uploaded 2014-05-14, before launch; the video says it was recorded in the beta); HUD fades in at 5:25.5 with 03:59 (clear), ticks to 03:58 at ~5:26.5."
+  },
+  {
    "id": 271,
    "name": "Cellar Dwellers",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=865. Timer at the start: 5:00; 5:00 on two frames; time-tiered: the medal times 2:30 / 4:00 are 5:00 minus the tiers 150000 / 60000 ms."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=865. Timer at the start: 5:00; 5:00 on two frames; time-tiered: the medal times 2:30 / 4:00 are 5:00 minus the tiers 150000 / 60000 ms. The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=78."
   },
   {
    "id": 272,
    "name": "Vandarin Vandalizer",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1905. Timer at the start: 3:00; 3:00 on two frames."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1905. Timer at the start: 3:00; 3:00 on two frames. The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=428."
   },
   {
    "id": 273,
    "name": "Bringin' the Bingberries",
    "duration_ms": 360000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1527. Timer at the start: 6:00; 6:00 on two frames; time-tiered: the medal times shown, 3:00 / 4:20 / 6:00, are 6:00 minus the tiers 180000 / 100000 / 0 ms."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 15 - Stemming the Tide', 2018-10-22, https://www.youtube.com/watch?v=9Jup9G-nRws&t=1527. Timer at the start: 6:00; 6:00 on two frames; time-tiered: the medal times shown, 3:00 / 4:20 / 6:00, are 6:00 minus the tiers 180000 / 100000 / 0 ms. The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=236."
   },
   {
    "id": 274,
    "name": "Greystone Rumble",
    "duration_ms": 240000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=85. Timer at the start: 4:00; 4:00 on two frames."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=85. Timer at the start: 4:00; 4:00 on two frames. The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=493."
   },
   {
    "id": 275,
@@ -180,7 +358,14 @@
    "name": "Cuboar Deprecation",
    "duration_ms": 140000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=2326. Timer at the start: 2:20; 2:20 on two frames at the start (32%: the kill that started it counted, one of the first tier's 3); the banner came back at 2398 with 1:09, as a 140 s run started at 2326 would show."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 16 - The Black Hoods', 2018-10-23, https://www.youtube.com/watch?v=J2Y1Jtgehu0&t=2326. Timer at the start: 2:20; 2:20 on two frames at the start (32%: the kill that started it counted, one of the first tier's 3); the banner came back at 2398 with 1:09, as a 140 s run started at 2326 would show. The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=1062."
+  },
+  {
+   "id": 331,
+   "name": "Smarter than the Average Girrok",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=1132. Timer at the start: 2:59; BETA footage (uploaded 2014-05-14, before launch; the video says it was recorded in the beta); HUD fades in at 18:52.0 with 02:59 (clear), ticks to 02:58 at ~18:53.0."
   },
   {
    "id": 333,
@@ -246,6 +431,27 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 04 - Spider Problem', 2018-10-19, https://www.youtube.com/watch?v=jlQiniGVWnU&t=86. Timer at the start: 3:20; 3:20 on two frames (38% at the start)."
   },
   {
+   "id": 399,
+   "name": "Barkblight Basher",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: CutenessDoom, 2017-01-15, https://www.youtube.com/watch?v=_Ygcx-WGjVo&t=154. Timer at the start: 5:00; LATER CLIENT (2017 UI); HUD (partly covered by a public-event bar) appears at 2:34.8 with 5:00 and 14%, 4:59 from 2:34.9; description 'Bronze: (5 Minute)'."
+  },
+  {
+   "id": 400,
+   "name": "Guardian Crusher",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: CutenessDoom, 2017-01-15, https://www.youtube.com/watch?v=_Ygcx-WGjVo&t=113. Timer at the start: 5:00; LATER CLIENT (2017 UI); started by the first kill: HUD appears at 1:54.0 with 5:00 and 25%, jumps to 4:58 at ~1:55.0; description 'Bronze: (5 Minutes)'."
+  },
+  {
+   "id": 410,
+   "name": "Flitterfly Chaser",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: CutenessDoom, 2017-01-15, https://www.youtube.com/watch?v=_Ygcx-WGjVo&t=60. Timer at the start: 5:00; LATER CLIENT (2017 free-to-play UI, 'Challenge Active!' banner, circular HUD, tracker '(4:49) Flitterfly Chaser'); HUD appears at 1:01.1 showing 5:00 (whole value, unlike the 2014 HUD which shows 4:59 first), holds 5:00 for ~1 s then jumps to 4:58 at 1:02.1; video description also says 'Bronze: (5 Minutes)'. The same time in: Byrnage, 2014-06-29, https://www.youtube.com/watch?v=wCaTWx8GE6s&t=31."
+  },
+  {
    "id": 426,
    "name": "Pinchers of Peril",
    "duration_ms": 540000,
@@ -271,7 +477,21 @@
    "name": "Krogg Slog",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 18 - The Skeech Invasion', 2018-10-23, https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=2399. Timer at the start: 3:00; 3:00 on two frames (31% at the start)."
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 18 - The Skeech Invasion', 2018-10-23, https://www.youtube.com/watch?v=U8pcoLh7GCQ&t=2399. Timer at the start: 3:00; 3:00 on two frames (31% at the start). The same time in: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=940."
+  },
+  {
+   "id": 436,
+   "name": "Robo-Rumble",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=601. Timer at the start: 4:59; BETA footage (uploaded 2014-05-14, before launch; the video says it was recorded in the beta); HUD fades in at 10:01.0 with 04:59 (clear), ticks to 04:58 at ~10:01.7."
+  },
+  {
+   "id": 437,
+   "name": "Shifting Priorities",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: PatientZero Gaming, 2014-05-14, https://www.youtube.com/watch?v=_a6iHZjZpQ0&t=818. Timer at the start: 4:59; BETA footage (uploaded 2014-05-14, before launch; the video says it was recorded in the beta); HUD fades in at 13:38.0 with 04:59 (clear), ticks to 04:58 at ~13:38.7; HUD tiers 2/4/10 match the table."
   },
   {
    "id": 440,
@@ -286,6 +506,13 @@
    "duration_ms": 180000,
    "provenance": "derived",
    "basis": "The twin of 440 (the same name, objective text and tiers, another start place), whose time a retail recording shows; the HUD cannot tell the two apart. 440: Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=1947. Timer at the start: 3:00; 3:00 on two frames (24% at the start); 441 has the same name, text and tiers at Fort Vigilance (440 is Fool's Hope): which one this is cannot be told from the HUD."
+  },
+  {
+   "id": 450,
+   "name": "Buzzbing Buzzkills",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 19 - The Woodhaven Watcher & Gargantuan Troubles', 2018-11-25, https://www.youtube.com/watch?v=DmPXlaJapXs&t=955. Timer at the start: 5:00; 5:00 on two frames (44%: the kill that started it counted)."
   },
   {
    "id": 457,
@@ -316,6 +543,20 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 11 - The Spider's Web', 2018-10-21, https://www.youtube.com/watch?v=jcd16h1UZfw&t=88. Timer at the start: 3:20; 3:20 on two frames at the start, 3:19 after."
   },
   {
+   "id": 473,
+   "name": "Cursewood Killer",
+   "duration_ms": 330000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 17 - Woodhaven & Cursewood', 2018-11-24, https://www.youtube.com/watch?v=3a2IxXzyYhM&t=1307. Timer at the start: 5:30; 5:30 on two frames (13%: the kill that started it counted)."
+  },
+  {
+   "id": 481,
+   "name": "Up the Falls",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: WildGuides, 2014-07-29, https://www.youtube.com/watch?v=UrJz8kVTPII&t=39. Timer at the start: 1:59; started from the Codex; HUD at 0:39.0 with 01:59 (codex row also 01:59), ticks to 01:58 at ~0:39.5; tier display --/--; Celestion."
+  },
+  {
    "id": 485,
    "name": "Shiny Snacks",
    "duration_ms": 300000,
@@ -342,6 +583,20 @@
    "duration_ms": 300000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 22 - Assault on Kel'Voreth', 2018-10-25, https://www.youtube.com/watch?v=uLFs1lDMA-s&t=97. Timer at the start: 4:59 at the first frame; 4:59 on the first two frames (31%: the kill that started it counted), 4:58 after: 5:00 inferred."
+  },
+  {
+   "id": 493,
+   "name": "Chasing Fireflies",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 19 - The Woodhaven Watcher & Gargantuan Troubles', 2018-11-25, https://www.youtube.com/watch?v=DmPXlaJapXs&t=556. Timer at the start: 5:00; 5:00 on two frames, 1/6 (the first firefly started it)."
+  },
+  {
+   "id": 495,
+   "name": "Greenbark Gardener",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 17 - Woodhaven & Cursewood', 2018-11-24, https://www.youtube.com/watch?v=3a2IxXzyYhM&t=89. Timer at the start: 5:00; 5:00 on two frames (39%: the kill that started it counted)."
   },
   {
    "id": 496,
@@ -379,11 +634,25 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=1673. Timer at the start: 3:30; 3:30 on two frames (34%: the kill that started it counted)."
   },
   {
+   "id": 511,
+   "name": "Ravenok Racer",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: Rex Smashington, 2014-04-23, https://www.youtube.com/watch?v=Pb88yMDWcoI&t=1. Timer at the start: 0:59; BETA footage (2014-04-23); time-tiered (HUD tier marks :00/:10/:20, matching client tiers 0/10000/20000 ms); after the race countdown 'GO!', HUD fades in at 0:01.25 with 00:59, ticks to 00:58 at ~0:02.0."
+  },
+  {
    "id": 515,
    "name": "Shock to Your Systems",
    "duration_ms": 90000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 12 - Ascension into Darkness', 2018-10-21, https://www.youtube.com/watch?v=v5de9O2AHUQ&t=1982. Timer at the start: 1:30; 1:30 on two frames; time-tiered: the medal time 0:45 is 1:30 minus the 45000 ms tier."
+  },
+  {
+   "id": 519,
+   "name": "Rapid Execution",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 22 - The Grim Reapers', 2018-11-25, https://www.youtube.com/watch?v=JAcnPV5m9iI&t=424. Timer at the start: 4:55 at 428; computed: an NPC window covers the start; the banner shows under it from 424, and 4:55 at 428 and 4:01 at 483 both fit a 300 s run started at 423-424."
   },
   {
    "id": 527,
@@ -393,11 +662,186 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 11 - The Spider's Web', 2018-10-21, https://www.youtube.com/watch?v=jcd16h1UZfw&t=1722. Timer at the start: 3:00; 3:00 on two frames, percentage goal."
   },
   {
+   "id": 528,
+   "name": "Strike It Lucky",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 19 - The Woodhaven Watcher & Gargantuan Troubles', 2018-11-25, https://www.youtube.com/watch?v=DmPXlaJapXs&t=2288. Timer at the start: 5:00; 5:00 on two frames, 1/4 (the first foot started it)."
+  },
+  {
+   "id": 531,
+   "name": "Licking Lolli-Lopps",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 19 - The Woodhaven Watcher & Gargantuan Troubles', 2018-11-25, https://www.youtube.com/watch?v=DmPXlaJapXs&t=1674. Timer at the start: 2:00; 2:00 at the first frame, 1/8 (the first Lolli-Lopp licked started it), 1:58 a second later."
+  },
+  {
+   "id": 549,
+   "name": "Who Ya Gunna Call?",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 41 - Desert Moonshine', 2018-11-02, https://www.youtube.com/watch?v=EAeZVcP5kWY&t=935. Timer at the start: 5:00; 5:00 on two frames (17%: the kill that started it counted); the banner came back at 1089.5 with 2:25, as a 300 s run started at 935.5 would show. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=8UDRb9eEIxg&t=6."
+  },
+  {
+   "id": 550,
+   "name": "Ending the Swindlers",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=yljfBpdsJCw&t=6. Timer at the start: 2:29; HUD fades in at 0:06.0 with 02:29, ticks to 02:28 at ~0:06.75; Malgrave."
+  },
+  {
+   "id": 551,
+   "name": "The Only Good Dreg",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=_gSxvfpq4-4&t=7. Timer at the start: 3:59; HUD at 0:07.5 with 03:59 (scene cut just before), ticks to 03:58 at ~0:08.0; Malgrave."
+  },
+  {
+   "id": 552,
+   "name": "Picking the Desert Rose",
+   "duration_ms": 210000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=5-NOrvMJoo0&t=6. Timer at the start: 3:29; HUD fades in at 0:06.75, 03:29 clear at 0:07.0, ticks to 03:28 at ~0:07.5; Malgrave."
+  },
+  {
+   "id": 553,
+   "name": "Efficiency is Key",
+   "duration_ms": 480000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=TrgLsEY7w8Y&t=7. Timer at the start: 7:59; HUD fades in at 0:07.25 with 07:59, ticks to 07:58 at ~0:08.0; Malgrave (video title 'Efficency is Key')."
+  },
+  {
+   "id": 554,
+   "name": "Shiny Pearls",
+   "duration_ms": 80000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=mwnLzJzGaBc&t=6. Timer at the start: 1:19; HUD fades in at 0:06.5, 01:19 clear at 0:06.75, ticks to 01:18 at ~0:07.25; Malgrave."
+  },
+  {
+   "id": 558,
+   "name": "Stolen Goods",
+   "duration_ms": 210000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=LtJQl1lcESs&t=6. Timer at the start: 3:29; HUD fades in at 0:06.75 with 03:29, ticks to 03:28 at ~0:07.5; tiers 10/20/30; Malgrave."
+  },
+  {
+   "id": 559,
+   "name": "One Small Hop",
+   "duration_ms": 65000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=uFedB_2_QY4&t=9. Timer at the start: 1:04; time-tiered (HUD tier marks 00/15/20, matching client tiers 0/15000/20000 ms); HUD fades in at 0:09.75 with 01:04, ticks to 01:03 at ~0:10.5; Malgrave."
+  },
+  {
+   "id": 563,
+   "name": "Bite the Dust",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=La_BaIYw1nU&t=7. Timer at the start: 0:59; HUD at 0:07.0 with 00:59, ticks to 00:58 at ~0:07.5; tiers 15/25/35 (table); the run ended 'Time Expired: Silver Achieved' at ~1:06 after the timer reached 00:00 at ~1:05, consistent with 60 s; Malgrave."
+  },
+  {
+   "id": 573,
+   "name": "Spider Stomping",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-25, https://www.youtube.com/watch?v=xQ-FUtgXq_8&t=6. Timer at the start: 4:59; HUD at 0:06.25 with 04:59, ticks to 04:58 at ~0:07.0; agrees with Justino. The same time in: Justino “Jsnow” Nievas, 2014-06-18, https://www.youtube.com/watch?v=ftWg3zqu4_w&t=34."
+  },
+  {
+   "id": 574,
+   "name": "Murgh Slayer",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=Jw7Y7YpbNpA&t=6. Timer at the start: 3:59; HUD fades in at 0:06.5 with 03:59, ticks to 03:58 at ~0:07.25; Malgrave."
+  },
+  {
+   "id": 575,
+   "name": "Bug Bombing",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=2heANAmvXlI&t=6. Timer at the start: 4:59; HUD at 0:06.5 with 04:59, ticks to 04:58 at ~0:07.0; Malgrave."
+  },
+  {
+   "id": 576,
+   "name": "Roan Skulls",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=iMQQqn4F00g&t=6. Timer at the start: 2:59; HUD at 0:06.0 with 02:59, ticks to 02:58 at ~0:06.75; Malgrave."
+  },
+  {
+   "id": 577,
+   "name": "Targeted Obsolescence",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-25, https://www.youtube.com/watch?v=mmxVvVibZ8o&t=6. Timer at the start: 3:59; HUD at 0:06.5 with 03:59, ticks to 03:58 at ~0:07.25; Malgrave."
+  },
+  {
+   "id": 578,
+   "name": "Counter-Terrorism",
+   "duration_ms": 480000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=e2pBuZHJ9Xw&t=6. Timer at the start: 7:59; HUD fades in at 0:06.25 with 07:59, ticks to 07:58 at ~0:07.0; Malgrave."
+  },
+  {
+   "id": 579,
+   "name": "A Spirited Climb",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 42 - The Terminus Complex', 2018-11-02, https://www.youtube.com/watch?v=EvVxcemutV0&t=1087. Timer at the start: 3:00; 3:00 on two frames; time-tiered: the medal times 2:25 / 2:40 are 3:00 minus the tiers 35000 / 20000 ms. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=E1UD7dBmnwE&t=7."
+  },
+  {
+   "id": 581,
+   "name": "Where There's Smoke, There's Progress!",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=hHMCut_WqOc&t=6. Timer at the start: 2:29; HUD fades in at 0:06.25 with 02:29, ticks to 02:28 at ~0:07.0; Malgrave."
+  },
+  {
+   "id": 591,
+   "name": "Storming the Flamedancers",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=92aeL8U4QHQ&t=6. Timer at the start: 4:59; HUD first seen at 0:07.0 with 04:59 (2 fps sampling, none at 0:06.5), ticks to 04:58 by 0:07.5; Malgrave."
+  },
+  {
+   "id": 620,
+   "name": "Seek and Destroy",
+   "duration_ms": 350000,
+   "provenance": "reference",
+   "basis": "Retail recording: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1938. Timer at the start: 5:49; BETA footage (uploaded before the 3 June 2014 launch); started from the Codex at ~32:18; HUD fades in at 32:18.25 with 05:49 (clear), ticks to 05:48 at ~32:18.7; unusual non-round value, read twice; an extra '51%' figure shows under the tiers."
+  },
+  {
+   "id": 621,
+   "name": "Bull's-Eye!",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=W-LYIYlWV-w&t=13. Timer at the start: 2:59; HUD fades in at 0:13.75 with 02:59, ticks to 02:58 at ~0:14.5; confirms the beta Algoroc reading (02:59 hidden there); Algoroc. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1199."
+  },
+  {
+   "id": 649,
+   "name": "This Ain't No Bathtub Hooch!",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: WildGuides, 2014-07-26, https://www.youtube.com/watch?v=L8Rjfhp-wuk&t=22. Timer at the start: 0:59; housing challenge; HUD fades in at 0:22.25 with 00:59 (1/27), ticks to 00:58 at ~0:23.0. The same time in: ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=49rwTZWBflg&t=2."
+  },
+  {
+   "id": 656,
+   "name": "Grimvault Reaper",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 43 - The Indestructable Wall (Final)', 2018-11-02, https://www.youtube.com/watch?v=pnmU9KW--VE&t=2345. Timer at the start: 4:57 at +2.5 s; computed: an NPC window hides the start; 4:57 left 2.5 s after the banner (2345.0), so 5:00."
+  },
+  {
    "id": 662,
    "name": "View From a Hill",
    "duration_ms": 120000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 33 - The Ekose's Elegy', 2018-10-30, https://www.youtube.com/watch?v=l3DeahmxNIg&t=260. Timer at the start: 2:00; 2:00 on two frames; time-tiered: the medal times 0:45 / 1:00 are 2:00 minus the tiers 75000 / 60000 ms."
+  },
+  {
+   "id": 680,
+   "name": "Race to the Unknown",
+   "duration_ms": 112000,
+   "provenance": "reference",
+   "basis": "Retail recording: ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=YISTZ4z37l4&t=35. Timer at the start: 1:51; time-tiered (HUD tier marks :00 / :45 / :56, matching client tiers 0/45000/56000 ms); HUD fades in at 35.25 s with 01:51 (clear), ticks to 01:50 at ~36.0 s; codex row also 01:51; read 111 s, duration_s assumes +1 s offset (112 = 2 x 56 gold mark)."
   },
   {
    "id": 682,
@@ -407,11 +851,74 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 39 - The Luminai Project', 2018-11-01, https://www.youtube.com/watch?v=Gm4G7fytg0g&t=99. Timer at the start: 5:00; 5:00 on two frames (42%: the kill that started it counted)."
   },
   {
+   "id": 700,
+   "name": "Might as Well Jump",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: OdinTGE, 2014-07-07, https://www.youtube.com/watch?v=4Oz5NwRejsw&t=11. Timer at the start: 2:29; Fist of Azrion (Grimvault); HUD fades in at 11.2 s with 02:29, 0% (clear), ticks to 02:28 at ~11.9 s; read 149 s, duration_s assumes +1 s offset; second run in this video is cut in mid-run (01:59, 53%) and not used."
+  },
+  {
+   "id": 701,
+   "name": "Breakneck Bouncing",
+   "duration_ms": 90000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-21, https://www.youtube.com/watch?v=q0332-JFCUM&t=6. Timer at the start: 1:29; HUD fades in at 0:06.5, 01:29 clear at 0:06.75, ticks to 01:28 at ~0:07.25; Whitevale, Thermock Hold."
+  },
+  {
+   "id": 708,
+   "name": "Help Wanted",
+   "duration_ms": 160000,
+   "provenance": "reference",
+   "basis": "Retail recording: Lactres, 2015-01-29, https://www.youtube.com/watch?v=QXt_ymQ6bls&t=30. Timer at the start: 2:39; HUD fades in at 30.45 s showing 02:39 (clear), ticks to 02:38 at ~31.1 s; read 159 s, duration_s assumes +1 s offset; tiers 9/12/18 shown; Legion's Way, Illium; 2015 client."
+  },
+  {
    "id": 710,
    "name": "Capital Trash",
    "duration_ms": 160000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 09 - A Tour of Illium', 2018-10-20, https://www.youtube.com/watch?v=Umk6iB4Wt4s&t=634. Timer at the start: 2:40; 2:40 at the first HUD frame (1/6: the first pickup started it), 2:38 a second later; an uncommon value, read twice."
+  },
+  {
+   "id": 737,
+   "name": "Scrapping the Scrab",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=khGbrtQ5zvE&t=12. Timer at the start: 4:59; HUD fades in at 0:12.0 with 04:59, ticks to 04:58 at ~0:13.0; Malgrave."
+  },
+  {
+   "id": 740,
+   "name": "Shiny Vind Chase",
+   "duration_ms": 75000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-21, https://www.youtube.com/watch?v=ucq1H4qGNCg&t=9. Timer at the start: 1:14; HUD at 0:09.0 with 01:14 (0/15), ticks to 01:13 at ~0:09.75; housing challenge."
+  },
+  {
+   "id": 743,
+   "name": "Grounding the Storm",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Stumbleina, 2014-06-22, https://www.youtube.com/watch?v=2ApdFoFpGoo&t=31. Timer at the start: 1:59; housing FABkit (Weather Control Station); survival challenge, HUD fades in at 0:31.75 with 01:59, ticks to 01:58 at ~0:32.5; the video has cuts (the timer goes from 01:59 to 00:03 in about 70 s of footage), 'Complete!' follows 00:03 at ~1:42.5, so it completes when the timer runs out."
+  },
+  {
+   "id": 745,
+   "name": "Intercept the Ikthians",
+   "duration_ms": 90000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=LsEXp047m4Q&t=8. Timer at the start: 1:29; HUD fades in at 0:08.5 with 01:29 (1/15), ticks to 01:28 at ~0:09.25; housing challenge."
+  },
+  {
+   "id": 753,
+   "name": "Top of the World",
+   "duration_ms": 80000,
+   "provenance": "reference",
+   "basis": "Retail recording: Stumbleina, 2014-06-21, https://www.youtube.com/watch?v=MvYhD3p_NAI&t=11. Timer at the start: 1:19; housing FABkit (Shardspire Canyon); HUD fades in at 11.9 s with 01:19 (clear), ticks to 01:18 at ~12.8 s; tier display --/--; read 79 s, duration_s assumes +1 s offset. The same time in: Justino “Jsnow” Nievas, 2014-06-16, https://www.youtube.com/watch?v=THIyZcMaB9U&t=9; Wildstar Shorts, 2014-06-10, https://www.youtube.com/watch?v=PQSu48sxnM8&t=0."
+  },
+  {
+   "id": 923,
+   "name": "Entrance Exam",
+   "duration_ms": 600000,
+   "provenance": "reference",
+   "basis": "Retail recording: Freedom, 2014-06-06, https://www.youtube.com/watch?v=l81-7a82FlA&t=7. Timer at the start: 9:59; Farside teleporter maze; time-tiered (HUD tier marks :00 / 9:00 / 9:30, matching client tiers 0/540000/570000 ms); HUD fades in at 0:07.5, 09:59 clear at 0:07.75, ticks to 09:58 at ~0:08.5."
   },
   {
    "id": 948,
@@ -428,6 +935,13 @@
    "basis": "The twin of 948 (the same name, objective text and tiers, another start place), whose time a retail recording shows; the HUD cannot tell the two apart. 948: Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 31 - Scientific Methods', 2018-10-29, https://www.youtube.com/watch?v=5VBcHQuKVWI&t=80. Timer at the start: 2:30; 2:30 at the first frame, 1/10 (the first mote started it); 953 has the same name, text and tiers with another start place: which one this is cannot be told."
   },
   {
+   "id": 956,
+   "name": "Back to Basic",
+   "duration_ms": 65000,
+   "provenance": "reference",
+   "basis": "Retail recording: Lactres, 2015-01-25, https://www.youtube.com/watch?v=oldfrbYrAeI&t=47. Timer at the start: 1:04; time-tiered (HUD tier marks 00 / 18 / 25); HUD appears 47.4 s with 01:04 (clear), ticks to 01:03 at ~48.2 s; read 64 s, duration_s assumes +1 s offset; Illium Obstacle Course; 2015 client. The same time in: Loremaster Aera, 2014-06-13, https://www.youtube.com/watch?v=TMTpOJaB1Uw&t=2."
+  },
+  {
    "id": 958,
    "name": "Shipside Delivery",
    "duration_ms": 180000,
@@ -435,11 +949,95 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 14 - Into the Diluvian Depths', 2018-10-22, https://www.youtube.com/watch?v=K2AMgW7wcU4&t=1872. Timer at the start: 3:00; 3:00 on two frames, 0/3."
   },
   {
+   "id": 963,
+   "name": "Gold Grab",
+   "duration_ms": 135000,
+   "provenance": "reference",
+   "basis": "Retail recording: Lactres, 2015-06-07, https://www.youtube.com/watch?v=PpGRN8Qt_wA&t=47. Timer at the start: 2:14; HUD slides in at 47.7 s, 02:14 clearly legible from 48.0 s, ticks to 02:13 at ~48.7 s; read 2:14 = 134 s, duration_s assumes the +1 s offset (see summary); housing plot challenge; 2015 client. The same time in: DillonMeow, 2015-01-20, https://www.youtube.com/watch?v=Dqh26aDMrY8&t=10; wildstar, 2014-07-06, https://www.youtube.com/watch?v=tIfdpysuoY8&t=29."
+  },
+  {
+   "id": 974,
+   "name": "Evasive Maneuvers",
+   "duration_ms": 200000,
+   "provenance": "reference",
+   "basis": "Retail recording: ZaFrostPet, 2014-07-28, https://www.youtube.com/watch?v=vHkNZORrabw&t=20. Timer at the start: 3:19; housing FABkit (Protostar Hazard Training Course); survival-type ('Get hit by fewer than 6 hazards', 0/6; client text says 7); HUD fades in at 0:20.75 with 03:19, ticks to 03:18 at ~0:21.5; footage continuous to 00:10 at 3:30 (timer and video clock agree), then 'Complete!' at 3:31 with 10 s left (the training sequence ended); non-round value read clearly."
+  },
+  {
    "id": 980,
    "name": "Bird Watching",
    "duration_ms": 180000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=3163. Timer at the start: 3:00; 3:00 on two frames, 0/2."
+  },
+  {
+   "id": 989,
+   "name": "Steamglider Flurry",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Ricardo Moreno, 2014-06-23, https://www.youtube.com/watch?v=n03Rl-7Xt8g&t=10. Timer at the start: 2:59; housing FABkit (Anti-Air Defense Tower); HUD fades in at 0:10.5 with 02:59 (0/40), ticks to 02:58 at ~0:11.25; tier marks partly hidden."
+  },
+  {
+   "id": 990,
+   "name": "When Cubigs Fly",
+   "duration_ms": 100000,
+   "provenance": "reference",
+   "basis": "Retail recording: WildGuides, 2014-07-26, https://www.youtube.com/watch?v=M7cfKBsDlLE&t=24. Timer at the start: 1:39; housing challenge; HUD at 0:24.0 with 01:39 (0/25), ticks to 01:38 at ~0:24.75. The same time in: MoebiusGaming, 2014-06-10, https://www.youtube.com/watch?v=g_aS9pSWIzs&t=96."
+  },
+  {
+   "id": 1000,
+   "name": "Diary Detritus Deliverance",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=XSSNT_2v0mw&t=7. Timer at the start: 2:59; HUD first seen at 0:07.5 with 02:59 and 12% already (the video starts after a cut), ticks to 02:58 at ~0:08.25; Thayd."
+  },
+  {
+   "id": 1001,
+   "name": "One Exile's Trash...",
+   "duration_ms": 160000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=gGc78a-DwcU&t=6. Timer at the start: 2:39; HUD fades in at 0:06.0 with 02:39, ticks to 02:38 at ~0:06.75; non-round value read clearly; Thayd."
+  },
+  {
+   "id": 1002,
+   "name": "Thayd Sprint",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 13 - Thayd Exploration, Winterfest & Protostar's SuperMall-in-the-Sky', 2018-11-23, https://www.youtube.com/watch?v=CSj0qk4vakM&t=2350. Timer at the start: 2:00; 2:00 on two frames; time-tiered: the medal times 0:50 / 1:00 are 2:00 minus the tiers 70000 / 60000 ms. The same time in: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=umSOXgp8qcY&t=5; Imperfect Advice, 2014-06-05, https://www.youtube.com/watch?v=IdrR35AkrpI&t=1."
+  },
+  {
+   "id": 1003,
+   "name": "Fortune's Advertising",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=5wxzpyiR338&t=7. Timer at the start: 1:59; HUD fades in at 0:07.75, 01:59 clear at 0:08.0, ticks to 01:58 at ~0:08.5; Thayd; tiers 14/22/28 shown. The same time in: WildGuides, 2014-07-27, https://www.youtube.com/watch?v=hqToI0rz-OE&t=19."
+  },
+  {
+   "id": 1004,
+   "name": "Bursting Their Bubble",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=Wwlkbe8t_qU&t=6. Timer at the start: 2:59; HUD fades in at 0:06.5 with 02:59, ticks to 02:58 at ~0:07.5; tiers 10/15/20; Thayd, Arborian Gardens."
+  },
+  {
+   "id": 1006,
+   "name": "Might as Well Jump",
+   "duration_ms": 150000,
+   "provenance": "reference",
+   "basis": "Retail recording: ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=yKt3Us7JVIk&t=8. Timer at the start: 2:29; Widowmaker (Grimvault); started from Codex; HUD fades in at 8.85 s with 02:29 (codex row also 02:29), ticks to 02:28 at ~9.75 s; END MEASURED: HUD showed 00:01 to the end, 00:00 never shown, 'Time Expired: Silver Achieved' at 2:38.6 = 149.75 s after the HUD appeared -> 150 s."
+  },
+  {
+   "id": 1044,
+   "name": "Skittering Slaughter",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=eVDEp0FeczY&t=7. Timer at the start: 5:59; HUD at 0:07.25 with 05:59, ticks to 05:58 at ~0:07.75; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1649."
+  },
+  {
+   "id": 1045,
+   "name": "Grotto Grave Digger",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=920A0gs7qDM&t=7. Timer at the start: 4:59; HUD fades in at 0:07.5 with 04:59, ticks to 04:58 at ~0:08.25; agrees with the beta Algoroc guide. The same time in: cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1583."
   },
   {
    "id": 1046,
@@ -468,6 +1066,13 @@
    "duration_ms": 300000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 34 - The Derelict Silo', 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=2313. Timer at the start: 5:00; 5:00 on two frames, 1/5 (the first kill started it)."
+  },
+  {
+   "id": 1096,
+   "name": "Give 'Em the Boot",
+   "duration_ms": 165000,
+   "provenance": "reference",
+   "basis": "Retail recording: ZaFrostPet, 2014-07-10, https://www.youtube.com/watch?v=quS5GF0TAUI&t=5. Timer at the start: 2:44; housing FABkit (Strain Maw); HUD fades in at 0:05.25 with 02:44, ticks to 02:43 at ~0:06.0; HUD count 0/6 and text 'Save Slippery Jabbits by kicking the corrupted Jabbits into the...' (client table: tier 20, different text); non-round value read clearly."
   }
  ]
 }
