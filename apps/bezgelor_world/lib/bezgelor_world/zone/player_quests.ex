@@ -2106,9 +2106,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       end)
 
     {info, credited} = credit_completed_quests(info)
-    {info, shortcuts} = sync_quest_abilities(info)
+    {info, {removals, additions}} = sync_quest_abilities(info)
     held_awards(info)
-    {info, out ++ credited ++ shortcuts}
+    # Shortcuts that go are sent before the updates, those that come after them: the stock
+    # QuestLog redraws the selected quest on each objective update, and an objective it lists
+    # as done while the client still holds its shortcut gives a spell row with no text above
+    # it, which QuestLog.lua's ResizeRight cannot measure (#1954, Unnatural Selection 6918).
+    {info, removals ++ out ++ credited ++ additions}
   end
 
   # Achievements the retail scripts awarded for a quest step the log shows done
@@ -2164,14 +2168,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   # ServerQuestSpellShortcut for the change in the quest abilities the log
-  # calls for. Nested runs (a state change that updates objectives) update
+  # calls for, as `{removals, additions}`. Nested runs (a state change that updates objectives) update
   # `:quest_spells` first, so nothing is sent twice.
   defp sync_quest_abilities(info) do
     shown = Map.get(info, :quest_spells) || MapSet.new()
     wanted = Abilities.wanted(log(info))
 
     if MapSet.equal?(shown, wanted) do
-      {info, []}
+      {info, {[], []}}
     else
       for {spell, objective} <- MapSet.difference(wanted, shown) do
         Logger.info(
@@ -2181,7 +2185,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         emit(info, :quest_ability_granted, %{spell4_id: spell, objective_id: objective})
       end
 
-      {Map.put(info, :quest_spells, wanted), Abilities.packets(shown, wanted)}
+      {Map.put(info, :quest_spells, wanted), Abilities.split_packets(shown, wanted)}
     end
   end
 

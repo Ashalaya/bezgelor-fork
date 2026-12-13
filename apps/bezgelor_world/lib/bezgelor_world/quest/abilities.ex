@@ -363,10 +363,24 @@ defmodule BezgelorWorld.Quest.Abilities do
   """
   @spec packets(MapSet.t(shortcut()), MapSet.t(shortcut())) :: [{:player, atom(), binary()}]
   def packets(old, new) do
+    {removals, additions} = split_packets(old, new)
+    removals ++ additions
+  end
+
+  @doc """
+  `packets/2` as `{removals, additions}`, for a caller that sends the quest log's own packets
+  between them (`BezgelorWorld.Zone.PlayerQuests`): the stock QuestLog redraws the selected
+  quest on every objective update and draws a spell row for each objective the client holds a
+  shortcut for, done or not, so a shortcut must leave before the update that finishes its
+  objective (#1954).
+  """
+  @spec split_packets(MapSet.t(shortcut()), MapSet.t(shortcut())) ::
+          {[{:player, atom(), binary()}], [{:player, atom(), binary()}]}
+  def split_packets(old, new) do
     {old, new} = {tracker(old), tracker(new)}
     removed = MapSet.difference(old, new) |> Enum.sort()
     added = MapSet.difference(new, old) |> Enum.sort()
-    Enum.map(removed, &packet(&1, false)) ++ Enum.map(added, &packet(&1, true))
+    {Enum.map(removed, &packet(&1, false)), Enum.map(added, &packet(&1, true))}
   end
 
   # The tracker's shortcuts for a set of `{spell4_id, objective_id}`: `{spell4_id, reason, source}`,
