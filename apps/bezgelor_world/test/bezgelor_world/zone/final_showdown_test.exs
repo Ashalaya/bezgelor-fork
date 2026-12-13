@@ -7,24 +7,32 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
   Now the Explorer Door (17462, captured on map prop 884629) stands shut and either lever opens it
   (`BezgelorWorld.Scripts.ExplorerDoor`); Morek Throg's Lair In (14032) and Out (17855) are portals a player
   walks into; and the two steps count in the chamber and in the lair.
+
+  Set EXPLORER_DOOR_TRACE to a new filename to export the door's three StandStates
+  and the two standing points for the offline door collision check in tools/traversal.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   require Logger
 
-  alias BezgelorWorld.{Instances, TransportShips}
+  alias BezgelorProtocol.{ClientOracle, CreatureView, PacketReader}
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
+  alias BezgelorWorld.{CreatureViewers, Instances, TransportShips}
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
   alias BezgelorWorld.Scripts.ExplorerDoor
   alias BezgelorWorld.Zone.{Instance, PortalPads}
 
   @quest 3930
   @door 17_462
+  @prop 884_629
   @lever_out_side 17_463
   @lever_in_side 20_371
   @lair_in 14_032
   @lair_out 17_855
 
   @door_at {3928.715, -1030.101, -3845.225}
+  @mine_side {3937.5, -1044.9, -3840.0}
+  @chamber_side {3915.0, -1044.0, -3852.0}
   @lever_at {3939.661, -1043.147, -3836.998}
   @far_lever_at {3917.497, -1042.901, -3851.123}
   # WorldLocation2 27102 (the way into the lair, in the chamber) and 28425 (the way out, in the lair).
@@ -80,10 +88,10 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
 
   test "the Explorer Door stands shut on its map prop, and the lever opens it", %{id: id} do
     accepted(id, [0, 0, 0, 0])
-    {zone, guid} = mine(id, {3937.5, -1044.9, -3840.0})
+    {zone, guid} = mine(id, @mine_side)
 
     door = unit(zone, @door, @door_at)
-    assert Instance.get_creature(zone, door).spawn_def[:active_prop_id] == 884_629
+    assert Instance.get_creature(zone, door).spawn_def[:active_prop_id] == @prop
     refute open?(zone, door)
 
     Instance.activate_unit(zone, guid, unit(zone, @lever_out_side, @lever_at))
@@ -96,7 +104,7 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
 
   test "the lever on the chamber side opens it too", %{id: id} do
     accepted(id, [1, 1, 1, 1])
-    {zone, guid} = mine(id, {3915.0, -1044.0, -3852.0})
+    {zone, guid} = mine(id, @chamber_side)
     door = unit(zone, @door, @door_at)
 
     Instance.activate_unit(zone, guid, unit(zone, @lever_in_side, @far_lever_at))
@@ -127,15 +135,77 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
 
   test "with no other lever use the door shuts when its timer fires", %{id: id} do
     accepted(id, [0, 0, 0, 0])
-    {zone, guid} = mine(id, {3937.5, -1044.9, -3840.0})
+    {zone, guid} = mine(id, @mine_side)
     door = unit(zone, @door, @door_at)
     hold_timers(zone, script(zone, "ExplorerDoor").id)
+    refute open?(zone, door)
+    initial = view_door(zone, guid, door)
+    assert initial == 3
 
     Instance.activate_unit(zone, guid, unit(zone, @lever_out_side, @lever_at))
     assert eventually(fn -> open?(zone, door) end, 8_000)
+    opened = door_update(door)
+    assert opened == 4
 
     trigger(zone, "ExplorerDoor", :on_timer, [:close, 1])
     assert eventually(fn -> not open?(zone, door) end, 3_000)
+    closed = door_update(door)
+    assert closed == 3
+
+    if path = System.get_env("EXPLORER_DOOR_TRACE") do
+      # The line between the two lever tests' standing points is a proposed crossing.
+      # This test observes the door from the mine side throughout.
+      trace = %{
+        world_id: elem(zone, 0),
+        build: 16042,
+        quest_id: @quest,
+        creature_id: @door,
+        active_prop_id: @prop,
+        stand_states: [initial, opened, closed],
+        positions: Enum.map([@mine_side, @chamber_side], &Tuple.to_list/1)
+      }
+
+      File.write!(path, JSON.encode!(trace) <> "\n", [:exclusive])
+    end
+  end
+
+  # ScriptCase's player connection doesn't load the initial view. Do that here so
+  # the script sends the following stand state changes to this process as a viewer.
+  defp view_door({world, instance} = zone, guid, door) do
+    viewer = self()
+    on_exit(fn -> CreatureViewers.remove_all(viewer) end)
+    assert {:ok, %{position: @mine_side}} = Instance.get_entity(zone, guid)
+    session = %{instance_id: instance, entity_guid: guid}
+    {packets, _} = CreatureView.enter_world(session, world, @mine_side)
+
+    assert [payload] =
+             for(
+               {:server_entity_create, <<^door::little-32, _::binary>> = data} <- packets,
+               do: data
+             )
+
+    create = ServerEntityCreate.from_creature(Instance.get_creature(zone, door))
+    assert %{guid: ^door, creature_id: @door, entity_type: 4, active_prop_id: @prop} = create
+    assert [{0, 0, _health}, {12, 2, stand}] = create.stats
+
+    # Verify the entire create against the bound door, using the original clock.
+    # Its time follows the guid, type, creature, flags, count and the two stats.
+    header = 32 + 6 + 18 + 8 + 5
+    stats = 5 + 2 + 32 + (5 + 2 + 64)
+    {:ok, _, reader} = PacketReader.read_bits(PacketReader.new(payload), header + stats)
+    {:ok, time, _} = PacketReader.read_uint32(reader)
+    assert payload == ClientOracle.encode(ServerEntityCreate, %{create | time: time})
+    stand
+  end
+
+  defp door_update(door) do
+    assert_receive {:"$gen_cast",
+                    {:send_packet, :server_entity_stand_state,
+                     <<^door::little-32, state::little-24>>}},
+                   3_000
+
+    # The low four bits are StandState. Door changes have no emote.
+    state
   end
 
   # A player who comes back up from the chamber after the hand-in finds the door shut: the lever on the chamber

@@ -14346,3 +14346,10 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   return within 1 cm of that reference. Use the server's movement budget distance, which includes
   ascent and horizontal travel. Check the actual descending path against geometry too.
   Status is **designed**.
+- **Explorer Door comparison** in `tools/traversal/door_check.py`. Test the standing body between
+  the two lever tests' positions in First Strike Mine. Require both endpoints to be free of the
+  door. For prop 884629 only, map stand states 3 and 4 to collision meshes 0 and 1. The server's
+  `ServerEntityStandState` names them State0 and State1. The second mesh of the local rock model
+  is about 46 m lower. Check the initial closed state, the open state after lever use and the
+  closed state after triggering the timer. Allow three seconds for a viewer update, matching the
+  existing close assertion. Status is **to tune** against Windows observations.

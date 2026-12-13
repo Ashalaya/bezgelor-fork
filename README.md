@@ -159,6 +159,8 @@ make an account an administrator. Deployment scripts are in `deploy/` ([docs/dep
 The [Exo-Lab Prime walking checks](tools/traversal/README.md) compare Bot Kit and Day One movement
 with static geometry from your build 16042 client. An opt-in server test exports two Day One walks
 for offline replay.
+The [Explorer Door comparison](tools/traversal/README.md#compare-the-explorer-door-in-first-strike-mine)
+checks whether the door blocks a proposed crossing before, during and after a lever activation.
 
 ```bash
 scripts/test_all.sh                    # every app, in order, with a summary table

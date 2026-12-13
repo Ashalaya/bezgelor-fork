@@ -1,8 +1,10 @@
-# Check a headless walk in Exo-Lab Prime
+# Check headless walks against client geometry
 
 Use this offline test to check the upper lab in world 2173. The server can accept movement packets from
 a bot whose straight line goes through scenery. This test estimates whether a standing character fits.
 It never connects to a realm, changes a character or writes extracted geometry.
+The [Explorer Door comparison](#compare-the-explorer-door-in-first-strike-mine) covers one
+stateful object in world 51 separately. The two optional server tests produce inputs for replay.
 
 ## Run the crossing checks
 
@@ -220,7 +222,47 @@ claim. Check speed, the server's resulting position, interactions and objective 
 4. Compare those observations with the pilot, keeping assumed and observed values separate. Resolve
    disagreements before using the model to gate bot routes. A reported Z alone cannot identify a prop.
 
-## Scope and assumptions
+## Compare the Explorer Door in First Strike Mine
+
+1. Run the [Final Showdown test](../../apps/bezgelor_world/test/bezgelor_world/zone/final_showdown_test.exs)
+   on the test server with build 16042 data. The output filename must be new.
+
+   ```sh
+   out=$(mktemp -d) || exit 1
+   echo "$out"
+   (cd apps/bezgelor_world && EXPLORER_DOOR_TRACE="$out/door.json" REQUIRE_CLIENT_DATA=1 \
+     mix test test/bezgelor_world/zone/final_showdown_test.exs --seed 0)
+   ```
+
+2. After the test passes, copy `door.json` to the archive computer under `.tmp`. Use the
+   PowerShell environment above.
+
+   ```powershell
+   & $python -I tools/traversal/check_walk.py --index $env:WILDSTAR_CLIENT_INDEX door .tmp/door.json
+   ```
+
+The script test observes creature 17462 on prop 884629 in world 51 with quest 3930 accepted.
+It checks the initial creation packet and the door's updates after activating the lever and firing
+the close timer. The timer is triggered directly. The two coordinates in the export are the
+standing positions used by the lever tests on opposite sides. No character crosses the door here.
+
+The offline check sweeps the standing body between those points for each settled door state.
+It uses the two collision meshes of the placed rock in `map/eastern/eastern.3847.area`.
+The mapping is derived from the server's State0 and State1 values and the rock's raised and
+lowered geometry. There is no prediction for movement during the animation.
+
+| Server observation | Stand state | Mesh index | Expected contact |
+| --- | --- | --- | --- |
+| Initially closed | 3 | 0 | Yes |
+| Lever activated | 4 | 1 | No |
+| Close timer fired | 3 | 0 | Yes |
+
+Exit 0 requires all three states, the expected contact sequence and no contact at either endpoint.
+Exit 1 means a mismatch. Exit 2 means incomplete evidence or unsupported data. The result always
+includes `traversal_verified: false`. The mine floor, nearby rocks, other props and the quest's
+portal are outside this check. A missing collision with the open door does not certify passage.
+
+## Lab scope and assumptions
 
 The loader reads five interior sectors of `STR_Exolab_010` and dressing 6. The test covers the upper
 passage within X ±42, Y −154 to −138, Z −310 to 17. The body must fit inside those bounds.

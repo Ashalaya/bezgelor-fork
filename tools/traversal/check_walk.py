@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a walk, plan a crossing or run the Exo-Lab Prime static regressions."""
+"""Check a walk, plan a lab crossing or compare the Explorer Door states."""
 
 import argparse
 from dataclasses import asdict
@@ -98,11 +98,38 @@ def day_one(scene, directory, plan=None):
     return {"status": _baseline_status(rows), "checks": rows}
 
 
+def check_lab(args):
+    if args.command == "trace":
+        body = Body(step=args.step)
+        points = read_trace(args.file)
+    scene = Scene(*load(args.index), LOWER, UPPER)
+    if args.command == "pilot":
+        return pilot(scene)
+    if args.command == "crossing":
+        return crossing(scene, WORLD, args.via, args.reverse)
+    if args.command == "day-one":
+        return day_one(scene, args.directory, args.crossing)
+
+    details = {}
+    if args.command == "botkit":
+        from botkit_walk import simulate
+
+        body = Body()
+        for point in [args.start, *args.to]:
+            if not all(lo <= value <= hi for lo, value, hi in zip(LOWER, point, UPPER)):
+                raise ValueError("Bot Kit waypoint outside the lab")
+        points = simulate(WORLD, args.start, args.to)
+        details.update(positions_sent=len(points) - 1, last_sent=points[-1])
+    return dict(body=asdict(body), **asdict(scene.check(points, body)), **details)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--index", required=True, help="build 16042 Patch/ClientData.index")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("pilot", help="compare the crossing with the static model baseline")
+    door = commands.add_parser("door", help="compare closed and open Explorer Door contact in world 51")
+    door.add_argument("file", type=Path)
     route = commands.add_parser("crossing", help="find and replay a ground-following Bot Kit crossing")
     route.add_argument("--via", choices=("auto", "center", "west", "east"), default="auto")
     route.add_argument("--return", dest="reverse", action="store_true", help="walk from the pad to the entrance")
@@ -116,31 +143,17 @@ def main(argv=None):
     bot.add_argument("--start", required=True, type=float, nargs=3, metavar=("X", "Y", "Z"))
     bot.add_argument("--to", required=True, type=float, nargs=3, action="append", metavar=("X", "Y", "Z"))
     args = parser.parse_args(argv)
-    report = {"scope": "static first-state geometry", "world_id": WORLD, "build": BUILD,
-              "command": args.command, "client_confirmed": False}
+    report = {"command": args.command, "client_confirmed": False}
     try:
-        if args.command == "trace":
-            body = Body(step=args.step)
-            points = read_trace(args.file)
-        scene = Scene(*load(args.index), LOWER, UPPER)
-        if args.command == "pilot":
-            report.update(pilot(scene))
-        elif args.command == "crossing":
-            report.update(crossing(scene, WORLD, args.via, args.reverse))
-        elif args.command == "day-one":
-            report.update(day_one(scene, args.directory, args.crossing))
-        else:
-            if args.command == "botkit":
-                from botkit_walk import simulate
+        if args.command == "door":
+            from door_check import IDENTITY, compare
 
-                body = Body()
-                for point in [args.start, *args.to]:
-                    if not all(lo <= value <= hi for lo, value, hi in zip(LOWER, point, UPPER)):
-                        raise ValueError("Bot Kit waypoint outside the lab")
-                points = simulate(WORLD, args.start, args.to)
-                report.update(positions_sent=len(points) - 1, last_sent=points[-1])
-            report["body"] = asdict(body)
-            report.update(asdict(scene.check(points, body)))
+            report.update(IDENTITY, scope="Explorer Door contact only", traversal_verified=False,
+                          mesh_mapping="derived for settled states")
+            report.update(compare(args.index, args.file))
+        else:
+            report.update(scope="static first-state geometry", world_id=WORLD, build=BUILD)
+            report.update(check_lab(args))
     except (ValueError, OSError, OverflowError, RecursionError, ImportError) as error:
         report.update(status="unknown", reason=str(error))
     print(json.dumps(report, indent=2, allow_nan=False))
