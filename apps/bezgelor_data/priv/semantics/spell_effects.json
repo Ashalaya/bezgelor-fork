@@ -6083,6 +6083,22 @@
           "reason": "Ricochet and Bio Shell cast the Volatility spells only their tooltips name (35741, 35967); the same rule as @links would replace the list"
         },
         {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@pulse_links",
+          "ids": [
+          60920,
+          60918,
+          80009,
+          60930,
+          61012,
+          61013,
+          61015,
+          61016
+         ],
+          "issue": "#1925",
+          "reason": "The proximity AMPs (Danger Zone, Fortitude, No Escape, Recklessness) give the buff only their tooltips name when their pulse puts its cooldown on a foe; no client row casts the buff, so a rule would need the client's link"
+        },
+        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex",
           "match": "@only_spells",
           "ids": [
