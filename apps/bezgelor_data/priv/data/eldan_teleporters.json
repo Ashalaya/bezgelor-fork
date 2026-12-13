@@ -194,16 +194,7 @@
    "to_marker": 24941
   },
   {
-   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
-   "designed_arrival": {
-    "basis": "Captured interior floor of Exo-Lab 83 (WorldZone 1017): Creature2 19333 at y -835.7 (57 m from the arrival), 23420 at -834.7 (57 m), 36301 at -834.7 (33 m). The captured arrival, WorldLocation2 20386 at y -840.25, is 4.5 m under it. Designed: the arrival keeps x and z and stands 0.5 m above -835.7; the captured height is kept as `to.arrival`.",
-    "position": [
-     5103.798,
-     -835.2,
-     -3990.173
-    ],
-    "provenance": "guess"
-   },
+   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. WorldZone 1118's exit marker WorldLocation2 20386 belongs to zone 1017 Excavation Site A83, not to the zone: it does not stand inside. The pad inside is WorldLocation2 16000 (zone 1118), the one marker of the zone on a captured teleporter pad, Creature2 36301 \"Eldan Teleporter - Galeras Tract 2 - Exo-Lab 83 - \"; the exit marker is 34 units from it. A player arrives on the map marker of the pad.",
    "from": {
     "position": [
      5118.335,
@@ -219,59 +210,59 @@
     "zone_id": 1017
    },
    "from_marker": 16051,
-   "id": "wl16051-wl20386:in",
+   "id": "wl16051-wl16000:in",
    "name": "Exo-Lab 83: in",
    "provenance": "derived",
    "quests": [
     4851
    ],
-   "reverse": "wl16051-wl20386:out",
+   "reverse": "wl16051-wl16000:out",
    "rule": "quest_direction",
    "to": {
     "arrival": [
-     5103.798,
-     -840.25,
-     -3990.173
+     5136.253,
+     -833.908,
+     -3995.637
     ],
     "position": [
-     5103.798,
-     -840.25,
-     -3990.173
+     5135.924,
+     -834.746,
+     -3995.699
     ],
     "rotation": [
-     0.0,
+     -1.5708,
      0.0,
      0.0
     ],
     "world_id": 51,
-    "zone_id": 1017
+    "zone_id": 1118
    },
-   "to_marker": 20386
+   "to_marker": 16000
   },
   {
-   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
+   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. WorldZone 1118's exit marker WorldLocation2 20386 belongs to zone 1017 Excavation Site A83, not to the zone: it does not stand inside. The pad inside is WorldLocation2 16000 (zone 1118), the one marker of the zone on a captured teleporter pad, Creature2 36301 \"Eldan Teleporter - Galeras Tract 2 - Exo-Lab 83 - \"; the exit marker is 34 units from it. A player arrives on its map marker.",
    "from": {
     "position": [
-     5103.798,
-     -840.25,
-     -3990.173
+     5135.924,
+     -834.746,
+     -3995.699
     ],
     "rotation": [
-     0.0,
+     -1.5708,
      0.0,
      0.0
     ],
     "world_id": 51,
-    "zone_id": 1017
+    "zone_id": 1118
    },
-   "from_marker": 20386,
-   "id": "wl16051-wl20386:out",
+   "from_marker": 16000,
+   "id": "wl16051-wl16000:out",
    "name": "Exo-Lab 83: out",
    "provenance": "derived",
    "quests": [
     4851
    ],
-   "reverse": "wl16051-wl20386:in",
+   "reverse": "wl16051-wl16000:in",
    "rule": "quest_direction",
    "to": {
     "arrival": [
@@ -2135,7 +2126,7 @@
    "to_marker": 42417
   },
   {
-   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      1684.63,
@@ -2177,7 +2168,7 @@
    }
   },
   {
-   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      1672.258,
@@ -2219,7 +2210,7 @@
    }
   },
   {
-   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      1928.906,
@@ -2261,7 +2252,7 @@
    }
   },
   {
-   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      1983.174,
@@ -2303,7 +2294,7 @@
    }
   },
   {
-   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      -3083.399,
@@ -2345,7 +2336,7 @@
    }
   },
   {
-   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      -3096.973,
