@@ -183,7 +183,10 @@ defmodule BezgelorPortal.RuntimeConfigTest do
 
     assert config[:bezgelor_portal][:discord_oauth] == [client_id: "1234", client_secret: "secret"]
 
-    for half <- [%{"DISCORD_CLIENT_ID" => "1234"}, %{"DISCORD_CLIENT_SECRET" => "secret"}] do
+    for half <- [
+          %{"DISCORD_CLIENT_ID" => "1234", "DISCORD_CLIENT_SECRET" => nil},
+          %{"DISCORD_CLIENT_ID" => nil, "DISCORD_CLIENT_SECRET" => "secret"}
+        ] do
       assert_raise RuntimeError, ~r/set together or not at all/, fn ->
         read(Map.merge(@base, half))
       end
