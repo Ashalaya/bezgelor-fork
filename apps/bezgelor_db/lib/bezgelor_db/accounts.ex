@@ -1169,7 +1169,7 @@ defmodule BezgelorDb.Accounts do
   or `{:error, {:cooldown, until}}` (see `discord_relink_cooldown_seconds/0`). Linking the same
   Discord user again refreshes the name and the date.
 
-  Options: `:ip_address` for the audit row, `:now`.
+  Options: `:now`.
   """
   @spec link_discord(Account.t(), %{id: String.t(), username: String.t() | nil}, keyword()) ::
           {:ok, Account.t()}
@@ -1198,7 +1198,7 @@ defmodule BezgelorDb.Accounts do
             case current |> Account.discord_changeset(attrs) |> Repo.update() do
               {:ok, updated} ->
                 details = %{discord_id: id, discord_username: username}
-                {:ok, _} = discord_audit(updated, "account.discord_link", details, opts)
+                {:ok, _} = discord_audit(updated, "account.discord_link", details)
                 updated
 
               {:error, %Ecto.Changeset{errors: errors}} ->
@@ -1214,10 +1214,9 @@ defmodule BezgelorDb.Accounts do
   @doc """
   Remove the account's Discord link and write an `account.discord_unlink` audit row carrying the
   Discord id (the cooldown of `link_discord/3` reads it). `{:error, :not_linked}` when there is none.
-  Options: `:ip_address`.
   """
   @spec unlink_discord(Account.t(), keyword()) :: {:ok, Account.t()} | {:error, :not_linked}
-  def unlink_discord(%Account{} = account, opts \\ []) do
+  def unlink_discord(%Account{} = account, _opts \\ []) do
     Repo.transaction(fn ->
       current = Repo.one!(from(a in Account, where: a.id == ^account.id, lock: "FOR UPDATE"))
 
@@ -1228,7 +1227,7 @@ defmodule BezgelorDb.Accounts do
           |> Repo.update()
 
         details = %{discord_id: current.discord_id, discord_username: current.discord_username}
-        {:ok, _} = discord_audit(updated, "account.discord_unlink", details, opts)
+        {:ok, _} = discord_audit(updated, "account.discord_unlink", details)
         updated
       else
         Repo.rollback(:not_linked)
@@ -1244,15 +1243,9 @@ defmodule BezgelorDb.Accounts do
   end
 
   # The player acts on their own account: the audit row names the account as actor and target.
-  defp discord_audit(account, action, details, opts) do
-    BezgelorDb.Authorization.log_action(
-      account,
-      action,
-      "account",
-      account.id,
-      details,
-      Keyword.get(opts, :ip_address)
-    )
+  # No address: the audit table's ip_address column is inet and its schema field a string.
+  defp discord_audit(account, action, details) do
+    BezgelorDb.Authorization.log_action(account, action, "account", account.id, details)
   end
 
   # The end of the cooldown when an unlink within it moves the account to another Discord user, or

@@ -35,7 +35,7 @@ defmodule BezgelorDb.DiscordLinkTest do
 
   test "linking stores the numeric id, the name and the time, and writes an audit row" do
     account = create_account("discord")
-    assert {:ok, linked} = Accounts.link_discord(account, @alice, ip_address: "203.0.113.5")
+    assert {:ok, linked} = Accounts.link_discord(account, @alice)
 
     linked = reload(linked)
     assert linked.discord_id == @alice.id
@@ -46,7 +46,6 @@ defmodule BezgelorDb.DiscordLinkTest do
     assert row.admin_account_id == account.id
     assert row.details["discord_id"] == @alice.id
     assert row.details["discord_username"] == @alice.username
-    assert row.ip_address == "203.0.113.5"
 
     assert Accounts.get_by_discord_id(@alice.id).id == account.id
   end
@@ -99,7 +98,7 @@ defmodule BezgelorDb.DiscordLinkTest do
   test "unlinking clears the link and writes an audit row with the Discord id" do
     account = create_account("discord")
     assert {:ok, account} = Accounts.link_discord(account, @alice)
-    assert {:ok, account} = Accounts.unlink_discord(account, ip_address: "203.0.113.6")
+    assert {:ok, account} = Accounts.unlink_discord(account)
 
     account = reload(account)
     assert account.discord_id == nil
@@ -108,7 +107,6 @@ defmodule BezgelorDb.DiscordLinkTest do
 
     assert [row] = audit(account, "account.discord_unlink")
     assert row.details["discord_id"] == @alice.id
-    assert row.ip_address == "203.0.113.6"
 
     assert {:error, :not_linked} = Accounts.unlink_discord(account)
   end
