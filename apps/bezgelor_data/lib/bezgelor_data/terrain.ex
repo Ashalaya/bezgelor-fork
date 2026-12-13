@@ -246,7 +246,7 @@ defmodule BezgelorData.Terrain do
   end
 
   @doc false
-  # Height in a cell's 17 x 17 raw heights (z outer, x inner; value / 8 - 2048)
+  # Height in a cell's 17 x 17 raw heights (z outer, x inner; (value &&& 0x7FFF) / 8 - 2048)
   # at true coordinates `tx`, `tz` (world + 64 * 512): NexusForever
   # MapFileCell.GetTerrainHeight.
   @spec interpolate(binary(), number(), number()) :: float()
@@ -273,7 +273,11 @@ defmodule BezgelorData.Terrain do
   defp vertex(heights, x, z) do
     offset = (z * 17 + x) * 2
     <<_::binary-size(offset), raw::little-16, _::binary>> = heights
-    raw / 8 - 2048
+
+    # The top bit is a flag, not height (its meaning is not known): 18,366 of the Eastern map's 34.4 million
+    # values carry it, and with it masked they sit a median 1 m from their unflagged neighbours; unmasked,
+    # 4096 m above them.
+    Bitwise.band(raw, 0x7FFF) / 8 - 2048
   end
 
   # Logged once per map and reason, so a server without terrain files says so

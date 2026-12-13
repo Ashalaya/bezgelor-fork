@@ -701,7 +701,8 @@ the Vacuum key. Now the player never waits for the disk.
 │   [:bezgelor_db, :write_behind, :written], flush/3 callers answered │
 │                                                                     │
 │   Readers: WriteBehind.flush(cid, tags) waits for that character's  │
-│   queued jobs of those tags; Inventory.load/1 reads the overlay.    │
+│   queued jobs of those tags; Inventory.load/1 reads the session     │
+│   cache (the overlay, for a character not in the world).            │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -721,6 +722,27 @@ the Vacuum key. Now the player never waits for the disk.
   state from the database read the overlay instead
   (`BezgelorWorld.Inventory.load/1` returns the bags as they will be). The job's
   `:after` callback clears it after the commit.
+- **The session cache.** From world entry to logout or disconnect, an online
+  character's inventory stays in memory (the same ETS tables, keyed
+  `{character_id, :inventory}`, with a version):
+  `BezgelorWorld.Inventory.load/1` reads it with no flush and no query, so a
+  zone process never waits on the database for a loot or quest check. The entry
+  means "the database as it will be once the queued jobs are written". Entry:
+  `BezgelorDb.Inventory.seed_session/1` (called by `BezgelorProtocol.MapEntry`)
+  opens the session and fills it. Every write-behind commit puts the state the
+  client was told (`session_put/4`) and the job leaves it alone when it commits.
+  Every other write to `inventory_items` (trade, mail, auction, vendor, quest
+  turn-ins, crafting, salvage, grants, GM commands, durability, imbuements)
+  invalidates it in the `BezgelorDb` function that makes the write, once the
+  transaction has ended (`BezgelorDb.Repo.after_transaction/1`, so a write inside
+  a caller's transaction waits for the caller's commit). A miss reads the
+  database as before (flush, then query) and fills the entry. The race (a reader
+  that loaded old rows just before a commit) is closed by the version: it is new
+  on every put and invalidation, and a fill or a put lands only if the version
+  is the one read. Logout closes the session (`close_session/1`); so does the end
+  of the process that owns it. The inventory is the first tag; the others
+  (`:currency`, `:character`, `:quests`, `:paths`, `:satchel`) follow the same
+  pattern once every writer of their rows invalidates.
 - **Flush before reads and synchronous paths.** `WriteBehind.flush(cid, tags)`
   waits until nothing with those tags is queued or running for the character.
   Login, a zone change, the quest log and currency reads flush first; so does

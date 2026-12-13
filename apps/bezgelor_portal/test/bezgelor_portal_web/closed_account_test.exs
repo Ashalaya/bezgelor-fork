@@ -17,6 +17,8 @@ defmodule BezgelorPortalWeb.ClosedAccountTest do
   setup do
     owner = Ecto.Adapters.SQL.Sandbox.start_owner!(BezgelorDb.Repo, shared: true)
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(owner) end)
+    # Sign-in is limited per client, and other tests sign in from the same one.
+    Hammer.delete_buckets("login:127.0.0.1")
 
     {:ok, account} =
       Accounts.create_account("closed-#{System.unique_integer([:positive])}@example.invalid", @password)

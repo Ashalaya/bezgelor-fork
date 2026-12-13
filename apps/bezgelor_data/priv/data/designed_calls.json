@@ -9,8 +9,9 @@
    "factionId": 167,
    "quest00": 8944,
    "state00": 0,
+   "questPrerequisiteId": 0,
    "provenance": "guess",
-   "basis": "Ability Training 101 (Exile, Northern Wilds). The quest has Quest2 flag 0x400, so the client lists it at its giver (the M.A.C. 54658 at Settler's Reach) only once it holds the quest as Mentioned. Its sibling quests are each Mentioned by a call (9018: 5110, 9034: 5130, 9166: 5417 = WorldZone 622, level 4, quest not yet taken), and Jabbithole's archived page for 8944 says 'Started by: Call in Northern Wilds' (web.archive.org 20260207154511). The client's CommunicatorMessages has no such row (ID 5109, between 5108 and 5110, is missing). This record is modelled on 5417 with Northern Wilds (WorldZone 35) and level 4; the zone and level are a guess (docs/research/2026-10-10-quest-objectives.md)."
+   "basis": "Ability Training 101 (Exile, Northern Wilds). The quest has Quest2 flag 0x400, so the client lists it at its giver (the M.A.C. 54658 at Settler's Reach) only once it holds the quest as Mentioned. Its sibling quests are each Mentioned by a call (9018: 5110, 9034: 5130, 9166: 5417 = WorldZone 622, level 4, quest not yet taken), and Jabbithole's archived page for 8944 says 'Started by: Call in Northern Wilds' (web.archive.org 20260207154511). The client's CommunicatorMessages has no such row (ID 5109, between 5108 and 5110, is missing). This record is modelled on 5417 with Northern Wilds (WorldZone 35) and level 4; the zone and level are a guess (docs/research/2026-10-10-quest-objectives.md). questPrerequisiteId 0 replaces the quest's own Prerequisite 6232 (Level < 1, which no character meets) so that the call's quest can be answered (issue 986)."
   }
  ]
 }

@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Handler.RapidTransportHandler do
 
   The fare (`BezgelorWorld.RapidTransport.price/3`, the client's own formula) must be in the
   player's purse when they ask, or the answer is GenericError VendorNotEnoughCash; it is paid
-  when the spell's RapidTransport effect goes (the zone, `{:rapid_transport_fare, ...}`).
+  as the trip is made, after the spell's RapidTransport effect goes (`RapidTransport.ride/2`).
   NexusForever charged nothing (production report 762: "Quick travel doesn't actually consume
   any currency"). The client's "unlocked" state isn't checked, as in NexusForever. Invalid
   requests (NexusForever: InvalidPacketValueException) are logged and dropped.

@@ -46,7 +46,8 @@ defmodule BezgelorProtocol.Handler.WorldAuthHandler do
   end
 
   defp process_auth(packet, state) do
-    with {:ok, account} <- validate_session(packet, state) do
+    with {:ok, account} <- validate_session(packet, state),
+         :ok <- check_suspension(account) do
       # Store account in session
       state = put_in(state.session_data[:account_id], account.id)
 
@@ -84,6 +85,16 @@ defmodule BezgelorProtocol.Handler.WorldAuthHandler do
         })
 
         {:error, reason}
+    end
+  end
+
+  # A ban or suspension refuses the world too, not only the login and realm servers: a session key
+  # issued before the suspension (or on another node) must not let the account in.
+  defp check_suspension(account) do
+    case Accounts.check_suspension(account) do
+      :ok -> :ok
+      {:error, :account_banned} -> {:error, :account_banned}
+      {:error, {:account_suspended, _days}} -> {:error, :account_suspended}
     end
   end
 

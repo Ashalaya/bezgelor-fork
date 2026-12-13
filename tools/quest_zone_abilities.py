@@ -73,6 +73,18 @@ and at least one of them waits on a "within N m of a WorldLocation2" prerequisit
 of each SucceedCSI objective of that quest whose unit has no activate spell; the reach is the
 largest such N.
 
+A sixth rule links a spell with an Activate effect to the SucceedCSI objectives on its quest's unit.
+"Use the Cosmoling Cryoflash to freeze Cosmolings running around" (Cosmoling Chaser 6410, and the
+repeatable copies 6532, 9652, 9653: SucceedCSI on Cosmoling 28530, no activate spell) is done with
+Spell4 33426 "Q6410 - Cosmoling Cryoflash - ..." (tooltip, granted by no table, no cast group), whose
+effects are an Activate on its target, a Fluff and a DespawnUnit: the unit is activated and leaves.
+The rule: a quest-tagged, tooltip-bearing, ungranted Spell4 with an Activate (0x07) effect is the
+ability of every SucceedCSI objective whose `data` creature has no activate spell and is the `data`
+of a SucceedCSI objective of the tagged quest (so the copies of a repeatable quest share it); when
+the spell has a cast group, the creature must be in it. The reach is the spell's targetMaxRange. It
+finds Cosmoling Chaser, Cosmotail on the Rocks (Q6250), Call Out the Code (Q8170, "Inspire with
+the Code") and the Confusion Ray of Q6948 (Captain Haku, First Mate Or'tham, Bosun Gaman).
+
 The server then puts it on the quest tracker for that objective while the objective is unfinished,
 as for SpellSuccess objectives (`BezgelorWorld.Quest.Abilities`); what a cast does is designed there.
 
@@ -111,6 +123,7 @@ QUEST_TAG = re.compile(r'^\s*Q(\d{3,5})(?!\d)')
 # "Kick Ball - Q6594 - Ellevar Tract 1.2 - BB5": the tag between dashes (the fourth rule).
 QUEST_TAG_INNER = re.compile(r'\s-\s*Q(\d{3,5})\s*-\s')
 RAVEL_SIGNAL = 0x51
+ACTIVATE = 0x07
 # Effects that give a spell to the player or cast it from another: AddSpell, the Proxy family.
 GRANTING_EFFECTS = {0x39, 0x13, 0x19, 0x1A, 0x5E, 0x60}
 IN_SUB_ZONE = 26
@@ -329,6 +342,46 @@ def place_gated_abilities(spells, effects_of, granted, granted_off_bar, quests, 
     return found
 
 
+def activate_effect_abilities(spells, bases, effects_of, granted, quests, objectives, groups, with_activate):
+    """Ability entries for a spell whose Activate effect lands on its quest's SucceedCSI unit (the sixth rule)."""
+    owner = {}
+    for quest in quests.values():
+        for key in OBJECTIVE_KEYS:
+            if quest.get(key):
+                owner.setdefault(quest[key], quest['ID'])
+    csi_by_creature = {}
+    for objective in objectives.values():
+        if objective['type'] == SUCCEED_CSI and objective['data'] and objective['ID'] in owner:
+            csi_by_creature.setdefault(objective['data'], []).append(objective)
+    found = []
+    for spell in spells:
+        quest_id = quest_tag(spell)
+        if quest_id not in quests or not spell.get('localizedTextIdActionBarTooltip') or spell['ID'] in granted:
+            continue
+        if not any(e['effectType'] == ACTIVATE for e in effects_of.get(spell['ID'], [])):
+            continue
+        base = bases.get(spell.get('spell4BaseIdBaseSpell') or 0) or {}
+        cast_group = group_creatures(groups, base.get('targetGroupIdCastGroup'))
+        quest = quests[quest_id]
+        own = {objectives[quest[k]]['data'] for k in OBJECTIVE_KEYS
+               if quest.get(k) in objectives and objectives[quest[k]]['type'] == SUCCEED_CSI}
+        for creature in sorted(c for c in own if c and c not in with_activate and (not cast_group or c in cast_group)):
+            for objective in csi_by_creature.get(creature, []):
+                found.append({
+                    'quest_id': owner[objective['ID']],
+                    'objective_id': objective['ID'],
+                    'spell4_id': spell['ID'],
+                    'provenance': 'derived',
+                    'basis': ('Spell4 %d is tagged Q%d, has a player tooltip, is granted by no table and has an '
+                              'Activate effect; SucceedCSI objective %d names Creature2 %d, which has no activate '
+                              'spell and is the unit of Q%d\'s own SucceedCSI objective'
+                              % (spell['ID'], quest_id, objective['ID'], creature, quest_id)),
+                    'radius': float(spell.get('targetMaxRange') or 0) or None,
+                    'radius_basis': 'Spell4 %d targetMaxRange' % spell['ID'],
+                })
+    return [{k: v for k, v in a.items() if v is not None} for a in found]
+
+
 def build(db):
     effects = load(db, 'Spell4Effects')
     creatures = by_id(load(db, 'Creature2'))
@@ -406,6 +459,10 @@ def build(db):
     linked = {a['objective_id'] for a in abilities}
     abilities.extend(a for a in place_gated_abilities(load(db, 'Spell4'), effects_of, granted, granted_off_bar,
                                                       quests, objectives, prerequisites, with_activate)
+                     if a['objective_id'] not in linked)
+    linked = {a['objective_id'] for a in abilities}
+    abilities.extend(a for a in activate_effect_abilities(load(db, 'Spell4'), bases, effects_of, granted, quests,
+                                                          objectives, groups, with_activate)
                      if a['objective_id'] not in linked)
     abilities.sort(key=lambda a: (a['quest_id'], a['objective_id'], a['spell4_id']))
     return {

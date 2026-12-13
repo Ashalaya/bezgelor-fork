@@ -72,9 +72,18 @@ defmodule BezgelorRealm.Integration.RealmFlowTest do
       account = Accounts.get_by_email(email)
       {:ok, _} = Accounts.create_suspension(account, "Cheating", nil)
 
+      # The ban ended the token from before it; the answer is still the ban, not an invalid token.
+      assert Accounts.get_by_email(email).game_token == nil
       send_auth(socket, email: email, game_token: token)
 
       assert {:server_auth_denied, <<20::little-32, _::binary>>} = recv_encrypted(socket)
+    end
+
+    test "an account in good standing with a wrong token gets invalid token", %{socket: socket} do
+      {email, _token} = account_with_token()
+      send_auth(socket, email: email, game_token: :crypto.strong_rand_bytes(16))
+
+      assert {:server_auth_denied, <<16::little-32, _::binary>>} = recv_encrypted(socket)
     end
 
     test "a valid game token is accepted and gets the realm info", %{socket: socket} do

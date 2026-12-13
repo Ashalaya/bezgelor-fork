@@ -226,7 +226,12 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
             <% :currencies -> %>
               <.currencies_tab currencies={@currencies} />
             <% :duels -> %>
-              <.duels_tab character={@character} record={@duel_record} duels={@duels} />
+              <.duels_tab
+                character={@character}
+                record={@duel_record}
+                duels={@duels}
+                can_manage={"characters.manage_duels" in @permissions}
+              />
             <% :guilds -> %>
               <.guilds_tab memberships={@guild_memberships} />
             <% :events -> %>
@@ -400,6 +405,7 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
   attr :character, :map, required: true
   attr :record, :map, required: true
   attr :duels, :list, required: true
+  attr :can_manage, :boolean, default: false
 
   defp duels_tab(assigns) do
     ignoring? = Bitwise.band(assigns.character.flags || 0, BezgelorWorld.Zone.DuelHooks.ignore_flag()) != 0
@@ -411,7 +417,7 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
       <div class="flex items-center gap-3 text-sm">
         <span>Ignores duel requests:</span>
         <span id="ignore-duels" class="font-semibold">{if @ignoring?, do: "Yes", else: "No"}</span>
-        <button type="button" class="btn btn-xs btn-outline" phx-click="toggle_ignore_duels">
+        <button :if={@can_manage} type="button" class="btn btn-xs btn-outline" phx-click="toggle_ignore_duels">
           {if @ignoring?, do: "Accept duel requests", else: "Ignore duel requests"}
         </button>
       </div>

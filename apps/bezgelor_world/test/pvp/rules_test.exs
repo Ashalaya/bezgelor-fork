@@ -86,8 +86,9 @@ defmodule BezgelorWorld.Pvp.RulesTest do
       assert BezgelorData.Instances.kind(doc) == :pvp
       red = BezgelorData.Instances.team_start(doc, 0)
       blue = BezgelorData.Instances.team_start(doc, 1)
-      assert elem(red.position, 2) < 0
-      assert elem(blue.position, 2) > 250
+      # The two rows of the sub-zone 4471 with a facing, at the south and north ends.
+      assert red.world_location_id == 7188 and elem(red.position, 2) < 10
+      assert blue.world_location_id == 7189 and elem(blue.position, 2) > 250
       assert BezgelorData.Instances.start(doc, nil) == red
       assert BezgelorWorld.Instances.Rules.kind(797) == :pvp
     end

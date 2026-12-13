@@ -716,6 +716,42 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert Settings.pinatas?()
   end
 
+  test "credits whose currency row cannot be made do not stop the zone, and are written once", ctx do
+    p = player("Rowless", level: 10)
+    a = join(ctx.zone, p, :a)
+    flush(:a)
+    BezgelorWorld.Loot.Commands.run(["pinata", "25"], ctx.zone, a.guid, nil)
+    packet(:a, :server_entity_create)
+    packet(:a, :server_loot_notify)
+    assert [d] = drops(ctx.pid)
+
+    previous = Application.get_env(:bezgelor_db, :write_behind, [])
+
+    Application.put_env(
+      :bezgelor_db,
+      :write_behind,
+      Keyword.merge(previous, base_backoff_ms: 20, max_backoff_ms: 20, max_attempts: 500)
+    )
+
+    on_exit(fn -> Application.put_env(:bezgelor_db, :write_behind, previous) end)
+
+    # No row yet, and none can be made. Both changes are rolled back with the test.
+    BezgelorDb.Repo.query!("DELETE FROM character_currencies WHERE character_id = $1", [p.character.id])
+    BezgelorDb.Repo.query!("ALTER TABLE character_currencies ADD CONSTRAINT test_refuse CHECK (false) NOT VALID")
+
+    Instance.loot(ctx.zone, a.guid, {:loot_item, d.id})
+    packet(:a, :server_channel_update_loot)
+    packet(:a, :server_loot_grant)
+    # No total is known, so none is told.
+    refute_packet(:a, :server_combat_reward)
+    assert Process.alive?(ctx.pid)
+    assert drops(ctx.pid) == []
+
+    BezgelorDb.Repo.query!("ALTER TABLE character_currencies DROP CONSTRAINT test_refuse")
+    :ok = BezgelorDb.WriteBehind.flush(p.character.id)
+    assert DbInventory.get_currency(p.character.id, :gold) == 25
+  end
+
   test "!loot pinata drops a cash pinata at the player's feet, owned by the player, as a kill does",
        ctx do
     p = player("Pinata", level: 10)

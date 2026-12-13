@@ -1,0 +1,253 @@
+defmodule BezgelorWorld.Zone.CreaturesViewDiffIndexTest do
+  @moduledoc """
+  `Zone.Creatures.view_diff/7` answers from the spatial index (the creatures filed in the cells the forget
+  range touches) and gives what the walk of every creature gives: the same newcomers in the same order, the
+  same leavers, on a randomised zone with standing, moving, wandering, patrolling, dead and despawned
+  creatures, with known and hidden sets of every kind (guids near, far, gone from the zone). `view_diff/7`
+  follows the creature index switch: with it off, or in the sampled check, it walks.
+  """
+  use ExUnit.Case, async: false
+
+  alias BezgelorCore.{AI, Spline}
+  alias BezgelorWorld.Zone.{CreatureCombat, CreatureIndex, Creatures}
+
+  @world 1
+  @view 200.0
+  @forget 220.0
+
+  setup do
+    previous = CreatureIndex.settings()
+    on_exit(fn -> CreatureIndex.put_settings(previous.use, previous.check_every) end)
+    :ok
+  end
+
+  defp t0, do: System.monotonic_time(:millisecond)
+
+  # A zone of `count` creatures in a square of `side` metres around (5000, 5000), a mix of states: with `:varied`
+  # about half of them are not simply standing, with `:calm` (a real zone) about 3 in 100.
+  defp zone(count, side, seed, now, mix \\ :varied) do
+    :rand.seed(:exsss, seed)
+    at = fn -> 5000.0 + (:rand.uniform() - 0.5) * side end
+
+    cs =
+      Enum.reduce(1..count, Creatures.new(@world), fn i, cs ->
+        {{:ok, guid}, cs} = Creatures.spawn(cs, rem(i, 3) + 1, {at.(), 0.0, at.()})
+        kind =
+          case mix do
+            :varied -> :rand.uniform(12)
+            :calm -> if :rand.uniform(100) <= 3, do: :rand.uniform(8), else: 99
+          end
+
+        shape(cs, guid, kind, now, at)
+      end)
+
+    cs
+  end
+
+  defp shape(cs, guid, kind, now, at) do
+    start = Creatures.get(cs, guid, now).entity.position
+
+    case kind do
+      # Dead (a corpse stays in view).
+      1 ->
+        kill(cs, guid, now)
+
+      # Dead and despawned (does not).
+      2 ->
+        cs |> kill(guid, now) |> Creatures.despawn_corpse(guid)
+
+      # A wander leg under way.
+      kind when kind in [3, 4] ->
+        finish = {elem(start, 0) + 80.0 * (:rand.uniform() - 0.5), 0.0, elem(start, 2) + 80.0 * (:rand.uniform() - 0.5)}
+
+        Creatures.update(cs, guid, fn c ->
+          %{c | ai: AI.start_wander(c.ai, [start, finish], 20_000, now - 5_000), entity: %{c.entity | position: finish}}
+        end)
+
+      # A combat move leg, partly done.
+      5 ->
+        finish = {at.(), 0.0, at.()}
+
+        Creatures.update(cs, guid, fn c ->
+          Map.put(c, :move, %{from: start, to: finish, started_at: now - 200, arrives_at: now + 800})
+        end)
+
+      # A patrol spline (filed as mobile: every query checks it).
+      6 ->
+        {x, _, z} = start
+        nodes = for d <- [0.0, 10.0, 20.0, 30.0], do: %{position: {x + d, 0.0, z}, delay: 0.0, frame_time: 0.0}
+        {:ok, spline} = Spline.new(1, nodes, 1, 0, 8.0)
+        ai = AI.new(start, patrol_spline: spline, patrol_spline_elapsed: 0.0)
+
+        Creatures.update(cs, guid, fn c ->
+          %{c | ai: %{ai | state: :patrol, movement_start_time: now - 1_000}}
+        end)
+
+      # A very long leg (filed as mobile).
+      7 ->
+        finish = {elem(start, 0) + 6_000.0, 0.0, elem(start, 2) + 6_000.0}
+
+        Creatures.update(cs, guid, fn c ->
+          Map.put(c, :move, %{from: start, to: finish, started_at: now - 500, arrives_at: now + 20_000})
+        end)
+
+      # Despawned alive (a quest object used up).
+      8 ->
+        Creatures.update(cs, guid, &Map.put(&1, :despawned, true))
+
+      _ ->
+        cs
+    end
+  end
+
+  defp kill(cs, guid, now) do
+    case Creatures.damage(cs, guid, 0, 10_000_000, now) do
+      {{:ok, :killed, _}, cs} -> cs
+      {_, cs} -> cs
+    end
+  end
+
+  # Where each creature is now, and a few points that are not creatures (the player's own position).
+  defp queries(cs, now, count) do
+    own = for c <- Creatures.list(cs), do: CreatureCombat.current_position(c, now)
+    some = Enum.take_random(own, count)
+    free = for _ <- 1..count, do: {5000.0 + (:rand.uniform() - 0.5) * 900, 0.0, 5000.0 + (:rand.uniform() - 0.5) * 900}
+    far = [{-9_000.0, 0.0, -9_000.0}, {5000.0, 0.0, 5000.0}, {5000.0 + @forget, 0.0, 5000.0}]
+    some ++ free ++ far
+  end
+
+  # A known set of the kinds a connection holds: some creatures now near, some far away, some gone.
+  defp known_and_hidden(cs, position, now) do
+    guids = cs |> Creatures.list() |> Enum.map(& &1.entity.guid)
+    near = for g <- guids, c = Creatures.get(cs, g, now), dist(c.entity.position, position) <= @view * 1.2, do: g
+    {nearish, farish} = {Enum.take_random(near, div(length(near), 2)), Enum.take_random(guids, 20)}
+    gone = [0x7FFF_0001, 0x7FFF_0002]
+    known = MapSet.new(nearish ++ farish ++ gone)
+    hidden = MapSet.new(Enum.take_random(near, 3) ++ Enum.take_random(guids, 3))
+    {known, hidden}
+  end
+
+  defp dist({x1, y1, z1}, {x2, y2, z2}), do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+
+  defp assert_same(cs, position, known, hidden, now, label) do
+    walked = Creatures.view_diff_walk(cs, position, @view, @forget, known, hidden, now)
+    indexed = Creatures.view_diff_index(cs, position, @view, @forget, known, hidden, now)
+    assert indexed == walked, "index and walk differ at #{inspect(position)} (#{label})"
+    walked
+  end
+
+  describe "the index gives the walk's answer" do
+    test "on a dense random zone, newcomer order included" do
+      now = t0()
+      cs = zone(900, 700.0, {11, 12, 13}, now)
+      {total_in, total_out} = {:counters.new(1, []), :counters.new(1, [])}
+
+      for position <- queries(cs, now, 40) do
+        {known, hidden} = known_and_hidden(cs, position, now)
+        {entering, leaving} = assert_same(cs, position, known, hidden, now, "dense")
+        :counters.add(total_in, 1, length(entering))
+        :counters.add(total_out, 1, length(leaving))
+      end
+
+      # The test means something only if views were not empty: newcomers, and leavers.
+      assert :counters.get(total_in, 1) > 200
+      assert :counters.get(total_out, 1) > 50
+    end
+
+    test "on a sparse zone, with nothing known and everything known" do
+      now = t0()
+      cs = zone(300, 6_000.0, {21, 22, 23}, now)
+      all = cs |> Creatures.list() |> MapSet.new(& &1.entity.guid)
+
+      for position <- queries(cs, now, 25) do
+        assert_same(cs, position, MapSet.new(), MapSet.new(), now, "nothing known")
+        assert_same(cs, position, all, MapSet.new(), now, "everything known")
+        assert_same(cs, position, MapSet.new(), all, now, "everything hidden")
+      end
+    end
+
+    test "several seeds, a view range inside and beyond the forget range's cell box" do
+      now = t0()
+
+      for seed <- 1..6 do
+        cs = zone(400, 500.0, {seed, 7, 9}, now)
+
+        for position <- queries(cs, now, 8) do
+          {known, hidden} = known_and_hidden(cs, position, now)
+
+          for {view, forget} <- [{200.0, 220.0}, {40.0, 60.0}, {200.0, 200.0}, {10.0, 10.0}, {600.0, 650.0}] do
+            walked = Creatures.view_diff_walk(cs, position, view, forget, known, hidden, now)
+            indexed = Creatures.view_diff_index(cs, position, view, forget, known, hidden, now)
+            assert indexed == walked, "seed #{seed} at #{inspect(position)} view #{view} forget #{forget}"
+          end
+        end
+      end
+    end
+
+    test "a range too wide for the index walks, and a struct without an index walks" do
+      now = t0()
+      cs = zone(200, 500.0, {31, 32, 33}, now)
+      position = {5000.0, 0.0, 5000.0}
+      {known, hidden} = known_and_hidden(cs, position, now)
+
+      wide = Creatures.view_diff_index(cs, position, 20_000.0, 21_000.0, known, hidden, now)
+      assert wide == Creatures.view_diff_walk(cs, position, 20_000.0, 21_000.0, known, hidden, now)
+
+      bare = %{cs | grid: nil}
+      assert Creatures.view_diff_index(bare, position, @view, @forget, known, hidden, now) ==
+               Creatures.view_diff_walk(cs, position, @view, @forget, known, hidden, now)
+    end
+
+    test "on the zone's own tick-by-tick changes: a creature dies, despawns, moves" do
+      now = t0()
+      cs = zone(500, 600.0, {41, 42, 43}, now)
+      position = {5000.0, 0.0, 5000.0}
+      {known, hidden} = known_and_hidden(cs, position, now)
+
+      Enum.reduce(1..6, cs, fn n, cs ->
+        guids = cs |> Creatures.list() |> Enum.map(& &1.entity.guid) |> Enum.take_random(15)
+
+        cs =
+          Enum.reduce(guids, cs, fn g, cs ->
+            shape(cs, g, :rand.uniform(12), now + n * 300, fn -> 5000.0 + (:rand.uniform() - 0.5) * 600 end)
+          end)
+
+        assert_same(cs, position, known, hidden, now + n * 1_000, "step #{n}")
+        cs
+      end)
+    end
+  end
+
+  describe "view_diff/7 follows the creature index switch" do
+    test "on, off and the sampled check give the same answer" do
+      now = t0()
+      cs = zone(600, 600.0, {51, 52, 53}, now)
+      position = {5000.0, 0.0, 5000.0}
+      {known, hidden} = known_and_hidden(cs, position, now)
+      expected = Creatures.view_diff_walk(cs, position, @view, @forget, known, hidden, now)
+
+      for {use?, every} <- [{true, 0}, {false, 0}, {false, 1}, {true, 1}] do
+        CreatureIndex.put_settings(use?, every)
+
+        assert Creatures.view_diff(cs, position, @view, @forget, known, hidden, now) == expected,
+               "use #{use?}, check every #{every}"
+      end
+    end
+
+    test "with the index on, the walk is not made" do
+      now = t0()
+      cs = zone(5_000, 3_000.0, {61, 62, 63}, now, :calm)
+      position = {5000.0, 0.0, 5000.0}
+      {known, hidden} = known_and_hidden(cs, position, now)
+      CreatureIndex.put_settings(true, 0)
+
+      time = fn fun -> elem(:timer.tc(fn -> for _ <- 1..20, do: fun.() end), 0) end
+      indexed = time.(fn -> Creatures.view_diff(cs, position, @view, @forget, known, hidden, now) end)
+      walked = time.(fn -> Creatures.view_diff_walk(cs, position, @view, @forget, known, hidden, now) end)
+
+      # 5,000 creatures of which about 3 % are near: the index looks at those only. (A coarse
+      # bound; the zone-51 numbers are in the bench.)
+      assert indexed * 3 < walked, "indexed #{indexed} us, walked #{walked} us"
+    end
+  end
+end

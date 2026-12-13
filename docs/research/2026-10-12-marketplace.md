@@ -75,7 +75,7 @@ default (the Lua refuses "guest" accounts without it).
 | Quantity per order 1 to 200 | reference (1081, checked by the UI) |
 | Orders open per side: reward property CommodityOrders (3, more with entitlements) | reference (table); per side: derived (`RefreshStoreLink` compares each side against the maximum) |
 | Listings open at once: AuctionListings; auctions led at once: AuctionBids | reference (table, `GetMaxAuctions`, `GetMaxBids`) |
-| A listing costs a fee shown as "cost to post": 25% of the item's vendor sell price, at least 100 copper, per item, times the stack | derived (`GetItemAuctionCost` runs GameFormula 1049 over ItemInfo +0x58, the first sell entry; corrected 2026-12-10, it was first read as the item value); that it is a fee that is **not refunded** (also when the item sells): guess |
+| A listing costs a fee shown as "cost to post": 25% of the item's vendor sell price, at least 100 copper, per item, times the stack | derived (`GetItemAuctionCost` runs GameFormula 1049 over the sell price; corrected 2026-12-10, it was first read as the item value); that it is a fee that is **not refunded** (also when the item sells): guess |
 | The CX has Buy Now and Sell Now (`ForceImmediate`) and ordinary buy and sell orders | reference (Lua: four tabs, `SetForceImmediate`) |
 | The CX shows, per side, the best price for 1, 10 and 50 units, and the number available | reference (`tStats`, `arBuyOrderPrices` with `nCount`); "average of the best N units": derived (the tooltip says "Top N", the Buy Now window "Average buy price") |
 | Orders match by price, then time, at the resting order's price | guess (the usual rule) |
@@ -253,9 +253,9 @@ makes them fail.
    server refuses shows as "invalid item".
 4. **The listing fee shown by the window** (`CreateSellOrderCostBox`) is the
    client's own calculation. Answered 2026-12-10: the server charged
-   `max(100, 25% x value x quantity)`, about 6.7 times the shown cost; the
-   client takes 25% of the vendor sell price per item, and the server now
-   does the same (`Rules.listing_fee/3`).
+   `max(100, 25% x value x quantity)`; the client takes 25% of the vendor sell
+   price with the minimum per item, and the server now does the same
+   (`Rules.listing_fee/3`).
 5. Does `Price` in the order list mean the total or the unit price? We send the
    total of what is left.
 6. Is the refund of the listing fee on a sale expected? We keep it as a sink.

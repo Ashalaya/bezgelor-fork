@@ -18,6 +18,9 @@ defmodule BezgelorData.Provenance do
 
   @classes ~w(reference derived guess)
 
+  # Written by tools/extract/extract_all.py beside the tables it extracted.
+  @extract_manifest "manifest.json"
+
   @type record :: %{
           file: String.t(),
           area: String.t(),
@@ -41,9 +44,12 @@ defmodule BezgelorData.Provenance do
   @doc """
   Every JSON file under the data directories, relative to them: the committed `priv/data` and the
   extracted client tables (`BezgelorData.DataDir.extracted/0`, when that directory is there).
+
+  The extractor's `manifest.json` at the top of a directory (`tools/extract/extract_all.py`: each
+  file's digest, size and producer) is a list of the files, not data, and is left out.
   """
-  def data_files do
-    [data_dir(), BezgelorData.DataDir.extracted()]
+  def data_files(dirs \\ [data_dir(), BezgelorData.DataDir.extracted()]) do
+    dirs
     |> Enum.filter(&File.dir?/1)
     |> Enum.flat_map(fn dir ->
       dir
@@ -51,6 +57,7 @@ defmodule BezgelorData.Provenance do
       |> Path.wildcard()
       |> Enum.map(&Path.relative_to(&1, dir))
     end)
+    |> Enum.reject(&(&1 == @extract_manifest))
     |> Enum.uniq()
     |> Enum.sort()
   end

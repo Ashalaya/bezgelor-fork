@@ -1,6 +1,7 @@
 defmodule BezgelorPortalWeb.ClientIp do
   @moduledoc """
-  The address of the visitor behind a LiveView socket, for rate limits.
+  The address of the visitor behind a LiveView socket, and the key rate limits count it under
+  (`rate_limit_key/2`: an IPv6 client by its /64).
 
   The portal listens on loopback behind Caddy (deploy/caddy-site.tmpl), so the socket's peer is
   always the proxy and every visitor would share one address. Caddy sets `X-Forwarded-For` to the
@@ -13,6 +14,22 @@ defmodule BezgelorPortalWeb.ClientIp do
   """
 
   @doc """
+  The client's address of a LiveView, in its `mount/3` (the connect info is there only then).
+  `"unknown"` before the socket is connected, when no event can arrive.
+  """
+  @spec from_socket(Phoenix.LiveView.Socket.t()) :: String.t()
+  def from_socket(socket) do
+    if Phoenix.LiveView.connected?(socket) do
+      from_connect_info(
+        Phoenix.LiveView.get_connect_info(socket, :peer_data),
+        Phoenix.LiveView.get_connect_info(socket, :x_headers)
+      )
+    else
+      "unknown"
+    end
+  end
+
+  @doc """
   The client's address as text, from the socket's `:peer_data` and `:x_headers` connect info.
   Returns `"unknown"` when neither gives an address.
   """
@@ -23,6 +40,20 @@ defmodule BezgelorPortalWeb.ClientIp do
     case peer do
       nil -> "unknown"
       address -> if loopback?(address), do: forwarded(x_headers) || format(address), else: format(address)
+    end
+  end
+
+  @doc """
+  The key a rate limit counts the client under: its IPv4 address, or the /64 network of its IPv6
+  address (`"2001:db8:1:2::/64"`), since one household or host usually holds a whole /64 and
+  could otherwise take a fresh address for every attempt. The same keys as the login counts
+  (`BezgelorAuth.LoginThrottle.ip_key/1`). `"unknown"` when there is no address.
+  """
+  @spec rate_limit_key(map() | nil, [{String.t(), String.t()}] | nil) :: String.t()
+  def rate_limit_key(peer_data, x_headers) do
+    case from_connect_info(peer_data, x_headers) do
+      "unknown" -> "unknown"
+      address -> BezgelorAuth.LoginThrottle.ip_key(address)
     end
   end
 

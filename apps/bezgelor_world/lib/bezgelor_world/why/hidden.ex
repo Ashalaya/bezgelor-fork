@@ -104,7 +104,7 @@ defmodule BezgelorWorld.Why.Hidden do
          false <- VisibilityGates.shown?(gate, log),
          {_, [_ | _]} = needs <- needed(gate, log, 0) do
       # A prop whose unit is its open look (the Levian Bay gate): hidden means shut.
-      if VisibilityGates.designed?(creature_id),
+      if VisibilityGates.shut_prop?(creature_id),
         do: "The #{name || "way"} stays shut for you #{render(needs)}.",
         else: "#{name || "It"} is hidden from you #{render(needs)}."
     else

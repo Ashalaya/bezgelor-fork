@@ -125,6 +125,58 @@ defmodule BezgelorPortal.Notifier do
   end
 
   @doc """
+  Tell an account's owner that someone tried to create an account with their address. The
+  sign-up page answers such an attempt as it answers a new account (it does not tell which
+  addresses are registered), so this mail is how the owner learns of it.
+  """
+  @spec deliver_existing_account_notice(Account.t()) :: {:ok, Swoosh.Email.t()} | {:error, any()}
+  def deliver_existing_account_notice(account) do
+    sign_in = url("/login")
+    reset = url("/forgot-password")
+
+    text = """
+    Someone tried to create a Bezgelor account with this email address.
+
+    This address already has an account, so no new account was created. If it was you, sign in
+    at #{sign_in}. If you have forgotten your password, you can reset it at #{reset}.
+
+    If it was not you, you can ignore this email. Your account has not changed.
+
+    --
+    Bezgelor
+    """
+
+    html = """
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="UTF-8"></head>
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333;">
+      <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="text-align: center; padding: 20px 0;">
+          <img src="#{logo_url()}" alt="Bezgelor" width="200" style="display: block; margin: 0 auto; width: 200px; max-width: 100%; height: auto; border: 0;">
+        </div>
+        <div style="background: #f9fafb; border-radius: 8px; padding: 30px; margin: 20px 0;">
+          <p>Someone tried to create a Bezgelor account with this email address.</p>
+          <p>This address already has an account, so no new account was created. If it was you,
+            <a href="#{sign_in}">sign in</a>. If you have forgotten your password, you can
+            <a href="#{reset}">reset it</a>.</p>
+          <p>If it was not you, you can ignore this email. Your account has not changed.</p>
+        </div>
+      </div>
+    </body>
+    </html>
+    """
+
+    new()
+    |> to(account.email)
+    |> from(@from_email)
+    |> subject("You already have a Bezgelor account")
+    |> html_body(html)
+    |> text_body(text)
+    |> Mailer.deliver()
+  end
+
+  @doc """
   Send email change verification to a new email address.
 
   The token encodes both the account ID and the new email address.

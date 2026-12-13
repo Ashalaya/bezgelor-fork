@@ -107,6 +107,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     case Tradeskills.learn(ctx.character, learn, drop) do
       {:ok, _} = ok ->
         BezgelorWorld.Tradeskills.QuestHooks.learned(ctx.session)
+        tradeskills_changed(ctx.session)
         ok
 
       # Said out loud: the trainer's window shows nothing for a refusal
@@ -178,6 +179,14 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     with world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid] do
       BezgelorWorld.Zone.Instance.refresh_equipment({world_id, session[:instance_id] || 1}, guid)
+    end
+  end
+
+  # A newly learned or dropped tradeskill changes the harvesting abilities the zone keeps for the player.
+  defp tradeskills_changed(session) do
+    with world_id when not is_nil(world_id) <- session[:world_id],
+         guid when not is_nil(guid) <- session[:entity_guid] do
+      BezgelorWorld.Zone.Instance.tradeskills_changed({world_id, session[:instance_id] || 1}, guid)
     end
   end
 

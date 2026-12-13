@@ -4,26 +4,30 @@ defmodule BezgelorWorld.Scripts.Kraggar do
   encounter block in `world-bosses.json` (phases, ability rotation, tuning) plus
   the mechanics his Spell4 rows imply (Level 2). Research:
   `docs/world-bosses/kraggar.md`, `docs/research/2026-10-12-kraggar.md`. Every
-  cadence, threshold and armor value is a **guess** (no guide publishes them);
-  the spells, cast times, telegraphs, damage coefficients and Moments of
-  Opportunity are **derived** from the client's tables.
+  cadence, threshold and armor value is a **guess** (no guide publishes them)
+  unless it says otherwise; the spells, cast times, telegraphs, damage
+  coefficients and Moments of Opportunity are **derived** from the client's
+  tables.
 
-    * **Interrupt armor.** Infinite while he does anything else. The four
-      earthquakes (Spell4 66694 / 83056 / 83057 / 83058, one per phase) and
-      Boulder Collapse (83021) are the casts the client gave their own Moment
-      of Opportunity spells ("MoO - 5s - Ignore CC - Earthquake" 83016 and "MoO -
-      4s - Ignore CC - Collapse" 83048, derived), so they are interruptible:
-      while one is being cast his armor is 3 for a quake and 5 for the
-      Collapse (guess; a 20-player group has the interrupts to break it).
+    * **Interrupt armor.** Infinite, except while he casts Boulder Collapse
+      (83021): the client gave it its own Moment of Opportunity spell ("MoO -
+      4s - Ignore CC - Collapse" 83048, derived), so his armor is 5 for its
+      bar (guess; a 20-player group has the interrupts to break it).
       Interrupted: his Moment of Opportunity (the 50% damage window of the
-      combat rules) and the cast stops. Completed: the quake or the Collapse
-      goes off.
-    * **Earthquake.** A quake that is not interrupted shakes everyone within
-      its range (30 m, Spell4 range) once a second for its channel (7, 8, 9 or
-      10 s), 1.2 x assault power a pulse (Spell4Effects, derived). The spell
-      has no telegraph, so the spell pipeline would hit nobody (a creature's
-      telegraph-less spell hits its target; he casts it on himself): designed,
-      the script deals the pulses itself, with the players' armor.
+      combat rules) and the cast stops. Completed: the Collapse goes off.
+    * **Earthquake** (Spell4 66694 / 83056 / 83057 / 83058, one per phase).
+      Cannot be interrupted: a recording of the raid (2018-04-07) shows the
+      padlock of infinite armor on his target frame through all four quakes'
+      bars (reference). The client also has "MoO - 5s - Ignore CC -
+      Earthquake" (83016), which nothing casts: a recording from 2015 shows an
+      earlier version, a 30 s quake with armor 8. A quake shakes everyone
+      within its range (30 m, Spell4 range) on its channel's pulses, from 3 s
+      and once a second to the end of its bar (7, 8, 9 or 10 s, derived; the
+      bar lengths match the recording), 1.2 x assault power a pulse
+      (Spell4Effects, derived). The spell has no telegraph, so the spell
+      pipeline would hit nobody (a creature's telegraph-less spell hits its
+      target; he casts it on himself): designed, the script deals the pulses
+      itself, with the players' armor.
     * **Rending Tremor** (83030, "Raid Dmg"): the Collapse's proxy, range 200,
       3.5 x assault power. Designed as above: when a Collapse completes, every
       player in the zone takes it once, with their armor. The Collapse's own
@@ -46,23 +50,18 @@ defmodule BezgelorWorld.Scripts.Kraggar do
 
   alias BezgelorWorld.Script.{Context, Encounter}
   alias BezgelorWorld.Scripts.BossKit
+  alias BezgelorWorld.Spell.CastMethod
 
   @quakes [66_694, 83_056, 83_057, 83_058]
-  # Channel length of each quake (Spell4 channelMaxTime): 7, 8, 9 and 10 s, one pulse a second.
-  @quake_channel_ms %{66_694 => 7_000, 83_056 => 8_000, 83_057 => 9_000, 83_058 => 10_000}
-  @quake_pulse_ms 1_000
   @quake_range 30.0
   @quake_power 1.2
   @collapse 83_021
   @tremor_power 3.5
   @tremor_range 200.0
-  @moo_quake 83_016
   @moo_collapse 83_048
-  # Spell4 castTime: a quake's 3.0 s bar, Collapse's 8.1 s.
-  @quake_cast_ms 3_000
+  # Spell4 castTime: Collapse's 8.1 s bar.
   @collapse_cast_ms 8_100
-  # Interrupt armor while the cast is on (guess).
-  @quake_armor 3
+  # Interrupt armor while the Collapse is cast (guess).
   @collapse_armor 5
 
   @rock_toss [64_967, 83_052]
@@ -78,9 +77,21 @@ defmodule BezgelorWorld.Scripts.Kraggar do
   # The Rock Toss proxy lands 1.2 s after the cast starts (Spell4 64993's cast time).
   @field_delay_ms 1_300
 
-  @doc "The interrupt armor of a quake / the Collapse (guess)."
-  def armor(:quake), do: @quake_armor
+  @doc "His interrupt armor while he casts Boulder Collapse (guess)."
   def armor(:collapse), do: @collapse_armor
+
+  @doc """
+  When a quake's pulses land, in ms after its cast starts: the spell's own
+  channel (`Spell.CastMethod.schedule/2`), the first after channelInitialDelay
+  (3 s), then one each channelPulseTime (1 s) to channelMaxTime, where the
+  client's cast bar ends (7, 8, 9 or 10 s).
+  """
+  def quake_pulses(spell4_id) do
+    case BezgelorData.Store.get(:spells, spell4_id) do
+      {:ok, spell4} -> spell4 |> CastMethod.schedule(0) |> Map.fetch!(:steps) |> Enum.map(& &1.at)
+      _ -> []
+    end
+  end
 
   @impl true
   def on_load(ctx) do
@@ -115,23 +126,16 @@ defmodule BezgelorWorld.Scripts.Kraggar do
     end
   end
 
-  def on_timer({:quake_pulse, left}, _data, ctx), do: quake_pulse(left, ctx)
+  def on_timer({:quake_pulse, _at}, _data, ctx), do: quake_pulse(ctx)
   def on_timer({:field_start, id}, _data, ctx), do: field_start(id, ctx)
   def on_timer({:field_tick, id}, _data, ctx), do: field_tick(id, ctx)
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
   @impl true
   def on_interrupted(spell4_ids, ctx) do
-    case state(ctx).casting do
-      :quake ->
-        if Enum.any?(spell4_ids, &(&1 in @quakes)), do: moment(:quake, @moo_quake, ctx), else: :ok
-
-      :collapse ->
-        if @collapse in spell4_ids, do: moment(:collapse, @moo_collapse, ctx), else: :ok
-
-      _ ->
-        :ok
-    end
+    if state(ctx).casting == :collapse and @collapse in spell4_ids,
+      do: moment(:collapse, @moo_collapse, ctx),
+      else: :ok
   end
 
   @impl true
@@ -142,7 +146,8 @@ defmodule BezgelorWorld.Scripts.Kraggar do
 
   # -- casts -------------------------------------------------------------------------
 
-  defp after_cast(spell, _target, ctx) when spell in @quakes, do: armor_on(:quake, spell, @quake_armor, @quake_cast_ms, ctx)
+  # A quake cannot be interrupted (his armor stays infinite): its pulses follow its channel.
+  defp after_cast(spell, _target, _ctx) when spell in @quakes, do: for(at <- quake_pulses(spell), do: {:timer, {:quake_pulse, at}, at})
   defp after_cast(@collapse, _target, ctx), do: armor_on(:collapse, @collapse, @collapse_armor, @collapse_cast_ms, ctx)
 
   defp after_cast(spell, target, ctx) when spell in @rock_toss and is_integer(target) do
@@ -176,12 +181,7 @@ defmodule BezgelorWorld.Scripts.Kraggar do
     Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Kraggar", mechanic: Atom.to_string(kind), outcome: outcome})
   end
 
-  # What a completed cast does: the quake starts its pulses; the Collapse's Rending Tremor hits everyone.
-  defp completed(:quake, spell, _ctx) do
-    pulses = div(Map.fetch!(@quake_channel_ms, spell), @quake_pulse_ms)
-    [{:timer, {:quake_pulse, pulses}, @quake_pulse_ms}]
-  end
-
+  # What a completed Collapse does: its Rending Tremor hits everyone.
   defp completed(:collapse, _spell, ctx) do
     Logger.info("[Script] Kraggar: Rending Tremor", zone_id: ctx.world_id)
     hurt_players(ctx, @tremor_range, @tremor_power)
@@ -189,12 +189,8 @@ defmodule BezgelorWorld.Scripts.Kraggar do
 
   # -- Earthquake -------------------------------------------------------------------
 
-  defp quake_pulse(left, ctx) do
-    if state(ctx).phase == nil do
-      :ok
-    else
-      hurt_players(ctx, @quake_range, @quake_power) ++ if(left > 1, do: [{:timer, {:quake_pulse, left - 1}, @quake_pulse_ms}], else: [])
-    end
+  defp quake_pulse(ctx) do
+    if state(ctx).phase == nil, do: :ok, else: hurt_players(ctx, @quake_range, @quake_power)
   end
 
   # -- Seized Earth -----------------------------------------------------------------

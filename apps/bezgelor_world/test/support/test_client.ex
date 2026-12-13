@@ -16,6 +16,7 @@ defmodule BezgelorWorld.TestClient do
 
   alias BezgelorCrypto.PacketCrypt
   alias BezgelorProtocol.{ClientOracle, Framing, Opcode, PacketWriter}
+  alias BezgelorWorld.WireRecording
 
   defstruct socket: nil,
             crypt: nil,
@@ -35,19 +36,35 @@ defmodule BezgelorWorld.TestClient do
             seen_by_opcode: %{},
             # `timestamps/1`: when each packet came off the socket, as
             # {opcode, monotonic ms}, oldest first (before any oracle check).
-            arrivals: nil
+            arrivals: nil,
+            # `connect(port, record: path)`: the session written as JSON lines
+            # (BezgelorWorld.WireRecording); nil when not recording (the default).
+            recorder: nil
 
   @type t :: %__MODULE__{}
 
-  @doc "Connect to a world listener and read its ServerHello."
-  @spec connect(non_neg_integer()) :: t()
-  def connect(port) do
+  @doc """
+  Connect to a world listener and read its ServerHello.
+
+  `record: path` writes the session to `path` as JSON lines (`BezgelorWorld.WireRecording`,
+  replayed by `BezgelorWorld.WireReplay`), with `scenario:` as the header's description.
+  Nothing is recorded without it.
+  """
+  @spec connect(non_neg_integer(), keyword()) :: t()
+  def connect(port, opts \\ []) do
     {:ok, socket} = :gen_tcp.connect(~c"localhost", port, [:binary, active: false])
+
+    recorder =
+      case Keyword.fetch(opts, :record) do
+        {:ok, path} -> WireRecording.open(path, scenario: Keyword.get(opts, :scenario, ""))
+        :error -> nil
+      end
 
     client = %__MODULE__{
       socket: socket,
       crypt: PacketCrypt.new(PacketCrypt.key_from_auth_build()),
-      oracle?: ClientOracle.available?()
+      oracle?: ClientOracle.available?(),
+      recorder: recorder
     }
 
     {client, _hello} = expect(client, :server_hello)
@@ -66,18 +83,23 @@ defmodule BezgelorWorld.TestClient do
       |> PacketWriter.write_uint32(3)
       |> PacketWriter.to_binary()
 
+    # Never written to a recording: the message is redacted, and the recorder refuses any
+    # other line that holds these.
+    client = add_secrets(client, [session_key, email])
     client = send_packet(client, :client_hello_realm, payload)
     %{client | crypt: PacketCrypt.new(PacketCrypt.key_from_ticket(session_key))}
   end
 
   @doc "Send a client packet (opcode atom, payload) inside ClientEncrypted."
   @spec send_packet(t(), atom(), binary()) :: t()
-  def send_packet(client, opcode, payload) do
+  def send_packet(client, opcode, payload), do: send_packet(client, opcode, payload, [])
+
+  defp send_packet(client, opcode, payload, record_opts) do
     inner = <<Opcode.to_integer(opcode)::little-16, payload::binary>>
     {:ok, encrypted} = PacketCrypt.encrypt(client.crypt, inner)
     wrapped = <<byte_size(encrypted) + 4::little-32, encrypted::binary>>
     :ok = :gen_tcp.send(client.socket, Framing.frame_packet(Opcode.to_integer(:client_encrypted), wrapped))
-    client
+    record(client, :client, Opcode.to_integer(opcode), opcode, payload, record_opts)
   end
 
   @doc """
@@ -139,8 +161,23 @@ defmodule BezgelorWorld.TestClient do
   @doc "Drop what's in the inbox."
   def clear(client), do: %{client | inbox: []}
 
-  @doc "Close the connection."
-  def close(client), do: :gen_tcp.close(client.socket)
+  @doc "Close the connection (and the recording, if any: the client closed it)."
+  def close(client) do
+    if client.recorder, do: WireRecording.close(client.recorder, :client)
+    :gen_tcp.close(client.socket)
+  end
+
+  @doc "The recorded session so far (`BezgelorWorld.WireRecording.events/1`), or [] when not recording."
+  def recorded_events(%{recorder: nil}), do: []
+  def recorded_events(client), do: WireRecording.events(client.recorder)
+
+  defp add_secrets(%{recorder: nil} = client, _secrets), do: client
+  defp add_secrets(client, secrets), do: %{client | recorder: WireRecording.add_secrets(client.recorder, secrets)}
+
+  defp record(%{recorder: nil} = client, _from, _opcode, _name, _payload, _opts), do: client
+
+  defp record(client, from, opcode, name, payload, opts),
+    do: %{client | recorder: WireRecording.message(client.recorder, from, opcode, name, payload, opts)}
 
   defp receive_until(client, deadline, opcode) do
     left = deadline - System.monotonic_time(:millisecond)
@@ -166,12 +203,13 @@ defmodule BezgelorWorld.TestClient do
     at = System.monotonic_time(:millisecond)
     {:ok, frames, rest} = Framing.parse_packets(client.buffer <> data)
 
-    packets =
-      for {opcode, payload} <- frames do
+    {packets, client} =
+      Enum.map_reduce(frames, client, fn {opcode, payload}, client ->
         {opcode, payload} = unwrap(client, opcode, payload)
         name = case Opcode.from_integer(opcode), do: ({:ok, n} -> n; _ -> opcode)
-        {name, payload}
-      end
+        client = record(client, :server, opcode, if(is_atom(name), do: name), payload, [])
+        {{name, payload}, client}
+      end)
 
     # One emulator process per check: run a batch's checks side by side (a
     # zone sends hundreds of entities on entry).
@@ -231,7 +269,7 @@ defmodule BezgelorWorld.TestClient do
   # Like the real client (WildStar64.exe 0x14057a630): a ServerMovementControl is answered with
   # 0x0635 (Server0635 in NexusForever) carrying its ticket, before the unit is moved again.
   defp acknowledge({:server_movement_control, <<ticket::little-32, _::binary>>}, client),
-    do: send_packet(client, :server0635, <<ticket::little-32>>)
+    do: send_packet(client, :server0635, <<ticket::little-32>>, auto: true)
 
   defp acknowledge(_packet, client), do: client
 

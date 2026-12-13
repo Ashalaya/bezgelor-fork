@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Challenge do
       target like the others, or with target 0 the touches of its challenge
       NPCs (`touch_creatures/1`: Flitterfly Chaser's flitterflies) when it has
       some, or with a reward pane the uses of the pane's units (Frantic Field
-      Medicine's wounded; `pane_counts?/1`), else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
+      Medicine's wounded; `pane_counts?/1`; with a target too, Help Wanted's wine glasses), else reaching its indicator location; Item (4) and Collect (5) kills or uses (activations) of the
       units in `targetGroupIdRewardPane` (designed: a drop each). The panes say
       which: of the 75 Collect challenges, 36 panes hold only challenge objects
       (Creature2 creation type 8, such as Pilfering Pearls' Seaspine Mollusk, used
@@ -75,9 +75,14 @@ defmodule BezgelorWorld.Challenge do
   @type_collect 5
   @type_checklist 7
 
+  # Challenge 415's client objective text requires reaching the Canopy Tree base without falling damage.
+  @careful_descent 415
+  @careful_descent_objective 250_553
+
   # `inside`: the challenges whose start place the player stood in at the last check
-  # (`arrived/3` starts a challenge on the way in, not while the player stays).
-  defstruct records: %{}, active: %{}, shares: %{}, inside: MapSet.new()
+  # (`arrived/3` starts a challenge on the way in, not while the player stays). nil until the
+  # first check: where the player is then is where the player logged in or entered the zone.
+  defstruct records: %{}, active: %{}, shares: %{}, inside: nil
 
   @type t :: %__MODULE__{}
 
@@ -127,6 +132,8 @@ defmodule BezgelorWorld.Challenge do
           reward_track: c.rewardTrackId,
           reward_pane: c.targetGroupIdRewardPane,
           name_text_id: c.localizedTextIdName,
+          # A target that is a Spell4 is counted by its cast (`{:cast, t}`); its pane is not then also counted.
+          spell_target: c.target > 0 and Store.get(:spells, c.target) != :error,
           time_tiered: (c.challengeFlags &&& @flag_time_tiered) != 0,
           touch:
             if(c.challengeTypeEnum == @type_general and c.target == 0,
@@ -143,6 +150,16 @@ defmodule BezgelorWorld.Challenge do
       :error ->
         nil
     end
+  end
+
+  @doc "Build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
+  @spec warm() :: :ok
+  def warm do
+    collect_creatures(0)
+    touch_creatures(0)
+    area_index()
+    creature_groups(0)
+    :ok
   end
 
   @doc """
@@ -240,13 +257,35 @@ defmodule BezgelorWorld.Challenge do
     |> Map.new(fn {k, v} -> {k, Enum.sort(v)} end)
   end
 
-  @doc "Challenge ids unlocked by being in an area (`worldZoneIdRestriction`, else `worldZoneId`)."
+  @doc """
+  Is challenge `id` a retired row: no name text and no progress text in the client's text table
+  (66 rows, the strings are gone), which no area unlocks. A game master can still unlock one by id.
+  `config :bezgelor_world, challenge_skip_retired: false` says none is retired.
+  """
+  @spec retired?(non_neg_integer()) :: boolean()
+  def retired?(id) do
+    case Store.get_challenge(id) do
+      {:ok, c} -> retired_row?(c)
+      _ -> false
+    end
+  end
+
+  defp retired_row?(c) do
+    Application.get_env(:bezgelor_world, :challenge_skip_retired, true) and
+      blank?(BezgelorData.Names.text(c.localizedTextIdName)) and
+      blank?(BezgelorData.Names.text(c.localizedTextIdProgress))
+  end
+
+  defp blank?(text), do: text in [nil, ""]
+
+  @doc "Challenge ids unlocked by being in an area (`worldZoneIdRestriction`, else `worldZoneId`); not a retired row's."
   def area_index do
     case :persistent_term.get({__MODULE__, :areas}, nil) do
       nil ->
         index =
           :challenges
           |> Store.list()
+          |> Enum.reject(&retired_row?/1)
           |> Enum.group_by(
             fn c ->
               if c.worldZoneIdRestriction > 0, do: c.worldZoneIdRestriction, else: c.worldZoneId
@@ -298,7 +337,9 @@ defmodule BezgelorWorld.Challenge do
             c.challengeTypeEnum in [@type_combat, @type_checklist] ->
               [c.target]
 
-            c.challengeTypeEnum == @type_general and Store.get(:spells, c.target) == :error ->
+            c.challengeTypeEnum == @type_general and
+                (Store.get(:spells, c.target) == :error or
+                   creature_group_target?(c.target, groups)) ->
               [c.target]
 
             true ->
@@ -314,6 +355,16 @@ defmodule BezgelorWorld.Challenge do
       |> group_members(groups, MapSet.new())
       |> Enum.reduce(acc, fn cid, acc -> Map.update(acc, cid, [tg], &[tg | &1]) end)
     end)
+  end
+
+  # A General target that is also a Spell4 id is read as the group when it is a list of creatures
+  # (TargetGroup types 1, 9, 11 with a member): the nine challenges that never counted (253, 442,
+  # 482, 488, 963, 968, 985, 987, 991) name such units in their progress text, and every Spell4 row
+  # of those ids is deprecated, a test or unrelated. A target with no creature group stays a spell
+  # (Radish Pull 521, Roan Tipping 138). `challenge_group_targets: false` restores the old reading.
+  defp creature_group_target?(id, groups) do
+    Application.get_env(:bezgelor_world, :challenge_group_targets, true) and
+      group_members(id, groups, MapSet.new()) != []
   end
 
   defp group_members(id, groups, seen) do
@@ -481,6 +532,16 @@ defmodule BezgelorWorld.Challenge do
 
   defp update_packet(s, id, now),
     do: {:send, %ServerChallengeUpdate{challenges: Enum.reject([entry(s, id, now)], &is_nil/1)}}
+
+  # The update after Completed: no longer active, but it keeps the tier it was completed with.
+  # The HUD's Complete button reads GetCurrentTier from the client's copy, which this update
+  # overwrites; with tier 0 the button showed 0 points and the star went (player report 1126).
+  defp completed_update(s, id, now, tiers) do
+    challenges =
+      for %{} = e <- [entry(s, id, now)], do: %{e | current_tier: tiers}
+
+    {:send, %ServerChallengeUpdate{challenges: challenges}}
+  end
 
   defp result(id, r, data \\ 0),
     do: {:send, %ServerChallengeResult{challenge_id: id, result: r, data: data}}
@@ -705,7 +766,7 @@ defmodule BezgelorWorld.Challenge do
        do: tg in groups
 
   defp takes_use?(%{type: @type_checklist, target: tg}, groups), do: tg in groups
-  defp takes_use?(%{type: @type_general, target: t}, groups) when t > 0, do: t in groups
+  defp takes_use?(%{type: @type_general} = info, groups), do: general_use?(info, groups)
   defp takes_use?(_info, _groups), do: false
 
   defp counts?(%{type: @type_combat, target: tg}, {:kill, _cid, groups}), do: tg in groups
@@ -728,23 +789,21 @@ defmodule BezgelorWorld.Challenge do
   defp counts?(%{type: @type_general, target: 0, touch: [_ | _] = creatures}, {:touch, cid}),
     do: cid in creatures
 
-  # A General challenge with no target and a reward pane counts the uses of the pane's units, as an
-  # Item or Collect challenge does (Frantic Field Medicine 112: pane 4376, its wounded roan and
-  # farmers), unless its tiers are times or have no count (`pane_counts?/1`).
-  defp counts?(
-         %{type: @type_general, target: 0, reward_pane: tg} = info,
-         {:activate, _cid, groups}
-       )
-       when tg > 0,
-       do: pane_counts?(info) and tg in groups
-
   defp counts?(%{type: @type_general, target: t}, {:kill, _cid, groups}) when t > 0,
     do: t in groups
 
-  defp counts?(%{type: @type_general, target: t}, {:activate, _cid, groups}) when t > 0,
-    do: t in groups
+  defp counts?(%{type: @type_general} = info, {:activate, _cid, groups}),
+    do: general_use?(info, groups)
 
   defp counts?(_info, _what), do: false
+
+  # A General challenge's use: its target (a TargetGroup or a Spell4 that a unit is in), or the
+  # uses of its reward pane's units (`pane_counts?/1`). Frantic Field Medicine 112 has no target
+  # and counts its pane (pane 4376, its wounded roan and farmers); Help Wanted 708 has a target
+  # (553) that is neither a spell nor a group, so its pane (5268, the wine glasses and bottles)
+  # is the only way its uses count.
+  defp general_use?(%{target: t, reward_pane: tg} = info, groups),
+    do: (t > 0 and t in groups) or (tg > 0 and tg in groups and pane_counts?(info))
 
   defp maybe_auto_start(s, {:kill, _cid, groups} = what, now, ctx) do
     candidates =
@@ -811,7 +870,8 @@ defmodule BezgelorWorld.Challenge do
   when the player walks into its start place: its `worldLocation2IdStartLocation`, else its
   indicator location (`worldLocation2IdIndicator`, the circle its map marker and the log's
   locate arrow point at), within the location's radius (at least #{@start_radius} units). It
-  starts on the way in only, and only when it could be started from the log without a refusal:
+  starts on the way in only (the first check after a login or zone entry only records where
+  the player stands, so standing inside at login is not a walk in), and only when it could be started from the log without a refusal:
   not active, no other challenge of its type running, off cooldown, under its completion limit.
   Not for a Combat challenge flagged 0x20 (it starts on a qualifying kill) nor for a General
   challenge with no target and no start location (reaching its indicator is its goal).
@@ -842,17 +902,23 @@ defmodule BezgelorWorld.Challenge do
             into: MapSet.new(),
             do: id
 
-      entered = MapSet.difference(inside, s.inside)
-      s = %{s | inside: inside}
+      if s.inside == nil do
+        # The first check after login or a zone entry: standing in a start place is not
+        # walking into it (report 1311).
+        {%{s | inside: inside}, []}
+      else
+        entered = MapSet.difference(inside, s.inside)
+        s = %{s | inside: inside}
 
-      Enum.reduce(Enum.sort(entered), {s, []}, fn id, {s, out} ->
-        if startable?(s, id, now) do
-          {s, more} = activate(s, id, now, Map.put(ctx, :auto, true))
-          {s, out ++ more}
-        else
-          {s, out}
-        end
-      end)
+        Enum.reduce(Enum.sort(entered), {s, []}, fn id, {s, out} ->
+          if startable?(s, id, now) do
+            {s, more} = activate(s, id, now, Map.put(ctx, :auto, true))
+            {s, out ++ more}
+          else
+            {s, out}
+          end
+        end)
+      end
     end
   end
 
@@ -939,9 +1005,11 @@ defmodule BezgelorWorld.Challenge do
 
     # The client builds the "Completed" pop-up when the Completed result arrives, from the state it
     # holds then (ChallengeDisplay:SetChallengeView: the medal and tFinal[GetCurrentTier()] points),
-    # and ignores later updates of a completed challenge. So an update with the run's final count
-    # and tier goes first; it said tier 0 and "0 points" while the challenge log got the points
-    # (production report 15, bez-gdfd).
+    # and skips updates of a challenge it has marked completed (OnChallengeUpdated). So an update
+    # with the run's final count and tier goes first; it said tier 0 and "0 points" while the
+    # challenge log got the points (production report 15, bez-gdfd). The update after Completed
+    # (the cooldown) keeps the tier too: the Complete button reads GetCurrentTier() from the
+    # client's copy when pressed, and a tier-0 update there showed 0 points (#1442).
     final = %{s | active: Map.put(s.active, id, %{run | tier: tiers})}
     s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
 
@@ -949,7 +1017,7 @@ defmodule BezgelorWorld.Challenge do
      [
        update_packet(final, id, now),
        result(id, :completed, tiers),
-       update_packet(s, id, now),
+       completed_update(s, id, now, tiers),
        {:save, id,
         Map.merge(changes, %{
           last_completed_at: DateTime.utc_now(),
@@ -960,19 +1028,36 @@ defmodule BezgelorWorld.Challenge do
      ]}
   end
 
-  defp fail(s, id, reason, now) do
+  # A failure with no tier reached carries no cooldown when `:challenge_retry_without_tier` is on
+  # (designed, player report 1078): the failed-challenge panel's Retry button starts it again.
+  defp fail(s, id, reason, now, data \\ 0) do
     r = record(s, id)
-    changes = %{failure_count: r.failure_count + 1, cooldown_until: now + @cooldown_ms}
+    reached = if run = s.active[id], do: run.tier, else: 0
+
+    until =
+      if reached == 0 and retry_without_tier?(), do: nil, else: now + @cooldown_ms
+
+    changes = %{failure_count: r.failure_count + 1, cooldown_until: until}
     s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
 
     {s,
      [
-       result(id, reason),
+       result(id, reason, data),
        update_packet(s, id, now),
-       {:save, id, Map.merge(changes, %{cooldown_until: from_ms(changes.cooldown_until)})},
+       {:save, id, Map.merge(changes, %{cooldown_until: until && from_ms(until)})},
        {:log, :info, "failed #{id} (#{reason})"}
      ]}
   end
+
+  @doc "Careful Descent fails if the player loses health to a fall during the attempt."
+  def fall_damaged(%__MODULE__{} = s, now) do
+    if active?(s, @careful_descent),
+      do: fail(s, @careful_descent, :generic_fail, now, @careful_descent_objective),
+      else: {s, []}
+  end
+
+  defp retry_without_tier?,
+    do: Application.get_env(:bezgelor_world, :challenge_retry_without_tier, true)
 
   defp from_ms(ms), do: DateTime.from_unix!(ms, :millisecond)
 
@@ -982,7 +1067,7 @@ defmodule BezgelorWorld.Challenge do
   Once a second: timers (expiry: TimerExpired, completed with the tiers
   reached or failed), the area (leaving: LeftAreaWarning and the area timer;
   its end: LeftArea), reaching a General challenge's indicator, share offers
-  that timed out. `ctx` = `%{position, zones}`.
+  that timed out. `ctx` = `%{position, zones, fall_pending?}`.
   """
   def tick(%__MODULE__{} = s, now, ctx) do
     {s, out} =
@@ -1015,7 +1100,7 @@ defmodule BezgelorWorld.Challenge do
             s = %{s | active: Map.put(s.active, run.id, run)}
             {s, out ++ [update_packet(s, run.id, now), result(run.id, :left_area_warning)]}
 
-          reached?(info, Map.get(ctx, :position)) ->
+          reached?(info, ctx) ->
             {s, more} = progress(s, run.id, max(goal(info, run.tier) - run.count, 1), now)
             {s, out ++ more}
 
@@ -1034,16 +1119,21 @@ defmodule BezgelorWorld.Challenge do
     end)
   end
 
+  # The finish radius can be entered before the fall detector sees the landing.
+  defp reached?(%{id: @careful_descent}, %{fall_pending?: true}), do: false
+
   # A General challenge with no target is reaching its indicator location (races, vistas), unless it
   # counts touches of its NPCs or uses of its reward pane's units.
-  defp reached?(%{touch: [_ | _]}, _position), do: false
+  defp reached?(%{touch: [_ | _]}, _ctx), do: false
 
-  defp reached?(%{type: @type_general, target: 0, indicator: loc} = info, {_, _, _} = p)
+  defp reached?(%{type: @type_general, target: 0, indicator: loc} = info, %{
+         position: {_, _, _} = p
+       })
        when loc > 0 do
     if pane_counts?(info), do: false, else: at_indicator?(loc, p)
   end
 
-  defp reached?(_info, _position), do: false
+  defp reached?(_info, _ctx), do: false
 
   defp at_indicator?(loc, p) do
     case BezgelorData.get_world_location(loc) do
@@ -1056,22 +1146,32 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
-  # A General challenge with no target counts its reward pane's units (TargetGroup
-  # targetGroupIdRewardPane) when it has one, its tiers are counts (not a time-tiered challenge's
-  # milliseconds) and its first tier has one: 13 challenges, from Frantic Field Medicine (112) to
-  # The Price of Clean Energy (1114). Pulp-Gulp Guzzler (666, time-tiered) and the three whose tier
-  # is 0 (Grounding the Storm 743, Top of the World 753, Diagnostic Tests 1078) keep the indicator.
-  defp pane_counts?(%{
-         type: @type_general,
-         target: 0,
-         reward_pane: tg,
-         time_tiered: false,
-         tiers: [n | _]
-       })
+  # A General challenge counts its reward pane's units (TargetGroup targetGroupIdRewardPane) when
+  # its tiers are counts (not a time-tiered challenge's milliseconds) and its first tier has one.
+  # With no target that is the rule for 13 challenges, from Frantic Field Medicine (112) to The
+  # Price of Clean Energy (1114); Pulp-Gulp Guzzler (666, time-tiered) and the three whose tier is
+  # 0 (Grounding the Storm 743, Top of the World 753, Diagnostic Tests 1078) keep the indicator.
+  # With a target that is not a cast spell, the pane counts as well (Help Wanted 708, Junk Collector
+  # 674, Heart and Souls 742); a target that is a Spell4 is counted by its cast, and its pane is not
+  # counted too, so one use is one count (Roan Tipping 138, Road Rage 263). Unless
+  # `config :bezgelor_world, :challenge_pane_with_target, false` says the target alone counts.
+  defp pane_counts?(
+         %{
+           type: @type_general,
+           reward_pane: tg,
+           time_tiered: false,
+           tiers: [n | _]
+         } = info
+       )
        when tg > 0 and n > 0,
-       do: true
+       do: info.target == 0 or pane_with_target?(info)
 
   defp pane_counts?(_info), do: false
+
+  defp pane_with_target?(info),
+    do:
+      not Map.get(info, :spell_target, false) and
+        Application.get_env(:bezgelor_world, :challenge_pane_with_target, true)
 
   # -- sharing ----------------------------------------------------------------------------------
 

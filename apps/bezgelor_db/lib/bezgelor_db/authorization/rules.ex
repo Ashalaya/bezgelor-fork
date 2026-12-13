@@ -57,8 +57,11 @@ defmodule BezgelorDb.Authorization.Rules do
     %{
       name: "Senior GM",
       description:
-        "A Game Master who can also create value (currency, items, the store) and change the world",
-      rule: %{"tiers" => ["read", "assist", "character", "economy", "world"]}
+        "A Game Master who can also create value (currency, items, the store), change the world and erase a player's chat log",
+      rule: %{
+        "tiers" => ["read", "assist", "character", "economy", "world"],
+        "include" => ["chat.delete_logs"]
+      }
     },
     %{
       name: "Admin",

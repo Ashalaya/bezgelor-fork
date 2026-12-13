@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Marketplace.Rules do
   alias BezgelorData.Store
   alias BezgelorDb.Marketplace.Settings
   alias BezgelorWorld.Account.Rewards
-  alias BezgelorWorld.{Durability, ItemProperties, Vendor}
+  alias BezgelorWorld.ItemProperties
 
   # RewardPropertyType
   @commodity_orders 15
@@ -36,8 +36,13 @@ defmodule BezgelorWorld.Marketplace.Rules do
   # ItemFlags.Depreciated
   @flag_depreciated 0x4000
 
+  # ItemFlags.DestroyOnLogout and DestroyOnZone: `Item:IsAuctionable()` (WildStar64.exe
+  # 1.7.8.16042, 0x14041cc50) answers false for either bit (`flags & 0xc0`), so the
+  # auction window never lists such an item.
+  @flags_destroyed 0xC0
+
   # GameFormula 1049: the auction listing fee (`GetItemAuctionCost`): dataint0 is the
-  # smallest fee per item in copper, datafloat0 the share of the item's vendor sell price.
+  # smallest fee in copper, datafloat0 the share of the item's value.
   @fee_formula 1049
   @default_fee_min 100
   @default_fee_share 0.25
@@ -108,20 +113,24 @@ defmodule BezgelorWorld.Marketplace.Rules do
   end
 
   @doc """
-  May this inventory row go on the auction house? Any item that is not retired
-  and not soulbound (the `bound` flag of the row, or the bind-on-pickup bit), a stack as a whole.
+  May this inventory row go on the auction house? Any item that is not retired,
+  does not vanish on logout or on a zone change, and is not soulbound (the `bound`
+  flag of the row, or the bind-on-pickup bit), a stack as a whole. The client lists
+  only what its own `Item:IsAuctionable()` accepts, and refuses more (it also reads
+  flags of the item's family); this is the part of that rule the server checks too.
   """
   @spec auctionable?(map()) :: boolean()
   def auctionable?(%{item_id: item_id} = stored) do
     case Store.get(:items, item_id) do
       {:ok, item} ->
-        not depreciated?(item) and
+        not depreciated?(item) and not destroyed?(item) and
           not BezgelorWorld.Trade.Rules.soulbound?(item_id, Map.get(stored, :bound, false) == true)
       :error -> false
     end
   end
 
   defp depreciated?(item), do: band(Map.get(item, :flags) || 0, @flag_depreciated) != 0
+  defp destroyed?(item), do: band(Map.get(item, :flags) || 0, @flags_destroyed) != 0
 
   @doc "The item fields an auction row needs: the search classes of an item."
   @spec search_fields(non_neg_integer()) :: map()
@@ -145,28 +154,34 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
   @doc """
   The fee to list `quantity` of an item on the auction house, in copper, as the
-  client computes the "cost to post" it shows (`MarketplaceLib.GetItemAuctionCost`,
-  WildStar64 `0x140760820` -> `0x1403e01c0`): a share (GameFormula 1049: 25%) of
-  the item's vendor sell price (ItemInfo +0x58, the first sell entry:
-  `Vendor.sell_price/1`), in single precision and truncated, at least the minimum
-  (100 copper), per item; then times the stack count. Taken when the item is
-  listed and never refunded. `sell:` overrides the sell price (tests).
+  client's `GetItemAuctionCost` shows it: a share (GameFormula 1049: 25%) of the
+  item's sell price in credits (`BezgelorWorld.Vendor.sell_price/1`), truncated and
+  raised to the minimum (100 copper) per item, then times the stack: the client
+  (`0x140760820` -> `0x1403e01c0`) applies the minimum before it multiplies by the
+  count, so 40 items that sell for 10 copper show 40 x 100. Taken when the item is
+  listed and never refunded.
   """
   @spec listing_fee(non_neg_integer(), pos_integer(), keyword()) :: pos_integer()
   def listing_fee(item_id, quantity, opts \\ []) do
-    sell = Keyword.get_lazy(opts, :sell, fn -> sell_amount(item_id) end)
+    sell =
+      Keyword.get_lazy(opts, :sell, fn -> credits(BezgelorWorld.Vendor.sell_price(item_id)) end)
+
     min = formula(@fee_formula, :dataint0, @default_fee_min)
     share = formula(@fee_formula, :datafloat0, @default_fee_share)
-    per_item = trunc(Durability.f32(Durability.f32(sell) * Durability.f32(share)))
-    max(min, per_item) * quantity
+    max(min, trunc(sell * share)) * quantity
   end
 
-  # The amount of the item's first sell entry, whatever its currency (the client reads it so).
-  defp sell_amount(item_id) do
-    case Store.get(:items, item_id) do
-      {:ok, _} -> item_id |> Vendor.sell_price() |> hd() |> elem(1)
-      :error -> 0
-    end
+  @doc """
+  The credits part of a sell price (`[{currency_type, amount}, ...]`, `Vendor.sell_price/1`):
+  an item that sells only for another currency (renown, prestige, ...) has no credits share,
+  so its listing pays the minimum.
+  """
+  @spec credits([{non_neg_integer(), non_neg_integer()}]) :: non_neg_integer()
+  def credits(prices) do
+    Enum.find_value(prices, 0, fn
+      {1, amount} -> amount
+      _ -> nil
+    end)
   end
 
   # -- limits (reward properties, as the client shows them) -----------------------------------------

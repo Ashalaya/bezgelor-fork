@@ -24,7 +24,14 @@ defmodule BezgelorWorld.Zone.Harvest do
 
   A player who presses one (ClientActivateUnit, ClientActivateUnitCast or
   ClientEntityInteract; `used/4`) also gathers it, within reach
-  (`BezgelorWorld.Interaction.range/0`) and under the same rules.
+  (`BezgelorWorld.Interaction.range/0`), under the same tier and level rules
+  and, for a tradeskill that has tools, with a matching tool of the node's tier
+  equipped (`press_check/3`, `BezgelorWorld.Harvest.Tools.check/2`; off with
+  `config :bezgelor_world, :require_gathering_tool, false`). Breaking a node needs
+  no tool. The client builds its "F" prompt from an activate spell that a node's
+  creature lacks, so each node has an invisible companion unit carrying it
+  (`Zone.Creatures`, `harvest_companion`); pressing the companion gathers the node
+  it stands on, and the companion goes and comes back with it.
 
   Either way the node disappears for everyone (ServerEntityDestroy) and comes
   back after a designed 3 to 5 minutes, its yield (`BezgelorWorld.Harvest.Yields`)
@@ -46,7 +53,7 @@ defmodule BezgelorWorld.Zone.Harvest do
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorProtocol.Connection
   alias BezgelorWorld.{Interaction, Tradeskills}
-  alias BezgelorWorld.Harvest.Yields
+  alias BezgelorWorld.Harvest.{Tools, Yields}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.Rules
   alias BezgelorWorld.Zone.{Creatures, HousingPlugs, Loot}
@@ -60,23 +67,33 @@ defmodule BezgelorWorld.Zone.Harvest do
   @gathering [13, 15, 18, 20]
   # Designed: a refused player is told again for the same node after this long, not at every hit.
   @refusal_repeat_ms 5_000
+  # A companion unit stands on its node; this far at most is "on" it (metres).
+  @companion_reach 3.0
 
   @doc "The respawn range of a gathered node, in ms (designed)."
   def respawn_range, do: @respawn_ms
 
+  @doc "Does the creature `unit_id` have harvesting data (a node), or is it the invisible companion of one?"
+  @spec harvestable?(map(), non_neg_integer()) :: boolean()
+  def harvestable?(zone_creatures, unit_id) do
+    case Creatures.get(zone_creatures, unit_id, now()) do
+      %{spawn_def: %{harvest_companion: id}} when is_integer(id) -> true
+      %{entity: %Entity{creature_id: creature_id}} when is_integer(creature_id) -> not is_nil(Data.harvest_node(creature_id))
+      _ -> false
+    end
+  end
+
   @doc """
-  `guid` used unit `unit_id`. Does nothing unless it is a harvest node.
+  `guid` used unit `unit_id`: a harvest node, or the invisible companion standing on one
+  (which gathers that node). Does nothing for any other unit.
   `credit` is called with `(state, guid, unit_id)` before the node goes, to
   give the activation credit (quests, paths) the zone's other paths don't.
   """
   @spec used(map(), non_neg_integer(), non_neg_integer(), (map(), non_neg_integer(), non_neg_integer() -> map())) :: map()
   def used(state, guid, unit_id, credit \\ fn s, _, _ -> s end) do
-    case Creatures.get(state.zone_creatures, unit_id, now()) do
-      %{spawn_def: %{entity_type: @harvest_unit} = spawn_def, entity: %Entity{} = node} ->
-        harvest(state, guid, node, spawn_def, credit)
-
-      _ ->
-        state
+    case target(state, unit_id) do
+      %{spawn_def: spawn_def, entity: %Entity{} = node} -> harvest(state, guid, node, spawn_def, credit)
+      nil -> state
     end
   rescue
     error ->
@@ -91,7 +108,7 @@ defmodule BezgelorWorld.Zone.Harvest do
          %Entity{position: position, health: h} when is_integer(h) and h > 0 <- state.entities[guid] || {:error, :dead},
          true <- (state.player_info[guid][:ghost] == nil) || {:error, :dead},
          true <- Interaction.distance(position, node.position) <= Interaction.range() || {:error, :out_of_range},
-         :ok <- may_gather(info, cid, character),
+         :ok <- press_check(info, cid, character),
          :ok <- HousingPlugs.permit(state, guid, spawn_def) do
       state = credit.(state, guid, node.guid)
       gather(state, guid, cid, character, conn, node, spawn_def, info)
@@ -112,6 +129,15 @@ defmodule BezgelorWorld.Zone.Harvest do
   # The node goes, its yield drops for the gatherer and the tradeskill gets its XP.
   defp gather(state, guid, cid, character, conn, node, spawn_def, info) do
     zone_creatures = Creatures.remove(state.zone_creatures, node.guid)
+
+    # The invisible unit that gave the node its "F" prompt goes with it, or it stays behind offering a
+    # prompt with no node to gather (`respawn/2` brings both back).
+    zone_creatures =
+      case companion_of(zone_creatures, node) do
+        nil -> zone_creatures
+        companion_guid -> Creatures.remove(zone_creatures, companion_guid)
+      end
+
     state = %{state | zone_creatures: zone_creatures}
     schedule_respawn(spawn_def)
 
@@ -219,6 +245,8 @@ defmodule BezgelorWorld.Zone.Harvest do
   defp level(%Entity{level: level}, _character) when is_integer(level), do: level
   defp level(_entity, character), do: Map.get(character, :level) || 1
 
+  # Who may gather a node at all: its tradeskill, tier and level (`can_harvest?/3`), with the reason when not.
+  # This gates every way of gathering, a hit as much as a press.
   defp may_gather(info, cid, character) do
     tiers = Tradeskills.tiers(cid)
 
@@ -228,6 +256,95 @@ defmodule BezgelorWorld.Zone.Harvest do
       tiers[info.tradeskill_id] < (info.tier || 1) -> {:error, :tradeskill_tier}
       true -> {:error, :level}
     end
+  end
+
+  # A press (F) also needs the node's tool (`tool_check/2`); breaking a node never does.
+  defp press_check(info, cid, character) do
+    with :ok <- may_gather(info, cid, character), do: tool_check(cid, info)
+  end
+
+  # The tool in the Tool slot must be one for the node's tradeskill, of its tier
+  # (BezgelorWorld.Harvest.Tools; off with `:require_gathering_tool` false).
+  defp tool_check(_cid, nil), do: :ok
+
+  defp tool_check(cid, info) do
+    if Tools.required?() do
+      equipped = BezgelorDb.Inventory.get_items(cid, :equipped)
+      Tools.check(info, Tools.equipped_tool(equipped, info.tradeskill_id))
+    else
+      :ok
+    end
+  end
+
+  @doc """
+  May `guid` gather `node` right now, by a press: the checks `used/4` makes before it
+  rewards, without the rewards, so the gathering cast starts only when the press will
+  succeed. `{:ok, info}` or `{:error, reason}`.
+  """
+  @spec can_gather(map(), non_neg_integer(), Entity.t(), map()) :: {:ok, map() | nil} | {:error, atom()}
+  def can_gather(state, guid, %Entity{} = node, spawn_def) do
+    info = Data.harvest_node(node.creature_id)
+
+    with %{character: %{id: cid} = character} <- state.player_info[guid] || {:error, :not_here},
+         %Entity{position: position, health: h} when is_integer(h) and h > 0 <- state.entities[guid] || {:error, :dead},
+         true <- state.player_info[guid][:ghost] == nil || {:error, :dead},
+         true <- Interaction.distance(position, node.position) <= Interaction.range() || {:error, :out_of_range},
+         :ok <- press_check(info, cid, character),
+         :ok <- HousingPlugs.permit(state, guid, spawn_def) do
+      {:ok, info}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :not_here}
+    end
+  end
+
+  @doc """
+  A press on `node` was refused for `reason` before its gathering cast: say so as a press
+  that is refused at once does (log, event and, when the reason is the player's to fix, a line of chat).
+  """
+  @spec press_refused(map(), non_neg_integer(), Entity.t(), atom()) :: map()
+  def press_refused(state, guid, %Entity{} = node, reason) do
+    cid = state.player_info |> Map.get(guid, %{}) |> Map.get(:character) |> then(&(&1 && Map.get(&1, :id)))
+    Logger.warning("[Harvest] #{cid || guid} can't gather #{node.creature_id} (#{node.guid}): #{reason}", zone_id: state.zone_id)
+    Events.emit(:harvest_refused, %{character_id: cid, creature_id: node.creature_id, reason: reason})
+    tell(state, guid, reason, Data.harvest_node(node.creature_id))
+    state
+  end
+
+  @doc """
+  The node a press on unit `unit_id` names (`%{spawn_def, entity}`): the node itself, or the node the
+  invisible companion `unit_id` stands on. Nil for any other unit.
+  """
+  @spec target(map(), non_neg_integer()) :: map() | nil
+  def target(state, unit_id) do
+    case Creatures.get(state.zone_creatures, unit_id, now()) do
+      %{spawn_def: %{harvest_companion: id}, entity: %Entity{position: pos}} when is_integer(id) ->
+        state.zone_creatures.creatures
+        |> Map.values()
+        |> Enum.find(fn cs ->
+          cs.spawn_def[:entity_type] == @harvest_unit and cs.entity.creature_id == id and
+            Interaction.distance(cs.entity.position, pos) < @companion_reach
+        end)
+
+      %{spawn_def: spawn_def, entity: %Entity{creature_id: creature_id}} = cs ->
+        if spawn_def[:entity_type] == @harvest_unit or (is_integer(creature_id) and Data.harvest_node(creature_id)),
+          do: cs
+
+      _ ->
+        nil
+    end
+  end
+
+  # The invisible unit standing on `node` (`Zone.Creatures`, harvest_companion), or nil.
+  defp companion_of(zone_creatures, %Entity{} = node) do
+    Enum.find_value(zone_creatures.creatures, fn {guid, cs} ->
+      with %{harvest_companion: id} when id == node.creature_id <- cs.spawn_def,
+           true <- Interaction.distance(cs.entity.position, node.position) < @companion_reach do
+        guid
+      else
+        _ -> nil
+      end
+    end)
   end
 
   @doc """
@@ -257,12 +374,16 @@ defmodule BezgelorWorld.Zone.Harvest do
   @doc """
   Unit `target_guid` was killed by `killer_guid`'s damage: a gathering node is
   gathered by the killer (the node goes at once and comes back like a pressed
-  one). Anything else is left to its corpse.
+  one), after `credit` (as for `used/4`). Anything else is left to its corpse.
   """
-  @spec destroyed(map(), non_neg_integer(), non_neg_integer()) :: map()
-  def destroyed(state, killer_guid, target_guid) do
+  @spec destroyed(map(), non_neg_integer(), non_neg_integer(), (map(), non_neg_integer(), non_neg_integer() -> map())) ::
+          map()
+  def destroyed(state, killer_guid, target_guid, credit \\ fn s, _, _ -> s end) do
     with {node, spawn_def, info} <- node_at(state, target_guid),
          %{character: %{id: cid} = character, connection: conn} <- state.player_info[killer_guid] do
+      # The ore is the goal, not the means: a broken node is credited like a pressed one (quests, paths,
+      # activities), once, before the node goes.
+      state = credit.(state, killer_guid, node.guid)
       gather(state, killer_guid, cid, character, conn, node, spawn_def, info)
     else
       _ -> state
@@ -274,7 +395,7 @@ defmodule BezgelorWorld.Zone.Harvest do
   end
 
   # Tell the player why a node refused them when the reason is theirs to fix.
-  defp tell(state, guid, reason, %{} = info) when reason in [:tradeskill, :tradeskill_tier, :level] do
+  defp tell(state, guid, reason, %{} = info) when reason in [:tradeskill, :tradeskill_tier, :level, :no_tool, :tool_tier] do
     skill = tradeskill_name(info.tradeskill_id)
 
     text =
@@ -282,6 +403,8 @@ defmodule BezgelorWorld.Zone.Harvest do
         :tradeskill -> "You need the #{skill} tradeskill to gather this."
         :tradeskill_tier -> "You need #{skill} tier #{info.tier} to gather this."
         :level -> "Your level is too low to gather this."
+        :no_tool -> "You need a #{tool_name(info)} equipped in your tool slot to gather this."
+        :tool_tier -> "Your #{tool_name(info)} is too weak for this node (tier #{info.tier})."
       end
 
     with %{connection: conn} <- state.player_info[guid] do
@@ -295,6 +418,21 @@ defmodule BezgelorWorld.Zone.Harvest do
   defp tradeskill_name(15), do: "Survivalist"
   defp tradeskill_name(18), do: "Relic Hunter"
   defp tradeskill_name(20), do: "Farming"
+
+  defp tool_name(%{tradeskill_id: 13}), do: "Laser Pickaxe"
+  defp tool_name(%{tradeskill_id: 15}), do: "Laser Chainsaw"
+  defp tool_name(%{tradeskill_id: 18}), do: "Relic Blaster"
+  defp tool_name(_), do: "gathering tool"
+
+  # The harvesting spell of a node's tradeskill (Spell4, all a 2 s cast and a
+  # 5 m range): casting it is the gathering animation retail played, and the node
+  # is harvested when it completes. "Generic Quest Spell - Rocks Harvesting" 451
+  # and its siblings, one per resource.
+  @harvest_spells %{13 => 451, 15 => 453, 18 => 455}
+
+  @doc "The harvesting spell (Spell4) of a tradeskill, or nil."
+  @spec harvest_spell(non_neg_integer() | nil) :: non_neg_integer() | nil
+  def harvest_spell(tradeskill_id), do: Map.get(@harvest_spells, tradeskill_id)
 
   @doc """
   Can a character (`%{level}`) with these tradeskill tiers gather a node
@@ -314,7 +452,7 @@ defmodule BezgelorWorld.Zone.Harvest do
 
   def respawn(state, spawn_def) do
     {_, zone_creatures} = Creatures.spawn_dynamic(state.zone_creatures, spawn_def)
-    %{state | zone_creatures: zone_creatures}
+    %{state | zone_creatures: Creatures.spawn_harvest_companion(zone_creatures, spawn_def)}
   end
 
   defp schedule_respawn(spawn_def) do

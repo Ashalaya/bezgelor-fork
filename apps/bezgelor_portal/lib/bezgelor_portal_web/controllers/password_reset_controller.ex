@@ -33,7 +33,7 @@ defmodule BezgelorPortalWeb.PasswordResetController do
   @doc "POST /forgot-password"
   def request(conn, params) do
     email = email_param(params)
-    ip = ClientIp.from_connect_info(%{address: conn.remote_ip}, conn.req_headers)
+    ip = ClientIp.rate_limit_key(%{address: conn.remote_ip}, conn.req_headers)
 
     # The client's limit first, so a refused client does not use up an address's allowance.
     with :ok <- RateLimiter.check_password_reset_ip(ip),
@@ -84,6 +84,9 @@ defmodule BezgelorPortalWeb.PasswordResetController do
   # Nobody is signed in: the next sign-in asks for the password and, if on, the second factor.
   defp changed(conn, account) do
     Auth.end_sessions(account)
+    # Tries with the forgotten password do not stand in the way of the new one.
+    ip = ClientIp.from_connect_info(%{address: conn.remote_ip}, conn.req_headers)
+    RateLimiter.clear_sign_in(account.email, ip)
     Logger.info("[PasswordReset] password changed for account #{account.id}")
 
     conn

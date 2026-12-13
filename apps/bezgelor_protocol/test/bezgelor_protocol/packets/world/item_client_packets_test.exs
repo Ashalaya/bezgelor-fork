@@ -7,6 +7,7 @@ defmodule BezgelorProtocol.Packets.World.ItemClientPacketsTest do
 
   alias BezgelorProtocol.Packets.World.{
     ClientBuybackItemFromVendor,
+    ClientItemBankOperation,
     ClientItemDelete,
     ClientItemMove,
     ClientItemSplit,
@@ -19,6 +20,31 @@ defmodule BezgelorProtocol.Packets.World.ItemClientPacketsTest do
     do: w |> PacketWriter.write_bits(location, 9) |> PacketWriter.write_uint32(bag_index)
 
   defp bytes(w), do: w |> PacketWriter.flush_bits() |> PacketWriter.to_binary()
+
+  test "ClientItemBankOperation (0x00B6, the right-click): Guid u64, ToBank bit" do
+    payload =
+      PacketWriter.new()
+      |> PacketWriter.write_uint64(0x1122334455667788)
+      |> PacketWriter.write_bits(1, 1)
+      |> bytes()
+
+    assert byte_size(payload) == 9
+
+    assert {:ok, %ClientItemBankOperation{guid: 0x1122334455667788, to_bank: true}, _} =
+             ClientItemBankOperation.read(PacketReader.new(payload))
+
+    payload =
+      PacketWriter.new()
+      |> PacketWriter.write_uint64(7)
+      |> PacketWriter.write_bits(0, 1)
+      |> bytes()
+
+    assert {:ok, %ClientItemBankOperation{guid: 7, to_bank: false}, _} =
+             ClientItemBankOperation.read(PacketReader.new(payload))
+
+    assert :client_item_bank_operation = ClientItemBankOperation.opcode()
+    assert BezgelorProtocol.Opcode.to_integer(:client_item_bank_operation) == 0x00B6
+  end
 
   test "ClientItemMove: From, To" do
     payload = PacketWriter.new() |> location(1, 21) |> location(0, 16) |> bytes()

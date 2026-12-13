@@ -105,7 +105,16 @@ defmodule BezgelorProtocol.Opcode do
     # client's pack function 0x14007ec70 for both; the shortcut execution, 0x1405c9b90, sends
     # 0x068A for shortcut type 11 and 0x0073 for type 12). The names are ours.
     {:client_pet_command, 0x068A, "ClientPetCommand"},
-    {:client_pet_bar_command, 0x0073, "ClientPetBarCommand"}
+    {:client_pet_bar_command, 0x0073, "ClientPetBarCommand"},
+    # Zone map pings: the client's zone map sends the first (an identity and three floats; the
+    # handler at 0x1406bfa00) and its handler string for the second is ZoneMapPing (identity,
+    # position). The pull request that added these two relies on the names of #784; only these
+    # two are taken here, and their provenance is the one that pull request records.
+    {:client_zone_map_ping, 0x0459, "ClientZoneMapPing"},
+    {:server_zone_map_ping, 0x045A, "ServerZoneMapPing"},
+    # The sharer's chat line for a quest share: quest 15 bits, audience 3 bits, result 32, unit 32 (the
+    # client's handler at 0x140603610; BezgelorWorld.Group.QuestShare).
+    {:server_quest_share_result, 0x0461, "ServerQuestShareResult"}
   ]
 
   # NexusForever has two names for 0x07DF; prefer the one our code uses.

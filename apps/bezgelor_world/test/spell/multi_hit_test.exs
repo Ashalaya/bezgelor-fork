@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
   alias BezgelorWorld.Spell.{Auras, Caster, DamageCalculator, PlayerProperties, Prerequisite, Procs}
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.SpecHooks
 
   @pos {100.0, 0.0, 100.0}
@@ -92,7 +93,13 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
         action -> [action]
       end)
 
-    {for({:to_all, :server_combat_log, data} <- landed, do: data),
+    results =
+      for {:to_all, :server_spell_go, go} <- actions,
+          t <- SpellPacketDecode.go(go).targets,
+          %{damage: _} = e <- t.effects,
+          do: e
+
+    {for({:to_all, :server_combat_log, data} <- landed, do: data), results,
      for({:damage, _, n, _} <- landed, do: n)}
   end
 
@@ -104,23 +111,6 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
   end
 
   defp run(c, [_ | rest], me, world, acc), do: run(c, rest, me, world, acc)
-
-  # One combat log entry's type and fields, as the client lays them out (ServerCombatLog).
-  defp entry(data) do
-    r = BezgelorProtocol.PacketReader.new(data)
-    {:ok, type, r} = BezgelorProtocol.PacketReader.read_bits(r, 6)
-
-    {values, _r} =
-      Enum.map_reduce([32, 32, 32, 32, 32, 32, 1, 1, 1, 3, 8, 32, 32, 18, 4], r, fn bits, r ->
-        {:ok, v, r} = BezgelorProtocol.PacketReader.read_bits(r, bits)
-        {v, r}
-      end)
-
-    keys = [:amount, :raw, :shield, :absorption, :overkill, :glance, :vulnerable, :killed, :periodic,
-            :damage_type, :effect_type, :caster, :target, :spell, :result]
-
-    {type, Map.new(Enum.zip(keys, values))}
-  end
 
   defp hit(extra) do
     %{
@@ -169,33 +159,29 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     refute Map.has_key?(tick, :multi_hit)
   end
 
-  test "no chance, no Multi-Hit: one damage entry" do
-    {logs, damage} = kick(warrior(0.0), enemy(50_000))
-    assert [log] = logs
-    assert {3, _} = entry(log)
+  # The client logs a direct hit and its Multi-Hit from the Go's result (its CombatLogDamage and
+  # CombatLogMultiHit, with the spell); combat log entries for them made spell-less doubles.
+  test "no chance, no Multi-Hit: one result, no extra hit" do
+    {logs, results, damage} = kick(warrior(0.0), enemy(50_000))
+    assert logs == []
+    assert [%{additional: []}] = results
     assert [_] = damage
   end
 
-  test "a Multi-Hit sends the client's MultiHit entry with the extra hit's own numbers" do
-    {logs, [dealt]} = kick(warrior(1.0), enemy(50_000))
-    assert [main_log, multi_log] = logs
-    assert {3, main} = entry(main_log)
-    assert {6, multi} = entry(multi_log)
-    assert main.amount > 0 and multi.amount > 0
-    assert main.amount + multi.amount == dealt
-    assert multi.raw > 0 and multi.shield == 0 and multi.glance == 0 and multi.periodic == 0
-    # A plain Multi-Hit: combat result Hit, the same units, spell and damage type.
-    assert multi.result == 2
-    assert Map.take(multi, [:caster, :target, :spell, :damage_type, :effect_type]) ==
-             Map.take(main, [:caster, :target, :spell, :damage_type, :effect_type])
+  test "a Multi-Hit rides in the Go's result as the extra hit, with its own numbers" do
+    {logs, results, [dealt]} = kick(warrior(1.0), enemy(50_000))
+    assert logs == []
+    assert [%{damage: main, additional: [multi]}] = results
+    assert main.adjusted > 0 and multi.adjusted > 0
+    assert main.adjusted + multi.adjusted == dealt
+    assert multi.raw > 0 and multi.shield == 0
   end
 
-  test "when the extra hit kills, only its entry says the target died" do
-    {_logs, [full]} = kick(warrior(0.0), enemy(50_000))
-    {[main_log, multi_log], _} = kick(warrior(1.0), enemy(full + 1))
-    assert {3, %{killed: 0}} = entry(main_log)
-    assert {6, %{killed: 1, overkill: overkill}} = entry(multi_log)
-    assert overkill > 0
+  test "when the extra hit kills, its overkill is the extra hit's" do
+    {_logs, _results, [full]} = kick(warrior(0.0), enemy(50_000))
+    {[], [%{damage: main, additional: [multi]}], _} = kick(warrior(1.0), enemy(full + 1))
+    assert main.overkill == 0
+    assert multi.overkill > 0
   end
 
   # Atomize is lit by the client while the Fluff is on the player (cast prerequisite 22952, which

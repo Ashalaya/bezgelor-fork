@@ -93,6 +93,75 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Holdout.defend?(PathData.holdout(33))
     end
 
+    test "Northern Wilds 33 and 34 send 3-4 a wave, easy versions first, the boss only in the last (a level-3 player can finish them)" do
+      # 33 (Defend, 4 waves): the Scratcher 36429 / 14054 and the Tracker 17547 / 36442 come easy, then hard;
+      # Chillfang 17546 in wave 2, the Dagunlord 17545 only in the last. (Stacking every earlier wave sent 7.)
+      m33 = PathData.holdout(33)
+      assert Enum.map(0..3, &length(Holdout.wave_creatures(m33, &1))) == [3, 3, 4, 4]
+      assert Enum.all?(0..1, fn w -> Enum.all?(Holdout.wave_creatures(m33, w), &(&1 in [36_429, 17_547])) end)
+      assert Enum.sort(Holdout.wave_creatures(m33, 2)) == [14_054, 14_055, 17_546, 36_442]
+      assert 17_545 in Holdout.wave_creatures(m33, 3) and Holdout.boss_wave?(m33, 3)
+      refute Enum.any?(0..2, &(17_545 in Holdout.wave_creatures(m33, &1)))
+
+      # 34 (Timed, 5 waves): Swordsman 14119 / 36507, Gunner 14120 / 36509, Seer 14118 / 36510; no boss.
+      m34 = PathData.holdout(34)
+      assert Enum.map(0..4, &length(Holdout.wave_creatures(m34, &1))) == [3, 3, 4, 4, 4]
+      assert Enum.sort(Holdout.wave_creatures(m34, 0)) == [14_118, 14_119, 14_120]
+      assert Enum.sort(Holdout.wave_creatures(m34, 2)) == [36_507, 36_509, 36_510, 47_683]
+      # its elites (difficulty 4, no easier version) come last: Sharpshooter 17592, Brute 36512
+      assert Enum.sort(Holdout.wave_creatures(m34, 4)) == [17_592, 36_510, 36_512, 47_683]
+
+      # every holdout (all 97): no wave over 4, the boss in the last wave only
+      holdouts =
+        Application.app_dir(:bezgelor_data, "priv/data/path_mission_targets.json")
+        |> File.read!()
+        |> Jason.decode!()
+        |> Map.fetch!("holdouts")
+        |> Map.keys()
+
+      assert length(holdouts) == 97
+
+      for {mission, plan} <- for(m <- holdouts, do: {m, PathData.holdout(String.to_integer(m))}) do
+        assert plan, "holdout #{mission}"
+        n = Holdout.wave_count(plan)
+        assert Enum.all?(0..(n - 1), &(length(Holdout.wave_creatures(plan, &1)) <= 4)), "holdout #{mission}"
+        for boss <- plan.boss, w <- 0..(n - 2)//1, do: refute(boss in Holdout.wave_creatures(plan, w), "holdout #{mission}")
+      end
+    end
+
+    test "each wave of a half starts where the last left off, so no kind that fits is skipped" do
+      # 2512 (4 waves, 10 kinds, no boss): its second half has 8 slots and sends 8 different kinds; before, the
+      # second wave restarted deep in the list and Creeping Peep 42623 and Creeping Crawler 42624 (both in its
+      # waves) never came
+      kinds = fn m, ws -> ws |> Enum.flat_map(&Holdout.wave_creatures(PathData.holdout(m), &1)) |> MapSet.new() end
+      assert MapSet.size(kinds.(2512, 2..3)) == 8
+      assert 42_623 in kinds.(2512, 0..3) and 42_624 in kinds.(2512, 0..3)
+      assert 32_066 in kinds.(1766, 0..2), "Scarhide Sureshot"
+      assert 37_530 in kinds.(663, 0..2), "Groundswell Burrow Demolitionist"
+    end
+
+    test "a kind whose versions are all difficulty 4 or more still comes, last, at its easiest" do
+      kinds = fn m -> 0..(Holdout.wave_count(PathData.holdout(m)) - 1) |> Enum.flat_map(&Holdout.wave_creatures(PathData.holdout(m), &1)) end
+      # Algoroc 256: Crowe Sharpshooter 37298 and Crowe Ex-Soldier 37299; 675: Dominion Captain 37572
+      assert 37_298 in kinds.(256) and 37_299 in kinds.(256)
+      assert 37_572 in kinds.(675)
+      # they come in the last wave, not the first
+      plan = PathData.holdout(256)
+      assert 37_298 in Holdout.wave_creatures(plan, Holdout.wave_count(plan) - 1)
+      refute 37_298 in Holdout.wave_creatures(plan, 0)
+    end
+
+    test "Algoroc 256: a Soldier already in the holdout who presses the beacon again gets its status (nothing answered)" do
+      plan = PathData.holdout(256)
+      running = %{plan: plan, participants: MapSet.new([7]), wave: 1, mode: :active, started_at: 0, next_wave_at: 30_000, done: false}
+      ctx = BezgelorWorld.Script.Context.new(%{zone_id: 51, instance_id: 0}, {:path_holdout, 256}, nil, running, %{beacon: 99}, %{}, 10_000)
+
+      assert [{:packet, 7, %BezgelorProtocol.Packets.World.ServerPathSoldierHoldoutStatus{path_soldier_event_id: 26, wave_index: 1}}] =
+               BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
+
+      assert BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, %{ctx | state: %{running | done: true}}) == :ok
+    end
+
     test "waves appear on a ring around the holdout" do
       for {x, _y, z} <- Holdout.positions({100.0, 5.0, 100.0}, 1, 4) do
         assert_in_delta :math.sqrt((x - 100) * (x - 100) + (z - 100) * (z - 100)), 20.0, 0.01
@@ -262,6 +331,14 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
 
       assert Settler.sheriff_bit(row(2120), 3889) == 0
       assert Settler.sheriff_bit(row(2120), 1) == nil
+    end
+
+    test "a hub spawns nodes for every resource item with a known resource creature" do
+      hub = PathData.row(:settler_hub, 21)
+      assert Settler.resource_items(hub) == [14_404, 14_403]
+      assert Settler.node_items(hub) == [14_404, 14_403]
+      assert is_integer(PathData.resource_node(14_404))
+      assert is_integer(PathData.resource_node(14_403))
     end
 
     test "a hub without resource places rings its depots" do

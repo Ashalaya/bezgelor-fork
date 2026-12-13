@@ -1,0 +1,131 @@
+defmodule BezgelorWorld.WarmupTest do
+  @moduledoc """
+  The lookup tables that a zone's first enter, quest accept or class pet cast used to build in
+  its own process are built at start-up (`BezgelorWorld.Warmup`).
+  """
+  use ExUnit.Case, async: false
+
+  alias BezgelorWorld.{Challenge, Faction, Warmup}
+  alias BezgelorWorld.Quest.{Abilities, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Zone.Pets
+
+  @moduletag timeout: 300_000
+
+  # The modules whose tables Warmup builds (their `:persistent_term` keys start with the module).
+  @modules [
+    Pets,
+    Abilities,
+    ObjectiveRules,
+    BezgelorWorld.Quest.ChecklistIndex,
+    BezgelorWorld.Quest.DesignedCalls,
+    Challenge,
+    Faction,
+    BezgelorWorld.Zone.CreatureCombat
+  ]
+
+  # Static data read from JSON files at the first use (the loot tables are 10 MB of JSON: 0.3 s in the
+  # zone that rolled the first drop).
+  @data_modules [
+    BezgelorData.Loot,
+    BezgelorData.CreatureAbilities,
+    BezgelorData.AmbientEmotes,
+    BezgelorData.CreatureVisualEffects,
+    BezgelorData.CreatureRespawns,
+    BezgelorData.UnitFlags,
+    BezgelorData.UnitNameGroups
+  ]
+
+  defp reset_tables do
+    for {key, _} <- :persistent_term.get(), owned?(key), do: :persistent_term.erase(key)
+  end
+
+  defp owned?(key),
+    do: is_tuple(key) and tuple_size(key) > 1 and elem(key, 0) in (@modules ++ @data_modules)
+
+  # The tables read whole (`BezgelorData.Store.list/1`) while `fun` runs in this process.
+  defp scans(fun) do
+    parent = self()
+
+    collector =
+      spawn_link(fn ->
+        receive do
+          :stop -> send(parent, {:scans, collect([])})
+        end
+      end)
+
+    :erlang.trace_pattern({BezgelorData.Store, :list, 1}, true, [:local])
+    :erlang.trace(self(), true, [:call, {:tracer, collector}])
+
+    try do
+      fun.()
+    after
+      :erlang.trace(self(), false, [:call])
+    end
+
+    send(collector, :stop)
+    assert_receive {:scans, tables}, 5_000
+    tables
+  end
+
+  defp collect(acc) do
+    receive do
+      {:trace, _pid, :call, {BezgelorData.Store, :list, [table]}} -> collect([table | acc])
+    after
+      200 -> acc
+    end
+  end
+
+  # What a zone does with them on the first enter, quest accept, creature swing and pet cast.
+  defp first_uses do
+    Abilities.wanted(QuestLog.new())
+    Faction.kill_target?(1)
+    Faction.protected_defender?(%{creature_id: 1, faction: 0})
+    Faction.protected_escort?(%{creature_id: 1, faction: 0})
+    ObjectiveRules.inert_steps()
+    ObjectiveRules.touch_collectables()
+    ObjectiveRules.event_success_objectives()
+    Challenge.creature_groups(1)
+    Challenge.area_index()
+    Pets.pet_attack(33_353)
+    Pets.swing_phase(33_353, 1)
+  end
+
+  setup do
+    reset_tables()
+    on_exit(&reset_tables/0)
+  end
+
+  test "without it, those first uses read the client tables whole" do
+    assert scans(&first_uses/0) != []
+  end
+
+  test "after run/0 the first uses read no table" do
+    timings = Warmup.run()
+    assert Enum.map(timings, &elem(&1, 0)) == Enum.map(Warmup.steps(), &elem(&1, 0))
+
+    assert scans(&first_uses/0) == []
+  end
+
+  test "after run/0 the loot tables and the creature data files are loaded" do
+    for module <- @data_modules do
+      refute loaded?(module), "#{inspect(module)} is loaded before run/0"
+    end
+
+    Warmup.run()
+
+    for module <- @data_modules do
+      assert loaded?(module), "#{inspect(module)} is not loaded by run/0"
+    end
+  end
+
+  defp loaded?(module) do
+    Enum.any?(:persistent_term.get(), fn {key, _} ->
+      is_tuple(key) and tuple_size(key) > 1 and elem(key, 0) == module
+    end)
+  end
+
+  test "a second run reads nothing: what the first built is kept" do
+    Warmup.run()
+    assert scans(&Warmup.run/0) == []
+  end
+end

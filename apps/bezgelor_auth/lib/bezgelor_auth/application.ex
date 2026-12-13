@@ -36,7 +36,7 @@ defmodule BezgelorAuth.Application do
         port = Application.get_env(:bezgelor_auth, :port, 6600)
         Logger.info("Starting STS Auth Server on #{host}:#{port}")
 
-        socket_opts = build_socket_opts(host, port)
+        socket_opts = transport_opts(host, port)
 
         [
           # Start the STS protocol listener for auth connections
@@ -55,7 +55,9 @@ defmodule BezgelorAuth.Application do
       end
 
     opts = [strategy: :one_for_one, name: BezgelorAuth.Supervisor]
-    result = Supervisor.start_link(children, opts)
+    # The refused-password counts (game login and website) run whether or not this node
+    # serves the login: the website uses them too.
+    result = Supervisor.start_link([BezgelorAuth.LoginThrottle | children], opts)
 
     if match?({:ok, _}, result) and children != [],
       do: Bezgelor.Events.emit(:server_started, %{server: :auth, port: Application.get_env(:bezgelor_auth, :port, 6600)})
@@ -63,15 +65,20 @@ defmodule BezgelorAuth.Application do
     result
   end
 
-  defp build_socket_opts(host, port) do
-    base_opts = %{socket_opts: [port: port]}
+  # The listener's transport options: the address and the number of connections it accepts at
+  # once (BezgelorProtocol.ConnectionLimits, sts: max_connections; Ranch's own default is 1024).
+  @doc false
+  def transport_opts(host, port) do
+    socket_opts =
+      case parse_host(host) do
+        {:ok, ip_tuple} -> [port: port, ip: ip_tuple]
+        :error -> [port: port]
+      end
 
-    case parse_host(host) do
-      {:ok, ip_tuple} ->
-        %{base_opts | socket_opts: [port: port, ip: ip_tuple]}
-      :error ->
-        base_opts
-    end
+    %{
+      socket_opts: socket_opts,
+      max_connections: BezgelorProtocol.ConnectionLimits.get(:sts, :max_connections)
+    }
   end
 
   defp parse_host(host) when is_binary(host) do

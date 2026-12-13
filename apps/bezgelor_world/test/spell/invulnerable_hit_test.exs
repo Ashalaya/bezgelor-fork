@@ -2,6 +2,7 @@ defmodule BezgelorWorld.Spell.InvulnerableHitTest do
   use ExUnit.Case, async: true
 
   alias BezgelorWorld.Spell.{Caster, PlayerProperties}
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @pistol_shot 435
   @kick 38_017
@@ -53,10 +54,17 @@ defmodule BezgelorWorld.Spell.InvulnerableHitTest do
       end
     }
 
-    {c, actions} = Caster.cast(Caster.new(), request, caster, 0)
-    [{delay, id}] = for {:schedule, delay, id} <- actions, do: {delay, id}
+    {c, started} = Caster.cast(Caster.new(), request, caster, 0)
+    [{delay, id}] = for {:schedule, delay, id} <- started, do: {delay, id}
     {_c, actions} = Caster.execute(c, id, caster, delay, world)
-    actions
+    started ++ actions
+  end
+
+  # The hits the client is shown: a direct hit's number rides in its ServerSpellGo, and the client logs it
+  # from there (a ServerCombatLog entry for it would be a second event).
+  defp shown(actions, guid) do
+    packets = for {_kind, op, bin} <- actions, op in [:server_spell_start, :server_spell_go], is_binary(bin), do: {op, bin}
+    for {_caster, ^guid, _spell, amount} <- SpellPacketDecode.go_hits(packets), do: amount
   end
 
   # What lands on `guid` at its impacts.
@@ -71,13 +79,19 @@ defmodule BezgelorWorld.Spell.InvulnerableHitTest do
     open = unit(:creature, 0x4000_0001, {0.0, 0.0, -5.0}, %{})
     shielded = unit(:creature, 0x4000_0001, {0.0, 0.0, -5.0}, %{invulnerable?: true})
 
-    hit = landed(execute(%{spell4_id: @pistol_shot, target_id: open.guid}, shooter, [open]), open.guid)
-    assert damage?(hit) and combat_log?(hit), "the control lands no damage: #{inspect(hit, limit: 4)}"
+    # The control: the same shot at an open creature lands, and its number is in the Go (once, no log entry).
+    actions = execute(%{spell4_id: @pistol_shot, target_id: open.guid}, shooter, [open])
+    hit = landed(actions, open.guid)
+    assert damage?(hit), "the control lands no damage: #{inspect(hit, limit: 4)}"
+    assert [amount] = shown(actions, open.guid), "the control's number is not in the Go once"
+    assert amount > 0
+    refute combat_log?(hit), "the control's hit has a second event, a combat log entry"
 
     actions = execute(%{spell4_id: @pistol_shot, target_id: shielded.guid}, shooter, [shielded])
     none = landed(actions, shielded.guid)
     refute damage?(none), "damage lands on the invulnerable creature"
-    refute combat_log?(none), "a number is shown for the invulnerable creature"
+    refute combat_log?(none), "a combat log entry is sent for the invulnerable creature"
+    assert shown(actions, shielded.guid) == [], "the Go gives the invulnerable creature a number"
   end
 
   test "an interrupt still lands on an invulnerable creature; only its damage is dropped" do

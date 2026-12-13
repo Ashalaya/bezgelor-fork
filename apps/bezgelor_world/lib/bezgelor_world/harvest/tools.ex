@@ -19,9 +19,14 @@ defmodule BezgelorWorld.Harvest.Tools do
       one (channel time 10 s against 6.5 s). Without a tool there is no
       gathering spell to cast.
 
-  A tool is not needed to gather: any damage breaks a node
+  Breaking a node needs no tool: any damage breaks it
   (`BezgelorWorld.Zone.Harvest`), and the tool's gathering spell is one way of
-  doing it. Its damage is the client's: each pulse of the 500 ms / 1 s channel
+  doing it. Pressing F on a node (the gathering cast) does need one: a node of a
+  tradeskill that has tools (Mining, Survivalist, Relic Hunter; farming has none)
+  is gathered that way only with a matching tool equipped, and a tool gathers
+  nodes up to its tier (its power level / 10; the Multi-Tool tier 5; `check/2`).
+  The rule can be switched off with `config :bezgelor_world, :require_gathering_tool, false`.
+  A tool's own damage is the client's: each pulse of the 500 ms / 1 s channel
   takes a share of the node's health that rises with the tool's tier (15, 18,
   20, 22, 25%). Such a pulse (`node_pulse?/3`) lands exactly that share: the
   node's armor and the damage rolls do not apply, so a node breaks in 7, 6, 5,
@@ -38,6 +43,9 @@ defmodule BezgelorWorld.Harvest.Tools do
 
   @doc "The EquippedItem slot of the tool (6)."
   def slot, do: @tool_slot
+
+  @doc "Is the tool rule for pressing F on a node on?"
+  def required?, do: Application.get_env(:bezgelor_world, :require_gathering_tool, true)
 
   @doc "Does a gathering tradeskill (Mining 13, Survivalist 15, Relic Hunter 18) have a tool of its own?"
   @spec needs_tool?(non_neg_integer() | nil) :: boolean()
@@ -99,9 +107,37 @@ defmodule BezgelorWorld.Harvest.Tools do
   end
 
   @doc """
+  May a character gather a node (`%{tradeskill_id, tier}` from `Tradeskills.harvest_node/1`)
+  with the tool in `tool_item_id` (nil: none equipped)? `:ok`, `{:error, :no_tool}`
+  or `{:error, :tool_tier}`.
+  """
+  @spec check(map() | nil, non_neg_integer() | nil) :: :ok | {:error, :no_tool | :tool_tier}
+  def check(nil, _tool), do: :ok
+
+  def check(%{tradeskill_id: ts, tier: tier}, tool) do
+    cond do
+      not needs_tool?(ts) -> :ok
+      tool == nil or not matches?(tool, ts) -> {:error, :no_tool}
+      tier(tool) < (tier || 1) -> {:error, :tool_tier}
+      true -> :ok
+    end
+  end
+
+  # The Tool slot is EquippedItem 6; slot 7 is also looked at for a tool (ItemSlot 7, WeaponTool).
+  @tool_slots [@tool_slot, 7]
+
+  @doc """
   The item id of the character's equipped tool, from its equipped items
   (`BezgelorDb.Schema.InventoryItem` rows or maps with `:slot, :item_id`).
   """
   @spec equipped_tool([map()]) :: non_neg_integer() | nil
-  def equipped_tool(equipped), do: Enum.find_value(equipped, fn i -> if i.slot == @tool_slot, do: i.item_id end)
+  def equipped_tool(equipped), do: Enum.find_value(equipped, fn i -> if i.slot in @tool_slots, do: i.item_id end)
+
+  @doc "The equipped tool that works for the tradeskill (`matches?/2`), nil when there is none."
+  @spec equipped_tool([map()], non_neg_integer()) :: non_neg_integer() | nil
+  def equipped_tool(equipped, tradeskill_id) do
+    Enum.find_value(equipped, fn i ->
+      if i.slot in @tool_slots and matches?(i.item_id, tradeskill_id), do: i.item_id
+    end)
+  end
 end

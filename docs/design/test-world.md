@@ -95,7 +95,7 @@ tables but no disposable marker (it may be live's), and a settings file that sti
 |---|---|---|
 | The test world shows offline in live's list | its world port is closed: the gate refused to open it | test world `/health` `.handoff`; its log `[Handoff] live refuses this world (...)`: `{:refused, 401}` the secrets differ or its realm id is not in `HANDOFF_REALMS`; `{:refused, 404}` the handoff is off on live; `{:version, 1, [...]}` live speaks other contract versions; `:unavailable` live's listener does not answer (retried every 15 s) |
 | Picking the test world returns the client to the login screen or hangs | the test world refused the entry | its log `World authentication failed: ...`: `:invalid_session` (the key expired after 30 minutes or was used), `:account_banned`, `{:account_suspended, days}`, `:account_deleted`, `:not_permitted` (the account lacks the realm's required permission on live), `:handoff_unavailable` (live's listener did not answer within 3 seconds) |
-| The test world shows Standby, or picking it does nothing | the realm row requires a permission the account does not hold for that realm | live's log `RealmSelectHandler: realm ... refused for account N: lacks testing.enter`; the audit log action `realm.entry_denied`; the account's roles ("Who may enter") |
+| The test world shows Standby, or picking it shows "... is open to testers only." | the realm row requires a permission the account does not hold for that realm | live's log `RealmSelectHandler: realm ... refused for account N: lacks testing.enter`; the audit log action `realm.entry_denied`; the account's roles ("Who may enter") |
 | The test world does not start: `refusing to start: ...` | a guard rail (below) | the message names the setting: `INSTANCE_DISPOSABLE=1` missing, the database not marked disposable (or `DATABASE_URL` names live's), login servers on, `HANDOFF_REALMS` set |
 | The test world shows offline and its log says `live refuses this world (:same_database)` | its `DATABASE_URL` names live's database | the test world's settings file |
 | Picking live on the test world does nothing | live refused the way back | its log `RealmSelectHandler: return to ... refused`: `:no_return_ticket` (the test world restarted since the player entered, or more than a day passed: exit and log in again, which always lands on live), `banned` or `suspended`, `:handoff_unavailable` |
@@ -187,7 +187,8 @@ row when its entry gate refuses a `redeem`.
 * Each realm's list shows 0 characters on the other realm.
 * The return ticket lives in the test world's memory: after a restart of the test world, a player already there exits
   and logs in again (which always lands on live).
-* What the client draws for a Standby realm, and what it does when a realm select gets no answer, are not known.
+* What the client draws for a Standby realm, and what it does with a realm select it cannot honour, are not verified
+  on the real client. The refusal is a realm broadcast, so the player sees the message in either case.
 * A world that refuses a `ClientHelloRealm` leaves the connection open without an answer, on live as on the test world
   (unchanged behaviour); what the real client shows then is not verified.
 
@@ -203,8 +204,8 @@ three doors:
   instead of Up: the client's realm list has no "locked" mark (its entries carry the name, population, status, PvP
   type and character count only).
 * **Change Realm select:** a pick is refused: no key is issued, live logs a warning and writes an audit row
-  (`realm.entry_denied`, one a minute per account, counted). The protocol has no refusal message for a realm select,
-  so the client gets no answer, as for an offline realm.
+  (`realm.entry_denied`, one a minute per account, counted). The player is told in game with a realm broadcast to
+  that session, medium tier: "Arboria is open to testers only." (the realm's name). The client stays where it is.
 * **Redeem:** the test world's entry. Live answers `403 {"standing": "not_permitted"}`, spends the key and writes the
   same audit row; the test world refuses the login. This is the check that counts: a modified client that presents
   its live login key at the test world's port directly ends here too.

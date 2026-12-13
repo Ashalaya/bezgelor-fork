@@ -61,7 +61,8 @@ defmodule BezgelorWorld.Scripts.Datascape do
   @avatus 30_505
   @daemons [30_495, 30_496]
   @wdb 48_213
-  @probe 31_667
+  # The Oculus probes P2-Z, TX-67 and ED-1 (Creature2 31667, 61818, 61819) and the objectives that name them (648-650).
+  @probes %{31_667 => 648, 61_818 => 649, 61_819 => 650}
   @avalanche 31_677
   @targresh 48_177
   @escher_minis [49_985, 48_065, 48_374]
@@ -116,7 +117,6 @@ defmodule BezgelorWorld.Scripts.Datascape do
     "limbo_infomatrix" => {392, [], 2589},
     "avatus" => {399, [2512], 2583}
   }
-  @probe_anchors [{{618.86, -204.5, -508.14}, 648}, {{952.0, -205.0, -174.0}, 649}, {{619.0, -205.0, 159.0}, 650}]
 
   @avalanche_key "frost_boulder_avalanche"
   @escher_keys ~w(abstract_augmentation_algorithm hyper_accelerated_skeledroid augmented_herald_of_avatus)
@@ -317,7 +317,7 @@ defmodule BezgelorWorld.Scripts.Datascape do
     end)
   end
 
-  def on_unit_death(%{type: :creature, creature_id: id} = unit, _killer, ctx) do
+  def on_unit_death(%{type: :creature, creature_id: id}, _killer, ctx) do
     s = state(ctx)
 
     cond do
@@ -330,8 +330,8 @@ defmodule BezgelorWorld.Scripts.Datascape do
       id == @wdb ->
         room_down(ctx, "volatility_lattice")
 
-      id == @probe ->
-        probe_down(ctx, unit)
+      is_map_key(@probes, id) ->
+        probe_down(ctx, @probes[id])
 
       id in @escher_minis ->
         held = if MapSet.member?(s.failed, @defy_perspective), do: [], else: [{:public_event, :advance, @event, @defy_perspective, 1}]
@@ -421,11 +421,9 @@ defmodule BezgelorWorld.Scripts.Datascape do
 
   defp room_down(_ctx, _room), do: :ok
 
-  # The Oculus probes: one Creature2 at three anchors; the objective is the anchor's.
-  defp probe_down(ctx, unit) do
+  # An Oculus probe: the objective that names it.
+  defp probe_down(ctx, objective) do
     s = state(ctx)
-
-    {_, objective} = Enum.min_by(@probe_anchors, fn {pos, _} -> Context.distance(pos, unit.position) end)
 
     if MapSet.member?(s.probes, objective),
       do: :ok,

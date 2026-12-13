@@ -258,13 +258,13 @@
    "encounter": "optimized_memory_probes",
    "faction1": 1209,
    "faction2": 1209,
-   "basis": "objective 648 anchor WorldLocation2 22028 (derived, docs/raids/datascape.md \"Minibosses and wings\"); the probe is the same Creature2 at all three",
+   "basis": "objective 648 anchor WorldLocation2 22028 (derived, docs/raids/datascape.md \"Minibosses and wings\"); Creature2 31667 is the probe the objective names (derived: PROBE_NAMES)",
    "provenance": "guess"
   },
   {
    "id": "optimized_memory_probe-649",
    "creature_id": {
-    "normal": 31667
+    "normal": 61818
    },
    "position": [
     952.0,
@@ -276,13 +276,13 @@
    "encounter": "optimized_memory_probes",
    "faction1": 1209,
    "faction2": 1209,
-   "basis": "objective 649 anchor WorldLocation2 22029 (derived, docs/raids/datascape.md \"Minibosses and wings\"); the probe is the same Creature2 at all three",
+   "basis": "objective 649 anchor WorldLocation2 22029 (derived, docs/raids/datascape.md \"Minibosses and wings\"); Creature2 61818 is the probe the objective names (derived: PROBE_NAMES)",
    "provenance": "guess"
   },
   {
    "id": "optimized_memory_probe-650",
    "creature_id": {
-    "normal": 31667
+    "normal": 61819
    },
    "position": [
     619.0,
@@ -294,7 +294,7 @@
    "encounter": "optimized_memory_probes",
    "faction1": 1209,
    "faction2": 1209,
-   "basis": "objective 650 anchor WorldLocation2 22030 (derived, docs/raids/datascape.md \"Minibosses and wings\"); the probe is the same Creature2 at all three",
+   "basis": "objective 650 anchor WorldLocation2 22030 (derived, docs/raids/datascape.md \"Minibosses and wings\"); Creature2 61819 is the probe the objective names (derived: PROBE_NAMES)",
    "provenance": "guess"
   },
   {
@@ -46019,6 +46019,246 @@
      ]
     },
     "module": "Datascape.ElementalGuardian",
+    "provenance": "guess"
+   }
+  },
+  {
+   "id": "optimized_memory_probe_649",
+   "name": "Optimized Memory Probe TX-67",
+   "creature_id": {
+    "normal": 61818
+   },
+   "encounter": "optimized_memory_probes",
+   "script": {
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (optimized_memory_probes); health: retail/formula x 0.45 (designed)",
+    "encounter": {
+     "tuning": {
+      "normal": {
+       "health": 7177506,
+       "damage_scale": 0.1
+      },
+      "veteran": {
+       "health": 7177506,
+       "damage_scale": 0.1
+      }
+     },
+     "leash_range": 90.0,
+     "auto_attack": true,
+     "on_aggro": [
+      {
+       "signal": "map",
+       "name": "boss_engaged",
+       "data": {
+        "boss": "optimized_memory_probes"
+       }
+      }
+     ],
+     "on_reset": [
+      {
+       "signal": "map",
+       "name": "boss_reset",
+       "data": {
+        "boss": "optimized_memory_probes"
+       }
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "basis": "Induced Latency, Fragmented Memory Purge",
+       "provenance": "reference"
+      },
+      {
+       "id": 2,
+       "health_below": 75,
+       "basis": "Obliteration Beam at 75 %",
+       "on_enter": [
+        {
+         "cast": 47024,
+         "target": "self"
+        }
+       ],
+       "provenance": "reference"
+      },
+      {
+       "id": 3,
+       "health_below": 50,
+       "basis": "Obliteration Beam at 50 %",
+       "on_enter": [
+        {
+         "cast": 47024,
+         "target": "self"
+        }
+       ],
+       "provenance": "reference"
+      },
+      {
+       "id": 4,
+       "health_below": 25,
+       "basis": "Obliteration Beam at 25 %",
+       "on_enter": [
+        {
+         "cast": 47024,
+         "target": "self"
+        }
+       ],
+       "provenance": "reference"
+      }
+     ],
+     "abilities": [
+      {
+       "name": "Induced Latency",
+       "spell4_id": 71846,
+       "first_ms": 6000,
+       "every_ms": 16000,
+       "jitter_ms": 0,
+       "target": "random_player",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (snare cones) / guess (cadence: no published timer); Spell4 71846 cones 20 m",
+       "provenance": "guess"
+      },
+      {
+       "name": "Fragmented Memory Purge",
+       "spell4_id": 47028,
+       "first_ms": 14000,
+       "every_ms": 30000,
+       "jitter_ms": 0,
+       "target": "self",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (adds, Fragmented Memory 48826) / guess (cadence: no published timer); Spell4 47028 (cast 3 s) -> 47030 summons 48826",
+       "provenance": "guess"
+      },
+      {
+       "name": "Demagnetize",
+       "spell4_id": 71550,
+       "first_ms": 20000,
+       "every_ms": 32000,
+       "jitter_ms": 0,
+       "target": "random_player",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence: no published timer); Spell4 71550 (cast 6 s, circle r13.5)",
+       "provenance": "guess"
+      }
+     ]
+    },
+    "provenance": "guess"
+   }
+  },
+  {
+   "id": "optimized_memory_probe_650",
+   "name": "Optimized Memory Probe ED-1",
+   "creature_id": {
+    "normal": 61819
+   },
+   "encounter": "optimized_memory_probes",
+   "script": {
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/20171128/https://www.origination-jabbit.com/index.php/Guides/--ds/Ds-minibosses/) / guess (cadence); docs/raids/datascape.md \"Minibosses and wings\" (optimized_memory_probes); health: retail/formula x 0.45 (designed)",
+    "encounter": {
+     "tuning": {
+      "normal": {
+       "health": 7177506,
+       "damage_scale": 0.1
+      },
+      "veteran": {
+       "health": 7177506,
+       "damage_scale": 0.1
+      }
+     },
+     "leash_range": 90.0,
+     "auto_attack": true,
+     "on_aggro": [
+      {
+       "signal": "map",
+       "name": "boss_engaged",
+       "data": {
+        "boss": "optimized_memory_probes"
+       }
+      }
+     ],
+     "on_reset": [
+      {
+       "signal": "map",
+       "name": "boss_reset",
+       "data": {
+        "boss": "optimized_memory_probes"
+       }
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "basis": "Induced Latency, Fragmented Memory Purge",
+       "provenance": "reference"
+      },
+      {
+       "id": 2,
+       "health_below": 75,
+       "basis": "Obliteration Beam at 75 %",
+       "on_enter": [
+        {
+         "cast": 47024,
+         "target": "self"
+        }
+       ],
+       "provenance": "reference"
+      },
+      {
+       "id": 3,
+       "health_below": 50,
+       "basis": "Obliteration Beam at 50 %",
+       "on_enter": [
+        {
+         "cast": 47024,
+         "target": "self"
+        }
+       ],
+       "provenance": "reference"
+      },
+      {
+       "id": 4,
+       "health_below": 25,
+       "basis": "Obliteration Beam at 25 %",
+       "on_enter": [
+        {
+         "cast": 47024,
+         "target": "self"
+        }
+       ],
+       "provenance": "reference"
+      }
+     ],
+     "abilities": [
+      {
+       "name": "Induced Latency",
+       "spell4_id": 71846,
+       "first_ms": 6000,
+       "every_ms": 16000,
+       "jitter_ms": 0,
+       "target": "random_player",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (snare cones) / guess (cadence: no published timer); Spell4 71846 cones 20 m",
+       "provenance": "guess"
+      },
+      {
+       "name": "Fragmented Memory Purge",
+       "spell4_id": 47028,
+       "first_ms": 14000,
+       "every_ms": 30000,
+       "jitter_ms": 0,
+       "target": "self",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (adds, Fragmented Memory 48826) / guess (cadence: no published timer); Spell4 47028 (cast 3 s) -> 47030 summons 48826",
+       "provenance": "guess"
+      },
+      {
+       "name": "Demagnetize",
+       "spell4_id": 71550,
+       "first_ms": 20000,
+       "every_ms": 32000,
+       "jitter_ms": 0,
+       "target": "random_player",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence: no published timer); Spell4 71550 (cast 6 s, circle r13.5)",
+       "provenance": "guess"
+      }
+     ]
+    },
     "provenance": "guess"
    }
   }

@@ -217,6 +217,9 @@ defmodule BezgelorData.Store do
     :character_creations,
     # Character customization (label/value -> slot/displayId mapping)
     :character_customizations,
+    # The stylist's prices and label factions (CharacterCustomizationSelection, -Label)
+    :customization_selections,
+    :customization_labels,
     # Item display source entries (for level-scaled item visuals)
     :item_display_sources,
     # Patrol paths for creature movement
@@ -340,6 +343,8 @@ defmodule BezgelorData.Store do
     :ability_tiers,
     :quest2_difficulties,
     :target_groups,
+    # Environmental hazards: a meter that fills while a player is exposed (Hazard.tbl)
+    :hazards,
     :quest_directions,
     :quest_direction_entries,
     :communicator_messages,
@@ -1717,7 +1722,7 @@ defmodule BezgelorData.Store do
 
   @doc """
   Button `index` (0-11) of ActionBarShortcutSet `set_id`: `{shortcut_type, object_id}`
-  (types 6 and 10 name a Spell4), or `nil` when the slot is empty or the table is missing.
+  (types 6, 7 and 10 name a Spell4: 7 is the rocket bike's set 320), or `nil` when the slot is empty or the table is missing.
   """
   @spec action_bar_shortcut(non_neg_integer(), non_neg_integer()) ::
           {non_neg_integer(), non_neg_integer()} | nil
@@ -2405,6 +2410,15 @@ defmodule BezgelorData.Store do
     end
   end
 
+  @doc "A creature model's walking speed on land (Creature2ModelInfo walkLand), or nil."
+  @spec get_model_walk_speed(non_neg_integer()) :: float() | nil
+  def get_model_walk_speed(model_info_id) do
+    case get(:creature_model_infos, model_info_id) do
+      {:ok, %{walkLand: speed}} when is_number(speed) and speed > 0 -> speed / 1
+      _ -> nil
+    end
+  end
+
   @doc """
   The auto-attack Spell4 of a creature model (Creature2ModelInfo id), derived
   at extraction from the model's family (tools/tbl_extractor
@@ -2436,9 +2450,32 @@ defmodule BezgelorData.Store do
   @doc """
   A creature a mount spell summons: `%{id, displayInfo, unitVehicleId}`
   (tools/tbl_extractor transform_mount_creatures).
+
+  The table is generated from the client and may lack the creature (a table made before a
+  SummonVehicle effect named it). Then the row is derived the way the table derives it: the
+  display info is the single entry of the creature's display group, else 0 (Storm the Gates'
+  Rocket Bike, 22404, on group 27649 with the entry 25062). Its unitVehicleId is 0; a
+  SummonVehicle names its vehicle in the effect.
   """
   @spec get_mount_creature(non_neg_integer()) :: {:ok, map()} | :error
-  def get_mount_creature(creature_id), do: get(:mount_creatures, creature_id)
+  def get_mount_creature(creature_id) do
+    case get(:mount_creatures, creature_id) do
+      {:ok, _} = found -> found
+      :error -> derive_mount_creature(creature_id)
+    end
+  end
+
+  defp derive_mount_creature(creature_id) do
+    with {:ok, %{display_group_id: group}} <- get(:creatures, creature_id) do
+      display_info =
+        case get(:creature_display_groups, group) do
+          {:ok, %{entries: [[info, _weight]]}} -> info
+          _ -> 0
+        end
+
+      {:ok, %{id: creature_id, displayInfo: display_info, unitVehicleId: 0}}
+    end
+  end
 
   @doc "List all character creation templates."
   @spec get_all_character_creations() :: [map()]
@@ -2489,6 +2526,33 @@ defmodule BezgelorData.Store do
       %{slot: entry.itemSlotId, display_id: entry.itemDisplayId}
     end)
     |> Enum.uniq_by(fn %{slot: slot} -> slot end)
+  end
+
+  @doc "The CharacterCustomization rows of a race and sex (race 0: the rows every race shares)."
+  @spec customization_rows(non_neg_integer(), non_neg_integer()) :: [map()]
+  def customization_rows(race, sex), do: get_customizations_for_race_sex(race, sex)
+
+  @doc """
+  The price row of a customization label and value (CharacterCustomizationSelection):
+  `{:ok, %{cost: credits, ...}}`, or `:error` when the pair has none. Row 1 is left out,
+  as the client leaves it out.
+  """
+  @spec customization_selection(non_neg_integer(), non_neg_integer()) :: {:ok, map()} | :error
+  def customization_selection(label, value) do
+    Enum.find_value(list(:customization_selections), :error, fn
+      %{id: 1} -> nil
+      %{characterCustomizationLabelId: ^label, value: ^value} = row -> {:ok, row}
+      _ -> nil
+    end)
+  end
+
+  @doc "The Faction2 id a customization label belongs to (0: every faction; CharacterCustomizationLabel)."
+  @spec customization_label_faction(non_neg_integer()) :: non_neg_integer()
+  def customization_label_faction(label) do
+    case get(:customization_labels, label) do
+      {:ok, %{faction2Id: faction}} when is_integer(faction) -> faction
+      _ -> 0
+    end
   end
 
   @doc """
@@ -3378,6 +3442,16 @@ defmodule BezgelorData.Store do
         load_client_table(:spell4_cc_conditions, "Spell4CCConditions.json", "spell4ccconditions")
       end,
       fn -> load_client_table(:game_formulas, "GameFormula.json", "gameformula") end,
+      fn ->
+        load_client_table(
+          :customization_selections,
+          "CharacterCustomizationSelection.json",
+          "charactercustomizationselection"
+        )
+      end,
+      fn ->
+        load_client_table(:customization_labels, "CharacterCustomizationLabel.json", "charactercustomizationlabel")
+      end,
       fn -> load_client_table(:unit_properties, "UnitProperty2.json", "unitproperty2") end,
       fn -> load_client_table(:factions2, "Faction2.json", "faction2") end,
       fn ->
@@ -3585,6 +3659,7 @@ defmodule BezgelorData.Store do
         load_client_table(:quest2_difficulties, "Quest2Difficulty.json", "quest2difficulty")
       end,
       fn -> load_client_table(:target_groups, "TargetGroup.json", "targetgroup") end,
+      fn -> load_client_table(:hazards, "Hazard.json", "hazard") end,
       fn -> load_client_table(:quest_directions, "QuestDirection.json", "questdirection") end,
       fn ->
         load_client_table(

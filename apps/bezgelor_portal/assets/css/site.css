@@ -657,8 +657,16 @@
 .site .rel-link[hidden] { display: none; }
 .site .rel-link:hover, .site .rel-link:focus-visible { color: var(--eldan); border-color: var(--rule); }
 .site .rel-link[data-copied="true"] { color: var(--eldan); }
-.site .rel-link-note { font-size: 0.8rem; }
+/* The chain turns into a check for a moment after a copy; the button keeps its size so nothing moves. */
+.site .rel-link .rel-link-check { display: none; }
+.site .rel-link[data-copied="true"] .rel-link-chain { display: none; }
+.site .rel-link[data-copied="true"] .rel-link-check { display: inline-block; }
 .site .release { scroll-margin-top: 80px; }
+/* A section's group heading (a class, All classes, an area) above its list. */
+.site .rel-sec .rel-group { margin: 14px 0 6px; font-size: 0.85rem; letter-spacing: 0.06em; color: var(--dust); }
+.site .rel-sec .rel-group:first-of-type { margin-top: 4px; }
+.site .rel-sec .rel-group { display: flex; align-items: center; gap: 8px; }
+.site .rel-sec .rel-group-icon { width: 1.15em; height: 1.15em; flex: none; }
 .site .rel-date { color: var(--dust); }
 .site .rel-body { padding: 26px 30px 30px; display: grid; gap: 22px; min-width: 0; }
 .site .rel-body h2 { font-family: var(--f-hud); font-weight: 700; font-size: 1.5rem; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink); margin: 0; }

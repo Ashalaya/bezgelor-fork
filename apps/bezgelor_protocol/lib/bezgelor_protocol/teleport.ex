@@ -66,7 +66,16 @@ defmodule BezgelorProtocol.Teleport do
 
   alias BezgelorData.Store
   alias BezgelorDb.Characters
-  alias BezgelorProtocol.{CreatureMovement, CreatureView, HeldCalls, MapEntry, PacketWriter, WorldZone}
+
+  alias BezgelorProtocol.{
+    CreatureMovement,
+    CreatureView,
+    HeldCalls,
+    MapEntry,
+    PacketWriter,
+    WorldZone
+  }
+
   alias BezgelorProtocol.Handler.MovementHandler
 
   alias BezgelorProtocol.Packets.World.{
@@ -115,8 +124,7 @@ defmodule BezgelorProtocol.Teleport do
         {:error, :dead, [], state}
 
       session[:pending_teleport] ->
-        {:error, :pending, [generic_error(ServerGenericError.instance_transfer_pending())],
-         state}
+        {:error, :pending, [generic_error(ServerGenericError.instance_transfer_pending())], state}
 
       # On a taxi (BezgelorProtocol.TaxiFlight): the flight owns the player's movement.
       Map.has_key?(session, :taxi_flight) ->
@@ -161,7 +169,8 @@ defmodule BezgelorProtocol.Teleport do
      [
        control_remove(),
        generic_error(ServerGenericError.instance_invalid_destination()),
-       {:server_movement_control, encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
+       {:server_movement_control,
+        encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
      ], state}
   end
 
@@ -227,7 +236,12 @@ defmodule BezgelorProtocol.Teleport do
     # instance from the open world (BezgelorWorld.Instances).
     from =
       if entity && session[:world_id],
-        do: %{world_id: session[:world_id], zone_id: session[:zone_id] || 0, position: entity.position, rotation: entity.rotation}
+        do: %{
+          world_id: session[:world_id],
+          zone_id: session[:zone_id] || 0,
+          position: entity.position,
+          rotation: entity.rotation
+        }
 
     rotation =
       location[:rotation] || (entity && entity.rotation) ||
@@ -235,10 +249,17 @@ defmodule BezgelorProtocol.Teleport do
 
     zone_id =
       cond do
-        location[:zone_id] not in [nil, 0] -> location.zone_id
-        arrival_zone?(location) -> location.world_zone
-        location.world_id == get_in(session, [:spawn_location, :world_id]) -> session[:zone_id] || 0
-        true -> 0
+        location[:zone_id] not in [nil, 0] ->
+          location.zone_id
+
+        arrival_zone?(location) ->
+          location.world_zone
+
+        location.world_id == get_in(session, [:spawn_location, :world_id]) ->
+          session[:zone_id] || 0
+
+        true ->
+          0
       end
 
     spawn = %{
@@ -250,7 +271,10 @@ defmodule BezgelorProtocol.Teleport do
       instance: location[:instance]
     }
 
-    state = %{state | session_data: BezgelorWorld.Instances.track_return(state.session_data, from, spawn)}
+    state = %{
+      state
+      | session_data: BezgelorWorld.Instances.track_return(state.session_data, from, spawn)
+    }
 
     # The character as stored (level, xp, money may have changed since login);
     # the destination is saved first so a disconnect while loading logs in there.
@@ -259,7 +283,8 @@ defmodule BezgelorProtocol.Teleport do
 
     # No ServerPlayerCreate after login: the client keeps the character across the
     # world change, and each one would reopen the Welcome window (MapEntry.add_to_map/5).
-    {add_packets, state} = MapEntry.add_to_map(state, character, spawn, cooldowns, player_create: false)
+    {add_packets, state} =
+      MapEntry.add_to_map(state, character, spawn, cooldowns, player_create: false)
 
     # Spell cooldowns go on with the player (NexusForever SpellManager is the
     # player's): as deadlines until the destination instance takes them.
@@ -336,8 +361,14 @@ defmodule BezgelorProtocol.Teleport do
       if location[:zone_id] not in [nil, 0], do: location.zone_id, else: session[:zone_id] || 0
 
     command = CreatureMovement.encode(guid, relocate_commands(position, rotation))
-    zone_cast(fn -> BezgelorWorld.Zone.Instance.broadcast(key, {:server_entity_command, command, guid}) end)
-    zone_cast(fn -> BezgelorWorld.Zone.Instance.player_relocated(key, guid, position, rotation) end)
+
+    zone_cast(fn ->
+      BezgelorWorld.Zone.Instance.relay_from_player(key, guid, :server_entity_command, command)
+    end)
+
+    zone_cast(fn ->
+      BezgelorWorld.Zone.Instance.player_relocated(key, guid, position, rotation)
+    end)
 
     spawn = %{
       world_id: session.world_id,
@@ -377,7 +408,10 @@ defmodule BezgelorProtocol.Teleport do
       end)
       |> MovementHandler.apply_movement(position, rotation)
       |> put_in([Access.key(:session_data), :relocating], hold_until)
-      |> put_in([Access.key(:session_data), :settling_until], System.monotonic_time(:millisecond) + relocate_settle_ms())
+      |> put_in(
+        [Access.key(:session_data), :settling_until],
+        System.monotonic_time(:millisecond) + relocate_settle_ms()
+      )
       |> CreatureView.maybe_sync()
 
     Logger.info(
@@ -397,7 +431,8 @@ defmodule BezgelorProtocol.Teleport do
        control_remove(),
        {:server_entity_command, command},
        {:server_loading_screen, encode(%ServerLoadingScreen{})},
-       {:server_movement_control, encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
+       {:server_movement_control,
+        encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
      ], state}
   end
 
@@ -442,12 +477,20 @@ defmodule BezgelorProtocol.Teleport do
 
   @doc """
   The entity commands that put the player's own unit at `position` facing
-  `rotation` while the server holds its control: the client derives the state
-  (ground snapping), then the facing and the position, without blending.
+  `rotation` while the server holds its control: off any platform it stands on,
+  then the client derives the state (ground snapping), then the facing and the
+  position, without blending.
+
+  The platform comes first: a client standing on a lift or another moving
+  platform takes a position as relative to the platform, so without it a
+  teleport from a lift put the player far off the map (the taxi's
+  `BezgelorProtocol.TaxiFlight.off_vehicle_commands/2` leaves its vehicle the
+  same way).
   """
   @spec relocate_commands({float(), float(), float()}, {float(), float(), float()}) :: [map()]
   def relocate_commands(position, rotation) do
     [
+      %{type: :set_platform, unit_id: 0},
       %{type: :set_state_default},
       %{type: :set_move_defaults, blend: false},
       %{type: :set_rotation, rotation: rotation, blend: false},
@@ -463,12 +506,18 @@ defmodule BezgelorProtocol.Teleport do
   (ServerMovementControl, which the client acknowledges with 0x0635). The movement
   check's correction (`BezgelorProtocol.MovementCheck`, `:reject` mode).
   """
-  @spec correction(non_neg_integer(), {number(), number(), number()}, {number(), number(), number()}) :: packets()
+  @spec correction(
+          non_neg_integer(),
+          {number(), number(), number()},
+          {number(), number(), number()}
+        ) :: packets()
   def correction(unit, position, rotation) do
     [
       control_remove(),
-      {:server_entity_command, CreatureMovement.encode(unit, relocate_commands(position, rotation))},
-      {:server_movement_control, encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: unit})}
+      {:server_entity_command,
+       CreatureMovement.encode(unit, relocate_commands(position, rotation))},
+      {:server_movement_control,
+       encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: unit})}
     ]
   end
 
@@ -702,7 +751,9 @@ defmodule BezgelorProtocol.Teleport do
     }
 
     Bezgelor.Events.emit(:session_teleported, Map.put(attrs, :kind, source || :unknown))
-    if session[:world_id] != spawn.world_id, do: Bezgelor.Events.emit(:session_zone_changed, attrs)
+
+    if session[:world_id] != spawn.world_id,
+      do: Bezgelor.Events.emit(:session_zone_changed, attrs)
   end
 
   # The player leaves its zone instance (the other players are told it's gone)
@@ -758,7 +809,8 @@ defmodule BezgelorProtocol.Teleport do
     # progress: BezgelorDb.WriteBehind); the next zone starts from what it wrote.
     BezgelorDb.WriteBehind.flush(session[:character_id])
 
-    case session[:account_id] && Characters.get_character(session[:account_id], session[:character_id]) do
+    case session[:account_id] &&
+           Characters.get_character(session[:account_id], session[:character_id]) do
       %{} = character -> character
       _ -> session[:character]
     end
@@ -781,7 +833,8 @@ defmodule BezgelorProtocol.Teleport do
       world_zone_id: spawn.zone_id
     }
 
-    case is_struct(character, BezgelorDb.Schema.Character) && Characters.update_position(character, attrs) do
+    case is_struct(character, BezgelorDb.Schema.Character) &&
+           Characters.update_position(character, attrs) do
       {:ok, updated} ->
         updated
 

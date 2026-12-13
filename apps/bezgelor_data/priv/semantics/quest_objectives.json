@@ -694,6 +694,29 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@extra_credit_units",
+     "ids": [
+      12905,
+      33624
+     ],
+     "issue": "bez-6t8",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): a use of the totem 33624 counts for the demonstration 12905 of A Meeting in Darkness 5925 (reports 1476, 1804, 1833), beside the approach rule that already counts coming up to Laveka. Switch laveka_totem_stand_in."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@listed_approach_units",
+     "ids": [
+      6159,
+      9737,
+      14639,
+      16595,
+      28198
+     ],
+     "issue": "bez-6t8",
+     "reason": "Designed approach steps above level 15, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Research Assistant Jayna 16595 counts for 6159 (Taken Away 4508, reports 1059 and 1457) and to Varonia Cazalon 28198 for 9737 and 14639 (Trial of Courage 6339, reports 934 and 1836). Off unless inert_steps_listed."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@construction_units",
      "ids": [
       13760,
@@ -707,10 +730,36 @@
      "match": "@stand_in_steps",
      "ids": [
       40448,
-      6341
+      6341,
+      33624,
+      5925,
+      22274,
+      4766
      ],
      "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Switch stand_in_steps."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Switch stand_in_steps. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in. Coming to Radu's personal unit 22274 counts the return of the captive 7525 of Show and Tell 4766 while that step is open (GitHub #1585). Switch show_and_tell_stand_in."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@stand_in_pickups",
+     "ids": [
+      26429,
+      26667,
+      26668,
+      9105,
+      16448
+     ],
+     "issue": "#1581",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): walking up to supplies 26429, 26667 and 26668 counts for Dominion Special Delivery 9105 (objective 16448) because the client gates their activate spell on Exile quest 5837. Switch stand_in_steps."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@stand_in_switches",
+     "ids": [
+      22274
+     ],
+     "issue": "#1585",
+     "reason": "The switch of a stand-in step: show_and_tell_stand_in for Radu's personal unit 22274 (Show and Tell 4766, objective 7525)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -727,11 +776,12 @@
      "match": "@designed_credit_switches",
      "ids": [
       6176,
+      12905,
       14398,
       14588
      ],
      "issue": "bez-6t8",
-     "reason": "The switches of designed credit units: icemaw_yeti_kills for 6176 (reports 1232 and 1598), genetic_probe_credit for 14398 and 14588 (reports 670 and 1996)."
+     "reason": "The switches of designed credit units: icemaw_yeti_kills for 6176 (reports 1232 and 1598), laveka_totem_stand_in for 12905 (reports 1476, 1804, 1833), genetic_probe_credit for 14398 and 14588 (reports 670 and 1996)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -744,6 +794,15 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@scripted_purchases",
+     "ids": [
+      18069
+     ],
+     "issue": "#1532",
+     "reason": "Quest 9448 objective 18069 names item 54409 from creature 47172 in its client text. Its location marker points to the shop; only a successful purchase there advances it."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@delivery_tallies",
      "ids": [
       12833,
@@ -753,16 +812,108 @@
      "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden tallies of Sylvan Test of Heart 7025 complete with the delivery 12891 (reports 1952 and 1953; switch sylvan_heart_tallies)."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@scouting_tallies",
+     "ids": [
+      8565
+     ],
+     "issue": "#959",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden Augmentor tally of Into the Wild 5633 completes with the scouting 8329 (GitHub 959; switch into_the_wild_tally)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@communique_steps",
+     "ids": [
+      9998
+     ],
+     "issue": "#972",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the step 'Listen to the Exile communique' of Cracking the Code 6269 completes with the hack of the relay 9570 (GitHub 972; switch exile_communique_heard)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@lure_reunions",
+     "ids": [
+      15813,
+      15826
+     ],
+     "issue": "#969",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the reunion step of An All-Consuming Passion 8806 and 8818 completes with the lure 15812 / 15825 before it (GitHub 969; switch lure_recording)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@aimed",
+     "ids": [
+      40662
+     ],
+     "issue": "#826",
+     "reason": "Designed (docs/design/designed-values.md, Outing the Mole 7658): a cast of Spell4 40662 does not use its unit up, because the quest's hidden step 13958 kills the same creature."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
      "match": "@designed",
      "ids": [
       6619,
       9447,
+      13944,
+      15812,
+      15825,
+      18322,
+      18324,
       26731,
-      32541
+      32541,
+      40662,
+      45251,
+      45342,
+      72901
      ],
      "issue": "#826",
-     "reason": "Designed link, our choice and not retail evidence (docs/design/designed-values.md, Vital Harvest): ActivateEntity objective 9447 (Vital Harvest 6215, TargetGroup 3279, the Famished Farmers with nothing to press) is done by casting Spell4 32541 \"Q6215 - bingberry toss\" within its 5 m targetMaxRange; no table grants the spell. A tool rule that links a granted-by-nothing spell to the objective whose units are its cast group would remove the entry. And 6619 (Fire Brigade 4757, report 1985) by Spell4 26731 \"Q4757 - Extinguishing Fire\" within 10 m (our reach) of a burning citizen."
+     "reason": "Designed link, our choice and not retail evidence (docs/design/designed-values.md, Vital Harvest): ActivateEntity objective 9447 (Vital Harvest 6215, TargetGroup 3279, the Famished Farmers with nothing to press) is done by casting Spell4 32541 \"Q6215 - bingberry toss\" within its 5 m targetMaxRange; no table grants the spell. A tool rule that links a granted-by-nothing spell to the objective whose units are its cast group would remove the entry. And 6619 (Fire Brigade 4757, report 1985) by Spell4 26731 \"Q4757 - Extinguishing Fire\" within 10 m (our reach) of a burning citizen. Likewise ActivateEntity objective 13944 (Outing the Mole 7658, the Fort Communications Specialist, report 1979) is done by casting Spell4 40662 \"Q7658 - Reading Vitals - Quest Spell\" within its 10 m targetMaxRange, and the cast does not use the specialist up."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@counted_by_unit",
+     "ids": [
+      9588,
+      9589
+     ],
+     "issue": "#826",
+     "reason": "Designed (docs/design/designed-values.md, the effigy quests' torch): step 0 of the Shade's Eve quests 9588 and 9589 is advanced by the torch spell 72901's own QuestAdvanceObjective rows and also by its unit, so the unit's count is the one that stands (switch effigy_torch, off)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@item_objectives",
+     "issue": "#1684",
+     "reason": "Designed: quest items whose use credits a named objective when the client data has no spell link (restored item shortcuts, deduplicated against the unit credit)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "%{id: 8388}",
+     "issue": "#1779",
+     "reason": "Designed: Small Modifications (objective 8388) is advanced by the enhancement ability on the replaced Pumera."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@mapjabbit_steps",
+     "issue": "#1707",
+     "reason": "Designed: Indigenous Mapping steps that need Release Mapjabbit first."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "18_341 =>",
+     "issue": "#1775",
+     "reason": "Workaround: the Exo-Lab defense stalled after console use; the step is advanced from the console."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "quest_id == 5925",
+     "issue": "#1778",
+     "reason": "Workaround: the Bonebound Totem stall in A Meeting in Darkness."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "id == 12_905",
+     "issue": "#1778",
+     "reason": "Workaround: the Bonebound Totem stall in A Meeting in Darkness."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",
@@ -1627,12 +1778,12 @@
    "hypotheses": [
     {
      "statement": "data is a TradeskillSchematic2 id",
-     "confidence": "medium",
+     "confidence": "high",
      "evidence": [
       "NexusForever NexusForever.Game.Static/Quest/QuestObjectiveType.cs"
      ],
      "counter_evidence": [
-      "only 74 of 215 rows resolve"
+      "only 74 of 215 rows resolve, and the other 141 belong to no quest"
      ]
     },
     {
@@ -1641,7 +1792,9 @@
      "evidence": [
       "texts name an item ('Craft $item=12586')"
      ],
-     "counter_evidence": []
+     "counter_evidence": [
+      "data is not the item the text names in any of the 141 unresolved rows (no schematic outputs it, and 120 of the values are not item ids)"
+     ]
     }
    ],
    "evidence": [
@@ -1654,6 +1807,11 @@
      "kind": "data-correlation",
      "source": "QuestObjective.tbl (quest_objectives.json), 215 rows of this type",
      "note": "data names a Schematic row in 74 of 215 rows with non-zero data: most rows name no TradeskillSchematic2 row, so data may be another id"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "QuestObjective.tbl, Quest2.tbl, TradeskillSchematic2.tbl",
+     "note": "the 141 rows whose data names no schematic belong to no quest (no Quest2 objective column holds them) and name ids the client's table does not have (40-60, ...: 'Craft $item=12586 for Wyll Steelblade'): work orders for schematics removed from the client. Every row a quest holds (74) names a schematic"
     }
    ],
    "consumers": [
@@ -1664,7 +1822,7 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
    "special_cases": [],
-   "next_experiment": "Compare data with the item the text names ($item=...) and TradeskillSchematic2.item2IdOutput.",
+   "next_experiment": "None for the rows quests hold; the 141 orphan rows cannot be offered to a player.",
    "coverage": "data names an existing TradeskillSchematic2 row"
   },
   "35": {
@@ -1775,12 +1933,12 @@
    "hypotheses": [
     {
      "statement": "data is a TradeskillSchematic2 id and the item is its output",
-     "confidence": "medium",
+     "confidence": "high",
      "evidence": [
       "NexusForever NexusForever.Game.Static/Quest/QuestObjectiveType.cs"
      ],
      "counter_evidence": [
-      "972 of 2520 rows name no schematic in our extract"
+      "972 of 2520 rows name no schematic: none of them belongs to a quest, and the raw table has no such ids (not an extract gap)"
      ]
     }
    ],
@@ -1794,6 +1952,11 @@
      "kind": "data-correlation",
      "source": "QuestObjective.tbl (quest_objectives.json), 2520 rows of this type",
      "note": "data names a Schematic row in 1548 of 2520 rows with non-zero data; every row has flag 0x400"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "QuestObjective.tbl, Quest2.tbl, TradeskillSchematic2.tbl (the raw table re-read: 2,867 rows, ids 32 to 7006, as in the extract)",
+     "note": "the 972 rows whose data names no schematic belong to no quest (no Quest2 objective column holds them) and name 248 schematic ids the client's table does not have (610-613, 727-730, 51, 577, 1994, ...): work orders for schematics removed from the client. Every row a quest holds (1,548, in 108 work-order quests, type 5) names a schematic with an output"
     }
    ],
    "consumers": [
@@ -1805,7 +1968,7 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
    "special_cases": [],
-   "next_experiment": "Check the 972 unresolved rows against TradeskillSchematic2 ids in the raw table (extract gaps?).",
+   "next_experiment": "None for the rows quests hold; the 972 orphan rows cannot be offered to a player.",
    "coverage": "Info.collect_item/1 names an item that exists"
   },
   "39": {

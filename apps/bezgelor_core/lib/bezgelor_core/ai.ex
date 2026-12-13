@@ -171,7 +171,7 @@ defmodule BezgelorCore.AI do
   def enter_combat(%__MODULE__{state: :dead} = ai, _target_guid), do: ai
 
   def enter_combat(%__MODULE__{} = ai, target_guid) do
-    now = System.monotonic_time(:millisecond)
+    now = clock()
     ai = pause_spline_patrol(ai, now)
 
     %{
@@ -324,7 +324,7 @@ defmodule BezgelorCore.AI do
   def can_attack?(%__MODULE__{last_attack_time: nil}, _attack_speed), do: true
 
   def can_attack?(%__MODULE__{last_attack_time: last}, attack_speed) do
-    now = System.monotonic_time(:millisecond)
+    now = clock()
     now - last >= attack_speed
   end
 
@@ -333,7 +333,7 @@ defmodule BezgelorCore.AI do
   """
   @spec record_attack(t()) :: t()
   def record_attack(%__MODULE__{} = ai) do
-    %{ai | last_attack_time: System.monotonic_time(:millisecond)}
+    %{ai | last_attack_time: clock()}
   end
 
   @doc """
@@ -484,7 +484,7 @@ defmodule BezgelorCore.AI do
     if ai.patrol_spline_done do
       :none
     else
-      now = System.monotonic_time(:millisecond)
+      now = clock()
       new_ai = %{ai | state: :patrol, movement_start_time: now - trunc(ai.patrol_spline_elapsed)}
       {:start_spline_patrol, new_ai, spline_position(new_ai, now)}
     end
@@ -494,7 +494,7 @@ defmodule BezgelorCore.AI do
         %__MODULE__{state: :patrol, patrol_spline: %BezgelorCore.Spline{} = spline} = ai,
         _context
       ) do
-    now = System.monotonic_time(:millisecond)
+    now = clock()
     elapsed = now - ai.movement_start_time
     position = BezgelorCore.Spline.position_at(spline, elapsed)
 
@@ -508,13 +508,13 @@ defmodule BezgelorCore.AI do
 
   def tick(%__MODULE__{state: :idle, patrol_enabled: true} = ai, context) do
     # Patrol takes priority over wandering
-    now = System.monotonic_time(:millisecond)
+    now = clock()
     current_position = Map.get(context, :position, ai.spawn_position)
     start_next_patrol_segment(ai, current_position, now)
   end
 
   def tick(%__MODULE__{state: :idle} = ai, context) do
-    now = System.monotonic_time(:millisecond)
+    now = clock()
     current_position = Map.get(context, :position, ai.spawn_position)
 
     # Check if creature should start wandering
@@ -540,7 +540,7 @@ defmodule BezgelorCore.AI do
   end
 
   def tick(%__MODULE__{state: :wandering} = ai, _context) do
-    now = System.monotonic_time(:millisecond)
+    now = clock()
 
     if wander_complete?(ai, now) do
       {:wander_complete, complete_wander(ai)}
@@ -550,7 +550,7 @@ defmodule BezgelorCore.AI do
   end
 
   def tick(%__MODULE__{state: :patrol} = ai, context) do
-    now = System.monotonic_time(:millisecond)
+    now = clock()
 
     cond do
       # Still paused at waypoint
@@ -886,4 +886,8 @@ defmodule BezgelorCore.AI do
   end
 
   def resume_patrol(%__MODULE__{} = ai), do: %{ai | state: :idle}
+
+  # The clock the AI reads: the monotonic millisecond, or the one a test seam put in the process
+  # (`:ai_clock`, set by `Zone.Creatures.tick/4` with `seed: true`, so the equality test can tick two ways on one clock).
+  defp clock, do: Process.get(:ai_clock) || System.monotonic_time(:millisecond)
 end

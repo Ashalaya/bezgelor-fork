@@ -183,16 +183,70 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
     effect = %{spell4_effect_id: effect_id, delay_time: delay}
 
     if kind == 1 do
-      r = Enum.reduce(1..7, r, fn _, r -> elem(PacketReader.read_uint32(r), 2) end)
-      {:ok, _killed, r} = PacketReader.read_bits(r, 1)
+      {amounts, r} = amounts(r)
+      {:ok, killed, r} = PacketReader.read_bits(r, 1)
       {:ok, _result, r} = PacketReader.read_bits(r, 4)
       {:ok, _type, r} = PacketReader.read_bits(r, 3)
-      {:ok, 0, r} = PacketReader.read_bits(r, 8)
-      {effect, r}
+      {:ok, extra, r} = PacketReader.read_bits(r, 8)
+      amounts = Map.put(amounts, :killed, killed == 1)
+
+      # A Multi-Hit's additional results: the seven amounts and a 3-bit result each.
+      {extras, r} =
+        Enum.reduce(List.duplicate(nil, extra), {[], r}, fn _, {acc, r} ->
+          {a, r} = amounts(r)
+          {:ok, _result, r} = PacketReader.read_bits(r, 3)
+          {acc ++ [a], r}
+        end)
+
+      {Map.merge(effect, %{damage: amounts, additional: extras}), r}
     else
       {:ok, _, r} = PacketReader.read_bits(r, 1)
       {effect, r}
     end
+  end
+
+  # SpellEffectResult's amounts: raw, raw scaled, absorbed, shield, adjusted (landed), overkill, glance.
+  defp amounts(r) do
+    {[raw, _scaled, absorbed, shield, adjusted, overkill, _glance], r} =
+      Enum.reduce(1..7, {[], r}, fn _, {acc, r} ->
+        {:ok, v, r} = PacketReader.read_uint32(r)
+        {acc ++ [v], r}
+      end)
+
+    {%{raw: raw, absorbed: absorbed, shield: shield, adjusted: adjusted, overkill: overkill}, r}
+  end
+
+  @doc """
+  The hits a client was shown in `packets`, as `{caster, target, spell4, amount}` (amount: landed plus
+  absorbed plus shield): each ServerSpellGo damage result, its caster and spell from the cast's
+  ServerSpellStart (a Multi-Hit's extra hit is in the effect's `additional`). A direct hit's result rides in
+  the Go, and the client logs it from there (a damage tick has its ServerCombatLog entry instead).
+
+  A player's own press has no ServerSpellStart (its caster is sent a ServerSpellConfirmCast instead): pass
+  `{caster, spell4}` as `own` to name the cast that a ServerSpellConfirmCast in `packets` opened.
+  """
+  def go_hits(packets, own \\ nil) do
+    casts = for {:server_spell_start, bin} <- packets, s = start(bin), into: %{}, do: {s.server_unique_id, s}
+
+    confirmed =
+      case own do
+        {caster, spell4} ->
+          for {:server_spell_confirm_cast, bin} <- packets,
+              into: %{},
+              do: {confirm(bin).server_unique_id, %{caster_id: caster, spell4_id: spell4}}
+
+        nil ->
+          %{}
+      end
+
+    casts = Map.merge(confirmed, casts)
+
+    for {:server_spell_go, bin} <- packets,
+        go = go(bin),
+        %{caster_id: caster, spell4_id: spell4} <- [Map.get(casts, go.server_unique_id, %{caster_id: nil, spell4_id: nil})],
+        t <- go.targets,
+        %{damage: d} <- t.effects,
+        do: {caster, t.unit_id, spell4, d.adjusted + d.absorbed + d.shield}
   end
 
   defp initial_positions(r) do

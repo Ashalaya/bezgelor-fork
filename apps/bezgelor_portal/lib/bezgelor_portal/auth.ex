@@ -28,9 +28,15 @@ defmodule BezgelorPortal.Auth do
   alias BezgelorCrypto.Password
 
   @session_key :current_account_id
+
+  # A salt and verifier to check a password against when no account has the email (find_account/1).
+  @decoy_credentials Password.generate_salt_and_verifier("nobody@decoy.invalid", "decoy")
   # The account's session epoch at sign-in (session_epoch/1): a password reset changes the
   # account's, and every session and sign-in token holding the earlier one stops working.
   @epoch_key :session_epoch
+  # When the session signed in (Unix seconds): a session ends session_max_age_seconds/0 after it.
+  @signed_in_key :signed_in_at
+  @default_session_max_age_seconds 30 * 86_400
 
   @doc """
   Authenticate a user by email and password.
@@ -74,8 +80,15 @@ defmodule BezgelorPortal.Auth do
 
   defp find_account(email) do
     case Accounts.get_by_email(email) do
-      nil -> {:error, :invalid_credentials}
-      account -> {:ok, account}
+      nil ->
+        # The same password work as for an account, so the time of the answer does not tell
+        # which addresses have accounts.
+        {salt, verifier} = @decoy_credentials
+        Password.verify_password(email, "", salt, verifier)
+        {:error, :invalid_credentials}
+
+      account ->
+        {:ok, account}
     end
   end
 
@@ -112,6 +125,7 @@ defmodule BezgelorPortal.Auth do
     conn
     |> Plug.Conn.put_session(@session_key, account_id)
     |> Plug.Conn.put_session(@epoch_key, session_epoch(account))
+    |> Plug.Conn.put_session(@signed_in_key, System.system_time(:second))
     |> Plug.Conn.put_session(:live_socket_id, live_socket_id(account_id))
     |> Plug.Conn.configure_session(renew: true)
   end
@@ -134,17 +148,51 @@ defmodule BezgelorPortal.Auth do
   end
 
   @doc """
-  The account a session may act as: nil when there is no such account, it is closed, or its
-  password has been reset since the session was made (`epoch` is the session's
-  `session_epoch/1`), so such a session stops working at its next page.
+  The account a session may act as: nil when there is no such account, it is closed, banned or
+  suspended, its password has been reset or changed since the session was made (`epoch` is the
+  session's `session_epoch/1`), or the session signed in longer ago than
+  `session_max_age_seconds/0` (`signed_in_at`, Unix seconds). Such a session stops working at its
+  next page or event.
+
+  `signed_in_at` nil is a session from before sign-in times were recorded (or a sign-in token,
+  which has its own 60-second limit): `BezgelorPortalWeb.Plugs.FetchCurrentAccount` gives such a
+  session a sign-in time at its next page.
   """
-  @spec open_account(integer(), integer() | nil) :: Account.t() | nil
-  def open_account(account_id, epoch) do
-    case Accounts.get_by_id(account_id) do
-      %Account{deleted_at: nil} = account -> if session_epoch(account) == epoch, do: account
+  @spec open_account(integer(), integer() | nil, integer() | nil) :: Account.t() | nil
+  def open_account(account_id, epoch, signed_in_at \\ nil) do
+    with true <- fresh?(signed_in_at),
+         %Account{deleted_at: nil} = account <- Accounts.get_by_id(account_id),
+         true <- session_epoch(account) == epoch,
+         :ok <- Accounts.check_suspension(account) do
+      account
+    else
       _ -> nil
     end
   end
+
+  defp fresh?(nil), do: true
+
+  defp fresh?(signed_in_at) when is_integer(signed_in_at),
+    do: System.system_time(:second) - signed_in_at <= session_max_age_seconds()
+
+  defp fresh?(_), do: false
+
+  @doc """
+  How long a website session lasts after its sign-in, in seconds (`config :bezgelor_portal,
+  :session_max_age_seconds`, set from `SESSION_MAX_AGE_DAYS` in production; 30 days by default).
+  """
+  @spec session_max_age_seconds() :: pos_integer()
+  def session_max_age_seconds,
+    do:
+      Application.get_env(
+        :bezgelor_portal,
+        :session_max_age_seconds,
+        @default_session_max_age_seconds
+      )
+
+  @doc "The session key that holds the sign-in time (Unix seconds)."
+  @spec signed_in_key() :: atom()
+  def signed_in_key, do: @signed_in_key
 
   @doc "The last password reset as a number, nil for an account that never had one."
   @spec session_epoch(Account.t()) :: integer() | nil
@@ -205,7 +253,11 @@ defmodule BezgelorPortal.Auth do
   @spec get_current_account(Plug.Conn.t()) :: Account.t() | nil
   def get_current_account(conn) do
     if account_id = Plug.Conn.get_session(conn, @session_key) do
-      open_account(account_id, Plug.Conn.get_session(conn, @epoch_key))
+      open_account(
+        account_id,
+        Plug.Conn.get_session(conn, @epoch_key),
+        Plug.Conn.get_session(conn, @signed_in_key)
+      )
     end
   end
 
@@ -236,8 +288,15 @@ defmodule BezgelorPortal.Auth do
   @spec session_account_exists?(map()) :: boolean()
   def session_account_exists?(session) do
     case session[Atom.to_string(@session_key)] do
-      id when is_integer(id) -> open_account(id, session[Atom.to_string(@epoch_key)]) != nil
-      _ -> false
+      id when is_integer(id) ->
+        open_account(
+          id,
+          session[Atom.to_string(@epoch_key)],
+          session[Atom.to_string(@signed_in_key)]
+        ) != nil
+
+      _ ->
+        false
     end
   end
 

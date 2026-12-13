@@ -15,6 +15,18 @@ defmodule BezgelorPortalWeb.WindowsLauncherTest do
     assert bat =~ "bezgelor.com"
   end
 
+  test "the launcher sets back the Patch file times before it starts the game, in the PowerShell part after exit /b" do
+    {:ok, bat} = WindowsLauncher.bytes()
+    # a batch file: CRLF line ends, plain ASCII (cmd reads it in the console's code page)
+    assert bat =~ "\r\n" and not (bat =~ ~r/[^\r]\n/)
+    assert String.printable?(bat) and bat == for(<<c <- bat>>, c < 128, into: "", do: <<c>>)
+    [cmd, ps] = String.split(bat, "\r\n#BEZGELOR#\r\n", parts: 2)
+    assert cmd =~ ~r/^@echo off\r\ncd \/d "[^"]+\\Client64"\r\n/
+    assert cmd =~ "exit /b"
+    assert ps =~ "Patch.index" and ps =~ "LastWriteTimeUtc = $listed"
+    assert String.contains?(ps, "Repair-PatchTimes") and String.contains?(ps, "CreateProcess")
+  end
+
   test "the download is exactly the file in the repository", %{conn: conn} do
     conn = get(conn, "/downloads/bezgelor-launcher.bat")
     body = response(conn, 200)

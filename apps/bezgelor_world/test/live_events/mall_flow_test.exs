@@ -25,6 +25,7 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     before = {LiveEvents.scheduled(), LiveEvents.overrides()}
     Application.put_env(:bezgelor_world, :live_events, [])
     Application.put_env(:bezgelor_world, :live_event_overrides, %{})
+    Application.delete_env(:bezgelor_world, :live_event_calendar_on)
 
     {:ok, account} =
       Accounts.create_account("mall#{System.unique_integer([:positive])}@test.com", "password123")
@@ -60,6 +61,7 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
       })
 
     on_exit(fn ->
+      Application.delete_env(:bezgelor_world, :live_event_calendar_on)
       {scheduled, overrides} = before
       Application.put_env(:bezgelor_world, :live_events, scheduled)
       Application.put_env(:bezgelor_world, :live_event_overrides, overrides)
@@ -182,6 +184,58 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     assert [leave] = for({:run, _from, _ref, fun} <- messages, do: fun)
     {:ok, _packets, state} = leave.(state)
     state = enter_world(state)
+
+    wait_until(fn -> unit({@thayd, 1}, 68_654) == nil end)
+    assert {_packets, refused} = Instances.teleport_in(state, @mall, %{})
+    refute refused.session_data[:pending_teleport]
+  end
+
+  # The same night as the calendar sees it: Winterfest is open on 1 January, the player is inside
+  # the mall, the clock passes midnight Pacific (08:00 UTC on the 2nd) and the connection is told to
+  # leave, the teleporter goes and the mall refuses the way in.
+  test "the calendar closes the mall after 1 January and sends whoever is inside home", %{
+    character: character,
+    state: state
+  } do
+    {:ok, clock} = Agent.start_link(fn -> ~U[2027-01-02 07:58:00Z] end)
+
+    {:ok, calendar} =
+      BezgelorWorld.LiveEvents.Calendar.start_link(
+        name: nil,
+        interval_ms: 600_000,
+        clock: fn -> Agent.get(clock, & &1) end
+      )
+
+    on_exit(fn -> if Process.alive?(calendar), do: GenServer.stop(calendar) end)
+    :sys.get_state(calendar)
+    assert LiveEvents.active?("winterfest")
+
+    state = log_in(state, character)
+    wait_until(fn -> unit({@thayd, 1}, 68_654) != nil end)
+
+    {_packets, state} = Instances.teleport_in(state, @mall, %{})
+    state = enter_world(state)
+    assert {@mall, _} = state.session_data.zone_key
+    mailbox()
+
+    # 23:59:59 Pacific: still open.
+    Agent.update(clock, fn _ -> ~U[2027-01-02 07:59:59Z] end)
+    send(calendar, :check)
+    :sys.get_state(calendar)
+    assert LiveEvents.active?("winterfest")
+    assert [] = for({:run, _from, _ref, fun} <- mailbox(), do: fun)
+
+    # Midnight: closed, the player is sent out.
+    Agent.update(clock, fn _ -> ~U[2027-01-02 08:00:00Z] end)
+    send(calendar, :check)
+    :sys.get_state(calendar)
+    refute LiveEvents.active?("winterfest")
+    messages = mailbox()
+    assert updates(messages) == [{671, false}]
+    assert [leave] = for({:run, _from, _ref, fun} <- messages, do: fun)
+    {:ok, _packets, state} = leave.(state)
+    state = enter_world(state)
+    assert state.session_data.zone_key == {@thayd, 1}
 
     wait_until(fn -> unit({@thayd, 1}, 68_654) == nil end)
     assert {_packets, refused} = Instances.teleport_in(state, @mall, %{})

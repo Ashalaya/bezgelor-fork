@@ -84,6 +84,34 @@ defmodule BezgelorWorld.Zone.SlowMessagesTest do
     refute log =~ "Nameless Probe"
   end
 
+  test "a slow message says how much work and garbage collection it held the zone for" do
+    zone_id = start_zone(50)
+    attach()
+
+    # Past the zone's first messages, so the snapshot before the slow one is a recent one.
+    :ok = Instance.update_entity({zone_id, 1}, 4242, & &1)
+
+    log =
+      capture_log(fn ->
+        :ok =
+          Instance.update_entity({zone_id, 1}, 4242, fn e ->
+            # Work: a million reductions' worth of list building; garbage: it is all dropped.
+            Enum.reduce(1..300_000, [], fn i, acc -> [i | Enum.take(acc, 1)] end)
+            Process.sleep(80)
+            e
+          end)
+
+        assert_receive {:slow, measurements, %{kind: {:call, :update_entity}}}, 1_000
+
+        assert measurements.reductions > 100_000
+        assert measurements.gcs >= 1
+        assert is_boolean(measurements.full_sweep)
+        assert measurements.heap_words > 0
+      end)
+
+    assert log =~ ~r/\(queue \d+, reductions \d+, gc \d+(?: incl\. a full sweep)?, heap \d+ words\)/
+  end
+
   test "a quick message says nothing" do
     zone_id = start_zone(50)
 

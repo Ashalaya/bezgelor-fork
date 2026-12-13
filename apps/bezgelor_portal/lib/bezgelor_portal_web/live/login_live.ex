@@ -14,6 +14,10 @@ defmodule BezgelorPortalWeb.LoginLive do
 
   If TOTP is enabled on the account, redirects to TOTP verification after
   password authentication.
+
+  Password attempts are limited per client and per address
+  (`BezgelorPortal.RateLimiter.check_sign_in/2`); a refused attempt checks no
+  password and is logged.
   """
   use BezgelorPortalWeb, :live_view
 
@@ -21,6 +25,10 @@ defmodule BezgelorPortalWeb.LoginLive do
 
   alias BezgelorDb.Accounts
   alias BezgelorPortal.{Auth, Notifier, RateLimiter, TOTP}
+  alias BezgelorPortalWeb.ClientIp
+
+  @limited "Too many sign-in attempts. Wait 15 minutes, then try again. If you have forgotten your " <>
+             "password, you can reset it by email."
 
   @not_verified "This email address is not verified yet. Open the email we sent when you created the " <>
                   "account and click the link in it, then sign in. If you cannot find the email, send it again below."
@@ -46,6 +54,7 @@ defmodule BezgelorPortalWeb.LoginLive do
 
       {:ok,
        assign(socket,
+         client_ip: ClientIp.from_socket(socket),
          form: form,
          error: nil,
          page_title: "Sign in",
@@ -158,9 +167,57 @@ defmodule BezgelorPortalWeb.LoginLive do
     """
   end
 
+  # Limited per client and address (RateLimiter.check_sign_in/2), checked before the password. The
+  # limit is per client so that a guesser cannot lock the owner out: the game login's per-account
+  # count (BezgelorAuth.LoginThrottle) is not shared with the website.
   def handle_event("login", %{"login" => %{"email" => email, "password" => password}}, socket) do
+    case RateLimiter.check_sign_in(email, socket.assigns.client_ip) do
+      :ok ->
+        sign_in(email, password, socket)
+
+      {:error, :rate_limited} ->
+        log_refusal(email, socket.assigns.client_ip)
+        {:noreply, assign(socket, error: @limited)}
+    end
+  end
+
+  def handle_event("show_resend", _params, socket) do
+    {:noreply, assign(socket, show_resend: true, resend_notice: nil, resend_error: nil)}
+  end
+
+  def handle_event("resend_verification", %{"resend" => %{"email" => email}}, socket) do
+    email = String.trim(email)
+    socket = assign(socket, show_resend: true, resend_form: resend_form(email))
+
+    # The limit is counted for every address, registered or not, before anything is
+    # looked up, and the reply never depends on the account: the form must not tell
+    # which addresses are registered.
+    case RateLimiter.check_verification_resend(email) do
+      :ok ->
+        maybe_send_verification(email)
+        {:noreply, assign(socket, resend_notice: @resend_sent, resend_error: nil)}
+
+      {:error, :rate_limited} ->
+        {:noreply, assign(socket, resend_notice: nil, resend_error: @resend_limited)}
+    end
+  end
+
+  # Names the account when the address has one; never the address typed.
+  defp log_refusal(email, ip) do
+    who =
+      case Accounts.get_by_email(String.trim(email)) do
+        nil -> "an address with no account"
+        account -> "account #{account.id}"
+      end
+
+    Logger.warning("[SignIn] refused, too many attempts: #{who}, from #{ip}")
+  end
+
+  defp sign_in(email, password, socket) do
     case Auth.authenticate(email, password) do
       {:ok, account} ->
+        RateLimiter.clear_sign_in(email, socket.assigns.client_ip)
+
         # Check if TOTP is enabled
         if TOTP.enabled?(account) do
           # Redirect to TOTP verification page
@@ -199,27 +256,6 @@ defmodule BezgelorPortalWeb.LoginLive do
            resend_notice: nil,
            resend_error: nil
          )}
-    end
-  end
-
-  def handle_event("show_resend", _params, socket) do
-    {:noreply, assign(socket, show_resend: true, resend_notice: nil, resend_error: nil)}
-  end
-
-  def handle_event("resend_verification", %{"resend" => %{"email" => email}}, socket) do
-    email = String.trim(email)
-    socket = assign(socket, show_resend: true, resend_form: resend_form(email))
-
-    # The limit is counted for every address, registered or not, before anything is
-    # looked up, and the reply never depends on the account: the form must not tell
-    # which addresses are registered.
-    case RateLimiter.check_verification_resend(email) do
-      :ok ->
-        maybe_send_verification(email)
-        {:noreply, assign(socket, resend_notice: @resend_sent, resend_error: nil)}
-
-      {:error, :rate_limited} ->
-        {:noreply, assign(socket, resend_notice: nil, resend_error: @resend_limited)}
     end
   end
 

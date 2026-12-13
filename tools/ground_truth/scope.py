@@ -17,6 +17,10 @@ HEALTH_PER_STAMINA = 14
 OVERRIDDEN = (BASE_HEALTH, STAMINA)
 
 SCOPE_ZONES = ['Northern Wilds', 'Algoroc', 'Celestion', 'Everstar Grove', 'Crimson Isle', 'Levian Bay', 'Whitevale']
+# GT_ALL_ZONES=1 widens the creature scope to every zone we spawn creatures in (Eldan UI's adventure guide wants every
+# zone's rares, elites and world bosses; the archived pages record the retail rank, so no rank rule is guessed here).
+# Quests keep SCOPE_ZONES.
+ALL_ZONES = os.environ.get('GT_ALL_ZONES') == '1'
 
 
 class Ours:
@@ -171,7 +175,7 @@ def scope_creatures(ours):
     sp = ours.spawns()
     res = {}
     for cid, e in sp.items():
-        zs = [z for z in e['zones'] if z in SCOPE_ZONES]
+        zs = [z for z in e['zones'] if ALL_ZONES or z in SCOPE_ZONES]
         if zs:
             res[cid] = {'zones': zs, 'instances': []}
     for cid, lst in instance_creatures().items():

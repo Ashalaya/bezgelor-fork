@@ -18,6 +18,7 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
   alias BezgelorDb.{Accounts, Characters, Realms, Repo}
   alias BezgelorProtocol.{AbilityPackets, PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.TestClient
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @moduletag timeout: 900_000
 
@@ -260,7 +261,11 @@ defmodule BezgelorWorld.E2E.ClassAbilitiesTest do
                end),
             do: {:started, id}
       ops = charged ++ Enum.map(packets, &elem(&1, 0)) ++ started
-      hits = for {:server_combat_log, data} <- packets, {^player, ^target, id} <- [hit(data)], do: id
+      # A direct hit's number rides in its ServerSpellGo (the client logs it from there, once); a deflect
+      # and a damage tick have a ServerCombatLog entry.
+      go_hits = for {^player, ^target, id, _amount} <- SpellPacketDecode.go_hits(packets, {player, spell4.id}), do: id
+      logged = for {:server_combat_log, data} <- packets, {^player, ^target, id} <- [hit(data)], do: id
+      hits = go_hits ++ logged
       {{base, spell4.id, spell4.description, outcome, ops, hits}, TestClient.clear(client)}
     end)
   end

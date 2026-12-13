@@ -1428,7 +1428,12 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     ArgumentError -> nil
   end
 
-  # NexusForever NonPlayerEntity sets HasInteractionPrereq for vendors.
+  # NexusForever NonPlayerEntity sets HasInteractionPrereq for vendors. The client reads it as
+  # the unit's Vendor activation (`@create_flag_has_interaction_prereq`), so it is a vendor's
+  # alone: on a harvest node it gave every node a vendor prompt, and F or a right-click sent
+  # the vendor interaction, which opened an empty shop named after the node and gathered at
+  # once without the cast (#1737). A node's "F" comes from its invisible companion unit
+  # (`BezgelorWorld.Zone.Creatures`, harvest_companion), whose press starts the gathering cast.
   defp creature_create_flags(spawn_def) do
     if(spawn_def[:vendor], do: @create_flag_has_interaction_prereq, else: 0) +
       if spawn_def[:birth], do: @create_flag_birth_sequence, else: 0

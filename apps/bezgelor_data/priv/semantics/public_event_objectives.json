@@ -1380,8 +1380,9 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex",
-     "match": "@challenges [1504",
+     "match": "@challenges [1503",
      "ids": [
+      1503,
       1504,
       1506,
       2211,
@@ -2267,14 +2268,22 @@
      "kind": "observation",
      "source": "apps/bezgelor_world/lib/bezgelor_world/scripts/*.ex",
      "note": "every dungeon and expedition script advances or fails its Script objectives by hand (#242)"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "PublicEventObjective.tbl, texts (en-US)",
+     "note": "15 Script objectives (5177-5188, 5196, 5197) of the dungeons and adventures read \"Guide the rookie through the dungeon / adventure for extra rewards!\": optional (flag 0x04), challenge category, not initial, count 1. The client's text 743521 (\"For successfully guiding a rookie through the dungeon, you've received additional experience and renown!\") is referenced by no table: the server sends it"
     }
    ],
    "consumers": [
     "BezgelorWorld.PublicEvent.advance/5",
     "BezgelorWorld.Zone.PublicEvents.script_op/5",
-    "BezgelorWorld.PublicEvent.fail/3"
+    "BezgelorWorld.PublicEvent.fail/3",
+    "BezgelorWorld.PublicEvent.rookie_objective?/1",
+    "BezgelorWorld.Zone.PublicEvents"
    ],
    "tests": [
+    "apps/bezgelor_world/test/bezgelor_world/public_event/rookie_challenge_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
@@ -2630,6 +2639,24 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 2386 (type 5, Challenge) of event 166 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex",
+     "match": "@no_burn 1503",
+     "ids": [
+      1503
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objective 1503 (type 5, Challenge) of event 166 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex",
+     "match": "@kill_enemies 5346",
+     "ids": [
+      5346
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objective 5346 (type 5, Optional) of event 166 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex",
@@ -3003,7 +3030,7 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/datascape.ex",
-     "match": "@probe_anchors [{{618.86, -204.5, -508.14}, 648}, {{952.0, -205.0, -174.0}, 649}, {{619.0, -205.0, 159.0}, 650}]",
+     "match": "@probes %{31_667 =>",
      "ids": [
       648,
       649,
@@ -3094,6 +3121,15 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 2503 (type 5, Challenge) of event 157 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex",
+     "match": "@prepare 1392",
+     "ids": [
+      1392
+     ],
+     "issue": "#809",
+     "reason": "Walatiki Temple's battleground script (PR 809): the sub event 366 is driven by the match state, not by the data. Objective 1392 (type 5) of event 366 is activated when the match goes to its preparation (the countdown) and completed when the fight starts, as the Slaughterdome does (designed); the data (type, count, TargetGroup) gives no way to say when that happens."
     }
    ],
    "next_experiment": "",
@@ -5015,7 +5051,8 @@
     }
    ],
    "consumers": [
-    "BezgelorWorld.ClientObjectiveDisplay (test support model)"
+    "BezgelorWorld.ClientObjectiveDisplay (test support model)",
+    "BezgelorWorld.PublicEvent.tick/3 (a definition's `enter`: the gate is passed when a member stands in its area)"
    ],
    "tests": [
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
@@ -5042,7 +5079,7 @@
      "reason": "Protogames Academy's teleporters (PR 820): the script activates the turnstile objective when the teleporter appears and completes it when nobody is left on its side; the teleporter unit (62475, Ultimate Protogames') is a stand-in (guess, docs/design/designed-values.md)."
     }
    ],
-   "next_experiment": "Decide what increments it (a trigger volume entered once per player?).",
+   "next_experiment": "Decide what increments it where no definition lists it in `enter` (a trigger volume entered once per player?); 38 of the 67 rows have no WorldLocation2.",
    "columns": {
     "objectId": {
      "name": "objectId",
@@ -5978,6 +6015,15 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 4669 of event 594 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/walatiki_temple.ex",
+     "match": "@fight 1383",
+     "ids": [
+      1383
+     ],
+     "issue": "#809",
+     "reason": "Walatiki Temple's battleground script (PR 809): the sub event 366 is driven by the match state, not by the data. Objective 1383 (type 25) of event 366 is activated when the fight starts: \"Participate in the Smash and Grab\" (designed); the data (type, count, TargetGroup) gives no way to say when that happens."
     }
    ],
    "next_experiment": "",

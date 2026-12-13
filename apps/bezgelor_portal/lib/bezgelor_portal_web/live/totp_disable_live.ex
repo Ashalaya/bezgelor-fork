@@ -2,12 +2,17 @@ defmodule BezgelorPortalWeb.TotpDisableLive do
   @moduledoc """
   LiveView for disabling TOTP (Two-Factor Authentication).
 
-  Requires current password and TOTP code to disable.
+  Requires current password and TOTP code to disable. Password attempts are
+  limited (`BezgelorPortal.RateLimiter.check_account_password/2`); the code has
+  its own limit (`BezgelorDb.TwoFactor.verify/3`).
   """
   use BezgelorPortalWeb, :live_view
 
-  alias BezgelorPortal.TOTP
+  alias BezgelorPortal.{RateLimiter, TOTP}
+  alias BezgelorPortalWeb.ClientIp
   alias BezgelorCrypto.Password
+
+  require Logger
 
   def mount(_params, _session, socket) do
     account = socket.assigns.current_account
@@ -22,6 +27,7 @@ defmodule BezgelorPortalWeb.TotpDisableLive do
       {:ok,
        assign(socket,
          page_title: "Disable Two-Factor Authentication",
+         client_ip: ClientIp.from_socket(socket),
          form: to_form(%{"password" => "", "code" => ""}, as: :disable),
          error: nil
        )}
@@ -100,8 +106,25 @@ defmodule BezgelorPortalWeb.TotpDisableLive do
   def handle_event("disable", %{"disable" => %{"password" => password, "code" => code}}, socket) do
     account = socket.assigns.current_account
 
+    case RateLimiter.check_account_password(account.id, socket.assigns.client_ip) do
+      :ok ->
+        disable(account, password, code, socket)
+
+      {:error, :rate_limited} ->
+        Logger.warning(
+          "[PasswordCheck] turning off 2-Step Verification refused, too many attempts: " <>
+            "account #{account.id}, from #{socket.assigns.client_ip}"
+        )
+
+        {:noreply, assign(socket, error: "Too many wrong passwords. Wait 15 minutes, then try again.")}
+    end
+  end
+
+  defp disable(account, password, code, socket) do
     # Verify password first
     if Password.verify_password(account.email, password, account.salt, account.verifier) do
+      RateLimiter.clear_account_password(account.id, socket.assigns.client_ip)
+
       # Verify TOTP code
       case TOTP.verify_login_code(account, code) do
         {:ok, _type} ->

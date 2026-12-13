@@ -273,6 +273,10 @@ defmodule BezgelorData.Tradeskills do
     MapSet.member?(salvage_index().levels, {type_id, power_level}) or Map.has_key?(salvage_index().exceptions, item_id)
   end
 
+  @doc "Is this Item2Type one the Salvage table lists (the gear types: armour, weapons, shields, attachments, support systems, implants, decor)?"
+  @spec salvage_type?(non_neg_integer()) :: boolean()
+  def salvage_type?(type_id), do: MapSet.member?(salvage_index().types, type_id)
+
   @doc "The SalvageException row of an item, or nil (`flags` 0, 1, 3 or 5)."
   @spec salvage_exception(non_neg_integer()) :: map() | nil
   def salvage_exception(item_id), do: Map.get(salvage_index().exceptions, item_id)
@@ -281,6 +285,7 @@ defmodule BezgelorData.Tradeskills do
     case :persistent_term.get({__MODULE__, :salvage_index}, nil) do
       nil ->
         index = %{
+          types: for(r <- Store.list(:salvage), r.item2TypeId != 0, into: MapSet.new(), do: r.item2TypeId),
           levels: for(r <- Store.list(:salvage), r.item2TypeId != 0, into: MapSet.new(), do: {r.item2TypeId, r.level}),
           exceptions: Map.new(Store.list(:salvage_exceptions), &{&1.item2Id, &1})
         }

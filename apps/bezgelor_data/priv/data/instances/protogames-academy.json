@@ -1281,14 +1281,34 @@
    },
    "name": "Icebox Mk. 2",
    "position": [
+    -19781.44,
+    -946.84,
+    -29461.61
+   ],
+   "yaw": 45.7,
+   "encounter": "icebox",
+   "role": "boss",
+   "basis": "Objective 4498, same arena (derived). Phase 5: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess). He appears with his Frost Machine, a little in front of it towards the party: 6 m from the arena's middle (WorldLocation2 50174) towards the Seminar's ready circle, facing it (a tester's review of reference videos, 2026-12-09; the 6 m and the facing are ours)",
+   "provenance": "guess",
+   "phase": 5,
+   "faction1": 233,
+   "faction2": 233
+  },
+  {
+   "id": "pa-frost-machine",
+   "creature_id": {
+    "normal": 67738,
+    "veteran": 71207
+   },
+   "name": "Frost Machine",
+   "position": [
     -19777.14,
     -946.84,
     -29457.42
    ],
-   "yaw": 0.0,
-   "encounter": "icebox",
-   "role": "boss",
-   "basis": "Objective 4498, same arena (derived). Phase 5: the map script spawns it when the boss before it is down (the first one when the Start Button is pressed), because the rooms overlap and the three Seminar bosses share one arena (guess)",
+   "yaw": 45.7,
+   "role": "hazard",
+   "basis": "Creature2 67738 / 71207 \"e4498 - Icebox Mk. 2 - Frost Machine\" (derived). It appears with Icebox Mk. 2 (phase 5), in the middle of the arena, WorldLocation2 50174 of objective 4498, and stays idle until his script starts it 18 s after the pull (a tester's review of reference videos, 2026-12-09; the place is a guess, which a tester found right on the client, 2026-12-09)",
    "provenance": "guess",
    "phase": 5,
    "faction1": 233,
@@ -4980,12 +5000,12 @@
         "normal": 76262,
         "veteran": 81647
        },
-       "first_ms": 9000,
-       "every_ms": 22000,
-       "jitter_ms": 1500,
+       "first_ms": 15000,
+       "every_ms": null,
+       "jitter_ms": 0,
        "target": "target",
-       "basis": "derived (spell 76262: 8 s cast; veteran 81647 Shredding Barrage: a 4 m x 30 m line, 4.5 s channel) / reference (interrupt armor 2, aimed at the tank) / guess (cadence); Spell4 76262 / 81647 \"e4497 - Seek-N-Slaughter - Barrage\"; the module opens 2 interrupt armor for the cast only",
-       "provenance": "guess"
+       "basis": "derived (spell 76262: 8 s cast; veteran 81647 Shredding Barrage: a 4 m x 30 m line, 4.5 s channel) / reference (interrupt armor 2, aimed at the tank; cadence: the tester's reference videos, 2026-12-09, the first 15 s into the fight, the next 25 s after the cast finishes or from the moment his Moment of Opportunity starts); Spell4 76262 / 81647 \"e4497 - Seek-N-Slaughter - Barrage\"; the module opens 2 interrupt armor for the cast only and schedules the next one (extra.barrage_every_ms)",
+       "provenance": "reference"
       },
       {
        "name": "Homing Missile",
@@ -4993,10 +5013,11 @@
         "normal": 76282,
         "veteran": 81702
        },
-       "first_ms": 6000,
-       "every_ms": 15000,
-       "jitter_ms": 1500,
+       "first_ms": 10000,
+       "every_ms": 25000,
+       "jitter_ms": 0,
        "target": "random_player",
+       "target_range": "spell",
        "hazard": {
         "creature": 56572,
         "linger_ms": {
@@ -5008,17 +5029,18 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 0.08,
+        "cast_at": "player"
        },
-       "basis": "derived (spell 76282: a 5 m circle, 6 s cast, filled twice; veteran 81702: 12 m, 3.5 s) / reference (one player gets a filling circle) / guess (cadence); Spell4 76282 / 76287 / 76304 \"e4497 - Seek-N-Slaughter - Missile\"; a unit on the player casts the circle",
-       "provenance": "guess"
+       "basis": "derived (spell 76282: a 5 m circle, 6 s cast, filled twice; veteran 81702: 12 m, 3.5 s) / reference (one player gets a filling circle, anyone alive in the group within the spell's 60 m maxRange (target_range: spell; the tester, 2026-12-09); cadence: the tester's reference videos, 2026-12-09, the first 10 s into the fight, then every 25 s); Spell4 76282 / 76287 / 76304 \"e4497 - Seek-N-Slaughter - Missile\"; a unit casts the circle at the player (TelegraphDamage 14093 / 15325 has neither 0x1000 nor 0x4000, so the client places it by its targetTypeFlags 2 on the cast's primary target), so it goes where they go and its chain hurts whoever stands within 5 m of them when it fills: the player carries it out of the group (tester's checklist, 2026-12-05)",
+       "provenance": "reference"
       },
       {
        "name": "Spawn Battlebot",
        "spell4_id": null,
-       "first_ms": 14000,
-       "every_ms": 32000,
-       "jitter_ms": 2000,
+       "first_ms": 3600000,
+       "every_ms": null,
+       "jitter_ms": 0,
        "target": "self",
        "actions": [
         {
@@ -5031,25 +5053,35 @@
           "normal": 10,
           "veteran": 50
          },
-         "count": {
-          "normal": 1,
-          "veteran": 2
-         },
-         "radius": 10.0,
-         "faction": 233
+         "at": [
+          -19777.14,
+          -946.84,
+          -29457.42
+         ],
+         "faction": 233,
+         "attack": true
+        },
+        {
+         "story_panel": 634999
         }
        ],
-       "basis": "derived (Spell4 76345 \"Spawn Battlebot\": summon c67724 Bomb-O-Tron) / reference (a Bomb-O-Tron spawns during the fight) / guess (cadence, one on normal and two on veteran); The bombs are spawned by the script (Creature2 67724 / 71204); each explodes 20 s later unless killed (the kit below)",
-       "provenance": "guess"
+       "basis": "derived (Spell4 76345 \"Spawn Battlebot\": summon c67724 Bomb-O-Tron, one) / reference (the tester's reference videos, 2026-12-09: one bomb in place of a swing at 75%, 50% and 25% of his health, not on a timer; veteran as normal for now) / derived (where it lands: the middle of the room, where he first appears, his spawn point WorldLocation 50174, the arena anchor of objective 4497; the tester, 2026-12-09: \"on top of where the boss initially spawns\") / reference (the tester, 2026-12-09: each time a bomb appears the warning \"Destroy the $(creature=67724) before it detonates!\", LocalizedText 634999) / guess (how it shows: an Urgent story panel for 5 s, as a dungeon boss's warning in StoryPanel 2073; no StoryPanel row carries this line, so it is sent as a custom panel); The bombs are spawned by the script (Creature2 67724 / 71204); its first_ms is an hour: it never starts by itself, the module starts it at each threshold of extra.bomb_at_health; each bomb explodes 20 s later unless killed (the kit below)",
+       "provenance": "reference"
       }
      ],
      "extra": {
       "barrage_armor": 2,
+      "barrage_every_ms": 25000,
+      "bomb_at_health": [
+       75,
+       50,
+       25
+      ],
       "barrage_ms": {
        "normal": 8200,
        "veteran": 5400
       },
-      "basis": "interrupt armor 2 only while Barrage is cast (reference: \"Interrupt Armor: 2\", \"only interruptable during Barrage\"); the rest of the time none can be broken (infinite), like Octog's Shred (Skullcano)"
+      "basis": "interrupt armor 2 only while Barrage is cast (reference: \"Interrupt Armor: 2\", \"only interruptable during Barrage\"); barrage_every_ms: the next Barrage 25 s after the cast finishes or from the moment his Moment of Opportunity starts (the tester's reference videos, 2026-12-09); the rest of the time none can be broken (infinite), like Octog's Shred (Skullcano); bomb_at_health: the health percentages at which he puts down a Bomb-O-Tron in place of a swing (the tester's reference videos, 2026-12-09); he appears out of combat, every time, and waits for an ordinary pull (the tester's reference videos, 2026-12-09)"
      }
     },
     "provenance": "guess"
@@ -5606,7 +5638,8 @@
    ],
    "sources": [],
    "script": {
-    "basis": "derived (spells, telegraphs, Frost Machine, probes) / reference (health, Frost Machine, probes, challenges) / guess (cadence, thresholds, the sweep); Spell4 \"e4498 - Icebox Mk. 2 - ...\" rows (derived). The walkthrough https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops after Seek-N-Slaughter (its Icebox text is a copy of the Barrage text, interrupt armor 2). Client objective texts: \"Defeat the Icebox Mk. 2\" and the challenge \"without anyone being hit by the Frost Machine\" (4518), \"never more than 6 Melee Mechs\" (4934). The archived Jabbithole page calls the boss Borerbot. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/borerbot-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "module": "ProtogamesAcademy.Icebox",
+    "basis": "derived (spells, telegraphs, Frost Machine, Melee Mechs) / reference (health, challenges) / guess (the fight as a tester read it from reference videos, 2026-12-05, 2026-12-08 and 2026-12-09; the Blast cadence, where the machine stands and how its quadrants lie are ours); Spell4 \"e4498 - Icebox Mk. 2 - ...\" rows (derived). The walkthrough https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops after Seek-N-Slaughter (its Icebox text is a copy of the Barrage text, interrupt armor 2). Client objective texts: \"Defeat the Icebox Mk. 2\" and the challenge \"without anyone being hit by the Frost Machine\" (4518), \"never more than 6 Melee Mechs\" (4934). The archived Jabbithole page calls the boss Borerbot. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/borerbot-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
     "encounter": {
      "tuning": {
       "normal": {
@@ -5622,7 +5655,7 @@
       76533,
       76534
      ],
-     "interrupt_armor": 2,
+     "interrupt_armor": -1,
      "interrupt_armor_recharge": false,
      "on_aggro": [
       {
@@ -5631,21 +5664,6 @@
        "data": {
         "boss": "icebox"
        }
-      },
-      {
-       "spawn": {
-        "normal": 67738,
-        "veteran": 71207
-       },
-       "tag": "machines",
-       "level": {
-        "normal": 10,
-        "veteran": 50
-       },
-       "count": 1,
-       "radius": 22.0,
-       "faction": 233,
-       "attack": true
       }
      ],
      "on_reset": [
@@ -5655,9 +5673,6 @@
        "data": {
         "boss": "icebox"
        }
-      },
-      {
-       "despawn": "machines"
       },
       {
        "despawn": "mechs"
@@ -5672,9 +5687,6 @@
        }
       },
       {
-       "despawn": "machines"
-      },
-      {
        "despawn": "mechs"
       }
      ],
@@ -5682,30 +5694,7 @@
       {
        "id": 1,
        "health_below": 100,
-       "basis": "one Frost Machine and the Melee Mech probes",
-       "provenance": "reference"
-      },
-      {
-       "id": 2,
-       "health_below": 50,
-       "basis": "a second Frost Machine and faster probes (no source gives thresholds for him)",
-       "on_enter": [
-        {
-         "spawn": {
-          "normal": 67738,
-          "veteran": 71207
-         },
-         "tag": "machines",
-         "level": {
-          "normal": 10,
-          "veteran": 50
-         },
-         "count": 1,
-         "radius": 22.0,
-         "faction": 233,
-         "attack": true
-        }
-       ],
+       "basis": "the whole fight: melee swings and Blast; the Frost Machine is the script's, from 18 s after the pull (a tester's review of reference videos, 2026-12-05 and 2026-12-09)",
        "provenance": "guess"
       }
      ],
@@ -5716,71 +5705,11 @@
         "normal": 76460,
         "veteran": 81788
        },
-       "first_ms": 7000,
-       "every_ms": 14000,
-       "jitter_ms": 1500,
-       "target": "random_player",
-       "basis": "derived (spell 76460: a 3 m x 25 m line; veteran 81788 Hypercooled Plasma Blast: a 25 m 35 degree cone with forced move) / guess (cadence); Spell4 76460 / 81788 \"e4498 - Icebox Mk. 2 - Blast\"",
-       "provenance": "guess"
-      },
-      {
-       "name": "Melee Mech Probes",
-       "spell4_id": null,
-       "first_ms": 12000,
-       "every_ms": 26000,
-       "jitter_ms": 2000,
-       "target": "self",
-       "phases": [
-        1
-       ],
-       "actions": [
-        {
-         "spawn": {
-          "normal": 68242,
-          "veteran": 71208
-         },
-         "tag": "mechs",
-         "level": {
-          "normal": 10,
-          "veteran": 50
-         },
-         "count": 2,
-         "radius": 12.0,
-         "faction": 233,
-         "attack": true
-        }
-       ],
-       "basis": "derived (Creature2 68242 / 71208 \"Probe\") / reference (challenge 4934: never more than 6 present) / guess (two per wave, cadence); The probes are spawned by the script; each detonates (Detonate 81891, 18 m circle) 25 s after it appears",
-       "provenance": "guess"
-      },
-      {
-       "name": "Melee Mech Probes",
-       "spell4_id": null,
-       "first_ms": 8000,
-       "every_ms": 18000,
-       "jitter_ms": 2000,
-       "target": "self",
-       "phases": [
-        2
-       ],
-       "actions": [
-        {
-         "spawn": {
-          "normal": 68242,
-          "veteran": 71208
-         },
-         "tag": "mechs",
-         "level": {
-          "normal": 10,
-          "veteran": 50
-         },
-         "count": 2,
-         "radius": 12.0,
-         "faction": 233,
-         "attack": true
-        }
-       ],
-       "basis": "derived (as above) / guess (faster in phase 2); as above",
+       "first_ms": 5000,
+       "every_ms": 8000,
+       "jitter_ms": 1000,
+       "target": "target",
+       "basis": "derived (spell 76460: a 3 m x 25 m line in front of him, range 3 m, so cast at whom he fights; veteran 81788 Hypercooled Plasma Blast: a 25 m 35 degree cone with forced move) / guess (a line on its own short cooldown: a tester's review of reference videos, 2026-12-05) / designed (the cooldown, 8 s, and the first 5 s after the pull: no source gives one); Spell4 76460 / 81788 \"e4498 - Icebox Mk. 2 - Blast\"",
        "provenance": "guess"
       },
       {
@@ -5796,8 +5725,64 @@
       }
      ],
      "extra": {
-      "blast_ms": 5500,
-      "basis": "the Frost Machines (Creature2 67738 / 71207) cast Frost Blast (79253: a 10 s cast with a quarter pie and the aura 76576) at a random player every 14 s; the machine's spin (76577-76586 proxies) is not built"
+      "frost_machine": {
+       "creature": {
+        "normal": 67738,
+        "veteran": 71207
+       },
+       "first_ms": 18000,
+       "at": [
+        -19777.14,
+        -946.84,
+        -29457.42
+       ],
+       "faction": 233,
+       "spell": {
+        "normal": 79253,
+        "veteran": 79254
+       },
+       "cast_ms": {
+        "normal": 10000,
+        "veteran": 5000
+       },
+       "aura_ms": 10000,
+       "tick_ms": 1000,
+       "aura_telegraphs": [
+        14164,
+        14207
+       ],
+       "damage_spell": 77408,
+       "gap_ms": 0,
+       "safe_yaw_degrees": [
+        45,
+        135,
+        225,
+        315
+       ],
+       "alert_text": 635000,
+       "lines": {
+        "speaker": 68342,
+        "first_cast": 642039,
+        "mechs": [
+         642041,
+         642040
+        ],
+        "mechs_every": 7
+       },
+       "mechs": {
+        "creature": {
+         "normal": 68242,
+         "veteran": 71208
+        },
+        "count": 3,
+        "radius": 4.0,
+        "faction": 233,
+        "from_cast": 2,
+        "chat": 635004,
+        "chances": 3
+       }
+      },
+      "basis": "one Frost Machine (Creature2 67738 / 71207) stands in the arena from when he appears and casts Frost Blast from 18 s after the pull (first_ms) until he dies; each cast leaves one quadrant safe and hits the other three; the next cast starts as the aura of the last one ends (gap_ms 0: 10 s cast, 10 s aura, a 20 s cycle), toward a quadrant chosen at random but never the last one (a tester's review of reference videos, 2026-12-05, 2026-12-08 and 2026-12-09, of the fight as it was after an update: the older footage had a 10 s pause). mechs: three Melee Mechs (Creature2 68242 / 71208) come out of the machine as each cast begins, from the second cast on (from_cast); a wave is skipped while a mech of an earlier wave lives, and after 3 skipped waves in the fight (chances) every wave comes, alive or not, until a wipe or his death (tester, 2026-12-09). alert_text: \"Beware! The Frost Machine has activated!\" (text 635000, derived: the client's text) as each cast begins, in the client's warning panel, a themed frame with a warning symbol (tester, 2026-12-09; sent as ServerStoryPanelCustomShow of the urgent type, 5 s: designed, no table we have names the panel for this text). lines: Phineas A. Rotostar (Creature2 68342) says 642039 \"The contestants are up against another dangerous area!\" at the first cast, and from the second cast 642041 (\"These new challengers are extra deadly...\") and 642040 (\"Additional enemies can target anyone...\") in turn every 7 casts: casts 2, 9, 16... (tester, 2026-12-09; the texts are the client's, derived). The machine appears with him (the map script's phase 5 spawn) and first casts 18 s after the pull (tester, 2026-12-09; it was at 90% of his health before). Frost Blast is the client's normal row 79253 (derived: \"Frost Blast - Base - Normal\", a 10 s cast; veteran 79254, 5 s) whose telegraph TelegraphDamage 14208 is a Pie (shape 5, 90 m, 90 degrees), which takes everything within 90 m but the 90 degree wedge the caster faces (NexusForever's hit test for the shape, ours too): a 270 degree attack whose safe quadrant is the way the machine faces; as the cast ends it proxies the Frost Blast Aura 76576 (aura_ms: its 10 s duration, with its own cast bar; aura_telegraphs: its Pie 14164 and 8 m circle 14207; tick_ms: its tickTime, 1 s). The frost is a field: every second of the aura, whoever stands in its telegraphs then takes damage_spell, 77408 \"Frost Machine - Damage\" (derived: an instant hit at the primary target, physical 2.0; the aura's own row is magic 2.0), cast by the machine, the first as the cast ends (designed: the script's, because the spell pipeline makes the aura's periodic row a damage over time on whoever stood in it as it began; Scripts.ProtogamesAcademy.Icebox). The Frost Blast cast spares every player and keeps its aura open for its 10 s (keep_aura_open), so the aura shows, telegraphs and all, and hurts nobody. The rows 79255 / 79256 (\"Frost Blast - 180 / 270\", proxies 76593 / 76594, damage 77408) are marked [UNUSED] and their telegraphs are rings (65-90 m, 21.5-35 m, 36.5-50 m), not wedges, so they are not used (derived). at: the middle of the arena, WorldLocation2 50174 (r 48.7) of objective 4498, where he also appears (guess: the tester did not give its place, and found ours right on the client, 2026-12-09; the four quadrants then split the arena; place it with /c script mark). safe_yaw_degrees: the machine faces between the world axes, yaw 45 / 135 / 225 / 315 degrees (yaw 0 faces -Z) (a tester on the client, 2026-12-09: the world's axes were 45 degrees off; nothing in the data orients the room's quadrants). The machine cannot be attacked and attacks nobody (guess: it casts until he dies). The mechs stand 4 m from it (guess)."
      }
     },
     "provenance": "guess"
@@ -6235,7 +6220,7 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.SuperInvulnotron",
-    "basis": "derived (spells, shield, Moment of Opportunity, Botherbots, generator) / reference (health, challenges) / guess (how the generator breaks the shield, cadence, thresholds); Spell4 \"e4499 - Super-Invulnotron - ...\" rows (derived: Super ProtoShield 77001, Moment of Opportunity 77002, Pillar Explosion 77139, Tower Signal 78985, 3 Bots 79077 / 77136 / 77137, Smash and Pound, Blast). No walkthrough covers him (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops earlier); the objective texts say \"Defeat the Super-Invulnotron\" and the challenge \"without anyone being hit by Botherbots\" (4519); veteran 4935 wants five Botherbots destroyed. How the pillar's explosion reaches the shield is not in any source we found: the shield breaks when an Energized Generator is destroyed (guess). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/super-invulnotron-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, shield, Moment of Opportunity, Botherbots, generator, Smashy) / reference (health, challenges) / guess (the fight: a tester's review of reference videos, 2026-12-08, and account of the live fight, 2026-12-10; the room) / designed (the pillars' places, the Botherbots' speed); Spell4 \"e4499 - Super-Invulnotron - ...\" rows (derived: Super ProtoShield 77001, Moment of Opportunity 77002, Pillar Explosion 76981 / 77139, Tower Signal 78985, Botherbot Smashy 77081 and Force Move 77084). No walkthrough covers him (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops earlier); the objective texts say \"Defeat the Super-Invulnotron\" and the challenge \"without anyone being hit by Botherbots\" (4519); veteran 4935 wants five Botherbots destroyed. From a tester's review of reference videos (2026-12-08) and account of the live fight (2026-12-10): he appears when his ready circle fills and waits for a pull; he attacks only with his frontal cones (Smash 77033, Swipe 77034); no shield from the pull; at 75%, 50% and 25% he takes his Super ProtoShield and one Energized Generator pillar appears, for the first two in one of the room's four quadrants, for the last in its middle; the tank brings him to the pillar, which explodes on him (Electrical Field 78985's proxy Electro Pulse 76981, only on him: target prerequisite 36882, derived), breaks the shield and gives the Moment of Opportunity 77002 (10 s); players do not destroy the pillar; no shield begins during his Moment of Opportunity; one Botherbot comes 10 s into the fight and two more as each Moment of Opportunity ends, at the walls, which stay; a skipped step's pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/super-invulnotron-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
     "encounter": {
      "tuning": {
       "normal": {
@@ -6247,6 +6232,7 @@
       }
      },
      "leash_range": 90.0,
+     "run_speed": 10.0,
      "auto_attack": [
       77033,
       77034
@@ -6297,7 +6283,25 @@
       {
        "id": 1,
        "health_below": 100,
-       "basis": "one phase: shield, generator, Moment of Opportunity, again",
+       "basis": "his frontal cones only, no shield, until 75% (guess: a tester's account of the live fight, 2026-12-10)",
+       "provenance": "guess"
+      },
+      {
+       "id": 2,
+       "health_below": 75,
+       "basis": "the first Super ProtoShield and its pillar in one of the four quadrants (guess: a tester's account of the live fight, 2026-12-10)",
+       "provenance": "guess"
+      },
+      {
+       "id": 3,
+       "health_below": 50,
+       "basis": "the second shield and its pillar in another quadrant (guess: a tester's account of the live fight, 2026-12-10)",
+       "provenance": "guess"
+      },
+      {
+       "id": 4,
+       "health_below": 25,
+       "basis": "the third shield, its pillar in the middle of the room (guess: a tester's account of the live fight, 2026-12-10)",
        "provenance": "guess"
       }
      ],
@@ -6309,8 +6313,9 @@
        "every_ms": 16000,
        "jitter_ms": 1500,
        "target": "target",
-       "basis": "derived (spell: 3 s cast, tech 1.5) / guess (cadence); Spell4 77057 \"e4499 - Super-Invulnotron - Smash and Pound\"",
-       "provenance": "guess"
+       "basis": "derived (spell: 3 s cast, tech 1.5) / guess (cadence); Spell4 77057 \"e4499 - Super-Invulnotron - Smash and Pound\"; not on normal (a tester's review of reference videos, 2026-12-08: no attack but his frontal cones); veteran not reviewed",
+       "provenance": "guess",
+       "difficulty": "veteran"
       },
       {
        "name": "Blast",
@@ -6319,8 +6324,9 @@
        "every_ms": 14000,
        "jitter_ms": 1500,
        "target": "random_player",
-       "basis": "derived (spell: a 4 m x 40 m line) / guess (cadence); Spell4 77044 \"e4499 - Super-Invulnotron - Blast\"",
-       "provenance": "guess"
+       "basis": "derived (spell: a 4 m x 40 m line) / guess (cadence); Spell4 77044 \"e4499 - Super-Invulnotron - Blast\"; not on normal (a tester's review of reference videos, 2026-12-08: no attack but his frontal cones); veteran not reviewed",
+       "provenance": "guess",
+       "difficulty": "veteran"
       },
       {
        "name": "Kinetic Lance",
@@ -6336,28 +6342,91 @@
      ],
      "extra": {
       "shield_spell": 77001,
-      "bots": [
-       {
-        "spawn": {
-         "normal": 68101,
-         "veteran": 71213
-        },
-        "tag": "bots",
-        "level": {
-         "normal": 10,
-         "veteran": 50
-        },
-        "count": 3,
-        "radius": 14.0,
-        "faction": 1322,
-        "attack": true
-       }
-      ],
       "generator": 68062,
-      "generator_radius": 14.0,
-      "cycle_ms": 14000,
-      "first_ms": 3000,
-      "basis": "Super ProtoShield 77001 (immune) is up from the pull; a wave of three Botherbots and an Energized Generator (Creature2 68062) come with it; destroying the generator shatters the shield (its Pillar Explosion 77139 hurts him and opens the 10 s Moment of Opportunity 77002; 14 s later the shield and the next wave return) (guess)"
+      "generator_faction": 1230,
+      "beam_spell": 79016,
+      "moo_ms": 10000,
+      "pillars": {
+       "quadrants": {
+        "NE": [
+         -19729.6,
+         -946.41,
+         -29490.59
+        ],
+        "SE": [
+         -19739.12,
+         -945.85,
+         -29421.34
+        ],
+        "SW": [
+         -19806.95,
+         -946.77,
+         -29416.12
+        ]
+       },
+       "middle": [
+        -19777.14,
+        -29457.42
+       ]
+      },
+      "bots": {
+       "creature": {
+        "normal": 68101,
+        "veteran": 71213
+       },
+       "count": 2,
+       "faction": 1322,
+       "speed": 10.0,
+       "edge_m": 2.5,
+       "first_ms": 10000,
+       "first_count": 1
+      },
+      "texts": {
+       "first_bots": 635016,
+       "more_bots": 635017
+      },
+      "lines": {
+       "speaker": 68342,
+       "first_bots": 642042
+      },
+      "room": {
+       "points": [
+        [
+         -19707.14,
+         -29428.43
+        ],
+        [
+         -19748.15,
+         -29387.42
+        ],
+        [
+         -19806.13,
+         -29387.42
+        ],
+        [
+         -19847.14,
+         -29428.43
+        ],
+        [
+         -19847.14,
+         -29486.41
+        ],
+        [
+         -19806.13,
+         -29527.42
+        ],
+        [
+         -19748.15,
+         -29527.42
+        ],
+        [
+         -19707.14,
+         -29486.41
+        ]
+       ],
+       "y": -946.84
+      },
+      "basis": "Super ProtoShield 77001 (no damage, derived) at 75%, 50% and 25% (phases 2 to 4), each time one Energized Generator (Creature2 68062): the first two in one of the four quadrants of the room (NE, SE, SW as a tester marked them, chosen at random, never one used before), the last in the middle; a step he is taken past while unshielded gives no shield of its own but its pillar comes with the next shield (75% to under 25% at once: one shield, a quadrant pillar and the middle one, either breaks it, and only that one goes: the other stays, its line too; guess: a tester's reference video, 2026-12-10); the quadrants are never used twice, and none begins during his Moment of Opportunity (moo_ms, its 10 s: derived, Spell4 77002); one Botherbot (Creature2 68101 / 71213, bots.first_count) 10 s into the fight (bots.first_ms) and two more (bots.count) as each Moment of Opportunity ends, which stay, each appearing at the walls (guess: a tester's review of reference videos, 2026-12-10: one at the start, seven at the end); the first wave shows 635016 \"DANGER! Botherbot defensive measures enabled!\" and Phineas says 642042, each later one 635017 \"More Botherbots arrive to make your life miserable!\" (texts, lines: derived that the texts are the client's; when they show: guess, a tester's account of the live fight, 2026-12-10). pillars: the quadrant spots NE, SE and SW, marked on the client by a tester (2026-12-10, /c script mark: where the pillars stood in reference videos), with their floor height; none in the NW, the front of the room where the ready circle and the teleporter are (a tester: no pillar went there in the videos); and the middle, WL50174 (designed). bots.speed: 10 m/s, the run speed of their model (derived: Creature2ModelInfo 22, runLand 10); bots.edge_m: a Botherbot turns 2.5 m short of a wall, its body (designed: a tester saw them sink into the walls at 1.5 m in the 75 m octagon); faction 1322, the boss's (derived: Creature2 68101). room: the floor of the Seminar as a regular octagon about WL50174, its walls 70 m from it (a tester saw the Botherbots go a little past the floor's edge at 75 m), facing the world's axes and diagonals, at the boss's floor height (guess: no table gives the walls; Phineas's scene phineas2 has the back wall 79 m from WL50174 along a diagonal, and a tester saw the Botherbots stop well short of the walls in the 48.7 m circle used before); a tester can mark the walls' corners with /c script mark and put them in room.points; beam_spell 79016 (\"[UPJ] Room 3 - Boss - Energy Bolt\", a Fluff of this dungeon): the line from him to each pillar, the gold shock beam Shock_Beam_GLD from his CHESTCTR to the pillar's FX_MISC01 (derived: Spell4Missile 79016, Spell4ClientMissile 11401, ModelAttachment 46 / 21; guess: that it is this fight's line, no row of the fight draws one, a tester saw a yellow electric line to the pillar's top, and that FX_MISC01 is the top of the pillar's model). run_speed: 10 m/s, the run speed of 4,082 of the client's 4,328 creature models (Creature2ModelInfo runLand); his Creature2 row names none, which gave him the server's 7 m/s default, a player's run, and a tester could walk away from him (guess: a tester's review of reference videos, 2026-12-10, faster than a player)"
      }
     },
     "provenance": "guess"
@@ -8069,13 +8138,18 @@
     "normal": 67724,
     "veteran": 71204
    },
-   "basis": "Creature2 67724 / 71204 \"e4497 - Seek-N-Slaughter - Bomb\"; health a guess (none found: the group must kill it inside 20 s); challenges 4517 (normal) and 4933 (veteran) fail when one goes off",
+   "basis": "Creature2 67724 / 71204 \"e4497 - Seek-N-Slaughter - Bomb\"; health a guess (none found: the group must kill it inside 20 s); challenges 4517 (normal) and 4933 (veteran) fail when one goes off; killed, it fades away at once with no death animation and leaves no body (on_death despawn: the tester's reference videos, 2026-12-09)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": false,
      "events": false,
+     "on_death": [
+      {
+       "despawn": "self"
+      }
+     ],
      "abilities": [
       {
        "name": "Explosion",
@@ -8087,7 +8161,8 @@
        "every_ms": null,
        "jitter_ms": 0,
        "target": "self",
-       "basis": "derived (spell 76342: a 200 m circle, 20 s cast, 0.75 tech, knockdown 2 s, despawns it; veteran 81665) / reference (explodes unless killed) / guess (that the fuse starts at once; veteran: the table's Short Fuse channel is 180 s and its Explosion has no cast); Spell4 {\"normal\":76342,\"veteran\":81665}; the kit is the Spell4 rows named for the encounter (derived), the cadence is ours",
+       "draw_telegraphs": false,
+       "basis": "derived (spell 76342: a 200 m circle, 20 s cast, 0.75 tech, knockdown 2 s, despawns it; veteran 81665) / reference (explodes unless killed) / guess (that the fuse starts at once; veteran: the table's Short Fuse channel is 180 s and its Explosion has no cast); its circle is not drawn, only the cast bar shows (draw_telegraphs: TelegraphDamage 14112 has telegraphDamageFlags 0x4000, so the client draws it only at a TelegraphPositions entry the server sends; the tester's reference videos, 2026-12-09: no circle on the ground, players go to the bomb to kill it); Spell4 {\"normal\":76342,\"veteran\":81665}; the kit is the Spell4 rows named for the encounter (derived), the cadence is ours",
        "provenance": "guess"
       }
      ],
@@ -8122,28 +8197,14 @@
     "normal": 67738,
     "veteran": 71207
    },
-   "basis": "Creature2 67738 / 71207 \"e4498 - Icebox Mk. 2 - Frost Machine\" (Group Superior): stationary and killable (guess); health a guess",
+   "basis": "Creature2 67738 / 71207 \"e4498 - Icebox Mk. 2 - Frost Machine\" (Group Superior): stationary, invulnerable, untargetable and passive; it casts Frost Blast when Icebox Mk. 2's script (Scripts.ProtogamesAcademy.Icebox) tells it to, until he dies (guess: a tester's review of reference videos, 2026-12-08); health a guess",
    "script": {
-    "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses; casts, telegraphs and cooldowns are the spells' own",
+    "basis": "derived (the creature) / guess (that it cannot be attacked); its casts are Icebox Mk. 2's script's (Scripts.ProtogamesAcademy.Icebox)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": false,
      "events": false,
-     "abilities": [
-      {
-       "name": "Frost Blast",
-       "spell4_id": {
-        "normal": 79253,
-        "veteran": 79254
-       },
-       "first_ms": 3000,
-       "every_ms": 14000,
-       "jitter_ms": 1000,
-       "target": "random_player",
-       "basis": "derived (spell 79253: a quarter pie of 90 m and a 8 m circle, 10 s cast, then the aura 76576; veteran 79254: 5 s cast) / reference (challenge 4518: nobody hit) / guess (cadence; the machine does not spin, it re-aims); Spell4 {\"normal\":79253,\"veteran\":79254}; the kit is the Spell4 rows named for the encounter (derived), the cadence is ours",
-       "provenance": "guess"
-      }
-     ],
+     "abilities": [],
      "phases": [
       {
        "id": 1,
@@ -8161,7 +8222,16 @@
       "veteran": {
        "health": 320000
       }
-     }
+     },
+     "on_spawn": [
+      {
+       "flags": {
+        "invulnerable": true,
+        "passive": true,
+        "untargetable": true
+       }
+      }
+     ]
     },
     "provenance": "guess"
    },
@@ -8236,33 +8306,12 @@
    },
    "basis": "Creature2 68101 / 71213 \"e4499 - Super-Invulnotron - Botherbot\"; health a guess; veteran challenge 4935 wants five destroyed",
    "script": {
-    "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses; casts, telegraphs and cooldowns are the spells' own",
+    "basis": "derived (spells) / guess (health); it attacks nobody: it holds Smashy 77081 on as it appears (a 2 s cast, then an endless 6 m circle about it that hurts every 250 ms) and runs about the room, steered by Super-Invulnotron's script (Scripts.ProtogamesAcademy.Botherbot; a tester's review of reference videos, 2026-12-08); on normal it takes no damage and no spell takes it as a target (guess)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": false,
      "events": false,
-     "abilities": [
-      {
-       "name": "Smashy",
-       "spell4_id": 77081,
-       "first_ms": 3000,
-       "every_ms": 7000,
-       "jitter_ms": 1000,
-       "target": "random_player",
-       "basis": "derived (spell: two 6 m circles, 2 s cast, damage over time) / reference (challenge 4519: nobody hit) / guess (cadence); Spell4 77081; the kit is the Spell4 rows named for the encounter (derived), the cadence is ours",
-       "provenance": "guess"
-      },
-      {
-       "name": "Bothersome Blade",
-       "spell4_id": 81965,
-       "first_ms": 5000,
-       "every_ms": 9000,
-       "jitter_ms": 1000,
-       "target": "target",
-       "basis": "derived (spell: phys 1.5; veteran) / guess (cadence); Spell4 81965; the kit is the Spell4 rows named for the encounter (derived), the cadence is ours",
-       "provenance": "guess"
-      }
-     ],
+     "abilities": [],
      "phases": [
       {
        "id": 1,
@@ -8292,25 +8341,14 @@
    "creature_id": {
     "normal": 68062
    },
-   "basis": "Creature2 68062 \"e4499 - Super-Invulnotron - Generator\" (Group Superior): its death breaks the boss's shield; health a guess",
+   "basis": "Creature2 68062 \"e4499 - Super-Invulnotron - Generator\" (Group Superior): the pillar that breaks the boss's shield when he is brought to it; players do not destroy it (a tester's review of reference videos, 2026-12-08)",
    "script": {
-    "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses; casts, telegraphs and cooldowns are the spells' own",
+    "basis": "derived (spells) / guess (health); it holds Electrical Field 78985 on from the moment it appears (Scripts.ProtogamesAcademy.Generator); it takes no damage and no spell takes it as a target (a tester's review of reference videos, 2026-12-08: players do not destroy it)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": false,
      "events": false,
-     "abilities": [
-      {
-       "name": "Electrical Field",
-       "spell4_id": 78985,
-       "first_ms": 2000,
-       "every_ms": 8000,
-       "jitter_ms": 1000,
-       "target": "self",
-       "basis": "derived (spell 78985 \"Tower - Signal\": an 8 m circle, then Electro Pulse 76981) / guess (cadence); Spell4 78985; the kit is the Spell4 rows named for the encounter (derived), the cadence is ours",
-       "provenance": "guess"
-      }
-     ],
+     "abilities": [],
      "phases": [
       {
        "id": 1,

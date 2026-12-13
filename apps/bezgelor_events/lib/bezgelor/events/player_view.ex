@@ -32,6 +32,11 @@ defmodule Bezgelor.Events.PlayerView do
   alias BezgelorDb.Schema.Character
   alias Bezgelor.Events.{Query, Taxonomy}
 
+  # The export: at most this many events (and as many rollups) unless the caller says fewer (the
+  # staff export's cap, Query.stream_rows/2), read and sent in pieces of this many.
+  @export_max_rows 100_000
+  @export_chunk 500
+
   # Data keys never shown to a player.
   @hidden_keys ~w(ip ip_hash email_hash conn_id key by by_account_id account account_id ignored)
 
@@ -204,46 +209,85 @@ defmodule Bezgelor.Events.PlayerView do
   @doc """
   Everything about the player, as plain data (the JSON export): every
   presented event (newest first), and their characters' per-minute combat
-  rollups. Nothing about anyone else beyond the names rule 4 allows.
+  rollups, at most `max_rows` of each. Nothing about anyone else beyond the names
+  rule 4 allows. Held in memory: the website sends the same data in pieces
+  (`stream_events/3`, `stream_rollups/3`).
   """
-  @spec export(integer()) :: map()
-  def export(account_id) do
-    own = characters(account_id)
-    ids = Map.keys(own)
-
-    {:ok, events} =
-      Query.stream_rows(filter(account_id, ids), fn stream -> Enum.to_list(stream) end)
-
-    keys = Enum.map(ids, &Integer.to_string/1)
-
-    rollups =
-      from(r in Bezgelor.Events.Schema.Rollup,
-        where: r.scope == "character" and r.scope_key in ^keys,
-        order_by: [r.minute, r.type],
-        select: %{minute: r.minute, character_id: r.scope_key, type: r.type, field: r.field, count: r.count, sum: r.sum}
-      )
-      |> Repo.all()
-      |> Enum.map(&%{&1 | character_id: Map.get(own, String.to_integer(&1.character_id))})
+  @spec export(integer(), pos_integer()) :: map()
+  def export(account_id, max_rows \\ @export_max_rows) do
+    {:ok, events} = stream_events(account_id, max_rows, &(&1 |> Enum.to_list() |> List.flatten()))
+    {:ok, rollups} = stream_rollups(account_id, max_rows, &(&1 |> Enum.to_list() |> List.flatten()))
 
     %{
-      account_characters: Map.values(own),
+      account_characters: account_characters(account_id),
       generated_at: DateTime.utc_now(),
-      events: present_all(events, own),
+      events: events,
       combat_rollups: rollups
     }
   end
 
+  @doc "The account's character names, as the export lists them (`account_characters`)."
+  @spec account_characters(integer()) :: [String.t()]
+  def account_characters(account_id), do: account_id |> characters() |> Map.values()
+
+  @doc """
+  The export's events for a download sent in pieces: `fun` gets a stream of lists of up to
+  #{@export_chunk} presented events (newest first, at most `max_rows` in all) and runs inside one
+  transaction. Returns `{:ok, result}` with `fun`'s result.
+  """
+  @spec stream_events(integer(), pos_integer(), (Enumerable.t() -> term())) :: {:ok, term()} | {:error, term()}
+  def stream_events(account_id, max_rows, fun) do
+    own = characters(account_id)
+
+    Query.stream_rows(filter(account_id, Map.keys(own)), max_rows, fn stream ->
+      stream |> Stream.chunk_every(@export_chunk) |> Stream.map(&present_all(&1, own)) |> fun.()
+    end)
+  end
+
+  @doc """
+  The export's per-minute combat rollups, as `stream_events/3`: lists of up to #{@export_chunk},
+  oldest first, at most `max_rows` in all.
+  """
+  @spec stream_rollups(integer(), pos_integer(), (Enumerable.t() -> term())) :: {:ok, term()} | {:error, term()}
+  def stream_rollups(account_id, max_rows, fun) when is_integer(max_rows) and max_rows > 0 do
+    own = characters(account_id)
+    keys = own |> Map.keys() |> Enum.map(&Integer.to_string/1)
+
+    query =
+      from(r in Bezgelor.Events.Schema.Rollup,
+        where: r.scope == "character" and r.scope_key in ^keys,
+        order_by: [r.minute, r.type],
+        limit: ^max_rows,
+        select: %{minute: r.minute, character_id: r.scope_key, type: r.type, field: r.field, count: r.count, sum: r.sum}
+      )
+
+    Repo.transaction(
+      fn ->
+        query
+        |> Repo.stream(max_rows: 1000)
+        |> Stream.map(&%{&1 | character_id: Map.get(own, String.to_integer(&1.character_id))})
+        |> Stream.chunk_every(@export_chunk)
+        |> fun.()
+      end,
+      timeout: :infinity
+    )
+  end
+
   @player_csv ~w(occurred_at type category character with world_id world_zone_id subject_type subject_id amount data)a
 
-  @doc "The CSV export (events only)."
-  @spec export_csv(integer()) :: iodata()
-  def export_csv(account_id) do
-    %{events: events} = export(account_id)
-
-    [
-      Enum.map_join(@player_csv, ",", &Atom.to_string/1),
-      "\r\n"
-      | Enum.map(events, fn e -> [Enum.map_join(@player_csv, ",", &Query.csv_field(Map.get(e, &1))), "\r\n"] end)
-    ]
+  @doc "The CSV export (events only), at most `max_rows` of them."
+  @spec export_csv(integer(), pos_integer()) :: iodata()
+  def export_csv(account_id, max_rows \\ @export_max_rows) do
+    {:ok, rows} = stream_events(account_id, max_rows, fn chunks -> Enum.map(chunks, &csv_rows/1) end)
+    [csv_header() | rows]
   end
+
+  @doc "The CSV export's header line."
+  @spec csv_header() :: iodata()
+  def csv_header, do: [Enum.map_join(@player_csv, ",", &Atom.to_string/1), "\r\n"]
+
+  @doc "CSV lines for presented events."
+  @spec csv_rows([map()]) :: iodata()
+  def csv_rows(events),
+    do: Enum.map(events, fn e -> [Enum.map_join(@player_csv, ",", &Query.csv_field(Map.get(e, &1))), "\r\n"] end)
 end

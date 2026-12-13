@@ -258,31 +258,32 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
 
     @bosses [479, 480, 483, 486, 492]
     @optional [493, 494, 495, 496, 497, 499, 500, 501, 502, 503, 504, 505, 627, 629, 630, 639, 641, 1366]
-    @challenges [1504, 1506, 2211, 2212, 2383, 2384, 2385, 2386, 2387]
+    @challenges [1503, 1504, 1506, 2211, 2212, 2383, 2384, 2385, 2386, 2387]
 
     defp done(ids), do: for(id <- ids, do: {id, :succeeded})
 
-    test "the thresholds follow the launch rule: bronze bosses + optionals, silver + the 60-minute bonus, gold + the challenges" do
-      assert Definitions.get(166).thresholds == [7400, 9600, 12_000]
+    test "the thresholds follow the launch rule: bronze bosses + optionals + Kill Enemies, silver + the 60-minute bonus, gold + the challenges" do
+      assert Definitions.get(166).thresholds == [9400, 11_600, 14_300]
       assert PublicEvent.medal_points(event(done(@bosses))) == 2000
-      assert PublicEvent.medal_points(event(done(@bosses ++ @optional))) == 7400
-      assert PublicEvent.medal_points(event(done(@bosses ++ @optional ++ [3204]))) == 9600
-      assert PublicEvent.medal_points(event(done(@bosses ++ @optional ++ [3204] ++ @challenges))) == 12_000
+      assert PublicEvent.medal_points(event(done(@bosses ++ @optional ++ [5346]))) == 9400
+      assert PublicEvent.medal_points(event(done(@bosses ++ @optional ++ [5346, 3204]))) == 11_600
+      assert PublicEvent.medal_points(event(done(@bosses ++ @optional ++ [5346, 3204] ++ @challenges))) == 14_300
 
       assert PublicEvent.medal_tier(event(done(@bosses)), 0) == 0
-      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional)), 0) == 1
-      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [3204])), 0) == 2
-      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [3204] ++ Enum.drop(@challenges, 1))), 0) == 2
-      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [3204] ++ @challenges)), 0) == 3
-      # the eight challenges with points (2400) are worth more than the timer bonus (2200): a late clear with all of them is silver
-      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ @challenges)), 0) == 2
-      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [1506, 2211, 2212, 2383, 2384])), 0) == 1
+      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional)), 0) == 0
+      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [5346])), 0) == 1
+      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [5346, 3204])), 0) == 2
+      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [5346, 3204] ++ Enum.drop(@challenges, 1))), 0) == 2
+      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [5346, 3204] ++ @challenges)), 0) == 3
+      # the nine challenges with points (2700) are worth more than the timer bonus (2200): a late clear with all of them is silver
+      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [5346] ++ @challenges)), 0) == 2
+      assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ [5346, 1506, 2211, 2212, 2383, 2384])), 0) == 1
     end
 
     test "the definition: the sequence, the challenges held unless failed, the Revival's own event" do
       d = Definitions.get(166)
       assert d.medal == :points
-      assert d.hold_unless_failed == [1506, 2211, 2212, 2383, 2384, 2385, 2386, 2387]
+      assert d.hold_unless_failed == [1506, 2211, 2212, 2383, 2384, 2385, 2386, 2387, 1503]
       assert d.sequence == [[479], [480, 483, 486, 481], [482], [655], [492]]
       assert Definitions.get(145).medal == :points and Definitions.get(161).medal == :points
       assert Definitions.get(202).sequence == [[678], [677]]
@@ -818,7 +819,7 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       assert eventually(fn -> creature_count(zone, 43_138, {20.0, 0.0, 10.0}, 5.0) == 0 end, 3_000), "the Gorger is destroyed"
     end
 
-    test "the challenges: a death (1506), a Molten Wave hit (2384), the Splatter's first pulse (2385), the Heartseeker (2386) are lost; a miss is not" do
+    test "the challenges: a death (1506), a Molten Wave hit (2384), the Splatter's first pulse (2385), the Heartseeker (2386), a Totem of Flame (1503) are lost; a miss is not" do
       zone = dungeon_zone()
       player = join(zone, position: {0.0, 0.0, 0.0}, health: 50)
       Instance.scripts(zone, {:signal_maps, :spawn, {56_572, {5.0, 0.0, 0.0}, 40}})
@@ -833,11 +834,40 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       assert eventually(fn -> lost?(zone, 2385) end, 3_000)
       trigger(zone, "SanctuaryOfTheSwordmaiden", :on_creature_spell, [%{guid: caster}, 42_151, [player]])
       assert eventually(fn -> lost?(zone, 2386) end, 3_000)
+      trigger(zone, "SanctuaryOfTheSwordmaiden", :on_creature_spell, [%{guid: caster}, 43_610, [player]])
+      assert eventually(fn -> lost?(zone, 1503) end, 3_000), "burned by a Totem of Flame"
 
       refute lost?(zone, 1506)
       Instance.scripts(zone, {:signal_maps, :hurt, {5_000, nil}})
       assert eventually(fn -> lost?(zone, 1506) end, 3_000), "1506 lost"
       assert eventually(fn -> script_state(zone, "SanctuaryOfTheSwordmaiden").deaths == 1 end, 2_000)
+    end
+
+    test "Kill Enemies (5346): a trash-pack creature's death counts; a boss's does not" do
+      zone = dungeon_zone()
+      _player = join(zone, position: {0.0, 0.0, 0.0})
+      trash = Enum.min(Dungeon.trash_ids())
+      count = fn -> Enum.find_value(public_events(zone)[166].objective_states, 0, &(&1.id == 5346 && &1.count)) end
+
+      trigger(zone, "SanctuaryOfTheSwordmaiden", :on_unit_death, [%{type: :creature, guid: 0x4000_9999, creature_id: 28_600}, nil])
+      Process.sleep(200)
+      assert count.() == 0
+
+      trigger(zone, "SanctuaryOfTheSwordmaiden", :on_unit_death, [%{type: :creature, guid: 0x4000_9998, creature_id: trash}, nil])
+      assert eventually(fn -> count.() == 1 end, 3_000)
+    end
+
+    test "a Totem of Flame's Righteous Fire after Rayna is down does not lose 1503" do
+      zone = dungeon_zone()
+      player = join(zone, position: {0.0, 0.0, 0.0}, health: 50)
+      Instance.scripts(zone, {:signal_maps, :spawn, {56_572, {5.0, 0.0, 0.0}, 40}})
+      caster = eventually(fn -> with [c | _] <- creatures_of(zone, 56_572, {5.0, 0.0, 0.0}, 3.0), do: c.entity.guid end, 3_000)
+
+      Instance.scripts(zone, {:signal_maps, "boss_down", %{"boss" => "rayna"}})
+      assert eventually(fn -> "rayna" in script_state(zone, "SanctuaryOfTheSwordmaiden").downed end, 3_000)
+      trigger(zone, "SanctuaryOfTheSwordmaiden", :on_creature_spell, [%{guid: caster}, 43_610, [player]])
+      Process.sleep(300)
+      refute lost?(zone, 1503)
     end
 
     test "a fall from the hub loses 2211; Don't Blink (2387) is lost when Lights Out! ends with no Effigy answered, kept when one is" do

@@ -274,10 +274,12 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   @doc """
   The player activated (ClientActivateUnitCast) unit `unit_guid` of creature
   `creature_id`: Demolition / Rescue / ActivateChecklist missions. A checklist
-  counts each unit once.
+  counts each unit once, in the unit's own bit (`checklist_bit`, its spawn's QuestChecklistIdx)
+  so the client draws that unit done and no other.
   """
-  @spec activated(map(), non_neg_integer(), non_neg_integer() | nil) :: {map(), outbound()}
-  def activated(info, creature_id, unit_guid \\ nil) do
+  @spec activated(map(), non_neg_integer(), term(), non_neg_integer() | nil) ::
+          {map(), outbound()}
+  def activated(info, creature_id, unit_guid \\ nil, checklist_bit \\ nil) do
     progress_missions(info, fn row, progress ->
       case Missions.driver(row) do
         {:activate, target} ->
@@ -297,7 +299,9 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
           cond do
             not Missions.targets?(target, creature_id) -> :skip
             unit_guid && checked?(checked, unit_guid) -> :skip
-            true -> {:update, Missions.add_check(progress, target), {:checked, unit_guid}}
+            true ->
+              {:update, Missions.add_check(progress, target, checklist_bit),
+               {:checked, unit_guid}}
           end
 
         _ ->
