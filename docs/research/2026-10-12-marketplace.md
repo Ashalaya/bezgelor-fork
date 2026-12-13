@@ -56,7 +56,7 @@ same rows (`apps/bezgelor_data/priv/data/GameFormula.json`):
 | `kfCommodityBuyOrderTaxMultiplier` | 1130 `datafloat0` | 0.02 |
 | `kAuctionSearchMaxResults` | 1095 `dataint0` | 50 (used by the client's local item-name search, not by the server) |
 | `kAuctionSearchMaxIds`, `kAuctionSearchMaxFilters`, `kAuctionSearchPageSize` | literals | 10, 6, 30 |
-| `GetItemAuctionCost` | 1049 (via the item value function `0x3e01c0`) | at least 100 copper, 25% of the value, times the count |
+| `GetItemAuctionCost` | 1049 (binding `0x760820`, fee function `0x3e01c0`) | 25% of the item's vendor sell price, at least 100 copper, per item; times the count |
 | `GetTimeRemainingEnum` | 1056 `dataint0-03` | 300, 1800, 7200, 43200 seconds (Expiring, LessThanHour, Short, Long, then Very_Long) |
 | `GetMaxCommodityOrders`, `GetMaxBids`, `GetMaxAuctions` | reward properties 15, 16, 17 | 3 each on a free account (RewardPropertyPremiumModifier rows 41, 46, 50; the extra-slot entitlements 25/42 and 23/43 add; Signature has 30) |
 
@@ -75,7 +75,7 @@ default (the Lua refuses "guest" accounts without it).
 | Quantity per order 1 to 200 | reference (1081, checked by the UI) |
 | Orders open per side: reward property CommodityOrders (3, more with entitlements) | reference (table); per side: derived (`RefreshStoreLink` compares each side against the maximum) |
 | Listings open at once: AuctionListings; auctions led at once: AuctionBids | reference (table, `GetMaxAuctions`, `GetMaxBids`) |
-| A listing costs a fee shown as "cost to post": 25% of the stack's value, at least 100 copper | derived (`GetItemAuctionCost` runs GameFormula 1049 over the item value); that it is a fee that is **not refunded** (also when the item sells): guess |
+| A listing costs a fee shown as "cost to post": 25% of the item's vendor sell price, at least 100 copper, per item, times the stack | derived (`GetItemAuctionCost` runs GameFormula 1049 over the sell price; corrected 2026-12-10, it was first read as the item value); that it is a fee that is **not refunded** (also when the item sells): guess |
 | The CX has Buy Now and Sell Now (`ForceImmediate`) and ordinary buy and sell orders | reference (Lua: four tabs, `SetForceImmediate`) |
 | The CX shows, per side, the best price for 1, 10 and 50 units, and the number available | reference (`tStats`, `arBuyOrderPrices` with `nCount`); "average of the best N units": derived (the tooltip says "Top N", the Buy Now window "Average buy price") |
 | Orders match by price, then time, at the resting order's price | guess (the usual rule) |
@@ -252,9 +252,10 @@ makes them fail.
    stackable, non-bag, non-retired item. An item the client lists but the
    server refuses shows as "invalid item".
 4. **The listing fee shown by the window** (`CreateSellOrderCostBox`) is the
-   client's own calculation; ours charges `max(100, 25% x value x quantity)`.
-   If the shown cost differs from the debit, one of them has the wrong item
-   value or count.
+   client's own calculation. Answered 2026-12-10: the server charged
+   `max(100, 25% x value x quantity)`; the client takes 25% of the vendor sell
+   price with the minimum per item, and the server now does the same
+   (`Rules.listing_fee/3`).
 5. Does `Price` in the order list mean the total or the unit price? We send the
    total of what is left.
 6. Is the refund of the listing fee on a sale expected? We keep it as a sink.

@@ -9552,12 +9552,16 @@ that are the account's reward properties (RewardPropertyPremiumModifier).
   side** (one entry per price, summed quantity, order id 0), never individual
   orders (privacy). The shipped addon does not read it. Where: `Db.price_levels`.
   Status: guess.
-- **The AH listing fee is 25% of the stack's vendor value, at least 100
-  copper, taken at listing and never refunded**, also when the item sells.
-  The client's `GetItemAuctionCost` runs GameFormula 1049 (minimum 100,
-  factor 0.25) over the item's value; we take it as the fee and charge
-  `max(100, 25% x value x quantity)`. Where: `Rules.listing_fee/3`. Status:
-  designed (derived from the client's formula; retail's refund rule unknown).
+- **The AH listing fee is the "cost to post" the client shows, taken at
+  listing and never refunded**, also when the item sells. The client's
+  `GetItemAuctionCost` (`0x140760820` -> `0x1403e01c0`) takes GameFormula
+  1049 (factor 0.25, minimum 100) of the item's vendor sell price, per item,
+  then times the stack: `max(100, trunc(25% x sell price)) x quantity`. The
+  minimum is per item: 40 items that sell for 10 copper cost 40 x 100. The
+  sell price is its credits part (`Rules.credits/1`); an item that sells only
+  for another currency pays the minimum. Where: `Rules.listing_fee/3`. Status:
+  derived (the client's formula); taking it as the fee and never refunding it:
+  designed (retail's refund rule unknown).
 - **A bid must be at least the minimum bid and above the leading bid; there is
   no minimum increment and no anti-sniping extension.** The client lets the
   default bid equal the current bid; the server refuses it (`BidTooLow`).
