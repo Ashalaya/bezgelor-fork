@@ -586,6 +586,47 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 80.0) == [] end, 3_000)
     end
 
+    # The Act 2 gate (Creature2 32779, CreationType 4, display group 24113: no model) stands in for a door the
+    # client draws itself: the PRP_Door_Osun_A_000 prop 1382663 of the map's area files, the arena's north-east
+    # door, where the stairs up to the rest of the dungeon start. A door unit with no ActivePropId leaves that
+    # prop in its own shut state whatever the unit says: the gate stayed shut after Grond (issue 1257).
+    test "a real kill of Grond opens the Act 2 gate, which stands on the map's door prop" do
+      act2_prop = 1_382_663
+      act2_at = {268.81, -915.3, 296.38}
+
+      zone =
+        start_zone(
+          scripts: [
+            {:map, :all, Spawner, nil},
+            {:map, :all, Dungeon, nil},
+            {:public_event, [161], BezgelorWorld.Scripts.RuinsOfKelVoreth.Event, nil},
+            {:creature, [@grond], Encounter, spec(@grond, abilities: [])}
+          ],
+          instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []}
+        )
+
+      assert eventually(fn -> public_events(zone)[161] end, 3_000)
+      player = join(zone, position: {199.0, -899.36, 225.65})
+
+      gate = eventually(fn -> List.first(creatures_of(zone, 32_779, act2_at, 1.0)) end, 3_000)
+      assert gate, "the Act 2 gate stands on its prop: #{inspect(Enum.map(creatures_of(zone, 32_779, act2_at, 2_000.0), & &1.entity.position))}"
+      create = BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(gate)
+      assert create.entity_type == BezgelorProtocol.Packets.World.ServerEntityCreate.door_type()
+      assert create.active_prop_id == act2_prop
+      open? = fn -> Instance.get_creature(zone, gate.entity.guid)[:door_open] == true end
+      refute open?.(), "shut until Grond is down"
+
+      Instance.scripts(zone, {:signal_maps, :spawn, {@grond, {195.41, -899.36, 225.65}, 25}})
+      grond = eventually(fn -> with [c | _] <- creatures_of(zone, @grond, {195.41, -899.36, 225.65}, 5.0), do: c.entity.guid end, 3_000)
+      assert grond, "Grond did not spawn: #{inspect(script_errors(zone), limit: 3)}"
+      {:ok, :damaged, _} = damage(zone, grond, player, 1)
+      refute open?.()
+
+      c = Instance.get_creature(zone, grond)
+      {:ok, :killed, _} = damage(zone, grond, player, c.entity.health + 10)
+      assert eventually(open?, 3_000), "the Act 2 gate did not open after Grond's death"
+    end
+
     test "a player's death loses Deathless in the Dungeon (845), once" do
       zone = dungeon_zone()
       _player = join(zone, position: {0.0, 0.0, 0.0}, health: 50)
