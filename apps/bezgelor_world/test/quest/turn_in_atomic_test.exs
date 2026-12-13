@@ -126,6 +126,26 @@ defmodule BezgelorWorld.Quest.TurnInAtomicTest do
     assert snapshot(c.id) == done
   end
 
+  test "Mining Opportunity can be turned in after taking it again and logging back in", %{
+    character: c
+  } do
+    pike = %{visible_creatures: [21_146]}
+    Characters.set_experience(c.id, BezgelorWorld.Quest.Experience.min_xp_for_level(9), 9)
+    {done, _} = PlayerQuests.complete(info(Characters.get_character(c.id)), 5284, 0, false, pike)
+    assert Quests.completion_count(c.id, 5284) == 1
+
+    {retaken, _} = PlayerQuests.accept(done, 5284, PlayerQuests.no_item(), pike)
+    assert QuestLog.quest_state(retaken.quests, 5284) == 2
+
+    relogged = info(Characters.get_character(c.id))
+    assert QuestLog.quest_state(relogged.quests, 5284) == 2
+    {done, _} = PlayerQuests.complete(relogged, 5284, 0, false, pike)
+    assert Quests.completion_count(c.id, 5284) == 2
+
+    assert {_, [{:player, :server_chat, _}]} = PlayerQuests.complete(done, 5284, 0, false, pike)
+    assert Quests.completion_count(c.id, 5284) == 2
+  end
+
   for point <- [:save_experience, :add_currency, :complete_quest] do
     test "a failure at #{point} undoes the whole turn-in; trying again grants everything once", %{character: c} do
       before = snapshot(c.id)
