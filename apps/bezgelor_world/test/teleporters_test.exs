@@ -56,6 +56,75 @@ defmodule BezgelorWorld.TeleportersTest do
     end
   end
 
+  describe "Exo-Lab 83's Eldan Teleporter" do
+    # Reports 2011, 2155 and 2336 (issues 1079, 1769): the pad at the XAS Excavation Site (WorldLocation2 16051) drops
+    # the player below the map. Report 2336, on a build with the designed arrival at -835.2, fell straight down at the
+    # arrival's own x and z: there is no floor there. The arrival was WorldZone 1118's exit marker, WorldLocation2
+    # 20386, a marker of the zone outside the lab (1017), 33 m west of the nearest unit captured in the lab. The lab's
+    # pad is the captured "Eldan Teleporter - Galeras Tract 2 - Exo-Lab 83" (Creature2 36301), and the lab's own
+    # marker WorldLocation2 16000 (zone 1118) stands on it.
+    @lab_83_pad {5135.924, -834.746, -3995.699}
+
+    defp lab_83_door, do: Enum.find(Teleporters.for_world(51), &(&1.from_marker == 16051))
+
+    test "the way in lands on the lab's pad, in the lab" do
+      door = lab_83_door()
+      assert door, "no teleporter from the excavation's door (WorldLocation2 16051)"
+      assert door.to.world_zone == 1118
+
+      {x, y, z} = door.to.position
+      {px, py, pz} = @lab_83_pad
+
+      assert :math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) <= 2.0,
+             "the arrival #{inspect(door.to.position)} is not on the lab's pad #{inspect(@lab_83_pad)}"
+
+      assert y - py >= 0.0 and y - py <= 2.0,
+             "the arrival height #{y} is not on the lab's pad at #{py}"
+    end
+
+    test "a player who walks onto the lab's pad is carried out" do
+      door = lab_83_door()
+      pads = Teleporters.for_world(51)
+
+      {nil, state} = Teleporters.step(pads, {5146.0, -834.7, -3995.7}, nil)
+      assert {%{id: id}, _} = Teleporters.step(pads, {5136.2, -833.9, -3995.6}, state)
+      assert id == door.reverse
+    end
+
+    # The same shape anywhere: a way into a zone that lands on the zone's exit marker, where that marker belongs to
+    # another zone, does not land in the zone.
+    test "a way into a zone that lands on the zone's exit marker lands in that zone" do
+      exits =
+        Enum.group_by(
+          for(z <- BezgelorData.Store.list(:zones), (z.exit_location_id || 0) > 0, do: z),
+          & &1.exit_location_id,
+          & &1.id
+        )
+
+      bad =
+        for t <- all(),
+            zone <- Map.get(exits, t.to_marker, []),
+            not within?(marker_zone(t.from_marker), zone),
+            not within?(marker_zone(t.to_marker), zone),
+            do:
+              "#{t.id} lands on WorldLocation2 #{t.to_marker} (zone #{marker_zone(t.to_marker)}), outside zone #{zone}"
+
+      assert bad == [], Enum.join(bad, "\n")
+    end
+  end
+
+  defp marker_zone(nil), do: nil
+
+  defp marker_zone(id) do
+    case BezgelorProtocol.Teleport.world_location(id) do
+      {:ok, %{zone_id: zone}} -> zone
+      _ -> nil
+    end
+  end
+
+  defp within?(nil, _zone), do: false
+  defp within?(z, zone), do: z == zone or zone in BezgelorProtocol.WorldZone.ancestors(z)
+
   describe "the data" do
     test "every teleporter has a reverse that leads back to where it starts, or says why it has none" do
       by_id = Map.new(all(), &{&1.id, &1})
