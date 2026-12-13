@@ -1590,6 +1590,14 @@ defmodule BezgelorWorld.Spell.Caster do
         # The field unit an empty-point shot is aimed at is placed now, ahead of its shot.
         field_spawns =
           for %{field_unit: field, field_spawned: true} <- proxies, do: {:spawn_field_unit, field}
+
+        # It stands in for the foe the cast didn't find: listed as a telegraph target (0x4) of this
+        # cast, with no effect, so the client plays the cast's visuals for its telegraph targets
+        # (Spell4Visual targetTypeFlags 0x4, such as a ground effect) there, as on a foe it hit.
+        targets =
+          targets ++
+            for {:spawn_field_unit, field} <- field_spawns,
+                do: @target_telegraph |> target(FieldUnit.unit(field)) |> Map.put(:target_shown, true)
         proxies = at_marker(proxies, marker)
 
         effect_actions =
@@ -1739,7 +1747,7 @@ defmodule BezgelorWorld.Spell.Caster do
             primary_destination: Map.get(cast, :ground_position) || unit.position,
             target_infos:
               target_infos(
-                targets,
+                empty_point_target(targets, cast),
                 spell4,
                 unit.guid,
                 Map.get(cast, :go_shift, 0),
@@ -2731,6 +2739,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # Its invisible unit at the point (Spell.FieldUnit), and whether this cast placed it.
       field_unit: field,
       owns_field_unit: own_field?,
+      # Cast at the field unit an empty-point shot placed (`empty_point_proxies/6`).
+      empty_point: Map.get(request, :places_field_unit, false) == true,
       root_spell4_id: Map.get(request, :root_spell4_id, 0),
       # false: set off by the server (a proxy, a periodic, a script), not pressed by the player.
       user_initiated: user_initiated?(request),
@@ -4795,11 +4805,13 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Empty-point shots: a player spell that proxies its AoE onto each foe in a telegraph ahead (a
   # Proxy row aimed at telegraph targets) and, on retail, still fired it when no foe was there, at
-  # its hit area farthest from the caster. The spell's base names a positional unit (Spell4Base
-  # creature2IdPositionalAoe). As for a ground cast (Spell.FieldUnit), a cast that found no foe
-  # places that unit at the point and casts the AoE at it, and the unit goes when that cast
-  # finishes. The unit is placed with the cast and the AoE is cast `@field_unit_lead_ms` later:
-  # cast in the same instant, the client dropped the first one.
+  # the telegraph point farthest from the caster (a circle at the end of its lane, or the lane's end:
+  # `far_end/2`).
+  # The spell's base names a positional unit (Spell4Base creature2IdPositionalAoe). As for a ground
+  # cast (Spell.FieldUnit), a cast that found no foe places that unit at the point and casts the
+  # AoE at it, and the unit goes when that cast finishes. The unit is placed with the cast and the
+  # AoE is cast `@field_unit_lead_ms` later: cast in the same instant, the client dropped the first
+  # one. Proxy rows in `@not_at_empty_point` reward a foe hit and are not cast at the point.
   #
   # Empty-point shots are kept to the spells listed.
   @shots_at_empty_point [
@@ -4811,8 +4823,22 @@ defmodule BezgelorWorld.Spell.Caster do
     53_001,
     53_002,
     53_004,
-    62_207
+    62_207,
+    # Bio Shell
+    25_538,
+    # Pyrokinetic Flame
+    22_282,
+    # Mortar Strike
+    25_739,
+    # Telekinetic Storm's Hit, which the ability proxies onto the caster
+    27_426,
+    # Unstable Anomaly
+    20_639,
+    # Unsteady Miasma
+    25_680
   ]
+  # Focus Point Add (Pyrokinetic Flame's Focus per foe hit)
+  @not_at_empty_point [30_900]
   @field_unit_lead_ms 100
 
   defp empty_point_proxies(%{base_spell_id: base} = spell4, cast, proxies, telegraphs, %{type: :player} = unit, params)
@@ -4823,6 +4849,8 @@ defmodule BezgelorWorld.Spell.Caster do
           Bitwise.band(Map.get(effect, :targetFlags, 0) || 0, @target_telegraph) != 0,
           CastMethod.in_phase?(effect, Map.get(params, :phase, -1)),
           Prerequisite.met?(Map.get(effect, :dataBits06, 0), unit),
+          Map.get(effect, :dataBits00) not in @not_at_empty_point,
+          Vital.emm_applies?(effect, Map.get(params, :emm)),
           do: effect
 
     # The cast's other Proxy rows (one on the caster, say) don't count: only a shot of its
@@ -4832,8 +4860,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
     with false <- fired?,
          nil <- Map.get(cast, :ground_position),
-         [_ | _] = areas <- TelegraphRows.hit_areas(telegraphs),
-         %{position: {_, _, _} = point} <- Enum.max_by(areas, &Telegraph.distance(unit.position, &1.position)),
+         [_ | _] <- telegraphs,
+         {_, _, _} = point <-
+           telegraphs |> Enum.map(&far_end(&1, unit)) |> Enum.max_by(&Telegraph.distance(unit.position, &1)),
          %{} = field <- FieldUnit.new(spell4, point, unit) do
       for effect <- rows,
           do:
@@ -4854,6 +4883,18 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp empty_point_proxies(_spell4, _cast, _proxies, _telegraphs, _unit, _params), do: []
+
+  # The point of a telegraph farthest along the caster's facing: a rectangle's (shape 7, a lane
+  # from the caster) far end, its zPositionOffset plus its length (param02) ahead; any other
+  # shape's position. A spell whose only row is its lane has no circle at the end to place at.
+  @shape_rectangle 7
+  defp far_end(%{telegraph_damage: %{damageShapeEnum: @shape_rectangle} = td}, unit) do
+    length = Map.get(td, :param02, 0) || 0
+    td = Map.update(td, :zPositionOffset, length, &((&1 || 0) + length))
+    BezgelorCore.Telegraph.new(td, unit.position, yaw(unit)).position
+  end
+
+  defp far_end(%{position: position}, _unit), do: position
 
   # False Retreat's Return (Spell.DesignedLinks.marker_creature/2): the caster's own marker, the
   # nearest living unit of the creature the first press summoned that the caster owns, within the
@@ -5506,6 +5547,19 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
+  # The client plays a spell's target visuals only on a TargetInfo's unit, and a target that took
+  # no effect yet (a periodic AoE whose first tick comes later) gets no TargetInfo. A cast at an
+  # empty-point shot's field unit (`empty_point_proxies/6`) has no other target, so its visuals
+  # had nowhere to play: the field unit, its primary target, is always listed (`target_shown`).
+  defp empty_point_target(targets, %{empty_point: true, field_unit: %{guid: id}}) do
+    Enum.map(targets, fn
+      %{unit: %{guid: ^id}} = t -> Map.put(t, :target_shown, true)
+      t -> t
+    end)
+  end
+
+  defp empty_point_target(targets, _cast), do: targets
+
   # The targets ServerSpellGo leaves out because every effect on them was dropped, when one of
   # those was deflected: 0x07FB names them for the cast with miss reason 0 (Dodge), which the
   # client hands to its miss display for each such target (Packets.World.ServerSpellMissed; the
@@ -5540,7 +5594,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
     targets
     |> Enum.filter(fn t ->
-      t.effects != [] and Enum.any?(t.effects, &(not Map.get(&1, :dropped, false)))
+      Map.get(t, :target_shown, false) or
+        (t.effects != [] and Enum.any?(t.effects, &(not Map.get(&1, :dropped, false))))
     end)
     |> Enum.map(fn t ->
       sent = Enum.reject(t.effects, &(Map.get(&1, :dropped, false) or Map.get(&1, :proxy, false)))
