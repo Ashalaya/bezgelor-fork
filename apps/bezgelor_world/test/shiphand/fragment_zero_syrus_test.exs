@@ -19,8 +19,9 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
 
   defp zone, do: shiphand_zone(FragmentZero, FragmentZero.Event, @event)
 
-  # The run up to the Biomatics Chamber, the earlier steps advanced (not what is tested here).
-  defp to_the_biomatics_chamber do
+  # The run up to the Biomatics Chamber's airlock (4429 done at 48712, 4420 open), the earlier steps advanced (not what is
+  # tested here).
+  defp to_the_chamber_airlock do
     zone = zone()
     player = enter_sturdy(zone, connection(), position: wl(48_725), character: [level: 6])
     flush()
@@ -41,6 +42,12 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
     assert eventually(fn -> count_of(zone, @syrus) == 1 end, 10_000)
     move(zone, player, wl(48_712))
     await_status(zone, @event, 4420, :active)
+    {zone, player}
+  end
+
+  # ... and on over the marker of the search (48732): 4420 done, Project "Matron" (4417) and the corpse (4432) open.
+  defp to_the_biomatics_chamber do
+    {zone, player} = to_the_chamber_airlock()
     move(zone, player, wl(48_732))
     await_status(zone, @event, 4417, :active)
     {zone, player}
@@ -51,13 +58,14 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
     unit.entity.guid
   end
 
-  # The activate spell's ServerSpellStart, or the cast results and the opcodes that came instead.
+  # The activate spell's start, or the cast results and the opcodes that came instead.
   defp assert_cast_started do
     packets = collect_packets(1_500)
     results = for {:server_spell_cast_result, data} <- packets, do: Base.encode16(data)
 
-    assert Enum.any?(packets, &match?({:server_spell_start, _}, &1)),
-           "no ServerSpellStart; cast results #{inspect(results)}; opcodes #{inspect(packets |> Enum.map(&elem(&1, 0)) |> Enum.frequencies())}"
+    # (the caster's own client is sent ServerSpellConfirmCast for its press, the others ServerSpellStart)
+    assert Enum.any?(packets, &match?({:server_spell_confirm_cast, _}, &1)),
+           "no ServerSpellConfirmCast; cast results #{inspect(results)}; opcodes #{inspect(packets |> Enum.map(&elem(&1, 0)) |> Enum.frequencies())}"
   end
 
   describe "report 2301: Crewmate Syrus's corpse" do
@@ -86,6 +94,40 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSyrusTest do
 
       Instance.activate_unit(zone, player, syrus(zone), :cast, 1)
       await_status(zone, @event, 4432, :succeeded, 5_000)
+    end
+
+    test "walking into the chamber's last room (WorldZone 4629) away from the marker of the search, the corpse opens" do
+      {zone, player} = to_the_chamber_airlock()
+
+      # Through the chamber's rooms as the client reports them, to the last one, then along its south side to Syrus: never
+      # within the marker's 5 m (48732, at the room's door 72 m from Syrus).
+      for {world_zone, wl} <- [{4630, 49_340}, {4627, 49_355}, {4628, 49_349}, {4629, 49_356}] do
+        Instance.zone_entered(zone, player, world_zone)
+        move(zone, player, wl(wl))
+        Process.sleep(1_200)
+      end
+
+      move(zone, player, @report_position)
+      await_status(zone, @event, 4420, :succeeded, 5_000)
+      await_status(zone, @event, 4432, :active)
+      Process.sleep(200)
+      flush()
+
+      Instance.activate_unit(zone, player, syrus(zone), :cast, 1)
+      await_status(zone, @event, 4432, :succeeded, 5_000)
+    end
+
+    test "control: the earlier rooms of the chamber do not do the search" do
+      {zone, player} = to_the_chamber_airlock()
+
+      for {world_zone, wl} <- [{4630, 49_340}, {4627, 49_355}, {4628, 49_349}] do
+        Instance.zone_entered(zone, player, world_zone)
+        move(zone, player, wl(wl))
+      end
+
+      Process.sleep(2_500)
+      assert %{status: :active} = objective(zone, @event, 4420)
+      assert %{status: :inactive} = objective(zone, @event, 4432)
     end
   end
 end
