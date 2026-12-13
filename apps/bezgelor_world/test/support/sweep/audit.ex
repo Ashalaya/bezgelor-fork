@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Sweep.Audit do
     * `activate_prereq_unhandled` - the activation prerequisite uses a type `Spell.Prerequisite` cannot evaluate
     * `quest_ability_unhandled_effect` - the SpellSuccess objective's spell has unhandled effect types
     * `giver_no_spawn` / `receiver_no_spawn` / `no_giver` - nobody to take the quest from or turn it in to
+      (a quest a call delivers, or a task quest, is taken without a giver: `giver_reasons/1`)
     * `accept_prereq_unhandled` - the quest's own prerequisite uses an unhandled type
     * `pushed_item_missing` - a pushed item is not an Item2 row
     * `item_spell_unhandled_effect` / `item_prereq_unhandled` - a quest item's ItemSpecial spell or prerequisite
@@ -33,7 +34,7 @@ defmodule BezgelorWorld.Sweep.Audit do
   alias BezgelorWorld.DayOne.Knowledge
   alias BezgelorWorld.Path.Missions
   alias BezgelorWorld.Faction
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, Relations}
+  alias BezgelorWorld.Quest.{Communicator, DesignedCalls, Info, ObjectiveRules, Relations}
   alias BezgelorWorld.Spell.{EffectCoverage, Prerequisite}
   alias BezgelorWorld.Sweep.{Scope, Semantics}
 
@@ -151,6 +152,12 @@ defmodule BezgelorWorld.Sweep.Audit do
   @doc """
   The `giver_no_spawn` reason of a quest (an id or its `Info`): `[]` when a player can take it, else the
   givers none of whom stands in the world.
+
+  A player takes a quest without a giver in the server's other ways (`QuestLog`, `check_giver/2`): from a
+  call that delivers it and rings (a client-started CommunicatorMessages row, which the client rings itself;
+  a server-started row with a WorldZone to ring it in, `Communicator.call_zone/1`; a designed call), and a
+  task quest (Quest2 type 11) with no starter item, which the client's zone UI offers. "Strange Flowers"
+  (5106) has only Avra Darkos 21861 for a giver, who stands nowhere, and call 4456 delivers it.
   """
   def giver_reasons(quest_id) when is_integer(quest_id) do
     {:ok, info} = Info.get(quest_id)
@@ -160,10 +167,18 @@ defmodule BezgelorWorld.Sweep.Audit do
   def giver_reasons(info) do
     givers = Relations.givers(info.id)
 
-    if givers == [] or Info.communicator_received?(info) or Scope.spawned_any?(givers),
-      do: [],
-      else: [reason("giver_no_spawn", "blocked", "givers #{names(givers)} have no spawn", givers: givers)]
+    if givers == [] or Info.communicator_received?(info) or Scope.spawned_any?(givers) or
+         taken_without_giver?(info),
+       do: [],
+       else: [reason("giver_no_spawn", "blocked", "givers #{names(givers)} have no spawn", givers: givers)]
   end
+
+  defp taken_without_giver?(info) do
+    Enum.any?(Communicator.delivering(info.id), &rings?/1) or DesignedCalls.quest?(info.id) or
+      (Info.field(info, :type) == 11 and Info.starter_items(info) == [])
+  end
+
+  defp rings?(row), do: Bitwise.band(Map.get(row, :flags, 0), 1) == 0 or Communicator.call_zone(row) != nil
 
   # A quest nobody gives. Quest2.preq_item names an item whose use starts it (Item2 quest2IdActivation): the
   # player accepts it from the bag (ClientQuestAccept with the item's location, Zone.PlayerQuests.accept/5).
