@@ -16,11 +16,36 @@ defmodule BezgelorData.UnitNameGroups do
   creature's own id: 790 of the 1,223 members of the type 9 groups are Creature2 ids (the rest name
   deleted creatures) and the 51 objectives that use them name those creatures. A designed reading
   (docs/design/designed-values.md, Quests).
+
+  The reading does not hold for every group: 790 members being Creature2 ids is about what chance
+  gives (69 % of the ids below the largest member, 68,917, are Creature2 rows), and some groups list
+  creatures that have nothing to do with their objective. Where an archived page records the units
+  the client marked for such an objective, those units are the group's as well (`recorded_units/1`).
   """
 
   alias BezgelorData.Store
 
   @type_9 9
+
+  # Type 9 group => the creatures an archived page records the client marking for the objective that
+  # uses it (reference; docs/design/designed-values.md, Quests).
+  #
+  # 7090, "Xenophobia" (8040 objective 14538, 7896 objective 14171): its members are a Dominion
+  # Scientist of the Illium instances 50243, a Turbine Engine 50302 and the Grimvault troopers of quest
+  # 8945 (50303-50305). The Jabbithole page xenophobia-8040 (snapshot 2016-04-11T16:12:33Z) lists five
+  # "NPCs involved", each with the target frame's active-quest icon: Ridgepaw Sniffer 56489, Spineridge
+  # Agent 38079, Spineridge Operative 38083, Ridgepaw Hunter 56490 and Spineridge Watcher 38082, the
+  # "Spineridge Agents and their minions" of the text, all spawned in the Corrupted Installation.
+  @recorded_units %{
+    7090 => [56_489, 38_079, 38_083, 56_490, 38_082]
+  }
+
+  @doc """
+  The creatures recorded as the units of type 9 TargetGroup `group_id` besides its own members
+  (`[]` for any other group).
+  """
+  @spec recorded_units(non_neg_integer()) :: [non_neg_integer()]
+  def recorded_units(group_id), do: Map.get(@recorded_units, group_id, [])
 
   @doc "Whether `creature_id` is listed in a TargetGroup of type 9."
   @spec member?(non_neg_integer()) :: boolean()

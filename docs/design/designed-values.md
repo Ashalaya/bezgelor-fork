@@ -4050,6 +4050,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   registers a unit under it, 0x14045ad90). Where: `BezgelorData.UnitNameGroups`,
   `ServerEntityCreate.from_creature/1`. Status: designed (client-derived mechanism; the value is
   a guess).
+- **A type 9 TargetGroup also holds the units an archived page records for its objective.** Basis:
+  790 of the 1,223 members being Creature2 ids is about what chance gives (69 % of the ids below the
+  largest member are Creature2 rows), and some groups name units unrelated to their objective.
+  Group 7090 of "Xenophobia" (8040 objective 14538, 7896 objective 14171: "Collect bio-phage samples
+  from Spineridge Agents and their minions") lists a Dominion Scientist of the Illium instances, a
+  Turbine Engine and three Grimvault troopers of another quest, so no kill counted (GitHub 1262). The
+  Jabbithole pages of both quests (snapshots 2016-04-11) list five units with the target frame's
+  active-quest icon: Ridgepaw Sniffer 56489, Spineridge Agent 38079, Spineridge Operative 38083,
+  Ridgepaw Hunter 56490 and Spineridge Watcher 38082, all spawned in the Corrupted Installation; a
+  kill of one gives a sample. The group's own members still count. Of the 41 objectives of quests that
+  use a type 9 group, 30 name groups none of whose members spawn in the captured world data. Where:
+  `BezgelorData.UnitNameGroups.recorded_units/1`, read by `Quest.Relations` and
+  `BezgelorData.Paths.target_group_creatures/1`. Status: reference (the units); the entity-create
+  value that would let the client mark them is not changed.
 - **ActivateEntity counts a member of its TargetGroup** whatever `data` names
   (NF matches `data` only). Basis: the client's marker matcher (0x140550c50)
   ignores `data` for ActivateEntity; "By Leaps and Bounds" (5076) names a
