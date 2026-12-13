@@ -4644,6 +4644,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (13670, 13899) and Elder Gorganoth (17908). Other ActivateEntity steps on their own unit (a ride, a scan, a
   conversation) still do not count its kill. Basis: the step's text; no client field marks the step as a fight.
   Where: `quest/objective_rules.ex` `defeat_step?/1`. Status: designed.
+- **Units used in a set order** (2026-12-13, Bug Zapper 6891, #1447). "Recalibrate the Electric Defense Perimeter
+  Stations in Mistymurk Camp in this order: 4, 2, 5, 1, 3" (QuestObjective 12587) is an ActivateEntity with `data`
+  0, count 1 and TargetGroup 3865 (EDP Station 1-5, Creature2 32572 and 32744-32747, and the combat vignette 33158);
+  read as a plain group activation, the first station used completed the quest. The order is in the objective's
+  text and each station's number in its name ("EDP Station 4"); no client field holds either, and retail's server
+  script kept the order. **Our choice:** an objective whose text says "in this order: <numbers>", each number naming
+  one unit of its TargetGroup, counts only when the player uses the units in that order; a unit used out of order
+  starts the order again (at its second step when that unit is the first of the order), and nothing else (another
+  activation, a kill of a group member) counts it. The place in the order is kept for the player in the zone and is
+  lost on a zone change or a relog. Basis: the objective's text and the stations' names (reference); what retail did
+  on a wrong station, and whether it brought out the combat vignette 33158, is not in the client data (guess, not
+  done). Only 12587 states its order this way. Where: `quest/objective_rules.ex` (`activation_order/1`),
+  `zone/player_quests.ex` (`ordered_activation/2`). Status: designed.
 - **Marauder pieces dropped as loot** (2026-12-05, 10587 and 10592). The Pantaloons (VirtualCollect 21444 and
   21460, VirtualItem 1227) and the Boots (21458 and 21462, VirtualItem 1228) are steps with no TargetGroup; the
   Clothesline (75495, 75485) and the Footlocker (75358, 75359) stand in for them. **Our choice:** using one of

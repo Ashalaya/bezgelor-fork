@@ -260,12 +260,93 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (BezgelorWorld.Escorts, bez-yvb): talking to Calidor, killing the siege tank or using one of the
   # tour's sights does not count it.
   def matches?(%{id: objective_id} = objective, event, groups) do
-    not BezgelorWorld.Escorts.on_arrival?(objective_id) and
+    not BezgelorWorld.Escorts.on_arrival?(objective_id) and is_nil(activation_order(objective)) and
       (unit_matches?(objective, event, groups) or boards?(objective_id, event) or
          designed_credit?(objective_id, event))
   end
 
   def matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
+
+  # -- units used in a set order ------------------------------------------------------
+
+  # "Recalibrate the Electric Defense Perimeter Stations in Mistymurk Camp in this order: 4, 2, 5, 1, 3"
+  @order_text ~r/\bin this order:\s*(\d+(?:\s*,\s*\d+)+)/i
+  # "EDP Station 4"
+  @numbered_name ~r/\s(\d+)\s*$/
+
+  @doc """
+  The creatures of `objective`'s TargetGroup in the order its text says to use them, or nil.
+
+  Bug Zapper (6891, #1447), QuestObjective 12587: ActivateEntity, `data` 0, count 1, TargetGroup 3865 (the
+  EDP Stations 1-5, Creature2 32572 and 32744-32747, and the station's combat vignette 33158), text
+  "Recalibrate the Electric Defense Perimeter Stations in Mistymurk Camp in this order: 4, 2, 5, 1, 3". Nothing
+  in the QuestObjective row holds the order or a count of five: the stations share one activate spell (36401,
+  a single Activate effect) and one objective index (`questAnimObjectiveIndex` 1), so retail's server script
+  kept the order. The text gives it, and each station's name gives its number ("EDP Station 4"). An
+  objective with an order is credited by `BezgelorWorld.Zone.PlayerQuests` when its last unit is used in
+  order, never by `matches?/3`. Of the client's quest objectives only 12587 states its order this way.
+
+  nil unless the text has "in this order: <numbers>" and each number names exactly one unit of the group.
+  """
+  @spec activation_order(map()) :: [non_neg_integer()] | nil
+  def activation_order(%{id: objective_id} = objective) when is_integer(objective_id) do
+    case Map.get(objective, :target_group, 0) do
+      group when is_integer(group) and group > 0 ->
+        key = {__MODULE__, :activation_order, objective_id}
+
+        case :persistent_term.get(key, :unknown) do
+          :unknown ->
+            case read_activation_order(objective_id, group) do
+              :not_loaded ->
+                nil
+
+              order ->
+                :persistent_term.put(key, order)
+                order
+            end
+
+          order ->
+            order
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  def activation_order(_objective), do: nil
+
+  defp read_activation_order(objective_id, group) do
+    with {:ok, row} <- Store.get_quest_objective(objective_id) do
+      with {:ok, text} when is_binary(text) <-
+             BezgelorData.get_text(Map.get(row, :localizedTextIdFull) || 0),
+           [_, numbers] <- Regex.run(@order_text, text) do
+        numbered = numbered_units(group)
+
+        order =
+          for n <- String.split(numbers, ","),
+              do: Map.get(numbered, String.to_integer(String.trim(n)), [])
+
+        if Enum.all?(order, &match?([_], &1)), do: Enum.map(order, &hd/1)
+      else
+        _ -> nil
+      end
+    else
+      _ -> :not_loaded
+    end
+  end
+
+  # Number in the unit's name => the creatures of `group` with that name number.
+  defp numbered_units(group) do
+    for id <- BezgelorData.Paths.target_group_creatures(group),
+        {:ok, creature} <- [Store.get_creature_full(id)],
+        name when is_binary(name) <-
+          [BezgelorData.Names.text(Map.get(creature, :localizedTextIdName))],
+        [_, n] <- [Regex.run(@numbered_name, name)],
+        reduce: %{} do
+      acc -> Map.update(acc, String.to_integer(n), [id], &(&1 ++ [id]))
+    end
+  end
 
   # -- emotes -----------------------------------------------------------------------
 
