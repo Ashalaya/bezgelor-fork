@@ -63,7 +63,14 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # "Use Gambler's Glue to slow Ric Longchanks" (You Can Run... 5257, 7722) has no unit activation.
   # Its spell (29062) is granted by no table. Both the objective and the spell's cast group name
   # only Ric (21646). Reach is the spell's targetMaxRange. The cast does not use Ric up.
+  # "Use Radu's illusions on the Captured Crimson Airman" (Show and Tell 4766, QuestObjective 6583: ActivateEntity,
+  # data 0, TargetGroup 6361 = the Captured Crimson Airman 17621, no activate spell). The objective asks the player to
+  # learn the airman's greatest fear with the illusions; here the Threaten With Buzzbing button (Spell4 26720) cast
+  # at him is the one that counts, and the three other illusions are only cast. The spell has no range of its own
+  # (min and max range 0), so the reach is ours: the 20 m the illusions' bar is shown within (`Zone.StepBars`).
+  # The airman is not used up (`@aimed`).
   @designed %{
+    6_583 => {26_720, 20.0},
     9_447 => {32_541, 5.0},
     15_812 => {45_251, 25.0},
     15_825 => {45_342, 25.0},
@@ -73,7 +80,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     18_322 => {72_901, 20.0},
     18_324 => {72_901, 20.0}
   }
-  @aimed [40_662, 29_062]
+  @aimed [40_662, 29_062, 26_720]
 
   # The Shade's Eve effigy quests (9588 Exile, 9589 Dominion: 18322, 18324) are ActivateEntity with
   # `data` Spell4 72901 "Q9588/9589 Throw Torch" on the Sinister Effigy 63228 (TargetGroup 10889), 15 of

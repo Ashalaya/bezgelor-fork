@@ -65,6 +65,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.{KillExperience, ObjectiveTeleports, Progress, VehicleRoutes, WorldManager}
   alias BezgelorWorld.LevelScaling
   alias BezgelorWorld.Zone.{Harvest, Loot}
+  alias BezgelorWorld.Zone.StepBars
   alias BezgelorWorld.Zone.HealThreat
   alias BezgelorWorld.Group.ZoneHooks, as: GroupHooks
   alias BezgelorWorld.Social.ZoneHooks, as: SocialHooks
@@ -2112,6 +2113,7 @@ defmodule BezgelorWorld.Zone.Instance do
                 Caster.moved(caster, guid, motion)
               end)
               |> quest_event(guid, {:moved, position})
+              |> step_bars(guid)
               |> duel_hook(&DuelHooks.moved(&1, guid, position))
               |> board_rider_moved(guid)
               |> PathHooks.moved(guid, position, &script_effect/2)
@@ -2261,7 +2263,9 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_cast({:quest_abandon, guid, quest_id}, state),
-    do: {:noreply, update_quests(state, guid, &PlayerQuests.abandon(&1, quest_id))}
+    do:
+      {:noreply,
+       state |> update_quests(guid, &PlayerQuests.abandon(&1, quest_id)) |> step_bars(guid)}
 
   def handle_cast({:quest_retry, guid, quest_id}, state) do
     {:noreply,
@@ -2271,10 +2275,18 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_cast({:quest_complete, guid, quest_id, reward, communicator}, state) do
-    {:noreply,
-     update_quests(state, guid, fn info, entity ->
-       PlayerQuests.complete(info, quest_id, reward, communicator, quest_ctx(state, entity, info))
-     end)}
+    state =
+      update_quests(state, guid, fn info, entity ->
+        PlayerQuests.complete(
+          info,
+          quest_id,
+          reward,
+          communicator,
+          quest_ctx(state, entity, info)
+        )
+      end)
+
+    {:noreply, step_bars(state, guid)}
   end
 
   def handle_cast({:grant_reward, guid, actions}, state),
@@ -2846,7 +2858,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # bar's, whichever the client showed last; keep the shown set per slot if that ever matters.
     with set_id when is_integer(set_id) <-
            Pets.shown_bar(info, b.set) || PlayerAuras.shown_bar(info, b.set) ||
-             Mounts.shown_bar(info[:mount], b.set),
+             Mounts.shown_bar(info[:mount], b.set) || StepBars.shown_bar(info, b.set),
          {type, spell4_id} when type in [6, 7, 10] and spell4_id > 0 <-
            BezgelorData.Store.action_bar_shortcut(set_id, b.index) do
       request = %{
@@ -3677,6 +3689,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state = BezgelorWorld.Zone.HousingHooks.left(state, guid)
     state = PathHooks.left(state, guid)
     state = Loot.left(state, guid)
+    state = step_bars_left(state, guid)
 
     case Map.pop(state.player_info, guid) do
       {nil, _} ->
@@ -8002,6 +8015,50 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp locked_book(_info, _character, _old_level, _new_abilities), do: []
 
+  # The action bar a quest step shows its player near the step's unit (Zone.StepBars): planned on each
+  # move, after each cast and after a quest is abandoned or completed, and sent only when it changes.
+  defp step_bars(state, guid) do
+    with %{} = info <- Map.get(state.player_info, guid),
+         %Entity{position: position} <- Map.get(state.entities, guid) do
+      t = now()
+
+      near? = fn creature_id, reach ->
+        state.zone_creatures
+        |> Creatures.in_range(position, reach, false, t)
+        |> Enum.any?(&(&1.entity.creature_id == creature_id))
+      end
+
+      {bar, outbound} = StepBars.plan(guid, info, near?, &bar_occupied?(info, &1))
+      deliver(state, guid, outbound)
+
+      if bar == Map.get(info, :step_bar),
+        do: state,
+        else: update_player_info(state, guid, &Map.put(&1, :step_bar, bar))
+    else
+      _ -> state
+    end
+  end
+
+  # A player leaving the zone: their step bar goes, unless another source holds its slot now.
+  defp step_bars_left(state, guid) do
+    case Map.get(state.player_info, guid) do
+      %{step_bar: %{shortcut_set: slot}} = info ->
+        if not bar_occupied?(info, slot),
+          do: deliver(state, guid, [PlayerAuras.action_bar(guid, slot, 0)])
+
+        state
+
+      _ ->
+        state
+    end
+  end
+
+  # Another source holds bar slot `slot`: a pet's bar, an ActionBarSet aura's or a vehicle's.
+  defp bar_occupied?(info, slot) do
+    Pets.shown_bar(info, slot) != nil or PlayerAuras.shown_bar(info, slot) != nil or
+      Mounts.shown_bar(info[:mount], slot) != nil
+  end
+
   # Quest events that only need the player (see the quest_event casts).
   # Movement is by far the most frequent quest event and almost never changes anything: what a quest
   # change runs (`update_quests/3`) is run only when this step counted something, or when something
@@ -8844,6 +8901,12 @@ defmodule BezgelorWorld.Zone.Instance do
   # Rowsdower at Stake 7000) used the unit it hit through that effect (`{:unit_activated, ...}`, applied
   # before this): that is the cast's unit, and no other is used for it.
   defp spell_cast_hooks(state, guid, spell4_id, hit) do
+    state
+    |> spell_cast_hook(guid, spell4_id, hit)
+    |> step_bars(guid)
+  end
+
+  defp spell_cast_hook(state, guid, spell4_id, hit) do
     unit =
       if activated_own_unit?(state, guid, spell4_id, hit),
         do: nil,
