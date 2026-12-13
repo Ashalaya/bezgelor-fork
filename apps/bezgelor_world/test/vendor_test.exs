@@ -127,9 +127,15 @@ defmodule BezgelorWorld.VendorTest do
     assert {:ok, %ServerVendorItemsUpdated{guid: 92} = packet} =
              Vendor.open(guessed.creature_id, 92)
 
+    # A retired item (Item2 flags 0x4000) is never offered (issue 1264).
+    offered =
+      inventory.items
+      |> Enum.map(& &1.item_id)
+      |> Enum.reject(&BezgelorWorld.Marketplace.Rules.retired_item?/1)
+
     assert packet.categories == []
-    assert Enum.map(packet.items, & &1.item_id) == Enum.map(inventory.items, & &1.item_id)
-    assert Enum.map(packet.items, & &1.index) == Enum.to_list(1..length(inventory.items))
+    assert Enum.map(packet.items, & &1.item_id) == offered
+    assert Enum.map(packet.items, & &1.index) == Enum.to_list(1..length(offered))
     assert Enum.all?(packet.items, &(&1.category_index == 0))
     assert Vendor.selected_unit() == 92
   end
