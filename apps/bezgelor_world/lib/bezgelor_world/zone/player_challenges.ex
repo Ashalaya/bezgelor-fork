@@ -450,7 +450,11 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   # -- helpers ----------------------------------------------------------------------------------------
 
   defp ctx(state, guid, p) do
-    %{position: state.entities[guid] && state.entities[guid].position, zones: p.zones}
+    %{
+      position: state.entities[guid] && state.entities[guid].position,
+      zones: p.zones,
+      world_id: state.zone_id
+    }
   end
 
   defp zone_and_parents(zone_id, depth \\ 0)

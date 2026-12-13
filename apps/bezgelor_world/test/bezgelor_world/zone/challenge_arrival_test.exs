@@ -119,6 +119,7 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
     {s, _} = Challenge.unlock(%Challenge{}, @skeech_slayer, 0)
 
     {s, _} = Challenge.arrived(s, now, skeech(@outside, @sublevel))
+
     # Walked into the circle at the deck, where the server's zone is 3030: outside the area, no start.
     {s, _} = Challenge.arrived(s, now + 1_000, skeech(@deck, @olyssia))
     {s, _} = Challenge.arrived(s, now + 2_000, skeech(@deck, @olyssia))

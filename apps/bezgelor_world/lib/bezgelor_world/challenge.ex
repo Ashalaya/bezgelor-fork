@@ -79,10 +79,12 @@ defmodule BezgelorWorld.Challenge do
   @careful_descent 415
   @careful_descent_objective 250_553
 
-  # `inside`: the challenges whose start place the player stood in at the last check
-  # (`arrived/3` starts a challenge on the way in, not while the player stays). nil until the
+  # `inside`: the challenges whose start place the player stood in at the last check, by position
+  # alone (`arrived/3` starts a challenge on the way in, not while the player stays). nil until the
   # first check: where the player is then is where the player logged in or entered the zone.
-  defstruct records: %{}, active: %{}, shares: %{}, inside: nil
+  # `walked_in`: the start places walked into at the last check outside the challenge's area, tried
+  # once more at the next check (the zone change that comes with a move can be seen a check later).
+  defstruct records: %{}, active: %{}, shares: %{}, inside: nil, walked_in: MapSet.new()
 
   @type t :: %__MODULE__{}
 
@@ -880,6 +882,13 @@ defmodule BezgelorWorld.Challenge do
   Smasher (253) on Crimson Isle and Pilfering Pearls (328) in Levian Bay sat unlocked in the log
   while the player stood in their areas (player reports 686, 687, 706). Designed
   (docs/design/designed-values.md "Challenges").
+
+  Inside or outside a start place is decided by the position alone; the player's zones only say
+  whether a walk in starts the challenge (it must be in its area, at that check or the next). A
+  change of zone while the player stays inside is not a walk in: in Engineering Sublevel Theta the
+  terrain map gives Olyssia (3030) and the server's zone switches between it and 1346 near the deck
+  at marker 20019, inside Skeech Slayer's (336) circle, and each switch back started the challenge,
+  which failed 10 s after the next switch out (report 2533).
   """
   def arrived(%__MODULE__{} = s, now, ctx) do
     position = Map.get(ctx, :position)
@@ -888,29 +897,39 @@ defmodule BezgelorWorld.Challenge do
     if position == nil or zones == nil do
       {s, []}
     else
-      index = area_index()
+      world_id = Map.get(ctx, :world_id)
 
+      # Inside or outside a start place by position alone, whatever zone the player is in.
       inside =
-        for zone <- zones,
-            id <- Map.get(index, zone, []),
-            record(s, id).unlocked,
+        for {id, %{unlocked: true}} <- s.records,
             info = info(id),
             info != nil,
             loc = start_place(info),
             loc > 0,
-            within?(loc, position),
+            within?(loc, position, world_id),
             into: MapSet.new(),
             do: id
 
       if s.inside == nil do
         # The first check after login or a zone entry: standing in a start place is not
         # walking into it (report 1311).
-        {%{s | inside: inside}, []}
+        {%{s | inside: inside, walked_in: MapSet.new()}, []}
       else
-        entered = MapSet.difference(inside, s.inside)
-        s = %{s | inside: inside}
+        index = area_index()
+        in_area = for zone <- zones, id <- Map.get(index, zone, []), into: MapSet.new(), do: id
 
-        Enum.reduce(Enum.sort(entered), {s, []}, fn id, {s, out} ->
+        entered = MapSet.difference(inside, s.inside)
+
+        # A walk in seen before its zone change (the zone follows the move): tried at this check too.
+        late = MapSet.intersection(s.walked_in, inside)
+
+        s = %{s | inside: inside, walked_in: MapSet.difference(entered, in_area)}
+
+        entered
+        |> MapSet.union(late)
+        |> MapSet.intersection(in_area)
+        |> Enum.sort()
+        |> Enum.reduce({s, []}, fn id, {s, out} ->
           if startable?(s, id, now) do
             {s, more} = activate(s, id, now, Map.put(ctx, :auto, true))
             {s, out ++ more}
@@ -931,8 +950,11 @@ defmodule BezgelorWorld.Challenge do
   defp start_place(%{indicator: loc}) when is_integer(loc), do: loc
   defp start_place(_info), do: 0
 
-  defp within?(loc, position) do
+  defp within?(loc, position, world_id) do
     case BezgelorData.get_world_location(loc) do
+      {:ok, wl} when is_integer(world_id) and wl.worldId != world_id ->
+        false
+
       {:ok, wl} ->
         distance(position, {wl.position0, wl.position1, wl.position2}) <=
           max(wl.radius || 0.0, @start_radius)
