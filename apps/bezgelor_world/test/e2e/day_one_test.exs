@@ -26,6 +26,9 @@ defmodule BezgelorWorld.E2E.DayOneTest do
       (Exile Human/Granok Northern Wilds, Aurin/Mordesh Everstar Grove; Dominion Cassian/Mechari
       Levian Bay, Draken/Chua Crimson Isle)
     * `DAY_ONE_WORLDS` - comma list of world ids to play through instead of the defaults
+    * `DAY_ONE_WALK_TRACE` - path to a new JSONL file for offline collision checks.
+      Each line covers one walk in a single world and instance. Interrupted walks
+      are marked unknown. All lanes share the file.
     * `DAY_ONE_START` - `veteran` (default: the faction's level 3 start on
       Nexus; the New Player Experience is being built separately) or `novice`
       (the New Player Experience, world 3460, recorded as a blocker when it
@@ -102,6 +105,7 @@ defmodule BezgelorWorld.E2E.DayOneTest do
   alias BezgelorDb.{Accounts, Repo}
   alias BezgelorProtocol.TcpListener
   alias BezgelorWorld.DayOne.{Bot, DbStats, Gear, Lanes, LogCapture, MemSampler, PathInterleave, Report}
+  alias BezgelorWorld.DayOne.WalkTrace
 
   @moduletag :day_one
   @moduletag :database
@@ -205,6 +209,10 @@ defmodule BezgelorWorld.E2E.DayOneTest do
   end
 
   test "day one: new characters level through their starting zones", ctx do
+    WalkTrace.with_output(System.get_env("DAY_ONE_WALK_TRACE"), &run_day_one(ctx, &1))
+  end
+
+  defp run_day_one(ctx, walk_trace) do
     classes = env_list("DAY_ONE_CLASSES", "warrior")
     modes = env_list("DAY_ONE_MODES", "fast")
     faction_name = System.get_env("DAY_ONE_FACTION", "exile")
@@ -313,7 +321,7 @@ defmodule BezgelorWorld.E2E.DayOneTest do
 
       report =
         try do
-          Bot.run(config)
+          Bot.run(config, walk_trace)
         rescue
           e -> IO.puts(Exception.format(:error, e, __STACKTRACE__)); reraise e, __STACKTRACE__
         end

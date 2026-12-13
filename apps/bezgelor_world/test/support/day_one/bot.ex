@@ -82,6 +82,7 @@ defmodule BezgelorWorld.DayOne.Bot do
   require Logger
 
   alias BezgelorWorld.DayOne.{Bags, Clock, ExplorerPlan, Gear, Knowledge, LogCapture, PathInterleave, ProgressFile, QuestPick, Reach, Report, ScenarioKit, ScientistPlan, SettlerPlan, Taxis, Wire}
+  alias BezgelorWorld.DayOne.WalkTrace
   alias BezgelorWorld.TestClient
   alias BezgelorWorld.Zone.Instance
   alias BezgelorWorld.Quest.{ObjectiveRules, QuestLog, Store}
@@ -113,6 +114,7 @@ defmodule BezgelorWorld.DayOne.Bot do
             step_due_ms: nil,
             # The quest the bot is working on in this step (its walks count towards it), or nil.
             walk_quest: nil,
+            walk_trace: nil,
             # Flight-path taxis are not tried before this (monotonic ms): a refused or failed one walks instead.
             taxi_off_until: nil,
             # The walk to a point in progress: {world, point, the door pads stepped on in it} (`travel`).
@@ -218,7 +220,7 @@ defmodule BezgelorWorld.DayOne.Bot do
     * `:target_level` (15), `:time_budget_s` (3600)
     * `:worlds` - the open worlds to play through, in order, after the start
   """
-  def run(config) do
+  def run(config, walk_trace \\ nil) do
     # Bots sharing a VM (DAY_ONE_PARALLEL) read only the server lines that are theirs (LogCapture).
     LogCapture.unbind()
     if config[:email], do: LogCapture.bind(account: config.email)
@@ -227,6 +229,7 @@ defmodule BezgelorWorld.DayOne.Bot do
 
     s0 = %__MODULE__{
       config: config,
+      walk_trace: walk_trace,
       report: Report.new(Map.drop(config, [:account, :session_key])) |> bag_counters(),
       account: config.account,
       started_ms: now,
@@ -605,7 +608,9 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp pump(s, ms) do
     # Past the budget (plus a minute's grace for the step in hand): stop here,
     # whatever the step, rather than overrun.
-    if now_ms() > s.deadline_ms + 60_000, do: throw({:day_one_budget, s})
+    if now_ms() > s.deadline_ms + 60_000 do
+      throw({:day_one_budget, finish_walk(s, :time_budget)})
+    end
 
     Clock.pumped(ms)
     s = maybe_wake(s)
@@ -613,7 +618,12 @@ defmodule BezgelorWorld.DayOne.Bot do
     {client, packets} = TestClient.collect(s.client, ms)
     client = TestClient.clear(client)
     {client, failures} = TestClient.take_failures(client)
-    s = %{s | client: client, packets: s.packets + length(packets)}
+    s = %{
+      s
+      | client: client,
+        packets: s.packets + length(packets),
+        walk_trace: WalkTrace.observe(s.walk_trace, packets, s.guid)
+    }
 
     {recent, seq} =
       Enum.reduce(packets, {s.recent, s.pkt_seq}, fn {op, data}, {acc, n} ->
@@ -1241,7 +1251,26 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp walk(s, target, face, corrections) do
     step_m = BezgelorProtocol.TrustChecks.movement().run_speed * @step_ms / 1000 * @walk_share
     n = max(ceil(BezgelorCore.MovementBudget.distance(s.position, target) / step_m), 1)
+    s = %{s | walk_trace: WalkTrace.start(s.walk_trace, zone(s), s.position)}
     walk_steps(s, s.position, target, face, 1, n, corrections)
+  end
+
+  defp finish_walk(s, reason \\ nil)
+  defp finish_walk(%{walk_trace: nil} = s, _), do: s
+
+  defp finish_walk(s, reason) do
+    # A GM teleport can land in a private instance while the bot still assumes
+    # the open world. Never certify a leg against a different instance.
+    reason =
+      case BezgelorWorld.WorldManager.get_session(s.account.id) do
+        %{zone_id: world, instance_id: instance} when {world, instance} == s.walk_trace.zone ->
+          reason
+
+        _ ->
+          reason || :zone_mismatch
+      end
+
+    %{s | walk_trace: WalkTrace.finish(s.walk_trace, reason)}
   end
 
   defp walk_steps(s, from, {tx, ty, tz} = target, face, i, n, corrections) do
@@ -1257,22 +1286,29 @@ defmodule BezgelorWorld.DayOne.Bot do
 
     s = pay_for_step(s, at)
     time = rem(now_ms() - s.started_ms, 4_000_000_000)
-    s = send_msg(s, :client_entity_command, Wire.move(time, at, yaw))
+    payload = Wire.move(time, at, yaw)
+    s = send_msg(s, :client_entity_command, payload)
     step_m = Knowledge.distance(s.position, at)
-    s = %{s | position: at, report: Report.walk(s.report, s.walk_quest, s.level, step_m, 0.0)}
+    s = %{
+      s
+      | position: at,
+        report: Report.walk(s.report, s.walk_quest, s.level, step_m, 0.0),
+        walk_trace: WalkTrace.sent(s.walk_trace, payload)
+    }
 
     if i == n do
-      s
+      finish_walk(s)
     else
       {s, packets} = pump(s, @step_ms)
 
       cond do
         # The server moved the player to another place (a teleport, a spell's): the walk is over.
         Enum.any?(packets, fn {op, _} -> op in [:server_change_world, :server_loading_screen] end) ->
-          s
+          finish_walk(s)
 
         # The server took the control and put the player somewhere: read where, go on from there.
         Enum.any?(packets, fn {op, _} -> op in [:server_movement_control, :server_movement_control_remove] end) ->
+          s = finish_walk(s)
           s = %{s | report: Report.count(s.report, :move_corrections)}
           s = adopt_server_position(s, 0.0)
 

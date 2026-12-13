@@ -10,7 +10,7 @@ defmodule BezgelorWorld.DayOne.Walk do
   alias BezgelorDb.{Accounts, Authorization}
   alias BezgelorProtocol.Packets.World.ClientEntityCommand
   alias BezgelorProtocol.TcpListener
-  alias BezgelorWorld.DayOne.{Bot, Lanes}
+  alias BezgelorWorld.DayOne.{Bot, Lanes, WalkTrace}
   alias BezgelorWorld.Zone.Instance
   alias BezgelorWorld.{SocialCase, TestClient, TestHelpers, WireRecording, WorldManager}
 
@@ -56,7 +56,9 @@ defmodule BezgelorWorld.DayOne.Walk do
     bot = new_bot(port, world)
 
     try do
-      fun.(Bot.sweep_enter(bot))
+      WalkTrace.with_output(System.get_env("DAY_ONE_WALK_TRACE"), fn trace ->
+        fun.(Bot.sweep_enter(%{bot | walk_trace: trace}))
+      end)
     after
       Bot.sweep_close(bot)
 
