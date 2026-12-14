@@ -32,7 +32,9 @@ defmodule BezgelorWorld.Combat.TacticalRetreatStealthTest do
 
   test "the Stalker stays in stealth after Tactical Retreat's short buff ends" do
     {zone, _world} = start_zone()
-    player = enter_player(zone, @player_id, class: 5, level: 15, position: @pos, health: 1_000_000)
+
+    player =
+      enter_player(zone, @player_id, class: 5, level: 15, position: @pos, health: 1_000_000)
 
     cast(zone, player, @tactical_retreat)
 

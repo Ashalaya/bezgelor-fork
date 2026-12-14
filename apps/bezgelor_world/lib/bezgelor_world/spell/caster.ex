@@ -495,7 +495,8 @@ defmodule BezgelorWorld.Spell.Caster do
     tier = Map.get(request, :tier, 1)
     client_cast_id = Map.get(request, :client_cast_id, 0)
 
-    with {:ok, pressed} <- fetch_spell4(request, tier),
+    with :ok <- deferred_prerequisite(request, unit),
+         {:ok, pressed} <- fetch_spell4(request, tier),
          {:ok, spell4} <- mechanic_alternate(pressed, unit, request),
          request = with_pressed(request, pressed, spell4),
          {:ok, spell4, cast_request, threshold} <- threshold_step(caster, spell4, request, now),
@@ -524,6 +525,12 @@ defmodule BezgelorWorld.Spell.Caster do
       {caster,
        cancel_actions ++ channel_actions ++ actions ++ charge_actions ++ threshold_actions}
     else
+      # A delayed Proxy whose caster prerequisite no longer holds when it goes off casts
+      # nothing (`deferred_caster_prerequisite/3`); the cast that proxied it can finish.
+      {:prerequisite_unmet, prerequisite_id} ->
+        log_refused(unit, request, "caster prerequisite #{prerequisite_id} not met")
+        release_parents(caster, [request], [])
+
       # A press while a ChargeRelease spell charges (the zone's repeat of a
       # held key): it keeps charging.
       {:ignore, _spell4_id} ->
@@ -581,6 +588,16 @@ defmodule BezgelorWorld.Spell.Caster do
         )
 
         release_parents(caster, [request], [cast_result(client_cast_id, spell4_id, result)])
+    end
+  end
+
+  defp deferred_prerequisite(request, unit) do
+    case Map.get(request, :caster_prerequisite, 0) do
+      id when is_integer(id) and id > 0 ->
+        if Prerequisite.met?(id, unit), do: :ok, else: {:prerequisite_unmet, id}
+
+      _ ->
+        :ok
     end
   end
 
@@ -4624,9 +4641,11 @@ defmodule BezgelorWorld.Spell.Caster do
         limit -> length(fired) < limit
       end
 
+    deferred = deferred_caster_prerequisite(effect, spell4, caster_unit)
+
     proxies =
       if room? and
-           Prerequisite.met?(Map.get(effect, :dataBits06, 0), caster_unit) and
+           (deferred > 0 or Prerequisite.met?(Map.get(effect, :dataBits06, 0), caster_unit)) and
            proxy_target_holds?(Map.get(effect, :dataBits07, 0), t.unit, caster_unit) do
         proxies ++
           [
@@ -4635,6 +4654,7 @@ defmodule BezgelorWorld.Spell.Caster do
             |> Map.merge(target)
             |> Map.put(:proxy_effect_id, effect_id)
             |> Map.put(:proxy_delay_ms, proxy_delay(effect, spell4))
+            |> with_caster_prerequisite(deferred)
           ]
       else
         proxies
@@ -4879,6 +4899,23 @@ defmodule BezgelorWorld.Spell.Caster do
   defp proxy_delay(effect, spell4),
     do: max((Map.get(effect, :delayTime) || 0) - effect_delay(spell4), 0)
 
+  # A Proxy row's caster prerequisite (dataBits06) is tested when the proxy goes off: a delayed
+  # proxy carries it to its cast (`cast/4`), which casts nothing when it no longer holds. Tested
+  # when the row ran, a prerequisite on what an earlier proxy of the same cast puts on could never
+  # hold: Tactical Retreat 38912 proxies its 2 s stealth 38913 at 250 ms and "Stealth - Stalker -
+  # On" 38784 at 2000 ms under 30001 (SpellObj group 512, a group of 38913), so the lasting stealth
+  # is cast only while the short one is still up. Returns the prerequisite id to defer, or 0.
+  defp deferred_caster_prerequisite(effect, spell4, unit) do
+    prerequisite = Map.get(effect, :dataBits06, 0) || 0
+
+    if prerequisite > 0 and delays_proxies?(unit) and proxy_delay(effect, spell4) > 0,
+      do: prerequisite,
+      else: 0
+  end
+
+  defp with_caster_prerequisite(request, 0), do: request
+  defp with_caster_prerequisite(request, id), do: Map.put(request, :caster_prerequisite, id)
+
   # Players always wait: Leap's ForcedMove (43051) proxies its landing hit (43046, 700 ms) and
   # the landing has to happen where and when the jump ends, not at take-off. Creatures keep
   # the opt-in because the older encounter scripts sequence such chains themselves (#303).
@@ -4910,8 +4947,13 @@ defmodule BezgelorWorld.Spell.Caster do
           Vital.emm_applies?(effect, Map.get(params, :emm)),
           flags = Map.get(effect, :targetFlags, 0) || 0,
           Bitwise.band(flags, @target_primary) != 0 and Bitwise.band(flags, @target_caster) == 0,
-          Prerequisite.met?(Map.get(effect, :dataBits06, 0), unit),
-          do: effect |> proxied_spell() |> Map.put(:proxy_delay_ms, proxy_delay(effect, spell4))
+          deferred = deferred_caster_prerequisite(effect, spell4, unit),
+          deferred > 0 or Prerequisite.met?(Map.get(effect, :dataBits06, 0), unit),
+          do:
+            effect
+            |> proxied_spell()
+            |> Map.put(:proxy_delay_ms, proxy_delay(effect, spell4))
+            |> with_caster_prerequisite(deferred)
     end
   end
 
