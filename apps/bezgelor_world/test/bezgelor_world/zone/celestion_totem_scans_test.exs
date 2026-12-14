@@ -1,0 +1,123 @@
+defmodule BezgelorWorld.Zone.CelestionTotemScansTest do
+  @moduledoc """
+  The totems of two Exile Scientist scan missions in Celestion (world 51, WorldZone 248, path
+  episode 255), scanned at their captured spawns (player reports 942 and 1360: "totems glow but
+  cannot be scanned", "totems seem untargetable"):
+
+    * "ANALYSIS: Hoogle Totems" (PathMission 1714, Scan, PathScientistCreatureInfo 375): the Hoogle
+      Guardian Totems (Creature2 31073 "M1714 - ... (Scan Target)", captured as SimpleCollidable
+      units around Woodhaven);
+    * "ARCHAEOLOGY: Moodie Mojo" (1725, Scan, info 378): the Darkloam Totems (31161 "Darkloam Totem
+      - Scientist Scan", captured as Simple units in Darkloam Hollow), the creature Jabbithole
+      recorded for the mission.
+
+  An Exile Scientist with the scanbot out who targets one is told it is scannable, and the scan
+  adds a fifth to the mission.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Path.MemoryStore
+
+  @moduletag :path_missions
+
+  @celestion 51
+  @celestion_zone 248
+  @scientist 2
+
+  @hoogle_totems 1714
+  @hoogle_totem 31_073
+  # A captured Hoogle Guardian Totem (creature_spawns.json, world 51).
+  @hoogle_place {1064.557, -955.3417, -2304.819}
+
+  @moodie_mojo 1725
+  @darkloam_totem 31_161
+  # A captured Darkloam Totem.
+  @darkloam_place {1607.226, -949.9529, -2348.219}
+
+  defp scientist_at(place, id) do
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+
+    zone =
+      start_zone(world_id: @celestion, instance_id: 810_000 + System.unique_integer([:positive]))
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: place,
+        character: [active_path: @scientist, world_zone_id: @celestion_zone, level: 10]
+      )
+
+    _ = collect_packets(300)
+    {zone, guid}
+  end
+
+  defp mission_update(data) do
+    r = PacketReader.new(data)
+    {:ok, id, r} = PacketReader.read_bits(r, 15)
+    {:ok, completed, r} = PacketReader.read_bits(r, 1)
+    {:ok, flags, _} = PacketReader.read_bits(r, 32)
+    %{id: id, completed: completed == 1, flags: flags}
+  end
+
+  defp await_mission(mission, timeout) do
+    case mission_update(await_packet(:server_path_mission_update, timeout)) do
+      %{id: ^mission} = update -> update
+      _ -> await_mission(mission, timeout)
+    end
+  end
+
+  # ServerPathScientistAddCreatureInfoToCreature for `unit` within `timeout` ms: its info id.
+  defp await_marker(unit, timeout) do
+    receive do
+      {:sent, :server_path_scientist_add_creature_info_to_creature, data, :ok} ->
+        {:ok, id, r} = PacketReader.read_bits(PacketReader.new(data), 32)
+        {:ok, info, _} = PacketReader.read_bits(r, 14)
+        if id == unit, do: info, else: await_marker(unit, timeout)
+
+      {:sent, op, _data, verdict} ->
+        assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+        await_marker(unit, timeout)
+    after
+      timeout -> nil
+    end
+  end
+
+  defp scan(zone, guid, creature_id, place) do
+    totem =
+      eventually(
+        fn ->
+          zone
+          |> creatures_of(creature_id, place, 5.0)
+          |> List.first()
+        end,
+        10_000
+      )
+
+    assert totem, "no #{creature_id} spawned at #{inspect(place)}"
+
+    Instance.path_mission(zone, guid, {:request_scanbot, 1})
+    _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
+    marker = await_marker(totem.entity.guid, 30_000)
+
+    Instance.set_target(zone, guid, totem.entity.guid)
+    {totem, marker}
+  end
+
+  test "a Hoogle Guardian Totem is marked and its scan counts for ANALYSIS: Hoogle Totems" do
+    {zone, guid} = scientist_at(@hoogle_place, 9_101_016)
+    {_totem, marker} = scan(zone, guid, @hoogle_totem, @hoogle_place)
+
+    assert marker == 375, "the totem was not marked scannable (marker #{inspect(marker)})"
+    assert %{completed: false, flags: 20} = await_mission(@hoogle_totems, 60_000)
+  end
+
+  test "a Darkloam Totem is marked and its scan counts for ARCHAEOLOGY: Moodie Mojo" do
+    {zone, guid} = scientist_at(@darkloam_place, 9_101_017)
+    {_totem, marker} = scan(zone, guid, @darkloam_totem, @darkloam_place)
+
+    assert marker == 378, "the totem was not marked scannable (marker #{inspect(marker)})"
+    assert %{completed: false, flags: 20} = await_mission(@moodie_mojo, 60_000)
+  end
+end
