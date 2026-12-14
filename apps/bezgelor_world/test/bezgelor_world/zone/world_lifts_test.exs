@@ -74,6 +74,53 @@ defmodule BezgelorWorld.Zone.WorldLiftsTest do
     end
   end
 
+  # The captured cars of 18340, 53664 and 33523 are Platform units with a captured spline
+  # (`Zone.Platforms`) and so is each designed lift above: one car on one spline is one unit. The
+  # overlap check does not see it (the lift rests at its spline's start, 2 to 80 m from where the
+  # capture parked its car), so two cars stood at each end of the Algoroc cliff, one called by a
+  # player and one running its spline on its own.
+  describe "one unit per lift" do
+    defp units_on_spline(defs, creature, spline) do
+      Enum.filter(defs, fn d ->
+        d.creature_id == creature and
+          (get_in(d, [:lift, "spline"]) == spline or
+             get_in(d, [:platform_spline, :spline_id]) == spline)
+      end)
+    end
+
+    test "every lift is the only unit of its creature on its spline, in every world" do
+      for {world, records} <- Lifts.all(), r <- records do
+        {:ok, defs, _designed} = Creatures.world_spawn_defs(world)
+        units = units_on_spline(defs, r["creature_id"], r["spline"])
+
+        assert [%{lift: ^r}] = units,
+               "world #{world}, creature #{r["creature_id"]}, spline #{r["spline"]}: " <>
+                 inspect(Enum.map(units, &{Map.has_key?(&1, :lift), &1.position}))
+      end
+    end
+
+    test "Algoroc's cliff has two cars of 18340, one at each end, and both are lifts" do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(@world)
+      cars = Enum.filter(defs, &(&1.creature_id == 18_340))
+
+      assert length(cars) == 2
+      assert Enum.all?(cars, & &1[:lift])
+      refute Enum.any?(cars, & &1[:platform_spline])
+    end
+
+    test "the captured platforms that are not lifts stay" do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(@world)
+      lifts = for r <- Lifts.for_world(@world), do: {r["creature_id"], r["spline"]}
+
+      assert Enum.any?(defs, &(&1.creature_id == 53_664 and &1[:platform_spline]))
+      assert Enum.any?(defs, &(&1.creature_id == 33_523 and &1[:platform_spline]))
+
+      kept = for d <- defs, d[:platform_spline], do: {d.creature_id, d.platform_spline.spline_id}
+      assert kept != []
+      assert Enum.all?(kept, &(&1 not in lifts))
+    end
+  end
+
   test "a player at the foot of the Algoroc cliff calls the car resting at the top, which comes down" do
     {:ok, lift} = Lifts.build(0x4000_0001, record(4642))
     {_, rest_y, _} = lift.bottom

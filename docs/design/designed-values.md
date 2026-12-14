@@ -6649,7 +6649,10 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   forth instead. Platform units that are doors (Exanite Door 53573) are left out. Each starts at the point of
   its path nearest its captured place when the zone loads, so platforms retail ran in step may not be. A rider
   who gets on within 40 m of the platform's place is not held to the movement speed check for positions relative
-  to it. Where: `zone/platforms.ex`, `handler/entity_command_handler.ex`. Status: derived (units, paths) /
+  to it. A captured platform on the spline of a designed lift (the lifts below: the Algoroc cliff's two cars, the
+  Celestion silo lift and approach elevator) is not spawned: the lift is that unit, and it rests at the spline's
+  start, up to 79 m from where the capture parked the unit, so both would otherwise stand there. Where:
+  `zone/platforms.ex`, `handler/entity_command_handler.ex`. Status: derived (units, paths) /
   designed (when they move). A recording of any of these platforms would settle its timing.
   Facing (2026-12-06, the A9 retest of 1.1.4: lifts drawn turned, turning in jerks): each platform faces as its
   spline's node facings say (SetRotationSpline with the same spline and time as its path), and is created facing
