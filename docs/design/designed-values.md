@@ -2294,7 +2294,11 @@ Within each area the most gameplay-relevant entries come first.
   hold is our choice. Where: `BezgelorCore.AmbientEmotes.hold_ms/1`, `Zone.Creatures` `end_emote/3`. Status:
   designed; not tried in a client.
 - **Corpse despawn:** min(30 s, respawn / 2), so a corpse never visibly stands
-  up. Where: `zone/creatures.ex` `@corpse_ms`, `corpse_ms/1`. Status: designed.
+  up. A HarvestUnit (entity type 5) leaves no corpse: killed, it goes at once (ServerEntityDestroy) and comes
+  back on its respawn timer. Basis: such a unit is an object whose model does not fall when it dies, so its
+  corpse stood as if alive and kept blocking (A Fiery Escape's Fallen Trees at the Embertrees' entrances); the
+  same unit pressed or gathered already goes at once (`Zone.Harvest`). Where: `zone/creatures.ex` `@corpse_ms`,
+  `corpse_ms/1`, `kill/3`. Status: designed; not tried in a client.
 - **A dead flyer falls to the terrain straight below it** (#405; retail: dying
   flyers came down; the client never lowers a dead unit itself, and
   NexusForever's OnDeath sends nothing about movement). The landing height is
