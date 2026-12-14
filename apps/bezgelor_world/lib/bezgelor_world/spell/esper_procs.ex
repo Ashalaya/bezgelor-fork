@@ -18,6 +18,10 @@ defmodule BezgelorWorld.Spell.EsperProcs do
       finishers (252), as their tooltips do (texts 364171, 530840).
     * Follow Through (56992; report 179): trigger 27, a hit of the assault finishers (group 608;
       text 531416).
+    * Renewable Probes (the Medic AMP 646's 58910; GitHub #1788): trigger 27, a hit of the
+      Devastator Probes' detonation (Spell4Base 25670) casts 41473, which resets Devastator
+      Probes' cooldown (ModifySpellCooldown on Spell4Base 25666). Its other row, on the Mending
+      Probes' detonation (26252, a heal), waits for heals to fire trigger 27, which they do not.
     * True Sight (57786; report 583): trigger 95, a Resource1 point gained (the client's unused
       row 27990 is named "OnResource1Gain test" and carries it). Its condition (23651) is three
       or more points (text 533085). These four: `config :bezgelor_world, :esper_amp_procs, false`.

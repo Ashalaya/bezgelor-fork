@@ -241,11 +241,14 @@ def ph(pid, below, label, basis, on_enter=None, difficulty=None):
 
 
 def hazard(linger=3200, creature=HAZARD, level=None, faction=HOSTILE, scale=True):
+    """scale: True for the default DAMAGE_SCALE_NORMAL, a number for its own scale, False for none."""
     h = {'creature': creature, 'linger_ms': linger, 'faction': faction}
     if level is not None:
         h['level'] = level
-    if scale:
+    if scale is True:
         h['damage_scale'] = DAMAGE_SCALE_NORMAL
+    elif scale:
+        h['damage_scale'] = scale
     return h
 
 

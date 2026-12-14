@@ -31,10 +31,22 @@ defmodule BezgelorPortalWeb.Plugs.FetchCurrentAccount do
     account = Auth.get_current_account(conn)
 
     conn
+    |> end_refused(account)
     |> name_live_socket(account)
     |> date_sign_in(account)
     |> assign(:current_account, account)
   end
+
+  # A session whose account is now banned, suspended or closed is signed out at its next page, and
+  # the sign-in page says why (BezgelorPortal.Auth.end_refused_session/2).
+  defp end_refused(conn, nil) do
+    case Auth.account_refusal(Auth.get_current_account_id(conn)) do
+      nil -> conn
+      refusal -> Auth.end_refused_session(conn, refusal)
+    end
+  end
+
+  defp end_refused(conn, _account), do: conn
 
   # A session signed in before sign-in times were recorded: its maximum age counts from now
   # (BezgelorPortal.Auth.session_max_age_seconds/0).

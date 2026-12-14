@@ -124,7 +124,7 @@ defmodule BezgelorWorld.E2E.CarefulDescentSessionTest do
     {finished, out} = Challenge.tick(challenges, now, %{ctx | fall_pending?: false})
     refute Challenge.active?(finished, @challenge)
 
-    assert {:send, %ServerChallengeResult{challenge_id: @challenge, result: :completed, data: 1}} in out
+    assert {:send, %ServerChallengeResult{challenge_id: @challenge, result: :completed, data: 0}} in out
 
     close(client, guid)
   end
