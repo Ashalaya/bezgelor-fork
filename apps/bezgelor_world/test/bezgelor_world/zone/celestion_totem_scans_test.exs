@@ -11,8 +11,16 @@ defmodule BezgelorWorld.Zone.CelestionTotemScansTest do
       - Scientist Scan", captured as Simple units in Darkloam Hollow), the creature Jabbithole
       recorded for the mission.
 
-  An Exile Scientist with the scanbot out who targets one is told it is scannable, and the scan
-  adds a fifth to the mission.
+  Both rows carry uiFlags 0x80 and no AnimState prerequisite, so the client's mouse pick
+  (WildStar64 0x1403a2290) skips them (0x14046c6a0) unless the unit has a path activation. The
+  Scientist scan activation (entry 89, set by 0x140570c90 through 0x140573dc0) needs the unit's
+  scannable word (+0x3754), which only ServerPathScientistUnitScanParameters sets (0x1403ded30, which
+  also marks the unit for the activation rebuild). The server marked the totems
+  (ServerPathScientistAddCreatureInfoToCreature, which makes them glow) but never said they were
+  scannable, so they could not be selected, and a scan needs the player's target (#1016).
+
+  An Exile Scientist with the scanbot out is told each totem's scan info and then that it is
+  scannable; targeting one and scanning adds a fifth to the mission.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -84,6 +92,23 @@ defmodule BezgelorWorld.Zone.CelestionTotemScansTest do
     end
   end
 
+  # ServerPathScientistUnitScanParameters for `unit` within `timeout` ms: `{reward_flags, scannable}`.
+  defp await_scan_parameters(unit, timeout) do
+    receive do
+      {:sent, :server_path_scientist_unit_scan_parameters, data, :ok} ->
+        {:ok, id, r} = PacketReader.read_bits(PacketReader.new(data), 32)
+        {:ok, flags, r} = PacketReader.read_bits(r, 32)
+        {:ok, scannable, _} = PacketReader.read_bits(r, 1)
+        if id == unit, do: {flags, scannable == 1}, else: await_scan_parameters(unit, timeout)
+
+      {:sent, op, _data, verdict} ->
+        assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+        await_scan_parameters(unit, timeout)
+    after
+      timeout -> nil
+    end
+  end
+
   defp scan(zone, guid, creature_id, place) do
     totem =
       eventually(
@@ -100,24 +125,28 @@ defmodule BezgelorWorld.Zone.CelestionTotemScansTest do
     Instance.path_mission(zone, guid, {:request_scanbot, 1})
     _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
     marker = await_marker(totem.entity.guid, 30_000)
+    # (after the scan info: the client rebuilds the unit's activations on this message)
+    parameters = await_scan_parameters(totem.entity.guid, 5_000)
 
     Instance.set_target(zone, guid, totem.entity.guid)
-    {totem, marker}
+    {marker, parameters}
   end
 
   test "a Hoogle Guardian Totem is marked and its scan counts for ANALYSIS: Hoogle Totems" do
     {zone, guid} = scientist_at(@hoogle_place, 9_101_016)
-    {_totem, marker} = scan(zone, guid, @hoogle_totem, @hoogle_place)
+    {marker, parameters} = scan(zone, guid, @hoogle_totem, @hoogle_place)
 
-    assert marker == 375, "the totem was not marked scannable (marker #{inspect(marker)})"
+    assert marker == 375, "the totem was not given its scan info (marker #{inspect(marker)})"
+    assert parameters == {0, true}, "the totem was not made scannable: #{inspect(parameters)}"
     assert %{completed: false, flags: 20} = await_mission(@hoogle_totems, 60_000)
   end
 
   test "a Darkloam Totem is marked and its scan counts for ARCHAEOLOGY: Moodie Mojo" do
     {zone, guid} = scientist_at(@darkloam_place, 9_101_017)
-    {_totem, marker} = scan(zone, guid, @darkloam_totem, @darkloam_place)
+    {marker, parameters} = scan(zone, guid, @darkloam_totem, @darkloam_place)
 
-    assert marker == 378, "the totem was not marked scannable (marker #{inspect(marker)})"
+    assert marker == 378, "the totem was not given its scan info (marker #{inspect(marker)})"
+    assert parameters == {0, true}, "the totem was not made scannable: #{inspect(parameters)}"
     assert %{completed: false, flags: 20} = await_mission(@moodie_mojo, 60_000)
   end
 end
