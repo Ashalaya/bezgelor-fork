@@ -22,9 +22,10 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   test "every designed spawn says where its position comes from and names a real creature" do
     # 1658 (Northern Wastes), 2997 (Crimson Badlands) and 3335 (Arcterra) have no captured spawns: their
     # designed units are the derived ways back of the one-way ships, each at its ship's arrival marker
-    # (designed_scenery.json, tools/transport_returns).
+    # (designed_scenery.json, tools/transport_returns). Farside (1421) has the Jabbithole sightings, and the
+    # quest units they lack (#309).
     for {world, spawns} <- DesignedSpawns.all(), s <- spawns do
-      assert world in [426, 51, 990, 1387, 870, 22, 1061, 1537, 1634, 1658, 2997, 3335, 3460]
+      assert world in [426, 51, 990, 1387, 870, 22, 1061, 1421, 1537, 1634, 1658, 2997, 3335, 3460]
       assert is_binary(s.label) and s.label != ""
       assert {:ok, creature} = BezgelorData.get_creature(s.creature_id)
       assert [_, _, _] = s.position
@@ -431,8 +432,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
     test "a quest whose own hand-in is in a world the server does not spawn gets no receiver beside its giver" do
       # "Report to Walker's Landing" 8730, "Report to Virtue's Landing" 8731 and "Venture into Farside!" 9462 are
-      # given at the capitals' spaceports and handed in on Farside (world 1421), which has no spawns and no travel.
-      # A receiver guessed beside the giver then gave the next Farside quest at the spaceport, and so on.
+      # given at the capitals' spaceports and handed in on Farside (world 1421). A receiver guessed beside the giver
+      # then gave the next Farside quest at the spaceport, and so on. The receivers stand on Farside, where
+      # Jabbithole's users saw them (creature_spawns_jabbithole.json), and none is designed.
       entries = designed_entries()
 
       refute Enum.any?(
@@ -440,14 +442,46 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
                &(&1["quest_id"] in [8730, 8731, 9462] or &1["creature_id"] in [38_561, 38_566])
              )
 
-      for {cid, quest} <- [{38_561, 8730}, {38_566, 8731}, {38_561, 9462}] do
-        assert %{"reason" => reason} =
-                 Enum.find(
-                   designed_unplaced(),
-                   &(&1["creature_id"] == cid and &1["quest_id"] == quest)
-                 )
+      {:ok, farside} = Store.get_creature_spawns(1421)
+      on_farside = MapSet.new(farside.creature_spawns, & &1.creature_id)
 
-        assert reason =~ "world 1421"
+      for {cid, quest} <- [{38_561, 8730}, {38_566, 8731}, {38_561, 9462}] do
+        assert cid in on_farside, "receiver #{cid} of #{quest}"
+
+        refute Enum.find(
+                 designed_unplaced(),
+                 &(&1["creature_id"] == cid and &1["quest_id"] == quest)
+               )
+      end
+    end
+
+    test "Farside: the quest units the sightings lack stand on the client's markers, the sighted ones once" do
+      # #309: Farside (1421) has no capture; its spawns are the Jabbithole sightings (#1757). The generator reads them
+      # as the world's spawns and places the quest units they lack: Corporal Garen (44222), who gives Touchdown Site
+      # Bravo (7946), at the hand-in of 7943, and Private Tafu (44223), Sovereign's Landing (8012), at that of 8009.
+      farside = DesignedSpawns.for_world(1421)
+
+      for {cid, quest, previous} <- [{44_222, 7946, 7943}, {44_223, 8012, 8009}] do
+        {:ok, q} = Store.get_quest(previous)
+        hand_in = q[:WorldLocation2IdReceiver]
+
+        assert Enum.any?(
+                 farside,
+                 &(&1.creature_id == cid and &1.quest_id == quest and
+                     near_location?(&1, hand_in, 5.0))
+               ),
+               "giver #{cid} of #{quest}"
+      end
+
+      # Specialist Millburn (27367, receiver of 6151), Specialist Fifield (29319, of 6455) and Private Paxton (29320,
+      # giver of 6458) were seen at the Ravenous Ravine camps, inside the area of the quests' places (radius 160 m)
+      # but more than 50 m from their centres: they are not placed a second time, under the camp.
+      {:ok, seen} = Store.get_creature_spawns(1421)
+      sighted = MapSet.new(seen.creature_spawns, & &1.creature_id)
+
+      for cid <- [27_367, 29_319, 29_320] do
+        assert cid in sighted
+        refute Enum.any?(farside, &(&1.creature_id == cid)), "creature #{cid} placed again"
       end
     end
 
@@ -563,7 +597,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert length(grublings) > 40
 
     for g <- grublings do
-      assert %{"world_id" => 51, "role" => "kill", "provenance" => "reference", "quest_id" => 0} = g
+      assert %{"world_id" => 51, "role" => "kill", "provenance" => "reference", "quest_id" => 0} =
+               g
+
       assert g["respawn_time_ms"] > 0
     end
 
@@ -700,7 +736,12 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # Objective 8766 (activate, count 10) names no creature; its reward-pane TargetGroup 6286 does (26429, 26667, 26668),
     # and none stood in a world (audit for levels 26-30). The quest repeats, so it is in PLACED_REPEATABLES. The units
     # stand on the objective's one marker (WorldLocation2 19297, world 51) and are shared with the Dominion twin 9105.
-    designed = Enum.filter(DesignedSpawns.for_world(51), &(&1.quest_id == 5837 and &1.creature_id != 26_032))
+    designed =
+      Enum.filter(
+        DesignedSpawns.for_world(51),
+        &(&1.quest_id == 5837 and &1.creature_id != 26_032)
+      )
+
     assert designed != []
     assert Enum.all?(designed, &(&1.creature_id in [26_429, 26_667, 26_668]))
 
@@ -780,7 +821,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # which the server has no world, terrain or spawn file for. A spawn in Galeras would be a guess
     # (bez-krfn), so none is designed; the audit keeps naming the givers.
     for id <- [17_031, 17_035, 17_036, 17_044, 17_422] do
-      refute Enum.any?(Map.values(DesignedSpawns.all()), fn ds -> Enum.any?(ds, &(&1.creature_id == id)) end),
+      refute Enum.any?(Map.values(DesignedSpawns.all()), fn ds ->
+               Enum.any?(ds, &(&1.creature_id == id))
+             end),
              "creature #{id} was designed a spawn"
     end
   end
@@ -799,10 +842,14 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       for {quest, objective, creature, count, world} <- @direction_objectives do
         {:ok, row} = Store.get_quest_objective(objective)
         assert row.count == count
-        assert row.worldLocationsIdIndicator00 == 0, "objective #{objective} has a marker of its own"
+
+        assert row.worldLocationsIdIndicator00 == 0,
+               "objective #{objective} has a marker of its own"
 
         designed = Enum.filter(DesignedSpawns.for_world(world), &(&1.creature_id == creature))
-        assert length(designed) == count, "objective #{objective}: #{length(designed)} of #{count} units"
+
+        assert length(designed) == count,
+               "objective #{objective}: #{length(designed)} of #{count} units"
 
         [first | _] = Store.quest_direction_locations(row.questDirectionId)
         {:ok, place} = Store.get_world_location(first)
@@ -811,7 +858,10 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
         for s <- designed do
           assert s.quest_id == quest
           refute s.label =~ ": guess"
-          assert s.label =~ "objective #{objective} has no marker: QuestDirection #{row.questDirectionId}"
+
+          assert s.label =~
+                   "objective #{objective} has no marker: QuestDirection #{row.questDirectionId}"
+
           [x, _, z] = s.position
           # on the ring round the direction's place (12 units is the ring's cap)
           assert :math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) <= 12.0 + 0.01
@@ -898,7 +948,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
       refute unit.label =~ ": guess"
 
-      assert distance(unit.position, [place.position0, place.position1, place.position2]) <= radius,
+      assert distance(unit.position, [place.position0, place.position1, place.position2]) <=
+               radius,
              "creature #{creature} at #{inspect(unit.position)}, not within #{radius} of WorldLocation2 #{location}"
 
       assert distance(unit.position, shaft_top) > 100.0

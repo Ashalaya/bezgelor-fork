@@ -42,10 +42,8 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
            # the arkship's instance data.
            # Placed since by where Jabbithole's users saw them (jabbithole_positions.json): 3506, 5548,
            # 9130, 9134, 9147.
-           # 9144 (1.1.6, fix/rpt-museum): the Dominion twin of 9145. Its giver, Farside's Primal Matrix
-           # Stabilizer (53833), had no spawn on 1.1.5 either ("unplaced" in designed_spawns.json); the
-           # quest is in scope since its receiver Artemis Zin also stands in the museum (WorldZone 4380,
-           # under Illium). On 1.1.5 her only places were the generator's guesses with no zone (area 0).
+           # 9144 and 9145 (the Primal Matrix Stabilizers 53833 and 53849 of Farside) are placed since the
+           # Farside sightings (creature_spawns_jabbithole.json, #1757).
            [{5766, :giver}, {5822, :giver}, {8117, :giver}] ++
              [
                {9131, :giver},
@@ -53,7 +51,7 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
                {9133, :giver},
                {9135, :giver}
              ] ++
-             [{9144, :giver}, {9145, :giver}, {9203, :giver}, {10610, :giver}, {10612, :giver}] ++
+             [{9203, :giver}, {10610, :giver}, {10612, :giver}] ++
              [
                {4969, :giver},
                {5504, :giver},

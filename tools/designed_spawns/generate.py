@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Designed spawns for the quest creatures the world data does not have (#102).
 
-`creature_spawns.json` is the NexusForever world database: retail captures. Quest
+`creature_spawns.json` is the NexusForever world database: retail captures; a world it
+has none of is read from `creature_spawns_jabbithole.json` (Farside, where the Jabbithole
+archive's users saw each unit), as the server reads them (`world_zone_spawns`). Quest
 NPCs, objects and monsters that were never captured (phased NPCs, script-spawned
 objects) have no spawn, and the quests that need them stop. This tool places them
 where the quest says they are, from the client's own tables:
@@ -281,9 +283,9 @@ OWN_MARKER_QUESTS = {
 def repeats(q):
     """Is the quest repeatable (Quest2 questRepeatPeriodEnum) and not one of PLACED_REPEATABLES?"""
     return q.get('questRepeatPeriodEnum', 0) != 0 and q['ID'] not in PLACED_REPEATABLES
-# The zones a character levels through (WorldZone names); chain quests of other zones are not placed. Farside, Arcterra
-# and Star-Comm Basin are listed so their quests are considered, but their worlds (1421, 3335, 2979) have no spawns: their
-# units are listed unplaced, with that reason.
+# The zones a character levels through (WorldZone names); chain quests of other zones are not placed. Arcterra and
+# Star-Comm Basin are listed so their quests are considered, but their worlds (3335, 2979) have no spawns: their units are
+# listed unplaced, with that reason. Farside's world (1421) has the Jabbithole sightings (`world_zone_spawns`).
 LEVELLING_ZONES = {'Northern Wilds', 'Algoroc', 'Celestion', 'Everstar Grove', 'Crimson Isle', 'Levian Bay', 'Deradune', 'Ellevar', 'Galeras', 'Auroria', 'Whitevale',
                    'Wilderrun', 'Farside', 'Murkmire', 'Malgrave', 'Grimvault', 'Arcterra', 'Star-Comm Basin'}
 # The capital cities hold the same faction's low-level quests (the coverage sweep covers them).
@@ -348,6 +350,11 @@ TERRAIN_MARKERS = {
     # there being -868.1: open ground, not a cave.
     12815: "Skywatch Must Hold (4733): the marker is 10.6 m under the terrain at Skywatch; its six foes stood 9 to 11 m "
            "under the ground and attacked from there (report 2280)",
+    # Picking Up the Pieces (6155), objective 9387 (Expedition Supplies 27398): WorldLocation2 21155 (Farside, Ravenous
+    # Ravine, radius 160 m) has its centre at -692.8, while the 65 units Jabbithole's users saw inside its area stand at
+    # -604.5 to -585.5 (creature_spawns_jabbithole.json): its three supplies would stand about 92 m under the camp.
+    21155: "Picking Up the Pieces (6155): the marker's centre is about 92 m under the Ravenous Ravine camp, where every "
+           "unit players saw inside its area stands (Jabbithole sightings)",
 }
 
 # Creatures of the Combat Training Room (an instanced map, #103): placed by its
@@ -480,6 +487,26 @@ def faction_ok(q, world):
     return q['conLevel'] > UNGATED_LEVEL and f in WORLD_ZONE_FACTIONS.get(world, {}).get(_zone_family(q.get('worldZoneId') or 0), ())
 
 
+def world_zone_spawns():
+    """The world's spawns as the server loads them: the capture (creature_spawns.json), then each world of
+    creature_spawns_jabbithole.json the capture has none of (Farside, from the Jabbithole archive's sightings;
+    BezgelorData.Store reads the two files the same way)."""
+    zones = json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']
+    return zones + [z for z in sighted_zone_spawns() if z['world_id'] not in {z['world_id'] for z in zones}]
+
+
+def sighted_zone_spawns():
+    path = DATA + 'creature_spawns_jabbithole.json'
+    return json.load(open(path))['zone_spawns'] if os.path.exists(path) else []
+
+
+def sighted_worlds():
+    """The worlds whose spawns are the Jabbithole sightings (world_zone_spawns), not a capture: Farside (1421).
+    Their spawns carry no area id, and stand where players saw the unit, anywhere in a marker's area."""
+    captured = {z['world_id'] for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']}
+    return {z['world_id'] for z in sighted_zone_spawns()} - captured
+
+
 def load(name):
     # The extracted client tables come first, as the server reads them (BezgelorData.DataDir.resolve/1):
     # BEZGELOR_DATA_DIR, else $XDG_DATA_HOME/bezgelor/data. The committed files are the fallback.
@@ -530,7 +557,7 @@ def main():
     placed_all = collections.defaultdict(list)
     captured_creatures = collections.defaultdict(list)   # captured NonPlayer spawns: where the capture saw a creature
     spawn_areas = collections.defaultdict(list)
-    for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']:
+    for z in world_zone_spawns():
         for kind in ('creature_spawns', 'object_spawns', 'resource_spawns'):
             for s in z.get(kind, []):
                 cid = s['creature_id']
@@ -1069,7 +1096,8 @@ def main():
                             continue
                     if not mk and q['conLevel'] > UNGATED_LEVEL and markers(o):
                         # The objective's markers are in another world: its units stand there (`place_missing_creatures`),
-                        # or are listed unplaced when that world has no spawns (Farside, Arcterra); never round a giver here.
+                        # or are listed unplaced when that world has no spawns (Arcterra, Star-Comm Basin); never round a
+                        # giver here.
                         continue
                     # A talk target without a marker stands where its QuestDirection points first ("Meet with
                     # the Augmentation Avatar inside the Augmentation Chamber", 6969: in the chamber, not by the
@@ -1172,7 +1200,8 @@ def main():
     #   * a path mission target: the mission's own location (PathMission worldLocation2Id00-03).
     #
     # Nothing is guessed: a creature with none of these is listed as unplaced with its reason.
-    spawn_worlds = set(z['world_id'] for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns'])
+    spawn_worlds = set(z['world_id'] for z in world_zone_spawns())
+    sighted = sighted_worlds()
     # An instance with a spawn file of its own (instances/*.json: the Exile arkship, the New
     # Player Experience) is placed there, by hand; a designed spawn would stand beside it.
     instance_worlds = set()
@@ -1195,7 +1224,7 @@ def main():
         return zid if zid in zone_rows else None
 
     # The worlds each top-level WorldZone has captured spawns in (Wilderrun: 22; Grimvault and Malgrave: 1061;
-    # Farside and Arcterra: none).
+    # Farside, whose sighted spawns carry no area id, and Arcterra: none).
     root_worlds = collections.defaultdict(set)
     for _cid, _areas in spawn_areas.items():
         for _w, _area in _areas:
@@ -1437,8 +1466,14 @@ def main():
                         mark_unplaced(cid, 'giver', qid, 'no place inside zone %d the accept prerequisite names' % zone)
                         continue
                     m, where = sources[0]
+                    if m['worldId'] in sighted and any(
+                            math.dist(p, (m['position0'], m['position1'], m['position2'])) <= (m.get('radius') or 0)
+                            for c in qgiv for p in live_in_world[m['worldId']].get(c, [])):
+                        # Sighted spawns have no area id: a giver players saw inside the place's area stands in the zone
+                        # (A Preemptive Strike 6154: Corporal Harlock 27369 at the Ravenous Ravine camp).
+                        continue
                     if m['worldId'] not in spawn_worlds:
-                        # (Farside's Ravenous Ravine, 6154 and 6458: no spawns are made in that world)
+                        # (an Arcterra or Star-Comm Basin place: no spawns are made in that world)
                         mark_unplaced(cid, 'giver', qid, 'the place inside zone %d the accept prerequisite names is in world %d, '
                                       'which the server does not spawn' % (zone, m['worldId']))
                         continue
@@ -1474,6 +1509,11 @@ def main():
 
     def receiver_in_view(rec, loc, within=VIEW_RANGE):
         world = loc['worldId']
+        if world in sighted:
+            # A sighted receiver stands where players saw it: inside the marker's own area is at the hand-in
+            # (Ravenous Ravine's 21155, radius 160 m, whose centre is 92 m under the camp where Specialist
+            # Millburn 27367 was seen).
+            within = max(within, loc.get('radius') or 0)
         at = (loc['position0'], loc['position1'], loc['position2'])
         spots = [tuple(p) for cid in rec for p in live_in_world[world].get(cid, [])]
         spots += [tuple(e['position']) for e in out if e['world_id'] == world and e['creature_id'] in rec]
@@ -2213,7 +2253,7 @@ def main():
     # read their own checklist bits, so the marker and the explosive of one generator share its index.
     CHECKLIST_REACH = 8.0
     checklist_units = collections.defaultdict(list)   # world -> [(position, rotation, area, index, creature)]
-    for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']:
+    for z in world_zone_spawns():
         for s in z.get('creature_spawns', []):
             if s.get('quest_checklist_idx') is not None:
                 checklist_units[z['world_id']].append(
@@ -2331,7 +2371,7 @@ def main():
 
     scenery_spawns = json.load(open(DATA + 'designed_scenery.json'))['spawns']
     captured_spawns = [(z['world_id'], s['position'], s.get('area_id', 0), s['creature_id'])
-                       for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']
+                       for z in world_zone_spawns()
                        for kind in ('creature_spawns', 'object_spawns', 'resource_spawns') for s in z.get(kind, [])]
     for cid in sorted(creatures):
         c = creatures[cid]

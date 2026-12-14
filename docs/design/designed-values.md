@@ -4947,6 +4947,17 @@ and placed with no area. Checked against the client: for 180 creatures the tool 
 and locations, the sightings' median lies within 3.7 units of the designed spot for half and within
 21.5 for three quarters. 17 spawns for 16 creatures (Overseer Tongo of 3506, Director Kalea of 5548,
 Explorer Vectra of 6005, Agent Infivan of 9130, ...).
+Farside (world 1421) has no capture: its spawns are the Jabbithole sightings
+(`creature_spawns_jabbithole.json`, #1757), and the tool reads them as the world's spawns, as the server does
+(2026-12-14, #309). Its quests' units the sightings lack are placed by the rules above: 138 spawns (92 objects to
+use, 20 receivers, 20 givers, 6 path beacons; all on client markers and locations, none guessed), and 1,046
+unplaced entries go, the units the sightings already place. Sighted spawns carry no area id, and stand where
+players saw them anywhere in a marker's area, so in such a world a receiver inside the receiver location's own
+radius is at the hand-in, and a giver inside the radius of the place its accept prerequisite's zone gives stands
+in that zone (Ravenous Ravine: Specialist Millburn 27367 and Specialist Fifield 29319, seen at the camp 92 m above
+the centre of WorldLocation2 21155, radius 160 m, are not placed a second time under it). WorldLocation2 21155 is
+in `TERRAIN_MARKERS`: its three Expedition Supplies of Picking Up the Pieces (6155) stand on the terrain, not at the
+centre's -692.8, under the camp where the 65 units players saw in its area stand (-604.5 to -585.5).
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s
