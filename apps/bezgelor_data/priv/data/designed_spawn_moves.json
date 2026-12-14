@@ -184,6 +184,134 @@
    ],
    "label": "Pristine Snow (quest 5588 A Frosty Request, objective 8392, Wigwalli Playgrounds)",
    "basis": "designed: player report 1898 (issue 1530). The nearest captured Pristine Snow to the report stands beneath snowy tree map prop 51855 in the build 16042 client. The tree mesh blocks all 25 sampled sightlines from above the captured snow. The new point is 14.4 m away on measured terrain in the same WorldZone (1831), with those sightlines clear. The placement is a local correction, not a retail capture."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21237,
+   "from": [
+    5410.095,
+    -1012.492,
+    -2982.262
+   ],
+   "to": [
+    5410.095,
+    -1010.35,
+    -2982.262
+   ],
+   "label": "Abandoned Scanbot 0 - Galeras excavation site (quest 4515 Scientific Recovery, objective 7585, GitHub #1080)",
+   "basis": "designed: player reports 2051, 2179 and 2349 (issue 1080). The capture stands all eight Abandoned Scanbots 2.1 to 2.6 m under the client terrain of the Galeras excavation site (this one 2.1 m); the other science bots of the capture (22201, 21433, 21740, 21757, 53281) stand within 0.3 m of it. The scanbot's activate spell reaches 3 m (Creature2 activateSpellMaxRange), and the player of report 2179 saw nothing and used one blind. Raised onto the heightmap, same x and z (derived)."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21237,
+   "from": [
+    5522.854,
+    -1009.703,
+    -3029.524
+   ],
+   "to": [
+    5522.854,
+    -1007.291,
+    -3029.524
+   ],
+   "label": "Abandoned Scanbot 1 - Galeras excavation site (quest 4515 Scientific Recovery, objective 7585, GitHub #1080)",
+   "basis": "designed: player reports 2051, 2179 and 2349 (issue 1080). The capture stands all eight Abandoned Scanbots 2.1 to 2.6 m under the client terrain of the Galeras excavation site (this one 2.4 m); the other science bots of the capture (22201, 21433, 21740, 21757, 53281) stand within 0.3 m of it. The scanbot's activate spell reaches 3 m (Creature2 activateSpellMaxRange), and the player of report 2179 saw nothing and used one blind. Raised onto the heightmap, same x and z (derived)."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21237,
+   "from": [
+    5634.044,
+    -1001.573,
+    -3052.629
+   ],
+   "to": [
+    5634.044,
+    -999.205,
+    -3052.629
+   ],
+   "label": "Abandoned Scanbot 2 - Galeras excavation site (quest 4515 Scientific Recovery, objective 7585, GitHub #1080)",
+   "basis": "designed: player reports 2051, 2179 and 2349 (issue 1080). The capture stands all eight Abandoned Scanbots 2.1 to 2.6 m under the client terrain of the Galeras excavation site (this one 2.4 m); the other science bots of the capture (22201, 21433, 21740, 21757, 53281) stand within 0.3 m of it. The scanbot's activate spell reaches 3 m (Creature2 activateSpellMaxRange), and the player of report 2179 saw nothing and used one blind. Raised onto the heightmap, same x and z (derived)."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21237,
+   "from": [
+    5645.886,
+    -1006.918,
+    -2982.771
+   ],
+   "to": [
+    5645.886,
+    -1004.375,
+    -2982.771
+   ],
+   "label": "Abandoned Scanbot 3 - Galeras excavation site (quest 4515 Scientific Recovery, objective 7585, GitHub #1080)",
+   "basis": "designed: player reports 2051, 2179 and 2349 (issue 1080). The capture stands all eight Abandoned Scanbots 2.1 to 2.6 m under the client terrain of the Galeras excavation site (this one 2.5 m); the other science bots of the capture (22201, 21433, 21740, 21757, 53281) stand within 0.3 m of it. The scanbot's activate spell reaches 3 m (Creature2 activateSpellMaxRange), and the player of report 2179 saw nothing and used one blind. Raised onto the heightmap, same x and z (derived)."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21237,
+   "from": [
+    5606.428,
+    -999.6881,
+    -3091.1
+   ],
+   "to": [
+    5606.428,
+    -997.125,
+    -3091.1
+   ],
+   "label": "Abandoned Scanbot 4 - Galeras excavation site (quest 4515 Scientific Recovery, objective 7585, GitHub #1080)",
+   "basis": "designed: player reports 2051, 2179 and 2349 (issue 1080). The capture stands all eight Abandoned Scanbots 2.1 to 2.6 m under the client terrain of the Galeras excavation site (this one 2.6 m); the other science bots of the capture (22201, 21433, 21740, 21757, 53281) stand within 0.3 m of it. The scanbot's activate spell reaches 3 m (Creature2 activateSpellMaxRange), and the player of report 2179 saw nothing and used one blind. Raised onto the heightmap, same x and z (derived)."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21237,
+   "from": [
+    5711.378,
+    -999.0925,
+    -3119.328
+   ],
+   "to": [
+    5711.378,
+    -996.583,
+    -3119.328
+   ],
+   "label": "Abandoned Scanbot 6 - Galeras excavation site (quest 4515 Scientific Recovery, objective 7585, GitHub #1080)",
+   "basis": "designed: player reports 2051, 2179 and 2349 (issue 1080). The capture stands all eight Abandoned Scanbots 2.1 to 2.6 m under the client terrain of the Galeras excavation site (this one 2.5 m); the other science bots of the capture (22201, 21433, 21740, 21757, 53281) stand within 0.3 m of it. The scanbot's activate spell reaches 3 m (Creature2 activateSpellMaxRange), and the player of report 2179 saw nothing and used one blind. Raised onto the heightmap, same x and z (derived)."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21237,
+   "from": [
+    5602.206,
+    -1010.606,
+    -2966.342
+   ],
+   "to": [
+    5602.206,
+    -1008.0,
+    -2966.342
+   ],
+   "label": "Abandoned Scanbot 7 - Galeras excavation site (quest 4515 Scientific Recovery, objective 7585, GitHub #1080)",
+   "basis": "designed: player reports 2051, 2179 and 2349 (issue 1080). The capture stands all eight Abandoned Scanbots 2.1 to 2.6 m under the client terrain of the Galeras excavation site (this one 2.6 m); the other science bots of the capture (22201, 21433, 21740, 21757, 53281) stand within 0.3 m of it. The scanbot's activate spell reaches 3 m (Creature2 activateSpellMaxRange), and the player of report 2179 saw nothing and used one blind. Raised onto the heightmap, same x and z (derived)."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21237,
+   "from": [
+    5494.499,
+    -1011.217,
+    -2970.408
+   ],
+   "to": [
+    5494.499,
+    -1008.832,
+    -2970.408
+   ],
+   "label": "Abandoned Scanbot 8 - Galeras excavation site (quest 4515 Scientific Recovery, objective 7585, GitHub #1080)",
+   "basis": "designed: player reports 2051, 2179 and 2349 (issue 1080). The capture stands all eight Abandoned Scanbots 2.1 to 2.6 m under the client terrain of the Galeras excavation site (this one 2.4 m); the other science bots of the capture (22201, 21433, 21740, 21757, 53281) stand within 0.3 m of it. The scanbot's activate spell reaches 3 m (Creature2 activateSpellMaxRange), and the player of report 2179 saw nothing and used one blind. Raised onto the heightmap, same x and z (derived)."
   }
  ]
 }

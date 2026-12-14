@@ -910,11 +910,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
                     unit: bot,
                     profile: profile,
                     scan: nil,
-                    ready_at: nil
+                    ready_at: nil,
+                    marked: MapSet.new()
                   })
             })
 
-          mark_scannables(state, guid)
+          mark_scannables(state, guid, :all)
       end
     else
       # The path action with the scanbot out dismisses it (live: the same key toggles it).
@@ -958,41 +959,70 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Tell the scientist which nearby units its open scan missions count (scannable markers).
-  defp mark_scannables(state, guid) do
-    with %{} = info <- state.player_info[guid], %Entity{position: pos} <- state.entities[guid] do
-      missions = PlayerPaths.open_missions(info, @scan_types)
+  # Tell the scientist which nearby units its open scan missions count (scannable markers), and
+  # the lore targets (`Path.LoreScans`: no mission names them); not a unit this visit has scanned.
+  # The client keeps a unit's scan info only for a unit it has, and loses it with the unit (#1611:
+  # handler case 0x1403edbae drops it when its unit lookup 0x3d90d0 fails). So at the summon
+  # (`:all`) every unit in view range is marked, and at each tick (`:new`) a unit the player's client
+  # has been sent (`CreatureViewers`) and was not marked since is: one that came into view, came
+  # back into it, or that a mission opened since counts.
+  defp mark_scannables(state, guid, mode) do
+    with %{connection: connection} = info <- state.player_info[guid],
+         %Entity{position: pos} <- state.entities[guid],
+         %{marked: marked} = bot <- Map.get(hooks(state).scanbots, guid) do
+      known? = fn unit -> connection in BezgelorWorld.CreatureViewers.viewers(unit) end
+      marked = if mode == :all, do: MapSet.new(), else: MapSet.filter(marked, known?)
 
-      for {row, _} <- missions,
+      to_mark =
+        for {unit, _info_id} = marker <- scannable_units(state, guid, info, pos),
+            not MapSet.member?(marked, unit),
+            mode == :all or known?.(unit),
+            do: marker
+
+      for {unit, info_id} <- to_mark do
+        send_to(info, %W.ServerPathScientistAddCreatureInfoToCreature{
+          unit_id: unit,
+          path_scientist_creature_info_id: info_id
+        })
+      end
+
+      marked = Enum.reduce(to_mark, marked, fn {unit, _}, acc -> MapSet.put(acc, unit) end)
+      h = hooks(state)
+      put(state, %{h | scanbots: Map.put(h.scanbots, guid, %{bot | marked: marked})})
+    else
+      _ -> state
+    end
+  end
+
+  # `{unit, PathScientistCreatureInfo id}` of the units in view range a scan would count.
+  defp scannable_units(state, guid, info, pos) do
+    scanned = Map.get(hooks(state).scanned, guid, MapSet.new())
+    in_view = Creatures.in_range(state.zone_creatures, pos, 200.0, false, now())
+
+    missions =
+      for {row, _} <- PlayerPaths.open_missions(info, @scan_types),
           info_id = Scientist.creature_info(row) || 0,
           targets = Scientist.targets(row),
-          c <- Creatures.in_range(state.zone_creatures, pos, 200.0, false, now()),
-          c.entity.creature_id in targets do
-        send_to(info, %W.ServerPathScientistAddCreatureInfoToCreature{
-          unit_id: c.entity.guid,
-          path_scientist_creature_info_id: info_id
-        })
-      end
+          c <- in_view,
+          c.entity.creature_id in targets,
+          not MapSet.member?(scanned, c.entity.guid),
+          do: {c.entity.guid, info_id}
 
-      # Lore targets (`Path.LoreScans`): no mission names them; not one this visit has scanned.
-      scanned = Map.get(hooks(state).scanned, guid, MapSet.new())
-
-      for c <- Creatures.in_range(state.zone_creatures, pos, 200.0, false, now()),
+    lore =
+      for c <- in_view,
           %{creature_info: info_id} <- [LoreScans.target(state.zone_id, c.entity.creature_id)],
-          not MapSet.member?(scanned, c.entity.guid) do
-        send_to(info, %W.ServerPathScientistAddCreatureInfoToCreature{
-          unit_id: c.entity.guid,
-          path_scientist_creature_info_id: info_id
-        })
-      end
-    end
+          not MapSet.member?(scanned, c.entity.guid),
+          do: {c.entity.guid, info_id}
 
-    state
+    missions ++ lore
   end
 
   # A scanbot's tick: start a scan of the target, or finish one.
   defp scanbot_tick(state, now, effect) do
     Enum.reduce(hooks(state).scanbots, state, fn {guid, bot}, state ->
+      state = mark_scannables(state, guid, :new)
+      bot = Map.get(hooks(state).scanbots, guid, bot)
+
       cond do
         bot.scan && bot.scan.done_at <= now -> finish_scan(state, guid, bot, now, effect)
         bot.scan == nil and due?(bot.ready_at, now) -> maybe_start_scan(state, guid, bot, now)
@@ -1410,9 +1440,21 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # The scanbot key toggles it.
   defp toggle_scanbot(state, guid, profile) do
+    state = drop_lost_scanbots(state)
+
     if Map.has_key?(hooks(state).scanbots, guid),
       do: dismiss_scanbot(state, guid),
       else: request_scanbot(state, guid, profile)
+  end
+
+  # A scanbot whose unit is no longer one of its owner's pets (death dismisses them all, as does
+  # any other way `Pets` removes it) goes, and the owner's client is told it has none.
+  defp drop_lost_scanbots(state) do
+    Enum.reduce(hooks(state).scanbots, state, fn {guid, bot}, state ->
+      if Map.has_key?(get_in(state.player_info, [guid, :pets]) || %{}, bot.unit),
+        do: state,
+        else: dismiss_scanbot(state, guid)
+    end)
   end
 
   # ---------------------------------------------------------------------------
@@ -1428,6 +1470,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       state = put(state, %{h | next_tick: now + @tick_ms})
 
       state
+      |> drop_lost_scanbots()
       |> scanbot_tick(now, effect)
       |> settler_tick(now, effect)
     end

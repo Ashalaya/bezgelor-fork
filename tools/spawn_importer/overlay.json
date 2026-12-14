@@ -10,7 +10,7 @@
   "zone_spawns": [
     {
       "world_id": 1537,
-      "zone_name": "Destiny (Dominion Tutorial)",
+      "zone_name": "Gambler's Ruin (Exile Tutorial)",
       "creature_spawns": [],
       "sub_zones": [
         "Cryo Awakening Protocol"
@@ -20,7 +20,7 @@
     },
     {
       "world_id": 1634,
-      "zone_name": "Gambler's Ruin (Exile Tutorial)",
+      "zone_name": "Destiny (Dominion Tutorial)",
       "creature_spawns": [],
       "sub_zones": [
         "Cryo Awakening Protocol"

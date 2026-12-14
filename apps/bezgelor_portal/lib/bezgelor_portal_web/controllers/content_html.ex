@@ -64,9 +64,13 @@ defmodule BezgelorPortalWeb.ContentHTML do
   """
   def grouped_items(items) do
     items
-    |> Enum.chunk_by(& &1.group)
-    |> Enum.map(fn [first | _] = run -> {first.group, run} end)
+    |> Enum.chunk_by(&display_group/1)
+    |> Enum.map(fn [first | _] = run -> {display_group(first), run} end)
   end
+
+  # The Field Kit's own changes are listed under their own heading, not under the game's last group.
+  defp display_group(%{field_kit: kit}) when is_binary(kit), do: "Field Kit #{kit}"
+  defp display_group(item), do: item.group
 
   attr :entry, :map, required: true
 
@@ -114,7 +118,6 @@ defmodule BezgelorPortalWeb.ContentHTML do
             </h4>
             <ul>
               <li :for={item <- items}>
-                <span :if={item.field_kit} class="kit">Field Kit {item.field_kit}</span>
                 {item.text}
                 <%!-- The text sits right against the tag's edges: a space inside the tag lets the line break
                      after its left border and leave a sliver of the tag at the end of the line. --%>

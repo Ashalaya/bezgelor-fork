@@ -13,6 +13,13 @@ defmodule BezgelorWorld.MailFixtures do
     {:ok, account} =
       Accounts.create_account("mail#{System.unique_integer([:positive])}@test.com", "password123")
 
+    character(account, prefix, opts)
+  end
+
+  @doc "Another character, with 100 000 credits, on the account of player `p`."
+  def alt(p, prefix, opts \\ []), do: character(p.account, prefix, opts)
+
+  defp character(account, prefix, opts) do
     realm =
       List.first(Realms.list_realms()) ||
         elem(

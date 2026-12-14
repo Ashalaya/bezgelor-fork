@@ -33,7 +33,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     start_zone(
       world_id: @world,
       instance_id: 900_000 + System.unique_integer([:positive]),
-      instance: %{kind: :dungeon, difficulty: 0, owner: {:solo, 1}},
+      instance: %{kind: :dungeon, difficulty: Keyword.get(opts, :difficulty, 0), owner: {:solo, 1}},
       scripts: [map | creature_bindings]
     )
   end
@@ -280,6 +280,52 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> objective(zone, 2380) == :failed end, 2_000)
   end
 
+  # Lightning Strike (38751): its circle follows the player for the 2 s cast, then the strike is dropped where the
+  # player then stands (proxies 39935 / 63331, cast 1.5 s, at the target); the Channeler's barrier breaks when the
+  # dropped strike lands on it ([DU]: "the circle will stop follow you and will be dropped at your last position").
+  defp lightning_strike(zone, player, from, to) do
+    # (The action log keeps the last 100 actions: look for one logged since the trigger.)
+    since = System.system_time(:millisecond)
+    strike? = &(&1.at >= since and match?({:cast, :self, 38_751, _}, &1.action))
+    cast? = fn -> Enum.any?(Instance.scripts(zone, :log), strike?) end
+    Instance.player_moved(zone, player, from, {0.0, 0.0, 0.0})
+    trigger(zone, "Blade-Wind the Invoker", :on_timer, [{:ability, 0}, nil])
+    # (12 s: after a strike he is held 8.5 s by the Vulnerability 63171 his strike's proxy puts on him.)
+    assert eventually(cast?, 12_000)
+    Instance.player_moved(zone, player, to, {0.0, 0.0, 0.0})
+  end
+
+  defp phase_two(zone, player) do
+    bw = one!(zone, @blade_wind).entity.guid
+    {:ok, :damaged, _} = damage(zone, bw, player, 1)
+    assert eventually(fn -> state_of(zone, bw).phase == 1 end, 2_000)
+    health_to(zone, bw, player, 59)
+    assert state_of(zone, bw).phase == 2
+    channelers = alive(zone, @channeler)
+    for c <- channelers, do: assert(eventually(fn -> 26_613 in auras(zone, c.entity.guid) end, 1_000))
+    # His rotation's own casts (timers of 5 s and more) wait; the strike's shorter steps run.
+    %{id: id} = Enum.find(script_list(zone), &(&1.owner == bw and &1.module == BladeWind))
+    hold_timers(zone, id, 5_000)
+    channelers
+  end
+
+  test "Lightning Strike breaks the barrier of the Channeler it is dropped on, not of one it started on" do
+    zone = start_lair()
+    centre = {-80.0, -11.5, 123.0}
+    player = warrior(zone, 1, centre)
+    [first, second | _] = phase_two(zone, player)
+
+    # Cast with the player in the middle of the room; they walk onto a Channeler before the circle is dropped.
+    lightning_strike(zone, player, centre, first.entity.position)
+    assert eventually(fn -> not Map.get(flags(zone, first.entity.guid), :invulnerable, false) end, 5_000)
+
+    # Cast with the player on a Channeler; they walk off before the circle is dropped: the strike misses.
+    lightning_strike(zone, player, second.entity.position, centre)
+    assert eventually(fn -> objective(zone, 2380) == :failed end, 5_000)
+    assert flags(zone, second.entity.guid)[:invulnerable]
+    assert 26_613 in auras(zone, second.entity.guid)
+  end
+
   test "Aethros's Thunderbolt: none before the first Gusts, 10 s after each Gust phase, then about every 32 s (retail logs)" do
     doc = BezgelorData.Instances.for_world(382)
     aethros = Enum.find(doc["encounters"], &(&1["id"] == "aethros"))
@@ -444,6 +490,35 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> match?(%{145 => %{status: :success}}, public_events(zone)) or public_events(zone)[145] == nil end, 3_000)
     assert eventually(fn -> match(alive(zone, 40_770, arena)) end, 2_000)
     assert script_state(zone, "StormtalonsLair").complete
+  end
+
+  # Veteran: the Lightning Rod's player is disoriented for the rod's 15 s (Spell4 63801 "(V) Lightning Rod - Proxy
+  # Disorient": CCStateSet 11 for 15 s; [DU]: "That player will be disoriented"); normal has no such spell.
+  test "Eye of the Storm: the Lightning Rod's player is disoriented on veteran, not on normal" do
+    cases = [{1, 33_406, 32_703, true}, {0, @stormtalon, @aethros, false}]
+
+    for {difficulty, stormtalon, aethros, disorient?} <- cases do
+      zone = start_lair(difficulty: difficulty)
+      arena = StormtalonsLair.arena()
+      {x, y, z} = arena
+      [p1, _p2] = for n <- 1..2, do: warrior(zone, n, {x - 40.0 - n, y, z})
+      {:ok, :killed, _} = kill(zone, one!(zone, aethros).entity.guid, p1)
+      Instance.player_moved(zone, p1, {x + 5.0, y, z}, {0.0, 0.0, 0.0})
+      st = eventually(fn -> match(alive(zone, stormtalon, arena)) end, 5_000) || flunk("Stormtalon was not summoned")
+      st = hd(st).entity.guid
+      {:ok, :damaged, _} = damage(zone, st, p1, 1)
+      health_to(zone, st, p1, 49)
+      assert eventually(fn -> state_of(zone, st).eye end, 2_000)
+
+      trigger(zone, "Stormtalon", :on_timer, [:rod, nil])
+      assert_action(zone, {:cast, :self, 39_793, _})
+      [rod] = for {_, {:cast, :self, 39_793, t}} <- actions(zone), uniq: true, do: t
+      assert is_integer(rod)
+
+      if disorient?,
+        do: assert_action(zone, {:cast, :self, 63_801, ^rod}),
+        else: refute(Enum.any?(actions(zone), &match?({_, {:cast, :self, 63_801, _}}, &1)))
+    end
   end
 
   test "challenges: Stormtalon's Lightning Strike and the twisters lose theirs" do
