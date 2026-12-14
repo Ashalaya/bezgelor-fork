@@ -5217,9 +5217,26 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   units apart in a marker 186 units wide; on the ring the five Bonerazer
   Ambushers stood within 12 units of each other and were fought four at a time,
   which killed the level 8 bots and stopped the objective. Basis: the client's
-  quest pane names the bushes as the objective's units; in retail the ambusher
-  came out of the bush the grenade hit, which the server does not script.
-  Status: designed (the ambushers stand beside the bushes from the start).
+  quest pane names the bushes as the objective's units. Status: designed (the
+  ambushers stand beside the bushes from the start; since 2026-12-14 one also
+  comes out of each bush the grenade searches, next entry).
+- **A kill target that hides in a searched unit comes out of it** (2026-12-14,
+  player reports 281, 950, 1337): when a player's spell credits a SpellSuccess
+  objective on a unit of its TargetGroup for the first time, every unfinished
+  kill objective (KillCreature 2 or 46) of the same quest whose
+  `targetGroupIdRewardPane` is that group and whose creature is not in it puts
+  one of its creature at the unit's position, at the creature's own level and
+  faction, in a fight with that player. It goes when the player leaves the zone
+  and drops no loot, as any summoned creature (`Zone.Summons`). The client tables
+  have no SummonCreature row for it (Spell4 34684's rows are Activate, 0x47,
+  SetBusy, CCStateSet and a Damage of 200% of the bush's health). Basis: Flush the
+  Ambush (6625), the only quest with this pair of objectives: "Use the Decloaking
+  Grenade to flush out $m(creature=30600) hiding in $m(creature=31054)" (12521)
+  and "Kill $m(creature=30600) hiding in $m(creature=31054)" (10299) both name
+  group 3570, and the accepted text says "lob the decloaking grenade to reveal
+  any ambushers in hiding. Should any emerge, execute them." (277872). The spot
+  and the fight are ours. Where: `zone/player_quests.ex` `hidden_in/3`,
+  `zone/instance.ex` `flush_hidden/5`. Status: designed, not checked in a client.
 - **An activation checklist with no marker stands where its QuestDirection
   leads** (2026-10-21, bez-wla): an activation objective that needs more units
   than exist (a used unit counts once until it respawns) and has no map marker
