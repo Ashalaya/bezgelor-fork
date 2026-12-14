@@ -258,6 +258,17 @@ defmodule BezgelorPortalWeb.Router do
     end
   end
 
+  # The test plan: cases, quorum states, testers' results, the owner's decisions
+  # (docs/design/field-kit-testing.md).
+  live_session :admin_testing,
+    on_mount: [{BezgelorPortalWeb.Live.Hooks, :require_admin_page}] do
+    scope "/admin", BezgelorPortalWeb.Admin do
+      pipe_through :browser
+
+      live "/testing", TestPlanLive, :index
+    end
+  end
+
   # Login notices: server messages at character select and in game (docs/design/login-notices.md).
   live_session :admin_notices,
     on_mount: [{BezgelorPortalWeb.Live.Hooks, :require_admin_page}] do

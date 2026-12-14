@@ -113,6 +113,35 @@ defmodule BezgelorWorld.PublicEvent.OpenWorldEventsTest do
     end
   end
 
+  # An Exterminate objective whose text names no creature takes the units Jabbithole's players recorded in its
+  # event (public_event_units_reference.json): the weakest kind is the one the event spawns, not the camp's boss.
+  test "Meteorite Crash spawns Starfell Scuttlers, the kind Jabbithole recorded, for \"Destroy the strange Meteorite Creatures\"" do
+    e = Enum.find(generated(), &(&1["id"] == 254))
+    assert [%{"creature_id" => 36_770, "count" => 6}] = e["objective_spawns"]["1004"]
+    assert e["basis"] =~ "Jabbithole recorded"
+  end
+
+  # The three Hidden Mines of Algoroc record each other's units: a word of the text picks among them, and a text
+  # that names none of them keeps the creature of its word.
+  test "the Hidden Mines of Algoroc spawn the kind their text names" do
+    spawns = fn id, objective ->
+      e = Enum.find(generated(), &(&1["id"] == id))
+      Enum.map(e["objective_spawns"][objective], & &1["creature_id"])
+    end
+
+    # "Exterminate Marauders": none of the recorded kinds is a marauder; the Marauder Electroscanner.
+    assert spawns.(262, "1020") == [34_966]
+    # "Exterminate Skeech": the Duskfall Scratcher (a Skeech), not the Duskfall Gnasher (a skug).
+    assert spawns.(263, "1021") == [20_978]
+    # "Exterminate Augmented Creatures": an Augmented Rockhound, not a skug.
+    assert spawns.(264, "1022") == [21_003]
+  end
+
+  test "an objective a captured creature's name or a word of the text settles keeps it (Tempest Refuge Invasion)" do
+    e = Enum.find(generated(), &(&1["id"] == 43))
+    refute e["basis"] =~ "Jabbithole"
+  end
+
   describe "the pure engine plays each event from its start to a success" do
     for e <- Jason.decode!(File.read!(Path.join(Application.app_dir(:bezgelor_data, "priv/data"), "public_event_open_world.json")))["events"] do
       @event_id e["id"]

@@ -1,0 +1,67 @@
+# The Discord status bot (tools/community/discord_testers/README.md, "Status bot"): answers /status, /player-count,
+# /player-details and /records. A system unit, like bezgelor@.service, running as its own unprivileged user. It opens no port: it keeps
+# one outbound websocket to Discord, reads the loopback health API and, for /records, runs /usr/bin/psql over the
+# local socket /var/run/postgresql (AF_UNIX; connecting needs no write access to the file system) as the read-only
+# role bezgelor-discord, peer-authenticated as this unit's user.
+# Install (as root):
+#   useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin bezgelor-discord
+#   install -D -m 644 discord_status_bot.py /opt/bezgelor-tools/discord_status_bot.py
+#   install -m 644 bezgelor-discord-status-bot.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now bezgelor-discord-status-bot
+# The env file stays root's (/etc/bezgelor/discord-status-bot.env, mode 600); LoadCredential= hands the service a
+# private copy readable by it alone, and the script finds it in $CREDENTIALS_DIRECTORY.
+# Who is answered is in that file (DISCORD_ALLOWED_ROLE_IDS: the Contributor role's id; DISCORD_ADMIN_USER_IDS).
+# With both empty it answers nobody and logs a warning at start: journalctl -u bezgelor-discord-status-bot.
+# Add --verbose to ExecStart to log the Discord user id of each denied attempt (counts only otherwise).
+[Unit]
+Description=Bezgelor: Discord status bot
+Documentation=https://github.com/jrimmer/bezgelor/blob/main/tools/community/discord_testers/README.md
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=bezgelor-discord
+Group=bezgelor-discord
+LoadCredential=discord-status-bot.env:/etc/bezgelor/discord-status-bot.env
+ExecStart=/usr/bin/python3 /opt/bezgelor-tools/discord_status_bot.py
+Environment=PYTHONDONTWRITEBYTECODE=1
+# Exit 2 is a configuration error or a gateway close retrying cannot fix (bad token): do not loop on it.
+Restart=on-failure
+RestartSec=10
+RestartPreventExitStatus=2
+SyslogIdentifier=bezgelor-discord-status-bot
+
+# Hardening: no privileges, nothing writable, no devices, only network sockets.
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+MemoryMax=128M
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target

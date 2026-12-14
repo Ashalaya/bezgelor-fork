@@ -82,7 +82,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       player in the zone (ServerStoryPanelCustomShow; by default the Urgent window, a boss's centre-screen
       warning, for 5 s)
     * `{"spawn": creature_id, "count": n, "radius": r, "tag": "adds", "attack": true, "faction": f, "level": l}`
-      (a spawned creature has no faction of its own: name the Creature2 row's, or it is neutral)
+      (a spawned creature has no faction of its own: name the Creature2 row's, or it is neutral; an add drops no
+      loot unless the spawn says `"loot": true` or the instance names its creature a boss)
     * `{"despawn": "adds"}` (a tag) or `{"despawn": "self"}`
     * `{"signal": "map", "name": "boss_reset"}` (to the zone's map scripts)
     * `{"flags": {"invulnerable": true, "passive": false, "stationary": true}}`
@@ -556,7 +557,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
         count: a["count"] || 1,
         aggro: a["attack"] == true,
         faction: a["faction"],
-        level: a["level"]
+        level: a["level"],
+        loot: if(a["loot"] == true, do: true)
       ]
       |> Enum.reject(fn {_, v} -> is_nil(v) end)
 

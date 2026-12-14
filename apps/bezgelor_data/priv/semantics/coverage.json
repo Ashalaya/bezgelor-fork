@@ -4493,12 +4493,12 @@
       "unhandled": 77
     },
     "no_definition": {
-      "events": 348,
-      "handled": 538,
+      "events": 341,
+      "handled": 537,
       "no_event": 0,
-      "rows": 2039,
+      "rows": 2028,
       "scripted": 0,
-      "unhandled": 1501
+      "unhandled": 1491
     },
     "no_event_row": {
       "events": 16,
@@ -4509,10 +4509,10 @@
       "unhandled": 0
     },
     "open_world": {
-      "events": 63,
-      "handled": 151,
+      "events": 70,
+      "handled": 162,
       "no_event": 0,
-      "rows": 177,
+      "rows": 188,
       "scripted": 0,
       "unhandled": 26
     }
@@ -4835,14 +4835,14 @@
     "20": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 39,
+      "handled": 45,
       "no_event": 1,
       "routes": {
-        "event_unit": 39
+        "event_unit": 45
       },
       "rows": 350,
       "scripted": 0,
-      "unhandled_count": 310,
+      "unhandled_count": 304,
       "unhandled_sample": [
         50,
         63,
@@ -5190,15 +5190,15 @@
     "5": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 21,
+      "handled": 23,
       "no_event": 18,
       "routes": {
-        "enter": 7,
+        "enter": 9,
         "rookie": 14
       },
       "rows": 1068,
       "scripted": 114,
-      "unhandled_count": 915,
+      "unhandled_count": 913,
       "unhandled_sample": [
         35,
         36,
@@ -5282,14 +5282,14 @@
     "8": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 18,
+      "handled": 20,
       "no_event": 5,
       "routes": {
-        "event_unit": 18
+        "event_unit": 20
       },
       "rows": 268,
       "scripted": 0,
-      "unhandled_count": 245,
+      "unhandled_count": 243,
       "unhandled_sample": [
         13,
         37,
@@ -5312,10 +5312,10 @@
         772,
         793,
         966,
-        978,
-        979,
         986,
-        987
+        987,
+        1029,
+        1030
       ]
     },
     "9": {
@@ -5562,12 +5562,12 @@
     },
     "2": {
       "errors": [],
-      "handled": 572,
+      "handled": 573,
       "routes": {
-        "event": 570,
+        "event": 571,
         "spell_effect": 2
       },
-      "rows": 598,
+      "rows": 599,
       "unhandled_count": 26,
       "unhandled_sample": [
         4772,
@@ -5678,13 +5678,15 @@
     },
     "25": {
       "errors": [],
-      "handled": 152,
+      "handled": 151,
       "routes": {
-        "public_event": 150,
+        "event": 1,
+        "public_event": 147,
+        "quest_script": 1,
         "spell_effect": 1,
         "undriven": 1
       },
-      "rows": 152,
+      "rows": 151,
       "unhandled_count": 0,
       "unhandled_sample": []
     },
@@ -6052,11 +6054,11 @@
       "routes": {
         "equip": 12,
         "escort": 9,
-        "event": 533,
+        "event": 532,
         "follows_previous": 6,
         "location": 326,
         "purchase": 1,
-        "quest_ability": 7,
+        "quest_ability": 8,
         "redeem": 1,
         "reputation": 3,
         "ride": 9,
@@ -7514,37 +7516,40 @@
     },
     "35": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 3244,
+      "routes": {
+        "gated": 69,
+        "timed": 3175
+      },
       "rows": 3288,
-      "static_handled": 0,
-      "unhandled_count": 3288,
+      "static_handled": 3288,
+      "unhandled_count": 44,
       "unhandled_sample": [
-        4222,
-        4223,
-        4224,
-        4290,
-        6833,
-        6923,
-        6924,
-        6925,
-        6926,
-        6976,
-        6978,
-        6979,
-        7029,
-        7040,
-        10742,
-        14287,
-        29728,
-        30399,
-        30410,
-        30421,
-        30452,
-        30454,
-        30456,
-        30458,
-        30460
+        41481,
+        42281,
+        45067,
+        45068,
+        49427,
+        49436,
+        55271,
+        60752,
+        66147,
+        72176,
+        81913,
+        82267,
+        82269,
+        82271,
+        93430,
+        93469,
+        93472,
+        93475,
+        94562,
+        101086,
+        103243,
+        103259,
+        108200,
+        114838,
+        114839
       ]
     },
     "36": {

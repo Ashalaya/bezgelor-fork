@@ -24,6 +24,13 @@ defmodule BezgelorWorld.Scripts.ExplorerDoor do
   @door 17_462
   @open_ms 60_000
 
+  @doc """
+  Is `creature_id` one of the door's levers? A lever's use counts a quest step (7953, "use the lever"), but it is
+  the way in and the door shuts again: the zone never hides it as a spent unit (`Zone.Instance`), or a player who
+  came back after the door shut found no lever (report 2398, #1815).
+  """
+  def lever?(creature_id), do: creature_id in @levers
+
   @doc "How long the door stays open after a lever is used (ms)."
   def open_ms, do: @open_ms
 

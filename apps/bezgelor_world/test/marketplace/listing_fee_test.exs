@@ -27,7 +27,8 @@ defmodule BezgelorWorld.Marketplace.ListingFeeTest do
     assert Rules.credits([{1, 453}, {0, 0}]) == 453
     assert Rules.credits([{5, 1250}, {0, 0}]) == 0
     assert Rules.credits([{5, 1250}, {1, 40}]) == 40
-    assert Rules.listing_fee(@psyblade, 3, sell: 0) == 100
+    # the minimum (100) is per item, before the stack is counted
+    assert Rules.listing_fee(@psyblade, 3, sell: 0) == 300
     assert Rules.listing_fee(@psyblade, 3, sell: 453) == 339
   end
 end
