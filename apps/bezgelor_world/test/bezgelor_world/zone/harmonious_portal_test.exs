@@ -17,6 +17,8 @@ defmodule BezgelorWorld.Zone.HarmoniousPortalTest do
   @portal 59_643
   @terrace 41_563
   @keepers_sanctuary 41_564
+  @elder 52_780
+  @elder_marker 41_565
 
   setup do
     id = 70_000 + System.unique_integer([:positive])
@@ -97,6 +99,27 @@ defmodule BezgelorWorld.Zone.HarmoniousPortalTest do
     assert_receive {:teleport_to, location}, 8_000
     assert location.world_id == 1061
     assert distance(location.position, marker(@keepers_sanctuary)) < 0.5
+  end
+
+  # The state of reports 1371 and 1986: 16347 already credited, the Corrupted Elder's kill (16348)
+  # open, the player at the Terrace. The portal still stands and takes the player to the Keeper's
+  # Sanctuary, where the Elder (52780) stands on the kill's marker (WorldLocation2 41565).
+  test "with the portal step credited, the portal still takes the player to the Corrupted Elder",
+       %{id: id} do
+    quest(id, 9068, [1, 0, 0])
+    at = marker(@terrace)
+    {zone, guid} = grimvault(id, at)
+
+    [creature | _] = creatures_of(zone, @portal, at, 5.0)
+    refute MapSet.member?(Instance.hidden_units(zone, guid), creature.entity.guid)
+
+    press(zone, guid, creature.entity.guid)
+    assert_receive {:teleport_to, location}, 8_000
+    assert distance(location.position, marker(@keepers_sanctuary)) < 0.5
+
+    elder_at = marker(@elder_marker)
+    assert [elder | _] = creatures_of(zone, @elder, elder_at, 5.0)
+    refute MapSet.member?(Instance.hidden_units(zone, guid), elder.entity.guid)
   end
 
   # The step is a place (`ObjectiveRules.location_objective?/1`): it is credited within
