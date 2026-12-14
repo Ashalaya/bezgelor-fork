@@ -990,6 +990,19 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end)
   end
 
+  # A ring of units round the anchor stands on the terrain under each of its points, not at the anchor's
+  # height: the ground falls and rises over a 35 m ring (Pikefall Expedition: 3.4 m), and a unit above it
+  # hangs in the air until it moves and the chase puts it down. Where the map has no terrain, or its
+  # height is more than `@ring_snap` m from the anchor's (a cliff, a cave), the anchor's height stays.
+  @ring_snap 10.0
+
+  defp ground_y(world_id, x, z, fallback) do
+    case BezgelorData.Terrain.height_at(world_id, x, z) do
+      h when is_number(h) and abs(h - fallback) <= @ring_snap -> h * 1.0
+      _ -> fallback
+    end
+  end
+
   defp spawn_units(state, id, objective_id, spec, effect) do
     pe = get(state)
 
@@ -1002,7 +1015,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         Enum.reduce(0..(count - 1)//1, state, fn i, state ->
           angle = 2 * :math.pi() * i / max(count, 1)
           r = if count == 1, do: 0.0, else: spec.radius
-          position = {cx + r * :math.cos(angle), cy, cz + r * :math.sin(angle)}
+          {x, z} = {cx + r * :math.cos(angle), cz + r * :math.sin(angle)}
+          position = {x, ground_y(state.zone_id, x, z, cy), z}
 
           case ScriptHooks.spawn_unit(state, spec.creature_id, position, %{aggro: spec.aggro}, effect) do
             {state, nil} ->
