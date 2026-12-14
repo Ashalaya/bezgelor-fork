@@ -63,6 +63,8 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
                {6438, :giver}
              ] ++
              [{8117, :receiver}, {9203, :receiver}] ++
+             # #1957: Corrigan's private copy stands at the crash site (designed-values).
+             [{6613, :receiver}] ++
              [{6759, :talk_to}, {6762, :talk_to}]
          )
 

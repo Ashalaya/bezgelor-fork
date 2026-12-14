@@ -5,8 +5,15 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   themselves. Runs once per instance. Research and the label of every value:
   `docs/research/2026-10-12-kel-voreth.md`, `docs/dungeons/ruins-of-kel-voreth.md`.
 
-    * starts public event 161 "Forging an Armageddon" and completes its
-      briefing (designed: the Comm Call hologram is not spawned);
+    * starts public event 161 "Forging an Armageddon" and leaves its briefing
+      (objective 1695) Active: the Comm Call is not played here, and the receiver's activation
+      prerequisite 19203 holds while 1695 is Active (value 1, PublicEventStatus Active). Completing
+      it on entry turned the hand-in off (designed-values.md, Ruins of Kel Voreth);
+    * the hand-in of the Dominion quest [Dungeon] Into the Flames (9446): its receiver, the Toric Antevian
+      hologram (Creature2 47082, `questIdReceive00` 9446), stands at the quest's receiver location
+      (WorldLocation2 45073, in this world). It had no spawn here, only one at the alternate location in
+      Auroria (`designed_spawns.json`), where it cannot be used: its activate and anim-state prerequisite
+      19203 is this event's objective 1695 Active (GitHub #1948);
     * the doors (`doors` of the instance data): the Act 2 gate opens when Grond
       is down, the Drokk door closes behind the group while Drokk is engaged,
       the forcefield after Drokk opens when he is down;
@@ -34,7 +41,6 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   require Logger
 
   @event 161
-  @briefing 1695
   @timer_bonus 3202
   @bonus_minutes 40
 
@@ -67,8 +73,16 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @trogun_objective 449
   @challenges [845, 847, 975, 976, 977]
 
+  # The Toric Antevian hologram (47082), receiver of [Dungeon] Into the Flames (9446), at its receiver
+  # location (WorldLocation2 45073).
+  @flames_receiver 47_082
+  @flames_receiver_at {112.02, -873.84, 58.15}
+
   @doc "The dungeon's public event."
   def public_event, do: @event
+
+  @doc "Where the receiver of [Dungeon] Into the Flames stands: `{creature_id, position}`."
+  def flames_receiver, do: {@flames_receiver, @flames_receiver_at}
 
   @impl true
   def on_load(ctx) do
@@ -93,9 +107,9 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
     {[
        {:public_event, :start, @event},
-       # (designed) the briefing objective is a Comm Call talk-to in the client; it completes on entry
-       {:public_event, :advance, @event, @briefing, 1},
+       # (designed) the briefing objective (1695) stays Active: the receiver's activation needs it Active
        {:timer, :blast, @blast_every_ms},
+       {:spawn, @flames_receiver, @flames_receiver_at, %{tag: :flames_receiver, faction: 170}},
        {:log, :info, "Ruins of Kel Voreth started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})"}
      ] ++ doors ++ [door(34_155, :open)], state}
   end

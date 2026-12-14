@@ -1285,6 +1285,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
         spawn_def[:stat_overrides]
       )
 
+    stats = door_stand_state(stats, creature_state)
+
     # Properties - BaseHealth for max health display
     properties =
       cond do
@@ -1472,6 +1474,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   end
 
   defp merge_spawn_stats(stats, _overrides), do: stats
+
+  # A unit a script opened or shut as a door (`{:door, _, :open | :close}`: a Door, or a Simple unit
+  # such as Kel Ulgar's Osun Door, 59905) is created in that StandState, State1 (4) open or State0 (3)
+  # shut, over a captured one, so a player who comes into view later sees it as it is.
+  defp door_stand_state(stats, %{door_open: open?}) when is_boolean(open?),
+    do: List.keystore(stats, @stat_stand_state, 0, {@stat_stand_state, @stat_type_data, if(open?, do: 4, else: 3)})
+
+  defp door_stand_state(stats, _creature_state), do: stats
 
   defp spawn_entity_type(spawn_def) do
     case spawn_def[:entity_type] do

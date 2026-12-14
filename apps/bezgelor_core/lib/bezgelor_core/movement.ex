@@ -239,6 +239,41 @@ defmodule BezgelorCore.Movement do
     find_position_at_distance(path, target_distance, 0.0)
   end
 
+  @doc """
+  The part of a path still ahead at a given progress (0.0 to 1.0 of its length): the
+  position reached there, then every later point of the path, so a unit sent it carries on
+  along the same route (round its corners) to the same end.
+  """
+  @spec remaining_path(path(), float()) :: path()
+  def remaining_path([_, _ | _] = path, progress) do
+    target = path_length(path) * min(max(progress, 0.0), 1.0)
+    drop_travelled(path, target, 0.0)
+  end
+
+  def remaining_path(path, _progress), do: path
+
+  defp drop_travelled([last], _target, _accumulated), do: [last]
+
+  defp drop_travelled([{x1, y1, z1} = current, {x2, y2, z2} = next | rest], target, accumulated) do
+    v1 = %Vector3{x: x1, y: y1, z: z1}
+    v2 = %Vector3{x: x2, y: y2, z: z2}
+    segment_length = Vector3.distance(v1, v2)
+
+    cond do
+      accumulated + segment_length <= target ->
+        drop_travelled([next | rest], target, accumulated + segment_length)
+
+      target <= accumulated ->
+        [current, next | rest]
+
+      true ->
+        along =
+          Vector3.multiply(Vector3.subtract(v2, v1), (target - accumulated) / segment_length)
+
+        [Vector3.to_tuple(Vector3.add(v1, along)), next | rest]
+    end
+  end
+
   defp find_position_at_distance([current], _target, _accumulated), do: current
 
   defp find_position_at_distance([{x1, y1, z1} = _current, {x2, y2, z2} = next | rest], target, accumulated) do

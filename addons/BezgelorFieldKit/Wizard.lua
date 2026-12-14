@@ -31,11 +31,28 @@ local ktHints = {
 	DoneStep = "",
 }
 -- Areas whose details step has something to ask.
-local ktDetailAreas = { quest = true, combat = true, npc = true }
+local ktDetailAreas = { quest = true, combat = true, npc = true, challenge = true }
+
+local function serverAreas(self)
+	local tHello = self.link and self.link:Hello()
+	return tHello and tHello.bug and tHello.bug.areas
+end
 
 local function areas(self)
-	local tHello = self.link and self.link:Hello()
-	return (tHello and tHello.bug and tHello.bug.areas) or FK.DefaultAreas
+	return serverAreas(self) or FK.DefaultAreas
+end
+
+-- A player can start a challenge report before an older server sends its list of areas.
+local function fallbackReason(self)
+	if not self.link:IsOnline() then
+		return "The Field Kit is not connected"
+	end
+	if self.tBug.area == "challenge" then
+		for _, tArea in ipairs(serverAreas(self) or {}) do
+			if tArea.id == "challenge" then return nil end
+		end
+		return "This server does not offer challenge reports"
+	end
 end
 
 local function issues(self)
@@ -85,6 +102,8 @@ function FieldKit:WizardOnStatus(strState)
 	wndMine:SetTooltip(bOnline and "Typed: /c bug status" or "Waiting for the server: your reports show here once connected.")
 	if self.tBug and self.tBug.step == "AreaStep" then
 		self:WizardDrawAreas()
+	elseif self.tBug and self.tBug.step == "DetailStep" and bOnline and self.tBug.area == "challenge" then
+		self:WizardFetchContext()
 	end
 end
 
@@ -101,7 +120,15 @@ function FieldKit:WizardShow(strStep)
 	local nIndex = ({ AreaStep = 1, DetailStep = 2, DescribeStep = 3, ReviewStep = 4 })[strStep]
 	local strCount = nIndex and string.format("Step %d of 4: ", nIndex) or ""
 	self.wndBug:FindChild("StepTitle"):SetText(strCount .. ktTitles[strStep])
-	self.wndBug:FindChild("StepHint"):SetText(ktHints[strStep])
+	local strHint = ktHints[strStep]
+	if self.tBug.area == "challenge" then
+		if strStep == "DetailStep" then
+			strHint = "Pick a Challenge or press Next to describe it without choosing one."
+		elseif strStep == "DescribeStep" and not self.tBug.challenge then
+			strHint = "Describe what happened. Include the Challenge name and zone if you know them."
+		end
+	end
+	self.wndBug:FindChild("StepHint"):SetText(strHint)
 
 	local wndBack = self.wndBug:FindChild("BackBtn")
 	local wndNext = self.wndBug:FindChild("NextBtn")
@@ -191,7 +218,7 @@ function FieldKit:WizardFromQuest(nQuestId, strTitle, nIndex, tWhyLines)
 
 	if not tWhyLines and self.link:IsOnline() then
 		self.link:Request("why.quest", { quest_id = nQuestId, objective = nIndex }, function(tReply)
-			if tReply.ok and self.tBug == tBug then
+			if tReply.ok and self.tBug == tBug and tBug.quest and tBug.quest.id == nQuestId and tBug.objective == nIndex then
 				tBug.why = tReply.lines
 			end
 		end)
@@ -230,7 +257,11 @@ function FieldKit:WizardOnListItem(wndControl, tData)
 	if tData.kind == "area" then
 		if tBug.area ~= tData.id then
 			tBug.quest, tBug.issue, tBug.ability = nil, nil, nil
+			tBug.challenge, tBug.context, tBug.contextRequest = nil, nil, nil
 			tBug.objective, tBug.origin, tBug.why = nil, nil, nil
+			if tData.id == "challenge" then
+				tBug.unit = nil
+			end
 		end
 		tBug.area = tData.id
 	elseif tData.kind == "quest" then
@@ -239,6 +270,8 @@ function FieldKit:WizardOnListItem(wndControl, tData)
 			tBug.objective, tBug.why = nil, nil
 		end
 		tBug.quest = tData.id and { id = tData.id, title = tData.title } or nil
+	elseif tData.kind == "challenge" then
+		tBug.challenge = tData.id and tData or nil
 	elseif tData.kind == "issue" then
 		tBug.issue = tData.id
 	elseif tData.kind == "ability" then
@@ -257,7 +290,7 @@ function FieldKit:WizardDrawAreas()
 end
 
 -----------------------------------------------------------------------------------------------
--- The details step: quest and problem, ability, creature
+-- The details step: quest and problem, challenge, ability, creature
 -----------------------------------------------------------------------------------------------
 
 -- The tracked quests first, then the rest of the log (the client knows these without asking).
@@ -269,8 +302,13 @@ function FieldKit:WizardQuestsFromLog()
 	return tQuests
 end
 
+local function challengeName(tChallenge)
+	return (tChallenge.title or "Challenge") .. " (#" .. tChallenge.id .. ")"
+end
+
 function FieldKit:WizardDrawDetails()
 	local tBug = self.tBug
+	local tContext = tBug.context or {}
 	local wndList = self.wndBug:FindChild("DetailList")
 	wndList:DestroyChildren()
 
@@ -282,7 +320,7 @@ function FieldKit:WizardDrawDetails()
 			self:WizardAddItem(wndList, tQuest.title or ("Quest " .. tQuest.id), { kind = "quest", id = tQuest.id, title = tQuest.title },
 				tBug.quest and tBug.quest.id == tQuest.id)
 		end
-		for _, tQuest in ipairs((self.tContext and self.tContext.quests) or {}) do
+		for _, tQuest in ipairs(tContext.quests or {}) do
 			if not tSeen[tQuest.id] then
 				self:WizardAddItem(wndList, tQuest.title or ("Quest " .. tQuest.id), { kind = "quest", id = tQuest.id, title = tQuest.title },
 					tBug.quest and tBug.quest.id == tQuest.id)
@@ -294,9 +332,23 @@ function FieldKit:WizardDrawDetails()
 		for _, tIssue in ipairs(issues(self)) do
 			self:WizardAddItem(wndList, tIssue.label, { kind = "issue", id = tIssue.id }, tBug.issue == tIssue.id)
 		end
+	elseif tBug.area == "challenge" then
+		self:WizardAddHeader(wndList, "Which challenge? (optional)")
+		local bListed = false
+		for _, tChallenge in ipairs(tContext.challenges or {}) do
+			local bSelected = tBug.challenge and tBug.challenge.id == tChallenge.id
+			local strText = challengeName(tChallenge) .. (tChallenge.active and " (active)" or "")
+			self:WizardAddItem(wndList, strText, { kind = "challenge", id = tChallenge.id, title = tChallenge.title }, bSelected)
+			bListed = bListed or bSelected
+		end
+		-- Going back after the timer ran out must still show the player's choice.
+		if tBug.challenge and not bListed then
+			self:WizardAddItem(wndList, challengeName(tBug.challenge), tBug.challenge, true)
+		end
+		self:WizardAddItem(wndList, "Not listed or unsure. I'll describe it.", { kind = "challenge" }, tBug.challenge == nil)
 	elseif tBug.area == "combat" then
 		self:WizardAddHeader(wndList, "Which ability? (the ones you used last)")
-		local tAbilities = (self.tContext and self.tContext.abilities) or {}
+		local tAbilities = tContext.abilities or {}
 		if #tAbilities == 0 then
 			self:WizardAddHeader(wndList, "None used in the last few minutes.")
 		end
@@ -316,17 +368,19 @@ function FieldKit:WizardDrawDetails()
 	self:WizardDrawTarget()
 end
 
--- Ask the server what /c bug would offer (your active quests, recent abilities, target).
+-- Ask the server what /c bug would offer (quests, challenges, recent abilities, target).
 function FieldKit:WizardFetchContext()
-	if not self.link:IsOnline() then
+	if fallbackReason(self) then
 		return
 	end
-	self.link:Request("bug.context", {}, function(tReply)
-		if tReply.ok then
-			self.tContext = tReply.data
-			if self.tBug.step == "DetailStep" then
-				self:WizardDrawDetails()
-			end
+	local tBug = self.tBug
+	local tArgs = tBug.area == "challenge" and { area = "challenge" } or {}
+	-- Each visit gets its own request. A late reply after Back must not replace the current list.
+	tBug.contextRequest = tArgs
+	self.link:Request("bug.context", tArgs, function(tReply)
+		if tReply.ok and self.tBug == tBug and tBug.step == "DetailStep" and tBug.contextRequest == tArgs then
+			tBug.context = tReply.data
+			self:WizardDrawDetails()
 		end
 	end)
 end
@@ -406,6 +460,9 @@ function FieldKit:WizardSummary()
 	if tBug.quest then
 		tLines[#tLines + 1] = "Quest: " .. (tBug.quest.title or ("quest " .. tBug.quest.id))
 	end
+	if tBug.challenge then
+		tLines[#tLines + 1] = "Challenge: " .. challengeName(tBug.challenge)
+	end
 	if tBug.objective then
 		tLines[#tLines + 1] = "Step: " .. (tBug.objective + 1)
 	end
@@ -433,9 +490,10 @@ end
 
 function FieldKit:WizardDrawReview()
 	local tLines = self:WizardSummary()
-	if not self.link:IsOnline() then
+	local strReason = fallbackReason(self)
+	if strReason then
 		tLines[#tLines + 1] = ""
-		tLines[#tLines + 1] = "The Field Kit is not connected, so this goes through the game's own Report a Bug message."
+		tLines[#tLines + 1] = strReason .. ", so this goes through the game's own Report a Bug message."
 	end
 	self.wndBug:FindChild("ReviewText"):SetText(table.concat(tLines, "\n"))
 end
@@ -446,7 +504,7 @@ end
 
 function FieldKit:WizardSend()
 	local tBug = self.tBug
-	if not self.link:IsOnline() then
+	if fallbackReason(self) then
 		self:WizardSendFallback()
 		return
 	end
@@ -457,6 +515,7 @@ function FieldKit:WizardSend()
 		area = tBug.area,
 		issue = tBug.issue,
 		quest_id = tBug.quest and tBug.quest.id or nil,
+		challenge_id = tBug.challenge and tBug.challenge.id or nil,
 		ability_id = tBug.ability and tBug.ability.id or nil,
 		unit_id = (tBug.unit and (tBug.area == "combat" or tBug.area == "npc" or tBug.origin)) and tBug.unit.id or nil,
 		description = tBug.description or "",
@@ -480,11 +539,25 @@ function FieldKit:WizardSend()
 	end)
 end
 
--- The server does not answer the Field Kit: send the client's own report (GameLib.ReportBug),
+-- Lua 5.1 string indices count bytes. Cut at the start of the first unwanted UTF-8 character.
+local function firstCharacters(strText, nMax)
+	for i in strText:gmatch("()[^\128-\191]") do
+		if nMax == 0 then return strText:sub(1, i - 1) end
+		nMax = nMax - 1
+	end
+	return strText
+end
+
+-- The server cannot take this Field Kit report: send the client's own report (GameLib.ReportBug),
 -- which the server files as a report too, from the client's window.
 function FieldKit:WizardSendFallback()
 	local tBug = self.tBug
 	local strText = tBug.description or ""
+	if tBug.area == "challenge" then
+		-- The native report has only a quest id. Put the challenge first so it survives the text limit.
+		local strId = tBug.challenge and (" #" .. tBug.challenge.id) or ""
+		strText = "[Challenge" .. strId .. "] " .. strText
+	end
 	local tExtra = {}
 	if tBug.issue then
 		tExtra[#tExtra + 1] = labelOf(issues(self), tBug.issue)
@@ -495,7 +568,7 @@ function FieldKit:WizardSendFallback()
 	if #tExtra > 0 then
 		strText = strText .. " [" .. table.concat(tExtra, "; ") .. "]"
 	end
-	strText = strText:sub(1, maxDescription(self))
+	strText = firstCharacters(strText, maxDescription(self))
 
 	local unit = tBug.unit and tBug.unit.object
 	if unit and not unit:IsValid() then

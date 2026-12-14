@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# bezgelor-chat-archive: keep an instance's chat log for good, off the server.
+#
+# The game deletes chat log rows after CHAT_LOG_RETENTION_DAYS (/etc/bezgelor/NAME.env). Before
+# that, this copies each UTC day of rows to a gzipped CSV under BACKUP_DIR/chat-archive/NAME/YYYY/
+# (root only, 0600), then off the server with `bezgelor-offsite archive chat-NAME FILE`: an
+# encrypted restic snapshot on the Storage Box that bezgelor-offsite prune never forgets. The
+# local copies are kept too; nothing here deletes anything.
+#
+# Usage: bezgelor-chat-archive --instance NAME [YYYY-MM-DD ...]
+#   With no day it archives the last two whole days (UTC), so one missed night costs nothing. A day archived again is simply copied again (restic
+#   deduplicates), so a rerun is safe. bezgelor-chat-archive@NAME.timer runs it nightly.
+#
+# Restore a day: bezgelor-offsite archive-list chat-NAME, then
+#   restic restore <snapshot> --target DIR (with the repository settings bezgelor-offsite uses),
+#   or read the local copy with zcat.
+set -euo pipefail
+
+CONF_DIR="${CONF_DIR:-/etc/bezgelor}"
+OFFSITE="${OFFSITE:-/usr/local/sbin/bezgelor-offsite}"
+die() {
+  echo "bezgelor-chat-archive: $*" >&2
+  exit 1
+}
+
+INSTANCE=""
+DAYS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --instance)
+      [ $# -ge 2 ] || die "--instance needs a name"
+      INSTANCE="$2"
+      shift 2
+      ;;
+    -h | --help)
+      sed -n '2,17p' "$0"
+      exit 0
+      ;;
+    *)
+      DAYS+=("$1")
+      shift
+      ;;
+  esac
+done
+[[ "$INSTANCE" =~ ^[a-z][a-z0-9-]{0,30}$ ]] || die "invalid instance name: ${INSTANCE:-<none>}"
+[ ${#DAYS[@]} -gt 0 ] || DAYS=("$(date -u -d "2 days ago" +%F)" "$(date -u -d yesterday +%F)")
+
+ENV_FILE="$CONF_DIR/$INSTANCE.env"
+for settings in "$CONF_DIR/backup.env" "$CONF_DIR/$INSTANCE.backup.env"; do
+  # shellcheck disable=SC1090
+  [ -f "$settings" ] && . "$settings"
+done
+ARCHIVE_DIR="${BACKUP_DIR:-/var/backups/bezgelor}/chat-archive/$INSTANCE"
+
+DB_URL="$(sed -n 's/^DATABASE_URL=//p' "$ENV_FILE" 2>/dev/null | tail -n1)"
+[ -n "$DB_URL" ] || die "no DATABASE_URL in $ENV_FILE (is there an instance $INSTANCE?)"
+DB="$(printf '%s' "$DB_URL" | sed -n 's|^[a-z]*://[^/]*/\([^?]*\).*|\1|p')"
+[[ "$DB" =~ ^[A-Za-z0-9_]+$ ]] || die "cannot read the database name from DATABASE_URL in $ENV_FILE"
+
+umask 077
+for day in "${DAYS[@]}"; do
+  [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && date -u -d "$day" >/dev/null 2>&1 ||
+    die "not a day (YYYY-MM-DD): $day"
+  dir="$ARCHIVE_DIR/${day:0:4}"
+  install -d -m 0700 "$dir"
+  file="$dir/$INSTANCE-chat-$day.csv.gz"
+  # inserted_at is UTC. Ordered by id, so the same day always gives the same file.
+  runuser -u postgres -- psql -X -q -d "$DB" -v ON_ERROR_STOP=1 -c "\\copy (
+      select id, inserted_at, channel_type, chat_id, channel_name, sender_character_id,
+             sender_account_id, sender_name, recipient_character_id, recipient_name, gm, text
+      from chat_logs
+      where inserted_at >= date '$day' and inserted_at < date '$day' + 1
+      order by id) to stdout with (format csv, header)" | gzip -9n >"$file.partial"
+  mv "$file.partial" "$file"
+  rows=$(($(zcat "$file" | wc -l) - 1))
+  echo "$day: $rows chat lines in $file"
+  "$OFFSITE" archive "chat-$INSTANCE" "$file"
+done

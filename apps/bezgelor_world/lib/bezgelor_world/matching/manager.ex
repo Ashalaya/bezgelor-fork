@@ -442,14 +442,17 @@ defmodule BezgelorWorld.Matching.Manager do
   defp make_instance(match, group_id) do
     pvp? = Rules.pvp?(match.match_type)
 
+    kind = Instances.Rules.kind(match.world_id)
+
     req = %{
       character_id: match.leader,
       group_id: group_id,
       world_id: match.world_id,
-      kind: Instances.Rules.kind(match.world_id),
+      kind: kind,
       difficulty: match.difficulty,
       prime_level: match.prime_level,
-      rally: false,
+      # Normal dungeons and adventures from the Group Finder are rallied (retail).
+      rally: BezgelorWorld.LevelScaling.group_finder_rally?(kind, match.difficulty),
       max_players: if(pvp?, do: 2 * match.team_size, else: max(Instances.Rules.max_players(match.world_id), match.team_size)),
       owner: if(pvp?, do: {:match, match.id}),
       lockout: Instances.Rules.lockout_period(match.world_id),
