@@ -10,12 +10,13 @@ defmodule BezgelorWorld.Quest.StepForms do
   casts 36424: in retail the server's script did, at the talk. Without it the player kept their own look and
   had no Sense or Dig on a bar (reports on GitHub #1075).
 
-  The rule (`rules/0`), read from the tables: a spell with an ActionBarSet effect (0x17) whose
-  ActionBarShortcutSet holds the spell of a SpellSuccess objective `index` > 0 of a quest is that quest's
-  form from step `index` on. The player is put under it (casts it on itself) when the step before is
+  The rule (`rules/0`), read from the tables: a spell with a Disguise effect (0x1F) and an ActionBarSet
+  effect (0x17) whose ActionBarShortcutSet holds the spell of a SpellSuccess objective `index` > 0 of a
+  quest is that quest's form from step `index` on. The player is put under it (casts it on itself) when the step before is
   complete while the quest is Accepted, and it is taken off when the quest is no longer Accepted (the last
   dig makes it Achieved; an abandon). Over the client data the rule finds Sylvan Test of Spirit's
-  36424 only. When the form goes is designed (docs/design/designed-values.md, "Quest abilities"):
+  36424 only. (Without the Disguise it would also take 36487 "Q6904 Activate Aromatic Explosive", whose bar
+  327 holds the spell of step 1 of quest 6903: no form, and tagged for another quest, so not this rule's.) When the form goes is designed (docs/design/designed-values.md, "Quest abilities"):
   retail's "Leave Vind" (38035) is only a RavelSignal to its script.
   """
 
@@ -23,6 +24,7 @@ defmodule BezgelorWorld.Quest.StepForms do
   alias BezgelorWorld.Quest.{Abilities, Info, QuestLog}
 
   @action_bar_set 0x17
+  @disguise 0x1F
   # ActionBarShortcutSet button types that name a Spell4.
   @spell_buttons [6, 7, 10]
   @accepted 1
@@ -75,9 +77,13 @@ defmodule BezgelorWorld.Quest.StepForms do
   end
 
   defp build(effects) do
+    disguises =
+      for e <- effects, Map.get(e, :effectType) == @disguise, into: MapSet.new(), do: e.spellId
+
     setters =
       for e <- effects,
           Map.get(e, :effectType) == @action_bar_set,
+          MapSet.member?(disguises, e.spellId),
           set = Map.get(e, :dataBits00, 0) || 0,
           set > 0,
           uniq: true,

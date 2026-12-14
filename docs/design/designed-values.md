@@ -4364,8 +4364,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   which holds Sense (36715, the next step's SpellSuccess spell), Dig (38040)
   and Jump Hover (37447). Nothing in the client data casts 36424; retail's
   script did at the talk, so players kept their own look and had no vind bar.
-  The rule (`BezgelorWorld.Quest.StepForms`): a spell with an ActionBarSet
-  effect whose set holds the spell of a SpellSuccess objective `i` > 0 of a
+  The rule (`BezgelorWorld.Quest.StepForms`): a spell with a Disguise and an
+  ActionBarSet effect whose set holds the spell of a SpellSuccess objective `i` > 0 of a
   quest is the quest's form from step `i` on; the player casts it on itself
   when step `i - 1` is complete while the quest is Accepted, again on entering
   a zone, and it is taken off when the quest is no longer Accepted (the last

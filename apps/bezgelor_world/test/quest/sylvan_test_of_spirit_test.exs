@@ -179,6 +179,23 @@ defmodule BezgelorWorld.Quest.SylvanTestOfSpiritTest do
       # Its ActionBarSet: Sense, Dig and Jump Hover on the player's bar.
       assert Enum.any?(collect_packets(300), &match?({:server_show_action_bar, _}, &1))
 
+      # Sense, the bar's first button (slot 0, index 0), casts and does the Sense step; its
+      # SummonCreature row for the first open dig puts that dig's Scent Trail unit (33496).
+      assert :cast ==
+               Instance.bar_button(zone, guid, %{
+                 set: 0,
+                 index: 0,
+                 target: 0,
+                 position: @yaenna_at,
+                 client_cast_id: 21
+               })
+
+      assert eventually(fn -> Enum.at(quest(id)[:objectives], 1) == 1 end, 5_000),
+             "Sense from the vind bar does the Sense step"
+
+      assert creatures_of(zone, 33_496, @yaenna_at, 10.0) != [],
+             "the Scent Trail of the first dig is put by the player"
+
       Instance.quest_abandon(zone, guid, @quest)
 
       assert eventually(fn -> @vind_form not in auras(zone, guid) end, 2_000),
