@@ -265,6 +265,28 @@ defmodule BezgelorWorld.Zone.MobilityZoneTest do
     CreatureViewers.remove(creature, conn)
   end
 
+  # GitHub #2169: a player in Sprint mode who died in a fight lost the free sprint when the fight began, and the
+  # fight's end, while dead, gave it no sprint back: woken where they lay, they ran at the plain speed until a fight
+  # came and went.
+  test "woken where they lay, a player in Sprint mode sprints again", %{zone: zone} do
+    enter(zone, connection())
+    collect_until(&stat_is?(&1, @stat_dash, fn v -> v == 200.0 end))
+    Instance.mobility(zone, @guid, {:move_speed, 2})
+    collect_until(&(move_speed(&1) == 1.5))
+
+    # In combat the free sprint stops; the player dies, and the fight ends while they are dead.
+    Instance.mobility(zone, @guid, {:combat, true})
+    collect_until(&(move_speed(&1) == 1.0))
+    assert {:ok, :killed} = Instance.death_admin(zone, @guid, :kill)
+    Instance.mobility(zone, @guid, {:combat, false})
+    collect_for(300)
+    refute has_aura?(zone, 80_529)
+
+    Instance.resurrect(zone, @guid, BezgelorWorld.Death.flag(:wake_here))
+    collect_until(&(move_speed(&1) == 1.5))
+    assert has_aura?(zone, 80_529)
+  end
+
   test "sprint and dash are refused while dead", %{zone: zone} do
     enter(zone, connection())
     collect_until(&stat_is?(&1, @stat_dash, fn v -> v == 200.0 end))
