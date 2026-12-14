@@ -192,7 +192,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
     end
 
     test "stage 3 follows the table for all nine pairs; a pair outside it draws one of the three; the env fixes it" do
-      # reported: the guides and a community tester (seven pairs); the last two follow the missions' kinds (guess)
+      # reported: the guide and retail videos (seven pairs); the last two follow the missions' kinds (guess)
       assert Adventure.third(420, 424) == 426
       assert Adventure.third(421, 424) == 427
       assert Adventure.third(420, 425) == 427
