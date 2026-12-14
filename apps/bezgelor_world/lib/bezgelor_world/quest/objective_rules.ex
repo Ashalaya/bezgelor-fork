@@ -1061,7 +1061,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @spec approach_radius(non_neg_integer()) :: float() | nil
   def approach_radius(creature_id) do
     if approach_unit?(creature_id),
-      do: BezgelorWorld.Spell.Unit.hit_radius(creature_id) + @approach_reach
+      do: BezgelorWorld.Spell.Unit.hit_radius(creature_id) + approach_reach(creature_id)
   end
 
   @doc "How far above and below its spawn point an approach unit's column reaches: its hit radius, at least #{@approach_height} m."
