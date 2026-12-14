@@ -14,6 +14,10 @@ defmodule BezgelorWorld.Script.Commands do
       (#{Enum.join(~w(northern_wilds everstar crimson levian tutorial), ", ")})
     * `/c script damage <percent>` - your target loses that share of its
       maximum health, dealt by you (health phases, kill credit)
+    * `/c script interrupt` - your target's cast stops as if an interrupt got through its armor (a
+      Protogames boss drops its shield, Moment of Opportunity)
+    * `/c script aura [off] <spell id>` - a spell's aura on yourself, as a script's `aura`/`unaura` puts it on (to try
+      a scene's buff before writing it into a stage)
     * `/c script where` - your position as the server has it
     * `/c script mark [label]` - note where you stand and how you face in a list of the world (`marks` shows
       it, `mark clear` empties it); for sending many positions at once (`mark/3`)
@@ -39,7 +43,7 @@ defmodule BezgelorWorld.Script.Commands do
   }
 
   @usage "Usage: /c script list | errors | reload | signal <name> [boss] | cinematic <" <>
-           Enum.join(Map.keys(@cinematics) |> Enum.sort(), "|") <> "> | damage <percent> | where | mark [label] | marks [show [creature id] | hide] | mark clear | aura [off] <spell id>"
+           Enum.join(Map.keys(@cinematics) |> Enum.sort(), "|") <> "> | damage <percent> | interrupt | where | mark [label] | marks [show [creature id] | hide] | mark clear | aura [off] <spell id>"
 
   @doc "Cinematic names for `/c script cinematic` (and the portal)."
   def cinematics, do: @cinematics
@@ -96,6 +100,14 @@ defmodule BezgelorWorld.Script.Commands do
 
       :error ->
         @usage
+    end
+  end
+
+  def run(["interrupt"], zone, guid) do
+    case Instance.scripts(zone, {:interrupt_target, guid}) do
+      :ok -> "Your target's cast was interrupted (GM)."
+      {:error, :not_casting} -> "Your target is not casting anything right now."
+      {:error, :no_target} -> "Target a creature first."
     end
   end
 
