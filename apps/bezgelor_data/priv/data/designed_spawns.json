@@ -17765,16 +17765,16 @@
    "creature_id": 16655,
    "entity_type": 10,
    "position": [
-    2961.434,
-    -815.135,
-    -4964.778
+    2593.319,
+    -870.609,
+    -4723.718
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 948,
+   "area_id": 1688,
    "display_info": 24699,
    "faction1": 219,
    "faction2": 219,
@@ -17782,7 +17782,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4530,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 6170 (marker WorldLocation2 20373)",
+   "basis": "top-up to count 4 for objective 6170 on a point of QuestDirection 791 (WorldLocation2 12374), one of which a captured unit stands on",
    "provenance": "derived"
   },
   {
@@ -17790,16 +17790,16 @@
    "creature_id": 16655,
    "entity_type": 10,
    "position": [
-    2964.434,
-    -815.135,
-    -4961.778
+    2681.906,
+    -873.828,
+    -4812.5
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 948,
+   "area_id": 1688,
    "display_info": 24699,
    "faction1": 219,
    "faction2": 219,
@@ -17807,7 +17807,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4530,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 6170 (marker WorldLocation2 20373)",
+   "basis": "top-up to count 4 for objective 6170 on a point of QuestDirection 791 (WorldLocation2 12373), one of which a captured unit stands on",
    "provenance": "derived"
   },
   {
@@ -17815,16 +17815,16 @@
    "creature_id": 16655,
    "entity_type": 10,
    "position": [
-    2967.434,
-    -815.135,
-    -4964.778
+    2778.5,
+    -853.281,
+    -4942.0
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 948,
+   "area_id": 1689,
    "display_info": 24699,
    "faction1": 219,
    "faction2": 219,
@@ -17832,7 +17832,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4530,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 6170 (marker WorldLocation2 20373)",
+   "basis": "top-up to count 4 for objective 6170 on a point of QuestDirection 791 (WorldLocation2 12372), one of which a captured unit stands on",
    "provenance": "derived"
   },
   {

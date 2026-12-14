@@ -1917,6 +1917,45 @@ def main():
         ],
     }
 
+    # An activation objective whose QuestDirection lists point locations (radius at most DIRECTION_SPOT_RADIUS), one
+    # of which a captured unit of its targets stands on (within DIRECTION_SPOT_MATCH), names its units' own places:
+    # the top-ups stand on the points no unit of its targets holds, in the direction's order, before any marker
+    # ring. Protostar Pure Loftite Survey (4530, objective 6170, checklist of 4 Pure Loftite Veins 16655): the
+    # marker (WorldLocation2 20373, radius 1) is the mouth of Icemaw Cavern, and the three top-ups stood on a 3 m
+    # ring round it, blocking the way in (reports 1563, 1597, 2209). QuestDirection 791 lists four points in the
+    # cavern's sub-zones (12371-12374, radius 1); the captured vein stands 0.3 m from the first.
+    DIRECTION_SPOT_RADIUS = 1.5
+    DIRECTION_SPOT_MATCH = 2.0
+
+    def direction_spots(o, ids):
+        """[(WorldLocation2 row, held?)] of the objective's point direction entries in a world the server
+        spawns, when a captured unit of `ids` stands on one of them; else []."""
+        d = directions.get(o.get('questDirectionId', 0))
+        if not d:
+            return []
+        points = []
+        for i in range(16):
+            e = direction_entries.get(d.get('questDirectionEntryId%02d' % i, 0))
+            w = wl.get(e['worldLocation2Id']) if e else None
+            if w and w['worldId'] in spawn_worlds and w['radius'] <= DIRECTION_SPOT_RADIUS:
+                points.append(w)
+        if not points:
+            return []
+
+        def units(world):
+            return [p for i in ids for p in live_in_world[world].get(i, []) + placed[(world, i)]]
+
+        def held(w):
+            c = (w['position0'], w['position1'], w['position2'])
+            return any(math.dist(tuple(p), c) <= DIRECTION_SPOT_MATCH for p in units(w['worldId']))
+
+        captured = [w for w in points
+                    if any(math.dist(tuple(p), (w['position0'], w['position1'], w['position2'])) <= DIRECTION_SPOT_MATCH
+                           for i in ids for p in live_in_world[w['worldId']].get(i, []))]
+        if not captured:
+            return []
+        return [(w, held(w)) for w in points]
+
     # An activation top-up goes first to the objective's markers that hold the fewest of its
     # units (captured or placed), so no marker the client draws is left empty while another
     # gets a unit it does not need. Production report 829, Risky Riches (7005): "Dig beneath
@@ -2000,6 +2039,18 @@ def main():
                                  '%s: 1.5 m from the captured %s, not on the ring players found inside the cave walls: guess' % (top_up_label(o, count, m0), where),
                                  RESPAWN_MS, repeat=True)
                     continue
+                if role == 'activate':
+                    free = [w for w, held in direction_spots(o, ids) if not held]
+                    for j, w in enumerate(free[:needed]):
+                        d = o['questDirectionId']
+                        if place_on(w['worldId'], ordered[j % len(ordered)], [w], 0, 1, qid, role,
+                                    'top-up to count %d for objective %d on a point of QuestDirection %d '
+                                    '(WorldLocation2 %d), one of which a captured unit stands on'
+                                    % (count, o['ID'], d, w['ID']),
+                                    RESPAWN_MS, repeat=True):
+                            needed -= 1
+                    if needed <= 0:
+                        continue
                 # Ring slots the rules above already used for this objective (one unit of
                 # each member placed so far); the top-up continues after them so it does
                 # not land on the same spot and drop a unit to the 1 m check.

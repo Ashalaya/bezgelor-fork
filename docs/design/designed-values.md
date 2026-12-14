@@ -4888,6 +4888,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Imprisoned Survivors stand 1.5 m from captured units (Skeech Scratcher 11910, Xenobite 15728, Xenobite Egg 12836)
   at their height, not on the 12 m ring round marker 8858, whose units players found inside the cave walls. Where:
   `tools/designed_spawns/generate.py` `TOP_UP_SPOTS`. Status: guess until checked in the client.
+- **Activation top-ups on their direction's points** (2026-12-14, reports 1563, 1597, 2209): an activation objective
+  whose QuestDirection lists point locations (radius at most 1.5), one of which a captured unit of its targets stands
+  on (within 2 m), has its top-ups on the points no unit of its targets holds, in the direction's order, before any
+  ring round its marker. Applies to one objective of the placed quests: Protostar Pure Loftite Survey (4530,
+  objective 6170, four Pure Loftite Veins 16655). Its marker (WorldLocation2 20373, radius 1) is the mouth of Icemaw
+  Cavern, where the three top-ups stood on a 3 m ring and blocked the way in; QuestDirection 791 lists four points in
+  the cavern (12371-12374), and the captured vein stands 0.3 m from the first. The top-ups now stand on the other
+  three. Where: `tools/designed_spawns/generate.py` `direction_spots`. Status: derived; the points' heights are the
+  client's, the floor under them not checked in a client.
 - **Poxbrew Enclave prisoners** (The New Plague, 5618): the three captured Black Hoods Cages
   (Creature2 13276) already take the cure, but the capture has no occupants. Creature2 13284 is
   the Enclave Prisoner for this quest and shares animation prerequisite 8402 with its cage.
