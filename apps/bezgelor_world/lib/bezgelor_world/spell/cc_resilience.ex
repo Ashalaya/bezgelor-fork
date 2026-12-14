@@ -57,5 +57,6 @@ defmodule BezgelorWorld.Spell.CCResilience do
     end
   end
 
-  defp level(unit), do: max(Map.get(unit, :level) || 1, 1)
+  # A scaled player's effective level (`BezgelorWorld.LevelScaling`), else its level.
+  defp level(unit), do: max(Map.get(unit, :combat_level) || Map.get(unit, :level) || 1, 1)
 end

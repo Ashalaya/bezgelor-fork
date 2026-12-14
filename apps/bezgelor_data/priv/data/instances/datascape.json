@@ -41,15 +41,15 @@
   {
    "kind": "start",
    "position": [
-    -44.1,
-    -227.2,
-    -54.2
+    0.0,
+    32.1,
+    0.0
    ],
    "yaw": 0.0,
-   "world_location_id": 47472,
+   "world_location_id": 19279,
    "world_id": 1333,
-   "basis": "WorldLocation2 47472 in the Halls of the Infinite Mind, the destination of the client's own \"Teleport to Halls of the Infinite Mind - Progression Teleporters\" (Spell4 75090, Teleport effect); the same floor (y -227) as the System Daemons anchor 23393 (derived). That the raid starts here and not at WorldLocation2 19279 (the zone origin) is a guess.",
-   "provenance": "derived"
+   "basis": "WorldLocation2 19279 (0, 32.1, 0), above the round platform at the centre of the Halls of the Infinite Mind: retail recordings of the raid show players dropping in onto that platform, and 19279 is the only WorldLocation2 of world 1333 that matches. A drop from here lands on the platform at about y -227.6 (checked in the client). WorldLocation2 47472, the destination of Spell4 75090, was the previous start.",
+   "provenance": "reference"
   },
   {
    "kind": "open_world_portal",

@@ -161,6 +161,14 @@ defmodule BezgelorWorld.Zone.Mounts do
   @spec cast_dismounts?(map() | nil) :: boolean()
   def cast_dismounts?(mount), do: vehicle_bar(mount) == nil
 
+  @doc """
+  Does a hit on the rider take them off `mount`? Yes for an ordinary ride (the ride's combat log
+  entry says so); no for a vehicle whose bar is how its pilot acts (`vehicle_bar/1`): the pilot
+  fights from the saddle, and its bar's abilities are its only actions, as `cast_dismounts?/1`.
+  """
+  @spec damage_dismounts?(map() | nil) :: boolean()
+  def damage_dismounts?(mount), do: vehicle_bar(mount) == nil
+
   @doc "The set `mount` shows in ShortcutSet slot `slot` (`vehicle_bar/1` in the vehicle slot, 0), or nil."
   @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
   def shown_bar(mount, @vehicle_slot), do: vehicle_bar(mount)

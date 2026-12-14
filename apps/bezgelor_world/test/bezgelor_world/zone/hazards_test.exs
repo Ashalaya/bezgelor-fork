@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.HazardsTest do
   @moduledoc """
   Idle hazard units cast their spell while a player is in reach (reports 551 and 1058: the
-  Exo-Lab 71 beam did nothing). Each hazard of the designed list is walked
+  Exo-Lab 71 beam did nothing; report 1448: a Deradune Cactoid never went off). Each hazard of the designed list is walked
   into in a live zone and must hurt the player; out of reach it must do nothing.
   """
   # Real zone timers.
@@ -108,7 +108,9 @@ defmodule BezgelorWorld.Zone.HazardsTest do
         {52_367, "Elderoot Tendril", 167},
         {39_598, "falling rock", 167},
         {38_674, "lightning strike", 167},
-        {46_431, "Bee Swarm", 167}
+        {46_431, "Bee Swarm", 167},
+        {23_155, "Cactoid of Deradune", 166},
+        {48_281, "Cactoid of the Defile", 167}
       ] do
     test "the #{name} (#{creature_id}) hurts a player who walks into it", %{
       zone: zone,

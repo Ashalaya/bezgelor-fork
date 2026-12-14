@@ -4,7 +4,8 @@ defmodule BezgelorWorld.Zone.CombatHooks do
   of `Zone.Instance` (one-line hooks there):
 
     * **Moment of Opportunity.** A creature whose cast (one with a cast bar,
-      Spell4 castTime > 0) is interrupted by crowd control that got through
+      `Spell.CastMethod.duration/1` > 0: a castTime, or a Multiphase spell's
+      phase delays) is interrupted by crowd control that got through
       its interrupt armor gets a Moment of Opportunity: it casts
       "MoO - 4s" (Spell4 30334, CCState 9 Vulnerability on itself for 4 s:
       it can't act and takes 50% more damage, `Spell.DamageCalculator`).
@@ -20,6 +21,7 @@ defmodule BezgelorWorld.Zone.CombatHooks do
 
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.{ServerSpellFinish, ServerSpellInterrupted1}
+  alias BezgelorWorld.Spell.CastMethod
 
   # CastResult CasterMovement: the only result for which the client ends every telegraph of a spell
   # (0x1405a5550 -> 0x14053e1b0; as for a creature that dies mid-cast, `Zone.Instance`).
@@ -32,12 +34,14 @@ defmodule BezgelorWorld.Zone.CombatHooks do
 
   @doc """
   Tell everyone (`broadcast.(opcode, payload)`) that each real cast (one with a
-  cast bar) in `pending` stopped, as `{cast id, Spell4 id}`. A cast that drew a warning area is
+  cast bar, `CastMethod.duration/1`, the test `Spell.Caster.interrupt_under_way/2` stops
+  casts by: a Multiphase spell without a castTime, Flurry of the Buzzbing 35963, has its
+  phases' bar) in `pending` stopped, as `{cast id, Spell4 id}`. A cast that drew a warning area is
   first ended with ServerSpellInterrupted1, since a Finish alone leaves the area filling to its end.
   """
   @spec casts_stopped(map(), (atom(), binary() -> any())) :: [{non_neg_integer(), non_neg_integer()}]
   def casts_stopped(pending, broadcast) do
-    casts = for {id, %{spell4: spell4}} <- pending, (Map.get(spell4, :cast_time) || 0) > 0, do: {id, spell4.id}
+    casts = for {id, %{spell4: spell4}} <- pending, CastMethod.duration(spell4) > 0, do: {id, spell4.id}
 
     for {id, cast} <- pending, match?([_ | _], Map.get(cast, :telegraphs)) do
       packet = %ServerSpellInterrupted1{server_unique_id: id, cast_result: @cast_result_ends_telegraphs, cancel_cast: true}

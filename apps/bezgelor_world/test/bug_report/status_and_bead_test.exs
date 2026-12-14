@@ -99,6 +99,56 @@ defmodule BezgelorWorld.BugReport.StatusAndBeadTest do
       assert "source-client-window" in Bead.labels(report(%{source: "client_window", quest_id: nil}))
     end
 
+    test "a selected challenge is identified in the tracker and reply, with progress for staff" do
+      challenge = %{
+        "id" => 71,
+        "title" => "Pilfering Pearls",
+        "active" => true,
+        "count" => 4,
+        "goal" => 10,
+        "tier" => 1,
+        "remaining_ms" => 4200,
+        "left_area" => true
+      }
+
+      r =
+        report(%{
+          source: "field_kit",
+          area: "challenge",
+          quest_id: nil,
+          issue: nil,
+          context: %{
+            "challenge" => challenge,
+            "target" => %{"kind" => "player", "name" => "Bystander"}
+          },
+          description: "Gwynneth collected more than four"
+        })
+
+      bead = Bead.build(r)
+      assert "area-challenge" in bead.labels
+      assert "challenge-71" in bead.labels
+      assert bead.title =~ "Pilfering Pearls (id 71)"
+      assert bead.description =~ "Pilfering Pearls (id 71)"
+      assert bead.description =~ "progress 4/10, tier 1, 4200 ms left, outside the area"
+      refute bead.title =~ "Gwynneth"
+      refute bead.description =~ "Gwynneth"
+      refute bead.description =~ "Bystander"
+
+      {_, body} = Replies.text(r, "fixed")
+      assert body =~ "Pilfering Pearls (id 71)"
+      refute body =~ "4200 ms"
+    end
+
+    test "a challenge without a selection keeps its area and no challenge label" do
+      r = report(%{area: "challenge", quest_id: nil, issue: nil, context: %{}})
+      bead = Bead.build(r)
+      assert "area-challenge" in bead.labels
+      refute Enum.any?(bead.labels, &String.starts_with?(&1, "challenge-"))
+      assert bead.title =~ "Challenges"
+      refute bead.title =~ "Gwynneth"
+      refute bead.description =~ "State unavailable"
+    end
+
     test "the description carries the context but never the character's name, account or addresses" do
       text = Bead.description(report())
       assert text =~ "Hunting Nex"
