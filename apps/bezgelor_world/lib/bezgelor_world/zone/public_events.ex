@@ -614,7 +614,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     if map_size(pe.events) == 0 do
       state
     else
-      groups = Relations.target_groups(cid)
+      # A veteran twin counts for its normal row's TargetGroups (`BezgelorData.Instances.normal_rows/1`).
+      groups =
+        [cid | BezgelorData.Instances.normal_rows(cid)]
+        |> Enum.flat_map(&Relations.target_groups/1)
+        |> Enum.uniq()
+
       killer = Enum.find(List.wrap(credited), &Map.has_key?(state.player_info, &1))
 
       Enum.reduce(Map.keys(pe.events), state, fn id, state ->

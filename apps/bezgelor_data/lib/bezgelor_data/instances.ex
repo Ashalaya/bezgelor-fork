@@ -259,6 +259,38 @@ defmodule BezgelorData.Instances do
     ArgumentError -> nil
   end
 
+  @doc """
+  The normal Creature2 rows a veteran row stands for: the instance documents pair them as
+  `%{"normal" => n, "veteran" => v}` (under `creature_id`, `creature`, `creatures` or `spawn`).
+  `[]` for a row that is no veteran twin. A kill objective names the normal rows (TargetGroups
+  such as Fragment Zero's 12254 list no veteran Skeech), so the kill of a veteran twin counts as
+  its normal row's (`BezgelorWorld.Zone.PublicEvents.creature_killed/4`).
+  """
+  @spec normal_rows(non_neg_integer()) :: [non_neg_integer()]
+  def normal_rows(creature_id), do: Map.get(data().normal_rows, creature_id, [])
+
+  @twin_keys ~w(creature_id creature creatures spawn)
+
+  defp twin_index(all) do
+    all
+    |> Enum.flat_map(&twins(&1, nil))
+    |> Enum.uniq()
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+  end
+
+  defp twins(%{} = map, parent) do
+    own =
+      case map do
+        %{"normal" => n, "veteran" => v} when parent in @twin_keys and is_integer(n) and is_integer(v) and n != v -> [{v, n}]
+        _ -> []
+      end
+
+    own ++ Enum.flat_map(map, fn {k, v} -> twins(v, k) end)
+  end
+
+  defp twins(list, parent) when is_list(list), do: Enum.flat_map(list, &twins(&1, parent))
+  defp twins(_, _), do: []
+
   defp creature(%{} = ids, :veteran), do: ids["veteran"] || ids["normal"]
   defp creature(%{} = ids, _), do: ids["normal"] || ids["veteran"]
   defp creature(id, _) when is_integer(id), do: id
@@ -352,7 +384,8 @@ defmodule BezgelorData.Instances do
         |> Enum.reverse()
         |> Map.new(&{&1["world_id"], &1}),
       files: Map.new(entries, fn {file, i} -> {i["slug"], file} end),
-      portals: portal_index(all)
+      portals: portal_index(all),
+      normal_rows: twin_index(all)
     }
   end
 
