@@ -17210,6 +17210,59 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   Tactical), which gives the last two (guess). The vote after stage 3 and the finale after stage 4 follow PublicEventVote 47/48/49 (derived) and
   GameSkinny. Where: `routes.branches`; a pair outside the table draws one of the three, `Application` env `:hycrest_third` fixes it. Status:
   reference / derived / guess.
+- **The intro drop ship sets off 10 s after the first arrival and flies its loop round and round, with the Caretaker and then
+  Dawson on its deck; its door opens 59 s after the arrival.** Basis: a client test against a retail video
+  (https://www.youtube.com/watch?v=z-pT1XFYwZU: the Caretaker appears and says "Are you prepared? Then let us begin." (745369),
+  the ship sets off 10 s later and players who come later join it in flight, his communicator lines with 745370 between them,
+  he goes at 35 s, Dawson appears at 36 s and says 162291, 162292, 455316, the door opens at 59 s and the ship flies on while
+  the group jumps). The loop is Spline2 4643 (184 s, 17 nodes, its own node times and facings; derived) in loop mode 2. The
+  moments of the lines between those times are ours. The doors are units of their own (18338 and 28509 "Dominion
+  Transport Door - Right / Left - Platform - Hycrest Adventure", Platform units; derived), spawned where a client test fitted
+  them to a ship on the ground, carried over to the parked ship, and riding it, opened with StandState 4 (a client test: they open; a client test showed StandState 5 on the
+  ship itself takes its floor away). A unit spawned with `ride` stands
+  on the ship (SetPlatform and its place relative to it, as a player's client does) and the server moves its own record of it
+  each creature tick; the ship's facing for riders is taken between its nodes' facings by time (ours). A player put back into
+  the hold is put on the hold's place on the flying ship (`{:on_platform, ...}`), and so is a player who enters after it
+  set off (the instance start's `on_platform`, `Zone.Instance.carried_point/3`). Every player arriving in the hold (within 10 m of its height; not one a GM puts elsewhere) is taken into the
+  server's hands 0.3 s after arrival and held there for 2 s (a client test: enough), moved to where the hold will then be (a push with a
+  `flight` of `hold: true`), since a client test saw the first player fall through the ship the client had not loaded yet,
+  also after a loading screen (ours). A player standing on the flying ship is shown on it (SetPlatform and its place on it) to a player who comes into
+  view, and again 0.5, 2 and 5 s later, and to all who see it 0.5 s after it got on, since a client test saw two players
+  on the ship see each other only after the jump (a client drops what stands on a unit it has not created yet, ours). The Caretaker's lines open with `$(self.visual=N)`, a VisualEffect whose sound
+  event is the voice-over; it is played on him as well, since a client test heard none (ours). Where: `hycrest-insurrection.json` spawn
+  `hyc-intro-dropship` (`platform.spline`, `platform.mode`), `routes.stages.418` (`takeoff`, `door`, `ride` on the Caretaker
+  and Dawson), `Zone.Platforms` (`launch/3`, `rider/5`, `carried/3`). Status: guess.
+- **A group that votes to skip the intro is put down by the barn, is no longer green, and meets Vesna like a group that
+  jumped.** Basis: the Bypass Intro vote (PublicEventVote 54, reference); where the group lands (-2521.49, -929.28,
+  -1225.30, facing 166.92°) was measured in a client test. The intro's briefing objectives (2113, 2155) are done for it,
+  so the intro goes on to "Meet with Vesna Taranoft" (189), which waits for every member at the barn ("Waiting for N
+  more", a client test) and then starts the adventure and its first vote; the ship's scene (lines, Dawson, door) stops,
+  the hold's checks stop (a player who comes later, a client test: the first one alone in the instance decides the vote,
+  is put down by the barn 0.3 s after arriving), and Transimulator Synchronization (57750), the Caretaker and the rocket pack (47734: a client
+  test saw the group float; a push with `off_platform: true` takes the drop ship's leave spell away) go (ours). Where:
+  `Scripts.HycrestInsurrection.on_public_event_vote/4` (`@skip_to`, `@skip_yaw`, `@skipped_objectives`, `skipped`),
+  `Zone.Instance` `carry/4`. Status: guess.
+- **Dawson stands on the drop ship's deck, and a player who leaves it takes no fall damage for 20 s.** Basis: the ship (17722), its spline (4643), the start (WorldLocation2 13390) and Dawson riding it
+  are client and Jabbithole data (reference); the retail video https://www.youtube.com/watch?v=yzNJAjNUurc shows the jump from the
+  hatch and a fall of about 6 s without damage; a player who steps off gets the adventure's rocket pack, Spell4 47734 (3 s of
+  GravityMultiplier 0.1, derived), held 5 s instead of the client row's 3 s and fired 0.8 s into the fall (a client test against the retail video;
+  `spell_effect_overrides.json`, `platform.leave_spell_delay_ms`). Parking, Dawson's spot on the deck (-2541.33, -827.42, -1148.27, yaw -95.57: measured in a client test
+  against a retail video), the 20 s, and putting back into the hold a player who is 15 m below it in the first 20 s of the
+  intro (the client may place the player before it has loaded the ship) are ours. Where: `hycrest-insurrection.json` spawn
+  `hyc-intro-dropship` (`platform.parked`, `platform.fall_grace_ms`, `platform.leave_spell`), `Zone.Platforms`, `Zone.FallDamage`,
+  `Scripts.HycrestInsurrection` (`aboard`). Status: guess.
+- **The Caretaker's welcome in the drop ship.** When the first player arrives, the Caretaker (56685 "The Caretaker Disguise -
+  Adventure Intro") stands in the hold, the group turns green (Transimulator Synchronization, 57750: the adventure hub's spell, which a client test against the video showed to be the look; the intro's own 62968 did not show it) and two communicator lines
+  play (client texts 534606, 534607, as a retail video shows them; reference); then he goes, the group desynchronizes (63103) and
+  Dawson appears (a client test against the video). He stands where Dawson later stands and each line lasts 12 s
+  (a client test against the video); he leaves 3 s after the second line's 12 s, because the client queues the lines and
+  the second may start late (ours).
+  57750 lasts until removed, and its persistence (a hub quest and zone) would take it off at once in the
+  instance; the script's scene spells are kept until the script removes them (`AuraEffects` `@scene_spells`, ours).
+  The lines and their times are in the flight's entry above. The intro's own 62968 (DisableCinematic 26) does not hold a player whose client has not loaded the ship yet (a client
+  test), so it is not used. A player put back into the hold (a world change) gets the scene's auras that are still on
+  again (`scene_auras`, ours). Where:
+  `hycrest-insurrection.json` `routes.stages.418` (`signal:arrived`, `timer:caretaker2`, `timer:caretaker_done`). Status: guess.
 - **Nobody votes: the first option wins (the first mission); the intro vote (54) defaults to "Stay Put"; the vote lasts the table's 45 s.**
   Basis: the engine's rule for votes; the default is ours. Where: `ask/3`, `on_add_to_map/2`. Status: guess.
 - **Vote 54 "Bypass Intro" belongs to the Hycrest intro (event 418), and is asked of the first player to arrive.** Basis: the tables tie it to no

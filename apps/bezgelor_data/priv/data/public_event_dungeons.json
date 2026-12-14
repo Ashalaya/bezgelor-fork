@@ -5254,7 +5254,7 @@
         ]
       ],
       "provenance": "guess",
-      "basis": "designed. Objectives 2113 (talk to Vice-Marshal Dawson), 2155 (a 20 s TimedWin: \"Listen to the briefing\"), 189 (meet Vesna Taranoft at WL13091; flag 0x10 completes the event) are in this order by their flags (2113 initial, 189 completes) (derived). The drop ship interior has no anchor: Dawson stands at the barn (guess)."
+      "basis": "designed. Objectives 2113 (talk to Vice-Marshal Dawson), 2155 (a 20 s TimedWin: \"Listen to the briefing\"), 189 (meet Vesna Taranoft at WL13091; flag 0x10 completes the event) are in this order by their flags (2113 initial, 189 completes) (derived). The group starts in the drop ship (Creature2 17722, parked at the first node of Spline2 4643, 100 m above the barn) where Dawson stands, as the Jabbithole sightings and a retail video (https://www.youtube.com/watch?v=yzNJAjNUurc&t=0) show (reference); it jumps out to the barn for 189."
     },
     {
       "id": 419,

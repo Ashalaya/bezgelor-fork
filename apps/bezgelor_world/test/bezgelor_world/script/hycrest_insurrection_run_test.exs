@@ -118,11 +118,22 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
   defp positions_of(zone, creature_id), do: zone |> live(creature_id) |> Enum.map(& &1.entity.position) |> Enum.sort()
 
   describe "the run" do
-    test "the intro: Dawson and Vesna stand by the barn, the briefing runs, and the end of the intro starts the adventure and its first vote" do
+    test "the intro: Dawson stands on the drop ship and Vesna by the barn, the briefing runs, and the end of the intro starts the adventure and its first vote" do
       zone = adventure_zone()
       join(zone)
       assert status_of(zone, 418, 2113) == :active
-      assert live(zone, 18_365) != [] and live(zone, 17_778) != []
+      # (the first arrival starts the Caretaker's welcome; Dawson appears when it is over)
+      assert eventually(fn -> live(zone, 56_685) != [] end, 3_000)
+      assert live(zone, 18_365) == []
+      timer(zone, {:stage, 418, "caretaker_done"})
+      assert eventually(fn -> live(zone, 18_365) != [] end, 3_000)
+      assert live(zone, 56_685) == []
+      assert [dawson] = live(zone, 18_365)
+      assert [_vesna] = live(zone, 17_778)
+      # (on the ship's deck, 100 m above the barn, and drawn there: not lowered onto the terrain)
+      {_, y, _} = dawson.entity.position
+      assert_in_delta y, -827.4, 0.5
+      assert dawson.spawn_def[:keep_height]
       refute running?(zone, 419)
 
       adv(zone, 418, 2113)
@@ -162,6 +173,37 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       go_to(zone, player, Stage.anchor(24_808))
       assert eventually(fn -> not running?(zone, 445) end, 5_000)
       assert eventually(fn -> event(zone, 419).vote == %{id: 46, votes: 0} end, 10_000), "the second vote did not open"
+    end
+
+    test "skipping the intro puts the group by the barn, stops the ship's scene, and the intro waits for everyone at Vesna" do
+      zone = adventure_zone()
+      player = join(zone, {-2400.0, -925.8, -1100.0})
+      trigger(zone, "HycrestInsurrection", :on_public_event_vote, [418, 54, 0])
+
+      # (the briefing is done: "Meet with Vesna Taranoft" waits; no adventure, no vote yet)
+      assert eventually(fn -> status_of(zone, 418, 189) == :active end, 3_000), "the intro did not go on to Vesna"
+      assert status_of(zone, 418, 2113) == :succeeded and status_of(zone, 418, 2155) == :succeeded
+      assert state_of(zone).skipped
+      timer(zone, {:stage, 418, "caretaker_done"})
+      Process.sleep(500)
+      assert live(zone, 18_365) == [], "Dawson came after the skip"
+      refute running?(zone, 419)
+
+      # (a player who comes later, in the drop ship, is put down by the barn as well)
+      late = join(zone, {-2522.0, -824.0, -1147.0})
+
+      assert eventually(fn ->
+               case Instance.player_position(zone, late) do
+                 {x, y, z} -> abs(x + 2521.49) < 1 and abs(y + 929.28) < 1 and abs(z + 1225.30) < 1
+                 _ -> false
+               end
+             end, 3_000), "the late player was not put down by the barn"
+
+      go_to(zone, player, @barn)
+      go_to(zone, late, @barn)
+      assert eventually(fn -> not running?(zone, 418) end, 4_000), "the intro did not end at Vesna"
+      assert eventually(fn -> running?(zone, 419) end, 4_000), "the adventure did not begin"
+      assert eventually(fn -> event(zone, 419).vote == %{id: 45, votes: 0} end, 8_000), "the first vote did not open"
     end
   end
 

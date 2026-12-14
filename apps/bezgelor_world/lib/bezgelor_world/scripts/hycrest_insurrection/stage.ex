@@ -44,12 +44,17 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
       the one unit of such a group, their positions (`spots`) and `yaw` relative to it (forward is -z);
       `"patrol": [[x, y, z], ...]` has the group walk that way back and forth;
       `"spots": [[x, y, z], ...]` puts one creature at each position instead (the ids take equal shares, in order)
+      `"ride": 17722` has it stand on that parked platform at the given place of its deck, carried along when it flies (the Caretaker and
+      Dawson on the drop ship)
     * `{"leave": "family", "ms": 4000}` - the group is gone after that time, also when the stage ends before
     * `{"despawn": "guards"}`, `{"kill": "guards"}`, `{"flags": "guards", "set": {...}}`, `{"faction": "guards", "to": 1452}`
     * `{"engage": "boss"}` - a group that stood by (`passive`, `stationary`, `invulnerable`) attacks the nearest player
     * `{"advance": 1768, "n": 1, "event": 419}`, `{"activate": 1768}`, `{"fail": 1768}`, `{"finish": "success"}`
     * `{"timer": "name", "ms": 5000}`, `{"cancel": "name"}`
-    * `{"say": "text", "by": 17778}`, `{"yell": "text", "by": 17778}`
+    * `{"say": "text", "by": 17778}`, `{"yell": "text", "by": 17778}`; a number for the text is a line of the client's
+      texts (`{:line, id}`: shown in the client's language, with its voice-over)
+    * `{"talking_head": 534606, "by": 56685, "ms": 8000}` - a communicator line of the client's texts to every player,
+      with that creature's portrait
     * `{"line": 458086, "by": 17778, "ms": 500, "head": true}` - a line of the client's texts (`...Council`);
       with `"after_stage": true` it is said although the stage has ended meanwhile
     * `{"walk": "family", "path": [{"wl": 24803, "dx": 4} | [x, y, z]], "speed": 4.0, "wait": 30, "id": "escort"}`
@@ -67,6 +72,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
       for the second and so on: what comes goes by the order, not by the place
     * `{"aura": "players" | "actor", "spell": 1234}`, `{"unaura": "players", "spell": 1234}`
     * `{"dismount": 48438}` - whoever rides that vehicle gets off
+    * `{"stand_state": 17722, "state": 4}` - a StandState for the units of that creature (the drop ship's door)
+    * `{"launch": 17722}` - a parked platform of that creature sets off along its spline (the drop ship)
     * `{"log": "text"}`
 
   Group names are global to the stage; their tag is the name as an atom.

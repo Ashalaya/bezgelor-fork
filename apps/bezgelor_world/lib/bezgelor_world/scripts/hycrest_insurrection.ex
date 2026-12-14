@@ -7,8 +7,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   ## The run
 
-    1. **Intro** (event 418): the Vice-Marshal's briefing aboard the drop ship (20 s), then the meeting with Vesna
-       Taranoft at the abandoned barn. The group may vote to bypass it (vote 54, "Skip Ahead" / "Stay Put").
+    1. **Intro** (event 418): the group arrives in the hold of the drop ship (Creature2 17722, a Platform unit parked
+       100 m above the barn, `Zone.Platforms`), talks to Vice-Marshal Dawson on board and hears his briefing (20 s),
+       then jumps out and lands at the abandoned barn (the ship forgives the fall, `Zone.FallDamage`) to meet Vesna
+       Taranoft. The group may vote to bypass it (vote 54, "Skip Ahead" / "Stay Put").
     2. **Main event 419** (type 8) starts and holds the votes; its medal carriers decide the medal.
     3. **Stage 1** is voted (vote 45: The Farmer's Daughter, The Science of Revenge, Leveling the Field), **stage 2**
        is voted (vote 46: The Great Escape, The Keymaster, Jailbreak), **stage 3** follows from the two choices (Breach
@@ -50,6 +52,29 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @retry_ms 8_000
   @hazard_caster 56_572
   @hazard_faction 691
+  # The start in the drop ship's hold (WorldLocation2 13390) and how a player who fell through it on arrival is put back
+  # (the client may not have loaded the ship when it places the player: on a first visit the player falls).
+  @hold 13_390
+  @hold_y -825.94
+  @fell_m 15.0
+  # How far above or below the hold an arriving player still counts as arriving in it.
+  @hold_reach_y 10.0
+  @aboard_check_ms 2_000
+  @aboard_checks 10
+  # The drop ship (a parked platform that sets off in the intro: a player put back into its hold is put on it, wherever it is).
+  @drop_ship 17_722
+  @set_down_ms 300
+  # Where a group that skips the intro (vote 54) is put, facing (a client test against retail), and the green of the
+  # Caretaker's welcome (Transimulator Synchronization) it no longer has.
+  @skip_to {-2521.49, -929.28, -1225.30}
+  @skip_yaw 166.92 * :math.pi() / 180
+  @synchronized 57_750
+  # The drop ship's rocket pack (its leave spell): a group put down by skipping has no fall to slow.
+  @rocket_pack 47_734
+  # The intro's briefing objectives, done for a group that skips: it goes on to "Meet with Vesna Taranoft" (189), which
+  # waits for every member at the barn as it does for a group that jumped.
+  @skipped_objectives [2113, 2155]
+  @set_down_hold_ms 2_000
 
   @doc "The main event."
   def public_event, do: @main
@@ -113,6 +138,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       lost: MapSet.new(),
       retries: 0,
       bypass_asked: false,
+      skipped: false,
+      watched: MapSet.new(),
+      scene_auras: MapSet.new(),
       hidden: %{},
       unseen: false,
       complete: false
@@ -125,13 +153,49 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # The first player to arrive is asked whether to skip the intro (a vote needs members).
   @impl true
-  def on_add_to_map(%{type: :player}, ctx) do
+  # During the intro each arriving player is watched for a while: one who fell through the drop ship is put back in its hold.
+  def on_add_to_map(%{type: :player} = player, ctx) do
     s = state(ctx)
+    # (once per player: the teleport back into the hold adds the player to the map again)
+    # (only a player who arrives in the hold, the instance's start: not one put elsewhere in the instance, a GM's
+    # teleport to a stage)
+    in_hold? =
+      case Map.get(player, :position) do
+        {_, y, _} -> abs(y - @hold_y) < @hold_reach_y
+        _ -> true
+      end
+
+    watch? = @intro in s.live and in_hold? and not s.skipped and not MapSet.member?(s.watched, player.guid)
+    # (and held in the server's hands in the hold, wherever the ship is, for a few seconds from a moment after it arrives:
+    # the client places the player before it has loaded the ship, and the player fell through it, also after a loading
+    # screen; a unit the server moves does not fall)
+    aboard =
+      if watch?,
+        do: [{:timer, {:aboard, player.guid, 1}, @aboard_check_ms}, {:timer, {:set_down, player.guid}, @set_down_ms}],
+        else: []
+
+    s = if watch?, do: %{s | watched: MapSet.put(s.watched, player.guid)}, else: s
+    # (a player added again - the teleport back into the hold is a world change - comes without its auras: the scene's
+    # auras on "players" that are still on are put back on it, while the intro runs)
+    scene = if @intro in s.live, do: Map.get(s, :scene_auras, MapSet.new()), else: []
+    aboard = aboard ++ for spell <- scene, do: {:apply_aura, player.guid, spell}
+    # (a player who comes after the group skipped the intro enters in the drop ship, whose scene is over: a moment after
+    # it arrived, it is put down by the barn too, where the intro waits for it at Vesna; once per player)
+    late? = @intro in s.live and in_hold? and s.skipped and not MapSet.member?(s.watched, player.guid)
+
+    {aboard, s} =
+      if late?,
+        do:
+          {aboard ++ [{:timer, {:skip_down, player.guid}, @set_down_ms}],
+           %{s | watched: MapSet.put(s.watched, player.guid)}},
+        else: {aboard, s}
 
     if s.bypass_asked or @intro not in s.live do
-      :ok
+      {aboard, s}
     else
-      {[{:public_event, :vote, @intro, {@bypass_vote, 1}}], %{s | bypass_asked: true}}
+      # (the first arrival also starts the intro: the Caretaker's welcome, the ship's flight, then Dawson; "signal:arrived")
+      {talk, s} = fire(%{s | bypass_asked: true}, @intro, ["signal:arrived"], ctx, nil) |> normalize(s)
+      {[{:public_event, :vote, @intro, {@bypass_vote, 1}}] ++ aboard ++ talk, s}
     end
   end
 
@@ -165,7 +229,18 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     s = state(ctx)
     Logger.info("[Adventure] Hycrest Insurrection: the group #{if winner == 0, do: "skips", else: "plays"} the intro", zone_id: @world)
     mechanic("vote 54", if(winner == 0, do: "skip", else: "play"))
-    if winner == 0 and @intro in s.live, do: [{:public_event, :complete, @intro, :success}], else: :ok
+    # (skipping: the group is taken off the drop ship down by the barn, is no longer green, and the intro goes on to
+    # meeting Vesna there, which completes it once everyone has come; the ship's scene stops)
+    if winner == 0 and @intro in s.live,
+      do:
+        {for(o <- @skipped_objectives, do: {:public_event, :advance, @intro, o, 1}) ++
+           [
+             {:push, :players, @skip_to, [loading_screen: true, yaw: @skip_yaw, off_platform: true]},
+             {:remove_aura, :players, @synchronized},
+             {:remove_aura, :players, @rocket_pack},
+             {:despawn, {:spawned, Stage.tag("i_caretaker")}}
+           ], %{s | skipped: true, scene_auras: MapSet.new()}},
+      else: :ok
   end
 
   def on_public_event_vote(@main, vote_id, winner, ctx) do
@@ -254,6 +329,22 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer({:line, line}, _data, ctx), do: Council.speak(line, ctx)
   def on_timer({:line, event, line}, _data, ctx), do: if(MapSet.member?(state(ctx).live, event), do: Council.speak(line, ctx), else: :ok)
   def on_timer({:gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+  def on_timer({:aboard, guid, n}, _data, ctx), do: aboard(state(ctx), guid, n, ctx)
+
+  def on_timer({:set_down, guid}, _data, ctx) do
+    s = state(ctx)
+
+    if @intro in s.live and not s.skipped and Context.player(ctx, guid),
+      do: [{:push, guid, {:on_platform, {:creature_id, @drop_ship}, @hold, @set_down_hold_ms}, [flight: %{ms: @set_down_hold_ms, height: 0.0, hold: true}]}],
+      else: :ok
+  end
+
+  def on_timer({:skip_down, guid}, _data, ctx) do
+    if @intro in state(ctx).live and Context.player(ctx, guid),
+      do: [{:push, guid, @skip_to, [loading_screen: true, yaw: @skip_yaw, off_platform: true]}],
+      else: :ok
+  end
+
   def on_timer(_name, _data, _ctx), do: :ok
 
   # Stage 1 and 2 are voted; stage 3 follows; stage 4 is voted; stage 5 follows.
@@ -283,6 +374,35 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # The medal carriers of event 419 that are earned by finishing: one stage done is one of the three "stage" objectives.
   defp carrier_progress(s), do: {[], s}
+
+  # A player who arrived in the hold and is now far below it, while the intro runs, fell through the ship (it was not
+  # loaded yet): back into the hold. The checks stop after `@aboard_checks`; the earliest jump the intro asks for comes after
+  # Dawson's 20 s briefing.
+  defp aboard(s, guid, n, ctx) do
+    next = if n < @aboard_checks, do: [{:timer, {:aboard, guid, n + 1}, @aboard_check_ms}], else: []
+
+    intro? = MapSet.member?(s.live, @intro) and not s.skipped
+
+    case Context.player(ctx, guid) do
+      _ when not intro? ->
+        :ok
+
+      %{position: {_, y, _}, alive?: true} when y < @hold_y - @fell_m ->
+        Logger.info("[Adventure] Hycrest Insurrection: player #{guid} fell through the drop ship, back into the hold",
+          zone_id: @world
+        )
+
+        mechanic("intro", "back into the hold")
+        # (onto the ship wherever it has flown: the hold's place on its deck)
+        [{:teleport, guid, {:on_platform, {:creature_id, @drop_ship}, @hold}}] ++ next
+
+      %{} when next != [] ->
+        next
+
+      _ ->
+        :ok
+    end
+  end
 
   defp start_stage(s, event, ctx) do
     stage_no = s.stage_no + 1
@@ -709,7 +829,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       |> Enum.with_index()
       |> Enum.map(fn {pos, i} ->
         id = Enum.at(ids, rem(div(i, per), length(ids)))
-        opts = [level: v["level"] || @level] ++ turn(v) ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: []) ++ sent_as(v)
+        opts = [level: v["level"] || @level] ++ turn(v) ++ if(tag, do: [tag: tag], else: []) ++ if(v["aggro"], do: [aggro: true], else: []) ++ if(v["faction"], do: [faction: v["faction"]], else: []) ++ if(is_integer(v["ride"]), do: [ride: v["ride"]], else: []) ++ sent_as(v)
         {:spawn, id, pos, Map.new(opts)}
       end)
 
@@ -771,8 +891,16 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"timer" => name, "ms" => ms}, s, event, _ctx, _actor, _depth), do: {[{:timer, {:stage, event, name}, ms}], s}
   defp verb(%{"cancel" => name}, s, event, _ctx, _actor, _depth), do: {[{:cancel_timer, {:stage, event, name}}], s}
 
-  defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:say, {:creature_id, v["by"]}, text}], s}
-  defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, text}], s}
+  defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth),
+    do: {[{:say, {:creature_id, v["by"]}, talk(text)}] ++ voice(text, v["by"]), s}
+  defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, talk(text)}], s}
+
+  # A communicator line (talking head) of the client's texts to every player: `"by"` the creature whose portrait shows,
+  # `"ms"` how long it stays.
+  defp verb(%{"talking_head" => text_id, "by" => creature_id} = v, s, _event, _ctx, _actor, _depth) do
+    opts = if is_integer(v["ms"]), do: %{duration_ms: v["ms"]}, else: %{}
+    {[{:talking_head, :players, {:text, text_id, creature_id, opts}}], s}
+  end
 
   defp verb(%{"line" => _, "ms" => ms, "after_stage" => true} = v, s, _event, _ctx, _actor, _depth), do: {[{:timer, {:line, v}, ms}], s}
   defp verb(%{"line" => _, "ms" => ms} = v, s, event, _ctx, _actor, _depth), do: {[{:timer, {:line, event, v}, ms}], s}
@@ -805,7 +933,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"aura" => who, "spell" => spell}, s, _event, _ctx, actor, _depth) do
     case {who, actor} do
       {"actor", guid} when is_integer(guid) -> {[{:apply_aura, guid, spell}], s}
-      _ -> {[{:apply_aura, :players, spell}], s}
+      _ -> {[{:apply_aura, :players, spell}], Map.update(s, :scene_auras, MapSet.new([spell]), &MapSet.put(&1, spell))}
     end
   end
 
@@ -815,7 +943,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"unaura" => who, "spell" => spell}, s, _event, _ctx, actor, _depth) do
     case {who, actor} do
       {"actor", guid} when is_integer(guid) -> {[{:remove_aura, guid, spell}], s}
-      _ -> {[{:remove_aura, :players, spell}], s}
+      _ -> {[{:remove_aura, :players, spell}], Map.update(s, :scene_auras, MapSet.new(), &MapSet.delete(&1, spell))}
     end
   end
 
@@ -850,6 +978,12 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"halt" => group}, s, _event, _ctx, _actor, _depth), do: {[{:halt_platform, {:spawned, Stage.tag(group)}}], s}
   defp verb(%{"visual" => group, "effect" => id}, s, _event, _ctx, _actor, _depth), do: {[{:visual_effect, {:spawned, Stage.tag(group)}, id}], s}
 
+  defp verb(%{"stand_state" => cid, "state" => state}, s, _event, _ctx, _actor, _depth) when is_integer(cid),
+    do: {[{:stand_state, {:creature_id, cid}, state}], s}
+
+  defp verb(%{"launch" => cid}, s, _event, _ctx, _actor, _depth) when is_integer(cid),
+    do: {[{:launch_platform, {:creature_id, cid}}], s}
+
   defp verb(%{"log" => text}, s, event, _ctx, _actor, _depth), do: {[{:log, :info, "[Adventure] #{event}: #{text}"}], s}
 
   defp verb(other, s, event, _ctx, _actor, _depth) do
@@ -878,7 +1012,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   # A timer a stage set.
   defp from_timer(s, event, name, ctx) do
-    if MapSet.member?(s.live, event), do: fire(s, event, ["timer:#{name}"], ctx, nil), else: :ok
+    # (a skipped intro's scene on the ship stops: no more lines, no Dawson, no door)
+    skipped? = event == @intro and s.skipped
+    if MapSet.member?(s.live, event) and not skipped?, do: fire(s, event, ["timer:#{name}"], ctx, nil), else: :ok
   end
 
   # A signal from a boss or a creature script: fires `signal:` triggers of the live stages.
@@ -1054,4 +1190,22 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   @doc false
   def difficulty(ctx), do: Encounter.difficulty(ctx)
+
+  # What a "say" or "yell" verb says: a number is a line of the client's texts (the client shows it in its own language,
+  # with its voice-over), anything else is the text itself.
+  defp talk(line) when is_integer(line), do: {:line, line}
+  defp talk(text), do: text
+
+  # A client line that opens with `$(self.visual=N)` (the Caretaker's: a VisualEffect that is its voice-over, type 7
+  # with a sound event): the visual is played on the speaker too, since a client test heard none from the line alone.
+  defp voice(line, by) when is_integer(line) and is_integer(by) do
+    with {:ok, text} <- BezgelorData.get_text(line),
+         [_, n] <- Regex.run(~r/^\$\(self\.visual=(\d+)\)/, text) do
+      [{:visual_effect, {:creature_id, by}, String.to_integer(n)}]
+    else
+      _ -> []
+    end
+  end
+
+  defp voice(_line, _by), do: []
 end

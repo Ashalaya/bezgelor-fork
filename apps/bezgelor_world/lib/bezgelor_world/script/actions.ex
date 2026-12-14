@@ -277,6 +277,10 @@ defmodule BezgelorWorld.Script.Actions do
       `flight: %{ms: ms, height: metres}` flies the player there along an arc first
       (a launcher's throw), for everybody to see; its landing does no fall damage
       unless the flight says `fall_damage: true`
+    * `{:launch_platform, who}` - send a parked platform (`"platform": {"parked": true, "spline": id}` in the
+      instance's spawns, `Zone.Platforms`) off along its spline; `who` may be `{:creature_id, id}`
+    * `{:teleport, who, {:on_platform, platform, world_location_id}}` - a WorldLocation2 on a parked platform's deck,
+      wherever that platform has since flown (`Zone.Platforms.carried/3`)
 
   ## Flavour
 
@@ -297,7 +301,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn mount dismount halt_platform)a
+            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn mount dismount halt_platform launch_platform)a
 
   @doc "Every action verb."
   def verbs, do: @verbs
