@@ -114,10 +114,10 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     test "Level 1: entrance portal in Western Grimvault, start, exit portal, a weekly raid lockout that any boss or miniboss kill saves" do
       assert {:ok, %{direction: :enter, world_id: @world}} = BezgelorWorld.Instances.portal(59_189)
       assert {:ok, %{direction: :exit}} = BezgelorWorld.Instances.portal(65_316)
-      assert %{position: {x, y, z}, world_location_id: 47_472} = Instances.start(doc())
-      assert_in_delta x, -44.1, 0.1
-      assert_in_delta y, -227.2, 0.1
-      assert_in_delta z, -54.2, 0.1
+      assert %{position: {x, y, z}, world_location_id: 19_279} = Instances.start(doc())
+      assert_in_delta x, 0.0, 0.1
+      assert_in_delta y, 32.1, 0.1
+      assert_in_delta z, 0.0, 0.1
       assert %{world_id: 1061} = Instances.open_world_entrance(doc())
       assert Instances.lockout_period(doc()) == :weekly
       assert Instances.max_players(doc()) == 20

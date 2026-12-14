@@ -29,9 +29,6 @@ defmodule BezgelorWorld.Storefront do
       pending items, to be claimed; the recipient must be another account's character.
     * Staff can switch an offer off or change its prices and flags (the portal's store page,
       `BezgelorDb.Storefront.put_setting/3`).
-    * On the testing server a joke "Play to Win" section can be switched on
-      (`BezgelorWorld.Storefront.Jokes`): normal offers with joke names and prices that grant
-      real, harmless account items; they earn no Cosmic Reward Points and are not giftable.
   """
 
   alias BezgelorData.Store
@@ -144,7 +141,7 @@ defmodule BezgelorWorld.Storefront do
   def catalog_packets do
     %{categories: categories, offers: offers} = catalog()
     # Retail offers come in retail's groups, each listed where retail listed it (Featured too);
-    # designed ones (the jokes, or a catalog built without the retail data) one per group.
+    # designed ones (a catalog built without the retail data) one per group.
     {retail, active} = offers |> Enum.filter(& &1.active) |> Enum.split_with(&Map.has_key?(&1, :group))
     # The Featured Items page: its offers also name the featured category (the client attaches a
     # group to a category only when that category is in the categories message).
@@ -321,8 +318,7 @@ defmodule BezgelorWorld.Storefront do
       id: offer.id,
       name: offer.name,
       # The group carries the description; repeating it here would add a third to the packet.
-      # A joke offer (`Storefront.Jokes`) repeats it, and so does each offer of a retail group of
-      # several: the purchase window shows this one.
+      # Each offer of a retail group of several repeats it: the purchase window shows this one.
       description: Map.get(offer, :variant_description, ""),
       price_premium: (Map.get(offer, :list_premium_price) || premium) / 1,
       price_alternative: alternative / 1,
@@ -413,7 +409,7 @@ defmodule BezgelorWorld.Storefront do
   end
 
   # The client saw the price as a float32 (`ServerStoreOffers`) and sends one back, so a large
-  # price (above 2^24, such as a joke offer's Omnibit price) is compared as the float32 it became.
+  # price (above 2^24) is compared as the float32 it became.
   defp sent_matches?(sent, unit, quantity) do
     Enum.any?([unit, unit * quantity], fn expected ->
       abs(sent - expected) < 0.5 or abs(sent - float32(expected)) < 0.5
@@ -433,8 +429,8 @@ defmodule BezgelorWorld.Storefront do
       name == "" ->
         {:ok, nil}
 
-      # Entitlements and currency are not giftable; a joke stays with whoever bought it.
-      offer.kind in [:entitlement, :currency, :joke] ->
+      # Entitlements and currency are not giftable.
+      offer.kind in [:entitlement, :currency] ->
         {:error, {:generic, "a #{offer.kind} offer cannot be a gift (to #{inspect(name)})"}}
 
       true ->
@@ -515,7 +511,7 @@ defmodule BezgelorWorld.Storefront do
       price: price,
       list_price: list_price,
       mode: mode,
-      account_item_ids: Enum.map(offer.items, & &1.account_item_id),
+      account_item_ids: account_item_ids(offer),
       character_id: ctx[:character_id],
       bound_character_id: bound,
       gift_to_account_id: gift && gift.account_id,
@@ -540,6 +536,16 @@ defmodule BezgelorWorld.Storefront do
     end
   end
 
+  # The account items one unit of an offer grants: each `{account_item_id, amount}` of the offer
+  # is `amount` rows of that AccountItem ("Lockbox Key x3" is [[248, 3]]: three keys; a pack of
+  # flasks, five). What an AccountItem row itself grants when taken (30 service tokens, say) is
+  # in the client's table and stays one row.
+  defp account_item_ids(offer) do
+    Enum.flat_map(offer.items, fn item ->
+      List.duplicate(item.account_item_id, max(Map.get(item, :amount, 1), 1))
+    end)
+  end
+
   # The list price in the currency, ignoring the mode (what a free purchase would have cost).
   # A retail offer is sold only in the currencies it has a price in (nil: not in that one).
   defp list_price(offer, currency) do
@@ -554,8 +560,6 @@ defmodule BezgelorWorld.Storefront do
   end
 
   # 2 points per premium coin of list price; Omnibit purchases count their premium price too.
-  # A joke offer (`Storefront.Jokes`) earns none: its price is a joke, the Cosmic Rewards are not.
-  defp loyalty_points(%{kind: :joke}, _quantity), do: 0
   defp loyalty_points(offer, quantity), do: (offer.premium_price || 0) * quantity * loyalty_per_premium()
 
   defp success(ctx, offer, params, result, gift) do
@@ -602,7 +606,7 @@ defmodule BezgelorWorld.Storefront do
           :store
         )
 
-    # No points (a joke offer, or a price of 0 set by staff): no balance came back, nothing changed.
+    # No points (a price of 0 set by staff): no balance came back, nothing changed.
     rewards =
       case result.loyalty_balance do
         nil ->

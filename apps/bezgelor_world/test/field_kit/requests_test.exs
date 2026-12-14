@@ -55,6 +55,12 @@ defmodule BezgelorWorld.FieldKit.RequestsTest do
       assert data["ops"]["bug.submit"] and data["ops"]["bug.status"] and data["ops"]["why"]
       refute data["ops"]["quest.setup"] or data["ops"]["tp.npc"] or data["ops"]["character.level"]
       assert Enum.map(data["bug"]["areas"], & &1["id"]) |> Enum.member?("quest")
+
+      assert Enum.take(data["bug"]["areas"], -2) == [
+               %{"id" => "challenge", "label" => "Challenges"},
+               %{"id" => "other", "label" => "Something else"}
+             ]
+
       assert data["bug"]["max_description"] == 500
     end
 
@@ -533,6 +539,62 @@ defmodule BezgelorWorld.FieldKit.RequestsTest do
     test "the wizard's lists are what /c bug offers", %{state: state} do
       assert %{"ok" => true, "data" => %{"quests" => [], "abilities" => [], "target" => nil}} =
                reply(state, "bug.context")
+    end
+
+    test "a Challenge that never started can be reported without a selection", %{state: state} do
+      assert %{"ok" => true, "data" => %{"challenges" => []}} =
+               reply(state, "bug.context", %{"area" => "challenge"})
+
+      args = %{"area" => "challenge", "description" => "The timer never appeared."}
+
+      assert %{"error" => %{"code" => "bad_request"}} =
+               reply(state, "bug.submit", %{args | "description" => " "})
+
+      assert %{"ok" => true, "data" => %{"report_id" => id}} = reply(state, "bug.submit", args)
+      report = BugReports.get(id)
+      assert report.area == "challenge" and report.source == "field_kit"
+      refute report.quest_id || report.context["challenge"]
+
+      assert %{"data" => %{"reports" => [%{"category" => "Challenges", "target" => nil}]}} =
+               reply(state, "bug.status")
+    end
+
+    test "invalid Challenge IDs and unrelated report fields are refused", %{state: state} do
+      args = %{"area" => "challenge", "description" => "The timer stopped."}
+
+      for extra <- [
+            %{"challenge_id" => -1},
+            %{"challenge_id" => 16_384},
+            %{"challenge_id" => "77"},
+            %{"challenge_id" => 77, "area" => "quest"},
+            %{"quest_id" => 3480},
+            %{"ability_id" => 12},
+            %{"issue" => "didnt_count"},
+            %{"origin" => "tracker"}
+          ] do
+        assert %{"error" => %{"code" => "bad_request"}} =
+                 reply(state, "bug.submit", Map.merge(args, extra))
+      end
+
+      assert BugReports.list_for_account(state.session_data.account_id) == []
+    end
+
+    @tag skip: @needs_client_data
+    test "a known Challenge keeps its identity even if the player left the zone", %{state: state} do
+      args = %{
+        "area" => "challenge",
+        "challenge_id" => 77,
+        "description" => "No reward after leaving.",
+        "challenge" => %{"title" => "Client title", "count" => 123}
+      }
+
+      assert %{"error" => %{"code" => "bad_request"}} =
+               reply(state, "bug.submit", %{args | "challenge_id" => 16_383})
+
+      assert %{"ok" => true, "data" => %{"report_id" => id}} = reply(state, "bug.submit", args)
+      challenge = BugReports.get(id).context["challenge"]
+      assert %{"id" => 77, "title" => "Grinding Up Gronyx"} = challenge
+      refute challenge["count"]
     end
 
     test "a report from the quest tracker keeps where it was started and which step", %{

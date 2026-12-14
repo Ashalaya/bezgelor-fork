@@ -253,9 +253,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
   end
 
   @doc """
-  ClientItemUseLootBag: salvage (or open, for a loot bag) the item at
-  `location`/`bag_index`, or the one with `item_guid` when that slot is empty.
-  Returns what `salvage/3` returns.
+  ClientItemUseLootBag: salvage or open the item at `location`/`bag_index`.
+  A nonzero `item_guid` must match that item, or identifies the item when
+  the slot is empty. Returns what `salvage/3` returns.
   """
   @spec use_item(map(), %{location: non_neg_integer(), bag_index: non_neg_integer(), item_guid: non_neg_integer()}) ::
           {:ok, [struct()], [{non_neg_integer(), pos_integer()}]} | {:error, atom()}
@@ -263,8 +263,12 @@ defmodule BezgelorWorld.Crafting.Salvage do
     model = Inventory.load(cid)
 
     case Inventory.get_item(model, location, index) || Inventory.get_item_by_guid(model, guid) do
-      nil -> {:error, :no_item}
-      item -> salvage(character, item.id, request: "location #{location} slot #{index}, guid #{guid}")
+      # A repeated request can point to the gear that just replaced the opened bag.
+      %{id: id} when guid == 0 or guid == id ->
+        salvage(character, id, request: "location #{location} slot #{index}, guid #{guid}")
+
+      _ ->
+        {:error, :no_item}
     end
   end
 
@@ -276,15 +280,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
     cond do
       bag = LootBags.contents(item.item_id) ->
         if level(character) >= LootBags.required_level(item.item_id),
-          do:
-            {:ok, bag.items,
-             %{
-               credits: bag.credits,
-               tokens: bag.tokens,
-               currencies: bag.currencies,
-               dye: bag.dye,
-               omnibits: Map.get(bag, :omnibits, 0)
-             }},
+          do: bag_yield(bag, character.id, rand),
           else: {:error, :level_too_low}
 
       items = QuestSalvage.contents(item.item_id) ->
@@ -299,6 +295,17 @@ defmodule BezgelorWorld.Crafting.Salvage do
         {:error, :not_openable}
     end
   end
+
+  defp bag_yield(%{gear: gear} = bag, cid, rand) do
+    with %{class: class} <- BezgelorDb.Characters.get_character(cid),
+         id when is_integer(id) <- LootBags.roll_gear(gear, class, rand) do
+      {:ok, [{id, 1}], bag}
+    else
+      _ -> {:error, :not_openable}
+    end
+  end
+
+  defp bag_yield(bag, _cid, _rand), do: {:ok, bag.items, bag}
 
   defp none, do: %{credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: 0}
 

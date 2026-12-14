@@ -30,7 +30,7 @@ defmodule BezgelorWorld.Sweep.Player do
 
   alias BezgelorDb.Accounts
   alias BezgelorWorld.DayOne.{Bot, Knowledge, LogCapture, Wire}
-  alias BezgelorWorld.Quest.{Info, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Quest.Store, as: QuestStore
   alias BezgelorWorld.Sweep.{Planner, Scope}
   alias BezgelorWorld.Zone.Instance
@@ -610,7 +610,18 @@ defmodule BezgelorWorld.Sweep.Player do
         skipped(p, entry, "already complete (credited by an earlier step)")
 
       true ->
-        {p, checks} = drive(p, o, idx, plan, max)
+        {p, checks} =
+          case plan do
+            # Units that count only in the order the objective's text gives
+            # (ObjectiveRules.activation_order/1, Bug Zapper 6891): `plan` lists them in that order.
+            {:activate, order} when order != [] ->
+              if ObjectiveRules.activation_order(o) == order,
+                do: drive_in_order(p, o, idx, order, max),
+                else: drive(p, o, idx, plan, max)
+
+            _ ->
+              drive(p, o, idx, plan, max)
+          end
         status = rollup(checks)
         %{p: p, entry: Map.merge(entry, %{checks: checks, status: status})}
     end
@@ -840,6 +851,83 @@ defmodule BezgelorWorld.Sweep.Player do
   end
 
   defp drive(p, _o, _idx, plan, _max), do: {p, [check("objective", "skipped", skip_reason(plan))]}
+
+  # One round uses each unit of `order` once, in order, at the spawn of it nearest the player (a unit used
+  # out of order starts the server's order again); the objective counts on the last. A second round is for a
+  # round a press of which went wrong (no live unit, a cast cut short).
+  defp drive_in_order(p, _o, idx, order, max) do
+    since = p.s.pkt_seq
+
+    {p, acted, missing} =
+      Enum.reduce_while(1..2, {p, 0, []}, fn _round, {p, acted, _missing} ->
+        {p, acted, missing} = ordered_round(p, order, acted)
+
+        if over?(p) or progress(p, idx) >= max,
+          do: {:halt, {p, acted, missing}},
+          else: {:cont, {p, acted, missing}}
+      end)
+
+    p = pump(p, 600)
+    reached = progress(p, idx)
+    what = "#{reached} of #{max} after #{acted} activations in the order #{inspect(order)}"
+
+    checks =
+      [
+        cond do
+          reached >= max ->
+            check("progress", "pass", what)
+
+          missing != [] ->
+            check("progress", "fail", what <> "; no live unit of #{inspect(missing)}")
+
+          true ->
+            check("progress", "fail", what)
+        end
+      ] ++
+        if(reached > 0,
+          do: [
+            if(update_seen?(p, since, idx),
+              do: check("progress_update", "pass", "ServerQuestObjectiveUpdate received"),
+              else:
+                check(
+                  "progress_update",
+                  "fail",
+                  "progress moved to #{reached} but the client got no ServerQuestObjectiveUpdate for it"
+                )
+            )
+          ],
+          else: []
+        )
+
+    {p, checks}
+  end
+
+  defp ordered_round(p, order, acted) do
+    Enum.reduce(order, {p, acted, []}, fn cid, {p, acted, missing} ->
+      p = guard(p)
+
+      place =
+        cid
+        |> Scope.places()
+        |> Enum.min_by(
+          fn pl -> {pl.world != p.s.world, Knowledge.distance(pl.position, p.s.position)} end,
+          fn -> nil end
+        )
+
+      case place do
+        nil ->
+          {p, acted, missing ++ [cid]}
+
+        pl ->
+          p = go(p, pl.world, pl.position)
+
+          case live_unit(p, cid, pl.position) do
+            nil -> {p, acted, missing ++ [cid]}
+            unit -> {act(p, :activate, unit), acted + 1, missing}
+          end
+      end
+    end)
+  end
 
   # An objective the sweep cannot determine through data: the whole quest is reported skipped with the reason
   # rather than failing the quest at its turn-in (the objective itself is fine; the harness has no place for it).

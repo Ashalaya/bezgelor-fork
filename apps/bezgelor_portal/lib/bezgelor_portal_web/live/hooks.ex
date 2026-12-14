@@ -63,12 +63,7 @@ defmodule BezgelorPortalWeb.Live.Hooks do
 
       {:cont, socket}
     else
-      socket =
-        socket
-        |> put_flash(:error, "You must be logged in to access this page.")
-        |> redirect(to: "/login")
-
-      {:halt, socket}
+      {:halt, to_login(socket, session)}
     end
   end
 
@@ -99,12 +94,7 @@ defmodule BezgelorPortalWeb.Live.Hooks do
 
     cond do
       is_nil(account) ->
-        socket =
-          socket
-          |> put_flash(:error, "You must be logged in to access this page.")
-          |> redirect(to: "/login")
-
-        {:halt, socket}
+        {:halt, to_login(socket, session)}
 
       not has_admin_access?(account) ->
         socket =
@@ -185,8 +175,24 @@ defmodule BezgelorPortalWeb.Live.Hooks do
 
       if BezgelorPortal.Auth.open_account(id, session["session_epoch"], session["signed_in_at"]),
         do: {:cont, socket},
-        else: {:halt, redirect(socket, to: "/login")}
+        else: {:halt, to_login(socket, session, nil)}
     end)
+  end
+
+  # Off to the sign-in page. A banned, suspended or closed account is told why there
+  # (`:account_refused`, BezgelorPortalWeb.LoginLive); the cookie's account keys go at that
+  # page's request (BezgelorPortalWeb.Plugs.FetchCurrentAccount).
+  defp to_login(socket, session, other \\ "You must be logged in to access this page.") do
+    account_id = session[Atom.to_string(@session_key)] || session["current_account_id"]
+
+    socket =
+      case BezgelorPortal.Auth.account_refusal(account_id) do
+        nil when other != nil -> put_flash(socket, :error, other)
+        nil -> socket
+        refusal -> put_flash(socket, :account_refused, refusal)
+      end
+
+    redirect(socket, to: "/login")
   end
 
   # The page opened; each action on it is checked again on the server (BezgelorPortalWeb.AdminEvents):

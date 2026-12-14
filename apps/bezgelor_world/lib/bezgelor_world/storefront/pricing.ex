@@ -84,24 +84,6 @@ defmodule BezgelorWorld.Storefront.Pricing do
     13 => 25.0
   }
 
-  # The joke "Play to Win" offers of the testing server (`Storefront.Jokes`), in premium coins:
-  # ludicrous on purpose, but short enough for the store's text area (at most 5 digits). Every
-  # price stays below 2^24 so the float32 on the wire carries it exactly.
-  @joke %{
-    unfair_advantage: 14_999,
-    never_die: 29_999,
-    raid_as_one: 39_999,
-    pay_to_skip: 4_999,
-    bigger_numbers: 9_999,
-    loot_magnet: 7_499,
-    instant_gratification: 49_999,
-    whale_pass: 99_999,
-    win_button: 77_777,
-    cooldown_remover: 25_000,
-    premium_oxygen: 12_345,
-    skill_issue_fix: 6_666
-  }
-
   # The Beginner Basics offers (AccountItem id => prices), sold for what the quests that send a new
   # player to the store say. Title: Smart Shopper (875): Learning to Shop (10510) has the player buy
   # it "with your OmniBit" from Beginner Basics, so 1 Omnibit (and 1 premium coin). Production
@@ -111,9 +93,6 @@ defmodule BezgelorWorld.Storefront.Pricing do
   }
 
   @omnibits_per_premium 100
-
-  # A joke's Omnibit price is its premium price times this (not 100): the largest is 999,990.
-  @joke_omnibits_per_premium 10
 
   @doc "Omnibits one premium coin is worth in the store (designed)."
   def omnibits_per_premium, do: @omnibits_per_premium
@@ -160,21 +139,9 @@ defmodule BezgelorWorld.Storefront.Pricing do
     max(ceil(Map.get(@currency_unit, currency_id, 1.0) * amount), 1)
   end
 
-  @doc "The joke offers' keys (`Storefront.Jokes`)."
-  @spec jokes() :: [atom()]
-  def jokes, do: Map.keys(@joke)
-
-  @doc "Premium price of a joke offer (testing only, `Storefront.Jokes`)."
-  @spec joke(atom()) :: pos_integer()
-  def joke(key), do: Map.fetch!(@joke, key)
-
   @doc "The Omnibit price for a premium price."
   @spec alternative(non_neg_integer()) :: non_neg_integer()
   def alternative(premium), do: premium * @omnibits_per_premium
-
-  @doc "Omnibit price of a joke offer: its premium price times 10 (joke only, six digits at most)."
-  @spec joke_alternative(non_neg_integer()) :: non_neg_integer()
-  def joke_alternative(premium), do: premium * @joke_omnibits_per_premium
 
   defp quality_factor(q) when q in [nil, 0, 1, 2, 3], do: 1.0
   defp quality_factor(4), do: 1.5

@@ -166,7 +166,8 @@ defmodule BezgelorWorld.Zone.PlayerResources do
       info.properties
     else
       # The character is a map or a Characters schema struct (no Access).
-      level = info |> Map.get(:character, %{}) |> Map.get(:level) || 1
+      # A scaled player's effective level (BezgelorWorld.LevelScaling), else its level.
+      level = BezgelorWorld.LevelScaling.level(info)
       BezgelorWorld.Spell.PropertyModifiers.apply(info.properties, modifiers, level, &Store.unit_property_default/1)
     end
   end
@@ -287,6 +288,19 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   @doc "The shield left (full when never set)."
   @spec shield(map()) :: non_neg_integer()
   def shield(info), do: min(Map.get(info, :shield) || shield_max(info), shield_max(info))
+
+  @doc """
+  The shield maximum changed from `old_max` (a player scaled to another level,
+  `BezgelorWorld.LevelScaling`): the shield keeps its fraction of the new
+  maximum, and the zone is told.
+  """
+  @spec rescale_shield(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
+          {map(), outbound()}
+  def rescale_shield(info, guid, old_shield, old_max) do
+    max = shield_max(info)
+    value = if old_max > 0, do: min(div(old_shield * max, old_max), max), else: max
+    {Map.put(info, :shield, value), [shield_stat(guid, value)]}
+  end
 
   @doc "Damage the shield took (`DamageCalculator` shield_absorb_amount)."
   @spec consume_shield(map(), non_neg_integer(), non_neg_integer(), integer()) :: {map(), outbound()}
