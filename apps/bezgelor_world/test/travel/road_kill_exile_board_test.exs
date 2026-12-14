@@ -70,6 +70,42 @@ defmodule BezgelorWorld.Travel.RoadKillExileBoardTest do
     assert seated?(zone, guid)
   end
 
+  # The pilot of a plain Vehicle (EntityType 3, 24340) drives it: the packets are a mount pilot's
+  # (docs/research/2026-10-10-mounts.md steps 2-6: ServerVehiclePassengerAdd for seat type 0, then
+  # ServerMovementControl for the vehicle to the pilot, then SetPlatform). WildStar64 0x14047b820
+  # marks a vehicle as driven by its passenger for seat type 0, and a client that keeps control of
+  # its own unit ignores the server's SetPlatform onto the vehicle (docs/research/2026-10-10-taxis.md,
+  # 0x14057a830), so without the hand-over the rider stands beside the bike. A seat the client does
+  # not drive (type 1) and a Taxi (server-driven) get none.
+  test "a pilot of a Vehicle is handed the vehicle's movement control before the platform command" do
+    alias BezgelorProtocol.Packets.World.{
+      ServerEntityCommand,
+      ServerMovementControl,
+      ServerMovementControlRemove,
+      ServerVehiclePassengerAdd
+    }
+
+    vehicle = VehicleSeats.vehicle(@bike)
+    assert %{entity_type: 3} = vehicle
+    packets = VehicleSeats.board(vehicle, 0x4000_0001, 0x2000_0001, {0, 0})
+    kinds = Enum.map(packets, fn {who, p} -> {who, p.__struct__} end)
+
+    assert {:player, ServerMovementControl} in kinds
+    refute {:player, ServerMovementControlRemove} in kinds
+
+    assert Enum.find_value(packets, fn
+             {:player, %ServerMovementControl{} = c} -> c
+             _ -> nil
+           end) == %ServerMovementControl{ticket: 1, immediate: true, unit_id: 0x4000_0001}
+
+    index = &Enum.find_index(kinds, fn {_, k} -> k == &1 end)
+    assert index.(ServerVehiclePassengerAdd) < index.(ServerMovementControl)
+    assert index.(ServerMovementControl) < index.(ServerEntityCommand)
+
+    passenger_seat = VehicleSeats.board(vehicle, 0x4000_0001, 0x2000_0001, {1, 0})
+    refute Enum.any?(passenger_seat, &match?({_, %ServerMovementControl{}}, &1))
+  end
+
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
 end
