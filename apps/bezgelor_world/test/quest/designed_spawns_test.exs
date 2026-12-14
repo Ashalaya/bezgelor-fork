@@ -870,6 +870,46 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert length(Scope.places(33_948)) == 1
   end
 
+  test "Advanced Science (6640): the Eldan and Ikthian Data Centers and Cortex Breachscale stand in the Diluvian Depths" do
+    # GitHub 1023 (reports 1226, 1227, 1229): the Eldan Tech and Ikthian Tech Data Centers could not be used and the
+    # Cortex was at the quest giver's village. Objectives 12554, 12555 (SucceedCSI) and 10444 (KillCreature) have no
+    # map marker, so their units were guessed round the quest giver 30567, about 1 km from the Depths. The first
+    # location of each objective's QuestDirection is in the Depths, where the reports were filed, and where
+    # Jabbithole's users saw the two Data Centers (within 3 m of WorldLocation2 24904 and 24905).
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(22)
+
+    for {objective, creature, direction, within} <- [
+          {12_554, 31_489, 324, 1.0},
+          {12_555, 31_490, 325, 1.0},
+          {10_444, 31_000, 884, 2.0}
+        ] do
+      {:ok, row} = Store.get_quest_objective(objective)
+      assert row.worldLocationsIdIndicator00 == 0
+      assert row.questDirectionId == direction
+      [first | _] = Store.quest_direction_locations(direction)
+      {:ok, place} = Store.get_world_location(first)
+      assert place.worldId == 22
+
+      assert [unit] = Enum.filter(defs, &(&1.creature_id == creature)), "creature #{creature}"
+      assert unit.quest_id == 6640
+      refute unit.label =~ ": guess"
+      assert unit.label =~ "objective #{objective} has no marker: QuestDirection #{direction}"
+
+      [x, y, z] = unit.position
+      dx = x - place.position0
+      dy = y - place.position1
+      dz = z - place.position2
+
+      assert :math.sqrt(dx * dx + dy * dy + dz * dz) < within,
+             "creature #{creature} stands #{inspect(unit.position)}, not at WorldLocation2 #{first}"
+    end
+
+    # The reporters of the Eldan step stood within 9 m of its Data Center (its activation range is 8 m).
+    [eldan] = Enum.filter(defs, &(&1.creature_id == 31_489))
+    assert distance(eldan.position, [-617.9, -641.1, -3464.5]) < 9.0
+    assert distance(eldan.position, [-602.3, -641.6, -3463.8]) < 17.0
+  end
+
   test "Breaching Security (4828): the Avatar Control Panel and the Purifiers stand inside Exo-Lab 14, not on the shaft top" do
     # Report 2427 (#1841): "the control panel is missing", filed in Annihilator Control Room 14A with all three objectives
     # at 0/1. The objectives' map marker, WorldLocation2 37190, is the surface end of the Exo-Lab's shaft (zone 786
