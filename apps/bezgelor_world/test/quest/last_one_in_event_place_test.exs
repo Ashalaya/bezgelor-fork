@@ -12,6 +12,10 @@ defmodule BezgelorWorld.Quest.LastOneInEventPlaceTest do
   which is in the table but on another map (world 1260, "Defend the Generator!"), so it cannot run in Algoroc either.
   Its QuestDirection (87) starts at entry 124, WorldZone 19, WorldLocation2 13338 (4939.3, -1224.4, -4192.5), beside
   the second console (Creature2 18342).
+
+  Neither place completes a defence any more, nor does a console: `Scripts.ExoLab14Defence` sends two waves at the
+  console (a client test and a retail recording) and the defence is done when the second wave is dead
+  (exo_lab_14_defence_test.exs). The places stay on the objectives (the quest tracker points there).
   """
   # Not async: one test sets the application switch.
   use ExUnit.Case, async: false
@@ -44,46 +48,42 @@ defmodule BezgelorWorld.Quest.LastOneInEventPlaceTest do
     Enum.find(q.objectives, &(&1.id == id)) || flunk("quest #{quest} has no objective #{id}")
   end
 
-  test "6751 is an event stand-in placed at its QuestDirection's first entry as well as its marker" do
+  test "6751 is placed at its QuestDirection's first entry as well as its marker; the waves stand in for it" do
     o = objective(@quest, 6751)
     assert o.type == 25 and o.data == 97
-    assert ObjectiveRules.event_stand_in?(o)
+    refute ObjectiveRules.event_stand_in?(o)
     assert 13_337 in o.locations, "the console room (QuestDirection 86, entry 123)"
     assert 37_190 in o.locations, "the entrance marker still counts"
   end
 
-  test "reports 284, 1097, 1632, 1699, 1787, 1789: at the first console after using it, the step completes" do
-    info = info([1, 1, 0, 0, 0])
-    {info, out} = PlayerQuests.moved(info, @world, @first_console)
-    assert progress(info) == [1, 1, 1, 0, 0]
-    assert Enum.any?(out, &match?({:player, :server_quest_objective_update, _}, &1))
+  test "standing at the first console does not complete the defence: its waves do" do
+    {info, _out} = PlayerQuests.moved(info([1, 1, 0, 0, 0]), @world, @first_console)
+    assert progress(info) == [1, 1, 0, 0, 0]
   end
 
-  test "using the first console credits its defence without movement" do
+  test "using the first console credits only the console" do
     {info, out} = PlayerQuests.activated(info([1, 0, 0, 0, 0]), 18_341)
-    assert progress(info) == [1, 1, 1, 0, 0]
-    assert Enum.count(out, &match?({:player, :server_quest_objective_update, _}, &1)) == 2
+    assert progress(info) == [1, 1, 0, 0, 0]
+    assert Enum.any?(out, &match?({:player, :server_quest_objective_update, _}, &1))
   end
 
   test "6852 (event 98, on another map) is placed at its QuestDirection's first entry as well as its marker" do
     o = objective(@quest, 6852)
     assert o.type == 25 and o.data == 98
-    assert ObjectiveRules.event_stand_in?(o)
+    refute ObjectiveRules.event_stand_in?(o)
     assert 13_338 in o.locations, "the second console (QuestDirection 87, entry 124)"
     assert 37_190 in o.locations, "the entrance marker still counts"
   end
 
-  test "report 1998: at the second console after using it, the second defence completes" do
-    info = info([1, 1, 1, 1, 0])
-    {info, out} = PlayerQuests.moved(info, @world, @second_console)
-    assert progress(info) == [1, 1, 1, 1, 1]
-    assert Enum.any?(out, &match?({:player, :server_quest_objective_update, _}, &1))
+  test "standing at the second console does not complete the second defence: its waves do" do
+    {info, _out} = PlayerQuests.moved(info([1, 1, 1, 1, 0]), @world, @second_console)
+    assert progress(info) == [1, 1, 1, 1, 0]
   end
 
-  test "using the second console credits its defence without movement" do
+  test "using the second console credits only the console" do
     {info, out} = PlayerQuests.activated(info([1, 1, 1, 0, 0]), 18_342)
-    assert progress(info) == [1, 1, 1, 1, 1]
-    assert Enum.count(out, &match?({:player, :server_quest_objective_update, _}, &1)) == 2
+    assert progress(info) == [1, 1, 1, 1, 0]
+    assert Enum.any?(out, &match?({:player, :server_quest_objective_update, _}, &1))
   end
 
   describe "controls" do
@@ -92,14 +92,11 @@ defmodule BezgelorWorld.Quest.LastOneInEventPlaceTest do
       assert progress(info) == [1, 1, 0, 0, 0]
     end
 
-    test "the entrance marker still completes 6751, as it did for the 8 who finished" do
-      {info, _} = PlayerQuests.moved(info([1, 1, 0, 0, 0]), @world, @entrance)
-      assert progress(info) == [1, 1, 1, 0, 0]
-    end
-
-    test "the entrance marker still completes 6852" do
-      {info, _} = PlayerQuests.moved(info([1, 1, 1, 1, 0]), @world, @entrance)
-      assert progress(info) == [1, 1, 1, 1, 1]
+    test "the entrance marker no longer completes either defence" do
+      {first, _} = PlayerQuests.moved(info([1, 1, 0, 0, 0]), @world, @entrance)
+      {second, _} = PlayerQuests.moved(info([1, 1, 1, 1, 0]), @world, @entrance)
+      assert progress(first) == [1, 1, 0, 0, 0]
+      assert progress(second) == [1, 1, 1, 1, 0]
     end
 
     test "an event in the table on the marker's own world keeps only its marker" do

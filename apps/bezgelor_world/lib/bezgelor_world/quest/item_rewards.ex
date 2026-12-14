@@ -8,6 +8,8 @@ defmodule BezgelorWorld.Quest.ItemRewards do
     * `:take_item` - pushed items (and CollectItem items) reclaimed on completion:
     `Inventory.ItemDelete(id, count)`. At a turn-in, what the bags do not hold of a crafting
     material is taken from the supply satchel (an abandon takes nothing from the satchel)
+    * `:return_item` - a starter item an abandoned quest gives back (`Quest.StarterItems`): given
+      only when the player doesn't hold it, mailed when the bags are full, so it is never lost
     * `:supply_item` - a quest-gated item nothing else supplies, given on accept
     only when the player doesn't have it already (a design, docs/design/designed-values.md, Quests)
   * `:quest_drop` - a quest item a kill dropped (`Zone.PlayerQuests.quest_drops/2`),
@@ -25,8 +27,9 @@ defmodule BezgelorWorld.Quest.ItemRewards do
   alias BezgelorProtocol.Packets.World.ServerItemError
   alias BezgelorWorld.{Inventory, SupplySatchel}
 
-  @spec handle(:item | :push_item | :take_item | :quest_drop | :supply_item, integer() | nil, non_neg_integer(), non_neg_integer()) ::
-          [struct()]
+  @type kind :: :item | :push_item | :take_item | :quest_drop | :supply_item | :return_item
+
+  @spec handle(kind(), integer() | nil, non_neg_integer(), non_neg_integer()) :: [struct()]
   def handle(_kind, nil, _item_id, _count), do: []
   def handle(_kind, _character_id, _item_id, count) when count < 1, do: []
 
@@ -37,6 +40,12 @@ defmodule BezgelorWorld.Quest.ItemRewards do
     else
       handle(:push_item, character_id, item_id, count)
     end
+  end
+
+  def handle(:return_item, character_id, item_id, count) do
+    if Inventory.item_count(Inventory.load(character_id), item_id) > 0,
+      do: [],
+      else: handle(:item, character_id, item_id, count)
   end
 
   def handle(kind, character_id, item_id, count) do

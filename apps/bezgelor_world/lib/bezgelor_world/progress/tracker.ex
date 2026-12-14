@@ -80,6 +80,10 @@ defmodule BezgelorWorld.Progress.Tracker do
     # this system started counting (idempotent: a completed one stays complete).
     if is_integer(character[:level]), do: send(self(), {:progress, {:level, character.level}})
 
+    # Achievements made of achievements (type 7) for a character that completed the parts
+    # before that type was counted (idempotent).
+    send(self(), {:progress, {:achievement_sync}})
+
     {:ok, state}
   end
 

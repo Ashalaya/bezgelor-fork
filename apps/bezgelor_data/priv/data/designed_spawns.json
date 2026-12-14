@@ -2068,7 +2068,7 @@
    "entity_type": 10,
    "position": [
     1873.249,
-    -755.174,
+    -765.766,
     -4277.667
    ],
    "rotation": [
@@ -5689,6 +5689,81 @@
   },
   {
    "world_id": 22,
+   "creature_id": 28381,
+   "entity_type": 0,
+   "position": [
+    1747.512,
+    -727.203,
+    -2548.34
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 25236,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 6372,
+   "role": "cast",
+   "basis": "objective 9768 marker WorldLocation2 21756: SpellSuccess 33300 is cast at a unit of the spell's cast group (TargetGroup 3163), which does not hold the creature the text names ($p), and no spawn of it lies within 50 m of the marker",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 48853,
+   "entity_type": 0,
+   "position": [
+    1577.095,
+    -767.816,
+    -2620.015
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1492,
+   "display_info": 25236,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 6372,
+   "role": "cast",
+   "basis": "objective 9771 marker WorldLocation2 39636: SpellSuccess 33300 is cast at a unit of the spell's cast group (TargetGroup 3163), which does not hold the creature the text names ($p), and no spawn of it lies within 50 m of the marker",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 58714,
+   "entity_type": 0,
+   "position": [
+    2036.665,
+    -827.533,
+    -2801.853
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 25236,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 6372,
+   "role": "cast",
+   "basis": "objective 9770 marker WorldLocation2 21757: SpellSuccess 33300 is cast at a unit of the spell's cast group (TargetGroup 3163), which does not hold the creature the text names ($p), and no spawn of it lies within 50 m of the marker",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 28005,
    "entity_type": 0,
    "position": [
@@ -6359,7 +6434,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6576,
    "role": "activate",
-   "basis": "objective 10373 marker WorldLocation2 23696 (activate of 12)",
+   "basis": "objective 10373 marker WorldLocation2 23696 (activate of 13)",
    "provenance": "derived"
   },
   {
@@ -6367,9 +6442,9 @@
    "creature_id": 30817,
    "entity_type": 10,
    "position": [
-    -3388.316,
-    -776.424,
-    -3266.293
+    -3396.986,
+    -775.488,
+    -3267.6
    ],
    "rotation": [
     0.0,
@@ -6409,7 +6484,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6576,
    "role": "activate",
-   "basis": "objective 10373 marker WorldLocation2 23694 (activate of 12)",
+   "basis": "objective 10373 marker WorldLocation2 23694 (activate of 13)",
    "provenance": "derived"
   },
   {
@@ -6459,7 +6534,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6576,
    "role": "activate",
-   "basis": "objective 10373 marker WorldLocation2 23696 (activate of 12)",
+   "basis": "objective 10373 marker WorldLocation2 23696 (activate of 13)",
    "provenance": "derived"
   },
   {
@@ -6467,9 +6542,9 @@
    "creature_id": 30818,
    "entity_type": 10,
    "position": [
-    -3406.316,
-    -773.605,
-    -3255.901
+    -3405.127,
+    -773.848,
+    -3250.694
    ],
    "rotation": [
     0.0,
@@ -6484,7 +6559,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6576,
    "role": "activate",
-   "basis": "objective 10373 marker WorldLocation2 23694 (activate of 12)",
+   "basis": "objective 10373 marker WorldLocation2 23694 (activate of 13)",
    "provenance": "derived"
   },
   {
@@ -6492,9 +6567,9 @@
    "creature_id": 30819,
    "entity_type": 10,
    "position": [
-    -3597.688,
-    -739.065,
-    -3273.391
+    -3583.9,
+    -756.137,
+    -3264.3
    ],
    "rotation": [
     0.0,
@@ -6509,7 +6584,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6576,
    "role": "activate",
-   "basis": "objective 10373 marker WorldLocation2 23696 (activate of 12)",
+   "basis": "objective 10373 marker WorldLocation2 23696 (activate of 13); corrected by hand: the rule's ring place on the ridge was never used by any player since the 1.2.1 release (checklist bit 6 never set); stands where the player of report 1619 stood beside the ring, on the terrain",
    "provenance": "derived"
   },
   {
@@ -6517,9 +6592,9 @@
    "creature_id": 30819,
    "entity_type": 10,
    "position": [
-    -3388.316,
-    -775.2,
-    -3245.508
+    -3386.834,
+    -776.192,
+    -3265.283
    ],
    "rotation": [
     0.0,
@@ -6534,7 +6609,32 @@
    "respawn_time_ms": 60000,
    "quest_id": 6576,
    "role": "activate",
-   "basis": "objective 10373 marker WorldLocation2 23694 (activate of 12)",
+   "basis": "top-up to count 13 for objective 10373 (marker WorldLocation2 23694)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30819,
+   "entity_type": 10,
+   "position": [
+    -3386.834,
+    -775.396,
+    -3246.519
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 396,
+   "display_info": 22054,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 6576,
+   "role": "activate",
+   "basis": "objective 10373 marker WorldLocation2 23694 (activate of 13)",
    "provenance": "derived"
   },
   {
@@ -6559,7 +6659,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6576,
    "role": "activate",
-   "basis": "objective 10373 marker WorldLocation2 23696 (activate of 12)",
+   "basis": "objective 10373 marker WorldLocation2 23696 (activate of 13)",
    "provenance": "derived"
   },
   {
@@ -6567,9 +6667,9 @@
    "creature_id": 30820,
    "entity_type": 10,
    "position": [
-    -3400.316,
-    -774.872,
-    -3266.293
+    -3405.127,
+    -773.874,
+    -3261.107
    ],
    "rotation": [
     0.0,
@@ -6584,7 +6684,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6576,
    "role": "activate",
-   "basis": "objective 10373 marker WorldLocation2 23694 (activate of 12)",
+   "basis": "objective 10373 marker WorldLocation2 23694 (activate of 13)",
    "provenance": "derived"
   },
   {
@@ -6609,7 +6709,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6576,
    "role": "activate",
-   "basis": "objective 10373 marker WorldLocation2 23696 (activate of 12)",
+   "basis": "objective 10373 marker WorldLocation2 23696 (activate of 13)",
    "provenance": "derived"
   },
   {
@@ -6617,9 +6717,9 @@
    "creature_id": 30821,
    "entity_type": 10,
    "position": [
-    -3400.316,
-    -773.98,
-    -3245.508
+    -3396.986,
+    -774.377,
+    -3244.202
    ],
    "rotation": [
     0.0,
@@ -6634,7 +6734,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6576,
    "role": "activate",
-   "basis": "objective 10373 marker WorldLocation2 23694 (activate of 12)",
+   "basis": "objective 10373 marker WorldLocation2 23694 (activate of 13)",
    "provenance": "derived"
   },
   {
@@ -7217,9 +7317,9 @@
    "creature_id": 30560,
    "entity_type": 0,
    "position": [
-    -2341.934,
-    -769.764,
-    -3478.305
+    -2049.3,
+    -743.0872,
+    -3769.503
    ],
    "rotation": [
     0.0,
@@ -7234,7 +7334,7 @@
    "respawn_time_ms": 0,
    "quest_id": 6613,
    "role": "receiver",
-   "basis": "quest 6613 receiver location (WorldLocation2 23597)",
+   "basis": "quest 6613 receiver location (WorldLocation2 23597); corrected by hand: stands at the shuttle crash site, 3 m from the captured Sensor Array Scrap (30312) of the quest's last step (10538, marker WorldLocation2 24544), at its height: 6613 summons him to go with the player ('Speak to Corrigan Doon at the Emerald Plains') and this copy gives 6617 for the crash site in the Burning Wood, whose corpses (marker 23609) are 90 m away; on the receiver location 23597 he stood in the bar of Lightreach Mission beside the bar's own Corrigan Doon 30140 (GitHub #1957, report 2543)",
    "provenance": "derived"
   },
   {
@@ -17140,9 +17240,9 @@
    "creature_id": 13147,
    "entity_type": 0,
    "position": [
-    3850.5,
-    -1013.606,
-    -4605.2
+    3343.728,
+    -1045.069,
+    -4294.48
    ],
    "rotation": [
     0.0,
@@ -17157,7 +17257,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 3770,
    "role": "kill",
-   "basis": "objective 4869 has no marker in this world: Captain Thokov at the Deadstar attack site north of Tremor Ridge (a Deceased Deadstar lies there), 40 m from the quest giver: guess",
+   "basis": "objective 4869 has no marker in this world: Captain Thokov where the Skull's Eye is boarded (WorldLocation2 9377, the Skull's Eye link of objective 7792), out of Tremor Ridge: guess",
    "provenance": "guess"
   },
   {
@@ -17165,9 +17265,9 @@
    "creature_id": 13306,
    "entity_type": 0,
    "position": [
-    3839.011,
-    -1018.094,
-    -4642.355
+    3346.728,
+    -1045.069,
+    -4294.48
    ],
    "rotation": [
     0.0,
@@ -17182,7 +17282,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 3770,
    "role": "activate",
-   "basis": "objective 4871 has no marker: around the quest giver 16622: guess",
+   "basis": "objective 4871 has no marker in this world: the Escape Pod Terminal where the Skull's Eye is boarded (WorldLocation2 9377, the Skull's Eye link of objective 7792), out of Tremor Ridge: guess",
    "provenance": "guess"
   },
   {
@@ -17659,81 +17759,6 @@
    "role": "giver",
    "basis": "quest 4509 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 12330), after quest 4510",
    "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 16707,
-   "entity_type": 0,
-   "position": [
-    5437.997,
-    -997.389,
-    -2806.751
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 24369,
-   "faction1": 771,
-   "faction2": 771,
-   "level": 19,
-   "respawn_time_ms": 60000,
-   "quest_id": 4516,
-   "role": "kill",
-   "basis": "objective 6189 has no marker: around the quest giver 16597: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 16733,
-   "entity_type": 32,
-   "position": [
-    5440.997,
-    -996.969,
-    -2806.751
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 24632,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 4516,
-   "role": "activate",
-   "basis": "objective 7637 has no marker: around the quest giver 16597: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 23758,
-   "entity_type": 10,
-   "position": [
-    5435.785,
-    -997.038,
-    -2804.725
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 23952,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 4516,
-   "role": "activate",
-   "basis": "objective 7638 has no marker: around the quest giver 16597: guess",
-   "provenance": "guess"
   },
   {
    "world_id": 51,
@@ -20140,16 +20165,16 @@
    "creature_id": 21009,
    "entity_type": 0,
    "position": [
-    4875.068,
-    -1063.542,
-    -4228.964
+    5074.358,
+    -1229.096,
+    -4218.453
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 786,
+   "area_id": 2773,
    "display_info": 24399,
    "faction1": 219,
    "faction2": 219,
@@ -20157,7 +20182,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4828,
    "role": "activate",
-   "basis": "objective 6883 marker WorldLocation2 37190 (activate of 2)",
+   "basis": "objective 6883 marker WorldLocation2 37190 is the way in: QuestDirection 84 entry 121, WorldLocation2 13474 (activate of 2)",
    "provenance": "derived"
   },
   {
@@ -20165,16 +20190,16 @@
    "creature_id": 21571,
    "entity_type": 0,
    "position": [
-    4869.068,
-    -1063.542,
-    -4228.964
+    5054.358,
+    -1229.096,
+    -4218.453
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 786,
+   "area_id": 2773,
    "display_info": 24399,
    "faction1": 219,
    "faction2": 219,
@@ -20182,7 +20207,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4828,
    "role": "activate",
-   "basis": "objective 6883 marker WorldLocation2 37190 (activate of 2)",
+   "basis": "objective 6883 marker WorldLocation2 37190 is the way in: QuestDirection 84 entry 121, WorldLocation2 13474 (activate of 2)",
    "provenance": "derived"
   },
   {
@@ -20190,16 +20215,16 @@
    "creature_id": 22115,
    "entity_type": 10,
    "position": [
-    4872.068,
-    -1063.542,
-    -4228.964
+    5036.505,
+    -1229.096,
+    -4218.751
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 786,
+   "area_id": 2773,
    "display_info": 23102,
    "faction1": 219,
    "faction2": 219,
@@ -20207,7 +20232,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4828,
    "role": "activate",
-   "basis": "objective 7778 marker WorldLocation2 37190 (activate of 1)",
+   "basis": "objective 7778 marker WorldLocation2 37190 is the way in: QuestDirection 83 entry 120, WorldLocation2 16147 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -20515,9 +20540,9 @@
    "creature_id": 18409,
    "entity_type": 0,
    "position": [
-    4872.33,
+    4872.068,
     -1063.542,
-    -4231.952
+    -4228.964
    ],
    "rotation": [
     0.0,
@@ -23990,9 +24015,9 @@
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4869.856,
+    4869.068,
     -1063.542,
-    -4226.937
+    -4228.964
    ],
    "rotation": [
     0.0,
@@ -24007,7 +24032,32 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "objective 7647 marker WorldLocation2 37190 (activate of 4)",
+   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 35249,
+   "entity_type": 10,
+   "position": [
+    4872.068,
+    -1063.542,
+    -4231.964
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 24340,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 5261,
+   "role": "activate",
+   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
    "provenance": "derived"
   },
   {
@@ -24040,9 +24090,9 @@
    "creature_id": 35249,
    "entity_type": 10,
    "position": [
-    4874.094,
+    4875.068,
     -1063.542,
-    -4226.752
+    -4228.964
    ],
    "rotation": [
     0.0,
@@ -24057,32 +24107,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5261,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 35249,
-   "entity_type": 10,
-   "position": [
-    4874.28,
-    -1063.542,
-    -4230.99
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 786,
-   "display_info": 24340,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 13,
-   "respawn_time_ms": 60000,
-   "quest_id": 5261,
-   "role": "activate",
-   "basis": "top-up to count 4 for objective 7647 (marker WorldLocation2 37190)",
+   "basis": "objective 7647 marker WorldLocation2 37190 (activate of 4)",
    "provenance": "derived"
   },
   {
@@ -25040,9 +25065,9 @@
    "creature_id": 22734,
    "entity_type": 0,
    "position": [
-    2239.336,
-    -993.206,
-    -314.121
+    2238.633,
+    -988.067,
+    -313.9
    ],
    "rotation": [
     0.0,
@@ -25057,7 +25082,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5361,
    "role": "activate",
-   "basis": "objective 7850 marker WorldLocation2 42653 (activate of 1)",
+   "basis": "objective 7850 marker WorldLocation2 42653 (activate of 1); corrected by hand: stood where the players of reports 408, 2404 and 2440 stood, 5 m above the marker inside the wrecked tank, within his 1.0 m rescue reach",
    "provenance": "derived"
   },
   {
@@ -40053,7 +40078,7 @@
    "entity_type": 10,
    "position": [
     4067.126,
-    -795.093,
+    -803.25,
     -2328.511
    ],
    "rotation": [
@@ -40078,7 +40103,7 @@
    "entity_type": 10,
    "position": [
     4070.126,
-    -795.093,
+    -803.25,
     -2328.511
    ],
    "rotation": [
@@ -43203,7 +43228,7 @@
    "entity_type": 10,
    "position": [
     3182.656,
-    -801.063,
+    -809.613,
     4588.187
    ],
    "rotation": [
@@ -45328,7 +45353,7 @@
    "entity_type": 8,
    "position": [
     3138.24,
-    -963.726,
+    -972.548,
     835.735
    ],
    "rotation": [
@@ -46019,7 +46044,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7683,
    "role": "activate",
-   "basis": "objective 13974 marker WorldLocation2 32779 (activate of 12)",
+   "basis": "objective 13974 marker WorldLocation2 32779 (activate of 15)",
    "provenance": "derived"
   },
   {
@@ -46127,9 +46152,9 @@
    "creature_id": 50579,
    "entity_type": 10,
    "position": [
-    693.69,
+    693.833,
     -1009.313,
-    -4118.504
+    -4118.784
    ],
    "rotation": [
     0.0,
@@ -46144,7 +46169,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7683,
    "role": "activate",
-   "basis": "objective 13974 marker WorldLocation2 32779 (activate of 12)",
+   "basis": "objective 13974 marker WorldLocation2 32779 (activate of 15)",
    "provenance": "derived"
   },
   {
@@ -46399,15 +46424,16 @@
   },
   {
    "world_id": 1061,
-   "creature_id": 39904,
+   "creature_id": 39841,
    "entity_type": 10,
+   "quest_checklist_idx": 6,
    "position": [
-    2561.295,
-    -1076.192,
-    -1102.908
+    2312.74,
+    -893.56,
+    -1195.382
    ],
    "rotation": [
-    0.0,
+    -1.954768,
     0.0,
     0.0
    ],
@@ -46419,20 +46445,203 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 6 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 5,
+   "position": [
+    2316.085,
+    -893.56,
+    -979.221
+   ],
+   "rotation": [
+    -1.16937,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 5 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 7,
+   "position": [
+    2463.744,
+    -893.561,
+    -1350.455
+   ],
+   "rotation": [
+    -2.740167,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 7 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 4,
+   "position": [
+    2471.056,
+    -893.56,
+    -828.403
+   ],
+   "rotation": [
+    -0.3839719,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 4 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 0,
+   "position": [
+    2679.763,
+    -893.56,
+    -1353.526
+   ],
+   "rotation": [
+    2.757621,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 0 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 3,
+   "position": [
+    2687.45,
+    -893.561,
+    -831.625
+   ],
+   "rotation": [
+    0.4014264,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 3 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 1,
+   "position": [
+    2835.072,
+    -893.56,
+    -1203.007
+   ],
+   "rotation": [
+    1.972223,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 1 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 2,
+   "position": [
+    2838.06,
+    -893.561,
+    -986.519
+   ],
+   "rotation": [
+    1.186824,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 2 (reward pane TargetGroup 7144)",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 6,
    "position": [
-    2564.764,
-    -1076.192,
-    -1110.345
+    2312.74,
+    -893.56,
+    -1195.382
    ],
    "rotation": [
-    0.0,
+    -1.954768,
     0.0,
     0.0
    ],
@@ -46444,20 +46653,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 6",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 5,
    "position": [
-    2565.538,
-    -1076.192,
-    -1111.054
+    2316.085,
+    -893.56,
+    -979.221
    ],
    "rotation": [
-    0.0,
+    -1.16937,
     0.0,
     0.0
    ],
@@ -46469,20 +46679,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 5",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 7,
    "position": [
-    2573.249,
-    -1076.192,
-    -1089.859
+    2463.744,
+    -893.561,
+    -1350.455
    ],
    "rotation": [
-    0.0,
+    -2.740167,
     0.0,
     0.0
    ],
@@ -46494,20 +46705,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 7",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 4,
    "position": [
-    2573.774,
-    -1076.192,
-    -1113.848
+    2471.056,
+    -893.56,
+    -828.403
    ],
    "rotation": [
-    0.0,
+    -0.3839719,
     0.0,
     0.0
    ],
@@ -46519,20 +46731,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 4",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 0,
    "position": [
-    2581.734,
-    -1076.192,
-    -1093.374
+    2679.763,
+    -893.56,
+    -1353.526
    ],
    "rotation": [
-    0.0,
+    2.757621,
     0.0,
     0.0
    ],
@@ -46544,20 +46757,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 0",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 3,
    "position": [
-    2582.097,
-    -1076.192,
-    -1109.965
+    2687.45,
+    -893.561,
+    -831.625
    ],
    "rotation": [
-    0.0,
+    0.4014264,
     0.0,
     0.0
    ],
@@ -46569,20 +46783,21 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "top-up to count 8 for objective 14482 (marker WorldLocation2 30188)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 3",
    "provenance": "derived"
   },
   {
    "world_id": 1061,
    "creature_id": 39904,
    "entity_type": 10,
+   "quest_checklist_idx": 1,
    "position": [
-    2585.249,
-    -1076.192,
-    -1101.859
+    2835.072,
+    -893.56,
+    -1203.007
    ],
    "rotation": [
-    0.0,
+    1.972223,
     0.0,
     0.0
    ],
@@ -46594,7 +46809,33 @@
    "respawn_time_ms": 60000,
    "quest_id": 7898,
    "role": "activate",
-   "basis": "objective 14482 marker WorldLocation2 30188 (activate of 8)",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 1",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 2,
+   "position": [
+    2838.06,
+    -893.561,
+    -986.519
+   ],
+   "rotation": [
+    1.186824,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7898,
+   "role": "activate",
+   "basis": "objective 14482 QuestDirection 350 entry at the captured 38488 with checklist index 2",
    "provenance": "derived"
   },
   {
@@ -46695,6 +46936,422 @@
    "quest_id": 7972,
    "role": "receiver",
    "basis": "quest 7972 receiver location (WorldLocation2 38659)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 5,
+   "position": [
+    1082.573,
+    -884.184,
+    -1344.293
+   ],
+   "rotation": [
+    -1.868826,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 5 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 4,
+   "position": [
+    1099.666,
+    -884.182,
+    -1125.265
+   ],
+   "rotation": [
+    -1.082976,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 4 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 6,
+   "position": [
+    1223.148,
+    -884.192,
+    -1512.202
+   ],
+   "rotation": [
+    -2.6535,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 6 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 3,
+   "position": [
+    1268.954,
+    -884.193,
+    -984.147
+   ],
+   "rotation": [
+    -0.2967053,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 3 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 7,
+   "position": [
+    1441.825,
+    -884.19,
+    -1531.221
+   ],
+   "rotation": [
+    2.844887,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 7 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 2,
+   "position": [
+    1487.628,
+    -884.173,
+    -1003.907
+   ],
+   "rotation": [
+    0.4880923,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 2 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 0,
+   "position": [
+    1608.438,
+    -884.167,
+    -1388.792
+   ],
+   "rotation": [
+    2.058616,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 0 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39841,
+   "entity_type": 10,
+   "quest_checklist_idx": 1,
+   "position": [
+    1628.567,
+    -884.189,
+    -1171.877
+   ],
+   "rotation": [
+    1.272766,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 1 (reward pane TargetGroup 7144)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 5,
+   "position": [
+    1082.573,
+    -884.184,
+    -1344.293
+   ],
+   "rotation": [
+    -1.868826,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 5",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 4,
+   "position": [
+    1099.666,
+    -884.182,
+    -1125.265
+   ],
+   "rotation": [
+    -1.082976,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 4",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 6,
+   "position": [
+    1223.148,
+    -884.192,
+    -1512.202
+   ],
+   "rotation": [
+    -2.6535,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 6",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 3,
+   "position": [
+    1268.954,
+    -884.193,
+    -984.147
+   ],
+   "rotation": [
+    -0.2967053,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 3",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 7,
+   "position": [
+    1441.825,
+    -884.19,
+    -1531.221
+   ],
+   "rotation": [
+    2.844887,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 7",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 2,
+   "position": [
+    1487.628,
+    -884.173,
+    -1003.907
+   ],
+   "rotation": [
+    0.4880923,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 2",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 0,
+   "position": [
+    1608.438,
+    -884.167,
+    -1388.792
+   ],
+   "rotation": [
+    2.058616,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 0",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 39904,
+   "entity_type": 10,
+   "quest_checklist_idx": 1,
+   "position": [
+    1628.567,
+    -884.189,
+    -1171.877
+   ],
+   "rotation": [
+    1.272766,
+    0.0,
+    0.0
+   ],
+   "area_id": 2127,
+   "display_info": 24352,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8042,
+   "role": "activate",
+   "basis": "objective 14541 QuestDirection 392 entry at the captured 38488 with checklist index 1",
    "provenance": "derived"
   },
   {
@@ -47577,9 +48234,9 @@
    "creature_id": 40491,
    "entity_type": 10,
    "position": [
-    801.769,
+    802.157,
     -1044.562,
-    -4141.165
+    -4143.402
    ],
    "rotation": [
     0.0,
@@ -47619,7 +48276,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8097,
    "role": "activate",
-   "basis": "objective 14625 marker WorldLocation2 38258 (activate of 12)",
+   "basis": "objective 14625 marker WorldLocation2 38258 (activate of 15)",
    "provenance": "derived"
   },
   {
@@ -47627,9 +48284,9 @@
    "creature_id": 40491,
    "entity_type": 10,
    "position": [
-    802.579,
+    802.915,
     -1044.562,
-    -4143.932
+    -4144.221
    ],
    "rotation": [
     0.0,
@@ -47652,9 +48309,59 @@
    "creature_id": 40491,
    "entity_type": 10,
    "position": [
-    803.55,
+    803.95,
     -1044.562,
-    -4139.038
+    -4144.714
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2751,
+   "display_info": 27243,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8097,
+   "role": "activate",
+   "basis": "top-up to count 15 for objective 14625 (marker WorldLocation2 38258)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40491,
+   "entity_type": 10,
+   "position": [
+    804.151,
+    -1044.562,
+    -4138.86
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2751,
+   "display_info": 27243,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8097,
+   "role": "activate",
+   "basis": "top-up to count 15 for objective 14625 (marker WorldLocation2 38258)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40491,
+   "entity_type": 10,
+   "position": [
+    806.27,
+    -1044.562,
+    -4144.365
    ],
    "rotation": [
     0.0,
@@ -47677,9 +48384,9 @@
    "creature_id": 58526,
    "entity_type": 10,
    "position": [
-    803.925,
+    801.878,
     -1044.562,
-    -4144.707
+    -4140.789
    ],
    "rotation": [
     0.0,
@@ -47702,9 +48409,9 @@
    "creature_id": 58526,
    "entity_type": 10,
    "position": [
-    804.699,
+    805.626,
     -1044.562,
-    -4138.809
+    -4138.956
    ],
    "rotation": [
     0.0,
@@ -47727,9 +48434,9 @@
    "creature_id": 58526,
    "entity_type": 10,
    "position": [
-    806.317,
+    807.44,
     -1044.562,
-    -4144.335
+    -4140.589
    ],
    "rotation": [
     0.0,
@@ -47744,32 +48451,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8097,
    "role": "activate",
-   "basis": "top-up to count 15 for objective 14625 (marker WorldLocation2 38258)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 58526,
-   "entity_type": 10,
-   "position": [
-    807.297,
-    -1044.562,
-    -4140.309
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2751,
-   "display_info": 26729,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 8097,
-   "role": "activate",
-   "basis": "objective 14625 marker WorldLocation2 38258 (activate of 12)",
+   "basis": "objective 14625 marker WorldLocation2 38258 (activate of 15)",
    "provenance": "derived"
   },
   {
@@ -47895,6 +48577,31 @@
    "quest_id": 8127,
    "role": "receiver",
    "basis": "quest 8127 receiver location (WorldLocation2 39564)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40921,
+   "entity_type": 0,
+   "position": [
+    1377.718,
+    -953.512,
+    -44.737
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2695,
+   "display_info": 28153,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 46,
+   "respawn_time_ms": 0,
+   "quest_id": 8129,
+   "role": "receiver",
+   "basis": "quest 8129 hand-in where its last step is done: completion QuestDirection 675 (an objective's too) entry 1364, WorldLocation2 39790; the receiver location 39350 is the way in",
    "provenance": "derived"
   },
   {
@@ -48044,7 +48751,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8155,
    "role": "activate",
-   "basis": "objective 14751 marker WorldLocation2 33429 (activate of 12)",
+   "basis": "objective 14751 marker WorldLocation2 33429 (activate of 16)",
    "provenance": "derived"
   },
   {
@@ -52628,7 +53335,7 @@
    "entity_type": 8,
    "position": [
     4097.648,
-    -992.375,
+    -997.521,
     -4788.714
    ],
    "rotation": [
@@ -60298,18 +61005,6 @@
    "role": "giver",
    "quest_id": 8013,
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
-  },
-  {
-   "creature_id": 39841,
-   "role": "activate",
-   "quest_id": 7898,
-   "reason": "objective 14039 has no map marker in a world the server spawns"
-  },
-  {
-   "creature_id": 39841,
-   "role": "activate",
-   "quest_id": 8042,
-   "reason": "objective 14540 has no map marker in a world the server spawns"
   },
   {
    "creature_id": 39860,

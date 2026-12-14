@@ -67,6 +67,25 @@ defmodule BezgelorWorld.BugReport.TriageTest do
     assert {{:report, 5}, 1} in keys
   end
 
+  test "challenge reports group by selection, never by the incidental target" do
+    attrs = %{area: "challenge", target_creature_id: 99}
+    challenge = %{"id" => 71, "title" => "Pilfering Pearls", "active" => false}
+    selected = Map.put(attrs, :context, %{"challenge" => challenge})
+    a = report(1, selected)
+    b = report(2, %{selected | target_creature_id: 100})
+    c = report(3, put_in(selected, [:context, "challenge", "id"], 72))
+    items = Enum.map([a, b, c, report(4, attrs), report(5, attrs)], &item/1)
+
+    assert [%{key: {:challenge, 71}, items: [_, _]} | rest] = Triage.group(items)
+    assert Enum.map(rest, & &1.key) == [{:challenge, 72}, {:report, 4}, {:report, 5}]
+    assert "challenge 71" in Triage.terms(a)
+    assert "Pilfering Pearls" in Triage.terms(a)
+
+    text = Triage.render(items, [])
+    assert text =~ "challenge 71 (2 reports)"
+    assert text =~ "Pilfering Pearls (id 71), Inactive"
+  end
+
   test "a bead without a report row is its own group" do
     assert Triage.key(%{report: nil, bead: %{"id" => "bz-x"}}) == {:bead, "bz-x"}
   end

@@ -200,8 +200,10 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
     participant; fires `SoldierHoldoutStatus` (the holdout window opens and
     refreshes). `mode` is PlayerPathSoldierEventMode (Inactive 0, Setup 1,
     InitialDelay 2, Active 3); `units` the defend units (unit id, 0);
-    `unit_id` the holdout's beacon; `delay_time` ms until the next wave;
-    `wave_index` waves released; `start_time_offset` ms since the start.
+    `unit_id` the holdout's beacon; `delay_time` ms already run on the window's clock (a timed
+    kind's since its start, another's since its last wave; handler 0x1406163a0, read by
+    `GetElapsedTime` 0x140682f40); `wave_index` the last released wave's index from 0
+    (0x140616cf0 counts the waves up to it); `start_time_offset` ms since the start.
     """
   )
 
