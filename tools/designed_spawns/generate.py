@@ -38,6 +38,8 @@ where the quest says they are, from the client's own tables:
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
     ActivateChecklist): the mission's own location rows (PathMission
     worldLocation2Id00-03);
+  * a Scientist ScanChecklist mission whose area (a location with a radius) the capture never saw:
+    its scan targets topped up on that area to the checklist's count (Eldan Enigma 1365);
   * a creature none of these places, where Jabbithole's users saw it for that quest
     (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py), provenance reference;
   * with neither: the quest giver's own spawn (labelled so). Above level 30 an objective
@@ -1859,6 +1861,57 @@ def main():
             place_on(locs[j % len(locs)]['worldId'], cid, locs, j, n, 0, 'kill' if m['pathMissionTypeEnum'] in (4, 7) else 'activate',
                      lambda w, mid=mid, row=row, n=n: 'path mission %d location WorldLocation2 %d (%s of %d)' % (mid, w['ID'], row.get('count'), n),
                      RESPAWN_MS if m['pathMissionTypeEnum'] in (4, 7) else 0)
+
+    # Scientist ScanChecklist missions (14) whose map area the capture never saw. Such a mission counts one bit per
+    # scanned unit (each unit once), so it needs PathScientistCreatureInfo.checklistCount of its scan targets standing.
+    # Where no captured creature (NonPlayer) stands within its area (a PathMission location with a radius, not a pin),
+    # the capture's density says nothing, and, as for a kill objective in an unseen area, the mission's targets are
+    # topped up on its area until `count` of them stand in it: the targets the capture saw in the area first, else
+    # the ones Jabbithole recorded for the mission (scan_targets_reference.json). Eldan Enigma (1365, #1018): two
+    # Eldan Signal Relays on the edge of Security Hub Sigma (WorldLocation2 19383), six counted.
+    scan_missions = json.load(open(DATA + 'path_mission_targets.json')).get('scans', {})
+    scan_reference = json.load(open(DATA + 'scan_targets_reference.json')).get('missions', {})
+    creature_info = {r['ID']: r for r in load('PathScientistCreatureInfo.json')}
+    for mid in sorted(path_mission_rows):
+        m = path_mission_rows[mid]
+        if m['pathMissionTypeEnum'] != 14:
+            continue
+        episode = path_episodes.get(m.get('pathEpisodeId'))
+        if not episode or sweep_zone_family(episode.get('worldZoneId') or 0) is None:
+            continue
+        count = (creature_info.get(m['objectId']) or {}).get('checklistCount', 0)
+        if count < 1 or count > MAX_CHECKLIST_UNITS:
+            continue
+        areas = [wl.get(m.get('worldLocation2Id0%d' % i, 0)) for i in range(4)]
+        areas = [w for w in areas if w and w['worldId'] in spawn_worlds and w['radius'] > 1.5]
+        if not areas:
+            continue
+        world = areas[0]['worldId']
+        areas = [w for w in areas if w['worldId'] == world]
+
+        def in_area(p, slack, areas=areas):
+            return any(math.dist(tuple(p), (w['position0'], w['position1'], w['position2'])) <= w['radius'] + slack
+                       for w in areas)
+
+        if any(in_area(p, NEARBY) for p in captured_creatures[world]):
+            continue
+        reference = scan_reference.get(str(mid), {}).get('creatures', [])
+        scan_ids = list(dict.fromkeys(scan_missions.get(str(mid), {}).get('creatures', []) + reference))
+        scan_ids = [i for i in scan_ids if i in creatures and i not in TRAINING_ROOM]
+        standing = {i: sum(1 for p in live_in_world[world].get(i, []) + placed[(world, i)] if in_area(p, 0.0))
+                    for i in scan_ids}
+        needed = count - sum(standing.values())
+        ids = [i for i in scan_ids if standing[i]] or [i for i in reference if i in scan_ids]
+        if needed <= 0 or not ids:
+            continue
+        base = sum(standing.values())
+        added = attempts = 0
+        while added < needed and attempts < needed * 4 + PLACE_ATTEMPTS:
+            if place_on(world, ids[attempts % len(ids)], areas, base + attempts, count, 0, 'activate',
+                        lambda w, mid=mid, count=count: 'top-up to count %d for scan checklist path mission %d, whose '
+                        'area the capture never saw (WorldLocation2 %d)' % (count, mid, w['ID']), 0, repeat=True):
+                added += 1
+            attempts += 1
 
     # Soldier missions (Assassinate 4, Demolition 5, Rescue 6, SWAT 7) whose beacon (Creature2.pathMissionIdSoldier,
     # the unit the player presses F on to take the mission) the captures lack: the beacon stands at the mission's
