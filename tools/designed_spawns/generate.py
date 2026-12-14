@@ -140,6 +140,14 @@ DIRECTION_OBJECTIVES = {
     # (33948) stood beside the quest giver on the surface, 1.37 km from the chamber; QuestDirection 171's first entry,
     # WorldLocation2 26368, is in the chamber (zone 1755), and the player reports filed there stood within 6 m of it.
     12794: 'Follow the Data (6970): the Identity Module in the Identity Core Chamber',
+    # "Advanced Science" (6640, level 13, Ellevar; GitHub 1023, reports 1226, 1227, 1229): the Eldan Tech and Ikthian
+    # Tech Data Centers (31489, 31490) and Cortex Breachscale (31000) stood round the quest giver 30567, about 1 km
+    # from the Diluvian Depths. The first locations of QuestDirections 324, 325 and 884 (WorldLocation2 24904, 24905,
+    # 24060, the Cortex's lab) are in the Depths; Jabbithole's users saw the two Data Centers within 3 m of theirs, and
+    # the first Data Center (31488), captured, stands 3 m from the first location of 12553's QuestDirection 323.
+    12554: 'Advanced Science (6640): the Eldan Tech Data Center in the Diluvian Depths',
+    12555: 'Advanced Science (6640): the Ikthian Tech Data Center in the Diluvian Depths',
+    10444: "Advanced Science (6640): Cortex Breachscale in the Ikthian Cortex's Lab",
 }
 # Objectives whose map marker is the way in, not the place: the marker is the catch-all entry (WorldZone 0, "anywhere
 # else") of the objective's own QuestDirection, and the direction's first entry, for a player already inside, points at

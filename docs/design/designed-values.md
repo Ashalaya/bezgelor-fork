@@ -5146,9 +5146,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   Identity Core Chamber" (Follow the Data 6970, objective 12794) puts the Identity Module (33948) at
   QuestDirection 171's first location, WorldLocation2 26368 in the chamber, where three production
   reports filed at the step stood (two of them 2 and 5 m from it); guessed round the quest giver it
-  stood on the surface 1.37 km away and the step could not be done. The same rule for every
-  marker-less activation of levels 1-30 would move ten more 1.1 placements (quests 5694, 6640 (two),
-  6641, 9092, 9129, 9143, 3770, 4516 and 5111): not done without a review of each. Any other objective without a marker places its
+  stood on the surface 1.37 km away and the step could not be done. "Advanced Science" (6640, 2026-12-14,
+  GitHub 1023, reports 1226, 1227, 1229) names three: the Eldan Tech and Ikthian Tech Data Centers (31489,
+  31490; objectives 12554, 12555) and Cortex Breachscale (31000; objective 10444) stand at the first locations
+  of QuestDirections 324, 325 and 884 (WorldLocation2 24904, 24905 and 24060, the Cortex's lab) in the Diluvian
+  Depths, not round the quest giver about 1 km away. Jabbithole's users saw the two Data Centers within 3 m of
+  those places; the captured first Data Center (31488) stands 3 m from its own direction's first location. The
+  Cortex stands on the lab's centre, at the height of the 1 m point WorldLocation2 41734 beside it; no capture
+  or terrain gives that floor. The same rule for every marker-less objective of levels 1-30 would move the
+  units of six more quests (5111, 5694, 6641, 6881, 8833 and 8834; 3770, 9092 and 9143 would change only their
+  labels): not done without a review of each. Any other objective without a marker places its
   creatures **around the quest giver** (ring of 20 units; labelled guess), only
   if the markered objectives of the quest haven't placed them already. Basis:
   the markers are where the quest log draws the objective; nothing says

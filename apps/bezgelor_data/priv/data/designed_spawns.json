@@ -7617,16 +7617,16 @@
    "creature_id": 31000,
    "entity_type": 0,
    "position": [
-    -1533.868,
-    -729.516,
-    -3866.969
+    -611.165,
+    -653.561,
+    -3633.004
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 2926,
    "display_info": 28394,
    "faction1": 340,
    "faction2": 340,
@@ -7634,24 +7634,24 @@
    "respawn_time_ms": 60000,
    "quest_id": 6640,
    "role": "kill",
-   "basis": "objective 10444 has no marker: around the quest giver 30567: guess",
-   "provenance": "guess"
+   "basis": "objective 10444 has no marker: QuestDirection 884 entry 1849, WorldLocation2 24060 (kill of 1)",
+   "provenance": "derived"
   },
   {
    "world_id": 22,
    "creature_id": 31489,
    "entity_type": 10,
    "position": [
-    -1531.656,
-    -728.96,
-    -3868.995
+    -616.052,
+    -640.84,
+    -3472.401
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 2922,
    "display_info": 25609,
    "faction1": 219,
    "faction2": 219,
@@ -7659,24 +7659,24 @@
    "respawn_time_ms": 60000,
    "quest_id": 6640,
    "role": "activate",
-   "basis": "objective 12554 has no marker: around the quest giver 30567: guess",
-   "provenance": "guess"
+   "basis": "objective 12554 has no marker: QuestDirection 324 entry 1842, WorldLocation2 24904 (activate of 1)",
+   "provenance": "derived"
   },
   {
    "world_id": 22,
    "creature_id": 31490,
    "entity_type": 10,
    "position": [
-    -1528.656,
-    -729.794,
-    -3868.995
+    -507.052,
+    -658.505,
+    -3627.805
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 2925,
    "display_info": 25609,
    "faction1": 219,
    "faction2": 219,
@@ -7684,8 +7684,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 6640,
    "role": "activate",
-   "basis": "objective 12555 has no marker: around the quest giver 30567: guess",
-   "provenance": "guess"
+   "basis": "objective 12555 has no marker: QuestDirection 325 entry 1844, WorldLocation2 24905 (activate of 1)",
+   "provenance": "derived"
   },
   {
    "world_id": 22,
@@ -7717,9 +7717,9 @@
    "creature_id": 31663,
    "entity_type": 10,
    "position": [
-    -1531.394,
-    -729.24,
-    -3871.984
+    -1531.656,
+    -728.96,
+    -3868.995
    ],
    "rotation": [
     0.0,
