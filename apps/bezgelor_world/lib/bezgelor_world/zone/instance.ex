@@ -8738,8 +8738,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
         creatures ++ players
       end,
-      # The nearest of `units_near` that `accept?` takes, or nil: the creatures are tried from the nearest,
-      # so only the units up to the one found are built (the zero-target debug note, Spell.Caster).
+      # The nearest of `units_near` that `accept?` takes, or nil: the creatures and the players are each
+      # tried from the nearest, so only the units up to the one found are built (the zero-target debug
+      # note, Spell.Caster). A creature wins a tie with a player, and the player listed first a tie
+      # between players (the sorts keep the order of equals).
       nearest_where: fn position, radius, accept? ->
         distance_to = &BezgelorCore.Telegraph.distance(position, &1)
 
@@ -8752,9 +8754,15 @@ defmodule BezgelorWorld.Zone.Instance do
             if accept?.(unit), do: unit
           end)
 
-        player = players_near.(position, radius) |> Enum.filter(accept?)
+        player =
+          nearby_players.(position, radius)
+          |> Enum.sort_by(fn {entity, _info} -> distance_to.(entity.position) end)
+          |> Enum.find_value(fn {entity, info} ->
+            unit = player_unit(entity, info)
+            if accept?.(unit), do: unit
+          end)
 
-        [creature | player]
+        [creature, player]
         |> Enum.reject(&is_nil/1)
         |> Enum.min_by(&distance_to.(&1.position), fn -> nil end)
       end,
