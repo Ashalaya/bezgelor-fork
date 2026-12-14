@@ -354,7 +354,8 @@ defmodule BezgelorWorld.Faction do
   # that quest (`held_objectives/0`): the player frees it from an object first. "Maintaining One's
   # Honor" (3166, reports 607 and 1447): open the Mercenary Prison Cage (9885), then slay Firewalker
   # Jarrok (9799); the quest's summary (text 89781) says "When freed, he demanded a warrior's death
-  # and attacked". Designed (2026-12-14): such a creature is no quest kill target, so it is at peace
+  # and attacked". The Astrovoid Prisoners of "Sim Core: Marvelous Mimicry" (8833) wait on the
+  # Transimulator Interface the same way. Designed (2026-12-14): such a creature is no quest kill target, so it is at peace
   # while held, and once its step opens `Quest.Foes` turns it to Hates Player and it attacks.
   defp held_kill_targets(hits) do
     held_objectives = held_objectives()

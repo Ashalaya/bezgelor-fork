@@ -4880,10 +4880,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (2026-12-14, reports 607, 1447). A Faction2 219 creature every quest kill objective of which belongs to a quest
   for one side and is a sequential step after a required SucceedCSI (12) step of that quest is left out of the quest
   kill targets, so the player cannot fight it while that step is open; once it is done, the quest foe rule above
-  turns it to 218 and it attacks. One creature has this shape: Firewalker Jarrok 9799 ("Maintaining One's Honor"
-  3166: open the Mercenary Prison Cage 9885, then slay him). Basis: the quest's completed summary (text 89781):
-  "When freed, he demanded a warrior's death and attacked"; the kill step is sequential (flags 7), so a kill in the
-  cage counted nothing. How retail's script freed him is not in the client tables. Where: `faction.ex`
+  turns it to 218 and it attacks. Two quests have this shape: "Maintaining One's Honor" 3166 (open the Mercenary
+  Prison Cage 9885, then slay Firewalker Jarrok 9799) and "Sim Core: Marvelous Mimicry" 8833 (boot the
+  Transimulator Interface 53522, then destroy the simulation's prisoners: the Astrovoid Prisoners 47365, 47367,
+  47370, 47372 and 47373 of TargetGroup 6593; its Rioting Prisoners are hostile already). Basis: 3166's completed
+  summary (text 89781): "When freed, he demanded a warrior's death and attacked"; the kill steps are sequential
+  (flags 7 and 1539), so a kill before the step counted nothing. How retail's script freed him is not in the client tables. Where: `faction.ex`
   `held_kill_targets/1`, `quest/foes.ex`. Test: `test/quest/maintaining_honor_test.exs`. Status: designed (client
   check: Jarrok's name is not attackable in the cage and turns red when the cage opens).
 - **A player cannot hurt the Friendly To All walker of an escort** (player reports 1111, 1233, 1823). A Faction2
