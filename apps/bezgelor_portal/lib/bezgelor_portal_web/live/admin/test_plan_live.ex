@@ -259,8 +259,8 @@ defmodule BezgelorPortalWeb.Admin.TestPlanLive do
               <.side :if={row.sides.fail} result={row.sides.fail} class="side-fail" />
             </div>
             <form
-              method="post"
               :if={@can_decide}
+              method="post"
               id={"decide-#{row.case.key}"}
               phx-submit="decide"
               class="flex flex-wrap items-end gap-2"
