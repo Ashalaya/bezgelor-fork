@@ -8,8 +8,9 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   The rule is ours (designed; docs/design/designed-values.md, Hazards): the client tables hold
   the spells but not which unit casts one when. Each entry of the list was checked on its own:
-  the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`), and a zone test
-  shows that the cast hurts a player in reach. Reach and period are designed values.
+  the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`; the Strain Mine's
+  only by its spell base's name, "Strain Mine"), and a zone test shows that the cast hurts a player in reach.
+  Reach and period are designed values.
 
   The Exile Mine (24251, spell 30674) is left out: a trigger on proximity also catches the player
   who is disarming it (quest 5593), and how close retail let a player come is not known.
@@ -32,6 +33,11 @@ defmodule BezgelorWorld.Zone.Hazards do
     33_874 => %{spell: 35_998, reach: 2.0, every_ms: 1_000},
     # Snap Trap (Celestion): the cast takes the trap away after 7 s.
     31_507 => %{spell: 46_537, reach: 1.5, every_ms: 10_000},
+    # Strain Mine (Western Grimvault, Boiling Cauldron; the Demolition Expert challenge 658, "Set off
+    # Strain Mines without getting hit"; GitHub #2067): coming near one sets off Strain Mine - C658
+    # (41567: 2 s cast, 15 m telegraph, damage to the players in it, and 200% of its own health to the
+    # mine). Not a recorded ability: the spell's base is named for the mine, no table links them.
+    39_679 => %{spell: 41_567, reach: 3.0, every_ms: 10_000},
     # Elderoot Tendril (Everstar): the ground strike, 2 s warning.
     52_367 => %{spell: 54_518, reach: 6.0, every_ms: 6_000},
     # Falling rock (Celestion): the marked spot, 3 s warning.

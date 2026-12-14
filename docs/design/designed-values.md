@@ -2236,6 +2236,7 @@ Within each area the most gameplay-relevant entries come first.
   |---|---|---|---|
   | Eldan Security Beam, moving spot (36198, 33874) | 35998 | 2 m | 1 s |
   | Snap Trap (31507) | 46537 | 1.5 m | 10 s |
+  | Strain Mine, Boiling Cauldron (39679) | 41567 | 3 m | 10 s |
   | Elderoot Tendril (52367) | 54518 | 6 m | 6 s |
   | Falling rock (39598) | 38114 | 2.5 m | 8 s |
   | Lightning strike (38674) | 41004 | 2.5 m | 8 s |
@@ -2246,7 +2247,12 @@ Within each area the most gameplay-relevant entries come first.
   Reach follows the spell's telegraph radius where it has one; the rest, and
   every period, are ours. The cactoids' period is the Spell4 cooldown of the
   Defile's Spines of Shezka (8 s; the Deradune one's row says 1 s), inside the
-  10 s its poison lasts, so a player who stays beside one stays poisoned. The Exile Mine (24251) has no trigger: one would also
+  10 s its poison lasts, so a player who stays beside one stays poisoned. The Strain Mine (2026-12-14, GitHub #2067;
+  the Demolition Expert challenge 658 of the Boiling Cauldron, "Set off Strain Mines without getting hit") is an
+  entry whose spell is not its recorded ability: Strain Mine - C658 (41567, base 25763 named "Strain Mine": 2 s
+  cast, 15 m telegraph, 34% damage to the players in it, 200% of the mine's own health to the mine) is linked to
+  it by that name and the challenge's. Its 3 m reach is ours: the player sets the mine off and has the cast's 2 s
+  to leave the circle. The Exile Mine (24251) has no trigger: one would also
   catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 
