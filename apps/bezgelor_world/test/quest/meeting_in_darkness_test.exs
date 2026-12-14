@@ -86,6 +86,34 @@ defmodule BezgelorWorld.Quest.MeetingInDarknessTest do
     assert eventually(fn -> objectives(id) == [1, 1, 1, 1] end, 3_000), inspect(objectives(id))
   end
 
+  # #930: the reports were filed standing at the totem (Witchwake Cavern) with the step open and the event never
+  # started. A player who comes back into the world at one of those spots, with no walk-in across the totem's
+  # edge, completes it on the first position update, standing still.
+  for {report, spot} <- [
+        {482, {-5347.0, -939.5, 19.9}},
+        {1804, {-5345.7, -939.5, 20.0}},
+        {1833, {-5346.5, -939.5, 20.2}}
+      ] do
+    test "logging in at the totem where report #{report} stood completes the demonstration", %{
+      id: id,
+      zone: zone
+    } do
+      spot = unquote(Macro.escape(spot))
+
+      MemoryStore.save_quest(id, %{
+        id: @quest,
+        state: 1,
+        flags: 2,
+        objectives: [1, 1, 1, 0],
+        reset: nil
+      })
+
+      guid = enter(zone, connection(), id: id, position: spot, character: [level: 13])
+      Instance.player_moved(zone, guid, spot, nil)
+      assert eventually(fn -> objectives(id) == [1, 1, 1, 1] end, 3_000), inspect(objectives(id))
+    end
+  end
+
   test "the switch takes it out", %{id: id, zone: zone} do
     Application.put_env(:bezgelor_world, :laveka_totem_stand_in, false)
     on_exit(fn -> Application.delete_env(:bezgelor_world, :laveka_totem_stand_in) end)
