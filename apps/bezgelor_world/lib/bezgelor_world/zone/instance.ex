@@ -4237,9 +4237,13 @@ defmodule BezgelorWorld.Zone.Instance do
     after_ = state.player_info |> Map.get(target, %{}) |> Map.get(:vitals, %{})
 
     # A spell gave a Resource1 point (True Sight, Spell.EsperProcs).
-    if BezgelorWorld.Spell.EsperProcs.resource_gained?(before, after_),
-      do: fire_player_procs(state, target, :resource_gained, target),
-      else: state
+    state =
+      if BezgelorWorld.Spell.EsperProcs.resource_gained?(before, after_),
+        do: fire_player_procs(state, target, :resource_gained, target),
+        else: state
+
+    # A vital changed (Proc trigger 87): Augmented Blade turns itself off below 250 Kinetic Energy (#2142).
+    if before != after_, do: fire_player_procs(state, target, :vital_changed, nil), else: state
   end
 
   # SapVital (Spell.Caster): a share of the vital's maximum given (> 0) or taken (< 0). Health
