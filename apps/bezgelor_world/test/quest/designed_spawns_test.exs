@@ -47,7 +47,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           {:ok, defs, _designed} <- [Creatures.world_spawn_defs(world)],
           {a, b} <- overlaps_within(defs, 1.0),
           Map.get(a, :designed, false) or Map.get(b, :designed, false),
-          not poxbrew_cage_pair?(world, a, b) do
+          not poxbrew_cage_pair?(world, a, b),
+          not exo_lab_hologram_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
          Map.get(b, :designed, false), Float.round(distance(a.position, b.position), 3)}
       end
@@ -73,6 +74,21 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     do: poxbrew_cage_pair?(world, cage, prisoner)
 
   defp poxbrew_cage_pair?(_world, _a, _b), do: false
+
+  # Exo-Lab 14's small Caretaker holograms come in quest-state copies at one place (Last One In, 4853): over each
+  # console's hologram base (23580, 23581) the red small hologram (23582, 23583) and its green copy (23584, 23585).
+  # Their gates exclude each other.
+  @exo_lab_holograms [
+    MapSet.new([23_580, 23_582, 23_584]),
+    MapSet.new([23_581, 23_583, 23_585])
+  ]
+
+  defp exo_lab_hologram_pair?(51, %{creature_id: a}, %{creature_id: b}),
+    do:
+      a != b and
+        Enum.any?(@exo_lab_holograms, &(MapSet.member?(&1, a) and MapSet.member?(&1, b)))
+
+  defp exo_lab_hologram_pair?(_world, _a, _b), do: false
 
   defp overlaps_within(defs, radius) do
     defs
@@ -852,6 +868,46 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
     # one unit to use, and only this one
     assert length(Scope.places(33_948)) == 1
+  end
+
+  test "Breaching Security (4828): the Avatar Control Panel and the Purifiers stand inside Exo-Lab 14, not on the shaft top" do
+    # Report 2427 (#1841): "the control panel is missing", filed in Annihilator Control Room 14A with all three objectives
+    # at 0/1. The objectives' map marker, WorldLocation2 37190, is the surface end of the Exo-Lab's shaft (zone 786
+    # Exo-Site 14, 165 m above the lab; the derived teleporter wl20384-wl37190 lands players on it), the catch-all entry
+    # of their QuestDirections (83, 84: entry 125, WorldLocation2 13262, 0.7 m from it). For a player inside, in WorldZone
+    # 2773, the client's direction points at WorldLocation2 16147 (panel steps 7778, 7779) and 13474 (Purifier step 6883),
+    # and Jabbithole's users saw the panel at (5036, -1229, -4218), on 16147.
+    shaft_top = [4872.068, -1063.542, -4228.964]
+
+    for {objective, creature, location, radius} <- [
+          {7778, 22_115, 16_147, 5.0},
+          {6883, 21_009, 13_474, 20.0},
+          {6883, 21_571, 13_474, 20.0}
+        ] do
+      {:ok, row} = Store.get_quest_objective(objective)
+      assert row.worldLocationsIdIndicator00 == 37_190
+      assert [^location | _] = Store.quest_direction_locations(row.questDirectionId)
+      {:ok, place} = Store.get_world_location(location)
+      assert place.worldZoneId == 2773
+
+      assert [unit] =
+               Enum.filter(
+                 DesignedSpawns.for_world(51),
+                 &(&1.creature_id == creature and &1.quest_id == 4828)
+               )
+
+      refute unit.label =~ ": guess"
+
+      assert distance(unit.position, [place.position0, place.position1, place.position2]) <= radius,
+             "creature #{creature} at #{inspect(unit.position)}, not within #{radius} of WorldLocation2 #{location}"
+
+      assert distance(unit.position, shaft_top) > 100.0
+    end
+
+    [panel] = Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 22_115))
+    assert distance(panel.position, [5036.0, -1229.0, -4218.0]) < 3.0
+    # the panel is the one unit both panel steps (7778, and 7779 through TargetGroup 7569) use
+    assert length(Scope.places(22_115)) == 1
   end
 
   test "Against All Odds (6605): Toric Antevian's Highlands copy stands at the Confront marker" do

@@ -76,6 +76,7 @@ function FieldKit:OnDocLoaded()
 	end
 
 	self.wndTester = self.wndMain:FindChild("TesterPage")
+	self.wndTesting = self.wndMain:FindChild("TestingPage")
 	self.wndBug = self.wndMain:FindChild("BugPage")
 	self.wndQuests = self.wndMain:FindChild("QuestsPage")
 	self.wndNews = self.wndMain:FindChild("NewsPage")
@@ -110,6 +111,7 @@ function FieldKit:OnDocLoaded()
 	local Errors = FK.Errors
 	Errors.Call("OnDocLoaded: RetestInit", self.RetestInit, self)
 	Errors.Call("OnDocLoaded: TesterInit", self.TesterInit, self)
+	Errors.Call("OnDocLoaded: TestingInit", self.TestingInit, self)
 	Errors.Call("OnDocLoaded: WizardInit", self.WizardInit, self)
 	Errors.Call("OnDocLoaded: TrackerInit", self.TrackerInit, self)
 	Errors.Call("OnDocLoaded: QuestsInit", self.QuestsInit, self)
@@ -246,6 +248,8 @@ function FieldKit:OnSlashCommand(strCommand, strArgs)
 		self:QuestsWhyTarget()
 	elseif strWord == "test" or strWord == "tester" then
 		self:Open("tester")
+	elseif strWord == "plan" or strWord == "testing" then
+		self:Open("testing")
 	elseif strWord == "news" then
 		self:Open("news")
 	elseif strWord == "settings" or strWord == "set" then
@@ -320,19 +324,26 @@ function FieldKit:ShowPage(strPage)
 	if strPage == "tester" and not self:IsTester() then
 		strPage = "bug"
 	end
+	if strPage == "testing" and not self:TestingAllowed() then
+		strPage = "bug"
+	end
 	self.strPage = strPage
 	self.wndTester:Show(strPage == "tester")
+	self.wndTesting:Show(strPage == "testing")
 	self.wndQuests:Show(strPage == "quests")
 	self.wndBug:Show(strPage == "bug")
 	self.wndNews:Show(strPage == "news")
 	self.wndSettings:Show(strPage == "settings")
 	self.wndMain:FindChild("TabTester"):SetCheck(strPage == "tester")
+	self.wndMain:FindChild("TabTesting"):SetCheck(strPage == "testing")
 	self.wndMain:FindChild("TabQuests"):SetCheck(strPage == "quests")
 	self.wndMain:FindChild("TabBug"):SetCheck(strPage == "bug")
 	self.wndMain:FindChild("TabNews"):SetCheck(strPage == "news")
 	self.wndMain:FindChild("TabSettings"):SetCheck(strPage == "settings")
 	if strPage == "quests" then
 		self:QuestsDrawList()
+	elseif strPage == "testing" then
+		self:TestingOpen()
 	elseif strPage == "news" then
 		-- A fresh list each time the tab opens: a message from an earlier answer is not kept.
 		self.strNewsMessage = nil
@@ -343,7 +354,7 @@ end
 local kstrTesterWaiting = "Waiting for the server: testers' quest setup appears here once connected."
 local kstrTesterTip = "Testers: set a quest up (reset, level, add, go to its giver) and the quick actions"
 
--- The tabs side by side: News, Tester (testers only), Quests, Report a bug, Settings. The Tester
+-- The tabs side by side: News, Tester and Testing (testers only), Quests, Report a bug, Settings. The Tester
 -- tab shows, disabled and saying why, until the server has answered; it stays for testers and
 -- goes for everyone else.
 local kstrTabArt = { first = "BK3:btnMetal_TabMainLeft", middle = "BK3:btnMetal_TabMainMid", last = "BK3:btnMetal_TabMainRight" }
@@ -354,6 +365,11 @@ function FieldKit:LayoutTabs(strAccess)
 	if bTesterTab then
 		table.insert(tTabs, 2, "TabTester")
 	end
+	-- Testing: only when the server's hello says tests.list is allowed (no waiting placeholder).
+	local bTestingTab = self:TestingAllowed()
+	if bTestingTab then
+		table.insert(tTabs, bTesterTab and 3 or 2, "TabTesting")
+	end
 	local nCount = #tTabs
 	local wndWait = self.wndMain:FindChild("TabTesterWaiting")
 	for i, strName in ipairs(tTabs) do
@@ -362,6 +378,8 @@ function FieldKit:LayoutTabs(strAccess)
 		local wndTab = self.wndMain:FindChild(strName)
 		wndTab:SetAnchorPoints(unpack(tPoints))
 		wndTab:SetAnchorOffsets(unpack(tOffsets))
+		-- Six tabs are narrower: a smaller font keeps "Report a bug" inside its tab.
+		pcall(wndTab.SetFont, wndTab, nCount >= 6 and "CRB_Button" or "CRB_ButtonHeader")
 		wndTab:ChangeArt(i == 1 and kstrTabArt.first or (i == nCount and kstrTabArt.last or kstrTabArt.middle))
 		if strName == "TabTester" then
 			-- Behind the tab: a disabled button may not show its own tooltip.
@@ -369,6 +387,7 @@ function FieldKit:LayoutTabs(strAccess)
 			wndWait:SetAnchorOffsets(unpack(tOffsets))
 		end
 	end
+	self.wndMain:FindChild("TabTesting"):Show(bTestingTab)
 	local wndTester = self.wndMain:FindChild("TabTester")
 	wndTester:Show(bTesterTab)
 	wndTester:Enable(strAccess == "allowed")
@@ -379,6 +398,11 @@ end
 function FieldKit:OnTabTester()
 	self.bPageChosen = true
 	self:ShowPage("tester")
+end
+
+function FieldKit:OnTabTesting()
+	self.bPageChosen = true
+	self:ShowPage("testing")
 end
 
 function FieldKit:OnTabBug()
@@ -438,7 +462,11 @@ function FieldKit:OnLinkStatus(strState, strDetail)
 	if not bTester and self.strPage == "tester" then
 		self:ShowPage("bug")
 	end
+	if not self:TestingAllowed() and self.strPage == "testing" then
+		self:ShowPage("bug")
+	end
 	self:TesterOnStatus(strState)
+	self:TestingOnStatus(strState)
 	self:WizardOnStatus(strState)
 	self:QuestsOnStatus(strState)
 	if strState == "online" then

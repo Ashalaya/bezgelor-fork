@@ -15,6 +15,7 @@ defmodule BezgelorWorld.BugReport.Conversation do
 
       area -> quest_pick -> quest_issue          (quest)
       area -> ability_pick                       (combat or ability: recent abilities + target)
+      area -> challenge_pick                     (optional, from the player's challenges)
       area -> describe                           (item, NPC, housing, crafting, PvP, other;
                                                   the NPC step also shows the target)
       ... -> describe -> submit
@@ -29,10 +30,11 @@ defmodule BezgelorWorld.BugReport.Conversation do
   question is asked again. `/c bug cancel` stops. A conversation
   nobody touches for #{div(600_000, 60_000)} minutes expires (`ttl_ms/0`).
 
-  What the conversation can offer (the player's current quests, recent abilities, target) comes
+  What the conversation can offer (current quests, challenges, recent abilities, target) comes
   from `ctx`, a map of functions evaluated only when the step needs them:
 
       %{quests: fn -> [%{id: 1, title: "..."}] end,
+        challenges: fn -> [%{id: 2, title: "...", active: true}] end,
         abilities: fn -> [%{id: 3, name: "..."}] end,
         target: fn -> %{name: "..."} | nil end}
 
@@ -67,6 +69,8 @@ defmodule BezgelorWorld.BugReport.Conversation do
     "pvp" => :pvp_instance,
     "instance" => :pvp_instance,
     "dungeon" => :pvp_instance,
+    "challenge" => :challenge,
+    "challenges" => :challenge,
     "other" => :other
   }
 
@@ -75,6 +79,8 @@ defmodule BezgelorWorld.BugReport.Conversation do
             issue: nil,
             quest_id: nil,
             quest_title: nil,
+            challenge_id: nil,
+            challenge_title: nil,
             ability_id: nil,
             ability_name: nil,
             target_name: nil,
@@ -82,7 +88,7 @@ defmodule BezgelorWorld.BugReport.Conversation do
             options: [],
             at: 0
 
-  @type step :: :area | :quest_pick | :quest_issue | :ability_pick | :describe
+  @type step :: :area | :quest_pick | :quest_issue | :challenge_pick | :ability_pick | :describe
   @type t :: %__MODULE__{}
   @type event :: {:submit, map()} | {:cancelled, :cancelled | :expired, step()}
 
@@ -178,6 +184,19 @@ defmodule BezgelorWorld.BugReport.Conversation do
     end
   end
 
+  defp advance(%__MODULE__{step: :challenge_pick} = conv, input, _ctx, now) do
+    case pick(input, conv.options, :title) do
+      {:ok, :none} ->
+        to_describe(touch(conv, now))
+
+      {:ok, %{id: id, title: title}} ->
+        to_describe(%{touch(conv, now) | challenge_id: id, challenge_title: title})
+
+      :text ->
+        keep_text(conv, input, now)
+    end
+  end
+
   defp advance(%__MODULE__{step: :ability_pick} = conv, input, _ctx, now) do
     case pick(input, conv.options, :name) do
       {:ok, :none} -> to_describe(%{touch(conv, now) | ability_id: nil, ability_name: nil})
@@ -206,6 +225,18 @@ defmodule BezgelorWorld.BugReport.Conversation do
 
       quests ->
         conv = %{conv | area: :quest, step: :quest_pick, options: Enum.take(quests, 15)}
+        {conv, prompt(conv), []}
+    end
+  end
+
+  defp enter_area(conv, :challenge, ctx) do
+    # Keep the list the player saw, even if a timer expires before their answer.
+    case safe(ctx[:challenges], []) do
+      [] ->
+        to_describe(%{conv | area: :challenge})
+
+      choices ->
+        conv = %{conv | area: :challenge, step: :challenge_pick, options: choices}
         {conv, prompt(conv), []}
     end
   end
@@ -299,6 +330,14 @@ defmodule BezgelorWorld.BugReport.Conversation do
       (@issues |> Enum.with_index(1) |> Enum.map(fn {{_, label}, i} -> "#{i}. #{label}" end))
   end
 
+  def prompt(%__MODULE__{step: :challenge_pick, options: choices}) do
+    rows =
+      Enum.with_index(choices, 1)
+      |> Enum.map(fn {c, i} -> "#{i}. #{c.title}" <> if(c.active, do: " (active)", else: "") end)
+
+    ["Which challenge is it? Reply with /c bug and a number."] ++ rows ++ ["0. None of these"]
+  end
+
   def prompt(%__MODULE__{step: :ability_pick, options: abilities} = conv) do
     target = if conv.target_name, do: ["Your target right now: #{conv.target_name}."], else: []
 
@@ -316,10 +355,18 @@ defmodule BezgelorWorld.BugReport.Conversation do
   def summary(%__MODULE__{} = c) do
     area = "About: " <> Categories.area_label(c.area || :other)
     quest = if c.quest_title, do: ["Quest: #{c.quest_title}"], else: []
+    challenge = if c.challenge_title, do: ["Challenge: #{c.challenge_title}"], else: []
     issue = if c.issue, do: ["Problem: " <> issue_label(c.issue)], else: []
     ability = if c.ability_name, do: ["Ability: #{c.ability_name}"], else: []
     target = if c.target_name, do: ["Target: #{c.target_name}"], else: []
-    ["Here is your report."] ++ [area] ++ quest ++ issue ++ ability ++ target ++ ["You wrote: " <> (c.description || "")]
+
+    ["Here is your report.", area] ++
+      quest ++
+      challenge ++
+      issue ++
+      ability ++
+      target ++
+      ["You wrote: " <> (c.description || "")]
   end
 
   defp issue_label(key), do: @issues |> List.keyfind(key, 0) |> elem(1)
@@ -331,6 +378,7 @@ defmodule BezgelorWorld.BugReport.Conversation do
       area: c.area || :other,
       issue: c.issue,
       quest_id: c.quest_id,
+      challenge_id: c.challenge_id,
       ability_id: c.ability_id,
       description: c.description || ""
     }

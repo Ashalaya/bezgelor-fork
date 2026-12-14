@@ -183,6 +183,8 @@ From NexusForever's character commands.
 | `/c character xp <amount>` | `characters.modify_level` | Grant experience |
 | `/c character level <level>` | `characters.modify_level` | Raise your level (2 to 50) by granting the experience it needs, so the normal level-up runs |
 | `/c character resource <vital> <amount>` | `characters.set_resources` | Add to a class resource (negative takes away): 6 the class's own (Kinetic Energy, Psi Points, Volatility, Actuators), 8 Suit Power, 9 Spell Power, 15 Focus |
+| `/c character effectivelevel <level>` | `characters.modify_level` | Scale yourself down to a level (rally and mentoring groundwork): base properties, equipment (item power level capped at it) and combat use it, and the client shows it (stat 11), until you leave the zone. 0, or your own level or above, ends it |
+| `/c character stat <stat> <value>` | `characters.modify_level` | Send any integer stat (0 to 31) to your own unit, client only, to find out what the client reads it for |
 
 ### Death
 
@@ -300,6 +302,21 @@ After `prep` or `reset` the client's quest log may only catch up after you log o
 With `/c tp quest` and `/c tp next` (above), testing a quest is `/c quest prep <id>`, `/c tp quest <id>`, take it,
 then `/c tp next`, or in one line `/c quest setup <id> prep go`. The [Field Kit](/help/field-kit) add-on's tester page
 runs the same steps from a window.
+
+### The test plan
+
+The active test plan on the server (`docs/design/field-kit-testing.md`): the cases a tester has not yet reported and
+that are not yet settled, a case's setup lines, and a tester's result. The Field Kit's Testing tab runs the same
+functions. Accounts that hold the tester tools on a testing realm may use these forms as well.
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/c test list` | `quests.modify` | The cases in your list, by priority, with each case's key, title and state |
+| `/c test setup <case> <step> <line>` | `quests.modify` | Runs one setup line of a case's step as if you had typed it, with that command's own permission and audit entry. Each step also needs its own command's permission |
+| `/c test report <case> pass\|fail\|comment [words]` | `quests.modify` | Records your result for the case. A fail files a bug report with your position, quest state and build, and links it to the result |
+
+A case of priority 1 to 3 is settled when two different testers give the same verdict, a case of priority 4 when one
+tester reports; a verdict from an account holding `testing.decide` settles it alone.
 
 ### Paths
 

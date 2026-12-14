@@ -188,11 +188,14 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
   test "a consumable casts its special's spell, loses one of the stack, and a second use on cooldown consumes nothing",
        ctx do
     %{items: items, state: state, character: character} = ctx
+    {:ok, _} = Registry.register(BezgelorWorld.Progress.Registry, character.id, nil)
 
     assert [] = use_item(state, 101, 0)
     assert_receive {:sent, :server_spell_start, _}, 1_000
     assert_receive {:sent, :server_item_stack_count_update, _}, 2_000
     assert %{quantity: 4} = Inventory.get_item(character.id, items.food.id)
+    # the use is counted for "You consumed ..." achievements (type 80)
+    assert_receive {:progress, {:item_consumed, @food}}, 1_000
 
     # Spell4 39101 has a cooldown: the immediate second use is refused, nothing consumed
     # (refused by the caster, or by the item's own cast still finishing: both ServerSpellCastResult)

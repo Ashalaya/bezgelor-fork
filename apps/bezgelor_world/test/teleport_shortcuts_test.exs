@@ -205,6 +205,56 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
       assert location.position == {1678.547485, -958.82666, -2186.120361}
     end
 
+    test "a marker far under the terrain lands beside the nearest unit in its area, not at the marker" do
+      # "Xenophobia" (Exile 8040): objective 14538's marker 30187 (radius 300) is 6 m under the terrain, the
+      # Spineridge units stand on it 170 m away.
+      marker = {1355.971558, -1064.921387, -1263.292847}
+      log = %{8040 => quest_entry(8040, 1, 2)}
+      snap = {:ok, %{log: %QuestLog{quests: log}, position: marker, world_id: 1061}}
+
+      under = fn _world, _x, _z -> elem(marker, 1) + 6.0 end
+
+      assert {:go, location, _, _} =
+               Shortcuts.run(["next"], session(), snapshot: snap, ground: under)
+
+      assert location.world_id == 1061
+      assert horizontal(location.position, marker) > 20.0
+      assert horizontal(location.position, marker) <= 300.0
+      # on the units' own ground, beside one of them
+      assert elem(location.position, 1) > elem(marker, 1) + 30.0
+
+      assert location.zone_id in [2127, 2128]
+
+      # A marker on the ground stays where it is; so does one with no terrain under it.
+      level = fn _world, _x, _z -> elem(marker, 1) end
+
+      assert {:go, location, _, _} =
+               Shortcuts.run(["next"], session(), snapshot: snap, ground: level)
+
+      assert location.position == marker
+
+      none = fn _world, _x, _z -> nil end
+
+      assert {:go, location, _, _} =
+               Shortcuts.run(["next"], session(), snapshot: snap, ground: none)
+
+      assert location.position == marker
+    end
+
+    test "a marker a little under the terrain is raised onto it" do
+      # Quest 6613: objective 10255's marker 23606 stands 1.35 m under the terrain.
+      {:ok, wl} = BezgelorData.Store.get_world_location(23_606)
+      marker = {wl.position0, wl.position1, wl.position2}
+      log = %{6613 => quest_entry(6613, 1, 2)}
+      snap = {:ok, %{log: %QuestLog{quests: log}, position: marker, world_id: wl.worldId}}
+      ground = fn _world, _x, _z -> elem(marker, 1) + 1.35 end
+
+      assert {:go, location, _, _} =
+               Shortcuts.run(["next"], session(), snapshot: snap, ground: ground)
+
+      assert location.position == {elem(marker, 0), elem(marker, 1) + 1.35, elem(marker, 2)}
+    end
+
     test "the tracked quest comes before an earlier one that is not tracked; without a tracked one, the first" do
       other = 3480
       assert {:ok, _} = Info.get(other)
@@ -297,6 +347,7 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
 
     test "next: an escort or a watch where its unit's route starts (a watch: ends), a ride at its vehicle" do
       routes = BezgelorData.Store.escort_routes()
+
       # The 21st is the Caravan Kurg's ride in "On to Sylvan Glade" (quest 7006, objective 16393, vehicle 34531).
       assert length(routes) == 21
 
@@ -320,7 +371,9 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
         assert {:go, location, text, _} =
                  Shortcuts.run(
                    ["next", "#{quest_id}"],
-                   %{world_id: world_id, entity: %{position: far}}, snapshot: snap),
+                   %{world_id: world_id, entity: %{position: far}},
+                   snapshot: snap
+                 ),
                "#{quest_id}"
 
         assert location.world_id == world_id
@@ -370,7 +423,9 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
     end
 
     test "an unknown id and no words say so" do
-      assert {:say, ["No challenge has the id 99999999."], _} = Shortcuts.run(["challenge", "99999999"], session())
+      assert {:say, ["No challenge has the id 99999999."], _} =
+               Shortcuts.run(["challenge", "99999999"], session())
+
       assert {:say, [usage], _} = Shortcuts.run(["challenge"], session())
       assert usage =~ "/c tp challenge <challenge id or title words>"
     end
@@ -379,7 +434,9 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
       assert {:say, ["No challenge title has those words in it."], _} =
                Shortcuts.run(["challenge", "zzzqq", "nothing"], session())
 
-      assert {:go, %{world_id: 1387}, text, _} = Shortcuts.run(["challenge", "pilfering", "pearls"], session())
+      assert {:go, %{world_id: 1387}, text, _} =
+               Shortcuts.run(["challenge", "pilfering", "pearls"], session())
+
       assert text =~ "'Pilfering Pearls' (challenge 328)"
 
       assert {:say, [header | lines], session} = Shortcuts.run(["challenge", "the"], session())

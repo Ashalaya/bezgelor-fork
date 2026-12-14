@@ -24,7 +24,7 @@ defmodule BezgelorWorld.BugReport.Chat do
   """
 
   alias BezgelorDb.BugReports
-  alias BezgelorWorld.BugReport.{Categories, Context, Conversation, Reports, Retest}
+  alias BezgelorWorld.BugReport.{Categories, Challenges, Context, Conversation, Reports, Retest}
 
   require Logger
 
@@ -40,7 +40,7 @@ defmodule BezgelorWorld.BugReport.Chat do
 
   @doc """
   Run `/c bug <text>` for the player with connection `session`. `opts` (tests): `:clock` (a
-  millisecond clock), `:offers` (replaces the quests/abilities/target functions the conversation
+  millisecond clock), `:offers` (replaces the quests/challenges/abilities/target functions the conversation
   offers), `:report` (options for `Reports.file/3`), `:retest` (options for
   `BezgelorWorld.BugReport.Retest`), `:tester?` (whether the account may run quest setups; else
   the permission check decides).
@@ -306,6 +306,7 @@ defmodule BezgelorWorld.BugReport.Chat do
           quests: fn ->
             session[:character_id] |> Context.current_quests() |> with_why_quest(session)
           end,
+          challenges: fn -> Challenges.choices(session) end,
           abilities: fn -> Context.recent_abilities(session[:character_id]) end,
           target: fn -> Context.current_target(session) end
         }
@@ -385,8 +386,11 @@ defmodule BezgelorWorld.BugReport.Chat do
     end
   end
 
-  @doc "A report's one-line summary: its quest's title, else its area."
+  @doc "The one-line summary names the selected quest or challenge, or the report area."
   @spec summary(BezgelorDb.Schema.BugReport.t()) :: String.t()
+  def summary(%{area: "challenge"} = report),
+    do: target(report) || Categories.area_label(report.area)
+
   def summary(report) do
     title = report.context |> get_in(["quest", "title"])
     if title, do: "Quest #{title}", else: Categories.area_label(report.area)
@@ -401,7 +405,7 @@ defmodule BezgelorWorld.BugReport.Chat do
   What a player needs to find a report again and recognise what they wrote. The Field Kit's rows
   and `/c news`, `/c bug list` and `/c bug retest` show the same facts:
 
-  * `target`: the quest title, else the creature's name, else the ability's name (`target/1`), or nil;
+  * `target`: the selected challenge, quest, creature or ability (`target/1`), or nil;
   * `category`: the area, then the client subcategory and the problem, joined with " - " (`category/1`);
   * `description`: what the player typed, trimmed, at most #{@description_max} characters (cut with
     "..."), or nil when they wrote nothing;
@@ -422,8 +426,14 @@ defmodule BezgelorWorld.BugReport.Chat do
     }
   end
 
-  @doc "The name of what a report is about: quest, creature or ability; nil when none is known."
+  @doc "The name of the challenge, quest, creature or ability the report concerns, if known."
   @spec target(BugReport.t() | map()) :: String.t() | nil
+  # A creature targeted while reporting a challenge is only background context.
+  def target(%{area: "challenge"} = report) do
+    title = get_in(Map.get(report, :context), ["challenge", "title"])
+    if present?(title), do: title
+  end
+
   def target(report) do
     quest_title = get_in(report.context || %{}, ["quest", "title"])
 

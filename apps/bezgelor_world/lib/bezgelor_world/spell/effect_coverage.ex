@@ -62,6 +62,8 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
       # SummonTrap (Spell.Traps): the caster places the trap unit (Zone.Traps). Missing here, its
       # 64 rows counted as unhandled although Caster.dispatch_effect/6 runs them.
       type == Traps.type() -> :handled
+      # NpcExecutionDelay: how long the creature stands for its cast (CastMethod.stand_ms/1).
+      type == 0x23 -> :handled
       true -> :unhandled
     end
   end

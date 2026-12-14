@@ -21,8 +21,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     * **Aggro**: an idle creature whose faction is hostile to a live player
       within #{15.0} units (plus both hit radii) attacks it. Neutral creatures
       only fight back, unless a script makes them `aggressive` (`aggro_target/3`).
-      A stealthed player is not seen, and one with an AggroImmune aura (a holoring
-      boost, a cinematic) is left alone. Unlike stealth, AggroImmune does not end a
+      A stealthed player is not seen, nor is one in a plane the creature does not see (a
+      ChangePlane aura: Void Slip's Void, `BezgelorWorld.Spell.Auras.seen_by?/2`), and one
+      with an AggroImmune aura (a holoring boost, a cinematic) is left alone. Unlike stealth, AggroImmune does not end a
       fight already under way, and its holder can still start one by attacking:
       where a spell is meant to shed a fight it carries ThreatModification as well
       ("Clear Aggro" 75992, 75768).
@@ -73,7 +74,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorData.Store
   alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter}
   alias BezgelorWorld.{CreatureViewers, Faction, Sight}
-  alias BezgelorWorld.Spell.{Tether, Unit}
+  alias BezgelorWorld.Spell.{Auras, Tether, Unit}
   alias BezgelorWorld.Zone.{ChaseTerrain, CorpseFall, CreatureAbilityRotation, CreatureTurn, SceneProps}
 
   alias BezgelorProtocol.Packets.World.{
@@ -84,6 +85,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     ServerEntityStatUpdateInteger,
     ServerEntityTargetUnit,
     ServerEntityThreatListUpdate,
+    ServerEntityThreatUpdate,
     ServerUnitEnteredCombat
   }
 
@@ -248,6 +250,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         player.alive?,
         # Stealthed players aren't seen (designed; see Spell.AuraEffects Stealth).
         not Map.get(player, :stealthed?, false),
+        # Nor those in a plane it does not see (a ChangePlane aura: Void Slip).
+        in_plane?(creature_state, player),
         # Still behind its loading screen (Zone.Arrival).
         not Map.get(player, :arriving?, false),
         # Nor are those an AggroImmune aura covers (Spell.AuraEffects): no new fight with them,
@@ -598,10 +602,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         do: c |> freeze_facing(players, now) |> held_tick(players, now),
         else: fight(c, players, now)
 
-    {sync_threat_list(c, players), casts}
+    {c |> sync_threat_list(players) |> sync_hostility(), casts}
   end
 
-  def tick(%{ai: %{state: :evade}} = c, players, now), do: {c |> evade(now) |> sync_threat_list(players), []}
+  def tick(%{ai: %{state: :evade}} = c, players, now),
+    do: {c |> evade(now) |> sync_threat_list(players) |> sync_hostility(), []}
   def tick(c, _players, _now), do: {c, []}
 
   # -- the threat list ----------------------------------------------------------------
@@ -644,6 +649,43 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       Map.put(c, :threat_sent, sent)
     end
   end
+
+  # The client shows a creature as hostile to a player while the creature's own threat map holds
+  # that player with a non-zero value (`Unit::GetDispositionTo`, WildStar64.exe 0x14045a950), and
+  # only ServerEntityTargetUnit and ServerEntityThreatUpdate write that map (0x14045bdc0; 0
+  # erases). So a neutral creature that fights back looks hostile only to the players it was told
+  # to hold threat against. After each combat or evade tick the map follows the threat list's
+  # members: each player who joined it gets a 0x090A with its threat, each who left it (all of them
+  # at an evade) one with 0. The values themselves are not kept current: the client only asks
+  # whether there is one (designed, docs/design/designed-values.md, Combat: creatures).
+  defp sync_hostility(c) do
+    shown = Map.get(c, :threat_shown) || MapSet.new()
+    table = c.ai.threat_table
+    members = table |> Map.keys() |> MapSet.new()
+
+    Enum.each(MapSet.difference(members, shown), &send_threat(c, &1, shown_threat(table, &1)))
+    Enum.each(MapSet.difference(shown, members), &send_threat(c, &1, 0))
+
+    Map.put(c, :threat_shown, members)
+  end
+
+  @doc """
+  Creature `c` died: its viewers' clients forget every player it held threat against (a 0x090A
+  with 0 for each, NexusForever `ThreatManager.ClearThreatList` on death), so it is not hostile to
+  them when it comes back to life (a respawn reuses the client's unit).
+  """
+  @spec clear_hostility(map()) :: map()
+  def clear_hostility(c) do
+    Enum.each(Map.get(c, :threat_shown) || MapSet.new(), &send_threat(c, &1, 0))
+    Map.delete(c, :threat_shown)
+  end
+
+  # A threat value for the client: never 0 for a unit on the list (0 erases its entry), and within
+  # the message's 32 bits.
+  defp shown_threat(table, guid), do: table |> Map.get(guid, 0) |> trunc() |> max(1) |> min(0xFFFFFFFF)
+
+  defp send_threat(c, target_guid, threat),
+    do: send_to_viewers(c, %ServerEntityThreatUpdate{unit_id: guid(c), target_id: target_guid, threat_level: threat})
 
   defp top_threat(c) do
     c.ai.threat_table
@@ -802,14 +844,22 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # the fight, interludes included (a boss gone for a 14 s phase change, invulnerable), and resets it.
   defp timeless?(c), do: Map.has_key?(c, :script_flags)
 
-  # The players a creature can fight: alive, not stealthed, and shown it.
+  # The players a creature can fight: alive, not stealthed, in a plane it sees, and shown it.
+  # One that leaves for another plane (Void Slip: "drops the caster from any creature threat
+  # lists") is dropped as one that stealths is.
   defp live_players(c, players, position) do
     for {guid, %{alive?: true} = p} <- players,
         not Map.get(p, :stealthed?, false),
+        in_plane?(c, p),
         Sight.in_view?(p, guid(c), position),
         into: MapSet.new(),
         do: guid
   end
+
+  # Is the player in a plane creature `c` sees (`Spell.Auras.seen_by?/2`)? Plane 1 for both
+  # unless a ChangePlane aura moved them.
+  defp in_plane?(c, player),
+    do: Auras.seen_by?(Map.get(player, :planes, {1, 1}), Auras.planes(Map.get(c, :auras, %{})))
 
   # Keep the threat entries with an exchange within the threat timeout (and those in `keep`, a
   # taunter or a scripted fixate); an entry with no exchange noted yet (threat put on the list
@@ -1191,16 +1241,17 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   defp announce_target(c, target_guid, target) do
-    send_to_viewers(c, %ServerEntityTargetUnit{
-      unit_id: guid(c),
-      new_target_id: target_guid,
-      threat_level: Map.get(c.ai.threat_table, target_guid, 0)
-    })
+    threat = shown_threat(c.ai.threat_table, target_guid)
 
-    send_to_viewers(c, %BezgelorProtocol.Packets.World.ServerEntityThreatUpdate{unit_id: guid(c), target_id: target_guid})
+    send_to_viewers(c, %ServerEntityTargetUnit{unit_id: guid(c), new_target_id: target_guid, threat_level: threat})
+    send_threat(c, target_guid, threat)
 
     send_to(target.connection, %ServerEntityAggroSwitch{unit_id: guid(c), target_id: target_guid})
-    c = %{c | ai: %{c.ai | target_guid: target_guid}} |> Map.put(:announced_target, target_guid)
+
+    c =
+      %{c | ai: %{c.ai | target_guid: target_guid}}
+      |> Map.put(:announced_target, target_guid)
+      |> Map.update(:threat_shown, MapSet.new([target_guid]), &MapSet.put(&1, target_guid))
 
     # Already in reach (not moving): turn to the new target, unless it holds a cast's facing
     # (`hold_facing/2`; it turns when the cast is done).
@@ -1721,7 +1772,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   defp start_evade(c, position, now) do
     send_to_viewers(c, %ServerEntityTargetUnit{unit_id: guid(c), new_target_id: 0})
-    send_to_viewers(c, %BezgelorProtocol.Packets.World.ServerEntityThreatUpdate{unit_id: guid(c), target_id: 0})
+    send_threat(c, 0, 0)
     send_to_viewers(c, %ServerUnitEnteredCombat{unit_id: guid(c), in_combat: false})
     combat_stance(c, false)
 

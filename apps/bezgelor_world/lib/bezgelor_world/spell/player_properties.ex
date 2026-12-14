@@ -95,11 +95,20 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
   A character's properties: base for its class and level plus its equipped items
   (`equipped_items/1` unless given). Without a database (or on error) only the
   base properties.
+
+  `level` is the level to compute them at (`BezgelorWorld.LevelScaling.level/1`):
+  below the character's own, the base is that level's and no item counts above it
+  as its power level. nil: the character's level.
   """
-  @spec for_character(map(), [map()] | nil) :: %{non_neg_integer() => float()}
-  def for_character(character, items \\ nil) do
+  @spec for_character(map(), [map()] | nil, pos_integer() | nil) ::
+          %{non_neg_integer() => float()}
+  def for_character(character, items \\ nil, level \\ nil) do
     items = items || equipped_items(character)
-    base = base(Map.get(character, :class), Map.get(character, :level))
+    real = Map.get(character, :level)
+    level = level || real
+    base = base(Map.get(character, :class), level)
+    # Scaled down: items count at most at the effective level (nil: as they are).
+    max_power_level = if is_integer(real) and is_integer(level) and level < real, do: level
 
     # A broken item (durability 0, BezgelorWorld.Durability) gives no stats.
     worn =
@@ -118,7 +127,9 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
     {set_offsets, set_scalars} = BezgelorWorld.ItemProperties.set_bonuses(worn)
 
     base
-    |> Map.merge(BezgelorWorld.ItemProperties.sum(worn), fn _property, a, b -> a + b end)
+    |> Map.merge(BezgelorWorld.ItemProperties.sum(worn, max_power_level), fn _property, a, b ->
+      a + b
+    end)
     |> then(fn props ->
       # A property the character does not hold yet starts at its default (critical severity 1.5),
       # so an offset adds to it instead of replacing it.

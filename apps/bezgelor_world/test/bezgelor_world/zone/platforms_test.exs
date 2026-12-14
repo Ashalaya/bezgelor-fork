@@ -40,13 +40,14 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
 
   test "every captured platform with a path is spawned, the doors aside" do
     counts = for world <- [22, 51, 1061], into: %{}, do: {world, length(defs(world))}
-    assert counts == %{22 => 22, 51 => 46, 1061 => 25}
+    # 51: 46 captured, less the 4 that a designed lift is (Zone.Lifts, world_lifts_test.exs)
+    assert counts == %{22 => 22, 51 => 42, 1061 => 25}
 
     ids = for world <- [22, 51, 1061], d <- defs(world), uniq: true, do: d.creature_id
-    assert length(ids) == 23
+    assert length(ids) == 22
     refute @door in ids
 
-    assert Enum.count(defs(51), &(&1.creature_id == @n22)) == 3
+    assert Enum.count(defs(51), &(&1.creature_id == @n22)) == 2
     for id <- @walkers_bluff, do: assert(Enum.any?(defs(51), &(&1.creature_id == id)), "#{id}")
     for d <- defs(51), do: assert(d.entity_type == 11 and d.plain and d.keep_height)
   end
@@ -119,8 +120,8 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
 
   # Spline2Node facings (quaternions about the up axis) of the paths these units ride.
   @facings [
-    # N22 lift at 2741 -1647, Spline2 9889: (0, 0.92388, 0, 0.382683), 135 degrees
-    {@n22, {2741.0, -963.0, -1647.0}, 3 * :math.pi() / 4},
+    # (The N22 lift at 2741 -1647, Spline2 9889, 135 degrees, is a designed lift now: Zone.Lifts, whose
+    # facing world_lifts_test.exs checks.)
     # N22 lift at 3125 -1792, Spline2 9978: (0, 0.26627, 0, 0.963899)
     {@n22, @n22_at, 2 * :math.atan2(0.26627, 0.963899)},
     # Walker's Bluff elevator, Spline2 16866: (0, 0.571352, 0, 0.820705) where the capture has it

@@ -28,6 +28,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       objective activates, or on a phase: `%{creature_id, count, radius,
       offset, aggro, if_missing}` (offset from the anchor; `if_missing`: only when no unit of the objective stands, so
       an objective spawn is the replacement of a static unit that was killed early).
+    * `omit` - objective ids of the client table that this server cannot run and never builds: the event has no such
+      objective, so the client is never told of it (Pikefall's "VirtualItemDeposit" supply depots, objective type 28,
+      which the client's own objective enum lacks and nothing here could advance).
     * `sequence` - `[[objective ids], ...]`: each step activates when the
       previous one has succeeded (the first with the initial objectives).
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
@@ -170,6 +173,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       spawns: Enum.map(e["spawns"] || [], &spec/1),
       objective_spawns: int_map(e["objective_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
       phase_spawns: int_map(e["phase_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
+      omit: e["omit"] || [],
       sequence: e["sequence"] || [],
       credit:
         int_map(e["credit"], fn c ->

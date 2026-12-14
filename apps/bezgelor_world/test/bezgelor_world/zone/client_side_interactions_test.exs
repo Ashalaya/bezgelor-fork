@@ -40,4 +40,108 @@ defmodule BezgelorWorld.Zone.ClientSideInteractionsTest do
     assert %{interactionType: 5} = ClientSideInteractions.row(spell(36_197))
     assert ClientSideInteractions.time_limit(spell(36_197)) == nil
   end
+
+  describe "a unit with several activate spells behind prerequisites" do
+    # CH521 - Wiggleroot Radish (Challenge 521, Everything's Coming Up Radishes): slot 00 38434
+    # behind 12972 (aura 38432 >= 2 stacks), 01 38433 behind 12970 (== 1), 02 37176 with none.
+    # The client casts the first slot whose prerequisite holds (WildStar64.exe 0x14046c580).
+    @radish 33_717
+
+    defp radish_spells(stacks) do
+      {:ok, creature} = Store.get_creature_full(@radish)
+      unit = %{aura_stacks: if(stacks > 0, do: %{38_432 => stacks}, else: %{}), auras: if(stacks > 0, do: [38_432], else: [])}
+      ClientSideInteractions.activate_spells(creature, unit)
+    end
+
+    test "no Gardner's Grip stack: the first pull, 37176, comes first" do
+      assert hd(radish_spells(0)) == 37_176
+    end
+
+    test "one stack: the second pull, 38433, comes first" do
+      assert hd(radish_spells(1)) == 38_433
+    end
+
+    test "two or more stacks: the third pull, 38434, comes first" do
+      assert hd(radish_spells(2)) == 38_434
+      assert hd(radish_spells(5)) == 38_434
+    end
+
+    test "without a unit no prerequisite is read: the first slot with a spell" do
+      {:ok, creature} = Store.get_creature_full(@radish)
+      assert hd(ClientSideInteractions.activate_spells(creature, nil)) == 38_434
+    end
+  end
+
+  describe "a slot whose prerequisite cannot be decided" do
+    # Prerequisite 13017 (Eldan Security Mine 33548, slot 00 38506) has types 69 and 160, which the
+    # evaluator has no rule for: `met?/2` reads that as false, but the slot stays.
+    test "slot 00 with an undecided prerequisite is kept before a decided later slot" do
+      {:ok, creature} = Store.get_creature_full(33_548)
+      assert {:ok, _, conditions} = BezgelorWorld.Spell.Prerequisite.trace(13_017, %{})
+      assert Enum.any?(conditions, fn {_, r} -> r == :unhandled end)
+
+      assert hd(ClientSideInteractions.activate_spells(creature, %{aura_stacks: %{}, auras: []})) ==
+               creature.spell4IdActivate00
+    end
+
+    test "a decided-false slot 00 is skipped" do
+      creature = %{
+        spell4IdActivate00: 38_434,
+        prerequisiteIdActivateSpell00: 12_972,
+        spell4IdActivate01: 37_176
+      }
+
+      assert ClientSideInteractions.activate_spells(creature, %{aura_stacks: %{}, auras: []}) == [37_176]
+    end
+  end
+
+  test "an ungated creature keeps the first CSI spell, not slot 00 (Arkship Bombs 32394)" do
+    {:ok, creature} = Store.get_creature_full(32_394)
+    assert [54_703, 47_042] = ClientSideInteractions.activate_spells(creature, %{aura_stacks: %{}, auras: []})
+    zone_creatures = %{creatures: %{1 => %{entity: %{creature_id: 32_394}}}}
+
+    assert ClientSideInteractions.spell(zone_creatures, 1, %{aura_stacks: %{}, auras: []}) == 47_042
+    assert ClientSideInteractions.spell(zone_creatures, 1) == 47_042
+    refute ClientSideInteractions.gated?(zone_creatures, 1)
+  end
+
+  describe "an undecided condition inside a nested prerequisite" do
+    # 43128 Grimvault External Interface Terminal: slot 01 is 22957 = OR(nested 22459, nested
+    # 22960); each is AND(type 22 >= 2, type 94 != 0), and type 94 is unhandled for a player.
+    test "keeps the slot instead of reading the nested conditions as false" do
+      unit = %{aura_stacks: %{}, auras: []}
+      assert BezgelorWorld.Spell.Prerequisite.decide(22_957, unit) == :unknown
+      refute BezgelorWorld.Spell.Prerequisite.met?(22_957, unit)
+
+      {:ok, creature} = Store.get_creature_full(43_128)
+      assert 52_998 in ClientSideInteractions.activate_spells(creature, unit)
+    end
+
+    test "decide/2 settles an AND on one false and an OR on one true" do
+      # Prerequisite 12972: type 59 >= 2 of aura 38432, decided on any unit.
+      assert BezgelorWorld.Spell.Prerequisite.decide(12_972, %{aura_stacks: %{}, auras: []}) == false
+      assert BezgelorWorld.Spell.Prerequisite.decide(12_972, %{aura_stacks: %{38_432 => 2}, auras: [38_432]}) == true
+    end
+  end
+
+  describe "the old choice where the prerequisites cannot decide" do
+    # 27991 Communications Relay: slot 00 47066 plain behind a gate, then slot 01 47056 CSI.
+    test "no unit: the first CSI spell, not slot 00" do
+      zone_creatures = %{creatures: %{1 => %{entity: %{creature_id: 27_991}}}}
+      assert {:ok, %{spell4IdActivate00: 47_066, spell4IdActivate01: 47_056}} = Store.get_creature_full(27_991)
+      assert ClientSideInteractions.spell(zone_creatures, 1, nil) == 47_056
+    end
+
+    test "a unit that fails every slot: the first CSI spell, not slot 00" do
+      zone_creatures = %{creatures: %{1 => %{entity: %{creature_id: 27_991}}}}
+      {:ok, creature} = Store.get_creature_full(27_991)
+      unit = %{aura_stacks: %{}, auras: [], quests: BezgelorWorld.Quest.QuestLog.new()}
+
+      slots = for i <- 0..1, do: Map.get(creature, :"prerequisiteIdActivateSpell0#{i}")
+      assert Enum.all?(slots, &(BezgelorWorld.Spell.Prerequisite.decide(&1, unit) == false)),
+             "the unit must fail both slots: #{inspect(slots)}"
+
+      assert ClientSideInteractions.spell(zone_creatures, 1, unit) == 47_056
+    end
+  end
 end

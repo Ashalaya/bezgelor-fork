@@ -99,8 +99,8 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
     killer = hd(group)
 
     assert until(
-             fn -> GroupRun.objective_status(zone, @kv_event, 1695) == :succeeded end,
-             "the briefing"
+             fn -> GroupRun.objective_status(zone, @kv_event, 1695) == :active end,
+             "the briefing open"
            )
 
     wait_alive(zone, [51_068, 50_991], 3)

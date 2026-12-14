@@ -1,8 +1,7 @@
 defmodule BezgelorWorld.Storefront.FeaturedTest do
   @moduledoc """
-  The Featured Items selection (`Storefront.Featured`): one cheapest offer per kind, the two
-  lowest-id jokes, bounded, stable, and independent of the order the offers come in. Built from
-  plain maps, so it needs no client tables.
+  The Featured Items selection (`Storefront.Featured`): one cheapest offer per kind, bounded, stable,
+  and independent of the order the offers come in. Built from plain maps, so it needs no client tables.
   """
   use ExUnit.Case, async: true
 
@@ -38,24 +37,14 @@ defmodule BezgelorWorld.Storefront.FeaturedTest do
     assert Featured.select(offers) == Featured.select(Enum.shuffle(offers))
   end
 
-  test "bounded: one offer per kind, and at most two jokes, the lowest ids" do
+  test "bounded: one offer per kind" do
     kinds = Featured.kinds()
     real = for {kind, i} <- Enum.with_index(kinds), do: offer(100 + i, kind, 3)
-    jokes = for id <- 900_005..900_001//-1, do: offer(id, :joke, 4_999)
 
-    page = Featured.select(real ++ jokes)
-    {page_jokes, page_real} = Enum.split_with(page, &(&1.kind == :joke))
+    page = Featured.select(real ++ real)
 
-    assert length(page) == length(kinds) + 2
-    assert length(page) <= 12
-    assert Enum.map(page_jokes, & &1.id) == [900_001, 900_002]
-    assert page_real |> Enum.map(& &1.kind) |> Enum.uniq() |> length() == length(kinds)
-  end
-
-  test "no jokes in the page when there are no joke offers (the joke switch is off)" do
-    real = for {kind, i} <- Enum.with_index(Featured.kinds()), do: offer(100 + i, kind, 3)
-
-    assert Enum.all?(Featured.select(real), &(&1.kind != :joke))
+    assert length(page) == length(kinds)
+    assert page |> Enum.map(& &1.kind) |> Enum.uniq() |> length() == length(kinds)
     assert Featured.select([]) == []
   end
 end

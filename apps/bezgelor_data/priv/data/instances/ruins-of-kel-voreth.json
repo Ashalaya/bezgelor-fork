@@ -6401,7 +6401,7 @@
        ],
        "hazard": {
         "creature": 56572,
-        "linger_ms": 1500,
+        "linger_ms": 2000,
         "level": {
          "normal": 25,
          "veteran": 50
@@ -8178,7 +8178,19 @@
         2,
         4
        ],
-       "basis": "derived (spell: 5 m circle, 1.5 s cast, then a damage-over-time channel 52014) / reference (lingering rocks and fire) / guess (cadence, target); Spell4 51991; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth",
+       "hazard": {
+        "creature": {
+         "normal": 51431,
+         "veteran": 67360
+        },
+        "linger_ms": 180000,
+        "level": {
+         "normal": 25,
+         "veteran": 50
+        },
+        "faction": 691
+       },
+       "basis": "reference (wildstarlogs: a \"Fissure\" unit is the source of the Inferno ticks, so Inferno is cast by a Fissure on the player) / derived (the Fissure is Creature2 51431 / veteran 67360 \"[KV] e449 - Forgemaster Trogun - Fissure\"; each one stays for the 180 s of the Inferno channel 52014) / derived (spell: 5 m circle, 1.5 s cast, then a damage-over-time channel 52014) / reference (lingering rocks and fire) / guess (cadence, target); Spell4 51991; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth",
        "provenance": "guess"
       },
       {

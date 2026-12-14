@@ -26,6 +26,14 @@ defmodule BezgelorWorld.HoloCrypt do
        in the same camps and towns as retail's Holo-Crypts, so they stand in
        for them (guess, `docs/design/designed-values.md` "Death").
 
+  The search is first made within the player's own WorldZone, then its parent,
+  and so up (`BezgelorData.ZoneMap` places the player; each candidate has the
+  WorldZone of its spawn or terminal, or the map's zone at its place when it has
+  none). Only when no zone of the player's chain holds a candidate, or the
+  player's zone is unknown, is the nearest of the whole world taken, and that
+  fallback takes every candidate, zoned or not. A world holds several zones with
+  their own places: Galeras and Algoroc are both in world 51 (#1770).
+
   **Instance** (`instance/2`), the nearest of the checkpoints the group has
   reached:
 
@@ -44,7 +52,11 @@ defmodule BezgelorWorld.HoloCrypt do
   """
 
   alias BezgelorData.Instances, as: InstanceData
+  alias BezgelorData.Store
+  alias BezgelorData.ZoneMap
   alias BezgelorWorld.BindPoint
+
+  require Logger
 
   # Creature2 rows whose name is "Holo-Crypt" or "Holocrypt" (the client's
   # Creature2 and LocalizedText tables), excluding the loot chests named
@@ -78,21 +90,33 @@ defmodule BezgelorWorld.HoloCrypt do
   def creature_ids, do: @holo_crypt_creatures
 
   @doc """
-  The nearest open-world Holo-Crypt. `ctx`: `world_id`, `position`,
-  `faction_id`; tests may pass `crypts` and `terminals`.
+  The nearest open-world Holo-Crypt, in the player's WorldZone first (see the
+  moduledoc). `ctx`: `world_id`, `position`, `faction_id`; tests may pass `crypts`,
+  `terminals` and `player_zone` (nil when the zone is unknown; otherwise the zone
+  is read from the map files, `BezgelorData.ZoneMap`).
   """
   @spec open_world(map()) :: {:ok, map(), String.t()} | nil
   def open_world(ctx) do
     crypts =
       Map.get_lazy(ctx, :crypts, fn -> spawned_crypts(ctx.world_id) end)
-      |> Enum.map(fn c -> {c.position, location(ctx.world_id, c.position, c[:yaw] || 0.0), "the Holo-Crypt"} end)
+      |> Enum.map(fn c ->
+        zone = candidate_zone(ctx.world_id, c.position, c[:zone_id])
+        {c.position, location(ctx.world_id, c.position, c[:yaw] || 0.0), "the Holo-Crypt", zone}
+      end)
 
     terminals =
       Map.get_lazy(ctx, :terminals, fn -> Map.values(BindPoint.all()) end)
       |> Enum.filter(&(&1.world_id == ctx.world_id and BindPoint.faction_allowed?(&1, ctx[:faction_id])))
-      |> Enum.map(fn t -> {t.position, BindPoint.arrival(t), "the Holo-Crypt at #{t.name || "a Transmat Terminal"}"} end)
+      |> Enum.map(fn t ->
+        zone = candidate_zone(t.world_id, t.position, t[:zone_id])
+        label = "the Holo-Crypt at #{t.name || "a Transmat Terminal"}"
+        {t.position, BindPoint.arrival(t), label, zone}
+      end)
 
-    nearest(crypts ++ terminals, ctx.position)
+    candidates = crypts ++ terminals
+
+    nearest_in_zone(candidates, player_zone(ctx), ctx.position) ||
+      nearest(candidates, ctx.position)
   end
 
   @doc """
@@ -216,7 +240,7 @@ defmodule BezgelorWorld.HoloCrypt do
   defp crypts_of(spawns, ids) do
     for s <- spawns, MapSet.member?(ids, s.creature_id) do
       {x, y, z} = to_tuple(s.position)
-      %{position: {x, y, z}, yaw: yaw_of(s)}
+      %{position: {x, y, z}, yaw: yaw_of(s), zone_id: Map.get(s, :area_id)}
     end
   end
 
@@ -230,12 +254,72 @@ defmodule BezgelorWorld.HoloCrypt do
   defp location(world_id, position, yaw),
     do: %{world_id: world_id, position: position, rotation: {yaw / 1, 0.0, 0.0}}
 
+  # Candidates: `{position, location, label}`, or `{position, location, label, zone_id}` for
+  # open-world ones.
   defp nearest([], _position), do: nil
 
   defp nearest(candidates, position) do
-    {_p, location, label} = Enum.min_by(candidates, fn {p, _, _} -> distance(p, position) end)
-    {:ok, location, label}
+    candidate = Enum.min_by(candidates, &distance(elem(&1, 0), position))
+    {:ok, elem(candidate, 1), elem(candidate, 2)}
   end
+
+  # A candidate's WorldZone: its spawn's or bind point's (`zone`), else the map's at its place.
+  # Nil when neither knows it; such a candidate is still in the world-nearest fallback.
+  defp candidate_zone(_world_id, _position, zone) when is_integer(zone) and zone > 0, do: zone
+
+  defp candidate_zone(world_id, position, _zone) do
+    case ZoneMap.zone_at(world_id, position) do
+      {:ok, zone} ->
+        zone
+
+      _ ->
+        key = {__MODULE__, :no_zone_logged, world_id}
+
+        unless :persistent_term.get(key, false) do
+          :persistent_term.put(key, true)
+          Logger.debug(
+            "[HoloCrypt] a candidate in world #{world_id} has no WorldZone; " <>
+              "it is taken in the world-nearest fallback only"
+          )
+        end
+
+        nil
+    end
+  end
+
+  # The WorldZone the player stands in: `ctx.player_zone` when given (nil = unknown), else the map's.
+  defp player_zone(ctx) do
+    Map.get_lazy(ctx, :player_zone, fn ->
+      case ZoneMap.zone_at(ctx.world_id, ctx.position) do
+        {:ok, zone} -> zone
+        _ -> nil
+      end
+    end)
+  end
+
+  # The nearest candidate in the nearest zone of the player's chain (its WorldZone, then each
+  # parent) that holds any: nil when no zone of the chain does, or the player's zone is unknown.
+  defp nearest_in_zone(_candidates, nil, _position), do: nil
+
+  defp nearest_in_zone(candidates, zone, position) do
+    chains = Enum.map(candidates, &{&1, zone_chain(elem(&1, 3))})
+
+    Enum.find_value(zone_chain(zone), fn level ->
+      for({candidate, chain} <- chains, level in chain, do: candidate) |> nearest(position)
+    end)
+  end
+
+  # The WorldZone and its parents, nearest first (`zones.parent_zone_id`); [] for no zone.
+  defp zone_chain(zone), do: zone_chain(zone, [], 0)
+
+  defp zone_chain(zone, acc, depth) when is_integer(zone) and zone > 0 and depth < 12 do
+    case Store.get(:zones, zone) do
+      {:ok, row} -> zone_chain(Map.get(row, :parent_zone_id), [zone | acc], depth + 1)
+      :error -> Enum.reverse([zone | acc])
+    end
+  end
+
+  defp zone_chain(_zone, acc, _depth), do: Enum.reverse(acc)
 
   defp distance({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt(:math.pow(ax - bx, 2) + :math.pow(ay - by, 2) + :math.pow(az - bz, 2))

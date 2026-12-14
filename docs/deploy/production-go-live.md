@@ -178,7 +178,7 @@ nano /etc/bezgelor/production.env
 
 * `RESEND_API_KEY`: set it to the key from Resend (Sending access, for bezgelor.com). The release refuses to start while it is empty.
 * `DISCORD_INVITE_URL`: set it to the community's invite if there is one, or leave it unset. Unset hides every Discord link on the website.
-* Leave `STOREFRONT_JOKES` and `INSTANCE_DEFAULT_ROLES` unset. The release refuses them on production, but they should not be there at all.
+* Leave `INSTANCE_DEFAULT_ROLES` unset. The release refuses it on production, but it should not be there at all.
 
 Settings do not take effect until the server is started, so nothing needs restarting yet.
 
@@ -422,8 +422,7 @@ page. The run built the release (the portal's assets were not built, because the
 then passed all 38 checks:
 
 * the refusals at start: no `PHX_HOST`, no `RESEND_API_KEY`, no `WORLD_PUBLIC_ADDRESS`, a bad
-  `CHAT_LOG_RETENTION_DAYS`; tester roles on production (the world server refuses to start); the joke store on
-  production (refused), with a positive control on the testing label for each;
+  `CHAT_LOG_RETENTION_DAYS`; tester roles on production (the world server refuses to start), with a positive control on the testing label;
 * migrations, and the seeds twice (the second run changes nothing), with the realm row written;
 * the start with production settings: `/health` reports `ok` with the realm `Bezgelor` on `production`; ports 6600,
   23115 and 24000 answer;

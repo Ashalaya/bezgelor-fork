@@ -25,6 +25,12 @@ defmodule BezgelorWorld.Spell.ChannelCancelTest do
     {caster, id}
   end
 
+  defp channel_base(base) do
+    {caster, actions} = Caster.cast(Caster.new(), %{spell4_base_id: base}, @unit, 0)
+    {:schedule, _delay, id} = List.keyfind(actions, :schedule, 0)
+    {caster, id}
+  end
+
   defp interrupted?(actions), do: List.keymember?(actions, :server_spell_interrupted1, 1)
 
   test "another ability's press ends the channel, which pulses no more" do
@@ -44,6 +50,23 @@ defmodule BezgelorWorld.Spell.ChannelCancelTest do
     {caster, actions} = Caster.cast(caster, %{spell4_base_id: @kick}, @unit, 2_000)
     assert interrupted?(actions)
     refute Map.has_key?(caster.pending, id)
+  end
+
+  # Medic: Discharge (Channeled, Spell4 propertyFlags 0x40) and Atomize (propertyFlags 0x10, global
+  # cooldown enum 3). The client lets Atomize be cast while another cast runs (0x1403afb10), and
+  # on retail it left Discharge pulsing (report 1992).
+  @discharge 38_201
+  @atomize 25_692
+
+  test "an ability the client lets be cast while casting leaves the channel running" do
+    {caster, id} = channel_base(@discharge)
+
+    {caster, actions} = Caster.cast(caster, %{spell4_base_id: @atomize}, @unit, 500)
+
+    refute interrupted?(actions)
+    assert Map.has_key?(caster.pending, id)
+    # Atomize goes off.
+    assert List.keymember?(actions, :server_spell_start, 1)
   end
 
   test "a press that is refused leaves the channel running" do

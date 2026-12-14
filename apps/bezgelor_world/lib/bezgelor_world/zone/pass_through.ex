@@ -46,6 +46,10 @@ defmodule BezgelorWorld.Zone.PassThrough do
   @spec radius(non_neg_integer()) :: float()
   def radius(creature_id), do: hit_radius(creature_id) + @reach
 
+  @doc "The reach added to a unit's hit radius: the player's own hit radius and the slack."
+  @spec reach() :: float()
+  def reach, do: @reach
+
   @doc "How far above and below its spawn point a unit's column reaches."
   @spec height() :: float()
   def height, do: @height

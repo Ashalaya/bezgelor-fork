@@ -364,6 +364,35 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert {_, []} = Caster.execute(caster, id, @player, 1_500, @act_world)
     end
 
+    # Quest 6306 "Mender Bender" (#1827, report 2417): the menders' spell 44740 is Stationary
+    # (propertyFlags 0x40228), the unit's activateSpellCastTime 2000 ms, and its Activate row
+    # lands 2000 ms after the cast bar ends (delayTime). Walking off while the wake-up animation
+    # played cancelled the cast, and the step was not counted.
+    test "a Stationary activate cast is not cancelled by moving after its cast bar, during the effect delay" do
+      assert BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: 44_740})
+      request = Map.put(activation(44_740), :activate_cast_time, 2_000)
+      {caster, actions} = Caster.cast(Caster.new(), request, @player, 0)
+      {:schedule, 4_000, id} = List.last(actions)
+
+      # Past the 1 s grace and the 1 m drift, but after the 2 s bar: the cast is done.
+      assert {caster, []} = Caster.moved(caster, nil, {2_300, {1.0, 2.0, 3.0}, {1.0, 2.0, 3.0}})
+      assert {caster, []} = Caster.moved(caster, nil, {2_400, {1.0, 2.0, 3.0}, {6.0, 2.0, 3.0}})
+      assert Map.has_key?(caster.pending, id)
+
+      {_, actions} = Caster.execute(caster, id, @player, 4_000, @act_world)
+      assert {:unit_activated, @player.guid, 77} in actions
+    end
+
+    test "the same cast is still cancelled by a real move while its cast bar runs" do
+      request = Map.put(activation(44_740), :activate_cast_time, 2_000)
+      {caster, actions} = Caster.cast(Caster.new(), request, @player, 0)
+      {:schedule, 4_000, id} = List.last(actions)
+
+      assert {caster, [_ | _] = actions} = Caster.moved(caster, nil, {1_500, {1.0, 2.0, 3.0}, {6.0, 2.0, 3.0}})
+      assert actions == ended_early(id, 0x22, 0)
+      refute Map.has_key?(caster.pending, id)
+    end
+
     test "a Mobile activate cast goes on through movement and credits" do
       # Spell4 1895: a 1500 ms cast with an Activate row and no propertyFlags.
       refute BezgelorWorld.Spell.CastMethod.moving_interrupted?(%{id: 1895})
