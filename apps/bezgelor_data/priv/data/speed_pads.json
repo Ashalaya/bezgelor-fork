@@ -140,6 +140,51 @@
         "provenance": "guess",
         "basis": "Centred on the cap's top, 2.9 m above the spawn point, 3.2 m round: anywhere on the cap is inside, a player on the ground beside the stem is not (1.5 m from the stem's axis is 3.27 m from the centre). The cap is the mushroom's mesh (display 26872 at scale 1.0, Creature2 modelScale 1.0: PRP_Mushroom_JumpShroom_000.m3), whose bounds, read from the file's header, run -2.94 to 3.08 sideways, -2.99 to 3.05 front to back and -0.76 to 2.90 up; the same reading puts the Water Temple pad's top within 0.01 m of its map marker. A player standing on the cap is 2.9 to 4.2 m from the spawn point, so the first trigger, 2.5 m round the spawn point, never reached one (round 11, case D2). To tune from the near-miss log."
       }
+    },
+    {
+      "creature_id": 23739,
+      "spell4_id": 27050,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "activates": true,
+      "provenance": "derived",
+      "basis": "Creature2 23739, an Eldan Power Source of the Skywind Ruins in Galeras (no activate spell), is the Eldan Power Converter of If It Ain't Broke, Break It (4908): QuestObjective 7140, \"Gain a jump boost by moving through an Eldan Power Converter\", has its map marker WorldLocation2 14261 within 1.5 m of this unit's spawn, and its `data` 2190 is no creature. Spell4 27050 is \"Q4908 Super Jump Spell\" (Draft of Primal Air): JumpHeight x7, GravityMultiplier x0.5 and MoveSpeedMultiplier x2 for 15 s, and the Wind Cushion fall protection (27058), on its primary target; it is the self-cast twin of 27916, which \"Q4908 Jump Apply\" (27915) hands out within 3 m. The crossing also counts as using the unit, which does step 7140 (objective_rules.ex, designed credit units).",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The 3 m range (max_range) of Q4908 Jump Apply 27915 and Super Jump AOE 27916, round the spawn point. The unit's own model (Creature2ModelInfo 4284) has hitRadius 1.0."
+      }
+    },
+    {
+      "creature_id": 23741,
+      "spell4_id": 27050,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "activates": true,
+      "provenance": "derived",
+      "basis": "Creature2 23741, an Eldan Power Source of the Skywind Ruins in Galeras (no activate spell), is the Eldan Power Converter of If It Ain't Broke, Break It (4908): QuestObjective 7140, \"Gain a jump boost by moving through an Eldan Power Converter\", has its map marker WorldLocation2 14262 within 1.5 m of this unit's spawn, and its `data` 2190 is no creature. Spell4 27050 is \"Q4908 Super Jump Spell\" (Draft of Primal Air): JumpHeight x7, GravityMultiplier x0.5 and MoveSpeedMultiplier x2 for 15 s, and the Wind Cushion fall protection (27058), on its primary target; it is the self-cast twin of 27916, which \"Q4908 Jump Apply\" (27915) hands out within 3 m. The crossing also counts as using the unit, which does step 7140 (objective_rules.ex, designed credit units).",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The 3 m range (max_range) of Q4908 Jump Apply 27915 and Super Jump AOE 27916, round the spawn point. The unit's own model (Creature2ModelInfo 4284) has hitRadius 1.0."
+      }
+    },
+    {
+      "creature_id": 23742,
+      "spell4_id": 27050,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "activates": true,
+      "provenance": "derived",
+      "basis": "Creature2 23742, an Eldan Power Source of the Skywind Ruins in Galeras (no activate spell), is the Eldan Power Converter of If It Ain't Broke, Break It (4908): QuestObjective 7140, \"Gain a jump boost by moving through an Eldan Power Converter\", has its map marker WorldLocation2 14263 within 1.5 m of this unit's spawn, and its `data` 2190 is no creature. Spell4 27050 is \"Q4908 Super Jump Spell\" (Draft of Primal Air): JumpHeight x7, GravityMultiplier x0.5 and MoveSpeedMultiplier x2 for 15 s, and the Wind Cushion fall protection (27058), on its primary target; it is the self-cast twin of 27916, which \"Q4908 Jump Apply\" (27915) hands out within 3 m. The crossing also counts as using the unit, which does step 7140 (objective_rules.ex, designed credit units).",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The 3 m range (max_range) of Q4908 Jump Apply 27915 and Super Jump AOE 27916, round the spawn point. The unit's own model (Creature2ModelInfo 4284) has hitRadius 1.0."
+      }
     }
   ]
 }

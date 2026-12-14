@@ -811,6 +811,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
                            14_588 => [{[:activate], 39_208}]
                          })
 
+  # "Gain a jump boost by moving through an Eldan Power Converter" (If It Ain't Broke, Break It 4908, 7140): an
+  # ActivateEntity with no TargetGroup whose `data` 2190 is no creature and, as a TargetGroup, the Windyburrow
+  # wildlife of a Galeras scavenger hunt. Its markers (WorldLocation2 14261 to 14263) stand within 1.5 m of the
+  # three Eldan Power Sources of the Skywind Ruins, the on-foot pads of the quest's jump boost (`speed_pads.json`,
+  # `activates`: the crossing is a use of the unit). Moving through one counts (#1032).
+  @designed_credit_units Map.put(
+                           @designed_credit_units,
+                           7_140,
+                           Enum.map([23_739, 23_741, 23_742], &{[:activate], &1})
+                         )
+
   # "Survive Apprentice Laveka's demonstration" (A Meeting in Darkness 5925, 12905, sequential after the
   # holdout 8924): an ActivateEntity whose TargetGroup 7875 is Laveka 25491, 216 m from the step's marker (the
   # totem 33624, QuestDirection 2301, where the holdout starts). The client data holds no trigger for the

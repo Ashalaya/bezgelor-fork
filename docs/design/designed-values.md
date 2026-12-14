@@ -14429,6 +14429,19 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   (1265, 1.0), since the player's position is the feet. Not built: the crystal breaking and disappearing, and the
   quest item of 3777 (6998) a crossing should give. Where: `speed_pads.json`, `SpeedPads.moved/5`. Status:
   guess, to check in a client.
+- **The Eldan Power Converters of the Skywind Ruins give a player on foot the jump boost of If It Ain't Broke, Break
+  It** (4908, Galeras; 2026-12-14, #1032). The step "Gain a jump boost by moving through an Eldan Power Converter"
+  (QuestObjective 7140) names no unit: its `data` 2190 is no creature, and as a TargetGroup it is the Windyburrow
+  wildlife of a scavenger hunt. Its three map markers (WorldLocation2 14261 to 14263) stand within 1.5 m of the three
+  Eldan Power Sources (Creature2 23739, 23741, 23742; no activate spell), so those are the converters. Each is an
+  on-foot pad of Spell4 27050 "Q4908 Super Jump Spell" (Draft of Primal Air: JumpHeight x7, GravityMultiplier x0.5,
+  MoveSpeedMultiplier x2 for 15 s, and the Wind Cushion fall protection 27058), the primary-target twin of 27916, the
+  AoE that "Q4908 Jump Apply" (27915) hands out within 3 m; nothing in the client tables names the unit that casts
+  27915. The trigger is that 3 m round the spawn point. The record says `activates: true`, and 7140 counts the use of
+  any of the three (`ObjectiveRules`, designed credit units). Not changed: a kill of the Windyburrow wildlife still
+  counts for 7140 through the general reading of a `data` that is a TargetGroup. Where: `speed_pads.json`,
+  `SpeedPads`, `ObjectiveRules`; test `bezgelor_world/test/quest/power_converter_jump_test.exs`. Status: derived (the
+  units, the spell, the radius), designed (the crossing), not checked in a client.
 - **Celestion's Jumpshrooms give a player on foot their jump spell** (2026-12-02, reports 302, 370): Creature2
   37703 "Jumpshroom - Celestion - Tract 1, Tract 2, Tract 3 - KMS" -> Spell4 40649 "Jumpshroom Spell - Celestion -
   Tract 1, Tract 2, Tract 3 - KMS" (the shared tag: derived), GravityMultiplier x0.5 and MoveSpeedMultiplier x2.0
