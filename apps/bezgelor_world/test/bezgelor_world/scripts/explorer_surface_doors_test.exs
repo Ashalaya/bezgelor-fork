@@ -55,7 +55,7 @@ defmodule BezgelorWorld.Scripts.ExplorerSurfaceDoorsTest do
 
   defp open?(zone, unit), do: Instance.get_creature(zone, unit)[:door_open] == true
 
-  defp floor(zone) do
+  defp floor_unit(zone) do
     assert [%{entity: %{guid: guid}} = unit] = creatures_of(zone, @deadwind_floor, @floor_at, 1.0)
     {guid, unit}
   end
@@ -65,7 +65,7 @@ defmodule BezgelorWorld.Scripts.ExplorerSurfaceDoorsTest do
   end
 
   test "the Deadwind Hollow floor stands shut on its prop", %{zone: zone} do
-    {guid, unit} = floor(zone)
+    {guid, unit} = floor_unit(zone)
     refute open?(zone, guid)
     create = ServerEntityCreate.from_creature(unit)
     assert create.entity_type == ServerEntityCreate.door_type()
@@ -82,7 +82,7 @@ defmodule BezgelorWorld.Scripts.ExplorerSurfaceDoorsTest do
       )
 
     collect_packets(200)
-    {floor, _} = floor(zone)
+    {floor, _} = floor_unit(zone)
 
     Instance.activate_unit(zone, guid, floor, :plain)
     assert eventually(fn -> open?(zone, floor) end, 5_000)
@@ -103,7 +103,7 @@ defmodule BezgelorWorld.Scripts.ExplorerSurfaceDoorsTest do
       )
 
     collect_packets(200)
-    {floor, _} = floor(zone)
+    {floor, _} = floor_unit(zone)
 
     Instance.activate_unit(zone, guid, floor, :plain)
     Process.sleep(500)
