@@ -374,8 +374,6 @@ defmodule BezgelorWorld.Script.Commands do
     Path.join(dir, "world-#{world_id}.json")
   end
 
-  # A world with several world bosses: `/c script signal summon metal-maw` names one; without a name the boss
-  # whose anchor is nearest the GM hears it (BezgelorWorld.Scripts.WorldBoss.mine?/2).
   defp gm_aura(id, mode, zone, guid) do
     case Integer.parse(id) do
       {spell4_id, ""} when spell4_id > 0 ->
@@ -390,6 +388,8 @@ defmodule BezgelorWorld.Script.Commands do
     end
   end
 
+  # A world with several world bosses: `/c script signal summon metal-maw` names one; without a name the boss
+  # whose anchor is nearest the GM hears it (BezgelorWorld.Scripts.WorldBoss.mine?/2).
   defp signal(name, boss, zone, guid) do
     Logger.info("[Script] GM #{guid} signals #{name}#{boss && " (#{boss})"} in zone #{inspect(zone)}")
 
