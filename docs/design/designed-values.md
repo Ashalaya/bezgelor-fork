@@ -4199,6 +4199,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   quest in the client tables, so the link is the rule, with no switch. The zone takes the cast's unit as the nearest worm in reach
   (`ZoneAbilities.targets/1`), not from the objective's own units, since the kill objective is not advanced
   by a despawn.
+- **The spell an ActivateEntity step names (2026-12-14, Evacuate Tempest Refuge 5207, reports 1256, 1432,
+  1611, 1948).** `tools/quest_zone_abilities.py`'s eighth rule (derived): an ActivateEntity objective whose
+  `data` is a Spell4 tagged with the objective's own quest, granted by no table, whose effects are all
+  RavelSignals, and whose TargetGroup holds creatures none of which has an activate spell, has that spell as
+  its ability. It links Shout Evacuation Orders (28755, objective 7562, the Tempest Refuge Citizens of
+  TargetGroup 7619) and Incinerate Corpse (39937, Burn the Brides 7411, objective 13777, TargetGroup 5720).
+  The spells have no action bar tooltip; the objective naming the spell is the link (Fire Brigade's 26731 has
+  none either). Reach: the spell's targetMaxRange (10 m for 39937); 28755 has none, so the default 25 m
+  applies (ours). As for the other zone abilities, a cast counts for the nearest unused unit in reach and
+  takes it out of view (the warned citizen leaves). The rule finds no other quest, so the link is the rule,
+  with no switch. Status: designed, client check pending.
 
 - **Quest abilities with an Activate effect (2026-12-06).** `tools/quest_zone_abilities.py`'s fifth
   rule (derived): a quest-tagged, tooltip-bearing Spell4 granted by no table, with an Activate (0x07)
