@@ -160,6 +160,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   CreationTypeEnum 8) with no activate spell, activation prompt or datacube, in the reward pane of a
   VirtualCollect objective that holds only such units? "Collect Singed Pages" (The Burned Journal 7192, QuestObjective 13192,
   TargetGroup 8632 = 34983) is the one such in the client tables (player reports 730, 1542, 1601).
+  The reward pane of an Item or Collect challenge that holds only such units names a challenge one:
+  the Data Beacon (33085) of "Record Time" (315, pane 5336), the one such (issue #982).
   It is collected by running into it, and by a press should the client send one. Designed
   (docs/design/designed-values.md, Quests): `config :bezgelor_world, :touch_collectables, false`
   counts neither.
@@ -176,7 +178,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     case :persistent_term.get({__MODULE__, :touch_collectables}, nil) do
       nil ->
         objectives = Store.list(:quest_objectives)
-        units = build_touch_collectables(objectives)
+        units = MapSet.union(build_touch_collectables(objectives), challenge_touch_collectables())
         # Static data not loaded yet (a test without the Store): don't cache.
         if objectives != [], do: :persistent_term.put({__MODULE__, :touch_collectables}, units)
         units
@@ -190,6 +192,22 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # press ("eldan relic fragment" 32819 beside its fellows) has its way already.
   defp build_touch_collectables(objectives) do
     for %{type: @virtual_collect} = row <- objectives,
+        group = Map.get(row, :targetGroupIdRewardPane, 0),
+        group != 0,
+        units = BezgelorData.Paths.target_group_creatures(group),
+        units != [],
+        Enum.all?(units, &bare_collectable?/1),
+        unit <- units,
+        into: MapSet.new(),
+        do: unit
+  end
+
+  # Item (4) and Collect (5) challenges, whose pane's units count when used (`BezgelorWorld.Challenge`).
+  @collect_challenge_types [4, 5]
+
+  defp challenge_touch_collectables do
+    for %{challengeTypeEnum: type} = row <- Store.list(:challenges),
+        type in @collect_challenge_types,
         group = Map.get(row, :targetGroupIdRewardPane, 0),
         group != 0,
         units = BezgelorData.Paths.target_group_creatures(group),
@@ -242,12 +260,93 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (BezgelorWorld.Escorts, bez-yvb): talking to Calidor, killing the siege tank or using one of the
   # tour's sights does not count it.
   def matches?(%{id: objective_id} = objective, event, groups) do
-    not BezgelorWorld.Escorts.on_arrival?(objective_id) and
+    not BezgelorWorld.Escorts.on_arrival?(objective_id) and is_nil(activation_order(objective)) and
       (unit_matches?(objective, event, groups) or boards?(objective_id, event) or
          designed_credit?(objective_id, event))
   end
 
   def matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
+
+  # -- units used in a set order ------------------------------------------------------
+
+  # "Recalibrate the Electric Defense Perimeter Stations in Mistymurk Camp in this order: 4, 2, 5, 1, 3"
+  @order_text ~r/\bin this order:\s*(\d+(?:\s*,\s*\d+)+)/i
+  # "EDP Station 4"
+  @numbered_name ~r/\s(\d+)\s*$/
+
+  @doc """
+  The creatures of `objective`'s TargetGroup in the order its text says to use them, or nil.
+
+  Bug Zapper (6891, #1447), QuestObjective 12587: ActivateEntity, `data` 0, count 1, TargetGroup 3865 (the
+  EDP Stations 1-5, Creature2 32572 and 32744-32747, and the station's combat vignette 33158), text
+  "Recalibrate the Electric Defense Perimeter Stations in Mistymurk Camp in this order: 4, 2, 5, 1, 3". Nothing
+  in the QuestObjective row holds the order or a count of five: the stations share one activate spell (36401,
+  a single Activate effect) and one objective index (`questAnimObjectiveIndex` 1), so retail's server script
+  kept the order. The text gives it, and each station's name gives its number ("EDP Station 4"). An
+  objective with an order is credited by `BezgelorWorld.Zone.PlayerQuests` when its last unit is used in
+  order, never by `matches?/3`. Of the client's quest objectives only 12587 states its order this way.
+
+  nil unless the text has "in this order: <numbers>" and each number names exactly one unit of the group.
+  """
+  @spec activation_order(map()) :: [non_neg_integer()] | nil
+  def activation_order(%{id: objective_id} = objective) when is_integer(objective_id) do
+    case Map.get(objective, :target_group, 0) do
+      group when is_integer(group) and group > 0 ->
+        key = {__MODULE__, :activation_order, objective_id}
+
+        case :persistent_term.get(key, :unknown) do
+          :unknown ->
+            case read_activation_order(objective_id, group) do
+              :not_loaded ->
+                nil
+
+              order ->
+                :persistent_term.put(key, order)
+                order
+            end
+
+          order ->
+            order
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  def activation_order(_objective), do: nil
+
+  defp read_activation_order(objective_id, group) do
+    with {:ok, row} <- Store.get_quest_objective(objective_id) do
+      with {:ok, text} when is_binary(text) <-
+             BezgelorData.get_text(Map.get(row, :localizedTextIdFull) || 0),
+           [_, numbers] <- Regex.run(@order_text, text) do
+        numbered = numbered_units(group)
+
+        order =
+          for n <- String.split(numbers, ","),
+              do: Map.get(numbered, String.to_integer(String.trim(n)), [])
+
+        if Enum.all?(order, &match?([_], &1)), do: Enum.map(order, &hd/1)
+      else
+        _ -> nil
+      end
+    else
+      _ -> :not_loaded
+    end
+  end
+
+  # Number in the unit's name => the creatures of `group` with that name number.
+  defp numbered_units(group) do
+    for id <- BezgelorData.Paths.target_group_creatures(group),
+        {:ok, creature} <- [Store.get_creature_full(id)],
+        name when is_binary(name) <-
+          [BezgelorData.Names.text(Map.get(creature, :localizedTextIdName))],
+        [_, n] <- [Regex.run(@numbered_name, name)],
+        reduce: %{} do
+      acc -> Map.update(acc, String.to_integer(n), [id], &(&1 ++ [id]))
+    end
+  end
 
   # -- emotes -----------------------------------------------------------------------
 
@@ -342,6 +441,18 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def emote_objective?(objective), do: MapSet.size(emote_ids(objective)) > 0
 
   @doc """
+  The command word a player types to play the emote of `objective` (`"shout"`, from the Emotes table's
+  `universalCommand00/01`, as `emote_ids/1` reads it), or `nil` when the objective is no emote objective.
+  """
+  @spec emote_command(map()) :: String.t() | nil
+  def emote_command(%{id: objective_id}) when is_integer(objective_id) do
+    commands = emote_commands()
+    if map_size(commands) > 0, do: objective_id |> objective_emote_words(commands) |> List.first()
+  end
+
+  def emote_command(_objective), do: nil
+
+  @doc """
   The Emotes ids that credit `objective` (see `emote_matches?/4`): empty for any objective whose
   text names no emote.
   """
@@ -365,6 +476,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def emote_ids(_objective), do: MapSet.new()
 
   defp objective_emote_ids(objective_id, commands) when map_size(commands) > 0 do
+    objective_id
+    |> objective_emote_words(commands)
+    |> Enum.flat_map(&Map.get(commands, &1, []))
+    |> MapSet.new()
+  end
+
+  defp objective_emote_ids(_objective_id, _commands), do: MapSet.new()
+
+  # The command words the objective's texts name, in text order (a word that is no command is dropped
+  # by the caller's lookup).
+  defp objective_emote_words(objective_id, commands) do
     case Store.get_quest_objective(objective_id) do
       {:ok, row} ->
         [:localizedTextIdFull, :localizedTextIdShort]
@@ -374,15 +496,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
             _ -> []
           end
         end)
-        |> Enum.flat_map(&Map.get(commands, &1, []))
-        |> MapSet.new()
+        |> Enum.filter(&Map.has_key?(commands, &1))
 
       _ ->
-        MapSet.new()
+        []
     end
   end
-
-  defp objective_emote_ids(_objective_id, _commands), do: MapSet.new()
 
   defp emote_words(text) do
     slashed = for [_, word] <- Regex.scan(@emote_slash, text), do: String.downcase(word)
@@ -407,6 +526,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     anim_unit_steps()
     inert_steps()
     event_success_objectives()
+    prime_event_success_objectives()
     emote_ids(%{id: 0})
     :ok
   end
@@ -486,6 +606,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   def anim_stand_in?(_objective, _creature_id), do: false
+
+  @doc "Does a unit stand in for `objective` (`anim_stand_in?/2`) for some creature?"
+  @spec anim_tied?(map()) :: boolean()
+  def anim_tied?(%{id: objective_id}),
+    do: Enum.any?(anim_stand_ins(), fn {_creature, ids} -> MapSet.member?(ids, objective_id) end)
+
+  def anim_tied?(_objective), do: false
 
   @doc "Every `anim_stand_in?/2` pair, as creature id => objective ids, built once from the client tables."
   @spec anim_stand_ins() :: %{non_neg_integer() => MapSet.t()}
@@ -662,6 +789,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @designed_credit_units Map.merge(@designed_credit_units, %{
                            7_898 => [{[:kill], 23_301}, {[:kill], 23_302}],
                            7_911 => [{[:kill], 23_301}, {[:kill], 23_302}]
+                         })
+
+  # "Walking on Eggshells" (5536 objective 8282, and 5723 objective 8538), Whitevale, Squirg Cave: an ActivateEntity
+  # with no `data` and no TargetGroup. Its text says "Squash $m(creature=24352) in the Squirg Cave", and the Squirg
+  # Egg 24352 has no activate spell, prompt or datacube, so nothing credits the step (players stop at it). A squash is
+  # a kill of the egg: our reading of the text, not a client row (docs/design/designed-values.md, Quests). The
+  @squirg_egg 24_352
+  @designed_credit_units Map.merge(@designed_credit_units, %{
+                           8_282 => [{[:kill], @squirg_egg}],
+                           8_538 => [{[:kill], @squirg_egg}]
                          })
 
   # "Activate the Genetic Analysis Probe" (7753 objective 14398, 8075 objective 14588, Wilderrun): CompleteEvent
@@ -905,7 +1042,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   `inert_units_moved/4`, the column of `BezgelorWorld.Zone.PassThrough`), or nil when coming near
   it does nothing: a unit of an `inert_step?/1` that is not a `marker_step?/1`. The column's radius is
   the unit's hit radius (`BezgelorWorld.Spell.Unit.hit_radius/1`) plus the approach reach
-  (`#{@approach_reach}` m), its height
+  (`#{@approach_reach}` m by default, 5.8 m for the wedding caravan). Its height is
   `approach_height/1`.
 
   The first such step was designed by hand: "Break up the fighting at The Emperor's Blessing"
@@ -943,30 +1080,35 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # "Check on Research Assistant Jayna" (Taken Away 4508, 6159; reports 1059, 1457) and "Listen to Varonia
   # Cazalon" (Trial of Courage 6339, 9737 and 14639; reports 934, 1836): ActivateEntity steps on units the client
   # offers nothing on, so as it stands nobody can do them. Training the XAS (4621, 6342: demonstrate weapon
-  # skills, count 5) is not listed. Off unless `config :bezgelor_world, inert_steps_listed: true`: the owner's
-  # call (docs/design/designed-values.md, Quests).
-  @listed_approach_units %{6_159 => 16_595, 9_737 => 28_198, 14_639 => 28_198}
+  # skills, count 5) is not listed. "Meet with Avra Darkos" (The Emissary 5263, QuestObjective 7655, level 23):
+  # Avra Darkos 21678, no activate spell or gossip, Beloved to the Exile (167 -> 171, level 10), the step after
+  # objectives 0-2; no reports, but players stop at this step.
+  # Designed (docs/design/designed-values.md, Quests).
+  @listed_approach_units %{6_159 => 16_595, 9_737 => 28_198, 14_639 => 28_198, 7_655 => 21_678}
 
   defp listed_approach_unit?(creature_id),
     do:
-      creature_id in Map.values(@listed_approach_units) and
-        Application.get_env(:bezgelor_world, :inert_steps_listed, false)
+      creature_id in Map.values(@listed_approach_units)
 
   # Units a step is done at by coming up to them though the client could do something with them, by
   # objective: our choice, not retail evidence (docs/design/designed-values.md, Quests). "Find the wedding
   # party caravan" (Where Have All the Groomsmen Gone? 5539, 8204): Lopp Groomsman 24218 alone, on the
   # step's marker, with no activate spell or gossip; players can attack him, so he is not an
-  # `inert_step?/1` unit, and arriving gave nothing (reports 462 and 469). Off unless switched on: the
-  # quest is above level 15, and whether the approach rule goes that far is an open question.
-  @designed_approach_units %{8_204 => 24_218}
+  # `inert_step?/1` unit. His 1.2 m hit radius plus 5.8 m covers the walk that passed 6.3 m
+  # from him near report 2261. On unless `designed_approach_steps: false`.
+  @designed_approach_units %{8_204 => {24_218, 5.8}}
 
   # ("Wait as the Teleporter is constructed", Horizon 6959, 13760, is done by its construction's script,
   # `BezgelorWorld.Scripts.HorizonTeleporter`, not by coming up to the invisible Building Teleporter 36601.)
 
+  @designed_reaches Map.new(Map.values(@designed_approach_units))
+
+  defp approach_reach(creature_id), do: @designed_reaches[creature_id] || @approach_reach
+
   defp designed_approach_unit?(creature_id),
     do:
-      creature_id in Map.values(@designed_approach_units) and
-        Application.get_env(:bezgelor_world, :designed_approach_steps, false)
+      Map.has_key?(@designed_reaches, creature_id) and
+        Application.get_env(:bezgelor_world, :designed_approach_steps, true)
 
   # Steps done by standing in their unit, only while that step is the open one, by creature:
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is
@@ -1010,6 +1152,25 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @doc "Whether standing in the unit picks it up, using the unit up as a click would."
   @spec stand_in_pickup?(non_neg_integer()) :: boolean()
   def stand_in_pickup?(creature_id), do: Map.has_key?(@stand_in_pickups, creature_id)
+
+  # The column of the NPC-return stand-in (Radu, 22274) is widened to 5.0 m: a player stops to talk to Radu
+  # about 4 m from him, and the reports filed at that step put them 3.9 to 4.2 m away, outside the 3.2 m column
+  # of his model. Only this return is widened: the flames (40448) and the totem (33624) are not talk steps, and
+  # a wider column there would credit walking near them (reports 617, 936, 1839).
+  # Designed (docs/design/designed-values.md, Quests).
+  @wide_stand_ins %{22_274 => 5.0}
+
+  @doc """
+  The column radius of the stand-in unit `creature_id`: the widened reach of its NPC return, else
+  `radius`, the unit's own column.
+  """
+  @spec stand_in_radius(non_neg_integer(), float()) :: float()
+  def stand_in_radius(creature_id, radius) do
+    case Map.get(@wide_stand_ins, creature_id) do
+      nil -> radius
+      wide -> wide
+    end
+  end
 
   # The rule covers the steps of quests up to this level: the band the 2026-12-03 sweep read step by step.
   # Above it the same shape (28 steps) holds turret placements, a reputation threshold and steps done
@@ -1448,7 +1609,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # holorings" (19019), "falling through Primal Energy Balls" (18558). Other verbs before
   # "through" are not movement into a unit ("Read through the Datacube", "Dig through
   # Darkloam Graves", "Sneak through Ivory Hall", "Make your way through the Alpha Sanctum").
-  @through ~r/\b(?:jump|jumping|move|moving|go|going|run|running|fly|flying|fall|falling)\s+through\b/i
+  # "though" is the client's misspelling in one row: "Disrupt ... by jumping though its energy core"
+  # (Power Surge 4842, QuestObjective 6801; its twins 6802 and 6804 say "through"). No other
+  # objective text has a movement verb before "though".
+  @through ~r/\b(?:jump|jumping|move|moving|go|going|run|running|fly|flying|fall|falling)\s+thr?ough\b/i
 
   @doc """
   Does QuestObjective `objective_id` say, in its full or short text, that the player
@@ -1576,14 +1740,15 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   marker stands in for it (a designed stand-in, see designed-values.md); an
   event with a definition (`BezgelorWorld.PublicEvent.Definitions`) credits the
   objective when it ends in success (`Zone.PublicEvents`) instead, unless the
-  definition does not serve the quest: its event is on another map than the
-  quest's level is below its entry level (see `unserved?/1` below); the marker
-  stands in then.
+  definition does not serve the quest: an instance's event in a world that is
+  none of the quest's, or an open-world event whose level is above the quest's
+  (see `unserved?/1` below); the marker stands in then.
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and
       event_use_units(objective) == [] and
       not BezgelorWorld.Scripts.HostileNegotiations.handles?(Map.get(objective, :id)) and
+      not BezgelorWorld.Scripts.ExoLab14Defence.handles?(Map.get(objective, :id)) and
       (not event_defined?(objective.data) or unserved?(objective))
   end
 
@@ -1620,13 +1785,40 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       else: %{}
   end
 
-  defp event_success_table do
-    case :persistent_term.get({__MODULE__, :event_success_objectives}, nil) do
+  defp event_success_table,
+    do: cached_table(:event_success_objectives, &build_event_success_objectives/2)
+
+  @prime_expedition_quest_type 7
+
+  @doc """
+  The "Expedition: Prime" quests' steps that the expedition's public event does when it succeeds on veteran
+  difficulty: `%{objective id => PublicEvent id}`. A quest of type 7 whose WorldZone is the WorldZone of exactly one
+  public event of type 19, and its ActivateEntity objectives with no TargetGroup and no marker. "Expedition: Prime
+  They Came from Fragment Zero!" (9909, 9912; WorldZone 4618 = event 680's): its one step "Head to Fragment Zero and
+  find the lost freighter" (18922, 18926) names Creature2 33406, "[STL] e314 - Stormtalon - Veteran", a unit of
+  Stormtalon's Lair that no expedition holds, so no unit could do it (report 2517). All twelve such Prime quests
+  (Fragment Zero, Infestation, Space Madness, Deep Space Exploration, The Gauntlet, Evil from the Ether) carry that
+  `data`; the Prime dungeon quests (Stormtalon's Lair 9843, 9844) kill that very creature "on Prime difficulty". The
+  Prime matching types (MatchingGameType 82, 88) run the maps at veteran difficulty (`Matching.Data.difficulty/1`),
+  so the step is done by the event's success in a veteran instance (`Zone.PublicEvents`), not in a normal one. That
+  the event's success is what did the step is a reading (designed-values.md, Quests). Outpost M-13 (9915, 9916) and
+  Rage Logic (9919, 9920) are not here: their quests' WorldZones (1184, 1642) are not their events' (1582; 1644 and
+  2395). The switch of `event_success_objectives/0` turns this off too.
+  """
+  @spec prime_event_success_objectives() :: %{non_neg_integer() => non_neg_integer()}
+  def prime_event_success_objectives do
+    if Application.get_env(:bezgelor_world, :expedition_quest_on_event, true),
+      do: cached_table(:prime_event_success_objectives, &build_prime_event_success_objectives/2),
+      else: %{}
+  end
+
+  defp cached_table(key, build) do
+    case :persistent_term.get({__MODULE__, key}, nil) do
       nil ->
         quests = Store.list(:quests)
-        table = build_event_success_objectives(quests, Store.list(:public_events))
+        table = build.(quests, Store.list(:public_events))
         # Static data not loaded yet (a test without the Store): don't cache.
-        if quests != [], do: :persistent_term.put({__MODULE__, :event_success_objectives}, table)
+        if quests != [], do: :persistent_term.put({__MODULE__, key}, table)
         table
 
       table ->
@@ -1635,23 +1827,37 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   defp build_event_success_objectives(quests, events) do
+    for {oid, row, event} <- expedition_steps(quests, events, @expedition_quest_type),
+        (Map.get(row, :data) || 0) == 0,
+        not Enum.any?(@indicator_keys, &(marker_world(Map.get(row, &1)) == event.worldId)),
+        into: %{},
+        do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
+  end
+
+  defp build_prime_event_success_objectives(quests, events) do
+    for {oid, row, event} <- expedition_steps(quests, events, @prime_expedition_quest_type),
+        not Enum.any?(@indicator_keys, &((Map.get(row, &1) || 0) != 0)),
+        into: %{},
+        do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
+  end
+
+  # The ActivateEntity objectives with no TargetGroup of the quests of `quest_type` whose WorldZone is the WorldZone
+  # of exactly one expedition event: `{objective id, objective row, event}`.
+  defp expedition_steps(quests, events, quest_type) do
     by_zone =
       events
       |> Enum.filter(&(Map.get(&1, :publicEventTypeEnum) == @expedition_event_type and (Map.get(&1, :worldZoneId) || 0) > 0))
       |> Enum.group_by(& &1.worldZoneId)
 
     for quest <- quests,
-        Map.get(quest, :type) == @expedition_quest_type,
+        Map.get(quest, :type) == quest_type,
         [event] <- [Map.get(by_zone, Map.get(quest, :worldZoneId) || 0, [])],
         key <- @quest_objective_keys,
         (oid = Map.get(quest, key) || 0) != 0,
         {:ok, row} <- [Store.get_quest_objective(oid)],
         Map.get(row, :type) == @activate_entity,
-        (Map.get(row, :data) || 0) == 0,
         (Map.get(row, :targetGroupIdRewardPane) || 0) == 0,
-        not Enum.any?(@indicator_keys, &(marker_world(Map.get(row, &1)) == event.worldId)),
-        into: %{},
-        do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
+        do: {oid, row, event}
   end
 
   defp marker_world(id) when is_integer(id) and id > 0 do
@@ -1971,14 +2177,25 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     if unserved?(objective), do: false, else: event_runs_for_quest_in_reach?(objective)
   end
 
-  # A quest never waits for content its level cannot enter. A CompleteEvent whose defined event has an entry level above
-  # the quest's own is **unserved**, and the objective's marker stands in for it, as for an event the server does not
-  # run. For an event of an adventure, dungeon or arena (an instanced definition in a world other than the quest's) the
-  # entry level is the instance's: Dark Moodie Magic (level 8, Deradune) names the Skullcano dungeon (35) and
-  # Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure (40), while their objective texts
-  # describe open-world tasks at the objective's marker. For an open-world event it is the table's minimum level:
-  # Sample the Brew (level 38, Wilderrun) names Aggregor the Dust Eater (45), a level 50 zone's event. A quest at or
-  # above the entry level waits for the run. Designed, docs/design/designed-values.md, Quests; issue #343.
+  # A CompleteEvent whose defined event the quest's players cannot run for it is **unserved**, and the objective's marker
+  # stands in for it, as for an event the server does not run:
+  #
+  #   * an event of an adventure, dungeon or arena (an instanced definition) in a world that is none of the quest's
+  #     own, at any level (GitHub #2020; before, only when the quest's level was below the instance's entry level,
+  #     #343). The run that starts it is in another world, and the objectives that name one describe an open-world
+  #     task at a marker of the quest's world: Dark Moodie Magic (level 8, Deradune) names the Skullcano dungeon and
+  #     Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure; In Too Deep (7670, level 46,
+  #     Grimvault) "Defend the Locked Cryo Pod" names Leveling the Field (422), a step of the Hycrest Insurrection
+  #     (world 1149), while its Exile twin 8127 names an event the server does not run (451), so its marker did the
+  #     step. The 2015-05-05 patch notes call 7670 an open-world holdout ("the number of holdout waves for the quest
+  #     'In Too Deep' in Southern Grimvault has been reduced from five to three"); no source names its attackers, so
+  #     none spawn. 13 quests had waited for such a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075,
+  #     8095, 9493, 9494);
+  #   * an open-world event whose minimum level (the table's) is above the quest's own ("a quest never waits for
+  #     content its level cannot enter"): Sample the Brew (level 38, Wilderrun) names Aggregor the Dust Eater (45), a
+  #     level 50 zone's event. A quest at or above it waits for the event.
+  #
+  # Designed, docs/design/designed-values.md, Quests.
   defp unserved?(objective) do
     with %{} = definition <- Map.get(BezgelorWorld.PublicEvent.Definitions.all(), objective.data),
          %{world_id: world} = template <- BezgelorData.PublicEvents.template(objective.data),
@@ -1987,8 +2204,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         %{scope: :instance} ->
           worlds = Map.get(objective, :quest_worlds, [])
 
-          worlds != [] and world not in worlds and
-            below?(level, entry_level(BezgelorData.Instances.for_world(world)))
+          worlds != [] and world not in worlds
 
         _open_world ->
           below?(level, Map.get(template, :min_level))
@@ -2000,13 +2216,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp below?(level, min) when is_integer(min) and min > 0, do: level < min
   defp below?(_level, _min), do: false
-
-  defp entry_level(%{"level" => %{"queue_min" => min}}) when is_integer(min), do: min
-
-  defp entry_level(%{"level" => %{"portal_level_range" => [min | _]}}) when is_integer(min),
-    do: min
-
-  defp entry_level(_), do: nil
 
   defp event_runs_for_quest_in_reach?(objective) do
     case Map.get(BezgelorWorld.PublicEvent.Definitions.all(), objective.data) do
@@ -2039,7 +2248,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @doc """
   Whether `position` in world `world_id` is inside one of the objective's map
   markers: within the WorldLocation2 radius (at least #{@min_radius}, since most
-  markers are points with radius 1) horizontally, and within its
+  markers are points with radius 1; for an EnterArea that says to move through its
+  target, the radius plus the pass-through reach and no floor) horizontally, and within its
   maxVerticalDistance (or the radius, at least #{@min_height}) vertically; or
   inside one of its designed columns (`Quest.DesignedAreas`: the ground under a
   marker in the air).
@@ -2049,7 +2259,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       Enum.any?(Map.get(objective, :locations, []), fn id ->
         case Store.get_world_location(id) do
           {:ok, %{worldId: ^world_id} = l} ->
-            radius = max(l.radius || 0.0, @min_radius)
+            radius = marker_radius(objective, l.radius || 0.0)
             vertical = Map.get(l, :maxVerticalDistance) || 0.0
             height = if vertical > 0, do: vertical, else: max(radius, @min_height)
 
@@ -2062,6 +2272,21 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         end
       end)
   end
+
+  # An EnterArea step that says to move through its target (`pass_through_text?/1`) is the target's
+  # contact volume, not the area about it: the marker's radius (at least a unit's default hit radius,
+  # 1.0) plus the pass-through reach (`BezgelorWorld.Zone.PassThrough.reach/0`), with no 15 m floor.
+  # "Disrupt <power center> in Annihilator Silo 14 by jumping through its energy core" (Power Surge
+  # 4842, 6801, 6802, 6804): markers of radius 1.0 within 0.3 m of the power centers' spawns, which
+  # the floor made complete on walking up (report 2249). Designed (docs/design/designed-values.md,
+  # Quests, "Area objectives").
+  defp marker_radius(%{type: @enter_area, id: id}, radius) when is_integer(id) do
+    if pass_through_text?(id),
+      do: max(radius, 1.0) + BezgelorWorld.Zone.PassThrough.reach(),
+      else: max(radius, @min_radius)
+  end
+
+  defp marker_radius(_objective, radius), do: max(radius, @min_radius)
 
   defp in_column?(objective, world_id, {x, y, z}) do
     Enum.any?(Map.get(objective, :columns, []), fn column ->

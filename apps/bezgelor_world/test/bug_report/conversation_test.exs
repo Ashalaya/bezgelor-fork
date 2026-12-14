@@ -9,12 +9,17 @@ defmodule BezgelorWorld.BugReport.ConversationTest do
   alias BezgelorWorld.BugReport.Conversation
 
   @quests [%{id: 3480, title: "Hunting Nex"}, %{id: 1200, title: "Herbs for Hoodoo"}]
+  @challenges [
+    %{id: 77, title: "Grinding Up Gronyx", active: true},
+    %{id: 47, title: "Supply Run", active: false}
+  ]
   @abilities [%{id: 10, name: "Rapid Strike"}, %{id: 11, name: "Kick"}]
 
   defp ctx(overrides \\ %{}) do
     Map.merge(
       %{
         quests: fn -> @quests end,
+        challenges: fn -> @challenges end,
         abilities: fn -> @abilities end,
         target: fn -> %{name: "Pump-Action Rolf"} end
       },
@@ -45,7 +50,8 @@ defmodule BezgelorWorld.BugReport.ConversationTest do
              "5. Housing",
              "6. Crafting",
              "7. PvP or an instance",
-             "8. Something else"
+             "8. Challenges",
+             "9. Something else"
            ]
   end
 
@@ -88,6 +94,7 @@ defmodule BezgelorWorld.BugReport.ConversationTest do
                area: :quest,
                issue: :didnt_count,
                quest_id: 3480,
+               challenge_id: nil,
                ability_id: nil,
                description: "I killed five Nex and it still says 0 of 10"
              }
@@ -135,6 +142,45 @@ defmodule BezgelorWorld.BugReport.ConversationTest do
     end
   end
 
+  describe "the challenge path" do
+    test "the numbered choice still identifies the same challenge after it ends" do
+      {conv, lines, []} = talk(["", "8"])
+      assert conv.step == :challenge_pick
+      assert "1. Grinding Up Gronyx (active)" in lines
+      assert "2. Supply Run" in lines
+      assert "0. None of these" in lines
+
+      expired = ctx(%{challenges: fn -> [] end})
+      {nil, lines, [{:submit, draft}]} = talk(["1", "I got no reward"], expired, conv)
+      assert draft.area == :challenge
+      assert draft.challenge_id == 77
+      assert draft.quest_id == nil and draft.issue == nil
+      assert draft.description == "I got no reward"
+      assert "Challenge: Grinding Up Gronyx" in lines
+    end
+
+    test "a title match selects an inactive challenge and keeps the original description" do
+      {nil, _, [{:submit, draft}]} = talk(["The timer stopped", "challenges", "supply"])
+      assert draft.challenge_id == 47
+      assert draft.description == "The timer stopped"
+    end
+
+    test "zero skips the choice and keeps words typed at the picker" do
+      {nil, _, [{:submit, draft}]} = talk(["", "challenge", "My challenge never appeared", "0"])
+      assert draft.area == :challenge
+      assert draft.challenge_id == nil
+      assert draft.description == "My challenge never appeared"
+    end
+
+    test "empty or unavailable choices go straight to the description" do
+      for choices <- [fn -> [] end, fn -> exit(:noproc) end] do
+        {conv, _, []} = talk(["", "8"], ctx(%{challenges: choices}))
+        assert conv.step == :describe and conv.area == :challenge
+        assert conv.challenge_id == nil
+      end
+    end
+  end
+
   describe "the other areas" do
     test "NPC: shows the target, then asks for words" do
       {conv, lines, []} = talk(["", "4"])
@@ -142,7 +188,13 @@ defmodule BezgelorWorld.BugReport.ConversationTest do
       assert text(lines) =~ "Your target right now: Pump-Action Rolf"
     end
 
-    for {n, area} <- [{"3", :item}, {"5", :housing}, {"6", :crafting}, {"7", :pvp_instance}, {"8", :other}] do
+    for {n, area} <- [
+          {"3", :item},
+          {"5", :housing},
+          {"6", :crafting},
+          {"7", :pvp_instance},
+          {"9", :other}
+        ] do
       test "#{area} goes to the description" do
         {conv, _, []} = talk(["", unquote(n)])
         assert conv.area == unquote(area)
@@ -208,24 +260,23 @@ defmodule BezgelorWorld.BugReport.ConversationTest do
     end
 
     test "yes at the description step is not a description" do
-      {conv, lines, []} = talk(["", "8", "yes"])
+      {conv, lines, []} = talk(["", "9", "yes"])
       assert conv.step == :describe
       assert conv.description == nil
       assert text(lines) =~ "Nothing is sent yet"
     end
 
-
     test "the description is cut at the client window's 500 characters and cleaned of control characters" do
-      {nil, _, [{:submit, draft}]} = talk(["", "8", String.duplicate("a", 600) <> "\n\tb"])
+      {nil, _, [{:submit, draft}]} = talk(["", "9", String.duplicate("a", 600) <> "\n\tb"])
       assert String.length(draft.description) == 500
-      {nil, _, [{:submit, draft}]} = talk(["", "8", "line one\nline\ttwo"])
+      {nil, _, [{:submit, draft}]} = talk(["", "9", "line one\nline\ttwo"])
       assert draft.description == "line one line two"
     end
   end
 
   describe "ending it" do
     test "cancel stops at any step, says nothing was sent, and reports the step" do
-      for steps <- [[""], ["", "1"], ["", "1", "1", "1"], ["", "2"]] do
+      for steps <- [[""], ["", "1"], ["", "1", "1", "1"], ["", "2"], ["", "8"]] do
         {conv, _, _} = talk(steps)
         {nil, lines, [{:cancelled, :cancelled, step}]} = Conversation.handle(conv, "cancel", ctx(), 1_000)
         assert text(lines) =~ "Nothing was sent"
@@ -236,7 +287,6 @@ defmodule BezgelorWorld.BugReport.ConversationTest do
     test "cancel with nothing in progress" do
       assert {nil, ["There is no report in progress."], []} = Conversation.handle(nil, "cancel", ctx(), 1)
     end
-
 
     test "'yes' with nothing to send does not file anything" do
       assert {nil, [line], []} = Conversation.handle(nil, "yes", ctx(), 1)

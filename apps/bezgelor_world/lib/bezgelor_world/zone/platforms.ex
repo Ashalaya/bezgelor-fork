@@ -13,9 +13,10 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   ## What is retail and what is ours
 
-  The unit, its place, its spline and, for most, its mode are the capture's. A one-way spline (mode 0 or 3:
-  Whitevale's ferry and the two skyboats) is run back and forth instead, since what restarted it in retail is
-  not in the data. Platform units that are doors (`@doors`) are left out: a door swinging all day is not what
+  The unit, its place, its spline and, for most, its mode are the capture's. A captured platform on the
+  spline of a designed lift (`Zone.Lifts`: the Algoroc cliff's cars, the Celestion lifts) is not spawned: the
+  lift is that unit, and both would stand at each end. A one-way spline (mode 0 or 3: Whitevale's ferry and the
+  two skyboats) is run back and forth instead, since what restarted it in retail is not in the data. Platform units that are doors (`@doors`) are left out: a door swinging all day is not what
   their one-way spline is for. Where each platform is in its cycle starts at the point nearest its captured place
   when the zone loads (docs/design/designed-values.md, "Moving platforms").
 
@@ -25,7 +26,7 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   alias BezgelorCore.Spline
   alias BezgelorData.Store
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Zone.{Creatures, Lifts}
 
   @platform 11
   # "Exanite Door - M3182 - Grimvault" (53573): a Platform unit that is a door.
@@ -42,10 +43,13 @@ defmodule BezgelorWorld.Zone.Platforms do
   """
   @spec spawn_defs(non_neg_integer(), map()) :: [map()]
   def spawn_defs(world_id, zone_data) do
+    lifts = lift_paths(world_id)
+
     for %{entity_type: @platform, creature_id: creature_id, position: [x, y, z]} = s <-
           Map.get(zone_data, :object_spawns, []),
         creature_id not in @doors,
-        {:ok, spline} <- [Store.find_entity_spline(world_id, creature_id, {x, y, z})] do
+        {:ok, spline} <- [Store.find_entity_spline(world_id, creature_id, {x, y, z})],
+        {creature_id, spline.spline_id} not in lifts do
       Map.merge(s, %{
         plain: true,
         keep_height: true,
@@ -54,6 +58,15 @@ defmodule BezgelorWorld.Zone.Platforms do
         rotation: facing(spline, {x, y, z}) || Map.get(s, :rotation)
       })
     end
+  end
+
+  # `{creature, spline}` of each designed lift of the world (`Zone.Lifts`). A lift is the same unit as
+  # the captured one on its path, moved by the zone on demand instead of all the time, and it rests at
+  # the spline's start, which can be metres from where the capture parked the unit (2.9 m for the Algoroc
+  # cliff's cars, 79 m for the Celestion silo lift): the overlap check (`Zone.SpawnOverlap`, 1 m) does not
+  # see them as one, so the captured platform is not spawned at all, and the path says which it is.
+  defp lift_paths(world_id) do
+    for r <- Lifts.for_world(world_id), do: {r["creature_id"], r["spline"]}
   end
 
   @doc """

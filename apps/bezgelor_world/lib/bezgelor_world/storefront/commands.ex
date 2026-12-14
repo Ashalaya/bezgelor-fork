@@ -24,9 +24,8 @@ defmodule BezgelorWorld.Storefront.Commands do
 
   `/c store coins [<amount>]` is a tester form (`tester.tools`, `BezgelorWorld.CommandPermissions`):
   it adds the store's first premium currency (Protobucks) to the typing player's **own** account,
-  at most 10,000,000 per call (also the default), so a tester can try the paid store and its joke
-  section (`Storefront.Jokes`). It answers only on a node that is not production
-  (`Storefront.Jokes.testing_instance?/0`). The chat handler writes it to the admin audit log like
+  at most 10,000,000 per call (also the default), so a tester can try the paid store. It answers only on a node that is not production
+  (`Storefront.TestingInstance.testing_instance?/0`). The chat handler writes it to the admin audit log like
   any tester command; the currency trail names the character.
   """
 
@@ -36,7 +35,7 @@ defmodule BezgelorWorld.Storefront.Commands do
   alias BezgelorWorld.Appearance.Commands, as: AppearanceCommands
   alias BezgelorWorld.Rewards.{DailyLogin, TrackRules, Tracks}
   alias BezgelorWorld.Storefront, as: Shop
-  alias BezgelorWorld.Storefront.{Jokes, Mode}
+  alias BezgelorWorld.Storefront.{Mode, TestingInstance}
 
   # Most premium coins one `/c store coins` adds.
   @max_tester_coins 10_000_000
@@ -295,7 +294,7 @@ defmodule BezgelorWorld.Storefront.Commands do
     n = min(amount, @max_tester_coins)
     currency = hd(Shop.premium_currencies())
 
-    with {:instance, true} <- {:instance, Jokes.testing_instance?()},
+    with {:instance, true} <- {:instance, TestingInstance.testing_instance?()},
          {:ok, balance, packets} <-
            Currencies.grant(ctx.account_id, currency, n, "tester",
              actor: "tester character #{ctx[:character_id]}",

@@ -2462,6 +2462,56 @@
   },
   {
    "world_id": 51,
+   "creature_id": 23584,
+   "entity_type": 0,
+   "position": [
+    4939.479,
+    -1222.17,
+    -4265.091
+   ],
+   "rotation": [
+    2.792527,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 25105,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4853,
+   "role": "scenery",
+   "basis": "The small green Caretaker hologram over Exo-Lab 14's first console of Last One In (4853): Creature2 23584 'The Caretaker - SMALL_HoldoutONE_GREEN' (display group 27692 -> Creature2DisplayInfo 25105, scale 0.5), visibility prerequisite 7838 (QuestObjective 4853 objective 2 done). It replaces the red hologram 23582 (prerequisite 7836, the same objective not done), which the capture places at this spot and facing; no capture places the green one. Retail (a community tester): each small hologram turns green once its console's holdout is won.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23585,
+   "entity_type": 0,
+   "position": [
+    4934.266,
+    -1222.0,
+    -4184.167
+   ],
+   "rotation": [
+    1.047198,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 25105,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4853,
+   "role": "scenery",
+   "basis": "The small green Caretaker hologram over Exo-Lab 14's second console of Last One In (4853): Creature2 23585 'The Caretaker - SMALL_HoldoutTWO_GREEN' (display group 27692 -> Creature2DisplayInfo 25105, scale 0.5), visibility prerequisite 7839 (QuestObjective 4853 objective 4 done). It replaces the red hologram 23583 (prerequisite 7837, the same objective not done), which the capture places at this spot and facing; no capture places the green one. Retail (a community tester): each small hologram turns green once its console's holdout is won.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 36596,
    "entity_type": 10,
    "position": [

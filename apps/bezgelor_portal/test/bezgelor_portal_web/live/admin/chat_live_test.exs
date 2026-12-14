@@ -198,6 +198,98 @@ defmodule BezgelorPortalWeb.Admin.ChatLiveTest do
       assert html =~ "No such character"
     end
 
+    @tag permissions: @all
+    test "a shadow mute is stored with its mode, shown as shadow and never told to the player", %{conn: conn, admin: admin} do
+      target = character("Hidden")
+      online(target)
+
+      {:ok, view, _html} = live(conn, ~p"/admin/chat")
+      view |> element("button", "Mutes") |> render_click()
+
+      html =
+        view
+        |> form("#mute-form", %{"name" => target.name, "minutes" => "30", "reason" => "gold spam", "mode" => "shadow"})
+        |> render_submit()
+
+      assert html =~ "#{target.name} is muted"
+      assert html =~ "data-shadow"
+      assert {:shadow, %{reason: "gold spam"}} = Moderation.check(target.id, target.account_id)
+      assert [%{mode: "shadow"}] = ChatModeration.active_mutes()
+      refute_receive {:"$gen_cast", {:send_packet, _, _}}, 300
+
+      assert [%{details: %{"mode" => "shadow"}}] = Authorization.list_audit_log(admin_id: admin.id)
+      offline(target)
+    end
+
+    @tag permissions: @all
+    test "a normal mute is not marked as shadow", %{conn: conn} do
+      target = character("Plain")
+      {:ok, _} = Moderation.mute(%{character_id: target.id, account_id: target.account_id, minutes: 60})
+      {:ok, view, _html} = live(conn, ~p"/admin/chat")
+      html = view |> element("button", "Mutes") |> render_click()
+      assert html =~ target.name
+      refute html =~ "data-shadow"
+    end
+
+    @tag permissions: @all
+    test "held mail is listed and can be released or returned", %{conn: conn, admin: admin} do
+      sender = character("Gold")
+      recipient = character("Target")
+      {:ok, mute} = Moderation.mute(%{character_id: sender.id, account_id: sender.account_id, mode: "shadow"})
+      now = DateTime.utc_now()
+
+      held = fn subject ->
+        {:ok, mail} =
+          BezgelorDb.Mail.insert_mail(%{
+            recipient_id: recipient.id,
+            sender_id: sender.id,
+            sender_name: sender.name,
+            subject: subject,
+            create_time: now,
+            deliver_at: now,
+            held_mute_id: mute.id
+          })
+
+        mail
+      end
+
+      one = held.("Cheap gold here")
+      two = held.("More gold")
+
+      {:ok, view, _html} = live(conn, ~p"/admin/chat")
+      html = view |> element("button", "Mutes") |> render_click()
+      assert html =~ "Held mail"
+      assert html =~ "Cheap gold here"
+
+      html = view |> element("button[phx-click=release_held][phx-value-id='#{one.id}']") |> render_click()
+      assert html =~ "Mail released"
+      assert [%{id: id}] = BezgelorDb.Mail.list_inbox(recipient.id)
+      assert id == one.id
+
+      html = view |> element("button[phx-click=return_held][phx-value-id='#{two.id}']") |> render_click()
+      assert html =~ "Mail returned"
+      assert [%{id: back}] = BezgelorDb.Mail.list_inbox(sender.id)
+      assert back == two.id
+      assert BezgelorDb.Mail.list_held() == []
+
+      actions = Authorization.list_audit_log(admin_id: admin.id) |> Enum.map(& &1.action)
+      assert "chat.release_held_mail" in actions and "chat.return_held_mail" in actions
+    end
+
+    @tag permissions: ["chat.view_logs"]
+    test "shadowed log lines are marked", %{conn: conn} do
+      log_line(%{text: "swallowed line", shadowed: true})
+      {:ok, view, _html} = live(conn, ~p"/admin/chat")
+
+      html =
+        view
+        |> form("#log-search", %{"text" => "swallowed", "sender" => "", "recipient" => "", "channel" => "", "hours" => ""})
+        |> render_submit()
+
+      assert html =~ "swallowed line"
+      assert html =~ "data-shadow"
+    end
+
     @tag permissions: ["chat.view_logs"]
     test "without chat.mute a forged mute is refused", %{conn: conn} do
       target = character("Safe")

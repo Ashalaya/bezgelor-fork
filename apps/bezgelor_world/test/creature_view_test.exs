@@ -99,6 +99,77 @@ defmodule BezgelorWorld.CreatureViewTest do
     assert_in_delta t, 5_000 / spline.cycle_ms, 0.01
   end
 
+  # A waypoint patrol is one path through every waypoint up to the next pause (AI
+  # `start_next_patrol_segment`); a captured patrol's run can be a whole lap. Issue 1857: The
+  # Lurking Terror (14136, Algoroc) walks a 700 m lap of spline 5278 that ends where it began,
+  # and a player who came into view mid-lap was sent a straight line from where it was to the
+  # lap's end. The client drew it walking back to its start and standing there, beside the
+  # player, while the server had it up to 170 m away along the lap: every hit at it missed.
+  describe "a creature mid-way along a waypoint patrol" do
+    # An L: 30 m east, then 30 m north.
+    @corner {30.0, 0.0, 0.0}
+    @lap_end {30.0, 0.0, 30.0}
+    @speed 3.0
+
+    defp patroller(elapsed_ms) do
+      path = [{0.0, 0.0, 0.0}, @corner, @lap_end]
+      duration = BezgelorCore.Movement.path_duration(path, @speed)
+      now = System.monotonic_time(:millisecond)
+
+      ai = %{
+        BezgelorCore.AI.new({0.0, 0.0, 0.0},
+          patrol_waypoints: [%{position: {0.0, 0.0, 0.0}}, %{position: @lap_end}],
+          patrol_speed: @speed
+        )
+        | state: :patrol,
+          movement_path: path,
+          movement_start_time: now - elapsed_ms,
+          movement_duration: duration
+      }
+
+      %{
+        entity: %BezgelorCore.Entity{
+          guid: 78,
+          type: :creature,
+          position: @lap_end,
+          creature_id: 1
+        },
+        template: %{display_info: 0, max_health: 100, level: 1},
+        ai: ai,
+        spawn_def: %{}
+      }
+    end
+
+    defp path_command(points),
+      do:
+        BezgelorProtocol.CreatureMovement.encode(
+          78,
+          BezgelorProtocol.CreatureMovement.path_commands(points, @speed)
+        )
+
+    test "the rest of the path is what is ahead of it, round the corner" do
+      # 5 s at 3 m/s: 15 m along the first leg.
+      assert [{15.0, 0.0, 0.0}, @corner, @lap_end] =
+               BezgelorCore.Movement.remaining_path([{0.0, 0.0, 0.0}, @corner, @lap_end], 0.25)
+    end
+
+    test "a viewer who comes later is sent the rest of the route, not a short cut to its end" do
+      assert [{:server_entity_create, _}, {:server_entity_command, command}] =
+               CreatureView.packets_for(patroller(5_000))
+
+      # Three points (where it is, the corner, the end); a straight line to the end has 2 m steps.
+      assert byte_size(command) == byte_size(path_command([{15.0, 0.0, 0.0}, @corner, @lap_end]))
+    end
+
+    test "late in the path it is still sent the rest of it, not left standing" do
+      # 18 s of 20: 6 m short of the end, on the second leg.
+      assert [{:server_entity_create, _}, {:server_entity_command, command}] =
+               CreatureView.packets_for(patroller(18_000))
+
+      assert byte_size(command) == byte_size(path_command([{30.0, 0.0, 24.0}, @lap_end]))
+    end
+  end
+
   test "a creature killed in view stays in view as a corpse" do
     {:ok, guid} = CreatureManager.spawn_creature(1, {15_000.0, 0.0, 15_000.0}, @world)
     {_packets, session} = CreatureView.enter_world(%{}, @world, {15_000.0, 0.0, 15_000.0})

@@ -471,13 +471,14 @@ defmodule BezgelorWorld.Crafting do
   """
   @spec abandon(ctx()) :: {:ok, [struct()]}
   def abandon(%{character: %{id: cid}}) do
+    # The empty CurrentCraft is sent even when the server keeps no craft: the client may
+    # still show one it was never told is gone (a refused rune craft, report 2462).
     if Db.crafting_state(cid).current_craft do
       Db.put_current_craft(cid, nil)
       Logger.info("[Crafting] Character #{cid} abandoned a craft", character_id: cid)
-      {:ok, [%P.ServerCraftingCurrentCraft{}]}
-    else
-      {:ok, []}
     end
+
+    {:ok, [%P.ServerCraftingCurrentCraft{}]}
   end
 
   @doc """
@@ -492,10 +493,7 @@ defmodule BezgelorWorld.Crafting do
   def refused_completion(cid, schematic_id, reason) do
     finish = %P.ServerCraftingFinish{pass: false, schematic_id: schematic_id}
 
-    error =
-      if reason == :item_inventory_full,
-        do: [%BezgelorProtocol.Packets.World.ServerItemError{item_guid: 0, error_code: :item_inventory_full}],
-        else: []
+    error = full_bags_error(reason)
 
     case Db.crafting_state(cid).current_craft do
       %{"paid" => true} = craft ->
@@ -505,6 +503,35 @@ defmodule BezgelorWorld.Crafting do
         Db.put_current_craft(cid, nil)
         error ++ [finish]
     end
+  end
+
+  defp full_bags_error(:item_inventory_full),
+    do: [%BezgelorProtocol.Packets.World.ServerItemError{item_guid: 0, error_code: :item_inventory_full}]
+
+  defp full_bags_error(_reason), do: []
+
+  @doc """
+  Is the schematic a work order (an auto-craft or runecrafting schematic, made by
+  `auto_craft/2` in one step)? Its client craft ends when the server refuses it, so
+  the refusal is answered with ServerCraftingFinish (`refused_auto_craft/3`).
+  """
+  @spec work_order?(non_neg_integer()) :: boolean()
+  def work_order?(schematic_id) do
+    case Data.schematic(schematic_id) do
+      nil -> false
+      schematic -> Data.auto_craft?(schematic) or schematic.tradeSkillId == Data.id(:runecrafting)
+    end
+  end
+
+  @doc """
+  The reply to a refused work order (reports 2463, 2462): the client's craft waits
+  for ServerCraftingFinish, so a fail always goes, as for a refused completion. Nothing
+  is taken and the server keeps no craft, so none is cleared. Full bags also get the
+  client's inventory-full error.
+  """
+  @spec refused_auto_craft(non_neg_integer(), atom()) :: [struct()]
+  def refused_auto_craft(schematic_id, reason) do
+    [%P.ServerCraftingFinish{pass: false, schematic_id: schematic_id}] ++ full_bags_error(reason)
   end
 
   @doc "At world entry: the craft in progress, if any (ServerCraftingCurrentCraft)."
@@ -640,9 +667,11 @@ defmodule BezgelorWorld.Crafting do
 
     result = Map.get(order, :result, :pass)
 
-    # Crafted items count for the tradeskill achievements (type 35); a failed craft's scrap does not
+    # Crafts count for the tradeskill achievements (types 35, 76, 40): "crafting 2 sets of ..." is two
+    # crafts, however many items one craft makes (a schematic makes 5 Spirovine Extracts). A failed
+    # craft's scrap does not count.
     if output_item != 0 and result == :pass do
-      BezgelorWorld.Progress.publish(cid, {:craft, output_item, output_count})
+      BezgelorWorld.Progress.publish(cid, {:craft, output_item, order.count})
       # Tradeskill quests (CraftSchematic, ObtainSchematic, CollectItem objectives)
       BezgelorWorld.Tradeskills.QuestHooks.crafted(Map.get(ctx, :session, %{}), order.base.id, order.schematic.id, order.count)
     end

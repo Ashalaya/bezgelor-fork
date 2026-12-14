@@ -12,6 +12,17 @@ defmodule BezgelorWorld.CreatureVisualEffectsTest do
     assert CreatureVisualEffects.all() |> Map.values() |> Enum.all?(&(&1 != []))
   end
 
+  # VisualEffect 21486 and 25795 attach Invisible_Despawn.m3 after a delay (2999 and 1800 ms) and
+  # never end: a despawn, not a lasting look. Sent at create they made the creature vanish a few
+  # seconds after it came into view (#1897: 32791, the Exo-Site N22 scientist clones).
+  test "no despawn effect is listed" do
+    assert CreatureVisualEffects.get(32791) == []
+    for id <- [45959, 45960, 45964, 45971], do: assert(CreatureVisualEffects.get(id) == [])
+
+    listed = CreatureVisualEffects.all() |> Map.values() |> List.flatten()
+    refute Enum.any?(listed, &(&1 in [21486, 25795]))
+  end
+
   test "the packet is a count and one bit-packed record per effect" do
     write = fn effects ->
       {:ok, writer} = ServerSpellVisualListAdd.write(%ServerSpellVisualListAdd{effects: effects}, PacketWriter.new())

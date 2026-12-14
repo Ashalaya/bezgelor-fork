@@ -15,10 +15,8 @@ defmodule BezgelorWorld.Storefront.Featured do
       premium price, then the lowest id). That is affordable by construction, deterministic for
       the same catalog and prices, and spans the kinds a player buys first (a mount, a pet, a dye
       bag, a costume kit, a toy, a title, ...);
-    * on the testing server, when the joke section is on, the two joke offers with the lowest ids
-      (`Storefront.Jokes`). Jokes exist only while that switch is on, so nothing else is needed.
 
-  At most `@kinds` plus two offers (twelve); the page order is the selection order (the client may
+  At most `@kinds` offers (ten); the page order is the selection order (the client may
   re-sort it by the player's own filter).
   """
 
@@ -34,7 +32,6 @@ defmodule BezgelorWorld.Storefront.Featured do
     :costume_piece,
     :dye
   ]
-  @joke_count 2
 
   @doc "The kinds the page takes one offer of, in page order."
   @spec kinds() :: [atom()]
@@ -46,18 +43,13 @@ defmodule BezgelorWorld.Storefront.Featured do
   """
   @spec select([map()]) :: [map()]
   def select(active_offers) do
-    {jokes, real} = Enum.split_with(active_offers, &(&1.kind == :joke))
+    by_kind = Enum.group_by(active_offers, & &1.kind)
 
-    by_kind = Enum.group_by(real, & &1.kind)
-
-    picks =
-      Enum.flat_map(@kinds, fn kind ->
-        case Map.get(by_kind, kind, []) do
-          [] -> []
-          list -> [Enum.min_by(list, &{&1.premium_price, &1.id})]
-        end
-      end)
-
-    picks ++ (jokes |> Enum.sort_by(& &1.id) |> Enum.take(@joke_count))
+    Enum.flat_map(@kinds, fn kind ->
+      case Map.get(by_kind, kind, []) do
+        [] -> []
+        list -> [Enum.min_by(list, &{&1.premium_price, &1.id})]
+      end
+    end)
   end
 end

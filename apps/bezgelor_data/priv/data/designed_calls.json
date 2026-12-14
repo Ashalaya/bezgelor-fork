@@ -1,17 +1,11 @@
 {
- "_comment": "Designed communicator calls: calls our client's CommunicatorMessages lacks, which the server rings itself by Mentioning the quest (ServerQuestStateChange) when the player meets the conditions. A record has the fields of a CommunicatorMessages row (worldZoneId, minLevel, factionId, quest00/state00, questIdDelivered) and is checked like one (BezgelorWorld.Quest.Communicator.meets?/2) on zone entry, level up and every quest change. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what it stands in for. Read by BezgelorWorld.Quest.DesignedCalls.",
- "calls": [
+ "_comment": "Designed communicator calls: calls our client's CommunicatorMessages lacks, which the server rings itself by Mentioning the quest (ServerQuestStateChange) when the player meets the conditions. A record has the fields of a CommunicatorMessages row (worldZoneId, minLevel, factionId, quest00/state00, questIdDelivered) and is checked like one (BezgelorWorld.Quest.Communicator.meets?/2) on zone entry, level up and every quest change. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what it stands in for. Read by BezgelorWorld.Quest.DesignedCalls. `retired` lists the quests of calls that were taken out: they ring no more, and a player who already holds one can still hand it in at its receiver (BezgelorWorld.Zone.PlayerQuests.interacted/4), so no one is left with a quest they cannot finish.",
+ "calls": [],
+ "retired": [
   {
-   "id": "designed-8944",
    "questIdDelivered": 8944,
-   "worldZoneId": 35,
-   "minLevel": 4,
-   "factionId": 167,
-   "quest00": 8944,
-   "state00": 0,
-   "questPrerequisiteId": 0,
-   "provenance": "guess",
-   "basis": "Ability Training 101 (Exile, Northern Wilds). The quest has Quest2 flag 0x400, so the client lists it at its giver (the M.A.C. 54658 at Settler's Reach) only once it holds the quest as Mentioned. Its sibling quests are each Mentioned by a call (9018: 5110, 9034: 5130, 9166: 5417 = WorldZone 622, level 4, quest not yet taken), and Jabbithole's archived page for 8944 says 'Started by: Call in Northern Wilds' (web.archive.org 20260207154511). The client's CommunicatorMessages has no such row (ID 5109, between 5108 and 5110, is missing). This record is modelled on 5417 with Northern Wilds (WorldZone 35) and level 4; the zone and level are a guess (docs/research/2026-10-10-quest-objectives.md). questPrerequisiteId 0 replaces the quest's own Prerequisite 6232 (Level < 1, which no character meets) so that the call's quest can be answered (issue 986)."
+   "provenance": "reference",
+   "basis": "Ability Training 101 (Exile, Northern Wilds), started by the designed call designed-8944 in 1.2.1 and 1.2.2 and Mentioned by it before; taken out with issue 986, as the quest was off before launch. The final client gives it, its three siblings 9018, 9034 and 9166 and their four M.A.C.s (Mechanized Ability Coach, an ability trainer) Prerequisite 6232 (Level < 1), and has no call row for it (5109 is missing). The beta patch of April 2014 moved the purchase of abilities from the trainer to the Action Set Builder (Ten Ton Hammer, 'WildStar Burst: UI 2.0 Patch Analysis', 2014-04-09). A recording of an Exile in Northern Wilds three weeks after launch (AyinMaiden, 'Exiled Aurin Esper Gameplay' 4 to 6, uploaded 2014-06-26) reaches level 4 beside Settler's Reach, buys abilities in the Action Set Builder, and in levels 3 to 6 hears calls from Scientist Pristan, Commander Durek, Deadeye Brightland and the Exile Rescue Pilot, none from the M.A.C.; a guide to every quest of Northern Wilds of 2016 (CutenessDoom, 'Wildstar Tutorial - Northern Wilds - Quests (Exile)', 26 quests) has no Ability Training 101. A player who holds it from those builds hands it in at the M.A.C. 54658."
   }
  ]
 }

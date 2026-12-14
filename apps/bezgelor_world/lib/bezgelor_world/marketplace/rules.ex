@@ -129,6 +129,18 @@ defmodule BezgelorWorld.Marketplace.Rules do
     end
   end
 
+  @doc """
+  Is `item_id` a retired item: Item2 `flags` 0x4000, the client's `Item:IsDeprecated()`? Never on
+  the marketplace, in a drop pool or in a vendor's stock. False for an unknown item.
+  """
+  @spec retired_item?(non_neg_integer()) :: boolean()
+  def retired_item?(item_id) do
+    case Store.get(:items, item_id) do
+      {:ok, item} -> depreciated?(item)
+      :error -> false
+    end
+  end
+
   defp depreciated?(item), do: band(Map.get(item, :flags) || 0, @flag_depreciated) != 0
   defp destroyed?(item), do: band(Map.get(item, :flags) || 0, @flags_destroyed) != 0
 
@@ -155,9 +167,11 @@ defmodule BezgelorWorld.Marketplace.Rules do
   @doc """
   The fee to list `quantity` of an item on the auction house, in copper, as the
   client's `GetItemAuctionCost` shows it: a share (GameFormula 1049: 25%) of the
-  item's sell price in credits (`BezgelorWorld.Vendor.sell_price/1`), per item and truncated,
-  times the stack, with a minimum of 100 copper for the listing. Taken when the
-  item is listed and never refunded.
+  item's sell price in credits (`BezgelorWorld.Vendor.sell_price/1`), truncated and
+  raised to the minimum (100 copper) per item, then times the stack: the client
+  (`0x140760820` -> `0x1403e01c0`) applies the minimum before it multiplies by the
+  count, so 40 items that sell for 10 copper show 40 x 100. Taken when the item is
+  listed and never refunded.
   """
   @spec listing_fee(non_neg_integer(), pos_integer(), keyword()) :: pos_integer()
   def listing_fee(item_id, quantity, opts \\ []) do
@@ -166,7 +180,7 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
     min = formula(@fee_formula, :dataint0, @default_fee_min)
     share = formula(@fee_formula, :datafloat0, @default_fee_share)
-    max(min, quantity * trunc(sell * share))
+    max(min, trunc(sell * share)) * quantity
   end
 
   @doc """

@@ -148,10 +148,13 @@ defmodule BezgelorWorld.Sweep.Scope do
 
   def places(creature_id) do
     scene = BezgelorWorld.Scripts.HostileNegotiations
+    exo_lab = BezgelorWorld.Scripts.ExoLab14Defence
 
-    if creature_id in scene.attackers(),
-      do: [scene.site()],
-      else: Map.get(spawn_places(), creature_id, [])
+    cond do
+      creature_id in scene.attackers() -> [scene.site()]
+      creature_id in exo_lab.attackers() -> exo_lab.sites()
+      true -> Map.get(spawn_places(), creature_id, [])
+    end
   end
 
   # -- quests ------------------------------------------------------------------------

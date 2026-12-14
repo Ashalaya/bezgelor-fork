@@ -80,8 +80,9 @@ defmodule BezgelorProtocol.Packets.World.ServerChallengeResult do
   0 Unlock, 1 Activate, 3 Abandon (removes arrows), 4 TimerExpired (with tiers
   achieved: "Time Expired: ... Achieved", else "Failed"), 5 LeftArea (fail),
   6 GenericFail (Data = localized text id), 7 AreaRestriction, 8 Completed
-  (Data = tiers achieved, 1-based), 9 TierAchieved (Data = tier index,
-  0-based), 10 TypeAlreadyActive (Data = the active challenge of that type),
+  (Data = the tier reached, 0-based: the client takes Data + 1 and, when that
+  is the last tier or the challenge is time-tiered, fires ChallengeTierAchieved
+  with it, the rank voice line), 9 TierAchieved (Data = tier index, 0-based), 10 TypeAlreadyActive (Data = the active challenge of that type),
   11 CooldownActive, 12 LeftAreaWarning, 13 ResetAll, 16 Remove, 17
   JoinedRaid (fail).
   """

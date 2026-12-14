@@ -74,7 +74,9 @@ description where it comes from:
   generator has a `--check` mode that fails when its output is stale; run it before you commit.
 * **Release notes.** A change a player or tester would notice has a `## Release note` section in its pull request
   description (`Section:`, `Group:`, `Text:`, optionally `Credit:`; `None` for a change players do not see): plain
-  sentences for players, one line per change, no issue ids, commit hashes or code names. Pull requests do not edit
+  sentences for players, one line per change, no issue ids, commit hashes or code names. The credit is added for you
+  ("Community contribution" for a pull request or commit by someone other than the maintainer, "Reported by players"
+  when an issue it names came from an in-game report); write `Credit:` only to say something different. Pull requests do not edit
   the notes file; the release step builds the entry from the milestone with `tools/release_notes_from_prs.py`,
   then `python3 -I tools/release_notes.py` refreshes [docs/players/release-notes.md](docs/players/release-notes.md).
   The details are in [AGENTS.md](AGENTS.md).

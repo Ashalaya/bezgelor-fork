@@ -40,6 +40,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       follows. The zone numbers the soulrot canisters, which the capture gives no index, and the
       sprays keep the capture's 0: they take their canister's. 69 units of 5 creatures follow.
 
+  Two creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
+  above would leave them out: the Timed Explosive Markers (39841) and Timed Explosives (39904) of
+  "Cutting the Power" (Dominion 7898, Exile 8042), which stand at each Corrupted Generator with its
+  checklist index (`tools/designed_spawns/generate.py`, issue 1261). The marker's gate (15875) is an OR
+  of the two quests: objective 0 active and the unit's bit in it clear. The explosive's (15881): the
+  quest accepted, the unit's bit in objective 0 set and in objective 1 clear. So each generator shows
+  its marker until the player has used it, then its explosive until that is used.
+
   Left out: the fires of 6673, whose units mostly stand far (16 to 240 m) from the fires the step
   counts; three NPCs of "Unlikely Heroes" (4944) 44 to 80 m from the recruits; gates on an
   objective that names no unit (4947, 5917, 6620) or is no checklist (5627); a gate with a
@@ -110,6 +118,19 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       on the step's shared marker (WorldLocation2 24587), 3 m from the data, so the data was never
       offered while she lived (reports 463, 525, 652, 1687, 1688). Shown from the recovery on; that she
       arrives then is our reading. `config :bezgelor_world, step_gates_off: [31923]` turns it off.
+
+  Or by a quest Prerequisite.tbl entry, applied as above:
+
+    * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
+      `questAnimStateId` 7024, `questAnimObjectiveIndex` 2) is offered by the client only while his kill
+      (12886, index 2) is open, and its hidden step "Use Stone of Courage" (13142) is required. His designed
+      spawn stood on the den's marker from the start, so a player who killed him first could never use
+      the stone and the quest stayed open (report 2513). Shown under 13084 (IsObjectiveActive 7024
+      index 2, and QuestObjective 7024 index 3 complete): from the stone's use until his kill. No client
+      table names 13084; that it is his gate is our reading. `step_gates_off: [33560]` turns it off.
+
+  A step gate is about the step itself, so the unit does not stand in for an open objective that names it
+  (`stand_ins/3`): Bohumir's kill is open from the meeting on.
   """
 
   alias BezgelorData.Store
@@ -145,6 +166,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     59_643 => {:quest_held, 9068},
     # The second Greenbough Guardian of Journey to Woodhaven: from its step (11579, index 2) on.
     47_728 => {:from_step, 6805, 2},
+    # Spirit Guardian Bohumir of Sylvan Test of Courage: from the stone's use to his kill.
+    33_560 => 13_084,
     # The construction of Horizon's teleporter: from the wait (13760, index 4) on.
     36_601 => {:from_step, 6959, 4}
   }
@@ -247,10 +270,26 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @spec checklist_gate(non_neg_integer() | nil) :: non_neg_integer() | nil
   def checklist_gate(creature_id) do
     case bit_gate(creature_id) do
-      {id, objectives} -> if Enum.all?(objectives, &names?(&1, creature_id)), do: id
+      {id, objectives} -> if Enum.all?(objectives, &owns_bit?(&1, creature_id)), do: id
       nil -> nil
     end
   end
+
+  # Units whose client gate reads their own checklist bits beyond `checklist_gate/1` (an OR of the two
+  # factions' quests, a bit that must be set): the zone reads the whole gate per unit, with the unit's
+  # index (see the moduledoc). The Timed Explosive Markers and Timed Explosives of "Cutting the Power".
+  @whole_gates [39_841, 39_904]
+
+  defp whole_gate(creature_id) when creature_id in @whole_gates do
+    case Store.get_creature_full(creature_id) do
+      {:ok, %{prerequisiteIdVisibility: id}} when is_integer(id) and id > 0 -> id
+      _ -> nil
+    end
+  rescue
+    ArgumentError -> nil
+  end
+
+  defp whole_gate(_creature_id), do: nil
 
   @doc """
   The visibility prerequisite of Creature2 `creature_id` when it reads the bits of checklist
@@ -261,10 +300,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @spec follower_gate(non_neg_integer() | nil) :: non_neg_integer() | nil
   def follower_gate(creature_id) do
     case bit_gate(creature_id) do
-      {id, objectives} -> if not Enum.any?(objectives, &names?(&1, creature_id)), do: id
+      {id, objectives} -> if not Enum.any?(objectives, &owns_bit?(&1, creature_id)), do: id
       nil -> nil
     end
   end
+
+  # Defense Breach: visibility prerequisite 26535 reads the hidden checklist (17804),
+  # which names no units. Each entrance and its drill share the entrance's assigned bit.
+  defp owns_bit?(%{id: 17_804}, creature_id) when creature_id in [17_549, 20_414], do: true
+  defp owns_bit?(objective, creature_id), do: names?(objective, creature_id)
 
   # A visibility prerequisite whose checklist bits must all be clear (type 94, NotEqual, read
   # through plain AND references) and whose other conditions the server reads from the quest log:
@@ -367,7 +411,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       |> Enum.reject(&is_nil/1)
       |> Enum.uniq()
 
-    own = for id <- ids, gate = checklist_gate(id), gate != nil, into: %{}, do: {id, gate}
+    own =
+      for id <- ids,
+          gate = checklist_gate(id) || whole_gate(id),
+          gate != nil,
+          into: %{},
+          do: {id, gate}
 
     for id <- ids, gate = follower_gate(id), gate != nil, reduce: own do
       acc -> Map.merge(acc, follow(creatures, ids, id, gate))
@@ -557,7 +606,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       out =
         MapSet.difference(
           gated_out,
-          stand_ins(gated_out, MapSet.difference(present, gated_out), log)
+          gated_out
+          |> MapSet.reject(&is_map_key(@step_gates, &1))
+          |> stand_ins(MapSet.difference(present, gated_out), log)
         )
 
       for {unit_id, creature} <- creatures,

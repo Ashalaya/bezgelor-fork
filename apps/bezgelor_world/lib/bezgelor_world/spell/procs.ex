@@ -118,7 +118,8 @@ defmodule BezgelorWorld.Spell.Procs do
 
   # Triggers fired for the named proc spells only (`Spell.EsperProcs`): the other rows naming them
   # stay as they were.
-  @only_spells %{@spell_landed => [51_963, 56_992], @spell_cast => [41_594], @crit_landed => [41_579, 61_006], @resource_gained => [57_786], @moved => [57_745], @stopped => [57_745]}
+  # Renewable Probes (the Medic AMP's 58910) takes trigger 27 too: its rows name the probes' detonations.
+  @only_spells %{@spell_landed => [51_963, 56_992, 58_910], @spell_cast => [41_594], @crit_landed => [41_579, 61_006], @resource_gained => [57_786], @moved => [57_745], @stopped => [57_745]}
 
   @targets_other [4, 12]
 

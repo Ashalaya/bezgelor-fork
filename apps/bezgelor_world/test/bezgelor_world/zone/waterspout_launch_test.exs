@@ -1,0 +1,78 @@
+defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
+  @moduledoc """
+  The Celestion waterspouts launch a player who crosses one (GitHub #951, Surf's Way Up 7028: the
+  Big Waterspout 34306 under Godsbreath Terrace, the smaller Waterspout 33102). Each is a speed pad
+  record (`speed_pads.json`, kind "waterspout") whose spell is an existing hoverboard jump pad spell:
+  the rider casts it on itself, as a pad does, and its kind 11 self-target row is the jump (designed,
+  docs/design/designed-values.md, "Waterspout launches").
+  """
+  use ExUnit.Case, async: false
+
+  alias BezgelorData.Store
+  alias BezgelorWorld.Spell.SupportEffects
+  alias BezgelorWorld.Zone.SpeedPads
+
+  # The Big Waterspout's 100 m arc clears the floating islands (about -709 to -726 m) from its ground
+  # (-798.7 m); the smaller spout's 50 m arc is the nearest existing pad arc below the 64 m of 36349.
+  @big {34_306, 82_854, 100.0}
+  @small {33_102, 82_554, 50.0}
+
+  defp jump_row(spell4_id),
+    do: Enum.find(Store.get_spell4_effects(spell4_id), &(&1.effectType == 3))
+
+  defp float(bits) do
+    <<value::float-32>> = <<bits::32>>
+    value
+  end
+
+  test "the Big Waterspout is a record that any player crosses and credits its activation; the smaller one is not credited" do
+    assert %{spell4_id: 82_854, kind: "waterspout", on_foot: true, activates: true} =
+             SpeedPads.record(34_306)
+
+    # TargetGroup 7664 of QuestObjective 13659 holds only 34306, so the smaller spout credits nothing.
+    assert %{spell4_id: 82_554, kind: "waterspout", on_foot: true} = SpeedPads.record(33_102)
+    refute Map.get(SpeedPads.record(33_102), :activates)
+  end
+
+  test "each waterspout has the 5 m telegraph radius, centred on its spawn point" do
+    for {creature, _spell, _arc} <- [@big, @small] do
+      assert SpeedPads.radius(creature) == 5.0
+      assert SpeedPads.center_height(creature) == 0.0
+    end
+  end
+
+  test "each waterspout's spell is a self-target kind 11 jump of the arc its record was chosen for" do
+    for {_creature, spell, arc} <- [@big, @small] do
+      assert %{dataBits00: 11, dataBits06: bits, targetFlags: 1} = jump_row(spell)
+      assert float(bits) == arc
+    end
+  end
+
+  test "the re-trigger cooldown is the spell's longest effect duration" do
+    assert {SpeedPads.cooldown(82_854), SpeedPads.cooldown(82_554)} == {1_000, 1_000}
+  end
+
+  test "a rider's own kind 11 row of a waterspout spell lifts the rider, as a pad's jump does" do
+    rider = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
+
+    for {_creature, spell, _arc} <- [@big, @small] do
+      effect = jump_row(spell)
+      target = %{unit: rider, flags: 1, effects: []}
+      acc = {[target], [], []}
+
+      assert {[%{effects: [%{entry: ^effect}]}], [], []} =
+               SupportEffects.apply(3, effect, 1, target, 0, %{id: spell}, rider, [], acc)
+    end
+  end
+
+  test "a second player inside the 5 m circle is not lifted by the rider's cast" do
+    rider = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
+    bystander = %{guid: 8, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
+    effect = jump_row(82_854)
+    target = %{unit: bystander, flags: 2, effects: []}
+    acc = {[target], [], []}
+
+    assert {[%{effects: []}], [], []} =
+             SupportEffects.apply(3, effect, 1, target, 0, %{id: 82_854}, rider, [], acc)
+  end
+end

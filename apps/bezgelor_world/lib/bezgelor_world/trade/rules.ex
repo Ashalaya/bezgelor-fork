@@ -77,7 +77,9 @@ defmodule BezgelorWorld.Trade.Rules do
   Is an item soulbound: its row is `bound`, or its Item2 `bind_flags` carries the
   bind-on-pickup bit. Mail, the auction house and the guild bank refuse these
   too (the client does the same: Mail.lua and GuildBank.lua accept only items
-  that are always or account tradeable). An unknown item is not soulbound here.
+  that are always or account tradeable); mail lets an account tradeable one
+  (`account_tradeable?/1`) go to another character on the same account. An
+  unknown item is not soulbound here.
   """
   @spec soulbound?(non_neg_integer(), boolean()) :: boolean()
   def soulbound?(item_id, bound \\ false) do
@@ -93,6 +95,26 @@ defmodule BezgelorWorld.Trade.Rules do
   defp group_window?(%{item_id: item_id} = row, partner_character_id) do
     Map.get(row, :bound) != true and not quest_item?(item_id) and
       BezgelorWorld.Trade.GroupWindow.allows?(Map.get(row, :id), Map.get(row, :character_id), partner_character_id)
+  end
+
+  # Item2 flags: account tradeable. The client's `Item:IsAccountTradeable()` (WildStar64.exe
+  # 0x140419cb0) is true when the item's Item2 `flags` (record +0x14c, the field
+  # `Item:IsAuctionable()` tests for 0xc0) has this bit, or the item's own flags byte has
+  # AccountTradeable 0x40 (ServerItemFlags), which this server never sets.
+  @account_tradeable 0x40000
+
+  @doc """
+  Is `item_id` account tradeable (Item2 `flags` bit 0x40000): soulbound, but free to move
+  between the characters of one account? Mail.lua accepts these as attachments like any
+  tradeable item; whether the recipient is on the sender's account is for the server
+  (`BezgelorWorld.Mail.Rules.check_send/2`). An unknown item is not.
+  """
+  @spec account_tradeable?(non_neg_integer()) :: boolean()
+  def account_tradeable?(item_id) do
+    case Store.get(:items, item_id) do
+      {:ok, item} -> Bitwise.band(Map.get(item, :flags) || 0, @account_tradeable) != 0
+      :error -> false
+    end
   end
 
   @doc "Does an Item2 row bind when picked up?"

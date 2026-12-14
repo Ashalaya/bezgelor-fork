@@ -94,6 +94,33 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
     assert eventually(progressed, 4_000)
   end
 
+  # Report 2398 (#1815): "the lever disappears after leaving, so I cannot get in again". The lever's use counts the
+  # step "use the lever" (objective 7953) and the zone hid the spent unit from that player for its respawn period
+  # (5 minutes); the door shuts after 60 s, so a player who came back found no lever. The levers are the way in.
+  test "a lever the player has used stays in their view, so the door can be opened again", %{
+    id: id
+  } do
+    accepted(id, [0, 0, 0, 0])
+    {zone, guid} = mine(id, {3937.5, -1044.9, -3840.0})
+    door = unit(zone, @door, @door_at)
+    lever = unit(zone, @lever_out_side, @lever_at)
+
+    Instance.activate_unit(zone, guid, lever)
+    assert eventually(fn -> open?(zone, door) end, 8_000)
+
+    assert eventually(
+             fn -> hd(get_in(MemoryStore.dump(id), [:quests, @quest, :objectives])) == 1 end,
+             4_000
+           )
+
+    refute_receive {:connection_message, {:hide_creature, ^lever}}, 1_000
+
+    trigger(zone, "ExplorerDoor", :on_timer, [:close, 1])
+    assert eventually(fn -> not open?(zone, door) end, 3_000)
+    Instance.activate_unit(zone, guid, lever)
+    assert eventually(fn -> open?(zone, door) end, 8_000)
+  end
+
   test "the lever on the chamber side opens it too", %{id: id} do
     accepted(id, [1, 1, 1, 1])
     {zone, guid} = mine(id, {3915.0, -1044.0, -3852.0})

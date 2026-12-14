@@ -19,11 +19,6 @@ defmodule BezgelorWorld.CollectChallengeByNameTest do
   @grim_cargo 1047
   @manifest 54_220
 
-  setup do
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_collect_by_name) end)
-    :ok
-  end
-
   defp started(id) do
     {s, _} = Challenge.unlock(%Challenge{}, id, 0)
     {s, _} = Challenge.activate(s, id, 0, %{force: true})
@@ -69,15 +64,5 @@ defmodule BezgelorWorld.CollectChallengeByNameTest do
       Challenge.event(s, {:activate, 26_257, Challenge.creature_groups(26_257)}, 1_000, %{})
 
     assert s.active[996].count == 0
-  end
-
-  test "the switch: challenge_collect_by_name false counts nothing for Grim Cargo" do
-    Application.put_env(:bezgelor_world, :challenge_collect_by_name, false)
-    s = started(@grim_cargo)
-
-    {s, _} =
-      Challenge.event(s, {:activate, @manifest, Challenge.creature_groups(@manifest)}, 1_000, %{})
-
-    assert s.active[@grim_cargo].count == 0
   end
 end

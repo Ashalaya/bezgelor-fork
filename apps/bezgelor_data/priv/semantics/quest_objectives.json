@@ -713,7 +713,7 @@
       28198
      ],
      "issue": "bez-6t8",
-     "reason": "Designed approach steps above level 15, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Research Assistant Jayna 16595 counts for 6159 (Taken Away 4508, reports 1059 and 1457) and to Varonia Cazalon 28198 for 9737 and 14639 (Trial of Courage 6339, reports 934 and 1836). Off unless inert_steps_listed."
+     "reason": "Designed approach steps above level 15, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Research Assistant Jayna 16595 counts for 6159 (Taken Away 4508, reports 1059 and 1457) and to Varonia Cazalon 28198 for 9737 and 14639 (Trial of Courage 6339, reports 934 and 1836).."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -759,7 +759,7 @@
       24218
      ],
      "issue": "bez-6t8",
-     "reason": "Designed approach step, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Lopp Groomsman 24218 at the wedding caravan counts for 8204 (Where Have All the Groomsmen Gone? 5539, reports 462 and 469). Switch designed_approach_steps, off by default."
+     "reason": "Designed approach step, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Lopp Groomsman 24218 at the wedding caravan counts for 8204 (Where Have All the Groomsmen Gone? 5539, reports 462, 469 and 2261). Switch designed_approach_steps, on by default."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -904,6 +904,27 @@
      "match": "id == 12_905",
      "issue": "#1778",
      "reason": "Workaround: the Bonebound Totem stall in A Meeting in Darkness."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@designed_casts",
+     "ids": [
+      10594,
+      10595,
+      10596,
+      10597
+     ],
+     "issue": "#1725",
+     "reason": "Designed link, our choice and not retail evidence (docs/design/designed-values.md, Quest abilities): the four cannon steps of No Refunds (6779), ActivateEntity objectives with nothing to use, each name a prototype Spell4 that no table grants (34887, 35581, 35582, 35627, \"Prototype Veggie Cannon N.0 - Q6779\"); the step's tracker ability is that spell and its cast does the step (Scripts.NoRefunds). A rule that links a granted-by-nothing spell to the objective that names it would remove the entry."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@wide_stand_ins",
+     "ids": [
+      22274
+     ],
+     "issue": "#1585",
+     "reason": "Designed width of a stand-in's column: the return to Mesmer Radu (Show and Tell 4766, personal unit 22274) counts from 5.0 m, not the model's 3.2 m column, because players talking to him stand 3.9 to 4.2 m away (reports at that step); the flames and the totem keep their columns. Switch stand_in_reach_wide."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",
