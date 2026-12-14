@@ -2836,6 +2836,9 @@ defmodule BezgelorWorld.Zone.Instance do
     state = ActivityHooks.entered(state, entity.guid, &script_effect/2)
     # Quest foes the player's log already needs turned (Quest.Foes).
     state = QuestFoes.sync(state, entity.guid)
+    # The quest form the log already calls for (Quest.StepForms): put on again on entry.
+    state =
+      step_forms(state, entity.guid, nil, get_in(state.player_info, [entity.guid, :quests]))
 
     # The class's innate passives (stances), right after entry
     # (Spell.AuraEffects: lasting-until-removed auras).
@@ -7999,6 +8002,7 @@ defmodule BezgelorWorld.Zone.Instance do
       state = objective_teleports(state, guid, old_quests, info[:quests])
       state = PathHooks.quests_changed(state, guid, old_quests, info[:quests], &script_effect/2)
       state = QuestFoes.quests_changed(state, guid, old_quests, info[:quests])
+      state = step_forms(state, guid, old_quests, info[:quests])
       state = refresh_hidden(state, guid)
 
       state =
@@ -8130,6 +8134,29 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       _ -> state
     end
+  end
+
+  # A quest step done in a form (Quest.StepForms: Sylvan Test of Spirit's Spirit Vind, 36424, after the
+  # talk with Yaenna): the player casts the form on itself when the log comes to call for it, as a
+  # script's `{:player_cast, ...}` does, and it is taken off when the log no longer does.
+  defp step_forms(state, guid, old_quests, new_quests) do
+    {add, remove} = BezgelorWorld.Quest.StepForms.changes(old_quests, new_quests)
+
+    state =
+      Enum.reduce(remove, state, fn spell4_id, state ->
+        change_player_auras(
+          state,
+          guid,
+          &PlayerAuras.remove(&1, guid, {:spell4, spell4_id}, :removed)
+        )
+      end)
+
+    Enum.reduce(add, state, fn spell4_id, state ->
+      script_effect(
+        state,
+        {:player_cast, guid, %{spell4_id: spell4_id, target_id: guid, user_initiated: false}}
+      )
+    end)
   end
 
   # A player leaving the zone: their step bar goes, unless another source holds its slot now.
