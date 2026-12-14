@@ -81,8 +81,14 @@ defmodule BezgelorWorld.Quest.CatchAndReleaseTest do
       collect_packets(300)
     end)
 
-    # The others are still there to catch.
+    # The others are still there to catch, and only the caught ones left the player's view.
     assert length(critters(zone)) == 20
+
+    caught = all |> Enum.take(5) |> MapSet.new(& &1.entity.guid)
+    {world, instance} = zone
+    state = :sys.get_state(GenServer.whereis(Instance.via_tuple(world, instance)))
+    hidden = get_in(state.player_info, [guid, :hidden_units]) || MapSet.new()
+    assert MapSet.subset?(hidden, caught), "hidden beyond the caught: #{inspect(hidden)}"
   end
 
   test "the release ability credits every release, not only the first", %{id: id, zone: zone} do
