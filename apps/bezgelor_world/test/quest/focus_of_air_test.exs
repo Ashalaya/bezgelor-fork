@@ -58,6 +58,13 @@ defmodule BezgelorWorld.Quest.FocusOfAirTest do
         character: [level: 14, faction_id: 167, race: 1]
       )
 
+    # Before the quest her copy at the Hologram Base is out of view (prerequisite 40257).
+    assert [%{entity: %{guid: receiver}}] =
+             creatures_of(zone, @receiver, List.last(route.points), 10.0),
+           "no Sera Melfield at the Hologram Base"
+
+    assert eventually(fn -> receiver in Instance.hidden_units(zone, guid) end, 3_000)
+
     # The panel stands in Thayd and gives the quest.
     assert [%{entity: %{guid: panel}}] = creatures_of(zone, @panel, @panel_at, 5.0)
     Instance.entity_interact(zone, guid, panel)
@@ -69,6 +76,10 @@ defmodule BezgelorWorld.Quest.FocusOfAirTest do
            "no Sera Melfield (#{@walker}) walks from the panel"
 
     [sera] = walkers(zone, route)
+
+    refute sera in Instance.hidden_units(zone, guid),
+           "her walking copy is out of the player's view"
+
     follow(zone, guid, sera, route)
 
     assert eventually(fn -> state(id) == 2 end, 5_000),
@@ -77,8 +88,8 @@ defmodule BezgelorWorld.Quest.FocusOfAirTest do
     # At the Hologram Base she takes the quest back.
     at = List.last(route.points)
 
-    assert [_ | _] = creatures_of(zone, @receiver, at, 10.0),
-           "no Sera Melfield at the Hologram Base"
+    assert eventually(fn -> receiver not in Instance.hidden_units(zone, guid) end, 3_000),
+           "her copy at the Hologram Base is out of the player's view"
 
     Instance.player_moved(zone, guid, at, nil)
     Instance.quest_complete(zone, guid, @quest, 0, false)
