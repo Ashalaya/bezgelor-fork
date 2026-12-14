@@ -3525,6 +3525,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the one such (issue #982, reports 887, 1620, 1664). Switch:
   `config :bezgelor_world, :touch_collectables, false`. Where: `quest/objective_rules.ex`,
   `zone/instance.ex`. Status: designed.
+- **The unit an objective says to use is its means, not a target** (issue #997, player reports 227,
+  962, 1043, 1114): when an objective's text says to do it "using a $(creature=X)", X is in its
+  TargetGroup and the group also holds inert scenery (nothing to press, cast at or fight), X's use,
+  kill or talk counts for no objective of that group, and the group's inert scenery are pass-through
+  units, collected by moving into their column (as above, once per unit per player, and hidden from
+  that player then) (`ObjectiveRules.means_unit?/2`). Two objectives in the client tables qualify, both
+  "Collect Bingberries using a Gravitic Destabilizer" of "Bringing in the Harvest" (2581, 3050; the
+  Exile 3892, 5061), with the hidden VirtualCollects of the same TargetGroup 7556 (14706, 14705): the
+  Gravitic Destabilizer 25167 gives the player 45 s of low gravity (Spell4 24580, unit property
+  modifiers 129 and 130) and the Ripe Bingberry 25214 hangs in the orchard trees. Basis: the objective
+  text names the Destabilizer as the means and the berries as what is collected; the quest text says
+  "Use the Gravitic Destabilizer to jump into the trees and harvest bingberries". How retail detected
+  the touch is not in the client tables (the berry has nothing to press and no spell), so the
+  pass-through column stands in. The column reaches 8 m below a berry: on the lowest branches a
+  normal jump from the ground can reach one without the low gravity. Where: `quest/objective_rules.ex`.
+  Status: designed.
 - **Boarding a world vehicle uses it** (bez-c57): a spawn whose Creature2 is a
   Vehicle or Taxi (CreationTypeEnum 3 or 9) with a UnitVehicle that has a seat
   is created as that EntityType with its UnitVehicle, so the client offers to
