@@ -134,6 +134,17 @@ the player's: they do not count against the player's rate limit and are not in t
 or retest queue (`BezgelorDb.BugReports`). The add-on's text is inspected in the server log, so it
 cannot start a log line of its own.
 
+The game client's own crash uploads (`POST /errors.php`, `BezgelorPortalWeb.Plugs.CrashReport`) are
+filed the same way, as source `client_crash`, area `other`, the description *Client crash: <type> at
+<address> in <program>, build <build>*, and in the context under `"client_crash"` those lines, the
+crash hash and the upload folders (the files themselves stay under the server's data folder). An
+upload names no player, so the report is filed by the client's system identity: account 0
+(`BugReport.client_account_id/0`), which no account has, and no character. One crash hash is one
+report while it is open, and later uploads add to its `"reports"` count; once staff closed it, the
+same crash files a new one. Nobody is mailed about it, and like the add-on's errors it is in no
+player's list or rate limit. The `Machine=` line (the player's computer name) is not copied into the
+report.
+
 A report started from the add-on's quest tracker entries or its Quests page (`bug.submit` with
 `origin` `tracker` and `objective`) carries the step and the server's own "why" answer, computed
 when it is filed (never text from the add-on), in the context under `"tracker"`.

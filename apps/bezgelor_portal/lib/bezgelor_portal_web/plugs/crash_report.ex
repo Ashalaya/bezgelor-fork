@@ -15,6 +15,13 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   signature, so the reports of one crash are together. The client reads nothing but the status code; any
   answer is fine, and it retries a failed upload after 30 s, then doubling. The answer is always 200.
 
+  Each kept report is also a bug report (`BezgelorDb.BugReports`, source `client_crash`, area
+  `other`), so crashes reach staff the way players' reports do: one open report per crash hash on this
+  server instance, which later uploads of the same crash join (`"reports"` counts them, `"dirs"` names
+  their folders). The upload names no player, so the report is filed by the client's system identity
+  (`BezgelorDb.Schema.BugReport.client_account_id/0`) with no character, and the `Machine=` line is
+  not copied into it.
+
   The plug runs before `Plug.Parsers`, so a report may be larger than the site's forms: at most
   #{div(64_000_000, 1_000_000)} MB. At most 1,000 reports are kept; past that a report is answered and
   dropped, so an anonymous sender cannot fill the disk.
@@ -25,11 +32,15 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
 
   require Logger
 
+  alias BezgelorDb.BugReports
+  alias BezgelorDb.Schema.BugReport
   alias BezgelorPortal.ClientFiles
 
   @max_bytes 64_000_000
   @max_reports 1_000
   @parts %{"Id" => "id.txt", "Info" => "info.txt", "Dump" => "dump.dmp", "Log" => "log.txt"}
+  # The `Id` lines a bug report keeps (not `Machine=`, the player's computer name).
+  @id_keys ~w(Program Build Type Address)
 
   @impl true
   def init(opts), do: opts
@@ -79,11 +90,58 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
         end
 
         Logger.info("[CrashReport] kept #{Path.relative_to(dir, root)}")
+        file_report(params["Id"], Path.relative_to(dir, root))
         {:ok, dir}
     end
   end
 
   def store(_params), do: :ignored
+
+  # Files the kept report as a bug report, or counts it on the open one for the same crash. A
+  # failure is logged: the files are kept and the client is answered all the same.
+  defp file_report(id, dir) do
+    hash = hash(id)
+
+    result =
+      case BugReports.open_client_crash(hash) do
+        nil -> BugReports.create(report_attrs(id, hash, dir))
+        report -> BugReports.add_client_crash(report, dir)
+      end
+
+    with {:error, reason} <- result, do: Logger.warning("[CrashReport] not filed: #{inspect(reason)}")
+    result
+  rescue
+    e -> Logger.warning("[CrashReport] not filed: #{Exception.message(e)}")
+  end
+
+  defp report_attrs(id, hash, dir) do
+    fields = for key <- @id_keys, value = id_line(id, key), into: %{}, do: {String.downcase(key), value}
+
+    text =
+      "Client crash: #{fields["type"] || "unknown"} at #{fields["address"] || "unknown"} in " <>
+        "#{fields["program"] || "the client"}, build #{fields["build"] || "unknown"}."
+
+    %{
+      account_id: BugReport.client_account_id(),
+      source: "client_crash",
+      area: "other",
+      description: String.slice(text, 0, BugReport.max_description()),
+      context: %{"client_crash" => Map.merge(fields, %{"hash" => hash, "reports" => 1, "dirs" => [dir]})}
+    }
+  end
+
+  # One `Key=value` line of the Id part, printable and at most 100 characters, or nil.
+  defp id_line(id, key) when is_binary(id) do
+    with [_, value] <- Regex.run(~r/^#{key}=(.*)$/m, id),
+         clean when clean != "" <-
+           value |> String.replace(~r/[^\x20-\x7E]/, "") |> String.trim() |> String.slice(0, 100) do
+      clean
+    else
+      _ -> nil
+    end
+  end
+
+  defp id_line(_id, _key), do: nil
 
   # `Hash=` of the Id part, letters and digits only.
   defp hash(id) when is_binary(id) do

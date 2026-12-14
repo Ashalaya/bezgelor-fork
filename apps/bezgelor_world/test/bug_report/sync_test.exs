@@ -169,6 +169,25 @@ defmodule BezgelorWorld.BugReport.SyncTest do
     assert {:ok, %{mailed: 0}} = Sync.run(ctx.opts)
   end
 
+  test "a client crash report is filed as a bead and closed with no mail, failed or sent", ctx do
+    {:ok, crash} =
+      BugReports.create(%{
+        account_id: BezgelorDb.Schema.BugReport.client_account_id(),
+        source: "client_crash",
+        area: "other",
+        description: "Client crash: FatalError at 0x1400 in WildStar64, build 16042.",
+        context: %{"client_crash" => %{"hash" => "AB12", "reports" => 1, "dirs" => ["AB12/x"]}}
+      })
+
+    {:ok, _} = Sync.run(ctx.opts)
+    bead_id = BugReports.get(crash.id).bead_id
+    assert "source-client-crash" in bead(ctx, bead_id)["labels"]
+
+    br!(ctx, ["close", bead_id, "--reason", "Fixed: yes"])
+    assert {:ok, %{changed: 1, mailed: 0, mail_failed: 0}} = Sync.run(ctx.opts)
+    assert BugReports.get(crash.id).status == "fixed"
+  end
+
   test "the sync events are emitted: bug.filed, bug.status_changed, bug.reply_sent", ctx do
     test_pid = self()
     handler = "sync-events-#{System.unique_integer([:positive])}"
