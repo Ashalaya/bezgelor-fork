@@ -56,12 +56,19 @@ defmodule BezgelorWorld.Zone.ReportedNoAggroTest do
     }
   end
 
-  test "Fool's Hope SatCom Tech (Wilderrun, an Exile unit) attacks a level 31 Dominion player" do
+  # A unit of one side with no model info gets no swing and stays passive (docs/design/designed-values.md,
+  # "Creatures with no model info", owner decision 2026-12-05). The report's build (2026-12-07) had that rule:
+  # whether a one-side unit should open fire on the other side is the owner's call, not a defect.
+  test "Fool's Hope SatCom Tech (Wilderrun) is an Exile unit with no swing: it does not start a fight" do
     c = spawned(22, 48_921, 4271)
     assert c.entity.creature_id == 48_921
-    assert Faction.disposition(Unit.from_creature(c).faction, @dominion) == :hostile
+    unit = Unit.from_creature(c)
+    assert Faction.disposition(unit.faction, @dominion) == :hostile
+    assert Faction.disposition(unit.faction, @exile) == :friendly
+    assert Unit.attackable?(unit)
 
-    assert aggro(c, @dominion, 31) == 1, "no aggro: #{inspect(facts(c))}"
+    assert %{attacks?: false, holds_fire?: false, scene?: false, still?: false} = facts(c).facts
+    assert aggro(c, @dominion, 31) == nil
     assert aggro(c, @exile, 31) == nil
   end
 
