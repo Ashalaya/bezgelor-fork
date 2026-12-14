@@ -104,6 +104,9 @@ defmodule BezgelorWorld.Sweep.Semantics do
       o.type == @complete_event and BezgelorWorld.Scripts.HostileNegotiations.handles?(o.id) ->
         :quest_script
 
+      o.type == @complete_event and BezgelorWorld.Scripts.ExoLab14Defence.handles?(o.id) ->
+        :quest_script
+
       o.type == @complete_event and
           (Map.has_key?(ctx.events, o.data) or ObjectiveRules.event_stand_in?(o) or ObjectiveRules.paired_event?(o)) ->
         :public_event

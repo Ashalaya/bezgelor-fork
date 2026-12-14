@@ -28,4 +28,11 @@ defmodule BezgelorCore.AmbientEmotesTest do
     assert AmbientEmotes.pick(entry, always(0.74)) == 35
     assert AmbientEmotes.pick(entry, always(0.76)) == 50
   end
+
+  test "a played emote is held 3 s at most, and under half a short gap" do
+    assert AmbientEmotes.hold_ms(19_486) == 3_000
+    assert AmbientEmotes.hold_ms(6_000) == 3_000
+    assert AmbientEmotes.hold_ms(3_001) == 1_500
+    assert AmbientEmotes.hold_ms(1) == 1
+  end
 end

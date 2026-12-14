@@ -8,6 +8,8 @@ defmodule BezgelorWorld.Group.Core do
 
     * `{:send, character_id, packet}` - a packet for an online player
     * `{:zone, {world_id, instance_id}, packet}` - a packet for a whole zone instance
+    * `{:mentor_level, character_id, level | nil}` - scale an online player to a
+      mentee's level (nil: end it), in its zone
 
   Characters are known by id; on the wire they are identities
   `{realm_id, character_id}`, the realm being this node's (`BezgelorCore.Realm.id/0`).
@@ -41,6 +43,7 @@ defmodule BezgelorWorld.Group.Core do
     ServerGroupMaxSizeChange,
     ServerGroupMemberAdd,
     ServerGroupMemberFlagsChanged,
+    ServerGroupMentor,
     ServerGroupMemberStatUpdate,
     ServerGroupPositionUpdate,
     ServerGroupPromote,
@@ -112,7 +115,10 @@ defmodule BezgelorWorld.Group.Core do
   @not_in_group 13
   @change_settings_success 14
   @change_settings_failed 15
+  @mentoring_invalid_mentor 16
+  @mentoring_invalid_mentee 17
   @invalid_group 18
+  @mentoring_self 19
   @ready_check_failed 20
   @marking_not_permitted 21
   @invalid_mark_target 24
@@ -124,7 +130,9 @@ defmodule BezgelorWorld.Group.Core do
 
   @type cid :: non_neg_integer()
   @type out ::
-          {:send, cid(), struct()} | {:zone, {non_neg_integer(), non_neg_integer()}, struct()}
+          {:send, cid(), struct()}
+          | {:zone, {non_neg_integer(), non_neg_integer()}, struct()}
+          | {:mentor_level, cid(), pos_integer() | nil}
 
   @doc "Empty state."
   def new do
@@ -210,7 +218,8 @@ defmodule BezgelorWorld.Group.Core do
 
           {state,
            to_members(state, group, realm) ++
-             association(state, cid, group_id) ++ faction_views(state, group, cid, :shown)}
+             association(state, cid, group_id) ++
+             faction_views(state, group, cid, :shown) ++ mentor_level_again(state, group, cid)}
         end
     end
   end
@@ -221,7 +230,9 @@ defmodule BezgelorWorld.Group.Core do
   """
   def player_offline(state, cid) do
     case state.players[cid] do
-      %{online: true} = player ->
+      %{online: true} ->
+        {state, out0} = end_mentoring(state, cid)
+        player = state.players[cid]
         state = put_in(state.players[cid], %{player | online: false})
         {state, out1} = drop_invites_of(state, cid)
 
@@ -243,7 +254,7 @@ defmodule BezgelorWorld.Group.Core do
               {put_group(state, group), out}
           end
 
-        {state, out1 ++ out2}
+        {state, out0 ++ out1 ++ out2}
 
       _ ->
         {state, []}
@@ -795,6 +806,102 @@ defmodule BezgelorWorld.Group.Core do
     end
   end
 
+  @doc """
+  ClientGroupMentor (`GroupLib.AcceptMentoring`, not in NexusForever): `mentor`
+  plays at the level of `mentee`, a lower-level member online (retail mentoring).
+  The group hears it (ServerGroupMentor) and the mentor's zone scales it
+  (`{:mentor_level, ...}`, BezgelorWorld.LevelScaling). A mentor mentors one member
+  at a time: a new mentee replaces the old one.
+  """
+  def mentor(state, mentor, group_id, mentee) do
+    with %{} = group <- state.groups[group_id],
+         %{} <- group.members[mentor] || {:error, @mentoring_invalid_mentor},
+         true <- mentor != mentee || {:error, @mentoring_self},
+         %{} <- group.members[mentee] || {:error, @mentoring_invalid_mentee},
+         true <- online?(state, mentee) || {:error, @mentoring_invalid_mentee},
+         level when is_integer(level) <- mentee_level(state, mentee),
+         true <- level < (get_in(state.players, [mentor, :level]) || 1) ||
+                   {:error, @mentoring_invalid_mentee} do
+      {state, ended} = end_mentoring_as_mentor(state, mentor)
+      group = state.groups[group_id]
+      group = put_in(group.members[mentor][:mentee], mentee)
+      state = put_group(state, group)
+
+      packet = %ServerGroupMentor{
+        group_id: group_id,
+        member_index: group.members[mentor].index,
+        mentor: identity(mentor),
+        mentee: identity(mentee)
+      }
+
+      {state, ended ++ to_members(state, group, packet) ++ [{:mentor_level, mentor, level}]}
+    else
+      {:error, result} -> {state, [{:send, mentor, action_result(group_id, mentee, result)}]}
+      _ -> {state, [{:send, mentor, action_result(group_id, mentee, @invalid_group)}]}
+    end
+  end
+
+  @doc """
+  ClientGroupCancelMentoring (`GroupLib.CancelMentoring`): the mentor, or its
+  mentee, ends the mentoring it is part of.
+  """
+  def cancel_mentoring(state, cid, group_id) do
+    if group_of(state, cid) == group_id, do: end_mentoring(state, cid), else: {state, []}
+  end
+
+  # Every mentoring `cid` is part of ends: as mentor, or as someone's mentee.
+  defp end_mentoring(state, cid) do
+    {state, out} = end_mentoring_as_mentor(state, cid)
+
+    with group_id when group_id != nil <- group_of(state, cid),
+         %{} = group <- state.groups[group_id] do
+      group.members
+      |> Map.values()
+      |> Enum.filter(&(Map.get(&1, :mentee) == cid))
+      |> Enum.reduce({state, out}, fn m, {state, out} ->
+        {state, more} = end_mentoring_as_mentor(state, m.cid)
+        {state, out ++ more}
+      end)
+    else
+      _ -> {state, out}
+    end
+  end
+
+  defp end_mentoring_as_mentor(state, mentor) do
+    with group_id when group_id != nil <- group_of(state, mentor),
+         %{} = group <- state.groups[group_id],
+         %{mentee: mentee} = member when mentee != nil <- group.members[mentor] do
+      group = put_in(group.members[mentor], Map.delete(member, :mentee))
+      state = put_group(state, group)
+
+      packet = %ServerGroupMentor{
+        group_id: group_id,
+        member_index: member.index,
+        mentor: identity(mentor),
+        mentee: identity(mentee),
+        cancel: true
+      }
+
+      level = if online?(state, mentor), do: [{:mentor_level, mentor, nil}], else: []
+      {state, to_members(state, group, packet) ++ level}
+    else
+      _ -> {state, []}
+    end
+  end
+
+  # A mentor entering another zone is scaled there again (a zone keeps a player's
+  # effective level only while it is in it).
+  defp mentor_level_again(state, group, cid) do
+    with %{mentee: mentee} when mentee != nil <- group.members[cid],
+         level when is_integer(level) <- mentee_level(state, mentee) do
+      [{:mentor_level, cid, level}]
+    else
+      _ -> []
+    end
+  end
+
+  defp mentee_level(state, cid), do: get_in(state.players, [cid, :level])
+
   @doc "ClientGroupFlagsChanged (Group.SetGroupFlagsAsync): leader only; converting to a raid raises the size to 20."
   def set_flags(state, cid, group_id, flags) do
     {state, result, out} =
@@ -1233,11 +1340,13 @@ defmodule BezgelorWorld.Group.Core do
   # cleared) and GroupMemberRemovedHandler (ServerGroupRemove to the group, the
   # leaving member included).
   defp remove_member_now(state, group_id, cid, reason) do
+    {state, mentoring} = end_mentoring(state, cid)
     group = state.groups[group_id]
     remove = %ServerGroupRemove{group_id: group_id, target: identity(cid), reason: reason}
 
     out =
-      [{:send, cid, %ServerGroupLeave{group_id: group_id, reason: reason}}] ++
+      mentoring ++
+        [{:send, cid, %ServerGroupLeave{group_id: group_id, reason: reason}}] ++
         association(state, cid, 0) ++
         to_members(state, group, remove) ++ faction_views(state, group, cid, :real)
 
@@ -1249,6 +1358,13 @@ defmodule BezgelorWorld.Group.Core do
 
   # Group.DisbandAsync: every member gets ServerGroupLeave (Disband).
   defp disband(state, group_id) do
+    # Mentors scale back; the group's clients drop it with the group.
+    mentoring =
+      for %{cid: cid, mentee: mentee} <- Map.values(state.groups[group_id].members),
+          mentee != nil,
+          online?(state, cid),
+          do: {:mentor_level, cid, nil}
+
     group = state.groups[group_id]
 
     out =
@@ -1274,7 +1390,7 @@ defmodule BezgelorWorld.Group.Core do
         end
       )
 
-    {state, out}
+    {state, mentoring ++ out}
   end
 
   # A one-member group whose invite was declined or expired disbands (designed;
@@ -1487,8 +1603,19 @@ defmodule BezgelorWorld.Group.Core do
 
   # GroupCharacter from what we know of the player (NexusForever
   # GroupCharacterMappingExtensions).
-  defp character(state, %{cid: cid, index: index}),
-    do: character(state, cid) |> Map.put(:group_member_id, index)
+  defp character(state, %{cid: cid, index: index} = member) do
+    c = character(state, cid) |> Map.put(:group_member_id, index)
+
+    case Map.get(member, :mentee) do
+      nil ->
+        c
+
+      mentee ->
+        c
+        |> Map.put(:mentoring_target, identity(mentee))
+        |> Map.put(:effective_level, mentee_level(state, mentee) || c.level)
+    end
+  end
 
   defp character(state, cid) when is_integer(cid) do
     p = Map.get(state.players, cid, %{})

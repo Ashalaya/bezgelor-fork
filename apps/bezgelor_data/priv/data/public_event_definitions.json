@@ -106,11 +106,12 @@
     {
       "id": 49,
       "name": "Pikefall Expedition (Algoroc, Demonclaw Pass)",
-      "provenance": "guess", "basis": "partly: derived kill objectives (61 Stalagmight 18628, a static spawn; 218 Demonroot Stumpkin 22287 and 60's Rockgnasher Canimid 21809, spawned here as they have no spawn data); 59's supply depots and 60's mining drills are not built (guess: a Canimid kill counts 5 towards 60); the area (guess) is the kill objectives' WorldLocation2 16309 (radius 72.5) rounded to 75 m, not the event's WorldLocation2 15672, where \"Loftite\" Pike stands: quest 5284 is refused to members, so his spot is kept out of the area (126 m from its centre)",
-      "start": {"kind": "proximity"},
+      "provenance": "guess", "basis": "partly: derived kill objectives (61 Stalagmight 18628, a static spawn; 218 Demonroot Stumpkin 22287 and 60's Rockgnasher Canimid 21809, spawned here as they have no spawn data); 59's supply depots (type 28, a VirtualItemDeposit the client's own objective enum lacks) are left out of the event (omit) and 60's mining drills are not built (guess: a Canimid kill counts 5 towards 60); players crashed the client on joining the event, and the cause is not confirmed: the event starts only from a GM command (\"/c event start 49\") until a client run on the test server shows the join is safe, then its start goes back to proximity; the 10-minute bonus 214 runs beside the steps (bonus), as a step that waited for it could never open the Stalagmight: the bonus succeeds only when the event does; the area (guess) is the kill objectives' WorldLocation2 16309 (radius 72.5) rounded to 75 m, not the event's WorldLocation2 15672, where \"Loftite\" Pike stands: quest 5284 is refused to members, so his spot is kept out of the area (126 m from its centre)",
+      "start": {"kind": "script"},
       "anchor": [2864.3, -969.1, -3863.2],
       "radius": 75,
       "cooldown_ms": 600000,
+      "omit": [59],
       "units": [{"objective": 61, "creature_ids": [18628]}],
       "spawns": [
         {"creature_id": 22287, "count": 15, "radius": 35, "offset": [2.5, 1.3, 9.3]},
@@ -120,7 +121,8 @@
         "218": {"kill": [22287]},
         "60": {"kill": [21809], "amount": 5}
       },
-      "sequence": [[60, 218, 214], [61]],
+      "sequence": [[60, 218], [61]],
+      "bonus": [214],
       "may_fail": [214]
     },
     {

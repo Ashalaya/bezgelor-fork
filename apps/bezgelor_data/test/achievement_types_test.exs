@@ -18,7 +18,8 @@ defmodule BezgelorData.AchievementTypesTest do
 
   test "every other type has a reason" do
     assert {:script, _} = AchievementTypes.status(12)
-    assert {:tradeskill, _} = AchievementTypes.status(7)
+    assert AchievementTypes.status(7) == :implemented
+    assert AchievementTypes.status(80) == :implemented
     assert AchievementTypes.status(33) == :implemented
     assert AchievementTypes.status(35) == :implemented
     assert {:pvp, _} = AchievementTypes.status(87)

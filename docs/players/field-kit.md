@@ -76,12 +76,17 @@ short note about it, with what you can do meanwhile.
 
 The **Report a bug** page asks four short things:
 
-1. **What it is about**: a quest, combat, an item, a character in the world, and so on.
+1. **Choose an area.** For a Challenge, select **Challenges** just above **Something else**.
 2. **The details.** For a quest, your tracked quest is already picked; check it and say what
    went wrong. For combat, pick the ability from the ones you used last. For a creature or
    character, the Field Kit takes your target, or press **Pick in the world** and click on it.
 3. **What happened**, in your own words (up to 500 characters).
 4. **A last look** at what will be sent. Press **Send**.
+
+For **Challenges**, pick a name from the list or leave **Not listed or unsure** selected and press
+**Next**. Active Challenges appear first. You can report one that never started or that ended
+while you were typing. Include its name if you skipped the list. If you picked one, the server
+records its progress and time left when you send the report, provided it is still running.
 
 The window says your report was sent and shows its number, and shows *Sending your report...* while it
 goes. **My reports** lists your recent reports and what became
@@ -96,7 +101,8 @@ you are, your quest, your target and what you did last, and the same limits appl
 between reports, and a limit per hour).
 
 If the Field Kit can't reach the server, the bottom line says so, and your report goes through the
-game's own Report a Bug message instead. It still reaches us.
+game's own Report a Bug message instead. It still reaches us. The game files Challenge reports
+under **Other** and the Field Kit puts `[Challenge]` or the Challenge number at the start of the text.
 
 ## A problem you reported is fixed: please check it
 

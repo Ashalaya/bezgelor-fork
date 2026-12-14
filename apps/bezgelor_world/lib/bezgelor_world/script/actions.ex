@@ -43,7 +43,8 @@ defmodule BezgelorWorld.Script.Actions do
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
       `display_info:`, `outfit_info:` (as a world capture has them),
       `active_prop_id:` (the prop of the client's map the unit stands for: a
-      door's gate). The
+      door's gate), `loot: true` (a creature script's spawn is its owner's add
+      and drops no loot without it; a map script's always drops). The
       creature's own scripts load.
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
@@ -198,6 +199,7 @@ defmodule BezgelorWorld.Script.Actions do
       `{type, value}`
     * `{:remove_aura, who, spell4_id}` - take an aura off a player, or off the script's own
       creature (`:self`)
+    * `{:reset_cooldowns, who}` - end every running spell cooldown of players
     * `{:award, player, achievement_id}` - award a scripted achievement (Achievement type 12,
       which nothing in the event stream completes) to the players of `player`; one already
       completed is left as it is; `{:award, player, achievement_id, bit}` sets one row (`bit`, 0-31)

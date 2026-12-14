@@ -198,7 +198,8 @@ defmodule BezgelorWorld.E2E.EventSessionTest do
     client = chat(client, "!challenge advance 77 3")
     {client, 1} = expect_result(client, 77, 9)
     client = chat(client, "!challenge advance 77 2")
-    {client, 3} = expect_result(client, 77, 8)
+    # Completed carries the tier 0-based, like TierAchieved: 2 is gold (#1816).
+    {client, 2} = expect_result(client, 77, 8)
     {client, _} = TestClient.expect(client, :server_experience_gained, 30_000)
 
     assert eventually(fn -> match?(%{completion_count: 1, best_tier: 3}, BezgelorDb.Challenges.load(character.id)[77]) end)

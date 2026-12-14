@@ -31,6 +31,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
   stay refused and kept, as before (reports 1514, 1800).
   """
 
+  alias BezgelorData.{Loot, Store}
+
   @bag_types [449, 450, 451]
   @rucksacks [80_875, 80_876, 80_877, 80_878, 80_879, 80_880, 80_881, 80_882, 80_883, 80_884]
   @licences [{49_854, 1}, {49_979, 1}]
@@ -40,6 +42,16 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @omnibit 6
   @omnibit_bags %{84_948 => 25, 84_947 => 50, 84_623 => 20}
 
+  # Each tier repeats eleven named bags in this Item2 slot order. The eight crates follow.
+  @gear_slots {43, 57, 58, 60, 5, 6, 4, 3, 2, 1, 20}
+  @gear_upgrade 0.10
+
+  # The world-drop pool has no accessories. In each Item2 set they precede the class weapon
+  # by these offsets. Level six has only shield and implant there, with the other two in
+  # separate blocks in the same order as the weapons, keyed by {slot, quality}.
+  @accessory_offsets %{43 => 4, 57 => 3, 58 => 2, 60 => 1}
+  @level_six_blocks %{{57, 3} => 89_050, {57, 4} => 89_074, {58, 3} => 89_116, {58, 4} => 89_164}
+
   # A voucher's tooltip names an amount and what it is of ("Contains 500 Renown", "Right-click to claim
   # 50,000 Renown!"). Character currencies by CurrencyType id (the client's: BezgelorDb.Inventory.currency_field/1)
   # and the currency items the Chase events sell for (the item has the currency's name).
@@ -47,8 +59,10 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @voucher_items ["eko chit", "cogs sim-card", "big game buck", "krogg kash"]
   @voucher ~r/(\d[\d,]*)\s+(Renown|Elder Gems|Crafting Vouchers|Prestige|Glory|Eko Chits|CoGS Sim-Cards|Big Game Bucks|Krogg Kash)\b/i
 
+  @type gear :: {pos_integer() | :crate, pos_integer(), pos_integer()}
   @type contents :: %{
           optional(:omnibits) => non_neg_integer(),
+          optional(:gear) => gear(),
           items: [{non_neg_integer(), pos_integer()}],
           credits: non_neg_integer(),
           tokens: non_neg_integer(),
@@ -81,9 +95,29 @@ defmodule BezgelorWorld.Crafting.LootBags do
 
   @doc """
   The contents of a loot bag, or nil when no rule names them: a designed bag (the rucksacks, the token
-  sacks, the OmniBits bags when their switch is on) or a voucher (`voucher/1`) or a dye bag (`dye_bag/1`).
+  sacks, Challenger's gear, the OmniBits bags when their switch is on), a voucher (`voucher/1`)
+  or a dye bag (`dye_bag/1`).
   """
   @spec contents(non_neg_integer()) :: contents() | nil
+  def contents(id) when id in 85_149..85_244 do
+    case Store.get(:items, id) do
+      {:ok, %{type_id: 449, power_level: level, quality_id: quality}} ->
+        slot = if id >= 85_237, do: :crate, else: elem(@gear_slots, rem(id - 85_149, 11))
+
+        %{
+          items: [],
+          credits: 0,
+          tokens: 0,
+          currencies: [],
+          dye: nil,
+          gear: {slot, level, quality}
+        }
+
+      _ ->
+        nil
+    end
+  end
+
   def contents(item_id) do
     case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),
           omnibits_of(item_id)} do
@@ -110,6 +144,50 @@ defmodule BezgelorWorld.Crafting.LootBags do
           omnibits: 0
         }
     end
+  end
+
+  @doc "Roll one Challenger's reward for the opener's class, or nil if none fits."
+  @spec roll_gear(gear(), integer(), (-> float())) :: pos_integer() | nil
+  def roll_gear({slot, level, base}, class, rand) do
+    quality = if slot != :crate and rand.() < @gear_upgrade, do: base + 1, else: base
+    # Stay in the base world-drop tier. Level 50 also has much higher power drops.
+    power = level + 2 * (quality - 3)
+    pool = Loot.gear(quality, level, level) |> Enum.filter(&(&1.pl == power))
+
+    case gear_ids(pool, slot, class, level, quality) do
+      [] ->
+        nil
+
+      ids ->
+        count = length(ids)
+        id = Enum.at(ids, min(trunc(rand.() * count), count - 1))
+
+        case Store.get(:items, id) do
+          {:ok, %{required_level: ^level, quality_id: ^quality, power_level: ^power}} -> id
+          _ -> nil
+        end
+    end
+  end
+
+  defp gear_ids(pool, slot, class, level, quality) when is_map_key(@accessory_offsets, slot) do
+    weapons = pool |> Enum.filter(&(&1.family == 2)) |> Enum.sort_by(& &1.id)
+    block = if level == 6, do: @level_six_blocks[{slot, quality}]
+    offset = if level == 6 and slot == 43, do: 2, else: @accessory_offsets[slot]
+
+    # Index the full set (two weapons per class) before selecting the opener's pair.
+    for {weapon, index} <- Enum.with_index(weapons),
+        Loot.usable_by?(weapon, class),
+        is_nil(block) or length(weapons) == 12,
+        id = if(block, do: block + index, else: weapon.id - offset),
+        Store.get_item_slot(id) == slot,
+        do: id
+  end
+
+  defp gear_ids(pool, slot, class, _level, _quality) do
+    for item <- pool,
+        Loot.usable_by?(item, class),
+        slot == :crate or Store.get_item_slot(item.id) == slot,
+        do: item.id
   end
 
   @doc """

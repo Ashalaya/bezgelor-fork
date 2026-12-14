@@ -38,8 +38,6 @@ defmodule BezgelorWorld.Application do
     BezgelorWorld.InstanceGuard.enforce!()
     # Nor a test world (Arboria) as live or on live's database.
     BezgelorWorld.TestWorldGuard.enforce!()
-    # The testing server's joke store section: say whether it is on (production refuses it).
-    BezgelorWorld.Storefront.Jokes.announce()
     # The live events (holidays) that are on.
     BezgelorWorld.LiveEvents.announce()
     # Register world handlers with packet registry before starting supervision tree

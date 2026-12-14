@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.QuestUnitsOnGroundTest do
   @moduledoc """
-  Designed quest units that a player can reach stand on the ground (#960, #1082, #1607).
+  Designed quest units that a player can reach stand on the ground (#960, #1082, #1607, #1271).
 
   The generator (tools/designed_spawns/generate.py) put some units on their objective's marker
   ring at the marker's height. Where the marker is below the terrain (WorldLocation2 23696 of
@@ -23,7 +23,9 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
   @cases [
     {22, [30_817, 30_818, 30_819, 30_820, 30_821], "The Storm's Power (6576): storm emitters"},
     {51, [22_696, 22_697, 22_698, 22_699], "Burn the Vermin Out (5360): Alpha and Bravo turrets"},
-    {51, [17_359, 17_361, 22_312, 22_313, 22_318], "Skywatch Must Hold (4733): the Skywatch foes"}
+    {51, [17_359, 17_361, 22_312, 22_313, 22_318],
+     "Skywatch Must Hold (4733): the Skywatch foes"},
+    {1061, [38_720], "Radiant Beta Down (7668): the Big Bored Barrel"}
   ]
 
   for {world, creatures, what} <- @cases do

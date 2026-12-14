@@ -14,10 +14,18 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger do
 
   @stat_level 10
 
+  # Stat 11, MentorLevel in NexusForever: the level a scaled player plays at.
+  # Client check: 11 = 10 on a level 50 player gives GetBasicStats().nEffectiveLevel
+  # 10, GetLevel() 10 and IsMentoring() true; 0 clears it. Stat 13 does nothing.
+  @stat_mentor_level 11
+
   @stat_sheathed 15
 
   @doc "Stat Level."
   def stat_level, do: @stat_level
+
+  @doc "Stat MentorLevel (NexusForever's name): the effective level of a scaled player."
+  def stat_mentor_level, do: @stat_mentor_level
 
   @doc "Stat Sheathed: 0 weapons out, 1 sheathed."
   def stat_sheathed, do: @stat_sheathed

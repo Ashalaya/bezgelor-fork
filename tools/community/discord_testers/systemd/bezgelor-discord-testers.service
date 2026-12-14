@@ -1,0 +1,12 @@
+# One run of the Discord tester sync (tools/community/discord_testers/README.md). Started by the timer.
+# Install: copy both units to ~/.config/systemd/user/, then
+#   systemctl --user daemon-reload && systemctl --user enable --now bezgelor-discord-testers.timer
+# The service runs with --apply; run the script by hand without it first and read the dry run.
+[Unit]
+Description=Bezgelor: Discord tester role to PTR testers
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/bezgelor-tools/discord_testers/discord_testers.py --apply --env-file %h/.config/bezgelor/discord-testers.env
+TimeoutStartSec=10min

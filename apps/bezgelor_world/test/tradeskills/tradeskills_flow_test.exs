@@ -107,12 +107,31 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert %{xp: 20} = Enum.find(Tradeskills.list(cid), &(&1.tradeskill_id == @technologist))
     end
 
+    test "the achievement event counts crafts, not the items they make", %{character: c, cid: cid} do
+      {:ok, _} = Registry.register(BezgelorWorld.Progress.Registry, cid, nil)
+      {satchel, _, 0} = SupplySatchel.add(%{}, 14_781, 10)
+      Db.put_satchel(cid, satchel)
+      give(cid, 14_426, 20)
+
+      # schematic 2958 makes 5 of item 14_978 per craft
+      assert {:ok, _} = Crafting.auto_craft(ctx(c), %{schematic_id: 2958, station_unit_id: 1, count: 1})
+      assert_receive {:progress, {:craft, 14_978, 1}}
+      assert {:ok, _} = Crafting.auto_craft(ctx(c), %{schematic_id: 2958, station_unit_id: 1, count: 2})
+      assert_receive {:progress, {:craft, 14_978, 2}}
+    end
+
     test "missing materials change nothing", %{character: c, cid: cid} do
       give(cid, 14_426, 5)
       Db.put_satchel(cid, %{11 => 1})
       assert {:error, :missing_materials} = Crafting.auto_craft(ctx(c), %{schematic_id: 2958, station_unit_id: 1, count: 1})
       assert count(cid, 14_426) == 5
       assert SupplySatchel.load(cid) == %{11 => 1}
+    end
+
+    # Report 2462: a craft the client still shows and the server does not keep (a refused rune craft)
+    # is cleared by ClientCraftingAbandon with the empty ServerCraftingCurrentCraft, not silence.
+    test "abandon with no craft on the server still clears the client's craft", %{character: c} do
+      assert {:ok, [%P.ServerCraftingCurrentCraft{}]} = Crafting.abandon(ctx(c))
     end
 
     test "full bags roll the whole order back", %{character: c, cid: cid} do

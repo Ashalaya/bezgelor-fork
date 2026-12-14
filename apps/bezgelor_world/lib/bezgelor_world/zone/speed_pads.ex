@@ -49,6 +49,15 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   jump of its apex, and the rider's client makes the jump from the ForcedMove row in ServerSpellGo
   (`BezgelorWorld.Spell.SupportEffects`).
 
+  **Waterspouts.** The Celestion waterspouts (records of kind "waterspout") are `on_foot`: any player who crosses one is launched by a jump spell of the existing
+  pad kind (82854 for the Big Waterspout 34306, 82554 for 33102), cast on the rider as a jump pad's is, so the
+  spell's self-target kind 11 row is the jump. The telegraph trampoline of the spout (38247, 36349) is not used:
+  its telegraph flags exclude the caster. A record with `activates: true` also has its launch counted as the
+  activation of its unit for the quest log: `moved/7`'s `launched` callback runs after the cast
+  (`Zone.Instance.launched_by_spout/3`, through `use_unit/3`, so the unit must be in the rider's view). Only the
+  Big Waterspout 34306 has it, its TargetGroup being the only one 7028's step 13659 names. The re-trigger cooldown
+  of a spout is its spell's longest effect duration (`cooldown/1`).
+
   **On foot.** A pad whose record says `on_foot: true` fires for a player who is not mounted too:
   the Loftite Crystals of Algoroc's Loftite Cliffs (Creature2 13120), which give the cliffs' jump
   buff (Spell4 29931, JumpHeight) to a player who jumps through one (a guess, see the record's
@@ -106,7 +115,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           moving: boolean(),
           despawn: boolean(),
           path: String.t() | nil,
-          center_height: float()
+          center_height: float(),
+          activates: boolean()
         }
 
   @doc "Is the feature on? `config :bezgelor_world, :speed_pads, false` turns it off."
@@ -303,17 +313,26 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           tuple(),
           tuple(),
           (map(), non_neg_integer() -> map()),
-          (map(), non_neg_integer() -> map())
+          (map(), non_neg_integer() -> map()),
+          (map(), pad() -> map())
         ) :: map()
-  def moved(state, guid, from, to, cast, despawn \\ fn state, _pad_guid -> state end) do
+  def moved(
+        state,
+        guid,
+        from,
+        to,
+        cast,
+        despawn \\ fn state, _pad_guid -> state end,
+        launched \\ fn state, _pad -> state end
+      ) do
     case state.player_info[guid] do
       # Carried here by a teleport (`arrived/2`): the straight line from where it was is not a path it took.
       %{speed_pad_arrived: true} = info ->
         state = put_in(state.player_info[guid], Map.delete(info, :speed_pad_arrived))
-        check_move(state, guid, to, to, cast, despawn)
+        check_move(state, guid, to, to, cast, despawn, launched)
 
       _ ->
-        check_move(state, guid, from, to, cast, despawn)
+        check_move(state, guid, from, to, cast, despawn, launched)
     end
   end
 
@@ -343,7 +362,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     end
   end
 
-  defp check_move(state, guid, from, to, cast, despawn) do
+  defp check_move(state, guid, from, to, cast, despawn, launched) do
     with [_ | _] = pads <- near(state, from, to),
          %{ghost: nil} = info <- Map.get(state.player_info, guid),
          now = System.monotonic_time(:millisecond),
@@ -358,7 +377,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         |> Enum.filter(&live?(state, &1))
         |> due(info, :speed_pads, now)
 
-      if fired == [], do: state, else: fire(state, guid, info, fired, cast, despawn)
+      if fired == [], do: state, else: fire(state, guid, info, fired, cast, despawn, launched)
     else
       _ -> state
     end
@@ -406,7 +425,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
   defp located(_state, pad, _now), do: pad
 
-  defp fire(state, guid, info, fired, cast, despawn) do
+  defp fire(state, guid, info, fired, cast, despawn, launched) do
     fired_pads = Enum.map(fired, & &1.pad)
 
     Logger.debug(
@@ -424,7 +443,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
     Enum.reduce(fired_pads, state, fn pad, state ->
       state = cast.(state, pad.spell4_id)
-      if Map.get(pad, :despawn, false), do: despawn.(state, pad.guid), else: state
+      state = if Map.get(pad, :despawn, false), do: despawn.(state, pad.guid), else: state
+      if Map.get(pad, :activates, false), do: launched.(state, pad), else: state
     end)
   end
 
@@ -502,7 +522,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         moving: Map.get(record, :moving) == true,
         despawn: Map.get(record, :despawn) == true,
         path: Map.get(record, :path),
-        center_height: height
+        center_height: height,
+        activates: Map.get(record, :activates) == true
       }
     else
       _ -> nil

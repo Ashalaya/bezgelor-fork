@@ -19,7 +19,7 @@ defmodule BezgelorWorld.Perf.HoloCryptCacheTest do
           _ -> 0.0
         end
 
-      %{position: {x / 1, y / 1, z / 1}, yaw: yaw}
+      %{position: {x / 1, y / 1, z / 1}, yaw: yaw, zone_id: s.area_id}
     end
   end
 

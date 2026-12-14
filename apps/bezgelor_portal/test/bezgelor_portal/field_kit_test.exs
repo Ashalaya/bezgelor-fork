@@ -206,7 +206,7 @@ defmodule BezgelorPortal.FieldKitTest do
 
     lua =
       Enum.map_join(
-        ~w(Config.lua Errors.lua Json.lua Link.lua Tester.lua Wizard.lua Quests.lua Retest.lua News.lua Settings.lua Tracker.lua FieldKit.lua),
+        ~w(Config.lua Errors.lua Json.lua Link.lua Tester.lua Wizard.lua Quests.lua Retest.lua Testing.lua News.lua Settings.lua Tracker.lua FieldKit.lua),
         "\n",
         &file/1
       )
@@ -269,7 +269,7 @@ defmodule BezgelorPortal.FieldKitTest do
     case {System.find_executable("luac5.1"), System.find_executable("lua5.1")} do
       {luac, lua} when is_binary(luac) and is_binary(lua) ->
         for name <-
-              ~w(Config.lua Errors.lua Json.lua Link.lua Tester.lua Wizard.lua Quests.lua Retest.lua News.lua Settings.lua Tracker.lua FieldKit.lua) do
+              ~w(Config.lua Errors.lua Json.lua Link.lua Tester.lua Wizard.lua Quests.lua Retest.lua Testing.lua News.lua Settings.lua Tracker.lua FieldKit.lua) do
           assert {_, 0} =
                    System.cmd(luac, ["-p", Path.join(@addon, name)], stderr_to_stdout: true)
         end

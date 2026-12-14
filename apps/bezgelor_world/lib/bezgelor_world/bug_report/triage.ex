@@ -16,12 +16,13 @@ defmodule BezgelorWorld.BugReport.Triage do
 
   `group/1` puts reports together by the first key that applies:
 
-  1. the same quest and the same stuck objective (the first objective of the quest that is not
+  1. the same selected challenge (a challenge report without a selection stays on its own);
+  2. the same quest and the same stuck objective (the first objective of the quest that is not
      done in the report's context; reports about the same quest with different stuck objectives
      are different problems and stay apart);
-  2. the same ability (combat reports that picked one);
-  3. the same target creature;
-  4. otherwise each report is its own group.
+  3. the same ability (combat reports that picked one);
+  4. the same target creature;
+  5. otherwise each report is its own group.
 
   ## Guesses
 
@@ -36,7 +37,7 @@ defmodule BezgelorWorld.BugReport.Triage do
   """
 
   alias BezgelorDb.BugReports
-  alias BezgelorWorld.BugReport.{Bead, Br}
+  alias BezgelorWorld.BugReport.{Bead, Br, Challenges}
 
   @default_delta "docs/community/wildstar-delta.md"
 
@@ -82,6 +83,14 @@ defmodule BezgelorWorld.BugReport.Triage do
   @doc "The duplicate-grouping key of an item."
   @spec key(map()) :: tuple()
   def key(%{report: nil, bead: bead}), do: {:bead, bead["id"]}
+
+  # The target captured when the player filed may have nothing to do with the challenge.
+  def key(%{report: %{area: "challenge"} = r}) do
+    case get_in(r.context, ["challenge", "id"]) do
+      nil -> {:report, r.id}
+      id -> {:challenge, id}
+    end
+  end
 
   def key(%{report: r}) do
     cond do
@@ -193,6 +202,7 @@ defmodule BezgelorWorld.BugReport.Triage do
   @spec terms(map()) :: [String.t()]
   def terms(%{context: ctx} = report) do
     quest = get_in(ctx, ["quest"]) || %{}
+    challenge = get_in(ctx, ["challenge"]) || %{}
     target = get_in(ctx, ["target"]) || %{}
 
     objective_ids = for o <- quest["objectives"] || [], do: "objective #{o["id"]}"
@@ -201,10 +211,12 @@ defmodule BezgelorWorld.BugReport.Triage do
       for c <- ctx["recent_casts"] || [], c["ability_id"] == report.ability_id, is_binary(c["ability"]), do: c["ability"]
 
     ids =
-      if(report.quest_id, do: ["quest #{report.quest_id}", "quest giver #{report.quest_id}"], else: []) ++
+      if(challenge["id"], do: ["challenge #{challenge["id"]}"], else: []) ++
+        if(report.quest_id, do: ["quest #{report.quest_id}", "quest giver #{report.quest_id}"], else: []) ++
         if(report.target_creature_id, do: ["creature #{report.target_creature_id}", "giver #{report.target_creature_id}"], else: [])
 
-    ([quest["title"], target["name"]] ++ objective_ids ++ Enum.take(casts, 1) ++ ids)
+    ([challenge["title"], quest["title"], target["name"]] ++
+       objective_ids ++ Enum.take(casts, 1) ++ ids)
     |> Enum.filter(&(is_binary(&1) and String.length(&1) >= 5))
     |> Enum.uniq()
   end
@@ -258,6 +270,7 @@ defmodule BezgelorWorld.BugReport.Triage do
     header <> "\n" <> body
   end
 
+  defp describe_key({:challenge, id}), do: "challenge #{id}"
   defp describe_key({:quest, quest_id, nil}), do: "quest #{quest_id}"
   defp describe_key({:quest, quest_id, objective}), do: "quest #{quest_id}, stuck at objective #{objective}"
   defp describe_key({:ability, id}), do: "ability #{id}"
@@ -272,12 +285,14 @@ defmodule BezgelorWorld.BugReport.Triage do
 
   defp render_item(%{report: r, bead: bead}, index) do
     quest = get_in(r.context, ["quest"])
+    challenge = get_in(r.context, ["challenge"])
 
     lines =
       [
         "  #{bead["id"]}  report #{r.id}  #{bead["title"]}",
         "    area #{r.area}, #{r.source}, #{r.inserted_at |> DateTime.truncate(:second) |> DateTime.to_iso8601()}",
         quest && "    quest #{quest["title"]} (#{quest["id"]}) #{quest["state"]}: " <> objectives(quest),
+        challenge && "    #{Challenges.label(challenge)}, #{Challenges.summary(challenge)}",
         "    wrote: " <> inspect(r.description),
         "    log: #{length(r.context["log"] || [])} lines, events: #{length(r.context["events"] || [])}; full context: /admin/bug-reports/#{r.id}"
       ] ++ guess_lines(r, index)
