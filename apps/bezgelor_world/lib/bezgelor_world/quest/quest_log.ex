@@ -616,7 +616,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   death, both count for the ActivateEntity objective "Use the rockets to kill Murgh") counts once.
   Nothing is recorded: a unit dies once a life.
   """
-  @spec objective_update_unless_used(t(), (non_neg_integer(), map() -> boolean()), integer(), term()) ::
+  @spec objective_update_unless_used(t(), (non_neg_integer(), map() -> boolean()), progress(), term()) ::
           {:ok, t(), [event()]}
   def objective_update_unless_used(log, match?, progress, nil),
     do: objective_update_matching(log, match?, progress)

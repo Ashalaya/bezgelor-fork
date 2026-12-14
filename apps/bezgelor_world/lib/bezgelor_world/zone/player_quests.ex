@@ -915,7 +915,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       ObjectiveRules.matches?(o, {:kill, creature_id}, groups) and imbuement_worn?(info, quest_id)
     end
 
-    run(info, :kill, creature_id, QuestLog.objective_update_unless_used(log(info), match?, 1, unit_key))
+    # A kill carries its creature, so a dynamic kill objective weighs it (`credit_unit/6`).
+    result = QuestLog.objective_update_unless_used(log(info), match?, {:kill, creature_id}, unit_key)
+    run(info, :kill, creature_id, result)
   end
 
   defp credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit) do
