@@ -59,8 +59,9 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
   end
 
   test "a demonstration at a researcher counts that researcher once", %{id: id, zone: zone} do
-    guid = at_step(zone, id, [1, 0], @at_researchers)
-    {creature_id, position} = Enum.at(@researchers, 2)
+    {creature_id, {x, y, z} = position} = Enum.at(@researchers, 2)
+    # 1 m from this researcher, more than 14 m from the others.
+    guid = at_step(zone, id, [1, 0], {x + 1.0, y, z})
     researcher = unit_at(zone, creature_id, position)
 
     cast(zone, guid, @loading, researcher, 1)
