@@ -13,14 +13,11 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 - Dungeons and adventures: Rally to Group Level, and every normal run from the Group Finder, now scale higher-level players down to the instance level, and Mentor scales you down to a lower group member. (Community contribution)
 - You can now report Challenges in the Field Kit or chat. Pick a Challenge from the list or describe one that never started.
-- Testers on the Arboria test world have a Testing tab in the Field Kit. It lists the cases that still need their result, most important first, sets a case up with one press and takes a Pass or a Fail with a note.
-
-**Website**
-
 - Chat Moderation has a new shadow mode for mutes.
 
-- Field Kit 1.1.14: Testers on the Arboria test world have a Testing tab: the cases that still need their result, most important first, a Set up button for each step, and Pass or Fail with a note.
-- Field Kit 1.1.14: The bug report wizard can report a challenge, with an optional list to pick it from.
+**Field Kit 1.1.14**
+
+- Testers on the Arboria test world have a Testing tab: the cases that still need their result, most important first, a Set up button for each step, and Pass or Fail with a note.
 
 ### ⬆️ Improvements
 
@@ -75,6 +72,19 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Search and Rescue can be handed in to Micah Ferrystone in the core of the Ethereal Hollow.
 - in A Loyal Subject, the forcefield around Scientist Bizi drops for Dominion players when its controls are deactivated.
 - the Spider Burrow in Sylvan Glade takes players into Shadow Queen's Den and back.
+- Admin pop-ups (ban, teleport, rename, level, currency, item) open again.
+- Interrupting a creature's multi-phase cast now gives a Moment of Opportunity and ends its cast bar.
+- Medic AMP Danger Zone now gives its Empower near a foe, and the Warrior AMPs Fortitude, No Escape and Recklessness now give their bonuses.
+- Charged Shot and other charge-and-release abilities now fire the moment the key is released, without a short delay.
+- A craft the server cannot finish, such as a rune craft without its materials, now ends with a failure instead of leaving the crafting window stuck, so you can craft again.
+- Tech tree entries that need other entries finished, such as Elemental Logic Theory, now complete, and characters who already finished them are credited at their next login.
+- Tradeskills you are given with a level, such as Cooking and Runecrafting, now complete their first entry in the tech tree, and characters who already have them are credited at their next login.
+- Waking at a Holo-Crypt or using unstuck in Galeras now places the player at a Holo-Crypt or Transmat Terminal in Galeras, not one in Algoroc.
+- A guild leader can now rename their own rank.
+- Visiting another player's house from inside your own house now takes you to their house.
+- The friends list no longer shows an addon error when a friend logs in or changes zone.
+- Store packs that contain several of an item, such as key and flask packs, now deliver every item in the pack.
+- The Deradune Watch reputation vendor Mika can now be interacted with and sells items.
 
 **Spellslinger**
 
@@ -136,65 +146,13 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Walking into the Pikefall Expedition area in Algoroc no longer crashes the game. The event stays switched off until it has been checked in the game.
 - The elevators at Exo-Site N22 in Celestion and on the excavation cliff in Algoroc are back and carry players up and down.
 - Lifts now have one car at each end, instead of a second car that never moved.
-
-**Website**
-
-- Admin pop-ups (ban, teleport, rename, level, currency, item) open again.
-
-**Challenges**
-
 - Everything's Coming Up Radishes: pulling a Wiggleroot Radish now counts toward the challenge.
 - Challenges now announce the rank you finished on instead of the next one up.
-
-**Combat**
-
-- Interrupting a creature's multi-phase cast now gives a Moment of Opportunity and ends its cast bar.
-- Medic AMP Danger Zone now gives its Empower near a foe, and the Warrior AMPs Fortitude, No Escape and Recklessness now give their bonuses.
-- Charged Shot and other charge-and-release abilities now fire the moment the key is released, without a short delay.
-
-**Crafting**
-
-- A craft the server cannot finish, such as a rune craft without its materials, now ends with a failure instead of leaving the crafting window stuck, so you can craft again.
-- Tech tree entries that need other entries finished, such as Elemental Logic Theory, now complete, and characters who already finished them are credited at their next login.
-- Tradeskills you are given with a level, such as Cooking and Runecrafting, now complete their first entry in the tech tree, and characters who already have them are credited at their next login.
-
-**Creatures**
-
 - An NPC at Exo-Site N22 in Celestion, and the fleeing settlers in an Everstar quest, no longer vanish a moment after appearing.
-
-**Death**
-
-- Waking at a Holo-Crypt or using unstuck in Galeras now places the player at a Holo-Crypt or Transmat Terminal in Galeras, not one in Algoroc.
-
-**Guilds**
-
-- A guild leader can now rename their own rank.
-
-**Housing**
-
-- Visiting another player's house from inside your own house now takes you to their house.
-
-**Interface**
-
-- The friends list no longer shows an addon error when a friend logs in or changes zone.
-
-**Paths**
-
 - Scientist scanbots now recognise scan targets that come into view after the bot is summoned.
 - A Scientist's scanbot is now cleared when the player dies, so the next press summons a new one.
-
-**Store**
-
-- Store packs that contain several of an item, such as key and flask packs, now deliver every item in the pack.
-
-**Vehicles**
-
 - Players are no longer left attached to an invisible vehicle when it is destroyed or despawns while they ride it.
 - Activating a vehicle, such as the Corpse Rider hoverbike in Road Kill, now boards it, and the rider is set down again after five seconds.
-
-**Vendors**
-
-- The Deradune Watch reputation vendor Mika can now be interacted with and sells items.
 
 ### ⚠️ Known Issues
 
@@ -510,7 +468,10 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Engineer bots and other class pets no longer attack crates, terminals, mailboxes and other objects you click to use. (Reported by players)
 - Protogames Academy: Gromka the Flamewitch and Iruki Boldbeard have been reworked, and the standing exit portals are gone. Leave by the Exit Panel, /c leave, or at the end of the run. (Community contribution)
 - Creatures stand at their attack's reach and are no longer pushed back when you walk into them. Ranged attacks are used from where the creature stands. (Community contribution)
-- Field Kit 1.1.13: The Field Kit's entries in the quest tracker's right-click menu are now placed above the game's own.
+
+**Field Kit 1.1.13**
+
+- The Field Kit's entries in the quest tracker's right-click menu are now placed above the game's own.
 
 ### 🔧 Fixes
 
@@ -1130,7 +1091,10 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 ### ⬆️ Improvements
 
 - In By Leaps and Bounds, Shoveljaw Boulderbacks and Crushers drop Pure Loftite Fragments too, as well as the loftite crystals you jump through.
-- Field Kit 1.1.12: The News tab shows only the release notes. The fixes you helped with are checked in My reports, under Report a bug.
+
+**Field Kit 1.1.12**
+
+- The News tab shows only the release notes. The fixes you helped with are checked in My reports, under Report a bug.
 
 ### 🔧 Fixes
 
@@ -1140,8 +1104,11 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - In the Tradeskill Hub's first gathering missions, equipping your new pickaxe, chainsaw or relic blaster now completes the Equip step, even if you equipped it before taking the mission, so the mission can be handed in.
 - A quest you took with full bags and never got its quest item for, such as the grenades of Fiery Vengeance or the railgun of Up, Up, and Away, now gives you that item as soon as you make room in your bags or move to another zone.
 - Health comes back out of combat again near creatures that cannot reach you: a creature that is stuck and cannot reach you lets go after 10 seconds and goes home. One that is chasing you keeps chasing.
-- Field Kit 1.1.12: Report rows show what you wrote in full, wrapped at word breaks, instead of cut into lines of the wrong length.
-- Field Kit 1.1.12: News release notes and the report rows no longer fail with a Config.lua error when they draw.
+
+**Field Kit 1.1.12**
+
+- Report rows show what you wrote in full, wrapped at word breaks, instead of cut into lines of the wrong length.
+- News release notes and the report rows no longer fail with a Config.lua error when they draw.
 
 ## 2026-10-23: Field Kit connects, release notes on the News tab
 
@@ -1149,16 +1116,22 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 - /c news shows the release notes and the fixes you helped with, for everyone.
 - On the testing server every player has the tester tools for their own character: quest setup, teleport to a quest, level, revive and killing the creature they target.
-- Field Kit 1.1.9: The Field Kit connects to the server in the game.
-- Field Kit 1.1.9: Settings has a Welcome window choice: always, only when a daily reward is waiting, or never.
+
+**Field Kit 1.1.9**
+
+- The Field Kit connects to the server in the game.
+- Settings has a Welcome window choice: always, only when a daily reward is waiting, or never.
 
 ### ⬆️ Improvements
 
 - The realm list and /c help say which server you are on, for example Bezgelor - Testing, and mail about your bug report names the server you reported it on.
-- Field Kit 1.1.9: Release notes are cards: the date and title, then what the server changed and what the Field Kit changed, each as a list. A card grows to fit its words.
-- Field Kit 1.1.9: The News tab opens first, with the release notes above the fixes you helped with.
-- Field Kit 1.1.9: A request shows a loading line while it waits. A long wait for the game's send budget says how long.
-- Field Kit 1.1.9: Report rows say what you wrote, the target or category, the date filed, and the report number in the tooltip.
+
+**Field Kit 1.1.9**
+
+- Release notes are cards: the date and title, then what the server changed and what the Field Kit changed, each as a list. A card grows to fit its words.
+- The News tab opens first, with the release notes above the fixes you helped with.
+- A request shows a loading line while it waits. A long wait for the game's send budget says how long.
+- Report rows say what you wrote, the target or category, the date filed, and the report number in the tooltip.
 
 ### 🔧 Fixes
 
@@ -1171,21 +1144,30 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Quest items leave you when you abandon the quest, and starter items drop only for a character who can take that quest.
 - In The Face of Justice, Pyrius Octavian turns on you once you confront him, so you can bring him to justice.
 - In Blinding Light, leaving the Recombination Chamber completes its step.
-- Field Kit 1.1.9: The Welcome window choices are one group, and the one you pick is kept.
+
+**Field Kit 1.1.9**
+
+- The Welcome window choices are one group, and the one you pick is kept.
 
 ## 2026-10-22: Escorts and tours, combat fixes, and the Field Kit
 
 ### ✨ New Features
 
 - /c why quest explains a quest step by step, with its units and where they are; /c known lists the known issues.
-- Field Kit 1.0.1: The Field Kit, our add-on for testing and bug reports, is on the download page with its guides.
-- Field Kit 1.0.1: Why, known issues and fixes to check appear in the add-on and in the quest tracker.
-- Field Kit 1.0.1: Right-click a quest on the Quests page for the tracker's menu entries.
+
+**Field Kit 1.0.1**
+
+- The Field Kit, our add-on for testing and bug reports, is on the download page with its guides.
+- Why, known issues and fixes to check appear in the add-on and in the quest tracker.
+- Right-click a quest on the Quests page for the tracker's menu entries.
 
 ### ⬆️ Improvements
 
 - A targeted hit misses when terrain covers the line to its target as the hit lands.
-- Field Kit 1.0.1: One status line at the top, every tab explained, and the Tester tab waits until the server answers.
+
+**Field Kit 1.0.1**
+
+- One status line at the top, every tab explained, and the Tester tab waits until the server answers.
 
 ### 🔧 Fixes
 
@@ -1195,8 +1177,11 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Area spells take their target limit from the game data, so Mending Probes heal yourself and up to four allies.
 - Friendly To All creatures that no quest asks you to kill stay at peace.
 - Heals over time heal friendly creatures, and a square area reaches the units on its corner lines.
-- Field Kit 1.0.1: The Field Kit joins its channel to the server even when the game's windows load late, and reports its own errors to the server as bug reports.
-- Field Kit 1.0.1: Tooltips appear at the cursor, not over the chat window.
+
+**Field Kit 1.0.1**
+
+- The Field Kit joins its channel to the server even when the game's windows load late, and reports its own errors to the server as bug reports.
+- Tooltips appear at the cursor, not over the chat window.
 
 ## 2026-10-21: Portals, death, loot and spells
 

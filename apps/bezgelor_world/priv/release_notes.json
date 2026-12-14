@@ -14,12 +14,8 @@
         "group": "Everyone"
       },
       {
-        "text": "Testers on the Arboria test world have a Testing tab in the Field Kit. It lists the cases that still need their result, most important first, sets a case up with one press and takes a Pass or a Fail with a note.",
-        "group": "Everyone"
-      },
-      {
         "text": "Chat Moderation has a new shadow mode for mutes.",
-        "group": "Website"
+        "group": "Everyone"
       }
     ],
     "improved": [
@@ -179,6 +175,58 @@
       },
       {
         "text": "the Spider Burrow in Sylvan Glade takes players into Shadow Queen's Den and back.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Admin pop-ups (ban, teleport, rename, level, currency, item) open again.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Interrupting a creature's multi-phase cast now gives a Moment of Opportunity and ends its cast bar.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Medic AMP Danger Zone now gives its Empower near a foe, and the Warrior AMPs Fortitude, No Escape and Recklessness now give their bonuses.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Charged Shot and other charge-and-release abilities now fire the moment the key is released, without a short delay.",
+        "group": "Everyone"
+      },
+      {
+        "text": "A craft the server cannot finish, such as a rune craft without its materials, now ends with a failure instead of leaving the crafting window stuck, so you can craft again.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Tech tree entries that need other entries finished, such as Elemental Logic Theory, now complete, and characters who already finished them are credited at their next login.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Tradeskills you are given with a level, such as Cooking and Runecrafting, now complete their first entry in the tech tree, and characters who already have them are credited at their next login.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Waking at a Holo-Crypt or using unstuck in Galeras now places the player at a Holo-Crypt or Transmat Terminal in Galeras, not one in Algoroc.",
+        "group": "Everyone"
+      },
+      {
+        "text": "A guild leader can now rename their own rank.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Visiting another player's house from inside your own house now takes you to their house.",
+        "group": "Everyone"
+      },
+      {
+        "text": "The friends list no longer shows an addon error when a friend logs in or changes zone.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Store packs that contain several of an item, such as key and flask packs, now deliver every item in the pack.",
+        "group": "Everyone"
+      },
+      {
+        "text": "The Deradune Watch reputation vendor Mika can now be interacted with and sells items.",
         "group": "Everyone"
       },
       {
@@ -380,84 +428,32 @@
         "group": "World"
       },
       {
-        "text": "Admin pop-ups (ban, teleport, rename, level, currency, item) open again.",
-        "group": "Website"
-      },
-      {
         "text": "Everything's Coming Up Radishes: pulling a Wiggleroot Radish now counts toward the challenge.",
-        "group": "Challenges"
+        "group": "World"
       },
       {
         "text": "Challenges now announce the rank you finished on instead of the next one up.",
-        "group": "Challenges"
-      },
-      {
-        "text": "Interrupting a creature's multi-phase cast now gives a Moment of Opportunity and ends its cast bar.",
-        "group": "Combat"
-      },
-      {
-        "text": "Medic AMP Danger Zone now gives its Empower near a foe, and the Warrior AMPs Fortitude, No Escape and Recklessness now give their bonuses.",
-        "group": "Combat"
-      },
-      {
-        "text": "Charged Shot and other charge-and-release abilities now fire the moment the key is released, without a short delay.",
-        "group": "Combat"
-      },
-      {
-        "text": "A craft the server cannot finish, such as a rune craft without its materials, now ends with a failure instead of leaving the crafting window stuck, so you can craft again.",
-        "group": "Crafting"
-      },
-      {
-        "text": "Tech tree entries that need other entries finished, such as Elemental Logic Theory, now complete, and characters who already finished them are credited at their next login.",
-        "group": "Crafting"
-      },
-      {
-        "text": "Tradeskills you are given with a level, such as Cooking and Runecrafting, now complete their first entry in the tech tree, and characters who already have them are credited at their next login.",
-        "group": "Crafting"
+        "group": "World"
       },
       {
         "text": "An NPC at Exo-Site N22 in Celestion, and the fleeing settlers in an Everstar quest, no longer vanish a moment after appearing.",
-        "group": "Creatures"
-      },
-      {
-        "text": "Waking at a Holo-Crypt or using unstuck in Galeras now places the player at a Holo-Crypt or Transmat Terminal in Galeras, not one in Algoroc.",
-        "group": "Death"
-      },
-      {
-        "text": "A guild leader can now rename their own rank.",
-        "group": "Guilds"
-      },
-      {
-        "text": "Visiting another player's house from inside your own house now takes you to their house.",
-        "group": "Housing"
-      },
-      {
-        "text": "The friends list no longer shows an addon error when a friend logs in or changes zone.",
-        "group": "Interface"
+        "group": "World"
       },
       {
         "text": "Scientist scanbots now recognise scan targets that come into view after the bot is summoned.",
-        "group": "Paths"
+        "group": "World"
       },
       {
         "text": "A Scientist's scanbot is now cleared when the player dies, so the next press summons a new one.",
-        "group": "Paths"
-      },
-      {
-        "text": "Store packs that contain several of an item, such as key and flask packs, now deliver every item in the pack.",
-        "group": "Store"
+        "group": "World"
       },
       {
         "text": "Players are no longer left attached to an invisible vehicle when it is destroyed or despawns while they ride it.",
-        "group": "Vehicles"
+        "group": "World"
       },
       {
         "text": "Activating a vehicle, such as the Corpse Rider hoverbike in Road Kill, now boards it, and the rider is set down again after five seconds.",
-        "group": "Vehicles"
-      },
-      {
-        "text": "The Deradune Watch reputation vendor Mika can now be interacted with and sells items.",
-        "group": "Vendors"
+        "group": "World"
       }
     ],
     "known_issues": [
@@ -469,8 +465,7 @@
     "field_kit": {
       "version": "1.1.14",
       "new": [
-        "Testers on the Arboria test world have a Testing tab: the cases that still need their result, most important first, a Set up button for each step, and Pass or Fail with a note.",
-        "The bug report wizard can report a challenge, with an optional list to pick it from."
+        "Testers on the Arboria test world have a Testing tab: the cases that still need their result, most important first, a Set up button for each step, and Pass or Fail with a note."
       ]
     }
   },
