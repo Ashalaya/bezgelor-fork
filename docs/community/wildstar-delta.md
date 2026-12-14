@@ -13,7 +13,7 @@ Of the **26,049** pieces of generated data on this page, **3,752** (14.4%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,286 | 51.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,011 | 34.6% |
 
-Besides the data, 2,302 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
+Besides the data, 2,303 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 608 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -111,8 +111,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 298 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 163 | 316 | 328 | 40.6% | 36 / 251 |
+| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 299 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 163 | 316 | 328 | 40.6% | 35 / 251 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 300 | 2,028 | 265 | 10.2% | 40 / 201 |
 | [Instances and bosses](#instances-and-bosses) | 580 | 10,377 | 6,751 | 38.1% | 39 / 217 |
@@ -122,7 +122,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 3 / 37 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 365 / 825 |
-| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 609 / 2,302 |
+| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 608 / 2,303 |
 
 ## Combat and classes
 
@@ -134,7 +134,7 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 
 ### Combat and classes: chosen in code
 
-298 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 186 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
+299 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 187 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -147,7 +147,7 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 105 | 13 | 71 | 2 | 19 |
+| Spells: auras and effects | 106 | 13 | 72 | 2 | 19 |
 
 The guesses and the values still to tune:
 
@@ -469,7 +469,7 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 
 ### Quests, paths and progression: chosen in code
 
-251 entries in the [designed-values register](../design/designed-values.md): 36 guess or to tune, 174 designed with a stated basis, 12 deviations from NexusForever, 29 taken from the client.
+251 entries in the [designed-values register](../design/designed-values.md): 35 guess or to tune, 174 designed with a stated basis, 12 deviations from NexusForever, 30 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -478,7 +478,7 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 35 | 9 | 21 | 0 | 5 |
-| Quests | 149 | 20 | 109 | 4 | 16 |
+| Quests | 149 | 19 | 109 | 4 | 17 |
 
 The guesses and the values still to tune:
 
@@ -515,7 +515,6 @@ The guesses and the values still to tune:
 | Quests | Communicator: after an in-world teleport, calls wait until the client reports the zone the server has it in, for at most 5 s | designed. The same hold applies to the Mentioned ServerQuestStateChange of a designed call (`designed_calls.json`... |
 | Quests | Flag-0x400 quests that no call delivers are left undelivered: 7016, 3618 and 3664 | guess (that they were cut) |
 | Quests | A creature that a type 9 TargetGroup lists sends its own id in the entity-create packet's third unknown structure | designed (client-derived mechanism; the value is a guess) |
-| Quests | A Frosty Request (5588): the snow mound is a selectable unit | guess, needs a client check (the mound selectable, the snowlopp grows, no health bar oddity) |
 | Quests | Meeting with Metal Maw Prime (5827): the elevator step is done in Deepfreeze Containment | guess, not checked in a client |
 | Quests | A trail | guess (client check: does following the mist trail in Ellevar complete "Follow the mist trail" when the marker is... |
 | Quests | Consecutive sequential steps at one marker are credited together | guess. 2026-12-12 (GitHub #1725, "No Refunds completes on its own after talking to Watti"): the stand-in made the... |
