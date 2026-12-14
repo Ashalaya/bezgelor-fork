@@ -12050,7 +12050,7 @@ its own label and basis.
   in to the Toric Antevian hologram (Creature2 47082, `questIdReceive00` 9446) at its receiver location, WorldLocation2
   45073 in this world (`112.0 -873.8 58.2`). The hologram had no spawn here, only the designed one at the alternate
   location in Auroria (WorldLocation2 45075), and its activate and anim-state prerequisite 19203 is event 161's
-  objective 1695 (the briefing) done, which holds only in the dungeon. `Scripts.RuinsOfKelVoreth` spawns it at 45073 on
+  objective 1695 (the briefing) Active (value 1, PublicEventStatus Active; see the briefing entry below). `Scripts.RuinsOfKelVoreth` spawns it at 45073 on
   load (faction 170, no facing). Status: derived (the receiver and its place are the client's; the spawn is ours).
 
 - **Medals by points, like the other dungeons (`medal: "points"`): thresholds
@@ -12070,9 +12070,20 @@ its own label and basis.
   a player while Drokk is engaged; 977: a Sphere of Primal Fire reaches Trogun.
   Where: `Scripts.RuinsOfKelVoreth` (`on_creature_spell`). Status: designed.
 - **Objectives 846 (Osun elimination), 457, 869 (no points) and 5344 are not
-  part of the medals; the Comm Call briefing (1695) completes on entry.** Basis:
-  guess (no evidence what the medal window asked of them; the hologram NPCs
-  47082/47083 are not spawned). Status: designed.
+  part of the medals.** Basis: guess (no evidence what the medal window asked of
+  them; the hologram NPCs 47082/47083 are not spawned). Status: designed.
+- **The Comm Call briefing (1695) stays Active on entry; nothing completes it in
+  this run.** Basis: derived. Prerequisite 19203 (type 118, objective 1695, equal
+  to 1) gates the Toric Antevian hologram's activation (spell 1817) and its
+  anim state; 1 is PublicEventStatus Active (0 Inactive, 2 Succeeded, 3 Failed),
+  the same constants as the client (`BezgelorProtocol.Packets.World.PublicEventData`
+  `@statuses`, `Spell.Prerequisite` at the type 118 clause). Of the type-118
+  prerequisites in `prerequisites.json`, 1597 are equal-to-Active, 497
+  equal-to-Succeeded, 92 not-equal-to-Active, 161 not-equal-to-Succeeded. The
+  earlier design (1695 completed on load, a guess) turned the hand-in off, which
+  is what the tester saw (Q-FLAMES). Where: `Scripts.RuinsOfKelVoreth` `on_load`
+  (no advance of 1695). Status: designed (the playable choice; the Comm Call is
+  not played by any code path here, so nothing else completes it).
 - **The timer bonus (3202) is earned when Trogun falls within 40 minutes of the
   zone loading; the end of the run completes his objective and the event.**
   Basis: derived (objective 3202 text, "within 40 minutes"); the clock starts at

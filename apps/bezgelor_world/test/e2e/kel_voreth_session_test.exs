@@ -183,9 +183,9 @@ defmodule BezgelorWorld.E2E.KelVorethSessionTest do
     pid = GenServer.whereis(Instance.via_tuple(elem(key, 0), elem(key, 1)))
     :ok = Instance.update_entity(key, guid, &%{&1 | health: 100_000_000, max_health: 100_000_000})
 
-    # The event runs with its briefing done; Grond is not there yet.
+    # The event runs with its briefing open (Active: the receiver's activation needs it); Grond is not there yet.
     assert eventually(fn -> event(key) end), "event 161 did not start: #{inspect(Instance.scripts(key, :errors), limit: 3)}"
-    assert eventually(fn -> status(key, 1695) == :succeeded end), "briefing"
+    assert eventually(fn -> status(key, 1695) == :active end), "briefing open"
     assert creatures(key, @grond) == []
     assert length(creatures(key, @gladiator)) == 2 and length(creatures(key, @necromancer)) == 1
 

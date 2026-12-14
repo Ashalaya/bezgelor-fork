@@ -654,10 +654,10 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       )
     end
 
-    test "starts the event with its briefing done; the doors stand (Act 2 closed, Drokk open, forcefield closed)" do
+    test "starts the event with its briefing open; the doors stand (Act 2 closed, Drokk open, forcefield closed)" do
       zone = dungeon_zone()
       assert eventually(fn -> public_events(zone)[161] end, 3_000)
-      assert eventually(fn -> Enum.any?(public_events(zone)[161].objective_states, &(&1.id == 1695 and &1.status == :succeeded)) end, 3_000)
+      assert eventually(fn -> Enum.any?(public_events(zone)[161].objective_states, &(&1.id == 1695 and &1.status == :active)) end, 3_000)
       doors = creatures_of(zone, 32_779, {121.97, -899.21, 302.89}, 5.0)
       assert length(doors) == 1
       assert Enum.any?(actions(zone), &match?({_, {:door, {:spawned, {:door, 34_155}}, :open}}, &1))
@@ -667,8 +667,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
     # GitHub #1948: [Dungeon] Into the Flames (9446) could not be handed in. Its receiver, the Toric Antevian
     # hologram 47082, had no spawn at the receiver location (WorldLocation2 45073, in this world), only one in
-    # Auroria, where its prerequisite (event 161's objective 1695 done) keeps it from being used.
-    test "the receiver of Into the Flames stands at its receiver location, with the briefing it needs done" do
+    # Auroria, where its activation prerequisite (event 161's objective 1695 Active, value 1) keeps it from being used.
+    test "the receiver of Into the Flames stands at its receiver location, with the briefing open" do
       {receiver, at} = Dungeon.flames_receiver()
       assert receiver in BezgelorWorld.Quest.Relations.receivers(9446)
       assert {:ok, %{worldId: 1336, position0: x, position2: z}} = BezgelorData.Store.get_world_location(45_073)
@@ -677,7 +677,17 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
       zone = dungeon_zone()
       assert [_] = creatures_of(zone, receiver, at, 1.0)
-      assert eventually(fn -> status_of(zone, 1695) == :succeeded end, 3_000)
+      assert eventually(fn -> status_of(zone, 1695) == :active end, 3_000)
+    end
+
+    # The receiver's activation (spell 1817) is gated by prerequisite 19203: type 118, objective 1695, equal to
+    # value 1 (PublicEventStatus Active, 0 Inactive, 1 Active, 2 Succeeded, 3 Failed). The briefing stays Active
+    # on entry, so the activation holds; once the briefing is Succeeded it would not (designed-values.md).
+    test "the briefing is Active on entry, and the receiver's activation prerequisite 19203 holds" do
+      zone = dungeon_zone()
+      assert eventually(fn -> status_of(zone, 1695) == :active end, 3_000), "briefing status: #{inspect(status_of(zone, 1695))}"
+      assert BezgelorWorld.Spell.Prerequisite.met?(19_203, %{public_event_objectives: %{1695 => 1}})
+      refute BezgelorWorld.Spell.Prerequisite.met?(19_203, %{public_event_objectives: %{1695 => 2}})
     end
 
     test "Grond engaged: eight cages; a player who steps into one is clamped (Bone Clamp 40784), the cage is spent and challenge 975 is lost" do
