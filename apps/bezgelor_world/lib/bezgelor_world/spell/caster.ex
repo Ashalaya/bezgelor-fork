@@ -5966,15 +5966,7 @@ defmodule BezgelorWorld.Spell.Caster do
     with id when is_integer(id) <-
            DesignedLinks.marker_creature(spell4, root_spell4_id(cast, spell4)),
          range = marker_range(spell4),
-         %{} = marker <-
-           world
-           |> units_near(unit.position, range + @search_margin)
-           |> Enum.filter(fn u ->
-             Map.get(u, :creature_id) == id and Map.get(u, :owner_guid) == unit.guid and
-               Map.get(u, :alive?, true) and
-               Telegraph.distance(unit.position, u.position) <= range
-           end)
-           |> Enum.min_by(&Telegraph.distance(unit.position, &1.position), fn -> nil end) do
+         %{} = marker <- marker(world, unit, id, range) do
       targets =
         if Enum.any?(targets, &(&1.unit.guid == marker.guid)),
           do: targets,
@@ -5984,6 +5976,24 @@ defmodule BezgelorWorld.Spell.Caster do
     else
       _ -> {targets, nil}
     end
+  end
+
+  @doc false
+  # (Public for the test that holds it to the search over whole units.) The caster's marker: the
+  # nearest living unit of creature `id` it owns within `range`. The units near are tested on their
+  # position first (`units_near/4`: only those within `range` are built whole), then on the rest.
+  def marker(world, unit, id, range) do
+    world
+    |> units_near(
+      unit.position,
+      range + @search_margin,
+      &(Telegraph.distance(unit.position, &1.position) <= range)
+    )
+    |> Enum.filter(fn u ->
+      Map.get(u, :creature_id) == id and Map.get(u, :owner_guid) == unit.guid and
+        Map.get(u, :alive?, true)
+    end)
+    |> Enum.min_by(&Telegraph.distance(unit.position, &1.position), fn -> nil end)
   end
 
   defp marker_range(spell4) do
