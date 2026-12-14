@@ -705,9 +705,10 @@ defmodule BezgelorWorld.Zone.MountTest do
 
       # Relentless Strikes (Spell4Base 38017): refused, and the rider stays aboard.
       Instance.cast_spell(zone, @rider, %{spell4_base_id: 38017, client_cast_id: 7})
-      sent = collect_until(:rider, :server_spell_cast_result)
+      sent = collect_for(:rider, 1_500)
       refute :server_vehicle_passenger_remove in ops(sent)
       refute :server_spell_start in ops(sent)
+      assert :server_spell_cast_result in ops(sent)
       assert %{guid: ^board} = mount_of(zone, @rider)
     end
 

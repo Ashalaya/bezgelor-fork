@@ -1793,13 +1793,15 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       {hold?, request} = Map.pop(request, :hold, false)
       # NexusForever UnitEntity.CastSpell: a user-initiated cast dismounts first, except from a
-      # vehicle whose bar is how its pilot acts (Mounts.cast_dismounts?/1).
+      # vehicle whose bar is how its pilot acts (Mounts.cast_dismounts?/1), and except a cast the
+      # rider's own state refuses, which starts nothing (the tutorial hoverboard's AbilityRestriction).
       mount = get_in(state.player_info, [guid, :mount])
 
       state =
-        if Map.get(request, :user_initiated, true) and Mounts.cast_dismounts?(mount),
-          do: dismount_player(state, guid),
-          else: state
+        if Map.get(request, :user_initiated, true) and Mounts.cast_dismounts?(mount) and
+             not cast_refused_by_state?(state, guid, request),
+           do: dismount_player(state, guid),
+           else: state
 
       case UnstuckHooks.gate(state, guid, request) do
         :ok ->
@@ -1818,6 +1820,16 @@ defmodule BezgelorWorld.Zone.Instance do
         {:error, reason} ->
           {:noreply, UnstuckHooks.refused(state, guid, reason)}
       end
+    end
+  end
+
+  # Caster.refused_by_state?/2 for the player `guid` as its casts see it.
+  defp cast_refused_by_state?(state, guid, request) do
+    with %{} = info <- state.player_info[guid],
+         %Entity{} = entity <- state.entities[guid] do
+      Caster.refused_by_state?(request, spell_unit(state, entity, info))
+    else
+      _ -> false
     end
   end
 
@@ -7254,6 +7266,8 @@ defmodule BezgelorWorld.Zone.Instance do
       BezgelorWorld.Spell.Auras.caster_stacks(Map.get(info, :auras, %{}))
     )
     |> Map.put(:cc_states, BezgelorWorld.Spell.Auras.cc_states(Map.get(info, :auras, %{})))
+    # The spells its ride's summoning spell casts on it (Mounts.ride_spells/1, Spell.AuraEffects).
+    |> Map.put(:ride_spells, Mounts.ride_spells(info[:mount]))
     |> Map.put(
       :threat_transfers,
       BezgelorWorld.Spell.Auras.threat_transfers(Map.get(info, :auras, %{}))
@@ -10370,10 +10384,15 @@ defmodule BezgelorWorld.Zone.Instance do
         state = put_in(state.player_info[guid].mount, nil)
 
         # The riding spells' lasting modifiers (Spell.AuraEffects keeps them
-        # as until-removed auras) end with the ride.
+        # as until-removed auras) end with the ride, as do the spells the ride's
+        # summoning spell cast on the rider (Mounts.ride_spells/1: the tutorial
+        # hoverboard's Ability Disable).
         state =
           change_player_auras(state, guid, fn info ->
-            riding = Mounts.riding_spells(Map.get(info, :learned_spells, []))
+            riding =
+              Mounts.riding_spells(Map.get(info, :learned_spells, [])) ++
+                Mounts.ride_spells(mount)
+
             PlayerAuras.remove(info, guid, &(&1.spell4_id in riding), :removed)
           end)
 
