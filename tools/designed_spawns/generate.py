@@ -451,6 +451,20 @@ def display_entries(client_db):
     return entries
 
 
+def cast_groups(client_db):
+    """Spell4Base id -> TargetGroup id of its `targetGroupIdCastGroup`, for the bases that have one.
+
+    The cast group is the client's own list of the units a spell may be cast at ("You can't photograph that."):
+    a target outside it is refused as "Invalid Target" before the cast reaches the server. The extracted
+    Spell4Base.json does not carry the column, so the client table is read.
+    """
+    from tbl_extractor import TblExtractor
+    path = os.path.join(client_db, 'Spell4Base.tbl')
+    if not os.path.exists(path):
+        sys.exit('Spell4Base.tbl is not in %s: the cast groups of the SpellSuccess objectives cannot be read' % client_db)
+    return {r['ID']: r['targetGroupIdCastGroup'] for r in TblExtractor(path).extract() if r.get('targetGroupIdCastGroup')}
+
+
 def beyond_band(q):
     """Is the quest above the level band (or above UNGATED_LEVEL outside the levelling zones) and not one of EXTRA_QUESTS?"""
     if q['ID'] in EXTRA_QUESTS:
@@ -1661,14 +1675,37 @@ def main():
 
     place_unseen_group_members()
 
-    # The creature a SpellSuccess objective's spell is cast at (QuestObjectiveType 11, 13, 35, 36), named with a
-    # pronoun in its text: "Take $p(creature=28005) photograph near Giant's Wall" (Everpool Escapade 6372, objective
-    # 9771, Spell4 33300). The player casts the spell at that unit, so it has to stand within reach of the marker; with
-    # none there the photograph has no target (report 1053). A creature that a spawn of its own (captured or designed)
-    # holds within MARKER_RANGE of a marker is left as it is; the spell is not read for its range. Only the pronoun
-    # form is taken: a `$(creature=N)` or `$m(creature=N)` names a thing the player uses ("Use the $(creature=46520) to
-    # attack"), and the rule would stand that tool on the marker.
+    # The units a SpellSuccess objective's spell is cast at (QuestObjectiveType 11, 13, 35, 36), for an objective whose
+    # text names a creature with a pronoun: "Take $p(creature=28005) photograph near Giant's Wall" (Everpool Escapade
+    # 6372, objective 9771, Spell4 33300). The player casts the spell at a unit, so one has to stand within reach of
+    # the marker; with none there the photograph has no target (report 1053). The client only lets a spell be cast at
+    # the units of its Spell4Base `targetGroupIdCastGroup` and refuses any other as "Invalid Target" (Spell4CastResult
+    # 89), and the creature the text names need not be one of them: the camera's group, TargetGroup 3163, holds 28381,
+    # 58714 and 48853, the quest's own Artemis Zin units, and not 28005, the quest's giver. When the group does not hold
+    # the named creature, its units are placed instead; a group of several units serves different objectives, and the
+    # unit whose description names the objective's place in the quest ("OBJ 0", "OBJ 1, OBJ 2") is the one for it (with
+    # no such unit, the group's first member). A creature that a spawn of its own (captured or designed) holds within
+    # MARKER_RANGE of a marker is left as it is; the spell is not read for its range. Only the pronoun form is taken: a
+    # `$(creature=N)` or `$m(creature=N)` names a thing the player uses ("Use the $(creature=46520) to attack"), and the
+    # rule would stand that tool on the marker. The cast group of a spell whose text names no creature is not read: the
+    # units it would add elsewhere (another 15, in 9 quests) are not shown to be missing.
     SPELL_SUCCESS_TYPES = (11, 13, 35, 36)
+    spell_base = {sp['id']: sp['base_spell_id'] for sp in load('spells.json')}
+    spell_cast_group = cast_groups(args.client_db)
+    OBJECTIVE_KEYS = ('objective0', 'objective01', 'objective02', 'objective03', 'objective04', 'objective05')
+
+    def objective_units(q, o):
+        """The creatures a SpellSuccess objective's cast is aimed at, and what says so (see above)."""
+        text = texts.get(str(o.get('localizedTextIdFull') or 0)) or ''
+        named = [c for c in (int(x) for x in dict.fromkeys(re.findall(r'\$p\(creature=(\d+)\)', text)))
+                 if c in creatures and c not in TRAINING_ROOM]
+        group = spell_cast_group.get(spell_base.get(o['data'], 0), 0)
+        ms = [c for c in dict.fromkeys(members(group)) if c in creatures and c not in TRAINING_ROOM] if named and group else []
+        if not ms or set(named) & set(ms):
+            return named, 'the creature the text names ($p)'
+        index = next((i for i, k in enumerate(OBJECTIVE_KEYS) if q.get(k) == o['ID']), None)
+        own = [c for c in ms if index in {int(n) for n in re.findall(r'OBJ\s*(\d+)', creatures[c].get('description') or '')}]
+        return own or ms[:1], 'a unit of the spell\'s cast group (TargetGroup %d), which does not hold the creature the text names ($p)' % group
 
     def place_cast_targets():
         before = len(out)
@@ -1680,10 +1717,8 @@ def main():
             for o in quest_objectives(q):
                 if o['type'] not in SPELL_SUCCESS_TYPES or o.get('data', 0) <= 0:
                     continue
-                text = texts.get(str(o.get('localizedTextIdFull') or 0)) or ''
-                for cid in dict.fromkeys(int(x) for x in re.findall(r'\$p\(creature=(\d+)\)', text)):
-                    if cid not in creatures or cid in TRAINING_ROOM:
-                        continue
+                units, why = objective_units(q, o)
+                for cid in units:
                     for m in markers(o):
                         w = m['worldId']
                         if w not in WORLDS:
@@ -1692,9 +1727,9 @@ def main():
                         if any(math.dist(tuple(s), p) <= MARKER_RANGE for s in in_world.get(w, {}).get(cid, [])):
                             continue
                         place_on(w, cid, [m], 0, 1, qid, 'cast',
-                                 'objective %d marker WorldLocation2 %d: SpellSuccess %d is cast at the creature the text names '
-                                 '($p), and no spawn of it lies within %d m of the marker'
-                                 % (o['ID'], m['ID'], o['data'], MARKER_RANGE), 0)
+                                 'objective %d marker WorldLocation2 %d: SpellSuccess %d is cast at %s, '
+                                 'and no spawn of it lies within %d m of the marker'
+                                 % (o['ID'], m['ID'], o['data'], why, MARKER_RANGE), 0)
         return len(out) - before
 
     place_cast_targets()

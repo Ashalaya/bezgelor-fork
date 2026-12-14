@@ -5,23 +5,33 @@ defmodule BezgelorWorld.EverpoolEscapadeTest do
   39636). Reports: "Artemis is not at the quest objective location to take the picture"; another player could target
   Artemis but could not use the quest item.
 
-  Artemis Zin (28005) was never captured at the photograph markers: the capture has no 28005 within 100 m of
-  WorldLocation2 39636, 21756 or 21757, and the only designed 28005 of the quest's world stand at the receiver locations of
-  quests 6271 and 6373. The photograph is a SpellSuccess whose spell is cast at her (`$p(creature=28005)` in the
-  objective's text), so the player has nothing to cast it at. The generator places the creature a `$p(creature=N)`
-  SpellSuccess objective names on its markers when no spawn of it stands within reach (designed-values.md,
-  "Designed spawns").
+  The camera, Spell4 33300, may only be cast at the units of its Spell4Base `targetGroupIdCastGroup`, TargetGroup 3163
+  ("You can't photograph that."): Creature2 28381 ("Q6372 - Artemis Zin - OBJ 1, OBJ 2"), 58714 ("... OBJ 4") and
+  48853 ("... Wilderrun - Tract 1 - OBJ 0"). The client refuses any other target with "Invalid Target"
+  (Spell4CastResult 89, TargetGroup), the named Artemis Zin (28005, "Rally Point", the quest's giver) included. The
+  objective text names 28005 only for the pronoun ("Take her photograph"). The server never checks the group
+  (`instance.ex` only asks that an open objective calls for the spell), so the units have to stand there.
 
-  The three photograph objectives: 9771 (WorldLocation2 39636), 9768 (21756, "atop the giant vine overlooking Giant's
-  Wall") and 9770 (21757, "in Wilderrun Chase"); each is a SpellSuccess on Spell4 33300. 9767 is a TalkTo of
-  the same creature at WorldLocation2 21755 (the designed 28381 stands there; not part of this fix).
+  None of the three was captured at the photograph markers (the capture holds 28381 only at the receiver of
+  objective 9767, WorldLocation2 21755, and none of 48853 or 58714). The generator places a SpellSuccess objective's
+  cast-group units on its markers when none stands within reach (designed-values.md, "Designed spawns").
+
+  The three photograph objectives: 9771 (WorldLocation2 39636, the quest's objective 0), 9768 (21756, "atop the giant
+  vine overlooking Giant's Wall", objective 2) and 9770 (21757, "in Wilderrun Chase", objective 4); each is a
+  SpellSuccess on Spell4 33300. 9767 is a TalkTo of 28381 at WorldLocation2 21755 (the designed 28381 stands there; not
+  part of this fix). Each unit's description names the objectives it serves.
   """
   use ExUnit.Case, async: true
 
   alias BezgelorWorld.Zone.Creatures
 
   @wilderrun 22
-  @artemis 28_005
+
+  # Spell4Base 19296 (Spell4 33300) `targetGroupIdCastGroup` = TargetGroup 3163, type 1 (Creature2 ids).
+  @cast_group [28_381, 58_714, 48_853]
+
+  # Each photograph objective's own unit (Creature2 description "Q6372 - Artemis Zin - OBJ n"; the quest's objective index).
+  @objective_unit %{39_636 => 48_853, 21_756 => 28_381, 21_757 => 58_714}
 
   # The objectives' markers (WorldLocation2, client table), with the table's own radius: the circle a unit stands in.
   @photo_markers %{
@@ -33,14 +43,35 @@ defmodule BezgelorWorld.EverpoolEscapadeTest do
   defp dist(a, b),
     do: a |> Enum.zip(b) |> Enum.map(fn {x, y} -> (x - y) ** 2 end) |> Enum.sum() |> :math.sqrt()
 
-  test "report 1053: Artemis stands at each photograph marker, so the camera has a target" do
+  setup_all do
     {:ok, defs, _designed} = Creatures.world_spawn_defs(@wilderrun)
-    artemis = for d <- defs, d.creature_id == @artemis, is_list(d.position), do: d.position
+    %{defs: defs}
+  end
 
-    for {marker, {center, radius}} <- @photo_markers do
-      assert Enum.any?(artemis, &(dist(&1, center) <= radius)),
-             "no Artemis Zin (#{@artemis}) within #{radius} m of WorldLocation2 #{marker}; " <>
-               "the photograph (Spell4 33300) has no target there"
+  defp standing_at(defs, creature_ids, {center, radius}) do
+    for d <- defs,
+        d.creature_id in creature_ids,
+        is_list(d.position),
+        dist(d.position, center) <= radius,
+        do: d.creature_id
+  end
+
+  test "report 1053: a unit of the camera's cast group stands at each photograph marker", %{
+    defs: defs
+  } do
+    for {marker, bounds = {_center, radius}} <- @photo_markers do
+      assert standing_at(defs, @cast_group, bounds) != [],
+             "no unit of TargetGroup 3163 #{inspect(@cast_group)} within #{radius} m of WorldLocation2 #{marker}; " <>
+               "the client refuses every other target of the photograph (Spell4 33300) as an invalid target"
+    end
+  end
+
+  test "report 1053: each marker has the unit of its own objective", %{defs: defs} do
+    for {marker, bounds} <- @photo_markers do
+      unit = Map.fetch!(@objective_unit, marker)
+
+      assert unit in standing_at(defs, [unit], bounds),
+             "Creature2 #{unit} (Q6372 objective unit) does not stand at WorldLocation2 #{marker}"
     end
   end
 end
