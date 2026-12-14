@@ -36,8 +36,17 @@ defmodule BezgelorData.UnitNameGroups do
   # "NPCs involved", each with the target frame's active-quest icon: Ridgepaw Sniffer 56489, Spineridge
   # Agent 38079, Spineridge Operative 38083, Ridgepaw Hunter 56490 and Spineridge Watcher 38082, the
   # "Spineridge Agents and their minions" of the text, all spawned in the Corrupted Installation.
+  #
+  # 2362, "Kill Truthbound cultists" (5397 objective 7941): its members are a Settler Depot 23051, a
+  # Gallow Miner 22890, a Deradune Soldier holdout 22807, a Moodie 22809 and three deleted creatures.
+  # The Jabbithole page purging-the-truthbound-5397 (snapshot 2016-04-09T03:53:42Z) lists, with the
+  # active-quest icon and the zone Whitevale, the Truthbound Sentinel, Evocator, Vindicator and Convert
+  # (its other rows are the Truthbound Ascendancy instance's, of quest 5398). Their Whitevale Tract 2
+  # rows are spawned in the Truthbound Encampment, the objective's marker: Convert 22456, 23656, 23657,
+  # Evocator 22458, 23658, Vindicator 22460, 23660 and Sentinel 23519.
   @recorded_units %{
-    7090 => [56_489, 38_079, 38_083, 56_490, 38_082]
+    7090 => [56_489, 38_079, 38_083, 56_490, 38_082],
+    2362 => [22_456, 23_656, 23_657, 22_458, 23_658, 22_460, 23_660, 23_519]
   }
 
   @doc """
