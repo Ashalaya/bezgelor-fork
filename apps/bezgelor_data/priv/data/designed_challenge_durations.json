@@ -1016,6 +1016,13 @@
    "basis": "Retail recording: Rex Smashington, 2014-04-23, https://www.youtube.com/watch?v=Pb88yMDWcoI&t=1. Timer at the start: 0:59; BETA footage (2014-04-23); time-tiered (HUD tier marks :00/:10/:20, matching client tiers 0/10000/20000 ms); after the race countdown 'GO!', HUD fades in at 0:01.25 with 00:59, ticks to 00:58 at ~0:02.0."
   },
   {
+   "id": 512,
+   "name": "Scrap Metal",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: Menelamdir, 'WildStar Part 23 - Double on Negative & The Eldan Legacy', 2018-11-25, https://www.youtube.com/watch?v=RbVgbQDsVh8&t=451. Timer at the start: 4:56; spell effects cover the screen from 448.25 (no HUD at 448.0); the HUD appears at 451.75 with 4:56 at 19% (kills started it and counted), 4:56 at 452.0, 4:55 at 452.25: the start lies between 448.0 and 451.75, so the limit lies between 296 and 300 s, and the multiple of 5 s there is 300 s. Earlier recordings read 180 s (Kirsti, 'Let's Play WildStar [Part 11] - Derailing the Dominion', 2014-07-13, https://www.youtube.com/watch?v=nBWVoZQeP-g&t=581); the most recent one is used."
+  },
+  {
    "id": 514,
    "name": "Close Quarters Grenadier",
    "duration_ms": 300000,
