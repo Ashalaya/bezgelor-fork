@@ -44,6 +44,9 @@ defmodule BezgelorPortalWeb.Endpoint do
   # Before the body is parsed.
   plug BezgelorPortalWeb.Plugs.LiveViewPost
 
+  # The game client's crash and error reports (`POST /errors.php`, #2072), with their own size limit.
+  plug BezgelorPortalWeb.Plugs.CrashReport
+
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],
