@@ -773,6 +773,16 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@watch_units",
+     "ids": [
+      7315,
+      20499
+     ],
+     "issue": "#1960",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): being within 10 m of Mr. Wiggles 20499 once Mitsy has been talked to counts the watch 7315 of Splorg Sniffles 5063 (report 2549); retail played this scene with a server script."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@designed_credit_switches",
      "ids": [
       6176,
