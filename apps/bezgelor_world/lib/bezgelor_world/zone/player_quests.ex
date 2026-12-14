@@ -915,7 +915,17 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       ObjectiveRules.matches?(o, {:kill, creature_id}, groups) and imbuement_worn?(info, quest_id)
     end
 
-    run(info, :kill, creature_id, QuestLog.objective_update_unless_used(log(info), match?, 1, unit_key))
+    {info, out} = run(info, :kill, creature_id, QuestLog.objective_update_unless_used(log(info), match?, 1, unit_key))
+
+    # A step the defeat itself opened and that the same kill does too ("Listen to Deathbringer Kala" after
+    # defeating her, `ObjectiveRules.follow_on_kill?/1`): offered the kill once more.
+    if ObjectiveRules.follow_on_unit?(creature_id) do
+      follow_on? = fn quest_id, o -> ObjectiveRules.follow_on_kill?(o.id) and match?.(quest_id, o) end
+      {info, more} = run(info, :kill, creature_id, QuestLog.objective_update_matching(log(info), follow_on?, 1))
+      {info, out ++ more}
+    else
+      {info, out}
+    end
   end
 
   defp credit_unit(info, kind, creature_id, match?, unit_key, checklist_bit) do
