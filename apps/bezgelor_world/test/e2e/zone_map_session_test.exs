@@ -5,6 +5,11 @@ defmodule BezgelorWorld.E2E.ZoneMapSessionTest do
   ServerZoneMap, close the game without logging out, log in again and get the
   same map back in the login packets (reported as "World map discovery is lost
   after closing the game").
+
+  A closed game's connection is not always gone when the player is back: the
+  server sees the drop only when the socket closes, or after the idle timeout.
+  The new session must still get the map at login and keep revealing it, and
+  the old connection's late logout must not end the new session's tracking.
   """
   use ExUnit.Case, async: false
 
@@ -22,6 +27,8 @@ defmodule BezgelorWorld.E2E.ZoneMapSessionTest do
   @map_zone 1
   @spawn {4100.0, -660.86, -5145.48}
   @pod {4110.7099609375, -660.8599853515625, -5145.47998046875}
+  # 120 units south of the pod, in hex group 46 (the pod is in group 45 only).
+  @south {4110.7099609375, -660.8599853515625, -5265.48}
 
   setup_all do
     {:ok, _} =
@@ -130,4 +137,46 @@ defmodule BezgelorWorld.E2E.ZoneMapSessionTest do
     assert zone_maps(again)[@map_zone] == bits
     TestClient.close(client)
   end
+
+  test "a new login while the closed game's connection is still open gets the map, and keeps revealing it",
+       ctx do
+    old = ctx |> log_in() |> enter_world(ctx.character)
+    {old, _login} = TestClient.collect(old, 1_500)
+    old = TestClient.clear(old)
+    old = TestClient.send_packet(old, :client_entity_command, Wire.move(1_000, @pod))
+    {old, walked} = TestClient.collect(old, 2_000)
+    assert %{@map_zone => bits} = zone_maps(walked)
+
+    # The game is closed and started again; the server has not seen the old socket close yet.
+    new = ctx |> log_in() |> enter_world(ctx.character)
+    {new, login} = TestClient.collect(new, 2_000)
+    assert zone_maps(login)[@map_zone] == bits
+
+    # Now the old connection drops: its logout leaves the new session alone.
+    TestClient.close(old)
+    Process.sleep(1_000)
+
+    # Walking on reveals the next hex group, to the new client.
+    new = TestClient.clear(new)
+    new = walk(new, @pod, @south, 1_000)
+    {new, further} = TestClient.collect(new, 2_000)
+    assert %{@map_zone => more} = zone_maps(further)
+    assert more != bits and revealed?(more)
+    assert 46 in Lore.list_hex_groups(ctx.character.id)[@map_zone]
+    TestClient.close(new)
+  end
+
+  # Ten-unit steps, one a second, from `from` to `to`.
+  defp walk(client, {x1, y1, z1} = from, {x2, y2, z2} = to, time) do
+    steps = max(1, ceil(distance(from, to) / 10))
+
+    Enum.reduce(1..steps, client, fn i, client ->
+      f = i / steps
+      point = {x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, z1 + (z2 - z1) * f}
+      TestClient.send_packet(client, :client_entity_command, Wire.move(time + i * 1_000, point))
+    end)
+  end
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 end
