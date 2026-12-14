@@ -6175,8 +6175,18 @@ messages; everything below is ours.
   0x1403edbae). Units the player has scanned are not marked again. Live
   needed the path action key, whose message we don't know. Where:
   `path/scientist.ex`, `zone/path_hooks.ex`. Status: designed.
-- **Experimentation** completes on the first attempt at the experiment unit
-  (pattern rules unknown). Status: designed placeholder.
+- **Experimentation:** opening the experiment unit sends a code of four
+  pattern ids (ServerPathScientistExperimentationInvoke's 16 bytes, four
+  little-endian uint32; client handler 0x140618ed0 keeps them as the answer and
+  fills the choices up to four with the experiment's other patterns). Each id
+  is drawn at random from the experiment's PathScientistExperimentationPattern
+  rows whose mission is a scan type (the client's loader 0x1406188b0 keeps only
+  those), so a pattern may repeat; a new code each time the window opens. The
+  client scores attempts itself (exact and partial matches, 0x140619220) and
+  sends ClientPathMissionAttemptScientistExperimentation only for a solved
+  code; the server completes the mission when those choices equal the code it
+  sent. Basis: client. Designed: how the code is drawn (uniform, repeats
+  allowed, new per opening). Status: designed.
 - **Explorer nodes:** reached within the place's radius + 10 units
   horizontally (+25 vertically), on the client's report or by moving there;
   nodes without a WorldLocation2 radius aren't counted (as the client's area
