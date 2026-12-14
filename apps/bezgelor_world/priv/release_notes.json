@@ -2,7 +2,7 @@
   {
     "version": "1.2.3",
     "date": "2026-12-13",
-    "title": "1.2.3 release candidate",
+    "title": "Group Finder scaling, Challenge reports, Chat Moderation shadow mutes, and 101 quest, combat and world fixes",
     "new": [
       {
         "text": "Dungeons and adventures: Rally to Group Level, and every normal run from the Group Finder, now scale higher-level players down to the instance level, and Mentor scales you down to a lower group member.",
@@ -198,6 +198,10 @@
         "group": "Warrior"
       },
       {
+        "text": "Warrior Grapple's Root now holds the pulled target for 1.2 seconds after the pull lands.",
+        "group": "Warrior"
+      },
+      {
         "text": "Walking up to the wedding caravan in Whitevale now grants discovery credit for Where Have All the Groomsmen Gone?",
         "group": "Quests"
       },
@@ -372,6 +376,10 @@
         "group": "World"
       },
       {
+        "text": "Lifts now have one car at each end, instead of a second car that never moved.",
+        "group": "World"
+      },
+      {
         "text": "Admin pop-ups (ban, teleport, rename, level, currency, item) open again.",
         "group": "Website"
       },
@@ -444,9 +452,19 @@
         "group": "Vehicles"
       },
       {
+        "text": "Activating a vehicle, such as the Corpse Rider hoverbike in Road Kill, now boards it, and the rider is set down again after five seconds.",
+        "group": "Vehicles"
+      },
+      {
         "text": "The Deradune Watch reputation vendor Mika can now be interacted with and sells items.",
         "group": "Vendors"
       }
+    ],
+    "known_issues": [
+      "Honeyhive Harvester corpses stay in the air in their standing pose until they fade.",
+      "The Corpse Rider hoverbike in Road Kill shows no exit control and keeps flashing while it is ridden. The rider is set down after five seconds.",
+      "A creature next to the Big Bored Barrel in Southern Grimvault stands inside the ground.",
+      "Fighting the Reprogrammed Augmentor in the Augment Facility X426 in Whitevale can drop a player through the floor."
     ],
     "field_kit": {
       "version": "1.1.14",

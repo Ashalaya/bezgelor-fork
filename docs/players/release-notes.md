@@ -5,7 +5,7 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-13: 1.2.3: 1.2.3 release candidate
+## 2026-12-13: 1.2.3: Group Finder scaling, Challenge reports, Chat Moderation shadow mutes, and 101 quest, combat and world fixes
 
 ### ✨ New Features
 
@@ -85,6 +85,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 **Warrior**
 
 - Warrior Grapple pulls its target to the Warrior, and knockback, pushback and pull abilities move enemies.
+- Warrior Grapple's Root now holds the pulled target for 1.2 seconds after the pull lands.
 
 **Quests**
 
@@ -134,6 +135,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Birds and other creatures no longer get stuck repeating a noisy animation.
 - Walking into the Pikefall Expedition area in Algoroc no longer crashes the game. The event stays switched off until it has been checked in the game.
 - The elevators at Exo-Site N22 in Celestion and on the excavation cliff in Algoroc are back and carry players up and down.
+- Lifts now have one car at each end, instead of a second car that never moved.
 
 **Website**
 
@@ -188,10 +190,18 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 **Vehicles**
 
 - Players are no longer left attached to an invisible vehicle when it is destroyed or despawns while they ride it.
+- Activating a vehicle, such as the Corpse Rider hoverbike in Road Kill, now boards it, and the rider is set down again after five seconds.
 
 **Vendors**
 
 - The Deradune Watch reputation vendor Mika can now be interacted with and sells items.
+
+### ⚠️ Known Issues
+
+- Honeyhive Harvester corpses stay in the air in their standing pose until they fade.
+- The Corpse Rider hoverbike in Road Kill shows no exit control and keeps flashing while it is ridden. The rider is set down after five seconds.
+- A creature next to the Big Bored Barrel in Southern Grimvault stands inside the ground.
+- Fighting the Reprogrammed Augmentor in the Augment Facility X426 in Whitevale can drop a player through the floor.
 
 ## 2026-12-12: 1.2.2: Stylists open, Soldier SWAT missions finish, and 49 quest and combat fixes
 
