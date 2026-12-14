@@ -9610,7 +9610,7 @@ defmodule BezgelorWorld.Zone.Instance do
          %Entity{} = entity <- Map.get(state.entities, guid),
          creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
          true <- unit_done?(state, guid, unit_id, creature_id),
-         false <- unit_casting?(state, unit_id),
+         :idle <- own_cast_left(state, unit_id),
          :now <- if(now? or not PlayerQuests.done_look?(creature_id), do: :now, else: :later) do
       if connection in BezgelorWorld.CreatureViewers.viewers(unit_id) do
         {:ok, writer} =
@@ -9646,6 +9646,19 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       :later ->
         Process.send_after(self(), {:done_look_over, guid, unit_id}, @done_look_ms)
+        state
+
+      # Its own cast plays out first; the unit goes from the player's view as it ends.
+      {:casting, ms} ->
+        with %{connection: connection} <- state.player_info[guid],
+             %{incarnation: incarnation} <- Creatures.get(state.zone_creatures, unit_id, now()) do
+          Process.send_after(
+            self(),
+            {:hide_spent_after_visual, guid, unit_id, connection, incarnation},
+            ms
+          )
+        end
+
         state
 
       _ ->
@@ -9785,11 +9798,35 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A unit busy with a cast of its own (`casting_until`, set by a script's cast) is not hidden
   # when its use is spent: its cast plays out where the player can see it (an Explosive
-  # Sim-Mine of the New Player Experience goes off once armed, then despawns itself).
-  defp unit_casting?(state, unit_id) do
+  # Sim-Mine of the New Player Experience goes off once armed, then despawns itself). It is
+  # hidden when the cast has ended on the clients (its ServerSpellFinish sent, as a due
+  # DespawnUnit waits for, `despawn_after_casts/4`): a detonated Marauder Mine of Sweep and
+  # Clear (16718) shows its 2 s explosion, then leaves the player's view (GitHub #999).
+  # The wait for the Finish ends @despawn_cast_wait_ms after the cast bar, as a DespawnUnit's
+  # does. `{:casting, ms}`: look again in `ms`.
+  defp own_cast_left(state, unit_id) do
+    t = now()
+
     case state.zone_creatures.creatures[unit_id] do
-      %{casting_until: until} when is_integer(until) -> until > now()
-      _ -> false
+      %{casting_until: until} when is_integer(until) and until > t ->
+        {:casting, until - t + @despawn_recheck_ms}
+
+      %{casting_until: until} when is_integer(until) ->
+        if t < until + @despawn_cast_wait_ms and cast_open?(state, unit_id),
+          do: {:casting, @despawn_recheck_ms},
+          else: :idle
+
+      _ ->
+        :idle
+    end
+  end
+
+  # A cast of the unit still waiting to go off (the execution follows the cast bar, plus the
+  # spell's effect delay) or for its Finish.
+  defp cast_open?(state, unit_id) do
+    case Map.get(state.creature_casters, unit_id) do
+      nil -> false
+      caster -> Caster.casting?(caster) or map_size(Caster.finishing(caster)) > 0
     end
   end
 

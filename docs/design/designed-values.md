@@ -3464,7 +3464,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   is set in the player's progress is not hidden: the client shows it done by
   itself (below). Nor is a unit that its own script has set casting by the
   activation (an armed Explosive Sim-Mine of the New Player Experience going
-  off): its cast plays out in view and the unit despawns itself. A unit whose animation
+  off): its cast plays out in view, and the unit goes from the player's view when that cast
+  has ended on the client (it has gone off and its ServerSpellFinish was sent), at most
+  **5 s** after its cast bar, the bound a due DespawnUnit waits for its own casts
+  (`despawn_after_casts/4`). A detonated Marauder Mine of Sweep and Clear (16718, GitHub
+  #999), whose explosion 26443 has no DespawnUnit row, leaves this way; one that despawns
+  itself is gone sooner. A unit whose animation
   priorities (`prerequisiteIdPriority00` to `04`) read its checklist bit has a look of its own
   for done, which the client plays: it goes **2 s** later, whether it is spent or out by its
   visibility prerequisite (below), so the player sees it. The freed Trapped Scanbot 25036 stands
