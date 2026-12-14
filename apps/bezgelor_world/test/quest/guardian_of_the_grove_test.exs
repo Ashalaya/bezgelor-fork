@@ -58,6 +58,18 @@ defmodule BezgelorWorld.Quest.GuardianOfTheGroveTest do
     assert {@quest, QuestLog.state(:achieved)} in states(out)
   end
 
+  test "the achieved quest is handed in by the Datachron call" do
+    {:ok, info} = Info.get(@quest)
+    assert Info.communicator_received?(info)
+
+    log =
+      QuestLog.new([
+        %{id: @quest, state: QuestLog.state(:achieved), flags: 2, objectives: [1, 1], reset: nil}
+      ])
+
+    assert {:ok, _log, _events} = QuestLog.complete(log, @quest, 0, true, %{})
+  end
+
   test "the portal unit is spawned at its objective's marker in Wildwood Grove" do
     {:ok, %{creature_spawns: captured}} = BezgelorData.Store.get_creature_spawns(22)
     spawns = for s <- captured, s.creature_id == @portal, do: s
