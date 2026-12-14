@@ -41,6 +41,13 @@ defmodule BezgelorWorld.Quest.PrimeExpeditionQuestTest do
              }
     end
 
+    # Outpost M-13's normal quest (10125) is found through its WorldZone's parents (1184 inside 2014 inside 1582,
+    # event 108's); the Prime rule keeps to the quest's own WorldZone, so the Prime M-13 quests (9915, 9916) stay out.
+    test "Outpost M-13's Prime quests are not in it (the parent-zone lookup is the normal quests' only)" do
+      refute 108 in Map.values(ObjectiveRules.prime_event_success_objectives())
+      assert 108 in Map.values(ObjectiveRules.event_success_objectives())
+    end
+
     test "a Prime step is not a normal-mode step" do
       refute Map.has_key?(ObjectiveRules.event_success_objectives(), 18_926)
     end
