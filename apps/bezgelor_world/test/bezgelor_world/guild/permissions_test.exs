@@ -170,7 +170,6 @@ defmodule BezgelorWorld.Guild.PermissionsTest do
     end
 
     test "circles and guilds cross factions, the PvP types and communities do not" do
-      assert Types.cross_faction_guilds?()
       refute Types.faction_locked?(1)
       refute Types.faction_locked?(2)
       for type <- 3..7, do: assert(Types.faction_locked?(type), "type #{type}")

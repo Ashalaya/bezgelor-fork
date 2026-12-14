@@ -9347,9 +9347,8 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
 - **Guild names are unique per guild type, case-insensitive, among living
   guilds** (a disbanded name is free again). Where: `BezgelorDb.Guilds.get_by_name/2`,
   `Guild.Core` names index. Status: designed.
-- **Guilds and circles may include members of either faction, as a server setting
-  for guilds (on by default, 2026-12-14); war parties, arena teams and communities
-  are faction-locked.** Retail kept guilds to one faction; mixed guilds are here
+- **Guilds and circles may include members of either faction (guilds since
+  2026-12-14); war parties, arena teams and communities are faction-locked.** Retail kept guilds to one faction; mixed guilds are here
   because the player population is low, as with mixed groups. NexusForever has no
   faction check on guild invites. Nothing in the client's guild add-ons
   (roster, bank, perks, info, designer, alerts, registration) reads faction, the
@@ -9362,11 +9361,8 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   (Guild: Dominion Nemesis, Guild: Exile Nemesis, Hamburger Hill and the like,
   BaseFaction prerequisites) follow the leader's faction, whichever member
   advanced them; a new leader of the other faction changes them from then on.
-  `config :bezgelor_world, guild_cross_faction: false`, or CROSS_FACTION_GUILDS=false
-  at start, refuses an invite across factions to a guild again
-  (PrivilegeRestricted, 122); members who already joined stay. Where:
-  `Guild.Types.faction_locked?/1`, `Guild.Types.cross_faction_guilds?/0`,
-  `Guild.Core.member_probes/4`. Status: designed.
+  Where: `Guild.Types.faction_locked?/1`, `Guild.Core.member_probes/4`.
+  Status: designed.
 - **An invitation lasts 120 seconds** and then expires with a result to the
   invitee; an invitee who ignores the inviter never sees it, and the inviter is
   told "invite sent" all the same.
