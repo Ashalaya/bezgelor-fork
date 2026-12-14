@@ -94,7 +94,9 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
       # 6591 is the one in the levelling scope; 3012, 3555, 3752 and 3834 are untitled rows and 3731 a
       # developer's test quest. 3943 (type 16) and 9475 (type 8) name a TargetGroup of type 9, a creature
       # list, which the foes now read (the Truthbound cultists' 5397 found the same gap).
-      assert Enum.sort(found) == [3012, 3555, 3731, 3752, 3834, 3943, 6591, 9475]
+      # 3166's Firewalker Jarrok (Friendly To All) is held in his cage until it is opened
+      # (`Faction.kill_target?/1`), so he is a foe to turn once freed.
+      assert Enum.sort(found) == [3012, 3166, 3555, 3731, 3752, 3834, 3943, 6591, 9475]
     end
   end
 

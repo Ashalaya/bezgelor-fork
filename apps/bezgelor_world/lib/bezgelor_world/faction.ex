@@ -290,7 +290,9 @@ defmodule BezgelorWorld.Faction do
   or uses: `freed_by_use?/1`), counts for a challenge (Combat,
   General, Item and Collect target groups, `Challenge.creature_groups/1`) or a
   public event's kill objective (KillTargetGroup, KillClusterTargetGroup), or
-  that a Soldier holdout sends at the player (its waves and bosses).
+  that a Soldier holdout sends at the player (its waves and bosses). Not a Friendly
+  To All unit a quest has the player free from an object before the kill (Firewalker
+  Jarrok in his cage, 3166): `Quest.Foes` turns it when that step opens.
   """
   @spec kill_target?(integer() | nil) :: boolean()
   def kill_target?(creature_id) when is_integer(creature_id), do: MapSet.member?(kill_targets(), creature_id)
@@ -329,12 +331,66 @@ defmodule BezgelorWorld.Faction do
           },
           id <- objective_candidates(objective),
           BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, BezgelorWorld.Quest.Relations.target_groups(id)),
-          do: {id, objective.type}
+          do: {id, objective.type, Map.get(o, :id) || Map.get(o, :ID)}
 
     used =
-      for {id, @activate_entity} <- hits, freed_by_use?(id), into: MapSet.new(), do: id
+      for {id, @activate_entity, _} <- hits, freed_by_use?(id), into: MapSet.new(), do: id
 
-    for {id, _type} <- hits, not MapSet.member?(used, id), into: MapSet.new(), do: id
+    held = held_kill_targets(hits)
+
+    for {id, _type, _objective} <- hits,
+        not MapSet.member?(used, id) and not MapSet.member?(held, id),
+        into: MapSet.new(),
+        do: id
+  end
+
+  # QuestObjectiveType SucceedCSI: the player uses an object (opens a cage, works controls).
+  @succeed_csi 12
+  # Quest2 questPlayerFactionEnum of a quest for one side: 0 Exile, 1 Dominion (`Quest.Foes`).
+  @one_side [0, 1]
+
+  # Friendly To All creatures held by an earlier quest step: every quest kill objective that names
+  # one belongs to a quest for one side and is a sequential step after a required SucceedCSI step of
+  # that quest (`held_objectives/0`): the player frees it from an object first. "Maintaining One's
+  # Honor" (3166, reports 607 and 1447): open the Mercenary Prison Cage (9885), then slay Firewalker
+  # Jarrok (9799); the quest's summary (text 89781) says "When freed, he demanded a warrior's death
+  # and attacked". Designed (2026-12-14): such a creature is no quest kill target, so it is at peace
+  # while held, and once its step opens `Quest.Foes` turns it to Hates Player and it attacks.
+  defp held_kill_targets(hits) do
+    held_objectives = held_objectives()
+
+    hits
+    |> Enum.group_by(fn {id, _type, _objective} -> id end, fn {_id, _type, objective} -> objective end)
+    |> Enum.filter(fn {id, objectives} ->
+      Enum.all?(objectives, &MapSet.member?(held_objectives, &1)) and friendly_to_all_creature?(id)
+    end)
+    |> MapSet.new(fn {id, _} -> id end)
+  end
+
+  # The kill objectives (by QuestObjective id) of one-side quests that are sequential steps after
+  # a required SucceedCSI step of the same quest.
+  defp held_objectives do
+    for q <- Store.list(:quests),
+        quest_id = Map.get(q, :id) || Map.get(q, :ID),
+        is_integer(quest_id),
+        {:ok, info} <- [BezgelorWorld.Quest.Info.get(quest_id)],
+        BezgelorWorld.Quest.Info.field(info, :questPlayerFactionEnum) in @one_side,
+        {objective, index} <- Enum.with_index(info.objectives),
+        objective.type in BezgelorWorld.Quest.Foes.kill_types(),
+        BezgelorWorld.Quest.Info.sequential?(objective),
+        Enum.any?(
+          Enum.take(info.objectives, index),
+          &(&1.type == @succeed_csi and not BezgelorWorld.Quest.Info.optional?(&1))
+        ),
+        into: MapSet.new(),
+        do: objective.id
+  end
+
+  defp friendly_to_all_creature?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} -> friendly_to_all?(%{faction: Map.get(creature, :factionId)})
+      _ -> false
+    end
   end
 
   @doc """
