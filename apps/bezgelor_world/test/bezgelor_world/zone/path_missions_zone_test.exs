@@ -136,7 +136,8 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   # Kill whatever the holdout spawned around its place (not its beacon) until it
   # ends: the ServerPathSoldierHoldoutEnd payload and `{creature_id, level}` of
   # every unit hit.
-  defp fight(zone, guid, position, deadline, seen \\ [], hit \\ MapSet.new()) do
+  # `spare` lists Creature2 ids left alone (a Defend holdout's protected units).
+  defp fight(zone, guid, position, deadline, seen \\ [], hit \\ MapSet.new(), spare \\ []) do
     if System.monotonic_time(:millisecond) > deadline do
       flunk(
         "the holdout never ended: #{inspect(script_errors(zone))} #{inspect(Enum.frequencies(seen))}"
@@ -144,7 +145,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     else
       targets =
         for c <- Instance.creatures_in_range(zone, position, 60.0),
-            c.entity.creature_id not in [nil, 0],
+            c.entity.creature_id not in [nil, 0 | spare],
             BezgelorData.Paths.holdout_for_beacon(c.entity.creature_id) == nil,
             (c.entity.health || 0) > 0 do
           Instance.damage_creature(zone, c.entity.guid, guid, 1_000_000)
@@ -160,9 +161,9 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
 
         {:sent, op, _data, verdict} ->
           assert verdict == :ok, "#{op} rejected: #{inspect(verdict)}"
-          fight(zone, guid, position, deadline, [op | seen], hit)
+          fight(zone, guid, position, deadline, [op | seen], hit, spare)
       after
-        200 -> fight(zone, guid, position, deadline, seen, hit)
+        200 -> fight(zone, guid, position, deadline, seen, hit, spare)
       end
     end
   end
@@ -441,6 +442,39 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
 
   defp start_fray(id),
     do: start(0, id, @levian_bay, position: @fray_place, faction_id: @dominion, level: 4)
+
+  # GitHub #1104 (report 324): "DEFEND: Chua Augmentation Gone Wrong" (mission 1116, PathSoldierEvent 169,
+  # type 1 Defend) in Deradune's Carnivore Enclosure, WorldZone 483 (Soldier episode 13). Killing every
+  # attacker did not end it. Its defend unit is Tester Koree (Creature2 24527).
+  describe "Defend holdouts: killing every attacker wins (#1104)" do
+    @chua 1116
+    @chua_place {-4618.85, -912.09, -1269.61}
+    @koree 24_527
+
+    test "Chua Augmentation Gone Wrong: the protected unit lives, every attacker dies, the holdout is won" do
+      id = 9_101_104
+
+      {zone, guid} =
+        start(0, id, 483, position: @chua_place, faction_id: @dominion, level: 13)
+
+      Instance.path_mission(zone, guid, {:start_holdout, @chua})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      {ending, hit} =
+        fight(
+          zone,
+          guid,
+          @chua_place,
+          System.monotonic_time(:millisecond) + 120_000,
+          [],
+          MapSet.new(),
+          [@koree]
+        )
+
+      assert ending_reason(ending) == {169, 9}, inspect(hit)
+      assert %{completed: true} = await_mission(@chua)
+    end
+  end
 
   describe "Soldier beacons: Assassinate, Demolition, Rescue, SWAT (PathHooks)" do
     # Galeras (WorldZone 29): Soldier episode 51. "SWAT: EMP-athizing with
