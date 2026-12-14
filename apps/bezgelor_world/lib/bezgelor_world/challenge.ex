@@ -420,13 +420,20 @@ defmodule BezgelorWorld.Challenge do
     group_members(id, groups, MapSet.new()) != []
   end
 
+  # Designed members of a challenge's group, our choice and not retail evidence (docs/design/designed-values.md,
+  # Challenges). Cavern Clearing (44), "Kill yeti in Icemaw Cavern": its target, group 1609, holds only
+  # 16040-16042, three "Discovery - Cave Entrance" units, so no yeti kill started or counted it (reports 1563,
+  # 1597). The Icemaw yetis of TargetGroup 1894 (Alpha, Mauler, Frostclaw) count, as they do for the same
+  # step of Yeti Extermination (4536, objective 6176, group 1584 of the same three units).
+  @designed_members %{1609 => [16_630, 16_631, 16_632]}
+
   defp group_members(id, groups, seen) do
     if MapSet.member?(seen, id) do
       []
     else
       case groups[id] do
         %{type: t} = g when t in [1, 9] ->
-          data(g)
+          data(g) ++ Map.get(@designed_members, id, [])
 
         %{type: t} = g when t in [10, 11] ->
           Enum.flat_map(data(g), &group_members(&1, groups, MapSet.put(seen, id)))
