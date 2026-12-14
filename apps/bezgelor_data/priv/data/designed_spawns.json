@@ -7964,56 +7964,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 30896,
-   "entity_type": 0,
-   "position": [
-    -1979.012,
-    -650.497,
-    -4165.608
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 28394,
-   "faction1": 342,
-   "faction2": 342,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 6734,
-   "role": "kill",
-   "basis": "objective 10438 has no marker: around the quest giver 31943: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 31899,
-   "entity_type": 0,
-   "position": [
-    -1981.012,
-    -650.497,
-    -4161.608
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 27880,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 6734,
-   "role": "receiver",
-   "basis": "beside the quest giver 31943 (no receiver location in Quest2): guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 22,
    "creature_id": 31234,
    "entity_type": 0,
    "position": [
@@ -58443,6 +58393,12 @@
    "role": "receiver",
    "quest_id": 6072,
    "reason": "no receiver location in Quest2, and no other source row"
+  },
+  {
+   "creature_id": 31899,
+   "role": "giver",
+   "quest_id": 6632,
+   "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
    "creature_id": 32326,

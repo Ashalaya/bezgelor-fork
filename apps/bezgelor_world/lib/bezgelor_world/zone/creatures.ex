@@ -285,6 +285,13 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Repository (33455, opened by its controller, BezgelorWorld.Scripts.NaniteRepositoryDoor), and Whitevale's
   # Botcave Door (20359, opened by its two Door Control Panels, BezgelorWorld.Scripts.BotcaveDoor).
   @scripted_doors [11_276, 16_799, 17_462, 18_671, 20_359, 31_974, 33_455, 59_086]
+  # A door nothing opens but a quest: no activate spell, no script, and a Creature2 AnimState
+  # prerequisite that reads the quest log only (`VisibilityGates.quest_gate?/1`). The client's data
+  # says the door is open for a player in that quest state; a door's StandState is one for all who
+  # see it, so the door is spawned open (`quest_door?/1`). The Eldan Door of Research Station
+  # Tideborn (30885, prerequisite 13048: Knock Knock 6734 taken), in front of the quest's teleporter
+  # into the tower (#996), is the one such door of the captures. Designed
+  # (docs/design/designed-values.md, "Research Station Tideborn").
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
   # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit
@@ -330,7 +337,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           @instance_portal,
           @harvest_unit
         ] or
-          scripted_door?(s) or crafting_station?(s) or open_state_prop?(s),
+          scripted_door?(s) or quest_door?(s) or crafting_station?(s) or open_state_prop?(s),
         not MapSet.member?(known, {s.creature_id, rounded(s.position)}),
         do: plain(s)
   end
@@ -340,12 +347,28 @@ defmodule BezgelorWorld.Zone.Creatures do
       crafting_station?(s) -> Map.put(s, :plain, true)
       # Kept where the map's prop stands, as the lifts are: not lowered onto the terrain.
       open_state_prop?(s) -> Map.merge(s, %{plain: true, keep_height: true})
+      quest_door?(s) -> Map.put(s, :door_open, true)
       true -> s
     end
   end
 
   defp scripted_door?(%{entity_type: @door, creature_id: id}), do: id in @scripted_doors
   defp scripted_door?(_), do: false
+
+  defp quest_door?(%{entity_type: @door, creature_id: id}) when id not in @scripted_doors do
+    case Store.get_creature_full(id) do
+      {:ok, creature} ->
+        Enum.all?(0..3, &((Map.get(creature, :"spell4IdActivate0#{&1}") || 0) == 0)) and
+          BezgelorWorld.Zone.VisibilityGates.quest_gate?(
+            Map.get(creature, :prerequisiteIdAnimState) || 0
+          )
+
+      _ ->
+        false
+    end
+  end
+
+  defp quest_door?(_), do: false
 
   defp open_state_prop?(%{entity_type: @platform, creature_id: id}), do: id in @open_state_props
   defp open_state_prop?(_), do: false

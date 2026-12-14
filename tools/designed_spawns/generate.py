@@ -1024,8 +1024,10 @@ def main():
                         w = locs[0]
                         place_on(world, cid, [w], 0, 1, qid, 'receiver',
                                  'quest %d receiver location (WorldLocation2 %d)' % (qid, w['ID']), 0)
-                    elif cid not in any_spawned and guess_beside_giver(q, world, 'receiver', receiver_locations_anywhere(q)):
-                        # (else handed in on another continent, where it stands)
+                    elif cid not in any_spawned and not handed_in_instance(q, cid) and \
+                            guess_beside_giver(q, world, 'receiver', receiver_locations_anywhere(q)):
+                        # (else handed in on another continent, where it stands, or in the quest map whose
+                        # instance spawns it: Corrigan Doon 31899 of Knock Knock 6734 in the Tideborn tower, #996)
                         place_on(world, cid, [point_marker((giver_pos[0] + 4.0, giver_pos[1], giver_pos[2] + 4.0))], 0, 1, qid, 'receiver',
                                  "beside the quest giver %d (no receiver location in Quest2): guess" % giver_cid, 0)
 
@@ -1238,6 +1240,14 @@ def main():
             if ms:
                 return ms
         return []
+
+    def handed_in_instance(q, cid):
+        # The quest is done in an instance's map: its receiver location and an objective's marker are there, and the
+        # instance spawns the receiver. (An expedition's way-in quest, handed in inside, has its steps outside: "Lost in
+        # the Ring" 9837's receiver 71762 beside its giver stays.)
+        inside = lambda ws: any(w['worldId'] in instance_worlds for w in ws)
+        return cid in instance_spawned and inside(receiver_locations_anywhere(q)) and \
+            inside([m for o in quest_objectives(q) for m in markers(o)])
 
     def in_instance(q):
         # The quest's own pointers lead into an instance whose spawn file places its creatures.
