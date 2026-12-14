@@ -303,6 +303,21 @@ With `/c tp quest` and `/c tp next` (above), testing a quest is `/c quest prep <
 then `/c tp next`, or in one line `/c quest setup <id> prep go`. The [Field Kit](/help/field-kit) add-on's tester page
 runs the same steps from a window.
 
+### The test plan
+
+The active test plan on the server (`docs/design/field-kit-testing.md`): the cases a tester has not yet reported and
+that are not yet settled, a case's setup lines, and a tester's result. The Field Kit's Testing tab runs the same
+functions. Accounts that hold the tester tools on a testing realm may use these forms as well.
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/c test list` | `quests.modify` | The cases in your list, by priority, with each case's key, title and state |
+| `/c test setup <case> <step> <line>` | `quests.modify` | Runs one setup line of a case's step as if you had typed it, with that command's own permission and audit entry. Each step also needs its own command's permission |
+| `/c test report <case> pass\|fail\|comment [words]` | `quests.modify` | Records your result for the case. A fail files a bug report with your position, quest state and build, and links it to the result |
+
+A case of priority 1 to 3 is settled when two different testers give the same verdict, a case of priority 4 when one
+tester reports; a verdict from an account holding `testing.decide` settles it alone.
+
 ### Paths
 
 From NexusForever's path commands, with mission completion and the path mission test aids added.
