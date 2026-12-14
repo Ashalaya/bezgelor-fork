@@ -2454,8 +2454,24 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:spec_grant, guid, grant}, state),
     do: {:noreply, SpecHooks.grant(state, guid, grant)}
 
+  # A world vehicle pressed with the activation (the right click sends ClientActivateUnit, F the
+  # board) is boarded as F does: the board counts the objective and keeps the unit in view. Counting
+  # it as a plain activation spent the unit for the player (`hide_spent_unit/4`), so the board
+  # that followed was refused ("the unit is spent for this player").
   @impl true
-  def handle_cast({:activate_unit, guid, unit_id, :plain, _client_cast_id}, state) do
+  def handle_cast({:activate_unit, guid, unit_id, mode, client_cast_id}, state) do
+    case Creatures.get(state.zone_creatures, unit_id, now()) do
+      %{spawn_def: spawn_def} = creature ->
+        if VehicleSeats.vehicle_spawn?(spawn_def) and not AI.dead?(creature.ai),
+          do: {:noreply, seat_on_vehicle(state, guid, unit_id, 3, 0)},
+          else: handle_cast({:use_unit, guid, unit_id, mode, client_cast_id}, state)
+
+      _ ->
+        handle_cast({:use_unit, guid, unit_id, mode, client_cast_id}, state)
+    end
+  end
+
+  def handle_cast({:use_unit, guid, unit_id, :plain, _client_cast_id}, state) do
     log_reach(state, guid, unit_id, :activate)
     log_unknown_unit(state, guid, unit_id, :plain)
     quests = quests_before_use(state, guid)
@@ -2480,7 +2496,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # `unit_activated/3`): a cast that is refused (cooldown, range), interrupted by moving or
   # cancelled by a re-press credits nothing. A ClientSideInteraction spell additionally waits
   # for the client's answer (ServerSpellStart opens its window, Zone.ClientSideInteractions).
-  def handle_cast({:activate_unit, guid, unit_id, :cast, client_cast_id}, state) do
+  def handle_cast({:use_unit, guid, unit_id, :cast, client_cast_id}, state) do
     log_reach(state, guid, unit_id, :activate)
     log_unknown_unit(state, guid, unit_id, :cast)
 
