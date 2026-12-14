@@ -49,12 +49,25 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSkeechKillsTest do
   test "the Skeech of the Biomatics Chamber count too" do
     {zone, player} = start()
 
-    for id <- [4397, 4422, 4425, 4426, 4421, 4423, 4449, 4450, 4424, 4427] do
-      await_status(zone, @event, id, :active)
-      advance(zone, @event, id, 8)
-      await_status(zone, @event, id, :succeeded)
-    end
-
+    # The run to the Biomatics Chamber, as in fragment_zero_test.
+    move(zone, player, wl(48_709))
+    await_status(zone, @event, 4422, :active)
+    move(zone, player, wl(49_225))
+    await_status(zone, @event, 4425, :active)
+    assert eventually(fn -> count_of(zone, 67_999) + count_of(zone, 68_000) == 8 end, 10_000)
+    kill_all(zone, [67_999, 68_000])
+    await_status(zone, @event, 4426, :active)
+    assert eventually(fn -> count_of(zone, 67_526) == 1 end, 10_000)
+    move(zone, player, wl(48_711))
+    await_status(zone, @event, 4426, :succeeded)
+    move(zone, player, wl(48_521))
+    await_status(zone, @event, 4421, :succeeded)
+    kill_all(zone, [67_527, 67_528, 67_526])
+    for id <- [4423, 4449, 4450], do: await_status(zone, @event, id, :succeeded)
+    advance(zone, @event, 4424)
+    await_status(zone, @event, 4424, :succeeded)
+    move(zone, player, wl(48_717))
+    await_status(zone, @event, 4427, :succeeded)
     await_status(zone, @event, 4429, :active)
     move(zone, player, wl(48_712))
     assert eventually(fn -> length(alive_skeech(zone)) >= 20 end, 10_000)
