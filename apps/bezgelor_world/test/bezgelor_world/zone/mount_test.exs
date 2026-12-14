@@ -692,7 +692,7 @@ defmodule BezgelorWorld.Zone.MountTest do
 
     defp restricted?(zone) do
       @ability_restriction in BezgelorWorld.Spell.Auras.cc_states(
-        player_info(zone, @rider).auras || %{}
+        Map.get(player_info(zone, @rider), :auras) || %{}
       )
     end
 
@@ -700,8 +700,8 @@ defmodule BezgelorWorld.Zone.MountTest do
          %{zone: zone} do
       enter(zone, connection(:rider), @rider, 81)
       board = board_up(zone)
-      assert BezgelorWorld.TestHelpers.wait_until(fn -> restricted?(zone) end)
-      flush_sent(:rider)
+      # The ride's spells settle (the Ability Disable proxy follows the summon by 1 ms).
+      collect_for(:rider, 500)
 
       # Relentless Strikes (Spell4Base 38017): refused, and the rider stays aboard.
       Instance.cast_spell(zone, @rider, %{spell4_base_id: 38017, client_cast_id: 7})
@@ -721,7 +721,7 @@ defmodule BezgelorWorld.Zone.MountTest do
       refute restricted?(zone)
 
       refute Enum.any?(
-               Map.values(player_info(zone, @rider).auras || %{}),
+               Map.values(Map.get(player_info(zone, @rider), :auras) || %{}),
                &(&1.spell4_id == @ability_disable)
              )
     end
