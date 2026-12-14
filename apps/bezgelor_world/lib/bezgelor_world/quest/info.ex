@@ -119,6 +119,7 @@ defmodule BezgelorWorld.Quest.Info do
   @doc "Drop the kept infos (after reloading static data)."
   def reset do
     :persistent_term.erase({__MODULE__, :all})
+    :persistent_term.erase({__MODULE__, :exit_zones})
     :ok
   end
 
@@ -159,6 +160,7 @@ defmodule BezgelorWorld.Quest.Info do
           |> put_dark_moodie_magic_fight()
           |> put_direction(o)
           |> put_designed_area()
+          |> put_exit_zones()
           |> put_reputation_faction(entry)
         end
 
@@ -277,6 +279,44 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   defp put_designed_area(o), do: o
+
+  # An EnterArea whose map marker is the exit location of a WorldZone (WorldZone exitLocationId) is done
+  # in that zone too, as a designed zone is (`ObjectiveRules.zone_area?/2`): the marker is the zone's
+  # door, the zone the place the step names. "Locate the Western Embertree" (Restoring the Balance 6677,
+  # QuestObjective 10387): marker 23810 at the tree's entrance, the exit of WorldZone 1641 "Western
+  # Embertree", the cave under the tree where the step's Shrine of Protection stands, 31 m below the
+  # marker (report 425: a player in the cave could not commune). The same holds for each of the
+  # 8 EnterArea rows whose marker is a zone's exit: the Eastern and Northeastern Embertrees (10589,
+  # 10590), Exo-Lab 22 (13526, 13533), the Phage Cannon of the Corrupted Installation (14473, 14534)
+  # and Bladesworn Caverns (14697). Designed (docs/design/designed-values.md, Quests, "Area objectives").
+  defp put_exit_zones(%{type: @enter_area, locations: [_ | _] = locations} = o) do
+    case Enum.flat_map(locations, &Map.get(exit_zones(), &1, [])) do
+      [] -> o
+      zones -> Map.put(o, :zones, Enum.uniq(Map.get(o, :zones, []) ++ zones))
+    end
+  end
+
+  defp put_exit_zones(o), do: o
+
+  # WorldLocation2 id => the WorldZones it is the exit location of. Kept once the zones are loaded.
+  defp exit_zones do
+    case :persistent_term.get({__MODULE__, :exit_zones}, nil) do
+      nil ->
+        exits =
+          for zone <- Store.list(:zones),
+              exit = Map.get(zone, :exit_location_id) || 0,
+              exit > 0,
+              reduce: %{} do
+            acc -> Map.update(acc, exit, [zone.id], &(&1 ++ [zone.id]))
+          end
+
+        if exits != %{}, do: :persistent_term.put({__MODULE__, :exit_zones}, exits)
+        exits
+
+      exits ->
+        exits
+    end
+  end
 
   defp put_travel_locations(o, []), do: o
   defp put_travel_locations(o, ids), do: Map.put(o, :travel_locations, ids)
