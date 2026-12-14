@@ -24659,7 +24659,7 @@
        "basis": "derived (Spell4 66130: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 66130 \"[TELEGRAPH](at) Chompacabra (Base - DPS) - Snap Trap - GTAE [M] - Tier 1\"; ability lists: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/dustback-gnawer-24",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 2300,
+        "linger_ms": 2800,
         "level": {
          "normal": 45,
          "veteran": 50
@@ -24963,7 +24963,7 @@
        "basis": "derived (Spell4 66130: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 66130 \"[TELEGRAPH](at) Chompacabra (Base - DPS) - Snap Trap - GTAE [M] - Tier 1\"; ability lists: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/dustback-varmint-24",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 2300,
+        "linger_ms": 2800,
         "level": {
          "normal": 45,
          "veteran": 50
@@ -25036,7 +25036,7 @@
        "basis": "derived (Spell4 66130: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 66130 \"[TELEGRAPH](at) Chompacabra (Base - DPS) - Snap Trap - GTAE [M] - Tier 1\"; ability lists: http://web.archive.org/web/20160414/http://www.jabbithole.com/npcs/dustback-tunneler-24",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 2300,
+        "linger_ms": 2800,
         "level": {
          "normal": 45,
          "veteran": 50

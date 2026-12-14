@@ -43,7 +43,9 @@ defmodule BezgelorWorld.Scripts.Expedition do
           |> put_unless_nil(:display_info, s.display_info)
           |> put_unless_nil(:outfit_info, s.outfit_info)
           |> put_unless_nil(:faction, s.faction1)
-          |> put_unless_nil(:level, level)
+          # a spawn's own level wins over the instance's (Fragment Zero's eggs: Creature2 level 1), as in the
+          # standing spawns (Zone.InstanceHooks.spawn_def/2)
+          |> put_unless_nil(:level, s.level || level)
           # (a console on a wall, sent at its own height: the client would set it on the floor)
           |> then(&if(s.keep_height, do: Map.put(&1, :keep_height, true), else: &1))
 

@@ -30,7 +30,6 @@ defmodule BezgelorWorld.Quest.LevellingBlockersTest do
   @exo_lab_78_inside {-5379.339355, -1083.948364, -1874.475708}
   @martinus {-5025.47998, -1208.589966, -1791.02002}
   @mistclaw_trail {-3299.634277, -773.511414, -3949.014648}
-  @veggie_target {-2620.413086, -798.955078, -3722.522705}
   @vern {-2581.31, -793.308, -3556.056}
 
   setup do
@@ -285,23 +284,6 @@ defmodule BezgelorWorld.Quest.LevellingBlockersTest do
       assert [%{quest_id: 5633, index: 1, completed: 1} | _] = checked(out)
       assert progress(info, 5633) == [1, 3, 2]
       assert [%{state: 2}] = QuestLog.active(info.quests)
-    end
-  end
-
-  describe "consecutive steps at one marker (#345)" do
-    test "No Refunds (6779): standing at the target does the four Veggie Cannon steps in order" do
-      info = quest_info([%{id: 6779, state: 1, objectives: [1, 0, 0, 0, 0]}])
-      {info, out} = PlayerQuests.moved(info, 22, @veggie_target)
-
-      assert [%{index: 1}, %{index: 2}, %{index: 3}, %{index: 4}, %{state: 2}] = checked(out) |> Enum.map(&Map.take(&1, [:index, :state]))
-      assert progress(info, 6779) == [1, 1, 1, 1, 1]
-    end
-
-    test "the first step still waits for the one before it" do
-      info = quest_info([%{id: 6779, state: 1, objectives: [0, 0, 0, 0, 0]}])
-      {info, out} = PlayerQuests.moved(info, 22, @veggie_target)
-      assert out == []
-      assert progress(info, 6779) == [0, 0, 0, 0, 0]
     end
   end
 

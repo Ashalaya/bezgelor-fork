@@ -22,7 +22,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
     * **Eye of the Storm at 50%** ([ST]; 55/30/5% veteran per [DU]): he stops
       auto-attacking; Lightning Rod (39793) marks a player: everyone more than
       14 m from them takes damage (39796, ring 14-100 m around the target,
-      derived) while strikes chase the rod (39891). A rod follows the Eye's
+      derived) while strikes chase the rod (39891); on veteran the rod's
+      player is disoriented for 15 s (63801, derived; [DU]). A rod follows the Eye's
       own Thunder Call and each Thunder Call after it by 5 s (retail combat
       logs: 4-7 s). In the Eye the timed call is the Eye's Thunder Call
       (39800: damage and a 1.5 s knockdown, no wave, derived), not 39633 and
@@ -48,6 +49,9 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   @static_charge [39_613, 63_127]
   @lightning_storm 39_825
   @lightning_rod 39_793
+  # "(V) Lightning Rod - Proxy Disorient": Disorient (CCState 11) for 15 s on a player (derived); no client table
+  # links it, so the encounter casts it with each veteran rod ([DU]: "That player will be disoriented").
+  @rod_disorient 63_801
   @rod_ms 15_000
   @rod_after_call_ms 5_000
   @stacks_for_storm 5
@@ -116,9 +120,12 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   end
 
   def on_timer(:rod, _data, ctx) do
-    if state(ctx).eye,
-      do: [{:cast, :self, @lightning_rod, Encounter.resolve_target(:random_other, ctx)}],
-      else: :ok
+    if state(ctx).eye do
+      target = Encounter.resolve_target(:random_other, ctx)
+      [{:cast, :self, @lightning_rod, target} | rod_disorient(target, ctx)]
+    else
+      :ok
+    end
   end
 
   def on_timer(:rod_over, _data, ctx), do: {[], %{state(ctx) | rod_target: nil}}
@@ -135,6 +142,12 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
       :ok
     end
   end
+
+  # Veteran only: the rod's player is disoriented for the rod's 15 s.
+  defp rod_disorient(target, ctx) when is_integer(target),
+    do: if(Encounter.difficulty(ctx) == "veteran", do: [{:cast, :self, @rod_disorient, target}], else: [])
+
+  defp rod_disorient(_target, _ctx), do: []
 
   # Static Wave's interrupt window: its interrupt armor, and the explosion if it runs out.
   defp wave_window(ctx),
