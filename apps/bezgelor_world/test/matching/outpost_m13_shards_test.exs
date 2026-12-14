@@ -129,18 +129,27 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
 
     # The theft: 30191 cast at a shard, which leaves the floor.
     assert_action(zone, {:cast, _, 30_191, _}, 40_000)
-    assert eventually(fn -> length(everywhere(zone, @shard)) == 16 end, 5_000),
+    # (at most 16: a second thief may take one in the same moment)
+    assert eventually(fn -> length(everywhere(zone, @shard)) <= 16 end, 5_000),
            "the shard is still on the floor: #{diagnosis(zone)}"
 
     guid = eventually(fn -> carrier(zone) end, 5_000) || flunk("nobody carries the shard: #{inspect(shards_state(zone))}")
 
-    # Killed on its way out: the shard is back on the floor, where the thief was.
+    # Killed on its way out: the shard is back on the floor, where the thief was. (Not counted against the 17: the
+    # other marauders go on stealing meanwhile, and with four in the hold one may take a shard in the same seconds.)
     thief = Enum.find(thieves(zone), &(&1.entity.guid == guid)).entity
+    on_floor = MapSet.new(everywhere(zone, @shard), & &1.entity.guid)
     damage(zone, guid, player_guid(7_701), 100_000_000)
-    assert eventually(fn -> length(everywhere(zone, @shard)) == 17 end, 5_000), "the shard did not fall: #{diagnosis(zone)}"
 
-    dropped = Enum.min_by(everywhere(zone, @shard), &BezgelorWorld.Script.Context.distance(&1.entity.position, thief.position))
-    assert BezgelorWorld.Script.Context.distance(dropped.entity.position, thief.position) < 5.0
+    # A new shard, within 5 m of where the thief was.
+    near_corpse = fn ->
+      Enum.any?(everywhere(zone, @shard), fn shard ->
+        shard.entity.guid not in on_floor and
+          BezgelorWorld.Script.Context.distance(shard.entity.position, thief.position) < 5.0
+      end)
+    end
+
+    assert eventually(near_corpse, 5_000), "the shard did not fall: #{diagnosis(zone)}"
   end
 
   test "a marauder that reaches an exit with its shard vanishes with it" do
