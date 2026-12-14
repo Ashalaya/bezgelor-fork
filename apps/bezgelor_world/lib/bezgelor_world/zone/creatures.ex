@@ -220,7 +220,14 @@ defmodule BezgelorWorld.Zone.Creatures do
     for %{creature_id: ^target_id, quest_checklist_idx: bit} = target <- defs, bit in 0..31 do
       target
       |> Map.take([:position, :rotation, :quest_checklist_idx])
-      |> Map.merge(%{creature_id: scenery_id, entity_type: 10, designed: true})
+      # Like every spawn def it names its factions, here none: the unit's own come from its creature row.
+      |> Map.merge(%{
+        creature_id: scenery_id,
+        entity_type: 10,
+        designed: true,
+        faction1: nil,
+        faction2: nil
+      })
     end
   end
 
