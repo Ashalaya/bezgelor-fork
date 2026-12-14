@@ -112,6 +112,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       offered while she lived (reports 463, 525, 652, 1687, 1688). Shown from the recovery on; that she
       arrives then is our reading. `config :bezgelor_world, step_gates_off: [31923]` turns it off.
 
+    * 17359, 17361, 22312, 22313 and 22318, the Stormwing Falkrin and Murgh of "Skywatch Must Hold" (4733,
+      Galeras): "Kill the Stormwing Falkrin and Murgh attacking Skywatch Outpost" (6538, index 1, after "Fall
+      back to Skywatch"). No capture has them; their designed spawns stand on the step's marker (WorldLocation2
+      12815) inside the outpost, so they were there for everyone, the quest held or not (GitHub #2153). Shown
+      while the kill is the player's current step: the attack comes when the player has fallen back. No other
+      spawn has these creatures. `step_gates_off: [17359, ...]` turns each off.
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -160,7 +167,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The second Greenbough Guardian of Journey to Woodhaven: from its step (11579, index 2) on.
     47_728 => {:from_step, 6805, 2},
     # Spirit Guardian Bohumir of Sylvan Test of Courage: from the stone's use to his kill.
-    33_560 => 13_084
+    33_560 => 13_084,
+    # The Stormwing attackers of Skywatch Must Hold (#2153): while their kill (6538, index 1) is the step.
+    17_359 => {:objective_active, 4733, 1},
+    17_361 => {:objective_active, 4733, 1},
+    22_312 => {:objective_active, 4733, 1},
+    22_313 => {:objective_active, 4733, 1},
+    22_318 => {:objective_active, 4733, 1}
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]
