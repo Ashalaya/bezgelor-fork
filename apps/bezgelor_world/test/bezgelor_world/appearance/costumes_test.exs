@@ -25,6 +25,8 @@ defmodule BezgelorWorld.Appearance.CostumesTest do
   @legs 1128
   @feet 1129
   @weapon 39208
+  # A chest (ItemSlot 1) whose display, 1743, has no dye channels.
+  @undyeable_chest 7241
   # GenericUnlockEntry 1 unlocks DyeColorRamp 7 (rampIndex 6, cost multiplier 0.35); entry 3 ramp 45 (index 44).
   @ramp_a 7
   @ramp_b 45
@@ -43,6 +45,13 @@ defmodule BezgelorWorld.Appearance.CostumesTest do
 
   defp credits(ctx, amount), do: {:ok, _} = Inventory.modify_currency(ctx.character_id, :gold, amount)
   defp credits_of(ctx), do: Inventory.get_currency(ctx.character_id, :gold)
+
+  # Put `item_id` in the equipped chest slot (EquippedItem 0), replacing what is there.
+  defp equip_chest(ctx, item_id) do
+    Inventory.remove_item_at(ctx.character_id, :equipped, 0, 0)
+    {:ok, [item]} = Inventory.add_item(ctx.character_id, item_id, 1)
+    {:ok, _} = Inventory.move_item(item, :equipped, 0, 0)
+  end
 
   defp empty_part, do: %{item2_id: 0, dye_ramp_ids: [0, 0, 0]}
 
@@ -184,6 +193,43 @@ defmodule BezgelorWorld.Appearance.CostumesTest do
       Unlocks.unlock(account.id, 1)
       {packets, _} = Wardrobe.save(ctx, request(%{6 => %{item2_id: @weapon, dye_ramp_ids: [@ramp_a, 0, 0]}}))
       assert result_of(packets) == :saved
+    end
+
+    # The client builds the costume it re-sends from the saved one: a slot with no
+    # costume item keeps its saved dyes, and the editor disables the channels the
+    # equipped piece lacks, so such a dye can't be removed. Changing the gear under
+    # it must not make every later save fail with InvalidDye.
+    test "a saved dye on an empty slot doesn't block saves once the gear under it changes", %{ctx: ctx, account: account} do
+      unlock_items(ctx, [@legs])
+      Unlocks.unlock(account.id, 1)
+      Unlocks.unlock(account.id, 3)
+      credits(ctx, 1000)
+      equip_chest(ctx, @chest)
+
+      kept = %{item2_id: 0, dye_ramp_ids: [@ramp_a, 0, 0]}
+      {packets, _} = Wardrobe.save(ctx, request(%{0 => kept}))
+      assert result_of(packets) == :saved
+      left = credits_of(ctx)
+
+      # a chest whose display has no dye channels
+      equip_chest(ctx, @undyeable_chest)
+
+      {packets, _} = Wardrobe.save(ctx, request(%{0 => kept, 1 => %{item2_id: @legs, dye_ramp_ids: [0, 0, 0]}}))
+      assert result_of(packets) == :saved
+      assert credits_of(ctx) == left
+      stored = Costumes.get(ctx.character_id, 0)
+      assert stored.items[1].item2_id == @legs
+      assert BezgelorProtocol.Appearance.unpack_dye_data(stored.items[0].dye_data) == [6, 0, 0]
+
+      # nothing equipped under it at all
+      {:ok, _} = Inventory.remove_item_at(ctx.character_id, :equipped, 0, 0)
+      {packets, _} = Wardrobe.save(ctx, request(%{0 => kept}))
+      assert result_of(packets) == :saved
+
+      # a new dye on a channel the piece lacks is still refused
+      {packets, _} = Wardrobe.save(ctx, request(%{0 => %{kept | dye_ramp_ids: [@ramp_b, 0, 0]}}))
+      assert [%{result: :invalid_dye}] = packets
+      assert credits_of(ctx) == left
     end
 
     test "saving the worn costume asks for new visuals", %{ctx: ctx} do
