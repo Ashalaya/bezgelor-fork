@@ -160,7 +160,27 @@ WAY_IN_MARKER_OBJECTIVES = {
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
 # 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why). A correction that matches no
 # placed unit, or more than one, stops the run. Captured units are moved in designed_spawn_moves.json instead.
+FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)"
 CORRECTED_PLACES = {
+    # "Redmoon's Ruin" (5577), objective 8222 "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard"
+    # (ActivateTargetGroupChecklist, 6 of the 10 Fuses 24284, 24389-24397): the rule stood the ten Fuses (Red X, no
+    # capture) on rings 3 to 12 m round the centres of the four markers (WorldLocation2 17781-17784, radius 73 to
+    # 108 m), among the dockyard's buildings, and some could not be used (#2077, report 2651: "inside terrain
+    # pieces"; the player stood 4 m from 24391). Jabbithole's users saw Fuses at 14 places in the dockyard (its
+    # creature 769, one name for the ten rows); each Fuse stands at one of them inside its own marker's area, the
+    # nearest to the centre first (24395: the second Fuse of 17784, whose area holds one sighting, at the nearest
+    # left over, inside 17783's), 0.5 m under the sighting's height (stored cut toward zero, as #1757 reads them).
+    # Provenance reference.
+    (51, 24284, 5577): ((3925.0, -941.5, -234.0), FUSE_SEEN, 'reference'),
+    (51, 24389, 5577): ((3813.0, -929.5, -394.0), FUSE_SEEN, 'reference'),
+    (51, 24390, 5577): ((3629.0, -936.5, -330.0), FUSE_SEEN, 'reference'),
+    (51, 24391, 5577): ((3806.0, -940.5, -228.0), FUSE_SEEN, 'reference'),
+    (51, 24392, 5577): ((3938.0, -942.5, -283.0), FUSE_SEEN, 'reference'),
+    (51, 24393, 5577): ((3692.0, -927.5, -389.0), FUSE_SEEN, 'reference'),
+    (51, 24394, 5577): ((3611.0, -937.5, -297.0), FUSE_SEEN, 'reference'),
+    (51, 24395, 5577): ((3673.0, -938.5, -253.0), FUSE_SEEN, 'reference'),
+    (51, 24396, 5577): ((3889.0, -937.5, -174.0), FUSE_SEEN, 'reference'),
+    (51, 24397, 5577): ((3791.0, -935.5, -328.0), FUSE_SEEN, 'reference'),
     # "The Storm's Power" (6576), objective 10373 "Disable the storm emitters" (ActivateTargetGroupChecklist, 13): of the
     # ring of six emitters on the marker WorldLocation2 23696, the one the rule stood at (-3597.7, -3273.4), on the steep
     # side of the ridge 16 m above where the players stand, was never used: every player of the quest since the 1.2.1
@@ -2177,10 +2197,11 @@ def main():
 
     def correct_places():
         """Stand the units of CORRECTED_PLACES where the table says, once every rule has placed its units.
-        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world.
+        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world,
+        and may end with its provenance ('reference' for a retail sighting; derived otherwise).
         A key of (world, creature, quest, (x, z)) picks, of several units of one creature, the one the rules stood within
         1 m of (x, z)."""
-        for key, (target, why) in sorted(CORRECTED_PLACES.items()):
+        for key, (target, why, *how) in sorted(CORRECTED_PLACES.items()):
             world, cid, qid = key[:3]
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)
                     and (len(key) == 3 or math.dist((e['position'][0], e['position'][2]), key[3]) <= 1.0)]
@@ -2192,8 +2213,9 @@ def main():
             e['world_id'] = to_world
             e['position'] = [round(v, 4) for v in pos]
             e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
-            # The spot is a client row (a marker or a direction entry), not a guess.
-            e['provenance'] = 'derived'
+            # The spot is a client row (a marker or a direction entry), not a guess; or a retail sighting, when the
+            # correction says so ('reference').
+            e['provenance'] = how[0] if how else 'derived'
 
     correct_places()
 

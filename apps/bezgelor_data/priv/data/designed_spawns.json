@@ -27190,9 +27190,9 @@
    "creature_id": 24284,
    "entity_type": 10,
    "position": [
-    3912.496,
-    -940.257,
-    -218.112
+    3925.0,
+    -941.5,
+    -234.0
    ],
    "rotation": [
     0.0,
@@ -27207,17 +27207,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5577,
    "role": "activate",
-   "basis": "objective 8222 marker WorldLocation2 17781 (activate of 10)",
-   "provenance": "derived"
+   "basis": "objective 8222 marker WorldLocation2 17781 (activate of 10); corrected by hand: where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 24389,
    "entity_type": 10,
    "position": [
-    3804.104,
-    -931.343,
-    -370.257
+    3813.0,
+    -929.5,
+    -394.0
    ],
    "rotation": [
     0.0,
@@ -27232,17 +27232,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5577,
    "role": "activate",
-   "basis": "objective 8222 marker WorldLocation2 17782 (activate of 10)",
-   "provenance": "derived"
+   "basis": "objective 8222 marker WorldLocation2 17782 (activate of 10); corrected by hand: where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 24390,
    "entity_type": 10,
    "position": [
-    3648.877,
-    -938.247,
-    -305.347
+    3629.0,
+    -936.5,
+    -330.0
    ],
    "rotation": [
     0.0,
@@ -27257,17 +27257,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5577,
    "role": "activate",
-   "basis": "objective 8222 marker WorldLocation2 17783 (activate of 10)",
-   "provenance": "derived"
+   "basis": "objective 8222 marker WorldLocation2 17783 (activate of 10); corrected by hand: where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 24391,
    "entity_type": 10,
    "position": [
-    3770.845,
-    -935.761,
-    -214.98
+    3806.0,
+    -940.5,
+    -228.0
    ],
    "rotation": [
     0.0,
@@ -27282,17 +27282,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5577,
    "role": "activate",
-   "basis": "objective 8222 marker WorldLocation2 17784 (activate of 10)",
-   "provenance": "derived"
+   "basis": "objective 8222 marker WorldLocation2 17784 (activate of 10); corrected by hand: where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 24392,
    "entity_type": 10,
    "position": [
-    3894.496,
-    -938.379,
-    -207.72
+    3938.0,
+    -942.5,
+    -283.0
    ],
    "rotation": [
     0.0,
@@ -27307,17 +27307,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5577,
    "role": "activate",
-   "basis": "objective 8222 marker WorldLocation2 17781 (activate of 10)",
-   "provenance": "derived"
+   "basis": "objective 8222 marker WorldLocation2 17781 (activate of 10); corrected by hand: where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 24393,
    "entity_type": 10,
    "position": [
-    3786.104,
-    -934.339,
-    -359.865
+    3692.0,
+    -927.5,
+    -389.0
    ],
    "rotation": [
     0.0,
@@ -27332,17 +27332,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5577,
    "role": "activate",
-   "basis": "objective 8222 marker WorldLocation2 17782 (activate of 10)",
-   "provenance": "derived"
+   "basis": "objective 8222 marker WorldLocation2 17782 (activate of 10); corrected by hand: where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 24394,
    "entity_type": 10,
    "position": [
-    3624.877,
-    -936.997,
-    -305.347
+    3611.0,
+    -937.5,
+    -297.0
    ],
    "rotation": [
     0.0,
@@ -27357,17 +27357,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5577,
    "role": "activate",
-   "basis": "objective 8222 marker WorldLocation2 17783 (activate of 10)",
-   "provenance": "derived"
+   "basis": "objective 8222 marker WorldLocation2 17783 (activate of 10); corrected by hand: where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 24395,
    "entity_type": 10,
    "position": [
-    3746.845,
-    -935.388,
-    -214.98
+    3673.0,
+    -938.5,
+    -253.0
    ],
    "rotation": [
     0.0,
@@ -27382,17 +27382,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5577,
    "role": "activate",
-   "basis": "objective 8222 marker WorldLocation2 17784 (activate of 10)",
-   "provenance": "derived"
+   "basis": "objective 8222 marker WorldLocation2 17784 (activate of 10); corrected by hand: where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 24396,
    "entity_type": 10,
    "position": [
-    3894.496,
-    -942.002,
-    -228.505
+    3889.0,
+    -937.5,
+    -174.0
    ],
    "rotation": [
     0.0,
@@ -27407,17 +27407,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 5577,
    "role": "activate",
-   "basis": "objective 8222 marker WorldLocation2 17781 (activate of 10)",
-   "provenance": "derived"
+   "basis": "objective 8222 marker WorldLocation2 17781 (activate of 10); corrected by hand: where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 24397,
    "entity_type": 10,
    "position": [
-    3786.104,
-    -933.158,
-    -380.649
+    3791.0,
+    -935.5,
+    -328.0
    ],
    "rotation": [
     0.0,
@@ -27432,8 +27432,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 5577,
    "role": "activate",
-   "basis": "objective 8222 marker WorldLocation2 17782 (activate of 10)",
-   "provenance": "derived"
+   "basis": "objective 8222 marker WorldLocation2 17782 (activate of 10); corrected by hand: where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
