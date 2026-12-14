@@ -321,11 +321,13 @@ Within each area the most gameplay-relevant entries come first.
   share added damage and a shield could absorb a negative amount (found by
   `test/combat/damage_properties_test.exs`). Where: `spell/damage_calculator.ex`
   `rating_percent/2`, `crit/3`, `calculate/4`. Status: NF deviation.
-- **Absorption:** same formula without crit, `durationTime` ms, taken before health. One pool is
-  active at a time (the grant with the larger remainder); each surviving absorb aura keeps its own
-  remainder and deadline when another grant takes over, and becomes active again when the active one
-  ends (2026-12-12, #1597). Where: `spell/support_effects.ex`, `zone/player_resources.ex`
-  `add_absorb/3`, `retain_absorbs/2`. Status: designed.
+- **Absorption** uses the same formula without critical hits. Each aura keeps its own remaining
+  amount and deadline for its `durationTime` in milliseconds. One pool absorbs a strike before
+  health takes damage. A new grant takes over only if it exceeds the active remainder. A partial
+  hit leaves that pool active. When it breaks, expires or is removed, the largest live survivor
+  protects against the next strike, including a Multi-Hit (2026-12-12, #1597). This is a design
+  choice implemented in `zone/player_resources.ex` by `add_absorb/3`, `consume_absorb/3`,
+  `retain_absorbs/2` and `active_absorb/2`. Status: designed.
 - **ForcedMove (Gate):** moves the caster `dataBits02` metres (20) along its
   facing, height kept. Where: `spell/support_effects.ex`. Status: designed
   (data value, behaviour ours).
@@ -3006,7 +3008,7 @@ table or NF data has drop rates) and **to tune**.
 
 ## Classes and resources
 
-- **Class combat rules restored in the 1.2.3 combat stack** (2026-12-12, #1591, #1604, #1681). The amounts come
+- **Class combat rules** (2026-12-12, #1591, #1604, #1681). The amounts come
   from client rows and tooltips; when each applies is our reading of them:
   - *Focus on revival:* a revived player has at least half Focus, or full Focus in PvP instances and warplots.
     Basis: the WildStar: Reloaded update notes (2015-09-29). Where: `zone/instance.ex` revive,

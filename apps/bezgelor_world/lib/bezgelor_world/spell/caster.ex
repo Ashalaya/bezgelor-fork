@@ -6174,7 +6174,7 @@ defmodule BezgelorWorld.Spell.Caster do
         else: consumed
 
     damage_source =
-      if dealt == 0 and not periodic? and
+      if dealt == 0 and not periodic? and is_map_key(source, :cast_root) and
            match?(%{type: :player}, victim) and match?(%{type: :player}, caster_unit) and
            absorbed + multi_absorbed + d.shield_absorb_amount > 0,
          do: Map.put(source, :defense_only?, true),
