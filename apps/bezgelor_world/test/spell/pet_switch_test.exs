@@ -21,12 +21,18 @@ defmodule BezgelorWorld.Spell.PetSwitchTest do
   end
 
   defp press(zone, guid, base, n),
-    do: Instance.cast_spell(zone, guid, %{spell4_base_id: base, target_id: guid, client_cast_id: n})
+    do:
+      Instance.cast_spell(zone, guid, %{spell4_base_id: base, target_id: guid, client_cast_id: n})
 
-  for {name, base, switch} <- [{"Artillerybot", @artillerybot, @barrage}, {"Bruiserbot", @bruiserbot, @blitz}] do
+  for {name, base, switch} <- [
+        {"Artillerybot", @artillerybot, @barrage},
+        {"Bruiserbot", @bruiserbot, @blitz}
+      ] do
     test "with its bot out, the #{name} button casts the bot's ability and keeps the bot" do
       zone = start_zone()
-      guid = enter(zone, connection(), position: {0.0, 0.0, 0.0}, character: [class: 2, level: 10])
+
+      guid =
+        enter(zone, connection(), position: {0.0, 0.0, 0.0}, character: [class: 2, level: 10])
 
       press(zone, guid, unquote(base), 1)
       assert eventually(fn -> pets(zone, guid) != [] end, 3_000)

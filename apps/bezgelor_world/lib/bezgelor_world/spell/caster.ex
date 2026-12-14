@@ -496,8 +496,10 @@ defmodule BezgelorWorld.Spell.Caster do
     client_cast_id = Map.get(request, :client_cast_id, 0)
 
     with {:ok, pressed} <- fetch_spell4(request, tier),
-         {:ok, spell4} <- mechanic_alternate(pressed, unit, request),
-         request = with_pressed(request, pressed, spell4),
+         {:ok, switched} <- pet_switch(pressed, unit, request),
+         {:ok, spell4} <- mechanic_alternate(switched, unit, request),
+         # A pet switch is the button's own spell while the pet is out: its cooldown is its own.
+         request = with_pressed(request, switched, spell4),
          {:ok, spell4, cast_request, threshold} <- threshold_step(caster, spell4, request, now),
          :ok <- check_threshold_costs(threshold, unit),
          :ok <- check_not_casting(caster, spell4, cast_request, threshold, now),
@@ -3042,8 +3044,37 @@ defmodule BezgelorWorld.Spell.Caster do
   defp confirm_cast?(request, pressed, spell4) do
     Map.get(request, :confirm_cast, false) == true and Map.get(request, :client_cast_id, 0) > 0 and
       user_initiated?(request) and
-      (pressed.id == spell4.id or spell4.id == mechanic_alternate_id(pressed))
+      (pressed.id == spell4.id or spell4.id == mechanic_alternate_id(pressed) or
+         spell4.id == pet_switch_id(pressed))
   end
+
+  # Spell4.spell4IdPetSwitch: the spell a summon's button casts while a pet it summoned is out
+  # (Artillerybot 42814 -> Barrage 51365, Bruiserbot 42894 -> Blitz 35501).
+  defp pet_switch_id(spell4) do
+    case Map.get(Store.get_spell4_aura(spell4.id), :spell4IdPetSwitch) do
+      id when is_integer(id) and id > 0 -> id
+      _ -> nil
+    end
+  end
+
+  # A press of a summon whose pet is out casts its pet switch spell, as the client does: its
+  # button and its cast (0x1405a4b80, 0x140564600) take the row's spell4IdPetSwitch when one
+  # of the player's pets was summoned by that very Spell4 (0x1403a8000, the pets its
+  # ServerPetSpawned listed). The ClientCastSpell names only the Ability slot, so the server
+  # makes the same swap; otherwise the press summoned the bot again (#985). `pet_spells`: the
+  # summoning Spell4 of each of the unit's pets.
+  defp pet_switch(spell4, unit, %{spell4_base_id: _} = request) do
+    with true <- user_initiated?(request),
+         alt when is_integer(alt) <- pet_switch_id(spell4),
+         true <- spell4.id in Map.get(unit, :pet_spells, []),
+         {:ok, switched} <- Store.get(:spells, alt) do
+      {:ok, switched}
+    else
+      _ -> {:ok, spell4}
+    end
+  end
+
+  defp pet_switch(spell4, _unit, _request), do: {:ok, spell4}
 
   # Spell4.spell4IdMechanicAlternateSpell: the spell a class mechanic (Spell
   # Surge) turns a press into.
