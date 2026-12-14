@@ -49,8 +49,11 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSkeechKillsTest do
   test "the Skeech of the Biomatics Chamber count too" do
     {zone, player} = start()
 
-    for id <- [4397, 4422, 4425, 4426, 4421, 4423, 4449, 4450, 4424, 4427],
-        do: advance(zone, @event, id, 8)
+    for id <- [4397, 4422, 4425, 4426, 4421, 4423, 4449, 4450, 4424, 4427] do
+      await_status(zone, @event, id, :active)
+      advance(zone, @event, id, 8)
+      await_status(zone, @event, id, :succeeded)
+    end
 
     await_status(zone, @event, 4429, :active)
     move(zone, player, wl(48_712))
