@@ -9,6 +9,11 @@ defmodule BezgelorWorld.Tradeskills.PowerCoreVendorsTest do
   so a crafter who bought them still had no core for a novice recipe. The five Weak cores of
   category 143 (84106-84110) carry a vendor price in the client and are added to every vendor
   that sold the old ones (`designed_vendor_stock.json`).
+
+  The vendors are found in the vendor stock data (`vendor_stock.json`, as `Store` loads it), not
+  in the served shop: a vendor never offers a retired item (Item2 flag 0x4000, which the old
+  cores carry), so the shop no longer lists them. What each of those vendors offers is still read
+  from the served shop.
   """
   use ExUnit.Case, async: true
 
@@ -26,10 +31,14 @@ defmodule BezgelorWorld.Tradeskills.PowerCoreVendorsTest do
   @picker_category 143
 
   defp vendors_of_old_cores do
-    for %{creature_id: creature} <- Store.list(:vendor_inventories),
-        {:ok, shop} <- [Vendor.stock(creature)],
-        Enum.any?(shop.items, &(&1.item_id in @old_weak_cores)),
-        do: {creature, shop}
+    for %{creature_id: creature} = inventory <- Store.list(:vendor_inventories),
+        Enum.any?(inventory.items, &(&1.item_id in @old_weak_cores)),
+        do: {creature, served_shop(creature)}
+  end
+
+  defp served_shop(creature) do
+    assert {:ok, shop} = Vendor.stock(creature), "vendor #{creature}"
+    shop
   end
 
   defp picker_lists?(item_id) do

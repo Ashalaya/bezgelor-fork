@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Spell.ChillSnareTest do
   @moduledoc """
   Spellslinger Chill (43609) hits the foes in its line (Spell4AoeTargetConstraints 407: 5) and
-  its Proxy row casts its snare (43612: CCState 21 for 4.5 s, stack group 851) at a foe it hit.
+  its Proxy row (dataBits04 1) casts its snare (43612: CCState 21 for 4.5 s, stack group 851) once
+  at every foe it hit (designed-values.md: a Proxy row's dataBits04 of 1 is one cast per unit).
   ServerSpellGo is how the client learns of a debuff (`Spell.AuraPackets`): a foe it hit shows
   no "Chill" of its own beside the snare (reports #1784: one creature showed two).
   """
@@ -162,7 +163,8 @@ defmodule BezgelorWorld.Spell.ChillSnareTest do
     [primary | _] = foes
 
     actions = cast_all(@chill, me, foes, primary.guid)
-    [snared] = snares(actions, @chill_snare)
+    snared = snares(actions, @chill_snare)
+    foe_guids = Enum.map(foes, & &1.guid)
 
     entries =
       for {_cast, targets} <- gos(actions),
@@ -174,13 +176,16 @@ defmodule BezgelorWorld.Spell.ChillSnareTest do
     # client keep a "Chill" debuff on each of them until removed, which nothing ever removes, and
     # the snared foe would show a second "Chill" beside its snare (reports #1784).
     hits = for {unit, {@chill_hit, remaining}} <- entries, do: {unit, remaining}
-    assert Enum.sort(Enum.map(hits, &elem(&1, 0))) == Enum.sort(Enum.map(foes, & &1.guid))
+    assert Enum.sort(Enum.map(hits, &elem(&1, 0))) == Enum.sort(foe_guids)
 
     assert Enum.all?(hits, fn {_unit, remaining} -> remaining != @until_removed end),
            inspect(hits)
 
-    # The snare is the one timed debuff, on the foe it took.
-    assert [{^snared, 4_500}] =
-             for({unit, {@snare_cc, remaining}} <- entries, do: {unit, remaining})
+    # Every foe it hits is snared, once each (the three foes of the line, not one of them).
+    assert Enum.sort(snared) == Enum.sort(foe_guids)
+
+    # The snare is the one timed debuff, 4.5 s, on each of those foes.
+    assert Enum.sort(for({unit, {@snare_cc, remaining}} <- entries, do: {unit, remaining})) ==
+             Enum.sort(for(guid <- foe_guids, do: {guid, 4_500}))
   end
 end
