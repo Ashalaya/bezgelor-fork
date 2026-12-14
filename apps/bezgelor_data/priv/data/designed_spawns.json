@@ -7214,6 +7214,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 30240,
+   "entity_type": 0,
+   "position": [
+    -2484.263,
+    -802.887,
+    -3658.806
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 327,
+   "display_info": 25236,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 6609,
+   "role": "giver",
+   "basis": "quest 6609 giver at the marker of objective 10268 of quest 6603 (CompleteQuest, WorldLocation2 23723): no giver of the quest within 50 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 30843,
    "entity_type": 8,
    "position": [
