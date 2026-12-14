@@ -14,9 +14,13 @@ defmodule BezgelorWorld.Zone.ReportedNoAggroTest do
   @exile 167
   @dominion 166
 
-  defp spawned(world, spawn_id) do
+  # Spawn ids repeat within a world's data: the creature id picks the one.
+  defp spawned(world, creature_id, spawn_id) do
     {:ok, zone} = Store.get_creature_spawns(world)
-    spawn_def = Enum.find(zone.creature_spawns, &(&1.id == spawn_id))
+
+    spawn_def =
+      Enum.find(zone.creature_spawns, &(&1.id == spawn_id and &1.creature_id == creature_id))
+
     assert spawn_def, "no captured spawn #{spawn_id} in world #{world}"
     {1, cs} = Creatures.load_spawns(Creatures.new(world), spawns: [spawn_def])
     [c] = Map.values(cs.creatures)
@@ -53,7 +57,7 @@ defmodule BezgelorWorld.Zone.ReportedNoAggroTest do
   end
 
   test "Fool's Hope SatCom Tech (Wilderrun, an Exile unit) attacks a level 31 Dominion player" do
-    c = spawned(22, 4271)
+    c = spawned(22, 48_921, 4271)
     assert c.entity.creature_id == 48_921
     assert Faction.disposition(Unit.from_creature(c).faction, @dominion) == :hostile
 
@@ -62,7 +66,7 @@ defmodule BezgelorWorld.Zone.ReportedNoAggroTest do
   end
 
   test "a Venombite Spider (Crimson Isle) is of Spider Neutral (538), neutral towards players by its own row" do
-    c = spawned(870, 234)
+    c = spawned(870, 24_057, 234)
     assert c.entity.creature_id == 24_057
     faction = Unit.from_creature(c).faction
     assert faction == 538
@@ -71,7 +75,7 @@ defmodule BezgelorWorld.Zone.ReportedNoAggroTest do
   end
 
   test "the Eldan Construct at Exo-Site N22 (level 11) attacks a player of its level, not one 5 levels above" do
-    c = spawned(51, 2717)
+    c = spawned(51, 32_684, 2717)
     assert c.entity.creature_id == 32_684
     assert Faction.disposition(Unit.from_creature(c).faction, @exile) == :hostile
 
