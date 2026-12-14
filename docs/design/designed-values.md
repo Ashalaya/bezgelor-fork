@@ -1415,6 +1415,17 @@ Within each area the most gameplay-relevant entries come first.
   (on; `FALSE_RETREAT_MARKER`), false restores 1.1.5. Where: `spell/designed_links.ex`
   `marker?/1`, `marker_creature/2`; `spell/caster.ex` `with_marker/5`, `at_marker/2`;
   `zone/pets.ex` `summon/3`. Status: designed (the mechanism), client data (the result).
+- **No area unlocks a challenge without a reward track** (2026-12-14, player reports on Imbuement:
+  Eager Egg Hunt in Celestion and on the challenge log in Algoroc). Selecting such a challenge in the
+  client's challenge log stores `Challenge:GetRewardTrack()` as the log's reward track; for a
+  `rewardTrackId` of 0 the binding (WildStar64.exe 0x1406858d0, helper 0x1406b9790) pushes nothing and
+  returns the challenge itself, and ChallengeLog.lua line 542 then calls `GetAllRewards` on it: a Lua
+  error on every redraw, and the log's reward tracker cannot be used. 84 named rows have no track
+  (imbuement challenges, Stormtalon's Lair and Genetic Archives challenges, Boulder Got Back,
+  deprecated battleground rows, development rows); entering their area no longer unlocks them, as with
+  the retired rows. A game master can still unlock one by id. Where: `challenge.ex`
+  `without_reward_track?/1`, `area_index/0`. Status: designed (which challenges an area unlocks); the
+  client behaviour is from its code. Whether retail listed these challenges in the log is not captured.
 - **A challenge that fails with no tier reached has no cooldown** (2026-12-10,
   player report 1078, Licking Lolli-Lopps, Celestion). Every failure (time out, leaving the area
   before bronze) set the 30-minute cooldown, so the failed-challenge panel's Retry button was refused

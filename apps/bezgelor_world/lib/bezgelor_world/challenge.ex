@@ -332,14 +332,27 @@ defmodule BezgelorWorld.Challenge do
 
   defp blank?(text), do: text in [nil, ""]
 
-  @doc "Challenge ids unlocked by being in an area (`worldZoneIdRestriction`, else `worldZoneId`); not a retired row's."
+  # The client's challenge log cannot show a challenge without a reward track: selecting it stores
+  # `Challenge:GetRewardTrack()` as the log's track, and for a `rewardTrackId` that is no known track
+  # (0) the binding (WildStar64.exe 0x1406858d0) pushes nothing and returns the challenge itself, so
+  # `UpdateRewardTracker` (ChallengeLog.lua 542) calls `GetAllRewards` on a Challenge: a Lua error on
+  # every redraw, and the log's reward tracker cannot be used (Imbuement: Eager Egg Hunt 1026).
+  defp without_reward_track?(c) do
+    id = c.rewardTrackId || 0
+    id == 0 or Store.get(:reward_tracks, id) == :error
+  end
+
+  @doc """
+  Challenge ids unlocked by being in an area (`worldZoneIdRestriction`, else `worldZoneId`); not a
+  retired row's, nor one without a reward track (`without_reward_track?/1`).
+  """
   def area_index do
     case :persistent_term.get({__MODULE__, :areas}, nil) do
       nil ->
         index =
           :challenges
           |> Store.list()
-          |> Enum.reject(&retired_row?/1)
+          |> Enum.reject(&(retired_row?(&1) or without_reward_track?(&1)))
           |> Enum.group_by(
             fn c ->
               if c.worldZoneIdRestriction > 0, do: c.worldZoneIdRestriction, else: c.worldZoneId
