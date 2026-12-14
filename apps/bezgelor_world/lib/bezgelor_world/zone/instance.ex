@@ -1823,16 +1823,6 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # Caster.refused_by_state?/2 for the player `guid` as its casts see it.
-  defp cast_refused_by_state?(state, guid, request) do
-    with %{} = info <- state.player_info[guid],
-         %Entity{} = entity <- state.entities[guid] do
-      Caster.refused_by_state?(request, spell_unit(state, entity, info))
-    else
-      _ -> false
-    end
-  end
-
   @impl true
   def handle_cast({:duel, guid, request}, state),
     do: {:noreply, duel_hook(state, &DuelHooks.request(&1, guid, request))}
@@ -10372,6 +10362,16 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp learned_spells(_character), do: []
+
+  # Caster.refused_by_state?/2 for the player `guid` as its casts see it.
+  defp cast_refused_by_state?(state, guid, request) do
+    with %{} = info <- state.player_info[guid],
+         %Entity{} = entity <- state.entities[guid] do
+      Caster.refused_by_state?(request, spell_unit(state, entity, info))
+    else
+      _ -> false
+    end
+  end
 
   # NexusForever Player.Dismount: the pilot leaves, the mount goes, control
   # returns to the player, who stands where the mount was.

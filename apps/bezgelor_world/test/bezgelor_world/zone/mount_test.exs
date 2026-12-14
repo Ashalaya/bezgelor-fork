@@ -700,8 +700,9 @@ defmodule BezgelorWorld.Zone.MountTest do
          %{zone: zone} do
       enter(zone, connection(:rider), @rider, 81)
       board = board_up(zone)
-      # The ride's spells settle (the Ability Disable proxy follows the summon by 1 ms).
-      collect_for(:rider, 500)
+      # On the board, under its Ability Disable.
+      assert BezgelorWorld.TestHelpers.wait_until(fn -> restricted?(zone) end)
+      flush_sent(:rider)
 
       # Relentless Strikes (Spell4Base 38017): refused, and the rider stays aboard.
       Instance.cast_spell(zone, @rider, %{spell4_base_id: 38017, client_cast_id: 7})
