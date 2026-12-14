@@ -13,7 +13,7 @@ Of the **26,049** pieces of generated data on this page, **3,752** (14.4%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,286 | 51.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,011 | 34.6% |
 
-Besides the data, 2,302 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
+Besides the data, 2,312 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 607 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -111,18 +111,18 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 298 |
+| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 304 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 163 | 316 | 328 | 40.6% | 36 / 251 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 300 | 2,028 | 265 | 10.2% | 40 / 201 |
 | [Instances and bosses](#instances-and-bosses) | 580 | 10,377 | 6,751 | 38.1% | 39 / 217 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
-| [Economy and items](#economy-and-items) | 422 | 38 | 1,528 | 76.9% | 23 / 193 |
+| [Economy and items](#economy-and-items) | 422 | 38 | 1,528 | 76.9% | 23 / 194 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 14 / 86 |
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 3 / 37 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 365 / 825 |
-| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 609 / 2,302 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 363 / 828 |
+| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 607 / 2,312 |
 
 ## Combat and classes
 
@@ -134,20 +134,20 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 
 ### Combat and classes: chosen in code
 
-298 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 186 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
+304 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 191 designed with a stated basis, 17 deviations from NexusForever, 48 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Abilities: action sets, tiers, AMPs, stance | 17 | 3 | 9 | 2 | 3 |
 | Classes and resources | 14 | 4 | 10 | 0 | 0 |
 | Combat: creatures | 58 | 8 | 43 | 0 | 7 |
-| Combat: player | 46 | 2 | 27 | 8 | 9 |
+| Combat: player | 51 | 2 | 31 | 8 | 10 |
 | Death, corpses, respawn | 20 | 5 | 7 | 3 | 5 |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | 17 | 8 | 5 | 2 | 2 |
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 105 | 13 | 71 | 2 | 19 |
+| Spells: auras and effects | 106 | 13 | 72 | 2 | 19 |
 
 The guesses and the values still to tune:
 
@@ -7358,7 +7358,7 @@ Vendor types, prices and stock. 903 records in 4 files: reference 406, derived 2
 
 ### Economy and items: chosen in code
 
-193 entries in the [designed-values register](../design/designed-values.md): 23 guess or to tune, 131 designed with a stated basis, 17 deviations from NexusForever, 22 taken from the client.
+194 entries in the [designed-values register](../design/designed-values.md): 23 guess or to tune, 131 designed with a stated basis, 17 deviations from NexusForever, 23 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7366,7 +7366,7 @@ Vendor types, prices and stock. 903 records in 4 files: reference 406, derived 2
 | Bank, durability, repair, bind points and recall | 28 | 3 | 17 | 1 | 7 |
 | Economy | 1 | 0 | 1 | 0 | 0 |
 | Inventory and vendors | 24 | 2 | 11 | 10 | 1 |
-| Loot | 29 | 6 | 18 | 0 | 5 |
+| Loot | 30 | 6 | 18 | 0 | 6 |
 | Marketplace: commodity exchange (CX) and auction house (AH) | 23 | 2 | 18 | 0 | 3 |
 | Storefront, reward tracks and daily login | 39 | 5 | 30 | 0 | 4 |
 | Trade (player to player) | 22 | 2 | 19 | 0 | 1 |
@@ -7511,7 +7511,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-825 entries in the [designed-values register](../design/designed-values.md): 365 guess or to tune, 399 designed with a stated basis, 5 deviations from NexusForever, 56 taken from the client.
+828 entries in the [designed-values register](../design/designed-values.md): 363 guess or to tune, 400 designed with a stated basis, 5 deviations from NexusForever, 60 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7550,7 +7550,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player commands for everyone (`!remember`, `!stuck`, `!why`, `!progress`) | 16 | 6 | 10 | 0 | 0 |
 | Player ideas (`/c idea`) | 3 | 1 | 2 | 0 | 0 |
 | Postgres settings and statement timing | 5 | 3 | 2 | 0 | 0 |
-| Protogames Academy (dungeon, Level 1 and 2) | 68 | 35 | 29 | 0 | 4 |
+| Protogames Academy (dungeon, Level 1 and 2) | 71 | 33 | 30 | 0 | 8 |
 | Protostar's SuperMall-in-the-Sky (Winterfest) | 5 | 0 | 5 | 0 | 0 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
@@ -7691,8 +7691,7 @@ The guesses and the values still to tune:
 | Postgres settings and statement timing | Checkpoints: `max_wal_size` 2 GB, `checkpoint_timeout` 15 min | designed, to tune once there is data |
 | Postgres settings and statement timing | Slow-statement log: statements of 250 ms or longer (`log_min_duration_statement`), plans of statements of 500 ms or longer (`auto_explain.log_min_duration`) ... | designed, to tune once there is data |
 | Protogames Academy (dungeon, Level 1 and 2) | Veteran health is 8 times normal. | guess, to tune |
-| Protogames Academy (dungeon, Level 1 and 2) | Kit health: Fire Totem 40,000 (invulnerable), Bomb-O-Tron 5,000, Frost Machine 40,000, Melee Mech 3,500, Botherbot 6,000, Energized Generator 12,000, Flameli... | guess |
-| Protogames Academy (dungeon, Level 1 and 2) | A completed Shield and Destroy kills every player (Invulnotron, Gromka, Iruki), and the boss casts again 5 s (Iruki 6 s) later if anyone is left. | guess |
+| Protogames Academy (dungeon, Level 1 and 2) | Kit health: Fire Totem 40,000 (invulnerable), Bomb-O-Tron 5,000, Frost Machine 40,000, Melee Mech 7,300, Botherbot 6,000, Energized Generator 12,000, Flameli... | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | Invulnotron: the first cast 1 s after he appears, a plain cast; every later cast begins when the Moment of Opportunity ends (10 s, veteran 5 s), whatever his... | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | Invulnotron's arena: nobody is thrown, and no weapon lands, outside a rectangle about the Launcher's place in the middle of the platform, its long axis towar... | guess, to tune |
 | Protogames Academy (dungeon, Level 1 and 2) | Invulnotron's tether (76110) and disarm (Subdue 76112) last until the player ends them: the tether is measured from a Tether Anchor (Creature2 33916) that st... | guess |
@@ -7714,7 +7713,6 @@ The guesses and the values still to tune:
 | Protogames Academy (dungeon, Level 1 and 2) | The Seminar, for Super-Invulnotron's pillars and Botherbots, is a regular octagon about WL50174, its walls 70 m from it, facing the world's axes and diagonal... | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | Botherbots appear at the walls (2.5 m in), run straight at 10 m/s, turn 2.5 m short of a wall and leave it mirrored (the angle out is the angle in), each fir... | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | Wrathbone: transitions at 66% (Elemental Swarm, 33 s) and 33% (Meteor Storm, 30 s; veteran Elemental Storm), untouchable while they last, he runs to where he... | guess |
-| Protogames Academy (dungeon, Level 1 and 2) | Magma Shards: eight units at 4 m/s outward for 6 s, a 2 m circle every 1.5 s (the retail units moved along eight angles for 10 s). | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | To the Seminar and the Review Zone the group walks into a teleporter (2026-12-05). | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | The group arrives in the Review Zone at the zone's own anchor, and the exit portal appears when Wrathbone falls (2026-12-05). | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | The gate of Wrathbone's arena is a door on the map's own gate prop (2026-12-05). | guess |
