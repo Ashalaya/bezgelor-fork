@@ -4990,6 +4990,17 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   one captured unit at its height); Murkmire has no captured creatures at all, so its quest units stand alone; "Buzzkill"
   (8435), a kill objective with neither marker nor direction, is listed unplaced. Status: designed (the rules), derived
   (positions from the client's markers), guess (four entries), none yet seen in a client.
+- **A VirtualCollect with no TargetGroup has the units its text names** (2026-12-14, reports 673 and 2025). Such an
+  objective's `data` is its virtual item, not a unit; the server counts the creatures its text names
+  (`ObjectiveRules.virtual_collect_text_units/1`, Quests above), and the tool now places them as well: the creatures
+  the short text names, else those of the full text (the short text names the unit the step is done on, the full text
+  the rest of the sentence), a kill target when the full text says to kill or defeat it, else an activation. The
+  Eldan Energy Shards (58900) of "Tresayne's Late Arrival" (7759, objective 18016, "Jump through
+  $m(creature=58900)") are shown only to a player on the quest (prerequisiteIdVisibility 28688), so the capture never
+  saw one; five stand on the objective's marker (WorldLocation2 44922) in the Strange Glade, round the three captured
+  Primal Capacitors (58867) the full text names. They are passed through (`ObjectiveRules.pass_through_unit?/1` reads
+  the same text units). Of the 24 such objectives, only 18016 had a unit the world did not spawn: 5 entries.
+  Status: derived (positions from the client's marker).
 - **A checklist objective's units stand on the captured checklist units its QuestDirection points at** (2026-12-13,
   report 2023, issue 1261). An ActivateTargetGroupChecklist objective (type 14) whose units the capture never saw, whose
   QuestDirection has one entry per unit of its count, each within 8 m of a captured unit of one creature with a
