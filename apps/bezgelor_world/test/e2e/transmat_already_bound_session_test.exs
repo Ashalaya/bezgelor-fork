@@ -31,6 +31,10 @@ defmodule BezgelorWorld.E2E.TransmatAlreadyBoundSessionTest do
   @unchecked [:server_entity_create, :server_entity_command, :server_item_add]
 
   setup_all do
+    # The script index is built on the first zone load (seconds); build it once here so a test's
+    # world entry does not pay for it.
+    BezgelorWorld.Script.Registry.all()
+
     {:ok, _} =
       TcpListener.start_link(
         port: 0,
