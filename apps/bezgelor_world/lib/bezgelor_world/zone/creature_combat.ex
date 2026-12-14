@@ -2119,7 +2119,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         if(model_info,
           do:
             model_info
-            |> Store.get_creature_auto_attack()
+            |> model_attack(c.entity.creature_id)
             |> playable_attack(Map.get(c.entity, :display_info)),
           else: appearance_attack(c)
         )
@@ -2209,9 +2209,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   @doc """
   The spells a Creature2 with a model info swings with when it isn't a pet: its model's
-  auto-attack (`Store.get_creature_auto_attack/1`) and that attack's "#2", if there is one;
-  [] for an object or a creature with no model info (whose attack depends on the spawn's
-  appearance, `appearance_attack/1`).
+  auto-attack (`model_attack/2`) and that attack's "#2", if there is one; [] for an object or
+  a creature with no model info (whose attack depends on the spawn's appearance,
+  `appearance_attack/1`).
   """
   @spec auto_attacks(non_neg_integer(), non_neg_integer() | nil) :: [non_neg_integer()]
   def auto_attacks(creature_id, display_info \\ nil) do
@@ -2221,10 +2221,46 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
       model_info ->
         model_info
-        |> Store.get_creature_auto_attack()
+        |> model_attack(creature_id)
         |> playable_attack(display_info)
         |> attacks()
     end
+  end
+
+  # The auto-attack of a creature's model (`Store.get_creature_auto_attack/1`). A model the
+  # extracted table makes an object (0: a prop, an effect, a structure) gives way to the
+  # auto-attack the creature's own reference ability list names (`BezgelorData.CreatureAbilities`:
+  # retail captures or its archived Jabbithole page), if it names one: turrets are drawn with
+  # prop models and fire. The Levian Bay Exile Turret (25993, model 5207 in Art\Prop) lists
+  # "Turret - Auto-Attack - Tier 1" (23121) and never fought (issue 1065). Not the invisible
+  # model's units (a spell's or a facility's unit): their lists name their boss's attacks.
+  # Designed (docs/design/designed-values.md, Combat: creatures).
+  @invisible_family "invisible"
+  defp model_attack(model_info, creature_id) do
+    case Store.get(:creature_auto_attacks, model_info) do
+      {:ok, %{spell4Id: 0} = row} ->
+        if Map.get(row, :family) == @invisible_family,
+          do: 0,
+          else: listed_auto_attack(creature_id) || 0
+
+      {:ok, %{spell4Id: id}} ->
+        id
+
+      :error ->
+        nil
+    end
+  end
+
+  # The first auto-attack in a creature's reference ability list, or nil.
+  defp listed_auto_attack(creature_id) do
+    creature_id
+    |> BezgelorData.CreatureAbilities.spell_ids()
+    |> Enum.find(fn id ->
+      case Store.get(:spells, id) do
+        {:ok, %{description: d}} when is_binary(d) -> d =~ ~r/auto.?attack/i
+        _ -> false
+      end
+    end)
   end
 
   # The shared humanoid attacks (tools/tbl_extractor SHARED_WEAPON_AUTO_ATTACKS: 1H Sword, 2H,

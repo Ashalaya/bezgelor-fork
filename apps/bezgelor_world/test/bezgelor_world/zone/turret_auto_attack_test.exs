@@ -47,7 +47,11 @@ defmodule BezgelorWorld.Zone.TurretAutoAttackTest do
         max_health: 1000
       },
       ai: AI.new({0.0, 0.0, 0.0}, wander_enabled: false),
-      spawn_def: %{faction1: spawn.faction1, faction2: spawn.faction2, entity_type: spawn.entity_type}
+      spawn_def: %{
+        faction1: spawn.faction1,
+        faction2: spawn.faction2,
+        entity_type: spawn.entity_type
+      }
     }
   end
 
@@ -78,7 +82,8 @@ defmodule BezgelorWorld.Zone.TurretAutoAttackTest do
   end
 
   test "the Exile Turret aggroes on a Dominion player nearby" do
-    assert CreatureCombat.aggro_target(turret(), dominion_player(10.0), {0.0, 0.0, 0.0}) == @player
+    assert CreatureCombat.aggro_target(turret(), dominion_player(10.0), {0.0, 0.0, 0.0}) ==
+             @player
   end
 
   test "in combat, the Exile Turret fires at a Dominion player 15 m away and does not move" do
