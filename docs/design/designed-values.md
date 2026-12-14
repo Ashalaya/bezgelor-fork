@@ -7447,6 +7447,18 @@ stated.
   a Murgh are a damage and an Activate, and 6424 is an ActivateEntity objective that counts both; a
   kill now skips an objective the same unit's activation already advanced
   (`QuestLog.objective_update_unless_used/4`), so each Murgh counts once. Status: designed.
+- **A quest unit that gives a vehicle stays usable while its quest is unfinished** (2026-12-14, GitHub
+  #1093, #1735). A unit whose activate spell has a SummonVehicle row (effectType 6) and that a quest
+  of the player recorded as used is not spent while that quest has an unfinished objective, so it stays
+  in the player's view and can be used again. Before, the Mark IX Rocket Bike at Skywatch (17195,
+  activate spell 39310) counted for "Get on the bike" (6492) and then went out of view, so a pilot
+  who left it, or was put off it, could not get it back (reports 2606, 2612, 2647, 2653) though the
+  quest's other two steps are done with its rockets. Basis: the bike's row ties it to the quest
+  (`questAnimStateId` 4670) and the quest text gives the bike for the whole assault; retail's
+  behaviour was not captured. Four Creature2 rows have such an activate spell (17195; the public
+  event Securitybot 50772; 67460 and 70572, test and placeholder units); the rule reaches a unit only
+  once a quest recorded it as used. No switch. Where: `zone/player_quests.ex` `unit_usable?/3`, `ride_kept?/4`.
+  Status: designed.
 - **Ground-targeted telegraphs** (2026-12-12). The client files a spell's TelegraphDamage rows by
   targetTypeFlags (WildStar64.exe 1.7.8.16042, index at 0x14056259e: 0x1 group 0, 0x2 group 1, 0x4
   group 2, 0x8 group 3) and places each group in a mode (0x140541130 -> 0x140543630: group 0 on the
