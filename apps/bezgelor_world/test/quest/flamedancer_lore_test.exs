@@ -1,0 +1,91 @@
+defmodule BezgelorWorld.Quest.FlamedancerLoreTest do
+  @moduledoc """
+  "Scrolls of Flamedancer Lore" (Dominion 7380, GitHub 1041): after the twelve Flamedancer Scrolls the quest
+  showed no objective and was never Achieved.
+
+  Its objectives are the visible "Collect Flamedancer Scrolls from Flamedancer Pell" (13678, VirtualCollect,
+  virtual item 387, count 12, TargetGroup 4447 = TargetGroups 10405 and 10406, the Flamedancer Pell), then four hidden
+  VirtualCollects of the same virtual item, "Collect 3/6/9/12 Scrap (Hidden, Comm Only)" (13839-13842, flags 9,
+  counts 3, 6, 8 and 10, no TargetGroup, no map marker). Nothing names a unit for the four: they complete with the
+  visible one (`BezgelorWorld.Quest.Info.undriven?/1`, since "Complete a hidden VirtualCollect that names no unit
+  with the quest's other steps"). Both reports came from builds before that rule and show 13839-13841 at 0.
+
+  The second report's position is a Singed Page (34983) of "The Burned Journal" (7192, QuestObjective 13192,
+  TargetGroup 8632), not a unit of 7380: no objective of 7380 names it.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Quest.{Info, QuestLog}
+  alias BezgelorWorld.Zone.PlayerQuests
+
+  @quest 7380
+  @visible 13_678
+  @comm_only [13_839, 13_840, 13_841, 13_842]
+  # Flamedancer Acolyte, of TargetGroup 10405
+  @acolyte 35_914
+  @singed_page 34_983
+
+  defp quest_info(objectives),
+    do: %{
+      character: %{id: nil, level: 43},
+      guid: 1,
+      quests:
+        QuestLog.new([%{id: @quest, state: 1, flags: 2, objectives: objectives, reset: nil}])
+    }
+
+  defp quest(info), do: info.quests |> QuestLog.active() |> Enum.find(&(&1.id == @quest))
+
+  defp states(out) do
+    for {:player, :server_quest_state_change, data} <- out do
+      {:ok, quest_id, r} = PacketReader.read_bits(PacketReader.new(data), 15)
+      {:ok, state, _} = PacketReader.read_uint32(r)
+      {quest_id, state}
+    end
+  end
+
+  test "the visible step is 13678 and the four Comm Only tallies finish by themselves" do
+    {:ok, info} = Info.get(@quest)
+    assert Enum.map(info.objectives, & &1.id) == [@visible | @comm_only]
+
+    [visible | tallies] = info.objectives
+    refute Info.hidden?(visible) or Info.undriven?(visible)
+    assert Enum.all?(tallies, &(Info.hidden?(&1) and Info.undriven?(&1)))
+  end
+
+  test "the twelfth Flamedancer achieves the quest" do
+    info = quest_info([11, 0, 0, 0, 0])
+
+    {info, out} = PlayerQuests.creature_killed(info, @acolyte)
+
+    assert quest(info).objectives == [12, 3, 6, 8, 10]
+    assert quest(info).state == QuestLog.state(:achieved)
+    assert {@quest, QuestLog.state(:achieved)} in states(out)
+  end
+
+  test "the tallies wait for the visible step" do
+    info = quest_info([5, 0, 0, 0, 0])
+
+    {info, _out} = PlayerQuests.creature_killed(info, @acolyte)
+
+    assert quest(info).objectives == [6, 0, 0, 0, 0]
+    assert quest(info).state == QuestLog.state(:accepted)
+  end
+
+  test "a log saved by an older build at 12 of 12 with the tallies at 0 finishes on the next kill" do
+    info = quest_info([12, 0, 0, 0, 0])
+
+    {info, out} = PlayerQuests.creature_killed(info, @acolyte)
+
+    assert quest(info).objectives == [12, 3, 6, 8, 10]
+    assert {@quest, QuestLog.state(:achieved)} in states(out)
+  end
+
+  test "the Singed Page is not a unit of this quest" do
+    info = quest_info([0, 0, 0, 0, 0])
+
+    {info, _out} = PlayerQuests.activated(info, @singed_page, 1_073_816_201)
+
+    assert quest(info).objectives == [0, 0, 0, 0, 0]
+  end
+end
