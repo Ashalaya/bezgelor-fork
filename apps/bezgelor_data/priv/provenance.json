@@ -333,7 +333,7 @@
   "creature_spawns_jabbithole.json": {
    "area": "Open world and spawns: Creature spawns",
    "provenance": "derived",
-   "basis": "Farside (world 1421) and Star-Comm Basin (world 2979), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a captured spawn in Whitevale and Ellevar)."
+   "basis": "Farside (world 1421), the Northern Wastes (world 1658), Star-Comm Basin (world 2979) and the Crimson Badlands (world 2997), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a captured spawn in Whitevale and Ellevar)."
   },
   "scan_targets_reference.json": {
    "area": "Quests and paths: Path missions",

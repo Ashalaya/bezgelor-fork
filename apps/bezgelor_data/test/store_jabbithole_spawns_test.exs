@@ -1,6 +1,7 @@
 defmodule BezgelorData.StoreJabbitholeSpawnsTest do
   @moduledoc """
-  Farside (world 1421) and Star-Comm Basin (world 2979) have no NexusForever capture. Their spawns come
+  Farside (world 1421), the Northern Wastes (1658), Star-Comm Basin (2979) and the Crimson Badlands (2997) have
+  no NexusForever capture. Their spawns come
   from the Jabbithole archive's sightings (`creature_spawns_jabbithole.json`, derived, written by
   `tools/spawn_importer/jabbithole_spawns.py`) and the store adds them to the captured worlds.
   """
@@ -10,8 +11,15 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
 
   @farside 1421
   @star_comm_basin 2979
+  @northern_wastes 1658
+  @crimson_badlands 2997
 
-  for {world, name} <- [{@farside, "Farside"}, {@star_comm_basin, "Star-Comm Basin"}] do
+  for {world, name} <- [
+        {@farside, "Farside"},
+        {@northern_wastes, "Northern Wastes"},
+        {@star_comm_basin, "Star-Comm Basin"},
+        {@crimson_badlands, "Crimson Badlands"}
+      ] do
     test "#{name}'s creatures and objects are in the store" do
       assert {:ok, zone} = Store.get_creature_spawns(unquote(world))
       assert zone.zone_name == unquote(name)
@@ -29,6 +37,14 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     assert 58_369 in placed
   end
 
+  test "the Northern Wastes' and the Crimson Badlands' quest givers stand there" do
+    # Varynn Longstar 33952 gives They'll Thank You Later (7076); Zami Tel 35872 gives Slash And Burn (7456).
+    for {world, giver} <- [{@northern_wastes, 33_952}, {@crimson_badlands, 35_872}] do
+      {:ok, zone} = Store.get_creature_spawns(world)
+      assert giver in MapSet.new(zone.creature_spawns, & &1.creature_id)
+    end
+  end
+
   test "a captured world is still the captured one" do
     # Whitevale (51) is in creature_spawns.json; the Jabbithole file holds no world of its own.
     assert {:ok, zone} = Store.get_creature_spawns(51)
@@ -40,7 +56,8 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     doc = path |> File.read!() |> Jason.decode!()
     assert doc["provenance"] == "derived"
     assert doc["basis"] =~ "Jabbithole"
-    assert Enum.map(doc["zone_spawns"], & &1["world_id"]) == [@farside, @star_comm_basin]
-    assert Enum.all?(doc["skipped"], &(Map.get(&1, "world_id", @farside) in [@farside, @star_comm_basin]))
+    worlds = [@farside, @northern_wastes, @star_comm_basin, @crimson_badlands]
+    assert Enum.map(doc["zone_spawns"], & &1["world_id"]) == worlds
+    assert Enum.all?(doc["skipped"], &(Map.get(&1, "world_id", @farside) in worlds))
   end
 end
