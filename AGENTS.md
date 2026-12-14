@@ -145,7 +145,8 @@ so, or skip.
 * **Release notes.** Any player-visible change (a quest, combat, travel, items, a chat command, a Field Kit
   screen) carries its line in the pull request description, not in the notes file: a `## Release note` section
   with the fields `Section:` (new, improved, fixed), `Group:` (Everyone, a class, Quests, World, Website),
-  `Text:` and optionally `Credit:`; a change players do not see says `None` there. The release step collects the
+  `Text:` and optionally `Credit:` (left out, it is worked out: "Reported by players" when an issue the pull request names has the
+  `player-report` label, "Community contribution" when its author or a commit author is not the owner); a change players do not see says `None` there. The release step collects the
   sections of the milestone's merged pull requests with `python3 -I tools/release_notes_from_prs.py --milestone
   <version> --title "<headline>" --write`, so no pull request edits `apps/bezgelor_world/priv/release_notes.json`
   and a release of a hundred pull requests does not conflict on it. The file's format: entries are newest first, one per release or deploy day: `{ "date", "title", "version", "new": [...],
