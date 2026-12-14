@@ -484,6 +484,45 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     drain_and_check()
   end
 
+  # #1022: a destroyed Fallen Tree stood as a corpse (a tree has no death animation) for half
+  # its 40 s respawn, still blocking the Embertree's entrance. A HarvestUnit leaves no corpse:
+  # it goes at once, as a pressed one does, and comes back on its respawn timer.
+  test "a Fallen Tree destroyed by damage goes at once", %{zone: zone, world_id: w} do
+    conn = fake_connection()
+
+    MemoryStore.save_quest(@character_id, %{
+      id: 6671,
+      state: 1,
+      flags: 2,
+      objectives: [0, 0, 0, 0, 0, 0],
+      reset: nil
+    })
+
+    {x, y, z} = @durek_pos
+
+    tree =
+      spawn_creature(w, 30_796, @durek_pos, 200, %{
+        entity_type: 5,
+        creature_id: 30_796,
+        position: [x, y, z]
+      })
+
+    guid = enter(zone, conn, %{level: 6})
+    BezgelorWorld.CreatureViewers.add(tree, conn)
+    {:ok, :killed, _} = Instance.damage_creature(zone, tree, guid, 200)
+
+    assert_receive {:sent, :server_entity_destroy, <<^tree::little-32, _::binary>> = data}, 2_000
+
+    if ClientOracle.available?(),
+      do: assert(:ok = ClientOracle.accepts?(:server_entity_destroy, data))
+
+    refute conn in BezgelorWorld.CreatureViewers.viewers(tree)
+
+    # Gone from the world until it respawns: no corpse is left for range queries either.
+    nearby = Instance.creatures_in_range(zone, @durek_pos, 10.0, true)
+    refute Enum.any?(nearby, &(&1.entity.guid == tree))
+  end
+
   # bez-n4e + bez-g3x: "Disarm $m(creature=24251) on Mondo's Beachhead"
   # ("Mind the Mines, Scrap the Scrab" 5593, objective 8247: ActivateEntity
   # type 5, count 3) credited the same mine on every activation, and the mine
