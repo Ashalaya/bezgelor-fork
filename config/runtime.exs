@@ -147,6 +147,16 @@ case config_env() != :test &&
   value -> raise "CROSS_FACTION_GROUPS is not true or false: #{inspect(value)}"
 end
 
+# CROSS_FACTION_GUILDS: whether a guild may hold members of both factions. On unless set to
+# false (or 0, off, no).
+case config_env() != :test &&
+       String.downcase(String.trim(System.get_env("CROSS_FACTION_GUILDS", ""))) do
+  value when value in [false, ""] -> :ok
+  value when value in ~w(1 true on yes) -> config :bezgelor_world, guild_cross_faction: true
+  value when value in ~w(0 false off no) -> config :bezgelor_world, guild_cross_faction: false
+  value -> raise "CROSS_FACTION_GUILDS is not true or false: #{inspect(value)}"
+end
+
 # CREATURE_ABILITIES: whether unscripted creatures cast abilities besides their auto-attack
 # (BezgelorWorld.Zone.CreatureAbilityRotation). On unless set to false (or 0, off, no).
 case config_env() != :test &&

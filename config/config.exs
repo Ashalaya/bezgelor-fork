@@ -188,6 +188,9 @@ config :bezgelor_world,
   # Groups and PvE group finder teams may hold both factions (docs/design/designed-values.md,
   # "Groups"). CROSS_FACTION_GROUPS overrides it when the server starts (config/runtime.exs).
   matching_cross_faction: true,
+  # Guilds (type 1) may hold both factions (docs/design/designed-values.md, "Guilds").
+  # CROSS_FACTION_GUILDS overrides it when the server starts (config/runtime.exs).
+  guild_cross_faction: true,
   # Unscripted creatures cast their listed abilities (creature_abilities.json) in a fight; false:
   # they only auto-attack. CREATURE_ABILITIES overrides it when the server starts (config/runtime.exs).
   creature_abilities: true,
