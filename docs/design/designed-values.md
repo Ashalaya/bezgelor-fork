@@ -4876,6 +4876,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   kill targets, whatever other objective names it, and is never turned as a quest foe. Its activation still
   credits. A challenge, public event or holdout can still make it a target. Basis: 139 creatures reviewed. Where:
   `faction.ex` `freed_by_use?/1`, `quest/foes.ex`. Status: designed.
+- **A captive freed by moving through its trap is passed through and cannot be fought** (2026-12-14, GitHub
+  #1070, player reports 1595, 1778, 2279, 2360). A unit a move-through objective names (`pass_through_text?/1`)
+  with nothing to use (no activate spell, prompt, datacube or seat) whose own faction is friendly (level 8 or
+  more) towards both player factions is a pass-through unit even when its model has an auto attack, and a unit
+  passed through is no quest kill target. Basis: "Abduction Junction" (5833) objective 8842 says "Move through
+  abduction beams to break their hold on Protostar Employees"; the employee (Creature2 26138, Faction2 255,
+  friendly towards both player factions) floats in an Ikthian Abduction Beam (26137) but its model
+  (Creature2ModelInfo 375) carries the humanoid auto attack (Spell4 5960), so it was neither passed through nor
+  kept from a fight, and its kill counted. The Trapped Field Researcher 49405 (15973, Friendly To All) is the
+  same shape. Hostile units named by other move-through steps (the Windyburrow critters of 7140, the Roseguard
+  of 17798, the Halonzoa of 9757) stay out. The friendly-faction test is our reading. Where:
+  `quest/objective_rules.ex` `captive?/1`, `faction.ex` `freed_by_use?/1`. Status: designed.
 - **A player cannot hurt the Friendly To All walker of an escort** (player reports 1111, 1233, 1823). A Faction2
   219 creature that escort_routes.json walks in an `escort` route (no quest objective counts the kill of any of
   them) is refused as a target of the player's damage; the walker's own spells still reach the player. Seven units:

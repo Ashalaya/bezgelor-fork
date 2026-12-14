@@ -1670,6 +1670,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   them (`BezgelorWorld.Zone.PassThrough`, `Zone.Instance` `inert_units_moved/4`): an emote target ("Kneel before
   the Spectre of Despair", 18563), a tour guide ("Hop on Belle Walker", 18895), an escort
   ("Escort Calidor as he explores", 12598) or a boss with no auto attack is not.
+
+  A captive the player is sent to free counts too, auto attack or not, when it is a unit
+  with nothing to use whose own faction is friendly towards both player factions
+  (`captive?/1`): it never fights a player, so its model's auto attack says nothing. The
+  Protostar Employees 26138 of "Abduction Junction" ("Move through abduction beams to break
+  their hold on Protostar Employees", 8842, TargetGroup 6309; Faction2 255, Creature2ModelInfo
+  375 with the humanoid auto attack) and the Trapped Field Researcher 49405 (15973,
+  TargetGroup 6945; Friendly To All) are such units (GitHub #1070). The combatants named by
+  other such steps (the Windyburrow critters of 7140, the Roseguard of 17798, the Halonzoa of
+  9757) are hostile to players and are not.
   """
   @spec pass_through_unit?(non_neg_integer()) :: boolean()
   def pass_through_unit?(creature_id), do: MapSet.member?(pass_through_units(), creature_id)
@@ -1708,10 +1718,33 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         id = Map.get(creature, :ID) || Map.get(creature, :id),
         groups = BezgelorWorld.Quest.Relations.target_groups(id),
         MapSet.member?(named, id) or Enum.any?(groups, &MapSet.member?(named, &1)),
-        inert_scenery?(id),
+        inert_scenery?(id) or captive?(id),
         Enum.any?(objectives, &advanced_by_activation?(&1, id, groups)),
         into: MapSet.new(),
         do: id
+  end
+
+  # The player factions (Exile, Dominion) and the faction level from which a unit is friendly to them
+  # (`BezgelorWorld.Faction.client_level/3`: 8 Popular and up).
+  @player_factions [166, 167]
+  @friendly_level 8
+
+  # A unit with nothing to use whose own faction is friendly towards both player factions: it never
+  # fights a player, whatever its model's auto attack (`pass_through_unit?/1`).
+  defp captive?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} ->
+        faction = Map.get(creature, :factionId) || 0
+
+        inert?(creature) and faction != 0 and
+          Enum.all?(
+            @player_factions,
+            &(BezgelorWorld.Faction.client_level(faction, &1) >= @friendly_level)
+          )
+
+      _ ->
+        false
+    end
   end
 
   # The objective an activation of the creature advances (as `matches?/3`), or the quest item
