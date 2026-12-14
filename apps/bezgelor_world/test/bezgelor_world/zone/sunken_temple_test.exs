@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Zone.SunkenTempleTest do
   # In the lake in front of the door, then in the portal in the door's frame (prop 1608899).
   @in_the_lake {-2650.9, -858.1, -3161.0}
   @nearer {-2650.3, -858.1, -3156.0}
-  @in_the_portal {-2648.986, -858.136, -3146.133}
+  @in_the_portal {-2648.986, -858.142, -3146.133}
   # The Drain Exit pad inside (31719).
   @drain {-2526.502, -861.0123, -2947.482}
 
