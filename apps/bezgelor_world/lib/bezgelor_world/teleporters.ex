@@ -129,15 +129,14 @@ defmodule BezgelorWorld.Teleporters do
       else: []
   end
 
-  # Pads off unless configured: a hand-written pad whose landing is a guess with no owner answer yet.
-  # `cr25652-nest:down`, the whirlwind down from Bride Vultura's nest: its landing (WorldLocation2 17720)
-  # stands 18.5 m above the terrain and no data shows a floor there (docs/design/designed-values.md).
-  @default_off ["cr25652-nest:down"]
+  # Pads off unless configured: none. (The whirlwind down from Bride Vultura's nest, `cr25652-nest:down`, was
+  # here until its landing was found in the client: Spell4 36442 "Q5515 - Teleport to Ground", issue 510.)
+  @default_off []
 
   @doc """
   Is this teleporter switched off on its own? `config :bezgelor_world, :teleporters_off, [id]` lists
   the ids of the pads to leave out; a door's marker trigger (`<id>@marker`) goes with it. Default:
-  #{inspect(@default_off)} (the whirlwind down from Bride Vultura's nest); `[]` turns every pad on.
+  #{inspect(@default_off)}: every pad on.
   """
   @spec switched_off?(t()) :: boolean()
   def switched_off?(%{id: id}) do

@@ -92,6 +92,51 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLiveTest do
     assert audit.target_type == "bug_report"
   end
 
+  test "staff can filter challenge reports and inspect the selected challenge", %{
+    conn: conn,
+    admin: admin
+  } do
+    quest = report(admin.id)
+    attrs = %{source: "field_kit", area: "challenge", quest_id: nil, context: %{}}
+    unselected = report(admin.id, attrs)
+
+    challenge = %{
+      "id" => 71,
+      "title" => "Pilfering Pearls",
+      "active" => true,
+      "count" => 4,
+      "goal" => 10,
+      "tier" => 1,
+      "remaining_ms" => 4200,
+      "unlocked" => true,
+      "last_tier" => 0,
+      "cooldown_ms" => 0,
+      "completion_count" => 2,
+      "failure_count" => 0
+    }
+
+    r = report(admin.id, %{attrs | context: %{"challenge" => challenge}})
+    {:ok, view, _} = live(conn, ~p"/admin/bug-reports")
+    view |> form("form[phx-change=filter]", %{"area" => "challenge"}) |> render_change()
+    assert_patch(view, ~p"/admin/bug-reports?#{%{area: "challenge"}}")
+    refute has_element?(view, "#report-#{quest.id}")
+    assert has_element?(view, "#report-#{unselected.id}", "Challenges")
+    assert has_element?(view, "#report-#{r.id}", "Pilfering Pearls (id 71)")
+
+    view |> element("#report-#{r.id} a") |> render_click()
+    assert has_element?(view, "#ctx-challenge", "Pilfering Pearls (id 71)")
+    assert has_element?(view, "#ctx-challenge", "progress 4/10, tier 1, 4200 ms left")
+    assert has_element?(view, "#ctx-challenge", "2 completions, 0 failures")
+    refute has_element?(view, "#ctx-challenge", "Cooldown")
+    refute has_element?(view, "#ctx-challenge", "Last tier")
+    refute has_element?(view, "#ctx-quest")
+
+    {:ok, dashboard, _} = live(conn, ~p"/dashboard")
+    assert has_element?(dashboard, "#my-report-#{unselected.id}", "Challenges")
+    assert has_element?(dashboard, "#my-report-#{r.id}", "Pilfering Pearls (id 71)")
+    refute has_element?(dashboard, "#my-report-#{r.id}", "4200 ms")
+  end
+
   test "an error the Field Kit caught in itself shows its message, place, step, version and stack", %{conn: conn, admin: admin} do
     r =
       report(admin.id, %{
