@@ -13,9 +13,10 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
   alias BezgelorWorld.Zone.SpeedPads
 
   # The Big Waterspout's 100 m arc clears the floating islands (about -709 to -726 m) from its ground
-  # (-798.7 m); the smaller spout's 50 m arc is the nearest existing pad arc below the 64 m of 36349.
+  # (-798.7 m); the smaller spout's is the same 100 m arc, the smallest existing pad arc at or above the
+  # 64 m of its own trampoline 36349.
   @big {34_306, 82_854, 100.0}
-  @small {33_102, 82_554, 50.0}
+  @small {33_102, 82_854, 100.0}
 
   defp jump_row(spell4_id),
     do: Enum.find(Store.get_spell4_effects(spell4_id), &(&1.effectType == 3))
@@ -30,7 +31,7 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
              SpeedPads.record(34_306)
 
     # TargetGroup 7664 of QuestObjective 13659 holds only 34306, so the smaller spout credits nothing.
-    assert %{spell4_id: 82_554, kind: "waterspout", on_foot: true} = SpeedPads.record(33_102)
+    assert %{spell4_id: 82_854, kind: "waterspout", on_foot: true} = SpeedPads.record(33_102)
     refute Map.get(SpeedPads.record(33_102), :activates)
   end
 
@@ -49,7 +50,7 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
   end
 
   test "the re-trigger cooldown is the spell's longest effect duration" do
-    assert {SpeedPads.cooldown(82_854), SpeedPads.cooldown(82_554)} == {1_000, 1_000}
+    assert SpeedPads.cooldown(82_854) == 1_000
   end
 
   test "a rider's own kind 11 row of a waterspout spell lifts the rider, as a pad's jump does" do

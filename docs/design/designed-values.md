@@ -14547,27 +14547,36 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   get to the floating islands", TargetGroup 7664 = Big Waterspout 34306) is credited by the launch.
   - **Which spell goes with which spout.** Big Waterspout 34306 takes Spell4 82854, an existing pad jump whose kind 11 row
     arcs 100 m (dataBits06 = 100.0). From the spout's ground (-798.7 m) the apex is at -698.7 m, above the four floating
-    islands of 7028 (WorldLocation2 26717 to 26720, surfaces -709 to -726 m). Waterspout 33102 takes 82554, an existing
-    pad jump arcing 50 m, the nearest existing arc below the 64 m of its own trampoline 36349. Its spawns are not under the
-    islands (its nearest spawn to one is 7.5 m across and 125 m below it), so this pairing is a guess (provenance `guess`).
+    islands of 7028 (WorldLocation2 26717 to 26720, surfaces -709 to -726 m). Waterspout 33102 takes the same 82854.
+    The rule for both: the smallest existing pad arc at or above the spout's own trampoline (96 m for 34306, 64 m for
+    33102; the existing pad arcs are 15, 25, 50, 100 and 200 m). The smaller spouts stand on the floor of The Pools of
+    Vitara (-923 m) and on the terrace above it (-851 to -865 m), and are the way up a level for Auger Enhancements (6978)
+    and Godwood Ascension (6979). The 50 m arc of 82554, first chosen for 33102 as the nearest below 64 m, tops out at
+    -873 m from the pool floor, under the terrace of 6978's Primal Siphoning Drills (Creature2 52860, -848 to -859 m), so
+    those spouts lifted no one high enough (#951, reported again for 6978 and 6979). With 100 m the apex is -823 m from
+    the floor and -751 to -765 m from the terrace, above Godsbreath Terrace (-791 to -799 m). The pairing is a guess
+    (provenance `guess`): the client's own arc for a self-cast row is not checked.
   - **Why not the spouts' own trampolines.** Spell4 38247 (96 m) and 36349 (64 m) are the spouts' telegraph trampolines:
     their kind 11 rows have target flags 4 (telegraph), and `Spell.Caster.select_targets` never hits the caster with a
     telegraph, so a self-cast of either reaches no one. They are kept as retail data and not used by the launch.
   - **Trigger.** A 5 m radius, centred on the spawn point (the telegraph radius of Spell4Telegraph 31369 and 31368,
     TelegraphDamage 10838, param00 5.0).
-  - **Re-trigger cooldown.** `Zone.SpeedPads.cooldown/1` is the spell's longest effect duration, at least 1000 ms. Both
-    82854 and 82554 have effects shorter than 1 s, so the cooldown is 1000 ms for the Big Waterspout and for the smaller one.
+  - **Re-trigger cooldown.** `Zone.SpeedPads.cooldown/1` is the spell's longest effect duration, at least 1000 ms.
+    82854 has effects shorter than 1 s, so the cooldown is 1000 ms for the Big Waterspout and for the smaller one.
   - **Other players in the circle.** Unchanged from the pad path: a kind 11 row is listed for the caster only
     (`lifts_player?`, the caster is the player), so a bystander in the circle is neither lifted nor credited. Checked by
     the bystander case in `waterspout_launch_test.exs` and by the second-player case in `waterspout_launch_zone_test.exs`.
-  - **Not covered.** The Auger Enhancements geysers (6978) and the Pools of Vitara geysers named in #951 are other units
-    and are not launched by this rule.
-  - **Status: designed; to tune (the 82554 arc).** The zone test runs a zone instance with the real speed-pad index: the crossing fires the pad, the spell's
+  - **The geysers of the reports.** The "geysers" of Auger Enhancements (6978), Godwood Ascension (6979) and The Pools
+    of Vitara in #951 are these same Waterspout 33102 units: every report position in The Pools of Vitara and The Vibrant
+    Ascent is within 1 to 96 m of a 33102 spawn, and Celestion has no other spout or geyser creature.
+  - **Status: designed; to tune (the arcs, in a client).** The zone test runs a zone instance with the real speed-pad index: the crossing fires the pad, the spell's
     row lifts the rider, and step 13659 is credited once, with a second crossing inside the cooldown neither launching nor
     counting. It does not run the client. Open, to check in a client: that the client makes the jump from a self-cast pad
-    row, as it does for the hoverboard pads, and the 50 m arc of 82554. In-game check: on 7028, stand within 5 m of the Big
+    row, as it does for the hoverboard pads, and that 100 m from a small spout does not overshoot into an overhang. In-game check: on 7028, stand within 5 m of the Big
     Waterspout (`/c teleport coordinates 2485.0 -798.7 -3243.6 51`) and confirm the launch reaches an island and step
     13659 completes.
+    On 6978, step into the Pools of Vitara spout at `/c teleport coordinates 2331.8 -923.2 -3330.1 51` and confirm the
+    launch reaches the terrace of the drills.
 
 ## A crowd-control state a player puts on itself
 

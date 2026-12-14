@@ -13,7 +13,7 @@ Of the **26,049** pieces of generated data on this page, **3,752** (14.4%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,286 | 51.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,011 | 34.6% |
 
-Besides the data, 2,302 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
+Besides the data, 2,303 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -111,7 +111,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 298 |
+| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 299 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 163 | 316 | 328 | 40.6% | 36 / 251 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 300 | 2,028 | 265 | 10.2% | 40 / 201 |
@@ -122,7 +122,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 3 / 37 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 365 / 825 |
-| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 609 / 2,302 |
+| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 609 / 2,303 |
 
 ## Combat and classes
 
@@ -134,7 +134,7 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 
 ### Combat and classes: chosen in code
 
-298 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 186 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
+299 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 187 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -147,7 +147,7 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 105 | 13 | 71 | 2 | 19 |
+| Spells: auras and effects | 106 | 13 | 72 | 2 | 19 |
 
 The guesses and the values still to tune:
 
@@ -1044,7 +1044,7 @@ Facts harvested from archived retail sources; see [ground-truth-reconciliation.m
 | Where | What | Basis |
 |---|---|---|
 | `speed_pads[16]` | Big Waterspout | Creature2 34306, 'Big Waterspout - Celestion T3 (Utility) Q6666 Q7028', under Godsbreath Terrace. Spell4 82854 is an existing hoverboard jump pad spell whose kind 11 row (targetFlags 1, cast on the rider as a pad casts it) arcs 100 m... |
-| `speed_pads[17]` | Waterspout | Creature2 33102, 'Waterspout - Celestion T3 (Utility) Q6666 Q7028', the smaller spout. Spell4 82554 is an existing hoverboard jump pad spell whose kind 11 row (targetFlags 1) arcs 50 m (dataBits06 = 50.0), the nearest existing arc below... |
+| `speed_pads[17]` | Waterspout | Creature2 33102, 'Waterspout - Celestion T3 (Utility) Q6666 Q7028', the smaller spout, on the floor of The Pools of Vitara (-923 m) and on the terrace above it (-851 to -865 m). |
 | `speed_pads[29]` | Loftite Crystal | Creature2 13120 is the Loftite Crystal of quest 3777 at Tremor Ridge (its 56 spawns stand on the Loftite Cliffs of Algoroc), with no activate spell; |
 | `speed_pads[29].trigger` | Loftite Crystal | The crystal's model (Creature2ModelInfo 1265) has hitRadius 1.0 and the player's position is its feet: 2 m lets a player whose body passes through the crystal, not only the feet, set it off. To tune from the near-miss log. |
 | `speed_pads[30].trigger` | Jumpshroom | Centred on the cap's top, 2.9 m above the spawn point, 3.2 m round: anywhere on the cap is inside, a player on the ground beside the stem is not (1.5 m from the stem's axis is 3.27 m from the centre). |
@@ -7892,7 +7892,7 @@ The guesses and the values still to tune:
 | War of the Wilds (adventure, Level 1 and 2) | The intro is the objectives in id order (meet the professor, kill 3 rootbrutes, build, observe, kill 2 Moodies, follow, retake, kill the warrior, meet the co... | guess |
 | War of the Wilds (adventure, Level 1 and 2) | Request Assistance (a player): a pad at their feet, "Assist Your Ally!" for 25 s, answered by Assist Ally (a push beside the caster), cooldown 45 s per player. | guess (#317: no action bar) |
 | War of the Wilds (adventure, Level 1 and 2) | No loot table of its own: the bosses drop their group-boss tier. | guess |
-| Waterspout launches | A Celestion waterspout launches a rider who crosses it | designed; to tune (the 82554 arc).\*\* The zone test runs a zone instance with the real speed-pad index: the crossing... |
+| Waterspout launches | A Celestion waterspout launches a rider who crosses it | designed; to tune (the arcs, in a client).\*\* The zone test runs a zone instance with the real speed-pad index: the... |
 | World bosses: Kraggar (Level 3) | Damage scale 0.35 on every hit (properties 141-143 times 0.35, and the raid-wide pulses the script deals) | guess, to tune in the client |
 | World bosses: Kraggar (Level 3) | Health: the creature formula's 16,781,287 (14,264,587 before the Stamina term of 2026-10-12), no tuning | derived, guess for the target |
 | World bosses: Kraggar (Level 3) | Leash 100 (the generic encounter default is 60) | guess |
