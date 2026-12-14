@@ -2719,7 +2719,7 @@ defmodule BezgelorWorld.Zone.Instance do
       # On a taxi flight: the taxi it rides (BezgelorWorld.Zone.TaxiVehicle).
       taxi: nil,
       # Seated in a world vehicle: %{guid, seat_type, seat_position, ride} (Zone.VehicleSeats;
-      # ride: the timer ref that ends a Taxi's ride, else nil).
+      # ride: the ref of the timer that ends the ride).
       vehicle: nil,
       # Its vanity pet (BezgelorWorld.Zone.VanityPets), if one is out.
       vanity_pet: nil,
@@ -3688,7 +3688,7 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:taxi_off, guid, taxi_guid}, state),
     do: {:noreply, taxi_off(state, guid, taxi_guid)}
 
-  # A Taxi world vehicle's ride is over (`seat_on_vehicle/5`): its rider gets down, unless they
+  # A world vehicle's ride is over (`seat_on_vehicle/5`): its rider gets down, unless they
   # already left it (logout, another ride).
   def handle_info({:vehicle_ride_over, guid, unit_id, ride}, state) do
     case state.player_info[guid] do
@@ -10715,16 +10715,16 @@ defmodule BezgelorWorld.Zone.Instance do
         entities: Map.put(state.entities, guid, seated)
     }
 
-    # A Taxi's client has no exit (0x14039e400): the ride ends here (:vehicle_ride_over).
-    ride = if VehicleSeats.taxi?(vehicle), do: make_ref()
+    # A Taxi's client has no exit (0x14039e400), and a tester on the Road Kill hoverbike (a Vehicle)
+    # found none either and sat there: the server ends every world vehicle ride after
+    # `VehicleSeats.ride_ms/0` (:vehicle_ride_over). ClientVehicleDisembark still ends it sooner.
+    ride = make_ref()
 
-    if ride,
-      do:
-        Process.send_after(
-          self(),
-          {:vehicle_ride_over, guid, unit_id, ride},
-          VehicleSeats.ride_ms()
-        )
+    Process.send_after(
+      self(),
+      {:vehicle_ride_over, guid, unit_id, ride},
+      VehicleSeats.ride_ms()
+    )
 
     seat_info = %{guid: unit_id, seat_type: seat_type, seat_position: seat_position, ride: ride}
     state = put_in(state.player_info[guid], Map.put(state.player_info[guid], :vehicle, seat_info))
