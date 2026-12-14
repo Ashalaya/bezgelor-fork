@@ -5303,7 +5303,12 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   the Grinder, with quest markers over them and the vehicle hidden among them);
   a path mission target at the mission's own location
   (PathMission `worldLocation2Id00-03`; Assassinate, Demolition, Rescue, SWAT
-  and Explorer ActivateChecklist). The audit's zones are covered, the levelling
+  and Explorer ActivateChecklist). A mission whose count is more than its
+  locations stands the units in turn on its locations, several on one ring
+  (the 40 m same-creature spacing does not apply to a location's second unit):
+  "DEMOLITION: Blow up the Bugs" (1093) needs 5 Listening Devices and has 3
+  locations, and stood 3 devices, one per location, until 2026-12-14 (player
+  report 392); 39 units of 10 missions were added. The audit's zones are covered, the levelling
   zones and the capitals (the tool's `LEVELLING_ZONES` and `CAPITAL_ZONES`).
   Only quests the coverage sweep covers are placed (their own zone, or a
   giver or receiver spawned in one of its zones); the old arkship and other

@@ -1854,11 +1854,15 @@ def main():
         # checklist objective does (`spawn_target`).
         checklist = m['pathMissionTypeEnum'] in PATH_CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS
         n = max(count if checklist else min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids))
+        # A mission with fewer locations than units stands several units on one location, so a unit after the first
+        # on its location is a repeat: the 40 m same-creature spacing (NEARBY) refused it, and the mission stood short
+        # of its count (Blow up the Bugs 1093: 3 Listening Devices on 3 locations for a count of 5, report 392). The
+        # 1 m rule still keeps them apart.
         for j in range(n):
             cid = ids[j % len(ids)]
             place_on(locs[j % len(locs)]['worldId'], cid, locs, j, n, 0, 'kill' if m['pathMissionTypeEnum'] in (4, 7) else 'activate',
                      lambda w, mid=mid, row=row, n=n: 'path mission %d location WorldLocation2 %d (%s of %d)' % (mid, w['ID'], row.get('count'), n),
-                     RESPAWN_MS if m['pathMissionTypeEnum'] in (4, 7) else 0)
+                     RESPAWN_MS if m['pathMissionTypeEnum'] in (4, 7) else 0, repeat=j >= len(locs))
 
     # Soldier missions (Assassinate 4, Demolition 5, Rescue 6, SWAT 7) whose beacon (Creature2.pathMissionIdSoldier,
     # the unit the player presses F on to take the mission) the captures lack: the beacon stands at the mission's
