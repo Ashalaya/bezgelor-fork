@@ -17,6 +17,12 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
   @outside {4555.92, -856.825, -2250.439}
   # The marker of the last step (WorldLocation2 12971).
   @marker {4552.92, -856.92, -2265.44}
+  # The Captured Crimson Airman (17621) at the Crash Site (report 2251 stood 2 m from him), and a spot 60 m away.
+  @at_airman {4553.1, -857.8, -2256.9}
+  @away {4615.0, -850.0, -2270.0}
+  # The threats (26718-26721) and the one that frightens him, Threaten With Buzzbing (26720).
+  @buzzbing 26_720
+  @gronyx 26_721
 
   setup do
     id = 76_900 + System.unique_integer([:positive])
@@ -29,6 +35,18 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
   test "coming to Radu with the buzzbing caught returns it", %{id: id, zone: zone} do
     guid = at(zone, id, [1, 1, 1, 0, 0])
     Instance.player_moved(zone, guid, @radu, nil)
+
+    assert eventually(fn -> Enum.take(objectives(id) || [], 4) == [1, 1, 1, 1] end, 3_000),
+           inspect(objectives(id))
+  end
+
+  # Talk range: the reported stops at Radu were 3.9 to 4.2 m away (bug reports), outside the 3.2 m column
+  # of his model. A stop at 4 m, reached from outside, counts while the switch is on (the default).
+  @talk_stop {4555.92, -856.825, -2261.439}
+
+  test "a stop at talk distance from Radu returns the buzzbing", %{id: id, zone: zone} do
+    guid = at(zone, id, [1, 1, 1, 0, 0])
+    Instance.player_moved(zone, guid, @talk_stop, nil)
 
     assert eventually(fn -> Enum.take(objectives(id) || [], 4) == [1, 1, 1, 1] end, 3_000),
            inspect(objectives(id))
@@ -71,6 +89,128 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     Instance.player_moved(zone, guid, @radu, nil)
     Process.sleep(1_000)
     assert Enum.at(objectives(id), 3) == 0
+  end
+
+  describe "the illusions (objective 6583, action bar 138)" do
+    test "the bar shows near the airman while the step is open, and hides when the player leaves",
+         %{
+           id: id,
+           zone: zone
+         } do
+      guid = at_step(zone, id, [1, 0, 0, 0, 0], @away)
+      Instance.player_moved(zone, guid, @at_airman, nil)
+      assert {0, 138, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
+
+      Instance.player_moved(zone, guid, @away, nil)
+      assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
+    end
+
+    test "no bar away from the airman, or when the step is not the open one", %{
+      id: id,
+      zone: zone
+    } do
+      _guid = at_step(zone, id, [1, 0, 0, 0, 0], @away)
+      refute_bar()
+    end
+
+    test "no bar at the airman once the step is done", %{id: id, zone: zone} do
+      _guid = at_step(zone, id, [1, 1, 0, 0, 0], @at_airman)
+      refute_bar()
+    end
+
+    test "the buzzbing threat at the airman does the step", %{id: id, zone: zone} do
+      guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
+
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: @buzzbing,
+        target_id: 0,
+        client_cast_id: 1
+      })
+
+      assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 3_000),
+             inspect(objectives(id))
+    end
+
+    test "another threat at the airman counts nothing", %{id: id, zone: zone} do
+      guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
+      [airman] = creatures_of(zone, 17_621, @at_airman, 30.0)
+
+      Instance.cast_spell(zone, guid, %{
+        spell4_id: @gronyx,
+        target_id: airman.entity.guid,
+        client_cast_id: 2
+      })
+
+      Process.sleep(1_000)
+      assert objectives(id) == [1, 0, 0, 0, 0]
+    end
+
+    test "the step's bar is hidden once the buzzbing has done it", %{id: id, zone: zone} do
+      guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
+      assert {0, 138, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
+
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: @buzzbing,
+        target_id: 0,
+        client_cast_id: 3
+      })
+
+      assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 3_000),
+             inspect(objectives(id))
+
+      Instance.player_moved(zone, guid, @at_airman, nil)
+      assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
+    end
+  end
+
+  test "pressing the buzzbing button on the shown bar does the step", %{id: id, zone: zone} do
+    guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
+    assert {0, 138, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
+
+    # Slot 0 (the bar's ShortcutSet) shows set 138; button 2 is Threaten With Buzzbing (26720, shortcut type 6).
+    assert :cast ==
+             Instance.bar_button(zone, guid, %{
+               set: 0,
+               index: 2,
+               target: 0,
+               position: nil,
+               client_cast_id: 5
+             })
+
+    assert eventually(fn -> objectives(id) == [1, 1, 0, 0, 0] end, 3_000), inspect(objectives(id))
+  end
+
+  test "abandoning the quest hides the bar at once", %{id: id, zone: zone} do
+    guid = at_step(zone, id, [1, 0, 0, 0, 0], @at_airman)
+    assert {0, 138, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
+    Instance.quest_abandon(zone, guid, @quest)
+    assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
+  end
+
+  defp at_step(zone, id, progress, position) do
+    MemoryStore.save_quest(id, quest(progress))
+    guid = enter(zone, connection(), id: id, position: @away, character: [level: 15])
+    Instance.player_moved(zone, guid, position, nil)
+    guid
+  end
+
+  defp quest(progress), do: %{id: @quest, state: 1, flags: 2, objectives: progress, reset: nil}
+
+  defp refute_bar do
+    receive do
+      {:sent, :server_show_action_bar, data, _} ->
+        flunk("unexpected action bar: #{inspect(bits(data))}")
+    after
+      500 -> :ok
+    end
+  end
+
+  defp bits(bin) do
+    r = BezgelorProtocol.PacketReader.new(bin)
+    {:ok, set, r} = BezgelorProtocol.PacketReader.read_bits(r, 4)
+    {:ok, id, r} = BezgelorProtocol.PacketReader.read_bits(r, 14)
+    {:ok, unit, _} = BezgelorProtocol.PacketReader.read_bits(r, 32)
+    {set, id, unit}
   end
 
   defp at(zone, id, progress) do

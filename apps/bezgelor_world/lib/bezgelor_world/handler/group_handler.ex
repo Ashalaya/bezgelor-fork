@@ -185,6 +185,46 @@ defmodule BezgelorWorld.Handler.GroupHandler do
         end)
   end
 
+  defmodule Mentor do
+    @moduledoc false
+    @behaviour BezgelorProtocol.Handler
+    alias BezgelorWorld.Handler.GroupHandler
+    alias BezgelorWorld.Group.Manager
+
+    @impl true
+    def handle(payload, state),
+      do:
+        GroupHandler.dispatch(:client_group_mentor, payload, state, fn cid, m ->
+          Manager.request(:mentor, [cid, m.group_id, m.target])
+        end)
+  end
+
+  defmodule CancelMentoring do
+    @moduledoc false
+    @behaviour BezgelorProtocol.Handler
+    alias BezgelorWorld.Handler.GroupHandler
+    alias BezgelorWorld.Group.Manager
+
+    @impl true
+    def handle(payload, state),
+      do:
+        GroupHandler.dispatch(:client_group_cancel_mentoring, payload, state, fn cid, m ->
+          Manager.request(:cancel_mentoring, [cid, m.group_id])
+        end)
+  end
+
+  defmodule CloseMentoringDialog do
+    @moduledoc false
+    # The "too far apart" countdown's dialog closed; this server sends no countdown
+    # (ServerGroupMentorLeftAOI, 0x43A), so there is nothing to do.
+    @behaviour BezgelorProtocol.Handler
+    alias BezgelorWorld.Handler.GroupHandler
+
+    @impl true
+    def handle(payload, state),
+      do: GroupHandler.dispatch(:client_group_close_mentoring_dialog, payload, state, fn _, _ -> :ok end)
+  end
+
   defmodule MapPing do
     @moduledoc false
     @behaviour BezgelorProtocol.Handler

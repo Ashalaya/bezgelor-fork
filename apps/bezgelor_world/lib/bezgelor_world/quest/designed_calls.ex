@@ -12,6 +12,11 @@ defmodule BezgelorWorld.Quest.DesignedCalls do
   objectives Achieved at once), and talking to its receiver hands it in (`PlayerQuests.interacted/4`). A record has the fields of a CommunicatorMessages
   row and meets the player's conditions the same way (`Communicator.meets?/2`). A missing file means no
   designed calls.
+
+  The file holds no call today. Its one record, for 8944 "Ability Training 101" (1.2.1 and 1.2.2), was
+  taken out with issue 986: the quest was off before launch (the record's `basis` in `retired`). The
+  quests of calls taken out are listed in `retired` (`retired_quest_ids/0`): they ring no more, and a
+  player who already holds one can still hand it in at its receiver.
   """
 
   require Logger
@@ -39,6 +44,23 @@ defmodule BezgelorWorld.Quest.DesignedCalls do
   @doc "Is `quest_id` one a designed call starts?"
   @spec quest?(non_neg_integer()) :: boolean()
   def quest?(quest_id), do: quest_id in quest_ids()
+
+  @doc """
+  The quests of designed calls that were taken out (the file's `retired`): no call starts them, and a
+  player who already holds one can still hand it in at its receiver (`PlayerQuests.interacted/4`).
+  """
+  @spec retired_quest_ids() :: [non_neg_integer()]
+  def retired_quest_ids do
+    case :persistent_term.get({__MODULE__, :retired}, nil) do
+      nil ->
+        ids = with {:ok, json} <- read(), do: parse_retired(json), else: (_ -> [])
+        :persistent_term.put({__MODULE__, :retired}, ids)
+        ids
+
+      ids ->
+        ids
+    end
+  end
 
   @doc """
   The Quest2 columns a record replaces for the quest it delivers, as `%{quest_id => %{column => value}}`.
@@ -70,22 +92,32 @@ defmodule BezgelorWorld.Quest.DesignedCalls do
 
   def parse(_), do: []
 
+  @doc false
+  def parse_retired(%{"retired" => retired}) when is_list(retired),
+    do: for(%{"questIdDelivered" => id} <- retired, is_integer(id), do: id)
+
+  def parse_retired(_), do: []
+
+  defp path, do: Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @file_name)
+
+  defp read do
+    with {:ok, body} <- File.read(path()), do: Jason.decode(body)
+  end
+
   defp load do
-    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @file_name)
+    case read() do
+      {:ok, json} ->
+        calls = parse(json)
+        # The protocol app holds the start of these quests while a teleport is unconfirmed (HeldCalls).
+        BezgelorProtocol.HeldCalls.put_designed_quests(
+          for(c <- calls, id = Map.get(c, :questIdDelivered), is_integer(id), do: id)
+        )
 
-    with {:ok, body} <- File.read(path),
-         {:ok, json} <- Jason.decode(body) do
-      calls = parse(json)
-      # The protocol app holds the start of these quests while a teleport is unconfirmed (HeldCalls).
-      BezgelorProtocol.HeldCalls.put_designed_quests(
-        for(c <- calls, id = Map.get(c, :questIdDelivered), is_integer(id), do: id)
-      )
+        Logger.info("[Quest] #{length(calls)} designed communicator calls")
+        calls
 
-      Logger.info("[Quest] #{length(calls)} designed communicator calls")
-      calls
-    else
       error ->
-        Logger.warning("[Quest] No designed calls (#{path}): #{inspect(error)}")
+        Logger.warning("[Quest] No designed calls (#{path()}): #{inspect(error)}")
         []
     end
   end

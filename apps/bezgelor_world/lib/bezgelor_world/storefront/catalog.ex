@@ -23,14 +23,10 @@ defmodule BezgelorWorld.Storefront.Catalog do
   The result is built once and kept in `:persistent_term` (a few thousand small maps);
   `reload/0` rebuilds it. Staff changes (`store_offer_settings`) are applied on top by
   `Storefront.catalog/0`, not here, so this module is pure.
-
-  On the testing server the joke "Play to Win" section (`Storefront.Jokes`) is added by
-  `categories/0`, `offer/1` and `offers/0` while its switch is on; it is not part of the built
-  catalog, so the switch takes effect without a rebuild.
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Storefront.{Jokes, Pricing}
+  alias BezgelorWorld.Storefront.Pricing
 
   @key {__MODULE__, :catalog}
 
@@ -174,30 +170,18 @@ defmodule BezgelorWorld.Storefront.Catalog do
   def featured_category_id, do: @featured_category
 
   @doc """
-  The category tree, `[%{id, parent_id, name, description, index}]`, with the joke category
-  last when `Storefront.Jokes` is on.
+  The category tree, `[%{id, parent_id, name, description, index}]`.
   """
   @spec categories() :: [map()]
-  def categories do
-    base = get().categories
-    if Jokes.enabled?(), do: base ++ [Jokes.category(length(base) + 1)], else: base
-  end
+  def categories, do: get().categories
 
-  @doc "One offer by id (the AccountItem id, or a joke id while the jokes are on), or nil."
+  @doc "One offer by id (the AccountItem id), or nil."
   @spec offer(integer()) :: offer() | nil
-  def offer(id) do
-    case Map.get(get().offers, id) do
-      nil -> if Jokes.enabled?(), do: Jokes.offer(id)
-      offer -> offer
-    end
-  end
+  def offer(id), do: Map.get(get().offers, id)
 
-  @doc "Every offer, sorted by id (the jokes, while on, last: their ids are above the rest)."
+  @doc "Every offer, sorted by id."
   @spec offers() :: [offer()]
-  def offers do
-    base = get().offers |> Map.values() |> Enum.sort_by(& &1.id)
-    if Jokes.enabled?(), do: base ++ Jokes.offers(), else: base
-  end
+  def offers, do: get().offers |> Map.values() |> Enum.sort_by(& &1.id)
 
   @doc "The category ids a category contains (itself and its children), for browsing."
   @spec descendants(integer()) :: [integer()]

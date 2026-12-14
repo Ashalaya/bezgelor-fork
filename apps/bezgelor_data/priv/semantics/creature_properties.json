@@ -81,7 +81,18 @@
    "tests": [
     "apps/bezgelor_world/test/creature_properties_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/creature_properties.ex",
+     "match": "@no_stamina_health",
+     "ids": [
+      68811,
+      68812
+     ],
+     "issue": "#1612",
+     "reason": "Designed exception, retail video against the captures: Fragment Zero's Xenobite eggs (Creature2 68811, 68812) have no Stamina part in their max health (73, not 101 at level 1), because one 76 hit kills an egg in the retail videos; the captures give 101 for 140 other creatures of the same profile, so the fitted rule stays for every other creature (docs/design/designed-values.md)."
+    }
+   ],
    "next_experiment": "None for the formula. Players: whether a player's max health also adds 14 x Stamina (our PlayerProperties have no Stamina) is open; a player capture with Health and gear would settle it."
   },
   "Creature2OverrideProperties": {

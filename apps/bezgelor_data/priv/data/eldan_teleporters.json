@@ -3,6 +3,7 @@
  "teleporters": [
   {
    "basis": "The Squirg Cave (WorldZone 1283) is a pocket of world 51 600 m from the pit in Outbreak Fen that leads to it: QuestObjective 8529 / 8273 \"Find the entrance to the Squirg Cave\" is the EnterArea of WorldLocation2 17770 (the pit, radius 31.5, its centre 31 m below the ground round it), and the cave steps of 5719 / 5532 and the egg steps of 5723 / 5536 have WorldLocation2 17938 in WorldZone 1283 (QuestDirection 60: zone 1283 -> 17938, any other -> 17770). The far end is WorldZone 1283's exit marker, WorldLocation2 20738 (derived, as tools/teleporters/generate.py reads zone exits). The trigger is the pit's floor: the terrain (Eastern.bzt) is a funnel from the rim (about -975 at 10 to 12 m from 17770's centre) down to -1019 at the centre, where the capture's Water Geyser 'Squirg Cave Exit' (Creature2 35163) stands; a 6 m circle round it within the trigger band holds the bottom 8 m of the funnel, so a player who drops in (production reports 476, 663, 1850, 1853: 'jump into the pit') is carried in and one on the rim is not. The trigger is a guess; no table names it. Hand-written (rule designed, kept by the generator). Off by default (default_off, review 8: the landing 20738 stands 50 m above the cave-floor geyser 35163, so a player is likely stranded; the way out waits for the owner): config :bezgelor_world, :teleporters_on, [\"squirg-cave:in\", \"squirg-cave:out\"] turns the pair on.",
+   "default_off": true,
    "from": {
     "position": [
      3797.4,
@@ -18,7 +19,6 @@
     "zone_id": 1965
    },
    "from_marker": 17770,
-   "default_off": true,
    "id": "squirg-cave:in",
    "name": "Squirg Cave: in through the pit",
    "provenance": "guess",
@@ -54,6 +54,7 @@
   },
   {
    "basis": "The way out of the Squirg Cave: the pad inside is WorldZone 1283's exit marker, WorldLocation2 20738, where the way in lands (as tools/teleporters/generate.py reads zone exits: the exit marker is the pad inside). The capture has a Water Geyser 'Squirg Cave Exit' (Creature2 35163, no activate spell) on the cave's floor 50 m under it and the same unit at the pit's bottom (3797.4, -1020.9, -31.7), where retail's geyser brought the player out; how it moved the player is not in the data. The landing is the pit's rim where the player of report 476 stood (3784.8, -974.1, -35.3; the terrain there is -974.2), 13 m from the way in and 47 m above it: the pit's bottom would be the way in again, 44 m down a funnel the player could not climb. The landing is a guess. Hand-written (rule designed, kept by the generator). Off by default (default_off, review 8: the landing 20738 stands 50 m above the cave-floor geyser 35163, so a player is likely stranded; the way out waits for the owner): config :bezgelor_world, :teleporters_on, [\"squirg-cave:in\", \"squirg-cave:out\"] turns the pair on.",
+   "default_off": true,
    "from": {
     "position": [
      3791.77,
@@ -69,7 +70,6 @@
     "zone_id": 1283
    },
    "from_marker": 20738,
-   "default_off": true,
    "id": "squirg-cave:out",
    "name": "Squirg Cave: out from the landing",
    "provenance": "guess",
@@ -194,16 +194,7 @@
    "to_marker": 24941
   },
   {
-   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
-   "designed_arrival": {
-    "basis": "Captured interior floor of Exo-Lab 83 (WorldZone 1017): Creature2 19333 at y -835.7 (57 m from the arrival), 23420 at -834.7 (57 m), 36301 at -834.7 (33 m). The captured arrival, WorldLocation2 20386 at y -840.25, is 4.5 m under it. Designed: the arrival keeps x and z and stands 0.5 m above -835.7; the captured height is kept as `to.arrival`.",
-    "position": [
-     5103.798,
-     -835.2,
-     -3990.173
-    ],
-    "provenance": "guess"
-   },
+   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. WorldZone 1118's exit marker WorldLocation2 20386 belongs to zone 1017 Excavation Site A83, not to the zone: it does not stand inside. The pad inside is WorldLocation2 16000 (zone 1118), the one marker of the zone on a captured teleporter pad, Creature2 36301 \"Eldan Teleporter - Galeras Tract 2 - Exo-Lab 83 - \"; the exit marker is 34 units from it. A player arrives on the map marker of the pad.",
    "from": {
     "position": [
      5118.335,
@@ -219,59 +210,59 @@
     "zone_id": 1017
    },
    "from_marker": 16051,
-   "id": "wl16051-wl20386:in",
+   "id": "wl16051-wl16000:in",
    "name": "Exo-Lab 83: in",
    "provenance": "derived",
    "quests": [
     4851
    ],
-   "reverse": "wl16051-wl20386:out",
+   "reverse": "wl16051-wl16000:out",
    "rule": "quest_direction",
    "to": {
     "arrival": [
-     5103.798,
-     -840.25,
-     -3990.173
+     5136.253,
+     -833.908,
+     -3995.637
     ],
     "position": [
-     5103.798,
-     -840.25,
-     -3990.173
+     5135.924,
+     -834.746,
+     -3995.699
     ],
     "rotation": [
-     0.0,
+     -1.5708,
      0.0,
      0.0
     ],
     "world_id": 51,
-    "zone_id": 1017
+    "zone_id": 1118
    },
-   "to_marker": 20386
+   "to_marker": 16000
   },
   {
-   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
+   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. WorldZone 1118's exit marker WorldLocation2 20386 belongs to zone 1017 Excavation Site A83, not to the zone: it does not stand inside. The pad inside is WorldLocation2 16000 (zone 1118), the one marker of the zone on a captured teleporter pad, Creature2 36301 \"Eldan Teleporter - Galeras Tract 2 - Exo-Lab 83 - \"; the exit marker is 34 units from it. A player arrives on its map marker.",
    "from": {
     "position": [
-     5103.798,
-     -840.25,
-     -3990.173
+     5135.924,
+     -834.746,
+     -3995.699
     ],
     "rotation": [
-     0.0,
+     -1.5708,
      0.0,
      0.0
     ],
     "world_id": 51,
-    "zone_id": 1017
+    "zone_id": 1118
    },
-   "from_marker": 20386,
-   "id": "wl16051-wl20386:out",
+   "from_marker": 16000,
+   "id": "wl16051-wl16000:out",
    "name": "Exo-Lab 83: out",
    "provenance": "derived",
    "quests": [
     4851
    ],
-   "reverse": "wl16051-wl20386:in",
+   "reverse": "wl16051-wl16000:in",
    "rule": "quest_direction",
    "to": {
     "arrival": [
@@ -2135,7 +2126,7 @@
    "to_marker": 42417
   },
   {
-   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      1684.63,
@@ -2177,7 +2168,7 @@
    }
   },
   {
-   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 46681 \"Eldan Teleporter - DOMINION OUTSIDE - MalgravePCPE\" and 46682 \"Eldan Teleporter - DOMINION INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      1672.258,
@@ -2219,7 +2210,7 @@
    }
   },
   {
-   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      1928.906,
@@ -2261,7 +2252,7 @@
    }
   },
   {
-   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 46680 \"Eldan Teleporter - Exile OUTSIDE - MalgravePCPE\" and 46683 \"Eldan Teleporter - EXILE INSIDE - MalgravePCPE\" differ in one word (outside / inside); one captured spawn each in world 1061 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      1983.174,
@@ -2303,7 +2294,7 @@
    }
   },
   {
-   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      -3083.399,
@@ -2345,7 +2336,7 @@
    }
   },
   {
-   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 11 pads).",
+   "basis": "Creature2 33453 \"Teleporter - Outside - Q6911 - Ellevar T2E2 - KLW\" and 33454 \"Teleporter - Inside - Q6911 - Ellevar T2E2 - KLW\" differ in one word (outside / inside); one captured spawn each in world 22 (NexusForever world database). The pairing by name is a guess; the retail script is not available. A player arrives 4.66 above the captured pad unit (the median height of a pad's marker above its unit, 12 pads).",
    "from": {
     "position": [
      -3096.973,
@@ -3461,7 +3452,7 @@
    "to_marker": 20473
   },
   {
-   "basis": "Secrets of the Falkrin (5515): the Teleport Whirlwind (Creature2 25652, no activate spell) is captured twice in world 22 (NexusForever world database): at Bloodtalon Tower (-4473.3, -818.6, -1946.5), beside the marker WorldLocation2 17720 of step 8197 'Use the whirlwind to get to Bride Vultura's nest', and at the edge of the nest (-4337.4, -721.9, -1932.4), 82 units from Bride Vultura (24007) and 97 units above the tower: the whirlwind down. The way up is step 8197's move to the nest marker 19137 (objective_teleports.json). The whirlwind down lands on the tower marker 17720, where the way up starts: a guess at the landing, as the way up's is; no capture shows where retail put the player. Production report 1424 and a Discord report: the whirlwind back did nothing. Hand-written (rule designed, kept by the generator). Off by default (Teleporters, @default_off): 17720 stands 18.5 units above the terrain and no data shows a floor there; config :bezgelor_world, :teleporters_off, [] turns it on.",
+   "basis": "Secrets of the Falkrin (5515): the Teleport Whirlwind (Creature2 25652, no activate spell) is captured twice in world 22 (NexusForever world database): at Bloodtalon Tower (-4473.3, -818.6, -1946.5), beside the marker WorldLocation2 17720 of step 8197 'Use the whirlwind to get to Bride Vultura's nest', and at the edge of the nest (-4337.4, -721.9, -1932.4), 82 units from Bride Vultura (24007) and 97 units above the tower: the whirlwind down. The client names the trip down: Spell4 36442 'Q5515 - Teleport to Ground' (proxied by 36429 'Q5515 - Teleport to Ground CSI', ClientSideInteraction 401 'Enter the Teleporter?') lifts the player (ForcedMove) and 2000 ms later teleports it (Teleport, 0x41) to WorldLocation2 19143, on the ground 39 units from the tower marker 17720; its pair 36441 'Q5515 - Teleport to Cliff' teleports to WorldLocation2 17723, 18 units from the nest's whirlwind. No table puts either spell on the whirlwind (no activate spell), so the whirlwind at the nest is a walk-in pad to 19143, one way: the way up stays step 8197's move (objective_teleports.json). Production report 1424, a Discord report and issue 510: the whirlwind back did nothing. Hand-written (rule designed, kept by the generator).",
    "from": {
     "position": [
      -4337.4,
@@ -3479,7 +3470,7 @@
    "id": "cr25652-nest:down",
    "name": "Bloodtalon Perch: the Teleport Whirlwind down from Bride Vultura's nest",
    "one_way": "the way up is step 8197's move (objective_teleports.json); the whirlwind at the tower has no trigger of its own",
-   "provenance": "guess",
+   "provenance": "derived",
    "quests": [
     5515
    ],
@@ -3487,24 +3478,24 @@
    "rule": "designed",
    "to": {
     "arrival": [
-     -4471.93,
-     -821.995,
-     -1947.904
+     -4498.493,
+     -840.585,
+     -1926.546
     ],
     "position": [
-     -4471.93,
-     -821.995,
-     -1947.904
+     -4498.493,
+     -840.585,
+     -1926.546
     ],
     "rotation": [
-     0.0,
+     2.262,
      0.0,
      0.0
     ],
     "world_id": 22,
     "zone_id": 587
    },
-   "to_marker": 17720
+   "to_marker": 19143
   },
   {
    "basis": "Retail captures: ServerChangeWorld 3460 -> 1387 lands on the Star-Comm Station pad at (-2690.8, -1027.7, -5877.9), beside its console; the Elder Vault pad below is the captured Creature2 26007 at (-2711.996, -1327.246, -5896.079). World 3460 may be the new player tutorial, so the capture shows where retail stood a player on that pad, not the trip up from the vault itself.",
@@ -3560,6 +3551,100 @@
     ],
     "world_id": 1387
    }
+  },
+  {
+   "basis": "Report 2394 (also 1099, 1708): the two pads at the ends of Exo-Lab A37 - Augmentation Chamber (WorldZone 1478) do nothing and a player who walks into the chamber cannot get back. The pads are WorldLocation2 24939 (east end), the client's own markers; the zone's exit marker 22829 stands 0.5 m from the east pad, and the retail captures put a Creature2 21956 unit 33.9 m and 36.1 m (in 3D; 1.7 m above the pad) from the two pads, outside their ends (that it is invisible is inferred, not shown: its display, 22896, has hitRadius 0). No client table names where they lead: no QuestDirection, objective or Spell4 effect refers to 24939 or 24940. Designed: both lead to the Main Augmentation Area's arrival pad (WorldLocation2 20223, zone 1352), a pad players already land on and the main floor the reports ask for. The likelier retail target is WorldLocation2 24942 (zone 1352, 8.8 m from 20223 in 3D: 8.1 m horizontally, 3.4 m vertically; the one unpaired marker among the A37 pad markers 24935 to 24942), which a client check should confirm. Guess; off with config :bezgelor_world, :teleporters_off (ids listed).",
+   "from": {
+    "position": [
+     -5028.1,
+     -1211.0,
+     576.7
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1478
+   },
+   "from_marker": 24939,
+   "id": "a37-chamber-east:return",
+   "name": "Exo-Lab A37 - Augmentation Chamber (east pad): return to the main floor",
+   "one_way": "the main floor's arrival pad (wl24941-wl20223) leads out to the hall; the chamber is entered on foot, so there is no pad back in",
+   "provenance": "guess",
+   "quests": [
+    5907
+   ],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -5102.361,
+     -1220.112,
+     362.009
+    ],
+    "position": [
+     -5102.361,
+     -1220.112,
+     362.009
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1352
+   },
+   "to_marker": 20223
+  },
+  {
+   "basis": "Report 2394 (also 1099, 1708): the two pads at the ends of Exo-Lab A37 - Augmentation Chamber (WorldZone 1478) do nothing and a player who walks into the chamber cannot get back. The pads are WorldLocation2 24940 (west end), the client's own markers; the zone's exit marker 22829 stands 0.5 m from the east pad, and the retail captures put a Creature2 21956 unit 33.9 m and 36.1 m (in 3D; 1.7 m above the pad) from the two pads, outside their ends (that it is invisible is inferred, not shown: its display, 22896, has hitRadius 0). No client table names where they lead: no QuestDirection, objective or Spell4 effect refers to 24939 or 24940. Designed: both lead to the Main Augmentation Area's arrival pad (WorldLocation2 20223, zone 1352), a pad players already land on and the main floor the reports ask for. The likelier retail target is WorldLocation2 24942 (zone 1352, 8.8 m from 20223 in 3D: 8.1 m horizontally, 3.4 m vertically; the one unpaired marker among the A37 pad markers 24935 to 24942), which a client check should confirm. Guess; off with config :bezgelor_world, :teleporters_off (ids listed).",
+   "from": {
+    "position": [
+     -5177.6,
+     -1211.0,
+     576.7
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1478
+   },
+   "from_marker": 24940,
+   "id": "a37-chamber-west:return",
+   "name": "Exo-Lab A37 - Augmentation Chamber (west pad): return to the main floor",
+   "one_way": "the main floor's arrival pad (wl24941-wl20223) leads out to the hall; the chamber is entered on foot, so there is no pad back in",
+   "provenance": "guess",
+   "quests": [
+    5907
+   ],
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -5102.361,
+     -1220.112,
+     362.009
+    ],
+    "position": [
+     -5102.361,
+     -1220.112,
+     362.009
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 1352
+   },
+   "to_marker": 20223
   }
  ]
 }

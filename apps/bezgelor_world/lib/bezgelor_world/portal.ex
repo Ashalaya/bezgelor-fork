@@ -678,7 +678,8 @@ defmodule BezgelorWorld.Portal do
 
   @doc """
   Silence a character. Options: `:minutes` (none: until lifted), `:reason`,
-  `:account_wide`, `:admin_account_id`. The player is told when online.
+  `:account_wide`, `:admin_account_id`, `:mode` (`"normal"`, the default: lines are refused and the
+  player is told; `"shadow"`: lines look sent, reach nobody, and the player is told nothing).
   """
   @spec mute_character(non_neg_integer(), keyword()) :: {:ok, struct()} | {:error, term()}
   def mute_character(character_id, opts \\ []) do
@@ -688,6 +689,7 @@ defmodule BezgelorWorld.Portal do
         account_id: character.account_id,
         account_wide: Keyword.get(opts, :account_wide, false),
         reason: Keyword.get(opts, :reason),
+        mode: Keyword.get(opts, :mode, "normal"),
         muted_by_account_id: Keyword.get(opts, :admin_account_id),
         minutes: Keyword.get(opts, :minutes)
       }
@@ -699,6 +701,15 @@ defmodule BezgelorWorld.Portal do
       nil -> {:error, :not_found}
     end
   end
+
+  @doc "Mail held back by shadow mutes (see `BezgelorWorld.Mail.Admin.held/1`)."
+  defdelegate held_mail(opts \\ []), to: BezgelorWorld.Mail.Admin, as: :held
+
+  @doc "Let a held mail through to its recipient."
+  defdelegate release_held_mail(mail_id, admin_account_id), to: BezgelorWorld.Mail.Admin, as: :release_held
+
+  @doc "Give a held mail back to its sender."
+  defdelegate return_held_mail(mail_id, admin_account_id), to: BezgelorWorld.Mail.Admin, as: :return_held
 
   @doc "Lift a mute."
   @spec lift_mute(non_neg_integer(), non_neg_integer() | nil) ::

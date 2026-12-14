@@ -162,6 +162,8 @@ function FieldKit:OnListItem(wndHandler, wndControl, eMouseButton)
 	elseif tData.kind == "recent" then
 		wndControl:SetCheck(false)
 		self:TesterApplyRecent(tData.entry)
+	elseif tData.kind == "testcase" then
+		self:TestingOnListItem(wndControl, tData)
 	elseif tData.kind == "whyquest" then
 		self:QuestsOnListItem(wndControl, tData, eMouseButton)
 	else

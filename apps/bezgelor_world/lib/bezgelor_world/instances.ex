@@ -154,9 +154,11 @@ defmodule BezgelorWorld.Instances do
       # A teleport within the instance the player is in (a spell, a GM
       # moving them): the same instance. An entrance asked for by the player (`!instance enter` again after
       # a log in back into the run) is resolved to that instance's start, not left unresolved, which was
-      # refused with instance_invalid_destination and no move.
+      # refused with instance_invalid_destination and no move. A destination that names an owner (a
+      # residence: a visit to another house, Take me home) is another instance, even in the same world.
       session[:world_id] == world_id and (session[:instance_id] || 1) != @open_world and
-          not Map.has_key?(opts, :instance_id) and not Map.get(opts, :fresh, false) ->
+        not Map.has_key?(opts, :instance_id) and not Map.has_key?(opts, :owner) and
+          not Map.get(opts, :fresh, false) ->
         if location[:position] == :entrance do
           enter(session, location, Map.put(opts, :instance_id, session[:instance_id]))
         else

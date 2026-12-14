@@ -1,8 +1,10 @@
 defmodule BezgelorWorld.Combat.ThreatUpdateTest do
   @moduledoc """
   ServerEntityThreatUpdate (0x090A) in a real zone instance: a creature that takes a new target
-  tells its viewers with ServerEntityTargetUnit (0x0908) and then 0x090A for the same target
-  (threat value 0), and with target 0 when it evades. A creature that targets nobody sends none.
+  tells its viewers with ServerEntityTargetUnit (0x0908) and then 0x090A for the same target, both
+  with its threat (a 0 would erase the client's entry, and with it the creature's hostility to the
+  player: `neutral_disposition_test.exs`). When it evades: both with target 0, then a 0x090A with
+  threat 0 for each player it held threat against. A creature that targets nobody sends none.
   """
   use BezgelorDb.DataCase
 
@@ -40,17 +42,18 @@ defmodule BezgelorWorld.Combat.ThreatUpdateTest do
     for {op, data} <- collect(ms, 1), op in [@target_unit, @threat_update], do: {op, data}
   end
 
-  test "a new target: 0x0908, then 0x090A for the same target with threat value 0", ctx do
+  test "a new target: 0x0908, then 0x090A for the same target with the same threat", ctx do
     %{zone: zone, one: one, creature: creature} = ctx
     :ok = Instance.creature_enter_combat(zone, creature, one)
 
     assert [
-             {@target_unit, <<^creature::little-32, ^one::little-32, _::binary>>},
+             {@target_unit, <<^creature::little-32, ^one::little-32, threat::little-32>>},
              {@threat_update, update}
            ] =
              target_packets(1_000)
 
-    assert update == <<creature::little-32, one::little-32, 0::little-32>>
+    assert threat > 0
+    assert update == <<creature::little-32, one::little-32, threat::little-32>>
   end
 
   test "a creature nobody fights targets nobody and sends no 0x090A", %{zone: zone} do
@@ -67,7 +70,7 @@ defmodule BezgelorWorld.Combat.ThreatUpdateTest do
     assert target_packets(1_000) == []
   end
 
-  test "evading: 0x0908 then 0x090A, both with target 0", ctx do
+  test "evading: target 0 in 0x0908 and 0x090A, then threat 0 for its target", ctx do
     %{zone: zone, one: one, creature: creature} = ctx
     :ok = Instance.creature_enter_combat(zone, creature, one)
     assert [{@target_unit, _}, {@threat_update, _}] = target_packets(1_000)
@@ -76,10 +79,12 @@ defmodule BezgelorWorld.Combat.ThreatUpdateTest do
 
     assert [
              {@target_unit, <<^creature::little-32, 0::little-32, _::binary>>},
-             {@threat_update, update}
+             {@threat_update, update},
+             {@threat_update, forget}
            ] =
              target_packets(1_500)
 
     assert update == <<creature::little-32, 0::little-32, 0::little-32>>
+    assert forget == <<creature::little-32, one::little-32, 0::little-32>>
   end
 end

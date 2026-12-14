@@ -107,7 +107,6 @@ handoff, with no shared database.
 | `PORT`, `API_PORT` (loopback) | `4000`, `4002` | `4010`, `4012` |
 | `PHX_HOST` | the production site | the testing site |
 | `RELEASE_NODE` | `bezgelor_production` | `bezgelor_testing` |
-| `STOREFRONT_JOKES` | unset (refused here anyway) | `1`: the joke "Play to Win" store section ([designed values](designed-values.md), "Joke store") |
 | `LIVE_EVENTS` | unset: the calendar turns holidays on by date ([live events](live-events.md)) | `winterfest`, to try an event before its time |
 | `LIVE_EVENT_CALENDAR` | unset (the shipped dates) | `off` to keep holidays to `LIVE_EVENTS` and `/c holiday` |
 

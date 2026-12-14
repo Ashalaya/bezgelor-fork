@@ -10,14 +10,20 @@ defmodule BezgelorWorld.Zone.FallDamage do
   boots' Featherfall reduce a fall. An aura on it with no value (Safefall, the
   PvP and quest immunities) exempts.
 
-  Exempt, for the fall under way and `@grace_ms` after: a mount, taxi or vehicle;
-  a platform (lifts); a ghost; an immunity as above; any aura on JumpHeight,
+  Exempt, for the fall under way and `@grace_ms` after: a taxi or vehicle; a
+  platform (lifts); a ghost; an immunity as above; any aura on JumpHeight,
   GravityMultiplier or SlowFallMultiplier, whatever its value (slow falls, jump
   boosts, speed pads and bounces); a cast of the player's own (leaps and dashes
   move the player); a move of the server's (Gate, knockbacks). Only a landing on
   terrain counts, so a world without terrain files, a building's floor, a bridge
   or water takes nothing. A fall that takes all the health kills, through the
   zone's damage pipeline (`landed/5`), with the cause `:falling`.
+
+  A mount does not exempt: retail's riders took falls. The client data gives them
+  immunities of their own, which an exempt rider would not need: the hoverboard
+  zTrack's launches (Spell4 82933, 82934) and 88-Proof Boardwax (82341) carry a
+  FallingDamageMultiplier with no value, and the mount summon, Riding License and
+  Mount Sprint carry none (#1835).
   """
 
   require Logger
@@ -212,7 +218,7 @@ defmodule BezgelorWorld.Zone.FallDamage do
   end
 
   defp exempt_now?(info) do
-    Enum.any?([:mount, :taxi, :vehicle, :ghost], &(Map.get(info, &1) != nil)) or
+    Enum.any?([:taxi, :vehicle, :ghost], &(Map.get(info, &1) != nil)) or
       Map.get(info, :fall_platform, false) or
       info |> Map.get(:auras, %{}) |> Enum.any?(&exempting_aura?/1)
   end

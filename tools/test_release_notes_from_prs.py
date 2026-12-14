@@ -34,6 +34,15 @@ class ParseBody(unittest.TestCase):
         n = gen.parse_body(note("fixed", "Esper", "Crush hits more.", "Reported by players"))
         self.assertEqual(n, {"section": "fixed", "group": "Esper", "text": "Crush hits more.", "credit": "Reported by players"})
 
+    def test_fields_written_as_a_list_or_in_bold(self):
+        body = "## Release note\n\n- Section: Fixed\n- Group: Challenges\n- Text: Radishes count.\n- Credit: Reported by players\n"
+        self.assertEqual(gen.parse_body(body), {"section": "fixed", "group": "Challenges", "text": "Radishes count.", "credit": "Reported by players"})
+        body = "## Release note\n**Section:** new\n**Group:** World\n**Text:** A door opens.\n"
+        self.assertEqual(gen.parse_body(body)["section"], "new")
+
+    def test_a_section_of_none_means_no_player_visible_change(self):
+        self.assertEqual(gen.parse_body("## Release note\n- Section: none\n"), "none")
+
     def test_none_means_no_player_visible_change(self):
         self.assertEqual(gen.parse_body("Test only.\n\n## Release note\nNone\n"), "none")
         self.assertEqual(gen.parse_body("## release note\nnone (tests only)\n"), "none")
@@ -133,6 +142,46 @@ class Write(unittest.TestCase):
             self.assertEqual([e["version"] for e in data], ["1.2.2", "1.2.1"])
             with self.assertRaises(SystemExit):
                 gen.write_entry(entry, path)
+
+
+class DerivedCredit(unittest.TestCase):
+    """A credit that nobody typed is worked out from who wrote the change and what issue it answers."""
+
+    def test_an_explicit_credit_always_wins(self):
+        p = {"author": "someone", "player_reported": True}
+        self.assertEqual(gen.derive_credit(p, "Reported by players"), "Reported by players")
+        self.assertEqual(gen.derive_credit(p, "Community contribution, with thanks"), "Community contribution, with thanks")
+
+    def test_a_pull_request_by_someone_else_is_a_community_contribution(self):
+        self.assertEqual(gen.derive_credit({"author": "Gaddwyn"}, None), "Community contribution")
+
+    def test_the_owner_alone_earns_no_credit(self):
+        self.assertIsNone(gen.derive_credit({"author": "jrimmer", "authors": ["jrimmer"]}, None))
+
+    def test_a_commit_by_someone_else_on_the_owners_pull_request_counts(self):
+        p = {"author": "jrimmer", "authors": ["jrimmer", "ConfoundedHermit"]}
+        self.assertEqual(gen.derive_credit(p, None), "Community contribution")
+
+    def test_a_bot_is_not_a_contributor(self):
+        self.assertIsNone(gen.derive_credit({"author": "jrimmer", "authors": ["jrimmer", "github-actions[bot]"]}, None))
+
+    def test_an_issue_labelled_player_report_says_players(self):
+        self.assertEqual(gen.derive_credit({"author": "jrimmer", "player_reported": True}, None), "Reported by players")
+
+    def test_both_say_both(self):
+        p = {"author": "Fuzznip", "player_reported": True}
+        self.assertEqual(gen.derive_credit(p, None), "Reported by players, community contribution")
+
+    def test_build_entry_puts_the_derived_credit_on_the_item(self):
+        prs = [
+            {**pr(1, note("fixed", "Quests", "Doors open.")), "author": "Gaddwyn"},
+            {**pr(2, note("fixed", "Quests", "Lifts run.")), "author": "jrimmer", "player_reported": True},
+            {**pr(3, note("fixed", "Quests", "Bridges hold.")), "author": "jrimmer"},
+        ]
+        entry, _, errors = gen.build_entry(prs, "1.2.3", "t", "2026-12-14")
+        self.assertEqual(errors, [])
+        credits = {i["text"]: i.get("credit") for i in entry["fixed"]}
+        self.assertEqual(credits, {"Doors open.": "Community contribution", "Lifts run.": "Reported by players", "Bridges hold.": None})
 
 
 if __name__ == "__main__":

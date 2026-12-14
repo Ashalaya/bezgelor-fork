@@ -73,6 +73,10 @@ config :bezgelor_world, start_realm_monitor: false
 # by the test that needs them, as before, and a suite does not spend the first seconds on them.
 config :bezgelor_world, :warmup, false
 
+# No slow-tick lines in tests (Zone.TickPhases): a loaded test machine makes ticks of 40 ms and more. The tests of
+# the line set it themselves.
+config :bezgelor_world, zone_slow_tick_ms: nil
+
 # The VM allows one system monitor per node; a test that needs it starts its own
 # (BezgelorWorld.Telemetry.SysMonitorTest).
 config :bezgelor_world, :sys_monitor, enabled: false

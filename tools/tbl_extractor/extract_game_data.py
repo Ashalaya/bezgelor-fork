@@ -603,8 +603,10 @@ TABLE_CONFIG = {
     # innateCostEMMId for spells that spend all of a vital, e.g. Mind Burst),
     # and propertyFlags (bit 0x200: interrupted by movement, the client's
     # Spell:IsMovingInterrupted after its remap; bit 0x40, which the client's
-    # cast queue reads, kept as before), and the target's vital requirement at
-    # the start of the cast (targetBeginInnateRequirement, its value and eval:
+    # cast queue reads, kept as before; bits 0x10 and 0x1, which let the spell
+    # be cast while another cast runs, Spell.CastMethod.cast_while_casting?),
+    # and the target's vital requirement at the start of the cast
+    # (targetBeginInnateRequirement, its value and eval:
     # A Healing Hand's medkit 34519 needs the guard below 100% health, which the
     # client checks before it sends the cast; Zone.WoundedUnits). Only rows with
     # a cost, one of these flags or a target requirement; zero fields omitted.
@@ -620,7 +622,7 @@ TABLE_CONFIG = {
                                      'targetBeginInnateRequirementEval']))
             for r in records
             if r.get('innateCostType0') or r.get('innateCostType1')
-            or (r.get('propertyFlags', 0) & 0x240) or r.get('targetBeginInnateRequirement')],
+            or (r.get('propertyFlags', 0) & 0x251) or r.get('targetBeginInnateRequirement')],
         'compact': True
     },
     # Aura rules kept apart from spells.json (Spell.Auras, Spell.AuraEffects):

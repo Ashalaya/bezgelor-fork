@@ -12,6 +12,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     * `{:item, item_id, count}` - reward an item
     * `{:push_item, item_id, count}` / `{:take_item, item_id, count}` - quest items
       given on accept and reclaimed on completion
+    * `{:return_item, item_id, 1}` - the starter item an abandoned quest gives back
+      (`Quest.StarterItems`; mailed when the bags are full)
     * `{:supply_item, item_id, count}` - a quest-gated item nothing else supplies,
       given on accept when the player doesn't have it (see `Store.quest_activation_items/1`)
 
@@ -42,7 +44,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, Relations}
+  alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, Relations, StarterItems}
   alias BezgelorData.Store
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -126,6 +128,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> Map.get(:objectives, [])
           |> Enum.take(count)
           |> then(&(&1 ++ List.duplicate(0, count - length(&1))))
+          |> reopen_checklist_followers(quest.state, info.objectives)
 
         normalised = %{
           id: id,
@@ -157,6 +160,19 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
     %__MODULE__{quests: quests}
   end
+
+  # Older saves could finish the visible objective on the first unit (Survey Says).
+  # Reopen it only while its own hidden checklist still has units left.
+  defp reopen_checklist_followers(progress, @accepted, objectives) do
+    pairs = Enum.zip(objectives, progress)
+    unfinished = for {o, value} <- pairs, not complete?(o, value), do: o
+
+    for {o, value} <- pairs do
+      if complete?(o, value) and Info.checklist_follower?(o, unfinished), do: 0, else: value
+    end
+  end
+
+  defp reopen_checklist_followers(progress, _state, _objectives), do: progress
 
   @doc "A quest's state, or nil."
   @spec quest_state(t(), non_neg_integer()) :: non_neg_integer() | nil
@@ -526,7 +542,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
       reset: nil
     }
 
-    events = pushed ++ supplied ++ [state_change(quest)]
+    # A starter item the quest's own units ask the player not to hold is used up by the accept
+    # (`Quest.StarterItems`); the take is a no-op for a quest taken without the item.
+    used = for item_id <- StarterItems.items(info.id), do: {:take_item, item_id, 1}
+
+    events = pushed ++ supplied ++ used ++ [state_change(quest)]
 
     # Deviation: a quest without objectives is Achieved straight away (and so
     # is one whose objectives are all optional or undriven, once they're filled).
@@ -574,6 +594,29 @@ defmodule BezgelorWorld.Quest.QuestLog do
         quest,
         info,
         &match?.(quest.id, &1),
+        &apply_progress(&1, &2, progress)
+      )
+    end)
+  end
+
+  @doc """
+  `objective_update_matching/3` for a kill of the unit `unit_key`: an objective that this unit
+  already advanced for the player (an activation of it, `quest.used_units`) is skipped, so a unit
+  that is both used and killed (the Murgh a Rocket Barrage hits: its Activate effect, then its
+  death, both count for the ActivateEntity objective "Use the rockets to kill Murgh") counts once.
+  Nothing is recorded: a unit dies once a life.
+  """
+  @spec objective_update_unless_used(t(), (non_neg_integer(), map() -> boolean()), integer(), term()) ::
+          {:ok, t(), [event()]}
+  def objective_update_unless_used(log, match?, progress, nil),
+    do: objective_update_matching(log, match?, progress)
+
+  def objective_update_unless_used(log, match?, progress, unit_key) do
+    update_active(log, fn quest, info ->
+      quest_objective_update(
+        quest,
+        info,
+        fn o -> match?.(quest.id, o) and not unit_used?(quest, o.id, unit_key) end,
         &apply_progress(&1, &2, progress)
       )
     end)
@@ -1116,13 +1159,19 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
     supplied = for item_id <- Store.quest_activation_items(info.id), do: {item_id, 1}
 
-    for {item_id, count} <-
-          Info.pushed_items(info) ++ collected ++ Info.starter_items(info) ++ supplied,
+    # A starter item used up on accept is not held any more (`Quest.StarterItems`).
+    used = StarterItems.items(info.id)
+    starters = Enum.reject(Info.starter_items(info), fn {item_id, _count} -> item_id in used end)
+
+    for {item_id, count} <- Info.pushed_items(info) ++ collected ++ starters ++ supplied,
         do: {:take_item, item_id, count}
   end
 
+  # An abandoned quest gives back the starter item its accept used up, so it can be started again.
   defp reclaim_events(info, %{state: state}) when state in @active_states or state == @botched,
-    do: quest_item_events(info)
+    do:
+      quest_item_events(info) ++
+        for(item_id <- StarterItems.items(info.id), do: {:return_item, item_id, 1})
 
   defp reclaim_events(_info, _quest), do: []
 

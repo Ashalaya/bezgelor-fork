@@ -29,9 +29,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Kinetic Energy > 250). NexusForever has the check but disabled until it
       has vitals; this enables it (`BezgelorWorld.Spell.Vital`).
     * 15 UnderSpell - the unit is under (has an active) Spell4 `value`.
-      NexusForever doesn't handle it. Units have no auras yet, so it's never
-      Equal and always NotEqual: Relentless Strikes' Kinetic Energy grant is
-      gated on "not under 42908".
+      NexusForever doesn't handle it. The unit's `:auras` list the Spell4 ids it is
+      under (Relentless Strikes' Kinetic Energy grant is gated on "not under 42908").
     * 44 InTargetGroup - the unit is (Equal) or is not (NotEqual) in TargetGroup `value`: a
       creature whose Creature2 the group lists (TargetGroup types 1, and 10 and 11 through the
       groups they list; `BezgelorData.Paths.target_group_creatures/1`). The client's check
@@ -451,6 +450,67 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
       :error ->
         false
+    end
+  end
+
+  @doc """
+  Three-valued `met?/2`: `true`, `false`, or `:unknown` when a condition the evaluator cannot
+  decide (`:unhandled`, see `trace/2`) leaves the result open. A nested prerequisite (type 11,
+  also NotEqual) carries its own `:unknown` outward, with Kleene logic for AND and OR: one false
+  settles an AND, one true an OR. `met?/2` itself is unchanged (it reads `:unknown` as false).
+  Used to keep a Creature2 activate slot whose prerequisite is undecided
+  (`Zone.ClientSideInteractions.slot_passes?/2`).
+  """
+  @spec decide(non_neg_integer() | nil, map()) :: boolean() | :unknown
+  def decide(id, _unit) when id in [0, nil], do: true
+
+  def decide(id, unit) do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        results =
+          for i <- 0..2,
+              type = Map.get(entry, :"prerequisiteTypeId#{i}", 0),
+              type != 0,
+              do:
+                decide_condition(
+                  {checked_type(id, type), Map.get(entry, :"prerequisiteComparisonId#{i}", 0),
+                   Map.get(entry, :"objectId#{i}", 0), Map.get(entry, :"value#{i}", 0)},
+                  unit
+                )
+
+        case Bitwise.band(Map.get(entry, :flags, 0), 1) do
+          @eval_and -> kleene(results, false, true)
+          @eval_or -> kleene(results, true, false)
+        end
+
+      :error ->
+        false
+    end
+  end
+
+  # `settles` is the value that decides the whole at once (false for AND, true for OR).
+  defp kleene(results, settles, otherwise) do
+    cond do
+      settles in results -> settles
+      :unknown in results -> :unknown
+      true -> otherwise
+    end
+  end
+
+  defp decide_condition({@type_other_prerequisite, comparison, id, _value}, unit) do
+    nested = if id in [0, nil], do: false, else: decide(id, unit)
+
+    cond do
+      nested == :unknown -> :unknown
+      comparison == @not_equal -> not nested
+      true -> nested
+    end
+  end
+
+  defp decide_condition(condition, unit) do
+    case condition_met?(condition, unit) do
+      result when is_boolean(result) -> result
+      _ -> :unknown
     end
   end
 

@@ -4799,15 +4799,6 @@
    ],
    "special_cases": [
     {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/ruins_of_kel_voreth.ex",
-     "match": "@briefing 1695",
-     "ids": [
-      1695
-     ],
-     "issue": "#242",
-     "reason": "A dungeon or expedition script names objective 1695 (type 17, Main) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
-    },
-    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden_bosses.ex",
      "match": "def on_objective_status(678",
      "ids": [

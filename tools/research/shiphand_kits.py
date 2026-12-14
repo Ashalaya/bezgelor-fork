@@ -12,7 +12,7 @@ timing of the casts, so the rotation is ours (guess):
       telegraph on the caster ("PBAE") is cast on the boss itself; the rest face the boss's target.
 """
 from shiphand_common import *  # noqa: F401,F403
-from shiphand_common import ab, ph, hazard, tuning, encounter, row, tx, T, N, V, cname, spell_row, spell_cd, spell_cast, spell_desc, spell_name
+from shiphand_common import ab, ph, hazard, tuning, DAMAGE_SCALE_NORMAL, encounter, row, tx, T, N, V, cname, spell_row, spell_cd, spell_cast, spell_desc, spell_name
 import shiphand_jh as J
 
 JHP = 'http://web.archive.org/web/%s/http://www.jabbithole.com/npcs/%s'
@@ -66,7 +66,7 @@ def spell_class(sid):
     return 'special', info
 
 
-def rotation(slug, label_basis, phases=None, skip=(), extra_first=0, level=None, only=None, first=None, step=None, floor=6000):
+def rotation(slug, label_basis, phases=None, skip=(), extra_first=0, level=None, only=None, first=None, step=None, floor=6000, scale=True):
     """The ability entries of a creature's rotation from its archived page. Returns (abilities, notes)."""
     abil = J.ABIL.get(slug, [])
     specials = []
@@ -87,7 +87,7 @@ def rotation(slug, label_basis, phases=None, skip=(), extra_first=0, level=None,
         every = min(every, 40000)
         if info['ground']:
             target = 'random_player'
-            hz = hazard(linger=info['cast'] + max(info['telegraph_ms'], 1500) + 800, level=level)
+            hz = hazard(linger=info['cast'] + max(info['telegraph_ms'], 1500) + 800, level=level, scale=scale)
         else:
             hz = None
             circle_only = info['shapes'] and all(x in (0, 6) for x in info['shapes']) and 'PBAE' in info['desc']
@@ -105,22 +105,26 @@ def boss(eid, name, objective, creature, slug, slug_vet=None, level=None, phases
          leash=70.0, scale=None, label_extra='', phases_basis='one phase: the archived page lists abilities, not health thresholds', yells=None, auto=True,
          skip=(), only=None, tune=True, record_basis=None, hp_normal=None):
     """A boss's encounter block from its archived page(s)."""
-    abil = abilities if abilities is not None else rotation(slug, '', skip=skip, only=only, level=level)
+    abil = abilities if abilities is not None else rotation(slug, '', skip=skip, only=only, level=level, scale=scale if scale is not None else True)
     cite = jh_cite(slug)
     if slug_vet and slug_vet in J.JH:
         cite += '; ' + jh_cite(slug_vet)
     hp, hpv = health_pair(slug, slug_vet)
     if hp_normal:
         hp = hp_normal
+    if scale == 1.0:
+        scale_basis = 'the damage scale is 1.0, the retail formula unscaled (the dungeons\' 0.08 was a bot-simulator stopgap, GitHub #169)'
+    else:
+        scale_basis = 'the damage scale is the dungeons\' 0.08 (guess, designed-values.md)'
     basis = ('%s. Abilities: the archived page lists them (reference), the client tables give each spell\'s numbers (derived); the rotation is ours (guess, '
-             'tools/research/shiphand_kits.py). Health is the page\'s (reference); the damage scale is the dungeons\' 0.08 (guess, designed-values.md)%s' % (cite, label_extra))
+             'tools/research/shiphand_kits.py). Health is the page\'s (reference); %s%s' % (cite, scale_basis, label_extra))
     enc_extra = {}
     if yells:
         enc_extra.update(yells)
     if extra:
         enc_extra.update(extra)
     return encounter(eid, name, objective, creature, abil, phases or [ph(1, 100, 'derived', phases_basis)], 'guess', basis,
-                     role=role, notes=notes, enc_extra=enc_extra, tune=tuning(hp, hpv, scale if scale is not None else 0.08) if (tune and hp) else None,
+                     role=role, notes=notes, enc_extra=enc_extra, tune=tuning(hp, hpv, scale if scale is not None else DAMAGE_SCALE_NORMAL) if (tune and hp) else None,
                      leash=leash, auto_attack=auto,
                      record_basis=record_basis or 'Creature2 %s %s; archived page %s' % (creature if isinstance(creature, int) else creature[N], cname(creature if isinstance(creature, int) else creature[N]), slug))
 
