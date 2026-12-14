@@ -855,6 +855,54 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
       assert_in_delta yaw, BezgelorCore.Telegraph.angle_to(at, {0.0, 0.0, 2.0}), 0.01
     end
 
+    # Every packet sent so far, in order, as {opcode, data}.
+    defp flush_packets do
+      receive do
+        {:"$gen_cast", {:send_packet, op, data}} -> [{op, data} | flush_packets()]
+      after
+        0 -> []
+      end
+    end
+
+    # (a tester on the client, 2026-12-13: a Honeyhive Harvester, Creature2 39023, killed during its Moment of
+    # Opportunity gave up its loot but stayed up in its pose, with no death animation, until its corpse went)
+    test "a creature killed in its Moment of Opportunity is told the Vulnerability ended before it dies" do
+      now = System.monotonic_time(:millisecond)
+      {guid, cs} = yeti()
+      cs = update_in(cs.creatures[guid], &Map.merge(&1, %{template: %{respawn_time: 60_000}, respawn_timer: nil}))
+
+      # "MoO - 4s" on itself: CCState 9 Vulnerability.
+      moo = %{cc_aura(9, 4_000) | spell4_id: BezgelorWorld.Zone.CombatHooks.moo_spell(), caster_guid: guid}
+      cs = Creatures.apply_aura(cs, guid, moo, now)
+      assert CreatureCombat.incapacitated?(cs.creatures[guid], now + 100)
+      assert Enum.any?(flush_packets(), &match?({:server_entity_cc_state_set, <<^guid::little-32, _::binary>>}, &1))
+
+      {{:ok, :killed, _}, cs} = Creatures.damage(cs, guid, @target, 1_000_000, now + 1_000)
+      # (Only this creature's viewer is the test.)
+      ops = flush_packets()
+      names = Enum.map(ops, &elem(&1, 0))
+
+      death = Enum.find_index(names, &(&1 == :server_entity_death_state))
+      assert death, "no ServerEntityDeathState: #{inspect(names)}"
+
+      remove = Enum.find_index(ops, &match?({:server_entity_cc_state_remove, <<_::32, cc, _::binary>>} when Bitwise.band(cc, 0x1F) == 9, &1))
+      assert remove, "the Vulnerability was never removed on the client: #{inspect(names)}"
+      assert remove < death, "the Vulnerability ended after the death state: #{inspect(names)}"
+
+      buff = Enum.find_index(names, &(&1 == :server_spell_buff_remove))
+      assert buff && buff < death, "the Moment of Opportunity's buff did not end before the death state: #{inspect(names)}"
+
+      # Nothing of the creature's crowd control or auras follows its death state.
+      after_death = Enum.drop(names, death + 1)
+      refute Enum.any?(after_death, &(&1 in [:server_entity_cc_state_set, :server_entity_cc_state_remove, :server_spell_buff_remove])),
+             inspect(names)
+
+      # Nor does the server hold it: no auras, not incapacitated.
+      c = cs.creatures[guid]
+      assert Map.get(c, :auras) == %{}
+      refute CreatureCombat.incapacitated?(c, now + 1_100)
+    end
+
     for {name, cc} <- [stun: 0, sleep: 1, hold: 7, knockdown: 8] do
       test "#{name}: the creature stops turning to its target, and faces it again once it ends" do
         now = System.monotonic_time(:millisecond)
