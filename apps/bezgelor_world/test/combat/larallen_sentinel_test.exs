@@ -53,6 +53,9 @@ defmodule BezgelorWorld.Combat.LarallenSentinelTest do
       nil -> nil
       c -> c.entity.guid
     end
+  catch
+    # The zone is still loading its spawns: ask again.
+    :exit, {:timeout, _} -> nil
   end
 
   defp dist({ax, ay, az}, {bx, by, bz}),
