@@ -1039,6 +1039,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp kill(creature_state, world_id, now) do
     guid = creature_state.entity.guid
     died_at = CreatureCombat.current_position(creature_state, now)
+    end_auras_on_death(creature_state)
 
     position =
       case CorpseFall.landing(world_id, creature_state.entity.creature_id, died_at) do
@@ -1096,6 +1097,23 @@ defmodule BezgelorWorld.Zone.Creatures do
     Process.send_after(self(), {:despawn_corpse, guid}, corpse_ms(respawn_ms))
 
     %{creature_state | ai: AI.set_dead(creature_state.ai), respawn_timer: timer}
+  end
+
+  # Its auras die with it (kill/3 drops them), and its viewers are told first, before its death
+  # state, as a player's are (`Zone.Instance` player_died): crowd control removed
+  # (ServerEntityCCStateRemove), buffs ended (ServerSpellBuffRemove). Dropped without a word, a crowd
+  # control state stayed on the client's unit: a Honeyhive Harvester killed during its Moment of
+  # Opportunity (CCState 9 Vulnerability) stayed up in its pose with no death animation until its
+  # corpse went (a tester on the client, 2026-12-13).
+  defp end_auras_on_death(%{entity: %{guid: guid}} = creature_state) do
+    case Map.get(creature_state, :auras, %{}) do
+      auras when map_size(auras) > 0 ->
+        {auras, events} = Auras.remove(auras, :all, :death)
+        announce(guid, events, auras)
+
+      _ ->
+        :ok
+    end
   end
 
   # A flyer's corpse comes down to the terrain (Zone.CorpseFall); returns where it lands.
