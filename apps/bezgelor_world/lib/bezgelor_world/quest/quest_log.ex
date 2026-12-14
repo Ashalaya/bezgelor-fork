@@ -408,7 +408,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   `:faction`, `:race`, `:class`, `:level`), whatever else the quest asks for?
   """
   @spec suits?(Info.t(), map()) :: boolean()
-  def suits?(info, ctx) do
+  def suits?(info, ctx), do: identity_suits?(info, ctx) and level_met?(info, ctx)
+
+  defp identity_suits?(info, ctx) do
     faction = Map.get(ctx, :faction)
     faction_enum = Info.field(info, :questPlayerFactionEnum)
     race = Info.field(info, :preq_race)
@@ -419,16 +421,26 @@ defmodule BezgelorWorld.Quest.QuestLog do
       faction_enum == 1 and faction != @dominion -> false
       race != 0 and Map.get(ctx, :race) != race -> false
       class != 0 and Map.get(ctx, :class) != class -> false
-      Map.get(ctx, :level, 1) < Info.field(info, :preq_level) -> false
       true -> true
     end
   end
 
+  defp level_met?(info, ctx), do: Map.get(ctx, :level, 1) >= Info.field(info, :preq_level)
+
+  @doc """
+  Does the quest's Quest2 `preq_flags` have bit 1 (value 2): its level *or* its previous quests
+  suffice? The client's quest check (FUN_140552550) fails the level only when the player is below
+  `preq_level` and the previous quests (FUN_140552a70) are not met; without the bit the two are
+  separate checks. "Ghost Intel" (6981): level 11, or "Caretaker Showdown" (6972) done.
+  """
+  @spec level_or_previous_quests?(Info.t()) :: boolean()
+  def level_or_previous_quests?(info), do: (Info.field(info, :preq_flags) &&& 2) != 0
+
   @doc false
   def meets_prerequisites?(log, info, ctx) do
     cond do
-      not suits?(info, ctx) -> false
-      not prerequisite_quests_met?(log, info) -> false
+      not identity_suits?(info, ctx) -> false
+      not level_and_previous_met?(log, info, ctx) -> false
       excluded?(log, info) -> false
       not prerequisite_met?(info, ctx) -> false
       not Info.contract?(info) and counted_active(log) >= max_active_quests() -> false
@@ -449,6 +461,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
         other -> quest_state(log, other) in [@accepted, @achieved, @completed]
       end
     end)
+  end
+
+  defp level_and_previous_met?(log, info, ctx) do
+    if level_or_previous_quests?(info),
+      do: level_met?(info, ctx) or prerequisite_quests_met?(log, info),
+      else: level_met?(info, ctx) and prerequisite_quests_met?(log, info)
   end
 
   defp prerequisite_quests_met?(_log, %Info{prerequisite_quests: []}), do: true

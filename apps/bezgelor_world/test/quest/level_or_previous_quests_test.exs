@@ -63,7 +63,8 @@ defmodule BezgelorWorld.Quest.LevelOrPreviousQuestsTest do
   end
 
   test "Ghost Intel is refused below level 11 without Caretaker Showdown" do
-    assert {:error, :prerequisites} = QuestLog.accept(QuestLog.new(), @ghost_intel, ctx(10, @emilija))
+    assert {:error, :prerequisites} =
+             QuestLog.accept(QuestLog.new(), @ghost_intel, ctx(10, @emilija))
   end
 
   test "a quest without the bit still needs both its level and its previous quests" do
@@ -81,7 +82,9 @@ defmodule BezgelorWorld.Quest.LevelOrPreviousQuestsTest do
 
   test "/c why names no blocker when either one is met, and both as alternatives when neither is" do
     assert {:ok, []} = WhyQuest.blockers(@ghost_intel, snap(%{level: 11}))
-    assert {:ok, []} = WhyQuest.blockers(@ghost_intel, snap(%{level: 10, log: done([@caretaker_showdown])}))
+
+    assert {:ok, []} =
+             WhyQuest.blockers(@ghost_intel, snap(%{level: 10, log: done([@caretaker_showdown])}))
 
     assert {:ok, [%{text: text}]} = WhyQuest.blockers(@ghost_intel, snap(%{level: 10}))
     assert text == "needs level 11 (you are level 10), or finish 'Caretaker Showdown' first"
