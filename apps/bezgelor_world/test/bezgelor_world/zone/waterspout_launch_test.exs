@@ -65,6 +65,38 @@ defmodule BezgelorWorld.Zone.WaterspoutLaunchTest do
     end
   end
 
+  # #951, Auger Enhancements (6978) and Godwood Ascension (6979): the smaller spouts stand on the floor of
+  # The Pools of Vitara and on the terrace above it, and are the way up to the next level. Retail's own
+  # trampoline of each spout (36349 for 33102, 38247 for 34306) gives the height it was made to lift.
+  defp height(%{position: [_x, y, _z]}), do: y
+  defp height(%{position: {_x, y, _z}}), do: y
+
+  defp arc(spell4_id) do
+    %{dataBits06: bits} = jump_row(spell4_id)
+    float(bits)
+  end
+
+  test "each waterspout's launch is at least as high as the spout's own trampoline" do
+    for {creature, trampoline} <- [{34_306, 38_247}, {33_102, 36_349}] do
+      assert arc(SpeedPads.record(creature).spell4_id) >= arc(trampoline),
+             "Waterspout #{creature} arcs lower than its trampoline #{trampoline}"
+    end
+  end
+
+  test "a Pools of Vitara waterspout launches a rider above the Auger Enhancements drills' terrace" do
+    launch = arc(SpeedPads.record(33_102).spell4_id)
+    # The Primal Siphoning Drills of 6978's objective 12672 (TargetGroup 7997 = Creature2 52860).
+    drills = Enum.map(Store.get_spawns_for_creature(52_860), &height/1)
+    floor_spouts = Store.get_spawns_for_creature(33_102) |> Enum.filter(&(height(&1) < -900.0))
+
+    assert drills != [] and floor_spouts != []
+
+    for spout <- floor_spouts do
+      assert height(spout) + launch > Enum.max(drills),
+             "a launch from #{height(spout)} m tops out under the drills' terrace (#{Enum.max(drills)} m)"
+    end
+  end
+
   test "a second player inside the 5 m circle is not lifted by the rider's cast" do
     rider = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
     bystander = %{guid: 8, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
