@@ -6172,9 +6172,20 @@ messages; everything below is ours.
   then, at each 1 s tick, any unit the player's client has and was not marked
   since (it came into view, came back, or a mission opened). The client keeps
   the mark only for a unit it has and loses it with the unit (handler
-  0x1403edbae). Units the player has scanned are not marked again. Live
-  needed the path action key, whose message we don't know. Where:
-  `path/scientist.ex`, `zone/path_hooks.ex`. Status: designed.
+  0x1403edbae). Units the player has scanned are not marked again. Each
+  marked unit is then sent ServerPathScientistUnitScanParameters (reward flags
+  0, scannable), after its scan info (2026-12-14, #1016, reports 942, 1360):
+  the client's Scientist scan activation (0x140570c90, 0x140573dc0) needs the
+  unit's scannable word, which only that message sets (0x1403ded30), and the
+  mouse pick (0x1403a2290 through 0x14046c6a0) skips a unit with uiFlags 0x80
+  and no AnimState prerequisite unless it has a path activation. The Hoogle
+  Guardian Totems (31073) and Darkloam Totems (31161) of Celestion are such
+  units: they glowed with the scan info but could not be targeted. Retail's
+  message for a scan target is not captured; that it is sent is derived from
+  the client code. Live needed the path action key, whose message we don't
+  know. Where: `path/scientist.ex`, `zone/path_hooks.ex`. Status: designed;
+  the scannable message derived from the client, needs a client check (the
+  totems selectable with the scanbot out).
 - **Experimentation** completes on the first attempt at the experiment unit
   (pattern rules unknown). Status: designed placeholder.
 - **Explorer nodes:** reached within the place's radius + 10 units
