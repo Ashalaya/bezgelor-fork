@@ -5120,6 +5120,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   world); with none, **4 units beside the quest giver's spawn**. Basis: the
   client's own pointer to where the turn-in is; the fallback is a guess
   (labelled). Status: designed.
+- **A receiver at each alternate receiver location under a prerequisite** (report 2512). The client marks
+  an alternate location (Quest2 `worldLocation2IdAltReceiver0N`) while its `prerequisiteIdAltReceiver0N`
+  holds, so the receiver has moved there for that part of the story. When no receiver of the quest stands
+  within **50 units** of it, the receiver the client shows (no visibility prerequisite, or one naming the
+  quest) gets a spawn there too, beside the one at the quest's own location; the two are hundreds of metres
+  apart. "Soulrot Survivor" (7907): Adventurer Kiyai at the Ulgar Skybridge in Kel Ulgar (WorldLocation2
+  30729, prerequisite 15671: 7904 completed, 7909 not achieved or completed), where the completion text
+  sends the player; also 5610 and 5726. An alternate with no prerequisite is left out: those are mostly the
+  places of an NPC's quest-state copies, which have gates of their own. Basis: the client tables (derived);
+  that the copy is always shown rather than only while the prerequisite holds is designed. Status: designed.
 - **One receiver per hand-in** (2026-10-21, report 52, bez-95d). A quest's
   receivers (Creature2 `questIdReceive`) are alternatives: any of them takes the
   hand-in, so one stands at the receiver location: one with no captured spawn

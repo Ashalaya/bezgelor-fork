@@ -9339,6 +9339,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 37927,
+   "entity_type": 0,
+   "position": [
+    3260.706,
+    -706.485,
+    -4160.077
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27620,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 45,
+   "respawn_time_ms": 0,
+   "quest_id": 7907,
+   "role": "receiver",
+   "basis": "quest 7907 alternate receiver location (WorldLocation2 30729), marked while prerequisite 15671 holds: no receiver of the quest within 50 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
@@ -27587,6 +27612,31 @@
   },
   {
    "world_id": 51,
+   "creature_id": 25025,
+   "entity_type": 0,
+   "position": [
+    3383.488,
+    -955.724,
+    289.055
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1250,
+   "display_info": 25202,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 5726,
+   "role": "receiver",
+   "basis": "quest 5726 alternate receiver location (WorldLocation2 18997), marked while prerequisite 8399 holds: no receiver of the quest within 50 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 26056,
    "entity_type": 10,
    "position": [
@@ -40795,6 +40845,31 @@
    "quest_id": 5610,
    "role": "receiver",
    "basis": "quest 5610 receiver location (WorldLocation2 17803): the copy shown for this hand-in (visibility prerequisite 19051 names the quest) has none within 10 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 870,
+   "creature_id": 46873,
+   "entity_type": 0,
+   "position": [
+    -7488.9,
+    -978.98,
+    -828.58
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1218,
+   "display_info": 25202,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 5610,
+   "role": "receiver",
+   "basis": "quest 5610 alternate receiver location (WorldLocation2 38093), marked while prerequisite 8675 holds: no receiver of the quest within 50 m of it",
    "provenance": "derived"
   },
   {
