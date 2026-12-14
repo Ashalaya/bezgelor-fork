@@ -576,10 +576,24 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert total(cid, 32_897) == 1
     end
 
-    test "only an exception item that a quest pushes is a quest salvage" do
+    test "a quest's salvage item named in its text gives the items the quest collects (9083: Damaged Protostar Dye Collection)",
+         %{c: c, cid: cid} do
+      # Report 1331: the Damaged Protostar Dye Collection gave Iron Chunks. Chromatic Magnificence (9083 in Thayd,
+      # 9102 in Illium) says "recover the $(item=34057) ..., salvage it to obtain $(item=34058)" and collects 34058.
+      # The quest does not push 34057 (it is picked up), so the quest's text names it.
+      assert BezgelorWorld.Crafting.QuestSalvage.contents(34_057) == [{34_058, 1}]
+      give(cid, 34_057)
+      assert {:ok, _packets, [{34_058, 1}]} = Salvage.salvage(c, guid(cid, 34_057))
+      assert count(cid, 34_057) == 0
+      assert total(cid, 34_058) == 1
+    end
+
+    test "only an exception item that a quest pushes or tells the player to salvage is a quest salvage" do
       all = BezgelorWorld.Crafting.QuestSalvage.all()
-      assert Map.keys(all) == [32_895]
+      assert Map.keys(all) |> Enum.sort() == [32_895, 34_057]
       assert BezgelorWorld.Crafting.QuestSalvage.contents(@sword) == nil
+      # The Protostar Promotional Collection (the quest's reward, "one of five colors") names no dyes: not a quest salvage
+      assert BezgelorWorld.Crafting.QuestSalvage.contents(33_856) == nil
     end
 
     test "conservation: the items that leave and arrive are exactly the item and the rolled yield", %{c: c, cid: cid} do
