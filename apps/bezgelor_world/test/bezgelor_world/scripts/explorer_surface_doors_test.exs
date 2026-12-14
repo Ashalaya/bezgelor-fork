@@ -89,7 +89,18 @@ defmodule BezgelorWorld.Scripts.ExplorerSurfaceDoorsTest do
 
     [{module, _}] = BezgelorWorld.Script.Registry.lookup(:creature, @deadwind_floor)
     assert module.open_ms() == 60_000
-    trigger(zone, module |> Module.split() |> List.last(), :on_timer, [:close, 1])
+
+    # Each floor has its own script instance: a timer made for an earlier use does nothing, the
+    # timer of this floor's one use shuts it.
+    name = module |> Module.split() |> List.last()
+    ids = for %{name: ^name, id: id} <- script_list(zone), do: id
+    assert length(ids) == 4
+
+    for id <- ids, do: Instance.scripts(zone, {:trigger, id, :on_timer, [:close, 0]})
+    Process.sleep(300)
+    assert open?(zone, floor)
+
+    for id <- ids, do: Instance.scripts(zone, {:trigger, id, :on_timer, [:close, 1]})
     assert eventually(fn -> not open?(zone, floor) end, 3_000)
   end
 
