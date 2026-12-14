@@ -340,6 +340,11 @@
    "provenance": "reference",
    "basis": "The creatures Jabbithole's database recorded for each Scientist scan mission (path_mission_creatures, from players' addons), matched to Creature2 by name and world; written by tools/ground_truth/jabbithole_scan_targets.py from the data reloaded users' copy of the database."
   },
+  "public_event_units_reference.json": {
+   "area": "Open world and spawns: Public events",
+   "provenance": "reference",
+   "basis": "The creatures Jabbithole's database recorded for each public event (public_event_creatures, from players' addons), matched to Creature2 by name and world; written by tools/ground_truth/jabbithole_event_units.py from the data reloaded users' copy of the database."
+  },
   "entity_splines.json": {
    "area": "Open world and spawns: Creature spawns",
    "provenance": "reference",
