@@ -7912,10 +7912,14 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   line; an owner leaving passes ownership to a moderator, else the lowest
   member id. Where: `Social.Chat.Core`. Status: designed (NF defers to its
   text filter, which has no rules here).
-- **/who:** no parameters mean the asker's zone (NF's comment); a truncated
+- **/who:** no parameters mean the asker's top-level zone (NF's comment; the
+  zone that contains the subzone the asker stands in); a truncated
   answer is `Partial`; invisible players are not listed; the level maximum is
-  exclusive (NF); a combo takes the first of race, path, class, zone, else
-  the name (NF; path 4 = none). Where: `Social.Who`. Status: NF-default plus
+  exclusive (the client sends `max + 1` for `10` and `10-20`); a combo takes the first of race, path, class, zone, else
+  the name (NF; path 4 = none). A zone, as a parameter or in a combo, matches a
+  player in that zone or in any zone inside it (`parentZoneId`): the client
+  names only top-level zones (its zone lookup skips rows with a parent), while
+  a player's presence holds the subzone. Where: `Social.Who`. Status: NF-default plus
   designed, open question.
 - **Account friends:** mutual, one row; each side a private note; the
   display name is the nickname (1-32 characters: letters, digits, space,
