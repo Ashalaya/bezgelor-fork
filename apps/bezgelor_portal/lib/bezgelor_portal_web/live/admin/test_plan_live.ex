@@ -259,6 +259,7 @@ defmodule BezgelorPortalWeb.Admin.TestPlanLive do
               <.side :if={row.sides.fail} result={row.sides.fail} class="side-fail" />
             </div>
             <form
+              method="post"
               :if={@can_decide}
               id={"decide-#{row.case.key}"}
               phx-submit="decide"
@@ -282,7 +283,13 @@ defmodule BezgelorPortalWeb.Admin.TestPlanLive do
         </div>
       </section>
 
-      <form :if={@plan} id="filters" phx-change="filter" class="flex flex-wrap gap-2">
+      <form
+        :if={@plan}
+        id="filters"
+        method="post"
+        phx-change="filter"
+        class="flex flex-wrap gap-2"
+      >
         <label class="form-control">
           <span class="label-text">Priority</span>
           <select name="priority" class="select select-bordered select-sm">
