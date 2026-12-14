@@ -1188,8 +1188,10 @@ defmodule BezgelorProtocol.Connection do
       character = get_in(state.session_data, [:character])
 
       # The player's progression tracker (achievements, titles, reputation) ends
-      # with the session; its changes were written as they happened.
-      if character && character.id, do: BezgelorWorld.Progress.stop(character.id)
+      # with the session; its changes were written as they happened. A newer
+      # connection for the character (back in the game before this one dropped)
+      # has taken it over, and keeps it.
+      if character && character.id, do: BezgelorWorld.Progress.stop(character.id, self())
 
       if character && character.id do
         # What the zone queued for the character (loot, experience, quest
@@ -1278,8 +1280,10 @@ defmodule BezgelorProtocol.Connection do
          # The zone says, in the call that drops the player, whether a fall was still under way
          # (the window was closed before landing): then the place is mid-air, and the logout write
          # must not store it. One call, so a busy zone cannot turn an answer into "mid-air".
+         # Only the player this connection entered: after a relog on a new connection the
+         # zone holds the new one's (Zone.Instance.leave_status/3).
          {:ok, entity, airborne} <-
-           BezgelorWorld.Zone.Instance.leave_status({world_id, instance_id}, entity_guid) do
+           BezgelorWorld.Zone.Instance.leave_status({world_id, instance_id}, entity_guid, self()) do
       state = put_in(state.session_data[:airborne_on_leave], airborne)
       put_in(state.session_data[:entity], entity)
     else

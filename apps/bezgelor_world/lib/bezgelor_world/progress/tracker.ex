@@ -5,8 +5,11 @@ defmodule BezgelorWorld.Progress.Tracker do
   them).
 
   A tracker starts when the player enters the world, lives across zone changes
-  and teleports, and stops with the connection (`Progress.stop/1` on logout, or
-  its monitor on a drop). It is not linked to the connection or the zone, so a
+  and teleports, and stops with the connection (`Progress.stop/2` on logout, or
+  its monitor on a drop). A new connection entering the world for the same
+  character (the player is back before the server has seen the closed game's
+  connection drop) takes the tracker over: the old one's logout then leaves it
+  running. It is not linked to the connection or the zone, so a
   crash here loses only the event being handled and neither takes anything
   down; `restart: :temporary` and the next world entry starts a fresh one from
   the database, which has everything up to the previous event (every change is
@@ -167,6 +170,24 @@ defmodule BezgelorWorld.Progress.Tracker do
   end
 
   def handle_call(:state, _from, state), do: {:reply, state.engine, state}
+
+  # The player entered the world on `connection` (BezgelorWorld.Progress.start_tracker/2): a
+  # new client while the old connection is still open follows it from here on.
+  def handle_call({:connection, connection}, _from, %{connection: connection} = state),
+    do: {:reply, :ok, state}
+
+  def handle_call({:connection, connection}, _from, state) do
+    if state.monitor, do: Process.demonitor(state.monitor, [:flush])
+    monitor = if is_pid(connection), do: Process.monitor(connection)
+    Logger.info("[Progress] Tracker follows a new connection")
+    {:reply, :ok, %{state | connection: connection, monitor: monitor}}
+  end
+
+  # `connection` left the world: stop, unless a newer connection has taken over.
+  def handle_call({:stop_for, connection}, _from, %{connection: connection} = state),
+    do: {:stop, :normal, :stopping, state}
+
+  def handle_call({:stop_for, _connection}, _from, state), do: {:reply, :kept, state}
 
   # A zone/connection is told through effects; the tracker only supplies its identity.
   # The zones read the amounts from Progress.ReputationCache (faction checks) and the
