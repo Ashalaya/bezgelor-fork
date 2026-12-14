@@ -14,6 +14,23 @@ defmodule BezgelorWorld.Social.Moderation do
   Mutes survive restarts (database) and expire on their own; a sweep every
   30 s tells online players their silence ended.
 
+  ## Shadow mutes
+
+  A mute has a mode, `normal` or `shadow` (designed). A shadow mute is for an
+  account that is abusing chat and should not learn that it was caught: the
+  player is never told (not when it is set, lifted or ends), `check/2` returns
+  `{:shadow, mute}` and the callers pretend the action worked while delivering
+  it to nobody:
+
+    * chat lines and whispers are accepted as usual, are not relayed, and are
+      written to the chat log with `shadowed: true` (`shadow_line/4`,
+      `shadow_log/1`); no throttle message is sent, the throttle only limits
+      how much of the line stream is logged
+    * mail is paid for and stored but held (`character_mail.held_mute_id`), for an
+      administrator to release or return (`BezgelorWorld.Mail.Admin`)
+    * group invites and join requests, trade requests, and friend, ignore and
+      account friend requests are dropped (`shadowed?/2`)
+
   ## Chat log and privacy
 
   Lines are logged to `chat_logs` for the channel types in
@@ -50,7 +67,7 @@ defmodule BezgelorWorld.Social.Moderation do
   @doc """
   Is the character muted? `:ok` or `{:muted, %{until: DateTime | nil, reason: String | nil}}`.
   """
-  @spec check(non_neg_integer(), non_neg_integer() | nil) :: :ok | {:muted, map()}
+  @spec check(non_neg_integer(), non_neg_integer() | nil) :: :ok | {:muted, map()} | {:shadow, map()}
   def check(character_id, account_id \\ nil) do
     now = DateTime.utc_now()
 
@@ -61,11 +78,70 @@ defmodule BezgelorWorld.Social.Moderation do
 
       key ->
         case lookup(key) do
-          %{until: nil} = mute -> {:muted, mute}
-          %{until: until} = mute -> if DateTime.compare(until, now) == :gt, do: {:muted, mute}
+          %{until: nil} = mute -> {kind(mute), mute}
+          %{until: until} = mute -> if DateTime.compare(until, now) == :gt, do: {kind(mute), mute}
           nil -> nil
         end
     end)
+  end
+
+  defp kind(%{mode: "shadow"}), do: :shadow
+  defp kind(_), do: :muted
+
+  @doc """
+  The shadow mute in force on a character (or its account), `%{id, until, reason, mode}`, or nil.
+  The account is looked up (Presence, then the database) when `account_id` is not given.
+  """
+  @spec shadow_mute(non_neg_integer(), non_neg_integer() | nil) :: map() | nil
+  def shadow_mute(character_id, account_id \\ nil) do
+    case check(character_id, account_id) do
+      {:shadow, mute} ->
+        mute
+
+      :ok when account_id == nil ->
+        case account_of(character_id) do
+          nil -> nil
+          account -> with {:shadow, mute} <- check(character_id, account), do: mute, else: (_ -> nil)
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc "Is the character under a shadow mute? Its requests then go nowhere, silently."
+  @spec shadowed?(non_neg_integer(), non_neg_integer() | nil) :: boolean()
+  def shadowed?(character_id, account_id \\ nil), do: shadow_mute(character_id, account_id) != nil
+
+  defp account_of(character_id) do
+    case Presence.get(character_id) do
+      %{account_id: id} when is_integer(id) ->
+        id
+
+      _ ->
+        case BezgelorDb.Friendships.character(character_id) do
+          %{account_id: id} -> id
+          _ -> nil
+        end
+    end
+  end
+
+  @doc """
+  A shadow-muted player's chat line: nobody gets it, the caller answers as for a delivered line.
+  Written to the chat log as shadowed. A flood is not logged in full (the chat throttle applies,
+  silently), so a muted spammer cannot fill the log.
+  """
+  @spec shadow_line(map(), non_neg_integer(), non_neg_integer(), String.t()) :: :ok
+  def shadow_line(sender, channel_type, chat_id, text) do
+    shadow_log(%{channel_type: channel_type, chat_id: chat_id, sender: sender, text: text})
+  end
+
+  @doc "Log a line a shadow mute swallowed (`log/1`'s map), subject to the silent throttle."
+  @spec shadow_log(map()) :: :ok
+  def shadow_log(%{sender: %{character_id: cid}} = line) do
+    if RateLimit.allow?({:shadow_log, cid}, Config.get(:chat_throttle)),
+      do: log(Map.put(line, :shadowed, true)),
+      else: :ok
   end
 
   defp lookup(key) do
@@ -153,7 +229,8 @@ defmodule BezgelorWorld.Social.Moderation do
       recipient_character_id: recipient[:character_id],
       recipient_name: recipient[:name],
       text: line.text,
-      gm: line[:gm] || false
+      gm: line[:gm] || false,
+      shadowed: line[:shadowed] || false
     }
   end
 
@@ -224,7 +301,7 @@ defmodule BezgelorWorld.Social.Moderation do
     case ChatModeration.mute(attrs) do
       {:ok, mute} ->
         put_mute(mute)
-        notify(mute, describe(view(mute)))
+        unless shadow?(mute), do: notify(mute, describe(view(mute)))
 
         Logger.info(
           "[Moderation] Muted character #{mute.character_id} until #{inspect(mute.expires_at)}: #{mute.reason}"
@@ -234,7 +311,8 @@ defmodule BezgelorWorld.Social.Moderation do
           character_id: mute.character_id,
           account_id: Map.get(mute, :account_id),
           by_account_id: Map.get(mute, :muted_by_account_id),
-          expires_at: mute.expires_at
+          expires_at: mute.expires_at,
+          mode: mute.mode
         })
         {:reply, {:ok, mute}, state}
 
@@ -247,7 +325,7 @@ defmodule BezgelorWorld.Social.Moderation do
     case ChatModeration.lift(id, admin) do
       {:ok, mute} ->
         delete_mute(mute)
-        notify(mute, "You are no longer silenced.")
+        unless shadow?(mute), do: notify(mute, "You are no longer silenced.")
         Logger.info("[Moderation] Lifted mute #{id} on character #{mute.character_id}")
         Bezgelor.Events.emit(:social_unmute, %{character_id: mute.character_id, account_id: Map.get(mute, :account_id)})
         {:reply, {:ok, mute}, state}
@@ -332,26 +410,30 @@ defmodule BezgelorWorld.Social.Moderation do
     if mute.account_id, do: :ets.delete(Tables.table(:mutes), {:account, mute.account_id})
   end
 
-  defp view(mute), do: %{id: mute.id, until: mute.expires_at, reason: mute.reason}
+  defp view(mute), do: %{id: mute.id, until: mute.expires_at, reason: mute.reason, mode: mute.mode}
+
+  defp shadow?(mute), do: mute.mode == "shadow"
 
   # Expired mutes leave the table; their players are told.
   defp sweep_mutes do
     now = DateTime.utc_now()
 
-    for {key, %{until: until}} <- :ets.tab2list(Tables.table(:mutes)),
+    for {key, %{until: until} = mute} <- :ets.tab2list(Tables.table(:mutes)),
         until != nil,
         DateTime.compare(until, now) != :gt do
       :ets.delete(Tables.table(:mutes), key)
 
-      case key do
-        {:character, cid} -> Social.system_message(cid, "Your silence has ended.")
-        {:account, aid} -> for p <- Presence.by_account(aid), do: Social.system_message(p.character_id, "Your silence has ended.")
-      end
-
+      # A shadow mute ends as quietly as it began.
+      if kind(mute) != :shadow, do: tell_silence_ended(key)
     end
 
     :ok
   end
+
+  defp tell_silence_ended({:character, cid}), do: Social.system_message(cid, "Your silence has ended.")
+
+  defp tell_silence_ended({:account, aid}),
+    do: for(p <- Presence.by_account(aid), do: Social.system_message(p.character_id, "Your silence has ended."))
 
   defp notify(mute, text) do
     targets =

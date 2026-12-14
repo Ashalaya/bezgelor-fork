@@ -61,7 +61,7 @@ def bullets(entry, key):
     """The section's items as `(group or None, line)`, the game's then the Field Kit's."""
     kit = entry.get("field_kit") or {}
     own = [(group(item), line(item)) for item in entry.get(key, [])]
-    return own + [(group(item), f"Field Kit {kit.get('version')}: {line(item)}") for item in kit.get(key, [])]
+    return own + [(f"Field Kit {kit.get('version')}", line(item)) for item in kit.get(key, [])]
 
 
 def load(path):

@@ -64,17 +64,26 @@ defmodule BezgelorWorld.Social.Whisper do
         Logger.warning("[Whisper] #{sender.name} is muted")
         Moderation.refusal(sender.character_id, type, 0, message_id, mute)
 
+      match?({:shadow, _}, Moderation.check(sender.character_id, sender.account_id)) ->
+        route(sender, params, type, true)
+
       not RateLimit.allow?({:whisper, sender.character_id}, Config.get(:whisper_throttle)) ->
         Logger.warning("[Whisper] #{sender.name} is throttled")
         result.(@throttled)
 
       true ->
-        route(sender, params, type)
+        route(sender, params, type, false)
     end
   end
 
-  defp route(sender, params, type) do
+  # `shadow?`: the sender is shadow-muted. A recipient who can't be reached fails as ever (that
+  # says nothing of the mute); one who can is not sent the line, and the sender is answered as
+  # for a delivered whisper.
+  defp route(sender, params, type, shadow?) do
     case recipient(sender, params, type) do
+      {:ok, recipient} when shadow? ->
+        shadow_deliver(sender, recipient, params, type)
+
       {:ok, recipient} ->
         deliver(sender, recipient, params, type)
 
@@ -166,6 +175,29 @@ defmodule BezgelorWorld.Social.Whisper do
       recipient_character_id: recipient.character_id,
       ignored: ignored?
     })
+
+    [
+      %ServerChatAccept{
+        chat_message_id: params.chat_message_id,
+        gm: sender[:gm] || false,
+        sender_name: recipient.name,
+        unit_id: sender[:guid] || 0
+      }
+    ]
+  end
+
+  defp shadow_deliver(sender, recipient, params, type) do
+    auto_response(sender, recipient, type)
+
+    Moderation.shadow_log(%{
+      channel_type: type,
+      sender: sender,
+      recipient: recipient,
+      text: params.message,
+      gm: sender[:gm] || false
+    })
+
+    Logger.debug("[Whisper] #{sender.name} to #{recipient.name} (shadowed)")
 
     [
       %ServerChatAccept{

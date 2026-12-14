@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Group.CoreTest do
     ServerGroupMemberAdd,
     ServerGroupMemberFlagsChanged,
     ServerGroupMemberStatUpdate,
+    ServerGroupMentor,
     ServerGroupPositionUpdate,
     ServerGroupPromote,
     ServerGroupReferral,
@@ -601,6 +602,76 @@ defmodule BezgelorWorld.Group.CoreTest do
       assert Enum.map(info.members, & &1.cid) == [@a, @b]
       assert Enum.all?(info.members, & &1.online)
       assert Core.group_info_of(s, @c) == nil
+    end
+  end
+
+  # Alice (30) and Bob (10) in a group.
+  defp mentoring_group do
+    s =
+      Core.new()
+      |> online(@a, "Alice", level: 30)
+      |> online(@b, "Bob", level: 10)
+      |> online(@c, "Cara", level: 40)
+
+    {s, _} = Core.invite(s, @a, "bob", 0)
+    {s, _} = Core.invite_response(s, @b, Core.group_of(s, @a), true)
+    s
+  end
+
+  describe "mentoring" do
+    test "a member mentors a lower-level one: the group hears it and the mentor is scaled" do
+      s = mentoring_group()
+      group_id = Core.group_of(s, @a)
+      {s, out} = Core.mentor(s, @a, group_id, @b)
+
+      for cid <- [@a, @b] do
+        assert [%ServerGroupMentor{mentor: {_, @a}, mentee: {_, @b}, cancel: false}] =
+                 sent(out, cid, ServerGroupMentor)
+      end
+
+      assert {:mentor_level, @a, 10} in out
+
+      # A member who joins later sees it in the mentor's GroupCharacter.
+      {_s, out} = Core.player_online(s, @a, info("Alice", level: 30, guid: 77, world_id: 51))
+      assert {:mentor_level, @a, 10} in out
+    end
+
+    test "only a lower-level, other member of the group can be mentored" do
+      s = mentoring_group()
+      group_id = Core.group_of(s, @a)
+
+      {_s, out} = Core.mentor(s, @b, group_id, @a)
+      assert [%ServerGroupActionResult{result: 17}] = sent(out, @b, ServerGroupActionResult)
+
+      {_s, out} = Core.mentor(s, @a, group_id, @a)
+      assert [%ServerGroupActionResult{result: 19}] = sent(out, @a, ServerGroupActionResult)
+
+      {_s, out} = Core.mentor(s, @a, group_id, @c)
+      assert [%ServerGroupActionResult{result: 17}] = sent(out, @a, ServerGroupActionResult)
+      refute Enum.any?(out, &match?({:mentor_level, _, _}, &1))
+    end
+
+    test "either side cancels it, and leaving the group ends it" do
+      s = mentoring_group()
+      group_id = Core.group_of(s, @a)
+      {s, _} = Core.mentor(s, @a, group_id, @b)
+
+      {s2, out} = Core.cancel_mentoring(s, @b, group_id)
+      assert [%ServerGroupMentor{cancel: true}] = sent(out, @a, ServerGroupMentor)
+      assert {:mentor_level, @a, nil} in out
+      {_s, out} = Core.cancel_mentoring(s2, @a, group_id)
+      assert out == []
+
+      {_s, out} = Core.leave(s, @b, group_id, false)
+      assert {:mentor_level, @a, nil} in out
+    end
+
+    test "the mentee logging out ends it" do
+      s = mentoring_group()
+      group_id = Core.group_of(s, @a)
+      {s, _} = Core.mentor(s, @a, group_id, @b)
+      {_s, out} = Core.player_offline(s, @b)
+      assert {:mentor_level, @a, nil} in out
     end
   end
 end

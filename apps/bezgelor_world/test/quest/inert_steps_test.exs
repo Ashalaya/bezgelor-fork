@@ -130,14 +130,15 @@ defmodule BezgelorWorld.Quest.InertStepsTest do
         do: refute(ObjectiveRules.approach_unit?(creature), why)
   end
 
-  test "above level 15 the rule is not applied: the sweep read the steps of levels 1-15 only" do
-    # "Listen to Varonia Cazalon" (Trial of Courage 6339, level 35): the same shape.
+  test "above level 15 the sweep read levels 1-15 only: a step of that shape counts when it is listed" do
+    # "Listen to Varonia Cazalon" (Trial of Courage 6339, level 35): the same shape, listed by id
+    # (`@listed_approach_units`).
     {:ok, info} = Info.get(6339)
     o = Enum.find(info.objectives, &(&1.id == 9737))
     units = units(o)
     {:ok, quest} = Store.get_quest(6339)
     assert units != [] and ObjectiveRules.inert_step?(o, ObjectiveRules.quest_factions(quest))
-    refute Enum.any?(units, &ObjectiveRules.approach_unit?/1)
+    assert Enum.any?(units, &ObjectiveRules.approach_unit?/1)
   end
 
   test "the column: a click's reach past the unit's own hit radius, as tall as the unit" do

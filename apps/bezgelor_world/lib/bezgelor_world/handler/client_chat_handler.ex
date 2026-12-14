@@ -50,6 +50,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   alias BezgelorProtocol.{PacketReader, PacketWriter, Teleport}
   alias BezgelorProtocol.Packets.World.Chat.{ClientChat, ServerChat, ServerChatAccept}
   alias BezgelorProtocol.Packets.World.ServerCombatReward
+  alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger
   alias BezgelorWorld.BindPoint
   alias BezgelorWorld.CommandPermissions
   alias BezgelorWorld.GmActions
@@ -156,6 +157,11 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
 
         {:reply_multi_world_encrypted, Enum.map(packets, &packet/1), state}
 
+      # Shadow mute: the line is accepted as for anyone and goes to nobody; no refusal, no throttle.
+      match?({:shadow, _}, Moderation.check(player.character_id, player.account_id)) ->
+        Moderation.shadow_line(player, channel, chat.chat_id, chat.message)
+        {:reply_multi_world_encrypted, [accept_packet(chat, player)], state}
+
       not RateLimit.allow?({:chat, player.character_id}, Config.get(:chat_throttle)) ->
         Logger.warning("[Chat] #{player.name} is throttled on channel #{channel}")
         refuse(chat, :throttled, state)
@@ -237,15 +243,16 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       recipient_kind: recipient_kind(chat.channel_type)
     })
 
-    packet =
-      packet(%ServerChatAccept{
-        chat_message_id: chat.chat_message_id,
-        gm: player[:gm] || false,
-        sender_name: player.name,
-        unit_id: player.guid || 0
-      })
+    {:reply_multi_world_encrypted, [accept_packet(chat, player)], state}
+  end
 
-    {:reply_multi_world_encrypted, [packet], state}
+  defp accept_packet(chat, player) do
+    packet(%ServerChatAccept{
+      chat_message_id: chat.chat_message_id,
+      gm: player[:gm] || false,
+      sender_name: player.name,
+      unit_id: player.guid || 0
+    })
   end
 
   defp recipient_kind(@party_channel), do: :group
@@ -345,6 +352,51 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   # A privileged command is written to the admin audit log (who, the character, the command line,
   # the permission and the outcome) whether it ran or was refused. Commands let through only by the
   # development switch are not: on such a server everyone is an administrator.
+  @doc """
+  Run a command line (its words, as typed after `/c`) as if typed, through the door `via`: the
+  command's own permission check and admin audit entry, then the command. `{packets, state}`.
+  A test plan's setup line (`BezgelorWorld.Testing`) runs this way from either door.
+  """
+  @spec run_typed([String.t()], atom(), map()) :: {list(), map()}
+  def run_typed(parts, via, state), do: execute(parts, nil, via, state)
+
+  # -- /c test (BezgelorWorld.Testing) ----------------------------------------------------------
+
+  @test_usage "Usage: /c test list | /c test setup <case> <step> <line> | " <>
+                "/c test report <case> pass|fail|comment [words]"
+
+  defp test_plan(["list"], state), do: test_lines(BezgelorWorld.Testing.list(state.session_data), state)
+
+  defp test_plan(["setup", key, step, line], state) do
+    with {s, ""} when s > 0 <- Integer.parse(step),
+         {l, ""} when l > 0 <- Integer.parse(line) do
+      case BezgelorWorld.Testing.setup_line(key, s, l) do
+        {:ok, words} ->
+          {packets, state} = run_typed(words, :chat, state)
+          {system("#{key} step #{s}: /c #{Enum.join(words, " ")}") ++ packets, state}
+
+        {:error, reason} ->
+          reply(state, BezgelorWorld.Testing.refusal(reason))
+      end
+    else
+      _ -> reply(state, @test_usage)
+    end
+  end
+
+  defp test_plan(["report", key, verdict | words], state),
+    do:
+      test_lines(
+        BezgelorWorld.Testing.report(state.session_data, key, verdict, Enum.join(words, " ")),
+        state
+      )
+
+  defp test_plan(_args, state), do: reply(state, @test_usage)
+
+  defp test_lines({:ok, _data, lines}, state), do: {Enum.flat_map(lines, &system/1), state}
+
+  defp test_lines({:error, reason}, state),
+    do: reply(state, BezgelorWorld.Testing.refusal(reason))
+
   defp execute(parts, access, via, state) do
     case authorize(parts, access, via, state, fn -> dispatch(parts, state) end) do
       {:ok, result} -> result
@@ -486,6 +538,10 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
 
       ["quest" | args] ->
         quest(args, state)
+
+      # The test plan (BezgelorWorld.Testing; the Field Kit's tests.* ops run the same functions).
+      ["test" | args] ->
+        test_plan(args, state)
 
       # The storefront economy (BezgelorWorld.Storefront.Commands): account currencies,
       # the store, reward tracks and the daily login.
@@ -718,12 +774,53 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
     end
   end
 
+  # Level scaling (BezgelorWorld.LevelScaling): scale yourself down to a level, as rally and
+  # mentoring will. Your properties, equipment and combat use it and the client shows it
+  # (Stat 11) until you leave the zone; 0, or your own level or above, ends it.
+  defp character(["effectivelevel", level], state) do
+    case Integer.parse(level) do
+      {n, ""} when n in 0..50 ->
+        zone_cast(state, &Instance.set_effective_level(&1, &2, n))
+        reply(state, effective_level_text(n))
+
+      _ ->
+        reply(state, "Usage: /c character effectivelevel <level> (1-50, 0 ends it)")
+    end
+  end
+
+  # Any integer stat (0-31) on the player's own unit, for working out which
+  # stat the client reads for what. Client-side only, like effectivelevel.
+  defp character(["stat", stat, value], state) do
+    with {s, ""} when s in 0..31 <- Integer.parse(stat),
+         {v, ""} when v >= 0 <- Integer.parse(value) do
+      {stat_packet(state, s, v) ++ system("Sent stat #{s} = #{v} to your client."), state}
+    else
+      _ -> reply(state, "Usage: /c character stat <stat 0-31> <value>")
+    end
+  end
+
   defp character(_args, state),
     do:
       reply(
         state,
-        "Usage: /c character xp <amount> | /c character level <level> | /c character resource <vital> <amount>"
+        "Usage: /c character xp <amount> | /c character level <level> | /c character resource <vital> <amount> | " <>
+          "/c character effectivelevel <level> | /c character stat <stat> <value>"
       )
+
+  defp stat_packet(state, stat, value) do
+    packet = %ServerEntityStatUpdateInteger{
+      unit_id: state.session_data[:entity_guid] || 0,
+      stat: stat,
+      value: value
+    }
+
+    [{:server_entity_stat_update_integer, encode(packet)}]
+  end
+
+  defp effective_level_text(0), do: "Effective level ended: back to your own level."
+
+  defp effective_level_text(n),
+    do: "Scaled to level #{n} until you leave this zone, if below your own (0 ends it)."
 
   defp item(["add", id | rest], state) do
     with {item_id, ""} <- Integer.parse(id),

@@ -324,6 +324,26 @@ What the data and the archives say about each quest:
     modelled on 5417 (Northern Wilds, level 4, the quest not yet taken, Exile)
     and the server sends ServerQuestStateChange Mentioned (a guess; the owner
     may remove it).
+  - Update 2026-12-12 (issue 986): the designed call is taken out. The quest
+    was off before launch:
+    - Jabbithole last saw it in the winter beta;
+    - the beta patch of April 2014 moved the purchase of abilities from the
+      trainers to the Action Set Builder (Ten Ton Hammer, "WildStar Burst:
+      UI 2.0 Patch Analysis", 2014-04-09); the M.A.C.s are trainers
+      ("Mechanized Ability Coach", interaction type 0x2A);
+    - the final client gives the quest, its three siblings and their four
+      M.A.C.s Prerequisite 6232 (Level < 1);
+    - a recording of an Exile in Northern Wilds three weeks after launch
+      (AyinMaiden, "Exiled Aurin Esper Gameplay" 4 to 6, 2014-06-26) reaches
+      level 4 beside Settler's Reach and buys abilities in the Action Set
+      Builder; in levels 3 to 6 the calls come from Scientist Pristan,
+      Commander Durek, Deadeye Brightland and the Exile Rescue Pilot, none
+      from the M.A.C.;
+    - a 2016 guide to every quest of Northern Wilds (CutenessDoom,
+      "Wildstar Tutorial - Northern Wilds - Quests (Exile)", 26 quests) does
+      not list it.
+    `designed_calls.json` lists it under `retired`: a player who holds it
+    from 1.2.1 or 1.2.2 hands it in at the M.A.C.
 - **7016, 3618 and 3664 have no text.** Their titles (293353, 109614,
   113256) and every other text id they carry have no string in the client's
   en-US language file. Jabbithole has no page for them.
@@ -407,8 +427,9 @@ that `ClientActivation` lists none of them until it is Mentioned.
    them. A real client's giver shows nothing for them (see "Calls that wait on
    an objective"). Partly answered in "Flag-0x400 quests that no call
    delivers": only a call, ServerQuestStateChange or ServerQuestInit can
-   Mention a quest. 8944 came from a Northern Wilds call that our client
-   lacks; the other three have no text and look cut. Still to check with the
+   Mention a quest. 8944 came from a Northern Wilds call of the winter beta
+   that our client lacks, and was off by launch (see 8944 above); the other
+   three have no text and look cut. Still to check with the
    client: the M.A.C. at Settler's Reach (54658) and Agent Lex (11921, 24627)
    should show nothing for them.
 
