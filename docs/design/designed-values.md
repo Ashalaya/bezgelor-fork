@@ -477,6 +477,15 @@ Within each area the most gameplay-relevant entries come first.
   because the server has no reading of kind 3 on a unit other than the caster. Basis: the tables (the named spells'
   names and rows) and the client function above; who casts the move in retail is not in the data. Where:
   `Spell.AuraEffects` `cc_move/6`. Status: designed, not checked in a client.
+- **A crowd-control row delayed past the spell's earliest row lasts the extra delay longer** (2026-12-13, tester case
+  C-GRAPPLE: "pulled and says Rooted but they didn't seem to be"). The cast's execution runs at the spell's earliest
+  `delayTime`, and a CCStateSet row with a later delay was put on then for its `durationTime` alone, so it ended that
+  much early. Grapple's Pull is at 266 ms and its Root (1200 ms) at 532 ms: the Root held the creature from the cast to
+  1200 ms, 934 ms after the pull, not 1200. The client times an effect as the row's delay plus its duration
+  (docs/research/2026-12-06-buff-time.md); ours: the state lasts `durationTime` plus the row's delay beyond the earliest
+  (Grapple's Root 1466 ms from the cast, 1200 ms after the pull). A row at the earliest delay (Kick's Knockdown) is
+  unchanged. Basis: the Spell4Effects rows and the client's effect time. Where: `Spell.Caster` `late_cc/2`.
+  Status: designed, not checked in a client.
 - **A lasting spell's periodic Proxy at the units round its holder; the proximity AMPs give their buff** (2026-12-12,
   player report 2504). The Medic AMP Danger Zone's augment spell (58912, tooltip 533200: "While within 8m of a foe gain
   an Empower for 8s. Can only be triggered by the same foe every 15s") lasts until removed and has one Proxy row

@@ -3982,7 +3982,7 @@ defmodule BezgelorWorld.Spell.Caster do
           if Bitwise.band(t.flags, flags) != 0,
             do:
               AuraEffects.apply(
-                effect,
+                late_cc(effect, spell4),
                 effect_id,
                 current_target(acc, index),
                 index,
@@ -4321,6 +4321,22 @@ defmodule BezgelorWorld.Spell.Caster do
         {targets, actions, proxies}
     end
   end
+
+  # A crowd-control row with a delayTime later than the spell's earliest row (Grapple's Root: 532 ms,
+  # its Pull 266 ms) is put on with the execution, which runs at the earliest delay, and would end
+  # that much early: it is not listed from its own moment. The client's own time for the effect is the
+  # row's delay plus its duration (docs/research/2026-12-06-buff-time.md), so the state lasts the
+  # extra delay longer: Grapple's Root holds a creature 1200 ms after the pull lands (it was 934). A
+  # row at the earliest delay (Kick's Knockdown) is as before. Designed (docs/design/designed-values.md,
+  # "Knockback, Pushback and Pull").
+  @effect_cc_state_set 0x04
+
+  defp late_cc(%{effectType: @effect_cc_state_set, durationTime: ms} = effect, spell4) when is_integer(ms) and ms > 0 do
+    late = (Map.get(effect, :delayTime) || 0) - effect_delay(spell4)
+    if late > 0, do: %{effect | durationTime: ms + late}, else: effect
+  end
+
+  defp late_cc(effect, _spell4), do: effect
 
   # A hit the client times by the spell's missile or the caster's animation (Spell.HitTiming)
   # lands when the missile arrives or the swing connects: what the row did to the unit (the health
