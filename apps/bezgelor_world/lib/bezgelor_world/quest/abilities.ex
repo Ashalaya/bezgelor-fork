@@ -79,6 +79,16 @@ defmodule BezgelorWorld.Quest.Abilities do
     7091 => [12_689]
   }
 
+  # No Refunds (6779, Ellevar; GitHub #1725): "Use Prototype Veggie Cannon 2.0 (3.0, 4.0, 5.0) to shoot
+  # veggies at the target near Glitterfur Caravan" (QuestObjective 10594-10597: ActivateEntity with no
+  # `data` and no TargetGroup, a marker at the caravan). Each names its prototype, a Spell4 granted by no
+  # table: 34887, 35581, 35582 and 35627 "Prototype Veggie Cannon N.0 - Q6779", each behind prerequisite
+  # 13400 (InSubZone 330, the caravan's) with a RavelSignal to retail's script. With nothing to use, the
+  # four steps were places and the quest was done on arriving after talking to Watti. Here each is that
+  # prototype's quest ability, and its cast does the step (`BezgelorWorld.Scripts.NoRefunds`). Designed,
+  # docs/design/designed-values.md, "Quest abilities".
+  @designed_casts %{10_594 => 34_887, 10_595 => 35_581, 10_596 => 35_582, 10_597 => 35_627}
+
   # Quest2's objective columns.
   @quest_objective_keys [
     :objective0,
@@ -302,13 +312,28 @@ defmodule BezgelorWorld.Quest.Abilities do
   (`BezgelorWorld.Quest.ObjectiveRules.location_objective?/1`).
   """
   @spec spell_advanced?(term()) :: boolean()
-  def spell_advanced?(objective_id), do: MapSet.member?(index().spell_advanced, objective_id)
+  def spell_advanced?(objective_id),
+    do:
+      MapSet.member?(index().spell_advanced, objective_id) or
+        Map.has_key?(@designed_casts, objective_id)
+
+  @doc "The objective a designed quest ability's cast does (`@designed_casts`), or nil."
+  @spec designed_cast_objective(non_neg_integer()) :: non_neg_integer() | nil
+  def designed_cast_objective(spell4_id),
+    do:
+      Enum.find_value(@designed_casts, fn {objective, spell} ->
+        if spell == spell4_id, do: objective
+      end)
+
+  @doc "The spells of the designed quest abilities (`@designed_casts`)."
+  @spec designed_cast_spells() :: [non_neg_integer()]
+  def designed_cast_spells, do: Map.values(@designed_casts)
 
   defp objective_spell(%{type: type, data: data}) when type in @spell_success_types and data > 0, do: data
   # Small Modifications (5625): the kill step still asks for the Aggression
   # Enhancer after the one-cast SpellSuccess step is finished.
   defp objective_spell(%{id: 8388}), do: 30_849
-  defp objective_spell(%{id: id}), do: ZoneAbilities.spell_for(id)
+  defp objective_spell(%{id: id}), do: Map.get(@designed_casts, id) || ZoneAbilities.spell_for(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()
@@ -338,10 +363,24 @@ defmodule BezgelorWorld.Quest.Abilities do
   """
   @spec packets(MapSet.t(shortcut()), MapSet.t(shortcut())) :: [{:player, atom(), binary()}]
   def packets(old, new) do
+    {removals, additions} = split_packets(old, new)
+    removals ++ additions
+  end
+
+  @doc """
+  `packets/2` as `{removals, additions}`, for a caller that sends the quest log's own packets
+  between them (`BezgelorWorld.Zone.PlayerQuests`): the stock QuestLog redraws the selected
+  quest on every objective update and draws a spell row for each objective the client holds a
+  shortcut for, done or not, so a shortcut must leave before the update that finishes its
+  objective (#1954).
+  """
+  @spec split_packets(MapSet.t(shortcut()), MapSet.t(shortcut())) ::
+          {[{:player, atom(), binary()}], [{:player, atom(), binary()}]}
+  def split_packets(old, new) do
     {old, new} = {tracker(old), tracker(new)}
     removed = MapSet.difference(old, new) |> Enum.sort()
     added = MapSet.difference(new, old) |> Enum.sort()
-    Enum.map(removed, &packet(&1, false)) ++ Enum.map(added, &packet(&1, true))
+    {Enum.map(removed, &packet(&1, false)), Enum.map(added, &packet(&1, true))}
   end
 
   # The tracker's shortcuts for a set of `{spell4_id, objective_id}`: `{spell4_id, reason, source}`,

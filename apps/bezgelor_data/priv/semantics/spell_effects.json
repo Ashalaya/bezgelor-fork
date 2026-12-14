@@ -6083,6 +6083,22 @@
           "reason": "Ricochet and Bio Shell cast the Volatility spells only their tooltips name (35741, 35967); the same rule as @links would replace the list"
         },
         {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@pulse_links",
+          "ids": [
+          60920,
+          60918,
+          80009,
+          60930,
+          61012,
+          61013,
+          61015,
+          61016
+         ],
+          "issue": "#1925",
+          "reason": "The proximity AMPs (Danger Zone, Fortitude, No Escape, Recklessness) give the buff only their tooltips name when their pulse puts its cooldown on a foe; no client row casts the buff, so a rule would need the client's link"
+        },
+        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex",
           "match": "@only_spells",
           "ids": [
@@ -6125,6 +6141,37 @@
           "issue": "#238",
           "reason": "Pounce (26865) with no foe in reach casts Blink no Target (26867) of the same tier, which no client row casts (designed, switch pounce_without_foe, on by default (issue 1001); player reports 596, 599, 1143, 1428); a rule would need the client's link between the two"
         },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+            "match": "@shots_at_empty_point",
+            "ids": [
+              21056,
+              21057,
+              21059,
+              23306,
+              53001,
+              53002,
+              53004,
+              62207,
+              25538,
+              22282,
+              25739,
+              27426,
+              20639,
+              25680
+            ],
+            "issue": "#1689",
+            "reason": "Designed: a cast that found no foe still fires its Proxy rows at the telegraph point farthest from the caster, as retail's Rapid Fire did. Only the spells listed are shown to (Rapid Fire's taps, Bio Shell, Pyrokinetic Flame, Mortar Strike, Telekinetic Storm's Hit, Unstable Anomaly, Unsteady Miasma); a rule for every Proxy aimed at telegraph targets would replace the list."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+            "match": "@not_at_empty_point",
+            "ids": [
+              30900
+            ],
+            "issue": "#1689",
+            "reason": "Designed: Focus Point Add (30900), the Focus a foe hit gives, is not cast at an empty point: it rewards a foe hit and a shot at nothing earns no Focus."
+          },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
           "match": "id == 33_665",
@@ -7481,9 +7528,21 @@
     },
     "35": {
       "name": "NpcExecutionDelay",
-      "meaning": "Pauses an NPC's AI for durationTime ms (by name; 3,175 of 3,288 rows have a duration). Not implemented.",
-      "status": "hypothesis",
-      "hypotheses": [],
+      "meaning": "How long, from the start of its cast, the creature casting the spell waits before acting again: the longest row's durationTime (3,175 of 3,288 rows have one). Applied as the creature's stand time (CastMethod.stand_ms/1); the execution keeps its own timing. Designed.",
+      "status": "probable",
+      "hypotheses": [
+        {
+          "statement": "The time from the cast's start to its execution (a warning before an instant telegraphed hit, #273)",
+          "confidence": "low",
+          "evidence": [
+            "Sulak's Corruption Eruption: instant, 1.2 s"
+          ],
+          "counter_evidence": [
+            "King Plush's Blocking (82453): a 1 s cast of a 15 s block whose last proxy fires at 15 s has 15.5 s; Metal Maw's Reckless Bombardment (30824), a 9 s cast, 19.5 s: a delayed execution would land after the spell's own span",
+            "of the 812 single-execution spells with a cast bar, 247 have a delay longer than the cast"
+          ]
+        }
+      ],
       "evidence": [
         {
           "kind": "client-decompile",
@@ -7500,14 +7559,24 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "3288 rows in 3230 spells; 3175 with a duration, 0 with a tickTime, 14 with parameters"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.tbl, Spell4.tbl",
+          "note": "where the creature's spell lasts, the delay spans it: Blocking 82453 (cast 1 s, duration 15 s, proxy at 15 s) 15,500 ms; Reckless Bombardment 30824 (cast 9 s) 19,500 ms; Deploy Field Generator 65457 (cast 1 s) 2,000 ms; Skug's Charged Melee Attack 4109 (cast 3 s) 3,000 ms"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.CastMethod",
+        "BezgelorWorld.Zone.CreatureAbilityRotation",
+        "BezgelorWorld.Zone.ScriptHooks"
+      ],
       "tests": [
+        "apps/bezgelor_world/test/spell/npc_execution_delay_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 3230 spells.",
+      "next_experiment": "A retail capture of a creature casting one of these spells: when its next action starts.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
@@ -7714,7 +7783,16 @@
           ],
           "issue": "#238",
           "reason": "the riding skill and mount sprint SummonMount also casts (NexusForever: FIXME also cast); no table link found yet"
-        }
+        },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@vehicle_bars",
+            "ids": [
+              22404
+            ],
+            "issue": "#238",
+            "reason": "Designed link read from the names: the pilot of the Mark IX Rocket Bike (Creature2 22404) is shown ActionBarShortcutSet 320 (one button, Spell4 36177 \"Q4670 - Rocket Barrage\") in the vehicle slot while riding; no ActionBarSet effect and no Creature2ActionSet names the set (Storm the Gates 4670, docs/design/designed-values.md)."
+          }
       ],
       "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 244 spells.",
       "columns": {
@@ -16805,7 +16883,7 @@
     },
     "133": {
       "name": "ChangePlane",
-      "meaning": "Moves the target to another plane while it lasts (visual; listed for the client).",
+      "meaning": "Moves the target to another plane while it lasts: dataBits00 the planes it is seen in, dataBits01 the planes it sees (masks; units are in plane 1). Creatures neither fight nor aggro on a player in a plane they do not see. Listed for the client too.",
       "status": "hypothesis",
       "hypotheses": [],
       "evidence": [
@@ -16824,21 +16902,39 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "16 rows in 16 spells; 14 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-table",
+          "source": "Spell4 58428 (Void Slip, Spell4Base 37920) localizedTextIdActionBarTooltip, en-US text",
+          "note": "\"Transition into the Void for $(eff=139814.durationMS)s. Removes all CC effects and drops the caster from any creature threat lists.\" Effect 139814 is the spell's ChangePlane row; its other rows are CCStateBreak, a Proxy and SpellEffectImmunity, with no ThreatModification, so the threat drop belongs to the plane change."
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 133",
+          "note": "Void Slip and Avatus' Dimensional Rift (\"sends you to the Void\") set 4/4; \"[Dungeon] Generic - Add Boss to Void\" 79236 sets 5/5 and \"Remove Boss from Void\" 79237 1/1: 5 is 1|4, a boss seen in and seeing both planes, so the values read as plane masks."
+        },
+        {
+          "kind": "client-decompile",
+          "address": "0x14008e670",
+          "source": "WildStar64.exe 1.7.8.16042 message 0x0172 ServerPlaneVisibilitySpellSlingerVoid unpack",
+          "note": "two 8-bit masks, PlanesCanBeSeen then PlanesCanSee (the names are NexusForever's); dataBits00 and dataBits01 are read in that order, which no row can tell apart (every row has the two equal)"
         }
       ],
       "consumers": [
-        "BezgelorWorld.Spell.AuraEffects (visual)"
+        "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Zone.CreatureCombat"
       ],
       "tests": [
-        "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+        "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+        "apps/bezgelor_world/test/bezgelor_world/zone/creature_combat_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 16 spells.",
+      "next_experiment": "Find the client code that reads the type (which of dataBits00/01 is seen-in and which sees, and what dataBits04 does), or a retail capture of a Void Slip cast (whether the server sent ServerPlaneVisibilitySpellSlingerVoid).",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The planes the holder is seen in while the aura lasts (a mask; units are in plane 1).",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {
@@ -16854,8 +16950,8 @@
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The planes the holder sees while the aura lasts (a mask).",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {
@@ -18016,6 +18112,11 @@
       "apps/bezgelor_world/lib/bezgelor_world/zone/heal_threat.ex"
     ],
     "allow": [
+      {
+        "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+        "match": "angle == 360",
+        "reason": "The angle of a cast's AoE target constraints in degrees (360 is a full circle): a geometry constant, not a content id"
+      },
       {
         "where": "apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex",
         "match": "@rating_formulas",

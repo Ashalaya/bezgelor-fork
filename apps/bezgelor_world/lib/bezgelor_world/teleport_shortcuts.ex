@@ -70,7 +70,9 @@ defmodule BezgelorWorld.TeleportShortcuts do
   def run(["npc" | words], session, opts), do: npc(Enum.join(words, " "), session, opts)
   def run(["quest" | words], session, opts), do: quest(Enum.join(words, " "), session, opts)
   def run(["next"], session, opts), do: next(session, opts, nil)
-  def run(["challenge" | words], session, opts), do: challenge(Enum.join(words, " "), session, opts)
+
+  def run(["challenge" | words], session, opts),
+    do: challenge(Enum.join(words, " "), session, opts)
 
   def run(["next" | words], session, opts) do
     case resolve_quest(Enum.join(words, " "), session, Keyword.put(opts, :command, @next_command)) do
@@ -128,7 +130,9 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
         matches =
           challenge_titles()
-          |> Enum.filter(fn {_id, lower, _title} -> Enum.all?(words, &String.contains?(lower, &1)) end)
+          |> Enum.filter(fn {_id, lower, _title} ->
+            Enum.all?(words, &String.contains?(lower, &1))
+          end)
           |> Enum.sort_by(fn {id, lower, _} -> {lower != needle, String.length(lower), id} end)
 
         case matches do
@@ -171,13 +175,20 @@ defmodule BezgelorWorld.TeleportShortcuts do
       info ->
         title = challenge_title(info) || "challenge #{challenge_id}"
 
-        case marker_place(Enum.filter([info.indicator, info.start_location], &(&1 > 0)), me(session)) do
+        case marker_place(
+               Enum.filter([info.indicator, info.start_location], &(&1 > 0)),
+               me(session)
+             ) do
           {:ok, location} ->
-            {:go, location, "To the marker of '#{title}' (challenge #{challenge_id}), #{place(location.world_id, location.zone_id)}",
+            {:go, location,
+             "To the marker of '#{title}' (challenge #{challenge_id}), #{place(location.world_id, location.zone_id)}",
              forget(session)}
 
           :none ->
-            {:say, ["'#{title}' (challenge #{challenge_id}) has no map marker or start place I know of."], session}
+            {:say,
+             [
+               "'#{title}' (challenge #{challenge_id}) has no map marker or start place I know of."
+             ], session}
         end
     end
   end
@@ -309,8 +320,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
       spawns ->
         {spawn, _distance} = nearest(spawns, me(session))
 
-        {:go, in_front(spawn, opts),
-         "To #{name} (#{place(spawn.world_id, spawn.area_id)})", forget(session)}
+        {:go, in_front(spawn, opts), "To #{name} (#{place(spawn.world_id, spawn.area_id)})",
+         forget(session)}
     end
   end
 
@@ -400,7 +411,9 @@ defmodule BezgelorWorld.TeleportShortcuts do
     {:ok, info} = Info.get(quest_id)
     title = quoted(Context.quest_title(quest_id), quest_id)
     givers = Relations.givers(quest_id)
-    giver_spawns = if givers == [], do: [], else: own_spawns(spawns_of(MapSet.new(givers)), quest_id)
+
+    giver_spawns =
+      if givers == [], do: [], else: own_spawns(spawns_of(MapSet.new(givers)), quest_id)
 
     if giver_spawns != [] do
       {spawn, _} = nearest(giver_spawns, me)
@@ -491,12 +504,12 @@ defmodule BezgelorWorld.TeleportShortcuts do
     snapshot = Keyword.get_lazy(opts, :snapshot, fn -> PlayerCommands.snapshot(session) end)
 
     case snapshot do
-      {:ok, snap} -> next_from(snap, session, only)
+      {:ok, snap} -> next_from(snap, session, only, opts)
       {:error, _} -> {:say, ["You can only use /c tp next in the world."], session}
     end
   end
 
-  defp next_from(snap, session, only) do
+  defp next_from(snap, session, only, opts) do
     me = %{world_id: snap.world_id, position: snap.position}
 
     {tracked, rest} =
@@ -511,12 +524,14 @@ defmodule BezgelorWorld.TeleportShortcuts do
     cond do
       candidates == [] and only != nil ->
         title = quoted(Context.quest_title(only), only)
-        {:say, ["You do not have #{title} in progress. /c quest add #{only} gives it to you."], session}
+
+        {:say, ["You do not have #{title} in progress. /c quest add #{only} gives it to you."],
+         session}
 
       candidates == [] ->
         {:say, ["You have no quest to follow."], session}
 
-      found = Enum.find_value(candidates, &next_step(&1, snap, me)) ->
+      found = Enum.find_value(candidates, &next_step(&1, snap, me, opts)) ->
         {location, text} = found
         {:go, location, text, forget(session)}
 
@@ -530,7 +545,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
     end
   end
 
-  defp next_step(quest, snap, me) do
+  defp next_step(quest, snap, me, opts) do
     with {:ok, info} <- Info.get(quest.id) do
       title = quoted(Context.quest_title(quest.id), quest.id)
 
@@ -546,7 +561,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
         ordered = Enum.sort_by(open, fn {o, i} -> {Info.optional?(o) or Info.hidden?(o), i} end)
 
         Enum.find_value(ordered, fn {o, _i} ->
-          case objective_place(o, me) do
+          case objective_place(o, me, opts) do
             {:ok, location, label} -> {location, "To #{label} for #{title}: #{objective_text(o)}"}
             :none -> nil
           end
@@ -597,9 +612,9 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   # {:ok, location, label} for an objective: its map markers, then the QuestDirection places, then the
   # nearest spawn of its target.
-  defp objective_place(objective, me) do
+  defp objective_place(objective, me, opts \\ []) do
     case route_place(objective, me) do
-      :none -> marker_or_target_place(objective, me)
+      :none -> marker_or_target_place(objective, me, opts)
       found -> found
     end
   end
@@ -611,13 +626,16 @@ defmodule BezgelorWorld.TeleportShortcuts do
   defp route_place(%{id: id}, me) when is_integer(id) do
     case Escorts.route(id) do
       {:ok, route} ->
-        {:ok, route_start(route), "where #{creature_name(route.creature_id)}'s #{route.kind} starts (#{place(route.world_id, nil)})"}
+        {:ok, route_start(route),
+         "where #{creature_name(route.creature_id)}'s #{route.kind} starts (#{place(route.world_id, nil)})"}
 
       :error ->
         with vehicle when is_integer(vehicle) <- Escorts.ride_vehicle(id),
              [_ | _] = spawns <- spawns_of(MapSet.new([vehicle])) do
           {spawn, _} = nearest(spawns, me)
-          {:ok, in_front(spawn), "#{creature_name(vehicle)} (#{place(spawn.world_id, spawn.area_id)})"}
+
+          {:ok, in_front(spawn),
+           "#{creature_name(vehicle)} (#{place(spawn.world_id, spawn.area_id)})"}
         else
           _ -> :none
         end
@@ -642,13 +660,15 @@ defmodule BezgelorWorld.TeleportShortcuts do
     }
   end
 
-  defp marker_or_target_place(objective, me) do
+  defp marker_or_target_place(objective, me, opts) do
     markers =
       Map.get(objective, :travel_locations) ||
         Map.get(objective, :locations, []) ++ Map.get(objective, :direction, [])
 
     case marker_place(markers, me) do
       {:ok, location} ->
+        {radius, location} = Map.pop(location, :radius)
+        location = settle_marker(location, radius, objective, opts)
         {:ok, location, place(location.world_id, location[:zone_id])}
 
       :none ->
@@ -668,13 +688,80 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   # The marker (WorldLocation2) nearest to the player in the player's world, else the first one.
   defp marker_place(ids, me) do
-    locations = for id <- ids, {:ok, location} <- [Teleport.world_location(id)], do: location
+    locations =
+      for id <- ids,
+          {:ok, location} <- [Teleport.world_location(id)],
+          do: Map.put(location, :radius, marker_radius(id))
 
     here = Enum.filter(locations, &(&1.world_id == me[:world_id]))
 
     case here do
       [_ | _] -> {:ok, Enum.min_by(here, &(distance(me[:position], &1.position) || 0.0))}
       [] -> if locations == [], do: :none, else: {:ok, hd(locations)}
+    end
+  end
+
+  defp marker_radius(id) do
+    case Store.get_world_location(id) do
+      {:ok, %{radius: r}} when is_number(r) -> r
+      _ -> 0.0
+    end
+  end
+
+  # A quest-area marker is the centre of an area (WorldLocation2 radius), and its height need not be
+  # the ground's: "Xenophobia" (8040 / 7896) marks a 300 m area 6 and 11 m under the terrain, 170 m
+  # from the units it names. A marker more than @max_raise under the terrain, or more than @far_above
+  # over it, is not a place to stand: the player lands beside the objective's nearest unit inside the
+  # marker's radius and within @area_height of its height (a unit on another level is not the
+  # marker's). With none, a marker at most @buried under the terrain lands on the terrain; a deeper one
+  # is an interior (a cave, a dungeon under the map) and a high one a structure, and both stay as they
+  # are. A marker from 3 m under to 15 m over the terrain is kept, raised onto the terrain when it is under it. `opts[:ground]` as for `on_ground/2`.
+  @max_raise 3.0
+  @far_above 15.0
+  @buried 30.0
+  @area_height 100.0
+
+  defp settle_marker(
+         %{position: {x, y, z}, world_id: world_id} = location,
+         radius,
+         objective,
+         opts
+       ) do
+    ground = Keyword.get(opts, :ground, &BezgelorData.Terrain.height_at/3)
+
+    case ground.(world_id, x, z) do
+      h when is_number(h) and (h - y > @max_raise or y - h > @far_above) ->
+        case unit_in_area(objective, location, radius) do
+          nil when h - y <= @buried and h > y -> %{location | position: {x, h * 1.0, z}}
+          nil -> location
+          spawn -> in_front(spawn, opts)
+        end
+
+      _ ->
+        # (a marker up to 3 m under the terrain is raised onto it, as a spawn is)
+        on_ground(location, opts)
+    end
+  end
+
+  defp unit_in_area(objective, %{world_id: world_id, position: {x, y, z}}, radius) do
+    ids = objective_creatures(objective)
+
+    if ids == [] or not is_number(radius) do
+      nil
+    else
+      ids
+      |> MapSet.new()
+      |> spawns_of()
+      |> Enum.filter(fn %{position: {sx, sy, sz}} = s ->
+        s.world_id == world_id and abs(sy - y) <= @area_height and
+          :math.sqrt(:math.pow(sx - x, 2) + :math.pow(sz - z, 2)) <= radius
+      end)
+      |> Enum.min_by(
+        fn %{position: {sx, _, sz}} = s ->
+          {:math.sqrt(:math.pow(sx - x, 2) + :math.pow(sz - z, 2)), s.creature_id}
+        end,
+        fn -> nil end
+      )
     end
   end
 
@@ -712,8 +799,6 @@ defmodule BezgelorWorld.TeleportShortcuts do
   # terrain is raised onto it; one further down is really underground (a cave, an interior under the
   # heightmap) and stays where it is. Never lower than the spawn. `opts[:ground]` is
   # `(world_id, x, z -> height | nil)`, the terrain by default.
-  @max_raise 3.0
-
   defp on_ground(%{position: {x, y, z}, world_id: world_id} = location, opts) do
     ground = Keyword.get(opts, :ground, &BezgelorData.Terrain.height_at/3)
 
@@ -995,7 +1080,13 @@ defmodule BezgelorWorld.TeleportShortcuts do
   end
 
   defp offer(session, kind, entries, opts),
-    do: Map.put(session, @key, %{kind: kind, at: now(opts), entries: entries, command: opts[:command]})
+    do:
+      Map.put(session, @key, %{
+        kind: kind,
+        at: now(opts),
+        entries: entries,
+        command: opts[:command]
+      })
 
   defp forget(session), do: Map.delete(session, @key)
 

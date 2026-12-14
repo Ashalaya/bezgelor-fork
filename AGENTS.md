@@ -136,6 +136,12 @@ so, or skip.
   packet, a patch note, a recording ([docs/community/ground-truth.md](docs/community/ground-truth.md) says what can
   settle what). A bug fix names the file and line or the way to reproduce it, and ships with the test that
   failed before. See [docs/community/on-fidelity.md](docs/community/on-fidelity.md) for why we hold this line.
+* **Show that a new test can fail.** Before you rely on a new test, plant the bug it claims to catch (undo the
+  fix, flip the comparison, drop or move a field in the packet, return the old value) and run the test against
+  it. It must fail, and its failure message must point at the planted change. Remove the plant, see the test
+  pass, and say in the commit or pull request what you planted and how the test failed. A test that still
+  passes against its own bug checks nothing. Never commit the planted change; where a plant is worth keeping, write
+  it as a second test that asserts the failure.
 * **Release notes.** Any player-visible change (a quest, combat, travel, items, a chat command, a Field Kit
   screen) carries its line in the pull request description, not in the notes file: a `## Release note` section
   with the fields `Section:` (new, improved, fixed), `Group:` (Everyone, a class, Quests, World, Website),

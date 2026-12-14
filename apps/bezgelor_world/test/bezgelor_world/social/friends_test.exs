@@ -29,6 +29,27 @@ defmodule BezgelorWorld.Social.FriendsTest do
 
   defp identity(c), do: {1, c.id}
 
+  defp teleport_to_zone_777(a, conns) do
+    Presence.online(%{
+      character_id: a.id,
+      account_id: a.account_id,
+      name: a.name,
+      faction: a.faction_id,
+      race: a.race,
+      class: a.class,
+      sex: a.sex,
+      path: 0,
+      level: a.level,
+      world_id: 2,
+      instance_id: 1,
+      world_zone_id: 777,
+      guid: 1,
+      connection: conns.a
+    })
+
+    settle()
+  end
+
   # The expiry (days, float32) of the first invite in a ServerFriendshipInviteList:
   # count 16 bits, invite id 64, identity 14 + 64, seen 3, then the float.
   defp invite_days(payload) do
@@ -109,14 +130,17 @@ defmodule BezgelorWorld.Social.FriendsTest do
       _ = b_conn
     end
 
-    test "the player is told where its online friends are", %{a: a, b: b} do
-      {:ok, friendship} = Friendships.put(a.id, b.id, 0)
+    # The FriendsList addon's OnFriendshipLocation reads its window, which exists
+    # only once the Friends tab has been opened; a location update that arrives
+    # at login (before that) raises a Lua error. Locations are sent on request.
+    test "login sends no location update, the player asks for them", %{a: a, b: b} do
+      {:ok, _friendship} = Friendships.put(a.id, b.id, 0)
       logout(a, nil)
       login(a, :a2)
 
-      assert expect(:a2, :server_friendship_location_update) ==
-               encode(%F.LocationUpdate{locations: [{friendship.id, 100}]})
+      refute received?(:a2, :server_friendship_location_update)
     end
+
   end
 
   describe "invites" do
@@ -147,8 +171,7 @@ defmodule BezgelorWorld.Social.FriendsTest do
       assert expect(:a, :server_friendship_last_online_update) ==
                encode(%F.LastOnlineUpdate{identity: identity(b), days: 0.0})
 
-      assert expect(:a, :server_friendship_location_update) ==
-               encode(%F.LocationUpdate{locations: [{friendship.id, 100}]})
+      refute received?(:a, :server_friendship_location_update)
 
       assert Friends.friend?(a.id, b.id)
       refute Friends.friend?(b.id, a.id)
@@ -320,6 +343,17 @@ defmodule BezgelorWorld.Social.FriendsTest do
       settle()
       assert expect(:a, :server_friendship_result) == encode(%F.Result{result: 15})
     end
+    # A rival added while the friend is online. The owner hears that it is online
+    # but not where it is (issue 1328).
+    test "a rival added while online: no location", %{a: a, b: b} do
+      Friends.add_by_identity(a.id, identity(b), 3, nil)
+      settle()
+
+      opcodes = for {op, _} <- packets(:a), do: op
+      assert :server_friendship_last_online_update in opcodes
+      refute :server_friendship_location_update in opcodes
+    end
+
   end
 
   describe "notes" do
@@ -361,13 +395,7 @@ defmodule BezgelorWorld.Social.FriendsTest do
       assert days > 0.0
     end
 
-    test "a zone change sends the friend its location", %{a: a, friendship: friendship} do
-      Presence.zone_changed(a.id, 555)
-      settle()
-      assert expect(:b2, :server_friendship_location_update) ==
-               encode(%F.LocationUpdate{locations: [{friendship.id, 555}]})
-
-      # the same zone again says nothing
+    test "a zone change sends no location, a friend asks for it", %{a: a} do
       Presence.zone_changed(a.id, 555)
       settle()
       refute received?(:b2, :server_friendship_location_update)
@@ -388,27 +416,11 @@ defmodule BezgelorWorld.Social.FriendsTest do
     end
 
     test "a teleport (the same connection again) is a move, not a login", %{a: a, conns: conns} do
-      Presence.online(%{
-        character_id: a.id,
-        account_id: a.account_id,
-        name: a.name,
-        faction: a.faction_id,
-        race: a.race,
-        class: a.class,
-        sex: a.sex,
-        path: 0,
-        level: a.level,
-        world_id: 2,
-        instance_id: 1,
-        world_zone_id: 777,
-        guid: 1,
-        connection: conns.a
-      })
+      teleport_to_zone_777(a, conns)
 
-      settle()
       opcodes = for {op, _} <- packets(:b2), do: op
       refute :server_friendship_last_online_update in opcodes
-      assert :server_friendship_location_update in opcodes
+      refute :server_friendship_location_update in opcodes
     end
 
     test "a dropped connection is a logout", %{a: a, conns: conns} do

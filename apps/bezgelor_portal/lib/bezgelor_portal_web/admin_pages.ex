@@ -47,6 +47,7 @@ defmodule BezgelorPortalWeb.AdminPages do
     Admin.BugReportsLive => "bugs.view",
     Admin.IdeasLive => "ideas.view",
     Admin.MemoriesLive => "memories.view",
+    Admin.TestPlanLive => "testing.view",
     # Server
     Admin.ServerLive => "server.view_logs",
     Admin.NoticesLive => "events.broadcast_message",

@@ -206,8 +206,21 @@ defmodule BezgelorWorld.Zone.VehicleSeats do
   @spec board(vehicle(), non_neg_integer(), non_neg_integer(), {0..2, non_neg_integer()}) ::
           Vehicles.outbound()
   def board(vehicle, vehicle_guid, player, {seat_type, seat_position}) do
-    control = if taxi?(vehicle), do: [{:player, %ServerMovementControlRemove{}}], else: []
-    control ++ Vehicles.board(vehicle_guid, player, seat_type, seat_position)
+    if taxi?(vehicle) do
+      [{:player, %ServerMovementControlRemove{}}] ++
+        Vehicles.board(vehicle_guid, player, seat_type, seat_position)
+    else
+      # A pilot of a Vehicle drives it: its client takes the vehicle's movement control, as a
+      # mount's pilot does (`Zone.Mounts`, NexusForever's Pilot branch). A client that keeps
+      # control of its own unit ignores the server's SetPlatform onto the vehicle
+      # (docs/research/2026-10-10-taxis.md), so the rider stood beside the bike.
+      extras =
+        if seat_type == Vehicles.pilot(),
+          do: [{:player, %ServerMovementControl{ticket: 1, immediate: true, unit_id: vehicle_guid}}],
+          else: []
+
+      Vehicles.board(vehicle_guid, player, seat_type, seat_position, extras)
+    end
   end
 
   @doc """

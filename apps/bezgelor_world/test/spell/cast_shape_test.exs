@@ -86,13 +86,17 @@ defmodule BezgelorWorld.Spell.CastShapeTest do
   end
 
   test "a creature stands for the cast bar, but not for the phases of a Multiphase spell without a cast time" do
+    # (nor for an NpcExecutionDelay: none of these three carries one longer than its bar)
     assert CastMethod.stand_ms(spell(@fatal_shot)) == 3_000
     assert CastMethod.stand_ms(spell(@shred)) == 2_500
     assert CastMethod.stand_ms(spell(@quake)) == 7_000
-    # Sulak's Call of the Mutated: phases 0 and 2 s, no cast time; Renhakul's Activate Machines: 200 s of phases
+    # Sulak's Call of the Mutated: phases 0 and 2 s, no cast time; Renhakul's Activate Machines: 200 s
+    # of phases. The creature does not stand for the phases, only for an NpcExecutionDelay the spell
+    # carries (`CastMethod.npc_execution_delay/1`), shorter than them.
     for id <- [84_172, 80_327] do
       assert CastMethod.duration(spell(id)) > 0
-      assert CastMethod.stand_ms(spell(id)) == 0
+      assert CastMethod.stand_ms(spell(id)) == CastMethod.npc_execution_delay(spell(id))
+      assert CastMethod.stand_ms(spell(id)) < CastMethod.duration(spell(id))
     end
   end
 

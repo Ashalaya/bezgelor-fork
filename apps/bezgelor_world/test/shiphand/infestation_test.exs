@@ -105,6 +105,35 @@ defmodule BezgelorWorld.Shiphand.InfestationTest do
       assert contaminations(zone, player) == 1, "closed: no more"
     end
 
+    test "closing a vent brings a few Virulent Parasites out of it, once" do
+      # World 1232 as an instance: its document's phase 0, the three vents among it, stands from the start.
+      zone =
+        start_zone(
+          world_id: 1232,
+          instance_id: 900_000 + System.unique_integer([:positive]),
+          scripts: [{:map, :all, Infestation, nil}, {:public_event, [@event], Infestation.Event, nil}],
+          instance: %{kind: :expedition, owner: nil, difficulty: 0, defeated: []}
+        )
+
+      at = wl(33_178)
+      player = enter_sturdy(zone, connection(), position: at, id: 7_701)
+      flush()
+      assert eventually(fn -> event(zone, @event) end, 3_000)
+      assert [%{entity: %{guid: vent}}] = creatures_of(zone, 22_493, at, 3.0)
+      out = fn -> length(creatures_of(zone, 22_670, at, 12.0)) end
+      assert out.() == 0
+
+      # ClientActivateUnitCast: "Closing Vent" (Spell4 42366) is a 4 s cast; the vent counts when it succeeds.
+      Instance.activate_unit(zone, player, vent, :cast, 1)
+      assert eventually(fn -> match?(%{count: 1}, objective(zone, @event, 228)) end, 8_000)
+      assert eventually(fn -> out.() == 3 end, 3_000), "no parasites came out of the closed vent"
+
+      # The same vent used again brings no more.
+      Instance.activate_unit(zone, player, vent, :cast, 1)
+      Process.sleep(5_000)
+      assert out.() == 3
+    end
+
     test "the medical bay is attacked in waves until its fiend is dead" do
       zone = zone()
       player = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_701)

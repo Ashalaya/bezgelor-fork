@@ -257,18 +257,22 @@ defmodule BezgelorWorld.Quest.QuestAbilityLinksTest do
       assert update != nil
       assert {@moodoo, 2, 1} = decode_objective_update(burst |> Enum.at(update) |> elem(1))
 
-      # The shortcuts follow the objective update: a client (or bot) that reads the step as done
-      # from anywhere but this burst has not seen the new quest ability yet.
+      # The new shortcut follows the objective update: a client (or bot) that reads the step as
+      # done from anywhere but this burst has not seen the new quest ability yet. The finished
+      # step's shortcut goes before it: the stock QuestLog redraws on the update, and a done
+      # objective whose shortcut the client still holds breaks its ResizeRight (#1954).
       after_update = burst |> Enum.drop(update + 1)
+      before_update = burst |> Enum.take(update)
       added = for {:server_quest_spell_shortcut, data} <- after_update, do: decode_shortcut(data)
 
-      assert [
-               %{spell4_id: @fetish_creation, source_id: @construct, add: false},
-               %{spell4_id: @fear_fetish_mojo, source_id: @scare, add: true}
-             ] = added
+      removed =
+        for {:server_quest_spell_shortcut, data} <- before_update, do: decode_shortcut(data)
+
+      assert [%{spell4_id: @fear_fetish_mojo, source_id: @scare, add: true}] = added
+      assert [%{spell4_id: @fetish_creation, source_id: @construct, add: false}] = removed
 
       if ClientOracle.available?() do
-        for {:server_quest_spell_shortcut, data} <- after_update,
+        for {:server_quest_spell_shortcut, data} <- burst,
             do: assert(:ok = ClientOracle.accepts?(:server_quest_spell_shortcut, data))
       end
 

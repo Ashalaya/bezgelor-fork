@@ -125,6 +125,10 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   @spec stealthed?(map()) :: boolean()
   def stealthed?(info), do: Auras.stealthed?(auras(info))
 
+  @doc "The planes a ChangePlane aura puts the player in, `{seen_in, sees}` (`Spell.Auras.planes/1`)."
+  @spec planes(map()) :: {non_neg_integer(), non_neg_integer()}
+  def planes(info), do: Auras.planes(auras(info))
+
   @doc "Does an AggroImmune aura keep creatures from starting a fight with the player?"
   @spec aggro_immune?(map()) :: boolean()
   def aggro_immune?(info), do: Auras.aggro_immune?(auras(info))
