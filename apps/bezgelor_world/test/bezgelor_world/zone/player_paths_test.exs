@@ -250,6 +250,70 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
       assert opcodes(out) == [:server_path_set_current_episode]
     end
 
+    # The zones the Thayd tour's vehicle (69653) passes, in order, from the map (the server's
+    # zone resolution, BezgelorProtocol.WorldZone), sampled along its route as the flight
+    # flies it; [] without the map.
+    defp thayd_tour_zones do
+      if BezgelorData.ZoneMap.available?(51) do
+        {:ok, route} = BezgelorData.Store.get_vehicle_route(69653)
+        [x, y, z] = route.at
+
+        %{splines: splines} =
+          BezgelorWorld.VehicleRoutes.flight(51, 69653, 0, %{position: {x, y, z}})
+
+        for spline <- splines,
+            step <- 0..4000,
+            position = BezgelorCore.Spline.position_at_offset(spline, step / 4000),
+            {:ok, zone_id} <- [BezgelorData.ZoneMap.zone_at(51, position)] do
+          zone_id
+        end
+        |> Enum.dedup()
+      else
+        []
+      end
+    end
+
+    defp top_zone(zone_id) do
+      case BezgelorData.Store.get(:zones, zone_id) do
+        {:ok, %{parent_zone_id: parent}} when is_integer(parent) and parent > 0 ->
+          top_zone(parent)
+
+        _ ->
+          zone_id
+      end
+    end
+
+    # Issue 917: the client crashed on the Thayd tour ride (Spaceships and Science, 9898; build
+    # of 2026-12-01). The ride's route (Spline2 22053) leaves Thayd (122) through Galeras (29)
+    # into Algoroc (13) and comes back through Galeras to Thayd, and every path type has an
+    # episode in each of the three: the way back sent Galeras' and Thayd's episodes again.
+    # Before episodes were sent once per map entry (836bfdbf9) it sent [451, 51, 40, 51, 451].
+    @tag :terrain
+    test "the Thayd tour ride (9898) sends each zone's episode once, coming back included" do
+      route_zones = thayd_tour_zones()
+
+      if route_zones != [] do
+        # The route crosses into Algoroc and back (the map's zones, parents resolved by PlayerPaths).
+        assert Enum.dedup(Enum.map(route_zones, &top_zone/1)) == [122, 29, 13, 29, 122]
+
+        for path <- 0..3 do
+          [first | rest] = route_zones
+          {info, out} = PlayerPaths.entered(info(%{active_path: path}), first)
+
+          {_info, sent} =
+            Enum.reduce(rest, {info, sent_episodes(out)}, fn zone_id, {info, sent} ->
+              {info, out} = PlayerPaths.zone_changed(info, zone_id)
+              {info, sent ++ sent_episodes(out)}
+            end)
+
+          assert sent == Enum.uniq(sent),
+                 "path #{path}: an episode was sent again on the ride: #{inspect(sent)}"
+
+          assert length(sent) == 3
+        end
+      end
+    end
+
     test "the GM command doesn't send an episode the client holds" do
       info = with_algoroc_progress()
       {info, out} = PlayerPaths.complete_mission(info, @rescue_mission)
