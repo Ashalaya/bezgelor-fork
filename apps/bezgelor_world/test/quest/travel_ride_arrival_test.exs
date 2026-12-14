@@ -36,9 +36,11 @@ defmodule BezgelorWorld.Quest.TravelRideArrivalTest do
     assert eventually(fn -> objectives(id) == [1, 1] end, 3_000), inspect(objectives(id))
   end
 
-  test "only the EnterArea ride is also a place; the other rides and the escorts stay as they were" do
+  test "only the EnterArea ride and the marker step ride are also places; the other rides stay as they were" do
+    # "Escape the blast" (12933, The Reaper's Harvest 6901), the end of Lukov's Speeder's ride, was a
+    # marker step before it was a ride, and stays one.
     assert Enum.filter(rides(), &ObjectiveRules.location_objective?/1) |> Enum.map(& &1.id) ==
-             [16_393]
+             [12_933, 16_393]
 
     # The ride still ends it: the Kurg's route credits it as before.
     assert Escorts.on_arrival?(16_393)
