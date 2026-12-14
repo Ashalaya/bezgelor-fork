@@ -57,13 +57,15 @@ defmodule BezgelorPortalWeb.LoginLive do
          client_ip: ClientIp.from_socket(socket),
          form: form,
          error: nil,
+         error_help: false,
          page_title: "Sign in",
          show_resend: false,
          resend_form: resend_form(""),
          resend_notice: nil,
          resend_error: nil,
          callback_token: nil
-       )}
+       )
+       |> assign_refusal(Phoenix.Flash.get(socket.assigns.flash, :account_refused))}
     end
   end
 
@@ -92,7 +94,14 @@ defmodule BezgelorPortalWeb.LoginLive do
 
       <div :if={@error} class="alert alert-error" id="login-error">
         <.icon name="hero-exclamation-circle" class="size-5" />
-        <span>{@error}</span>
+        <span>
+          {@error}
+          <span :if={@error_help} id="login-error-help">
+            Questions? Email
+            <a href={"mailto:" <> BezgelorPortalWeb.Community.contact_email()} class="link">
+              {BezgelorPortalWeb.Community.contact_email()}</a>.
+          </span>
+        </span>
       </div>
 
       <div class="form-control mt-6">
@@ -171,6 +180,8 @@ defmodule BezgelorPortalWeb.LoginLive do
   # limit is per client so that a guesser cannot lock the owner out: the game login's per-account
   # count (BezgelorAuth.LoginThrottle) is not shared with the website.
   def handle_event("login", %{"login" => %{"email" => email, "password" => password}}, socket) do
+    socket = assign(socket, error_help: false)
+
     case RateLimiter.check_sign_in(email, socket.assigns.client_ip) do
       :ok ->
         sign_in(email, password, socket)
@@ -236,16 +247,13 @@ defmodule BezgelorPortalWeb.LoginLive do
         {:noreply, assign(socket, error: "Invalid email or password.")}
 
       {:error, :account_closed} ->
-        {:noreply, assign(socket, error: "This account is closed.")}
+        {:noreply, assign_refusal(socket, :closed)}
 
       {:error, :account_banned} ->
-        {:noreply, assign(socket, error: "This account has been permanently banned.")}
+        {:noreply, assign_refusal(socket, :banned)}
 
       {:error, {:account_suspended, days}} ->
-        days_text = if days < 1, do: "less than a day", else: "#{Float.round(days, 1)} days"
-
-        {:noreply,
-         assign(socket, error: "This account is suspended. Time remaining: #{days_text}.")}
+        {:noreply, assign_refusal(socket, {:suspended, days})}
 
       {:error, :email_not_verified} ->
         {:noreply,
@@ -258,6 +266,21 @@ defmodule BezgelorPortalWeb.LoginLive do
          )}
     end
   end
+
+  # The message for an account that cannot sign in because of its state, at sign-in or when a
+  # session ends for it (flash `:account_refused`, BezgelorPortal.Auth.end_refused_session/2). A
+  # banned or suspended account also gets the support address.
+  defp assign_refusal(socket, :closed), do: assign(socket, error: "This account is closed.", error_help: false)
+
+  defp assign_refusal(socket, :banned),
+    do: assign(socket, error: "This account has been permanently banned.", error_help: true)
+
+  defp assign_refusal(socket, {:suspended, days}) do
+    days_text = if days < 1, do: "less than a day", else: "#{Float.round(days * 1.0, 1)} days"
+    assign(socket, error: "This account is suspended. Time remaining: #{days_text}.", error_help: true)
+  end
+
+  defp assign_refusal(socket, _other), do: socket
 
   # Sends only to an account that exists, is not deleted and is not verified yet. The mail
   # goes out from a separate process, so the reply takes the same time either way.

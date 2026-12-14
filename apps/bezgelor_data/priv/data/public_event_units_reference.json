@@ -1,0 +1,3225 @@
+{
+ "_comment": "Public event units recorded by Jabbithole (public_event_creatures), matched to Creature2 by name and world; written by tools/ground_truth/jabbithole_event_units.py, do not edit. Read by tools/research/open_world_events.py for an event-unit objective whose text names no creature.",
+ "provenance": "reference",
+ "events": {
+  "28": {
+   "creatures": [],
+   "unresolved": [
+    "Break Camp (world 1181)",
+    "Pack Kurg (world 1181)"
+   ]
+  },
+  "33": {
+   "creatures": [],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "34": {
+   "creatures": [],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)",
+    "Leraak (world 1181)",
+    "Spirit of Clanlord Vezrek (world 1181)"
+   ]
+  },
+  "35": {
+   "creatures": [
+    19643,
+    19644,
+    19645,
+    19646,
+    19647,
+    19648,
+    19649,
+    19650,
+    19651,
+    19652
+   ],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "36": {
+   "creatures": [],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "37": {
+   "creatures": [],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "38": {
+   "creatures": [],
+   "unresolved": [
+    "Cactosponge (world 1181)",
+    "Caravan Master Braithwait (world 1181)",
+    "Ravenok Eggs (world 1181)"
+   ]
+  },
+  "40": {
+   "creatures": [],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "41": {
+   "creatures": [],
+   "unresolved": [
+    "Bonebreaker Warmonger (world 1181)",
+    "Caravan Master Braithwait (world 1181)",
+    "Sunstorm Warmonger (world 1181)"
+   ]
+  },
+  "43": {
+   "creatures": [
+    19287,
+    34851
+   ],
+   "unresolved": []
+  },
+  "48": {
+   "creatures": [],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)",
+    "Hostage (world 1181)"
+   ]
+  },
+  "49": {
+   "creatures": [
+    18628,
+    21131
+   ],
+   "unresolved": [
+    "Rockgnasher Canimid (world 51)"
+   ]
+  },
+  "50": {
+   "creatures": [],
+   "unresolved": [
+    "Blisterbone Junker (world 1181)",
+    "Blisterbone Meatfiend (world 1181)",
+    "Blisterbone Pariah (world 1181)",
+    "Blisterbone Raider (world 1181)",
+    "Blisterbone Runt (world 1181)",
+    "Caravan Master Braithwait (world 1181)",
+    "Ikmeer (world 1181)"
+   ]
+  },
+  "51": {
+   "creatures": [
+    20945
+   ],
+   "unresolved": [
+    "Blacksun Destroyer (world 1181)",
+    "Blacksun Destructor (world 1181)",
+    "Blacksun Equalizer (world 1181)",
+    "Blacksun Evoker (world 1181)",
+    "Blacksun Pounder (world 1181)",
+    "Blacksun Specialist (world 1181)",
+    "Blacksun Wrecker (world 1181)",
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "53": {
+   "creatures": [
+    19499,
+    33116
+   ],
+   "unresolved": [
+    "Break Camp (world 1181)",
+    "Caravan Master Braithwait (world 1181)",
+    "Caravan Member (world 1181)",
+    "Pack Kurg (world 1181)",
+    "The Caretaker (world 1181)",
+    "Thirsty Creek Survivor (world 1181)"
+   ]
+  },
+  "54": {
+   "creatures": [
+    20814,
+    20828
+   ],
+   "unresolved": [
+    "Blacksun Equalizer (world 1181)",
+    "Blacksun Evoker (world 1181)",
+    "Blacksun Pounder (world 1181)",
+    "Blacksun Wrecker (world 1181)",
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "55": {
+   "creatures": [
+    68183
+   ],
+   "unresolved": [
+    "Angry Swarm (world 1181)",
+    "Blisterbone Torcher (world 1181)",
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "56": {
+   "creatures": [],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)",
+    "Feed Sack (world 1181)",
+    "Food Crate (world 1181)",
+    "Thirsty Creek Survivor (world 1181)",
+    "Water Barrel (world 1181)"
+   ]
+  },
+  "57": {
+   "creatures": [
+    22205,
+    22244
+   ],
+   "unresolved": [
+    "Dominion Rifleman (world 1233)"
+   ]
+  },
+  "58": {
+   "creatures": [],
+   "unresolved": [
+    "Dominion Saboteur (world 1233)",
+    "Dominion Sniper (world 1233)",
+    "Esper Moko (world 1233)"
+   ]
+  },
+  "59": {
+   "creatures": [
+    22167,
+    22205,
+    22247,
+    22253
+   ],
+   "unresolved": [
+    "Dominion Hellfire Tank (world 1233)",
+    "Dominion Specialist (world 1233)"
+   ]
+  },
+  "60": {
+   "creatures": [
+    22199,
+    22205
+   ],
+   "unresolved": [
+    "Dominion Assault Tank (world 1233)",
+    "Dominion Hellfire Tank (world 1233)"
+   ]
+  },
+  "61": {
+   "creatures": [
+    22168
+   ],
+   "unresolved": [
+    "Dominion Assault Tank (world 1233)",
+    "Dominion Saboteur (world 1233)",
+    "Dominion Shocktrooper (world 1233)"
+   ]
+  },
+  "62": {
+   "creatures": [
+    22169
+   ],
+   "unresolved": [
+    "Dominion Rifleman (world 1233)",
+    "Dominion Saboteur (world 1233)"
+   ]
+  },
+  "63": {
+   "creatures": [
+    22170,
+    22205,
+    22247,
+    22253
+   ],
+   "unresolved": [
+    "Dominion Specialist (world 1233)"
+   ]
+  },
+  "64": {
+   "creatures": [
+    22171
+   ],
+   "unresolved": [
+    "Dominion Rifleman (world 1233)",
+    "Dominion Sniper (world 1233)"
+   ]
+  },
+  "65": {
+   "creatures": [
+    22172,
+    22173,
+    22174,
+    22175,
+    22247,
+    22253
+   ],
+   "unresolved": [
+    "Dominion Assault Tank (world 1233)",
+    "Dominion Saboteur (world 1233)",
+    "Dominion Shocktrooper (world 1233)",
+    "Dominion Sniper (world 1233)"
+   ]
+  },
+  "66": {
+   "creatures": [
+    22176
+   ],
+   "unresolved": [
+    "Dominion Hellfire Tank (world 1233)",
+    "Dominion Rifleman (world 1233)",
+    "Dominion Saboteur (world 1233)"
+   ]
+  },
+  "67": {
+   "creatures": [],
+   "unresolved": [
+    "Exile Rifleman (world 1233)",
+    "Exile Rocket Trooper (world 1233)",
+    "Exile Warbot (world 1233)"
+   ]
+  },
+  "68": {
+   "creatures": [],
+   "unresolved": [
+    "Esper Alderblade (world 1233)",
+    "Esper Alderblade (world None)",
+    "Exile Saboteur (world 1233)",
+    "Exile Sniper (world 1233)"
+   ]
+  },
+  "69": {
+   "creatures": [
+    22167
+   ],
+   "unresolved": [
+    "Elementalist Blazewood (world 1233)",
+    "Exile Bomb Guardian (world 1233)",
+    "Exile Bunker Buster (world 1233)",
+    "Exile Hellfire Tank (world 1233)",
+    "Exile Rocket Trooper (world 1233)",
+    "Exile Specialist (world 1233)"
+   ]
+  },
+  "70": {
+   "creatures": [],
+   "unresolved": [
+    "Exile Assault Tank (world 1233)",
+    "Exile Hellfire Tank (world 1233)",
+    "Exile Rocket Trooper (world 1233)",
+    "FCON Defense Tank (world 1233)"
+   ]
+  },
+  "71": {
+   "creatures": [],
+   "unresolved": [
+    "Exile Assault Tank (world 1233)",
+    "Exile Saboteur (world 1233)",
+    "Exile Shocktrooper (world 1233)",
+    "Sergeant Berog (world 1233)"
+   ]
+  },
+  "72": {
+   "creatures": [],
+   "unresolved": [
+    "Agent Blackwatch (world 1233)",
+    "Exile Rifleman (world 1233)",
+    "Exile Saboteur (world 1233)"
+   ]
+  },
+  "73": {
+   "creatures": [],
+   "unresolved": [
+    "\"Dynamite\" Dax (world 1233)",
+    "Exile Bomb Guardian (world 1233)",
+    "Exile Bunker Buster (world 1233)",
+    "Exile Rocket Trooper (world 1233)",
+    "Exile Specialist (world 1233)"
+   ]
+  },
+  "74": {
+   "creatures": [],
+   "unresolved": [
+    "Exile Rifleman (world 1233)",
+    "Exile Sniper (world 1233)",
+    "Sharpshooter Sparks (world 1233)"
+   ]
+  },
+  "75": {
+   "creatures": [],
+   "unresolved": [
+    "Elementalist Frostleaf (world 1233)",
+    "Exile Assault Tank (world 1233)",
+    "Exile Bomb Guardian (world 1233)",
+    "Exile Bunker Buster (world 1233)",
+    "Exile Saboteur (world 1233)",
+    "Exile Shocktrooper (world 1233)",
+    "Exile Sniper (world 1233)",
+    "Medic Springwell (world 1233)",
+    "Reaper Ludov (world 1233)",
+    "Trooper Bashok (world 1233)"
+   ]
+  },
+  "76": {
+   "creatures": [],
+   "unresolved": [
+    "Evoker Peale (world 1233)",
+    "Exile Hellfire Tank (world 1233)",
+    "Exile Rifleman (world 1233)",
+    "Exile Saboteur (world 1233)"
+   ]
+  },
+  "77": {
+   "creatures": [
+    20584
+   ],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "78": {
+   "creatures": [
+    17681
+   ],
+   "unresolved": [
+    "Tempest Refuge Commando (world 1233)",
+    "Tempest Refuge Demolitionist (world 1233)",
+    "Tempest Refuge Engineer (world 1233)",
+    "Tempest Refuge Grenadier (world 1233)",
+    "Tempest Refuge Grunt (world 1233)",
+    "Tempest Refuge Pyro (world 1233)",
+    "Tempest Refuge Shock Troop (world 1233)",
+    "Tempest Refuge Sniper (world 1233)",
+    "Tempest Refuge Vanguard (world 1233)"
+   ]
+  },
+  "79": {
+   "creatures": [
+    19523,
+    19526,
+    19528,
+    34285
+   ],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "82": {
+   "creatures": [
+    19818,
+    21398,
+    33842
+   ],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "90": {
+   "creatures": [],
+   "unresolved": [
+    "Colonel Audax (world 1233)",
+    "Commander Kriton (world 1233)",
+    "Kit Brinny (world 1233)",
+    "Lieutenant Feraakh (world 1233)"
+   ]
+  },
+  "91": {
+   "creatures": [],
+   "unresolved": [
+    "Colonel Audax (world 1233)",
+    "Commander Kriton (world 1233)",
+    "Kit Brinny (world 1233)",
+    "Lieutenant Feraakh (world 1233)"
+   ]
+  },
+  "95": {
+   "creatures": [
+    23837,
+    69871,
+    69877
+   ],
+   "unresolved": [
+    "Cyclopean Parasite (world 1232)",
+    "Hull Breach (world 1232)",
+    "Lumbering Parasite (world 1232)",
+    "Medical Supplies (world 1232)",
+    "Vent (world 1232)"
+   ]
+  },
+  "96": {
+   "creatures": [
+    9993,
+    10041
+   ],
+   "unresolved": []
+  },
+  "100": {
+   "creatures": [
+    9592,
+    9598,
+    9599,
+    9603,
+    9606,
+    9620,
+    10440,
+    10443,
+    10529,
+    15600,
+    15756,
+    23319,
+    23416,
+    23427,
+    23605,
+    23606,
+    28163
+   ],
+   "unresolved": [
+    "Airdropped Girrok (world 22)",
+    "Airdropped Ravenok (world 22)",
+    "Gnarlfoot Pest (world 22)",
+    "Swifthart Calf (world 22)"
+   ]
+  },
+  "101": {
+   "creatures": [
+    53425,
+    53427,
+    53430
+   ],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "102": {
+   "creatures": [
+    20413
+   ],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "103": {
+   "creatures": [
+    33073
+   ],
+   "unresolved": [
+    "Blisterbone Freak (world 1181)",
+    "Blisterbone Junker (world 1181)",
+    "Blisterbone Meatfiend (world 1181)",
+    "Blisterbone Pariah (world 1181)",
+    "Blisterbone Runt (world 1181)",
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "104": {
+   "creatures": [
+    34427
+   ],
+   "unresolved": [
+    "Caravan Master Braithwait (world 1181)"
+   ]
+  },
+  "105": {
+   "creatures": [
+    23419
+   ],
+   "unresolved": []
+  },
+  "108": {
+   "creatures": [
+    29468,
+    69898
+   ],
+   "unresolved": [
+    "\"Ransacker\" Rorgh (world 1319)",
+    "Captain Milo (world 1319)",
+    "Dead M-13 Miner (world 1319)",
+    "Exit Panel (world 1319)",
+    "Hive Infector (world 1319)",
+    "Hive Pod (world 1319)",
+    "Hive Queen (world 1319)",
+    "Hive Queen (world None)",
+    "Infected Miner (world 1319)",
+    "Novaburn Corsair (world 1319)",
+    "Novaburn Machinegunner (world 1319)",
+    "Novaburn Plunderer (world 1319)",
+    "Novaburn Smasher (world 1319)"
+   ]
+  },
+  "109": {
+   "creatures": [
+    40369
+   ],
+   "unresolved": [
+    "Blood Scion Grunt (world 1323)",
+    "Darkspur Goon (world 1323)",
+    "Darkspur Gunman (world 1323)",
+    "Darkspur Hoverbike (world 1323)",
+    "Flammable Canister (world 1323)",
+    "Goonbot (world 1323)",
+    "Hoverbike (world 1323)",
+    "Protostar Hammerbot (world 1323)",
+    "Redmoon Deckhand (world 1323)",
+    "Redmoon Pirate (world 1323)",
+    "Redmoon Thug (world 1323)",
+    "Ric Longshanks (world 1323)"
+   ]
+  },
+  "111": {
+   "creatures": [
+    23695,
+    23698
+   ],
+   "unresolved": [
+    "Overclocked Freebot (world 1323)"
+   ]
+  },
+  "112": {
+   "creatures": [
+    24189,
+    24190,
+    24191
+   ],
+   "unresolved": [
+    "Merchant Andus (world 1323)",
+    "Merchant Zolo (world 1323)",
+    "Quartermaster Hillary (world 1323)",
+    "Quartermaster Hillary (world None)"
+   ]
+  },
+  "113": {
+   "creatures": [
+    24302,
+    24306
+   ],
+   "unresolved": []
+  },
+  "142": {
+   "creatures": [
+    31792,
+    31864,
+    31895
+   ],
+   "unresolved": []
+  },
+  "145": {
+   "creatures": [
+    17191,
+    24307,
+    24314,
+    27262,
+    33364
+   ],
+   "unresolved": [
+    "Aethros (world 382)",
+    "Arcanist Breeze-Binder (world 382)",
+    "Axis Pheydra (world 382)",
+    "Belle Walker (world 382)",
+    "Blade-Wind the Invoker (world 382)",
+    "Corrupted Flower Stem (world None)",
+    "Exile Commander (world None)",
+    "Improvement Construction Platform (world 382)",
+    "Launch Pad (world 382)",
+    "Overseer Drift-Catcher (world 382)",
+    "Stormtalon (world 382)",
+    "Thundercall Acolyte (world 382)",
+    "Thundercall Channeler (world 382)",
+    "Thundercall Disciple (world 382)",
+    "Thundercall Sentinel (world 382)",
+    "Thundercall Shaman (world 382)",
+    "Thundercall Storm-Watcher (world 382)",
+    "Thundercall Storm-Weaver (world 382)"
+   ]
+  },
+  "147": {
+   "creatures": [
+    9633,
+    9634,
+    15756,
+    23427,
+    23588,
+    23589,
+    29639
+   ],
+   "unresolved": []
+  },
+  "148": {
+   "creatures": [
+    24675,
+    24679,
+    25230
+   ],
+   "unresolved": [
+    "Artemis Zin (world 1263)",
+    "Bosun Octog (world 1263)",
+    "Chief Kaskalak (world 1263)",
+    "Dorian Walker (world 1263)",
+    "Gold-Infused Lava Node (world 1263)",
+    "Mordechai Redmoon (world 1263)",
+    "Quartermaster Gruh (world 1263)",
+    "Quartermaster Gruh (world None)",
+    "Quartermaster Gruh'ar (world 1263)",
+    "Redmoon Cannoneer (world 1263)",
+    "Redmoon Cannoneer (world None)",
+    "Redmoon Crusher (world 1263)",
+    "Redmoon Furyspitter (world 1263)",
+    "Redmoon Gold Guardian (world 1263)",
+    "Redmoon Gold Guardian (world None)",
+    "Redmoon Gold Hoarder (world 1263)",
+    "Redmoon Gold Hoarder (world None)",
+    "Redmoon Jailor (world 1263)",
+    "Redmoon Jailor (world None)",
+    "Redmoon Necromancer (world 1263)",
+    "Redmoon Razortail (world 1263)",
+    "Redmoon Sniper (world 1263)",
+    "Redmoon Wrestler (world 1263)",
+    "Stew-Shaman Tugga (world 1263)",
+    "Thunderfoot (world 1263)"
+   ]
+  },
+  "150": {
+   "creatures": [
+    27293,
+    62377
+   ],
+   "unresolved": [
+    "Metal Maw (world 22)"
+   ]
+  },
+  "151": {
+   "creatures": [],
+   "unresolved": [
+    "Darkspur Plunderer (world 1323)",
+    "Protostar Hackerbot (world 1323)",
+    "Redmoon Torcher (world 1323)"
+   ]
+  },
+  "154": {
+   "creatures": [
+    12526
+   ],
+   "unresolved": []
+  },
+  "157": {
+   "creatures": [
+    30497,
+    30500,
+    30501,
+    30502,
+    30688,
+    31665,
+    31669,
+    31670,
+    31673,
+    31678,
+    31885,
+    31886,
+    44868,
+    47304,
+    48065,
+    48167,
+    48168,
+    48170,
+    48171,
+    48174,
+    48175,
+    48176,
+    48193,
+    48295,
+    48363,
+    48365,
+    48366,
+    48555,
+    48916,
+    48917,
+    49974,
+    49985,
+    50436,
+    56243,
+    60321
+   ],
+   "unresolved": [
+    "Augmented Herald of Avatus (world 1333)",
+    "Augmented Rowsdower (world 1333)",
+    "Avatus (world 1333)",
+    "Blazing Firesoul (world 1333)",
+    "Caretaker's Personality Datacore (world 1333)",
+    "Circuit Breaker (world 1333)",
+    "Flammable Dracus (world 1333)",
+    "Frost-Boulder Avalanche (world 1333)",
+    "Frostbringer Warlock (world 1333)",
+    "Gloomclaw (world 1333)",
+    "Grand Warmonger Tar'gresh (world 1333)",
+    "Optimized Canimid (world 1333)",
+    "Pyrobane (world 1333)",
+    "Smoldering Stumpkin (world 1333)",
+    "Teleportation Console (world 1333)",
+    "The Caretaker (world 1333)"
+   ]
+  },
+  "159": {
+   "creatures": [
+    49198,
+    52974,
+    54029,
+    54030,
+    54031,
+    54032,
+    54766,
+    54771,
+    54785,
+    54787,
+    54792,
+    54935,
+    54968,
+    55036,
+    55066,
+    56106,
+    56125,
+    56169,
+    56170,
+    56178,
+    56184,
+    56185,
+    56377
+   ],
+   "unresolved": [
+    "Dreadphage Ohmna (world 1462)",
+    "Kuralak the Defiler (world 1462)",
+    "Malfunctioning Battery (world 1462)"
+   ]
+  },
+  "161": {
+   "creatures": [
+    33155,
+    33302,
+    33334,
+    33764,
+    33768,
+    59545
+   ],
+   "unresolved": [
+    "Avra Darkos (world 1336)",
+    "Blood Pit Announcer (world 1336)",
+    "Blood Pit Gladiator (world 1336)",
+    "Blood Pit Necromancer (world 1336)",
+    "Darkwitch Gurka (world 1336)",
+    "Enslaved Augmentor (world 1336)",
+    "Enslaved Protector (world 1336)",
+    "Forgemaster Trogun (world 1336)",
+    "Grond the Corpsemaker (world 1336)",
+    "Kel Voreth Slave (world 1336)",
+    "Protector (world 1336)",
+    "Slavemaster Drokk (world 1336)",
+    "Toric Antevian (world 1336)",
+    "Voreth Battlesworn (world 1336)",
+    "Voreth Beastmaster (world 1336)",
+    "Voreth Blinded Slaver (world 1336)",
+    "Voreth Darkwitch (world 1336)",
+    "Voreth Gladiator (world 1336)",
+    "Voreth Mechano Slaver (world 1336)",
+    "Voreth Necromancer (world 1336)",
+    "Voreth Warhound (world 1336)"
+   ]
+  },
+  "163": {
+   "creatures": [
+    25992
+   ],
+   "unresolved": []
+  },
+  "166": {
+   "creatures": [
+    43171
+   ],
+   "unresolved": [
+    "Blighted Moldwood Crawler (world 1271)",
+    "Corrupted Deathbringer (world 1271)",
+    "Corrupted Deathbringer Dareia (world 1271)",
+    "Corrupted Deathsting Hive Defender (world 1271)",
+    "Corrupted Deathsting Swarmer (world 1271)",
+    "Corrupted Edgesmith Torian (world 1271)",
+    "Corrupted Elder Priestess (world 1271)",
+    "Corrupted Lifecaller Khalee (world 1271)",
+    "Corrupted Terrorantula (world 1271)",
+    "Corrupted Veteran Swordmaiden (world 1271)",
+    "Deadringer Shallaos (world 1271)",
+    "Elder Moldwood Ravager (world 1271)",
+    "Flame-Crazed Demon (world 1271)",
+    "Hammerfist Moldjaw (world 1271)",
+    "Lifeweaver Guardian (world 1271)",
+    "Lifeweaver Initiate (world 1271)",
+    "Lifeweaver Soulbinder (world 1271)",
+    "Lifeweaver Warcaller (world 1271)",
+    "Moldwood Corruptor (world 1271)",
+    "Moldwood Gorger (world 1271)",
+    "Moldwood Overlord Skash (world 1271)",
+    "Moldwood Skurge Slasher (world 1271)",
+    "Moldwood Skurge Tactician (world 1271)",
+    "Ondu Lifeweaver (world 1271)",
+    "Rayna Darkspeaker (world 1271)",
+    "Silent Predator (world 1271)",
+    "Spiritmother Selene the Corrupted (world 1271)",
+    "Spiritmother Selene's Echo (world 1271)",
+    "Torine Totem of Flame (world 1271)",
+    "Zealous Battlemaiden (world 1271)",
+    "Zealous Clawsister (world 1271)",
+    "Zealous Lifesinger (world 1271)"
+   ]
+  },
+  "169": {
+   "creatures": [],
+   "unresolved": [
+    "Kraggar the Earth-Render (world 51)"
+   ]
+  },
+  "170": {
+   "creatures": [],
+   "unresolved": [
+    "Colonel Rakaar (world 1393)",
+    "Commander Breza (world 1393)",
+    "Director Gigasta (world 1393)",
+    "Energy Node (world 1393)",
+    "Moodie Totem (world 1393)",
+    "Professor Darven (world 1393)",
+    "Rootbrute Deathcap (world 1393)",
+    "Samu-Samu Minion (world 1393)"
+   ]
+  },
+  "171": {
+   "creatures": [],
+   "unresolved": [
+    "Colonel Rakaar (world 1393)",
+    "Commander Breza (world 1393)",
+    "Director Gigasta (world 1393)",
+    "Energy Node (world 1393)",
+    "Moodie Totem (world 1393)",
+    "Professor Darven (world 1393)",
+    "Rootbrute Deathcap (world 1393)",
+    "Samu-Samu Minion (world 1393)"
+   ]
+  },
+  "175": {
+   "creatures": [
+    26318
+   ],
+   "unresolved": [
+    "Empirius (world 1393)",
+    "Energy Node (world 1393)",
+    "Healos (world 1393)",
+    "Ignacio (world 1393)",
+    "Krule (world 1393)",
+    "Lectro (world 1393)",
+    "Moodie Totem (world 1393)",
+    "Panzera (world 1393)",
+    "Sagittaurus (world 1393)",
+    "Samu-Samu Guardian (world 1393)",
+    "Samu-Samu Minion (world 1393)",
+    "Sarabella (world 1393)",
+    "Skeech Totem (world 1393)",
+    "Umbra (world 1393)",
+    "Zappo (world 1393)"
+   ]
+  },
+  "176": {
+   "creatures": [
+    26318
+   ],
+   "unresolved": [
+    "Adora (world 1393)",
+    "Ardent (world 1393)",
+    "Doctor Mendwell (world 1393)",
+    "Energy Node (world 1393)",
+    "Flint (world 1393)",
+    "Greenshoots (world 1393)",
+    "Masterson (world 1393)",
+    "Mekka (world 1393)",
+    "Moodie Totem (world 1393)",
+    "Raizar (world 1393)",
+    "Samu-Samu Guardian (world 1393)",
+    "Samu-Samu Minion (world 1393)",
+    "Shadovin (world 1393)",
+    "Skeech Totem (world 1393)",
+    "Syke (world 1393)",
+    "Umbra (world 1393)"
+   ]
+  },
+  "177": {
+   "creatures": [
+    27293,
+    62377
+   ],
+   "unresolved": [
+    "Metal Maw (world 22)"
+   ]
+  },
+  "178": {
+   "creatures": [
+    27535
+   ],
+   "unresolved": [
+    "Rioting Prisoner (world 1437)",
+    "Warden Rhadman (world 1437)"
+   ]
+  },
+  "185": {
+   "creatures": [
+    28311,
+    28338
+   ],
+   "unresolved": []
+  },
+  "201": {
+   "creatures": [
+    31859,
+    36949,
+    36951,
+    61635
+   ],
+   "unresolved": []
+  },
+  "202": {
+   "creatures": [],
+   "unresolved": [
+    "Blighted Moldwood Crawler (world 1271)",
+    "Corrupted Deathbringer (world 1271)",
+    "Corrupted Deathsting Hive Defender (world 1271)",
+    "Corrupted Elder Priestess (world 1271)",
+    "Corrupted Veteran Swordmaiden (world 1271)",
+    "Moldwood Corruptor (world 1271)",
+    "Moldwood Mauler (world 1271)",
+    "Moldwood Skurge Slasher (world 1271)",
+    "Moldwood Skurge Tactician (world 1271)",
+    "Spiritmother Selene's Echo (world 1271)"
+   ]
+  },
+  "203": {
+   "creatures": [
+    30347,
+    30359,
+    30374,
+    30377,
+    30380,
+    30386,
+    30394,
+    30433,
+    30434,
+    30436,
+    30549,
+    30558,
+    30597,
+    30618,
+    30803,
+    31142,
+    31150,
+    31158,
+    31159,
+    31160,
+    31496,
+    40387
+   ],
+   "unresolved": []
+  },
+  "204": {
+   "creatures": [],
+   "unresolved": [
+    "Tempest Refuge Grunt (world 1233)"
+   ]
+  },
+  "213": {
+   "creatures": [
+    32249,
+    32365,
+    32420,
+    32423,
+    43809,
+    43810,
+    44528,
+    69807
+   ],
+   "unresolved": [
+    "Axiom (world 1627)",
+    "Generator (world 1627)",
+    "Infected Freebot (world 1627)",
+    "Overseer Bot (world None)",
+    "Overseerbot (world 1627)",
+    "Rage Defender (world 1627)",
+    "Rage Driller (world None)",
+    "Rage Enforcer (world None)",
+    "Rage Picker (world 1627)",
+    "Rage Scrapper (world 1627)",
+    "Ragebot Driller (world 1627)",
+    "Ragebot Enforcer (world 1627)",
+    "Ragebot Exterminator (world 1627)",
+    "Ragebot Scanner (world 1627)",
+    "Ragebot Swarmer (world 1627)"
+   ]
+  },
+  "214": {
+   "creatures": [
+    32249,
+    32365,
+    32420,
+    32423,
+    43809,
+    43810,
+    44528,
+    69807
+   ],
+   "unresolved": [
+    "Axiom (world 1627)",
+    "Generator (world 1627)",
+    "Infected Freebot (world 1627)",
+    "Overseer Bot (world None)",
+    "Overseerbot (world 1627)",
+    "Rage Defender (world 1627)",
+    "Rage Driller (world None)",
+    "Rage Enforcer (world None)",
+    "Rage Picker (world 1627)",
+    "Rage Scanner (world None)",
+    "Rage Scrapper (world 1627)",
+    "Ragebot Driller (world 1627)",
+    "Ragebot Enforcer (world 1627)",
+    "Ragebot Exterminator (world 1627)",
+    "Ragebot Scanner (world 1627)",
+    "Ragebot Swarmer (world 1627)"
+   ]
+  },
+  "217": {
+   "creatures": [
+    3010,
+    3011,
+    10416,
+    10459
+   ],
+   "unresolved": [
+    "Dominion Moodie Mask (world 797)",
+    "Dominion Moodie Totem (world 797)",
+    "Exile Moodie Mask (world 797)",
+    "Exile Moodie Totem (world 797)",
+    "Moodie Mask (world 797)"
+   ]
+  },
+  "221": {
+   "creatures": [
+    32416,
+    32814,
+    32843,
+    32844,
+    32845,
+    32850,
+    33018,
+    33359
+   ],
+   "unresolved": [
+    "Wooden Plank (world 51)"
+   ]
+  },
+  "234": {
+   "creatures": [],
+   "unresolved": [
+    "Feed Sack (world 1181)",
+    "Food Crate (world 1181)",
+    "Water Barrel (world 1181)",
+    "Water Barrel (world None)"
+   ]
+  },
+  "238": {
+   "creatures": [
+    31508,
+    32509,
+    33162
+   ],
+   "unresolved": []
+  },
+  "239": {
+   "creatures": [],
+   "unresolved": [
+    "Big Fire (world 1181)",
+    "Caravan Master Braithwait (world 1181)",
+    "Caravan Member (world 1181)",
+    "Small Fire (world 1181)"
+   ]
+  },
+  "240": {
+   "creatures": [
+    34395
+   ],
+   "unresolved": []
+  },
+  "244": {
+   "creatures": [],
+   "unresolved": [
+    "Eastern Secondary Control Point (world 821)",
+    "Western Secondary Control Point (world 821)"
+   ]
+  },
+  "245": {
+   "creatures": [
+    21009,
+    21571,
+    22115
+   ],
+   "unresolved": []
+  },
+  "248": {
+   "creatures": [
+    35825,
+    35826,
+    35828,
+    45430,
+    45432,
+    45434
+   ],
+   "unresolved": [
+    "Protostar Cubig (world 1061)"
+   ]
+  },
+  "252": {
+   "creatures": [
+    27575
+   ],
+   "unresolved": []
+  },
+  "253": {
+   "creatures": [
+    45990,
+    46064,
+    46065,
+    46066,
+    46067
+   ],
+   "unresolved": [
+    "Warplot Generator (world 1610)"
+   ]
+  },
+  "254": {
+   "creatures": [
+    36767,
+    36768,
+    36770
+   ],
+   "unresolved": []
+  },
+  "255": {
+   "creatures": [
+    36893
+   ],
+   "unresolved": []
+  },
+  "256": {
+   "creatures": [
+    35893,
+    36923
+   ],
+   "unresolved": []
+  },
+  "259": {
+   "creatures": [
+    20336,
+    21000,
+    21002
+   ],
+   "unresolved": [
+    "Skug Queen Monstrosity (world 51)",
+    "Skug Queen Monstrosity (world None)"
+   ]
+  },
+  "260": {
+   "creatures": [
+    20336,
+    21000,
+    21002
+   ],
+   "unresolved": [
+    "Skug Queen Monstrosity (world 22)",
+    "Skug Queen Monstrosity (world 51)"
+   ]
+  },
+  "261": {
+   "creatures": [
+    20336,
+    21000,
+    21002
+   ],
+   "unresolved": [
+    "Skug Queen Monstrosity (world 1061)",
+    "Skug Queen Monstrosity (world None)"
+   ]
+  },
+  "262": {
+   "creatures": [
+    12743,
+    21955,
+    61523
+   ],
+   "unresolved": [
+    "Deadstar Gunhand (world 51)",
+    "Deadstar Juggernaut (world 51)",
+    "Deadstar Pummeler (world 51)"
+   ]
+  },
+  "263": {
+   "creatures": [
+    12743,
+    12751,
+    17303,
+    20978,
+    20979,
+    20980,
+    61523
+   ],
+   "unresolved": [
+    "Deadstar Gunhand (world 51)",
+    "Deadstar Juggernaut (world 51)",
+    "Deadstar Pummeler (world 51)"
+   ]
+  },
+  "264": {
+   "creatures": [
+    12743,
+    12751,
+    17303,
+    20978,
+    20979,
+    20980,
+    21003,
+    21955,
+    35251,
+    61523
+   ],
+   "unresolved": [
+    "Deadstar Gunhand (world 51)",
+    "Deadstar Juggernaut (world 51)",
+    "Deadstar Pummeler (world 51)"
+   ]
+  },
+  "265": {
+   "creatures": [
+    17504,
+    17505,
+    19299,
+    19348,
+    19349
+   ],
+   "unresolved": []
+  },
+  "266": {
+   "creatures": [
+    17504,
+    17505,
+    17900,
+    17907,
+    19299,
+    19328,
+    19348,
+    19349
+   ],
+   "unresolved": []
+  },
+  "267": {
+   "creatures": [
+    14581,
+    14582,
+    14583,
+    16665,
+    16666,
+    16822,
+    16824,
+    17504,
+    17505,
+    17900,
+    17907,
+    19299,
+    19328,
+    19348,
+    19349
+   ],
+   "unresolved": []
+  },
+  "268": {
+   "creatures": [
+    14581,
+    14582,
+    14583,
+    16665,
+    16666,
+    16822,
+    16824,
+    17086,
+    17087,
+    17088,
+    17089,
+    17504,
+    17505,
+    17907,
+    19299,
+    19328,
+    19348,
+    19349,
+    59836,
+    59837,
+    59838,
+    59839
+   ],
+   "unresolved": []
+  },
+  "272": {
+   "creatures": [
+    37276
+   ],
+   "unresolved": [
+    "Eldan Prison Capsule (world 1061)",
+    "Eldan Prison Capsule (world 22)",
+    "Eldan Prison Capsule (world 51)"
+   ]
+  },
+  "274": {
+   "creatures": [
+    37276
+   ],
+   "unresolved": [
+    "Eldan Prison Capsule (world 22)",
+    "Eldan Prison Capsule (world 51)"
+   ]
+  },
+  "275": {
+   "creatures": [
+    37276
+   ],
+   "unresolved": [
+    "Eldan Prison Capsule (world 1061)",
+    "Eldan Prison Capsule (world 22)",
+    "Eldan Prison Capsule (world None)"
+   ]
+  },
+  "276": {
+   "creatures": [
+    37339
+   ],
+   "unresolved": [
+    "Darkspur Heavy (world 1061)",
+    "Darkspur Heavy (world 51)",
+    "Darkspur Heavy (world None)"
+   ]
+  },
+  "277": {
+   "creatures": [
+    37339
+   ],
+   "unresolved": [
+    "Darkspur Heavy (world 1061)",
+    "Darkspur Heavy (world 22)",
+    "Darkspur Heavy (world 51)"
+   ]
+  },
+  "278": {
+   "creatures": [
+    37339
+   ],
+   "unresolved": [
+    "Darkspur Heavy (world 1061)",
+    "Darkspur Heavy (world None)"
+   ]
+  },
+  "281": {
+   "creatures": [
+    24757,
+    52126,
+    52175
+   ],
+   "unresolved": [
+    "Darkspur Assassin (world 1323)",
+    "Darkspur Assassin (world None)",
+    "Darkspur Courier (world None)",
+    "Darkspur Hitman (world 1323)",
+    "Darkspur Hitman (world None)",
+    "Darkspur Negotiator (world 1323)",
+    "Darkspur Negotiator (world None)",
+    "Protostar Negotiator (world 1323)",
+    "Redmoon Assassin (world 1323)",
+    "Redmoon Debt Collector (world 1323)",
+    "Redmoon Negotiator (world 1323)"
+   ]
+  },
+  "282": {
+   "creatures": [
+    37801
+   ],
+   "unresolved": [
+    "Darkspur VIP (world 1323)",
+    "Protostar VIB (world None)",
+    "Redmoon VIP (world 1323)",
+    "Redmoon VIP (world None)"
+   ]
+  },
+  "283": {
+   "creatures": [
+    24302,
+    24306
+   ],
+   "unresolved": [
+    "Crate of Contraband (world 1323)"
+   ]
+  },
+  "284": {
+   "creatures": [],
+   "unresolved": [
+    "Darkspur Enforcer (world 1323)",
+    "Darkspur Gunman (world 1323)",
+    "Darkspur Operative (world 1323)",
+    "Protostar Battlebot (world 1323)",
+    "Protostar Executive (world 1323)",
+    "Protostar Hammerbot (world 1323)",
+    "Redmoon Negotiator (world 1323)",
+    "Redmoon Pirate (world 1323)",
+    "Redmoon Scallywag (world 1323)"
+   ]
+  },
+  "285": {
+   "creatures": [
+    38394,
+    41768,
+    41773,
+    43051
+   ],
+   "unresolved": [
+    "Darkspur Enforcer (world 1323)",
+    "Darkspur Gunman (world 1323)",
+    "Protostar Hammerbot (world 1323)",
+    "Redmoon Deckhand (world 1323)",
+    "Redmoon Scallywag (world 1323)"
+   ]
+  },
+  "286": {
+   "creatures": [
+    38531,
+    39160,
+    39196
+   ],
+   "unresolved": [
+    "Darkspur Goon (world 1323)",
+    "Darkspur Speeder (world 1323)",
+    "Poison Barrel (world 1323)",
+    "Redmoon Bruiser (world 1323)",
+    "Redmoon Bullseye (world 1323)",
+    "Redmoon Pounder (world 1323)",
+    "Redmoon Slasher (world 1323)",
+    "Ship Controls (world 1323)"
+   ]
+  },
+  "287": {
+   "creatures": [
+    37764,
+    37767
+   ],
+   "unresolved": []
+  },
+  "288": {
+   "creatures": [],
+   "unresolved": [
+    "\"Loose Lips\" Galixio (world 1323)",
+    "Darkspur Enforcer (world 1323)",
+    "Darkspur Gunman (world 1323)"
+   ]
+  },
+  "289": {
+   "creatures": [],
+   "unresolved": [
+    "\"Bigtime\" Zorgg (world 1323)",
+    "\"Double Tap\" Vincenzok (world 1323)",
+    "\"Hot Stuff\" Grazati (world 1323)",
+    "\"Loose Lips\" Galixio (world 1323)",
+    "\"Scars\" Bragg (world 1323)"
+   ]
+  },
+  "290": {
+   "creatures": [],
+   "unresolved": [
+    "\"Bigtime\" Zorgg (world 1323)",
+    "\"Double Tap\" Vincenzok (world 1323)",
+    "\"Hot Stuff\" Grazati (world 1323)",
+    "\"Scars\" Bragg (world 1323)",
+    "Tragg (world 1323)"
+   ]
+  },
+  "291": {
+   "creatures": [
+    39785,
+    39786,
+    39787,
+    39788,
+    39789
+   ],
+   "unresolved": [
+    "First Mate Barugh (world 1323)",
+    "Shipping Crate (world 1323)"
+   ]
+  },
+  "292": {
+   "creatures": [],
+   "unresolved": [
+    "First Mate Barugh (world 1323)",
+    "Gate Controls (world 1323)"
+   ]
+  },
+  "293": {
+   "creatures": [],
+   "unresolved": [
+    "First Mate Barugh (world 1323)"
+   ]
+  },
+  "294": {
+   "creatures": [
+    39524,
+    42081
+   ],
+   "unresolved": [
+    "Business Owner (world 1323)"
+   ]
+  },
+  "295": {
+   "creatures": [],
+   "unresolved": [
+    "\"Quick Draw\" Jensen (world 1323)",
+    "\"Sureshot\" Semi Wric (world 1323)",
+    "Assassin Alcina (world 1323)",
+    "Scion Recruit (world 1323)"
+   ]
+  },
+  "296": {
+   "creatures": [
+    40801
+   ],
+   "unresolved": [
+    "Protostar Battlebot (world 1323)",
+    "Protostar Executive (world 1323)",
+    "Protostar Hammerbot (world 1323)",
+    "VP of Alternative Investments (world 1323)"
+   ]
+  },
+  "298": {
+   "creatures": [],
+   "unresolved": [
+    "Thrasher Thug (world 1323)"
+   ]
+  },
+  "299": {
+   "creatures": [],
+   "unresolved": [
+    "\"Ma\" Thrasher (world 1323)"
+   ]
+  },
+  "300": {
+   "creatures": [],
+   "unresolved": [
+    "Deserter Drekaar (world 1323)",
+    "Deserter Kolaza (world 1323)",
+    "Deserter Zania (world 1323)",
+    "Zok the Butcher (world 1323)"
+   ]
+  },
+  "301": {
+   "creatures": [],
+   "unresolved": [
+    "Assassin Kozrek (world 1323)"
+   ]
+  },
+  "302": {
+   "creatures": [],
+   "unresolved": [
+    "\"Pa\" Thrasher (world 1323)",
+    "Thrasher Thug (world 1323)"
+   ]
+  },
+  "308": {
+   "creatures": [],
+   "unresolved": [
+    "Bloody Zena (world 1323)",
+    "Cogs (world 1323)",
+    "Mercenary Krugar (world 1323)"
+   ]
+  },
+  "309": {
+   "creatures": [],
+   "unresolved": [
+    "Thermock Hater (world 1323)"
+   ]
+  },
+  "311": {
+   "creatures": [
+    37173,
+    37293,
+    43595,
+    49777,
+    51253,
+    51254,
+    51255,
+    51257
+   ],
+   "unresolved": [
+    "Expert Warbot Factory (world 1610)"
+   ]
+  },
+  "312": {
+   "creatures": [
+    37173,
+    43594,
+    49782,
+    51247,
+    51251,
+    51254,
+    51255
+   ],
+   "unresolved": [
+    "Skilled Warbot Factory (world 1610)"
+   ]
+  },
+  "313": {
+   "creatures": [
+    47110,
+    52046
+   ],
+   "unresolved": []
+  },
+  "314": {
+   "creatures": [
+    37962,
+    37963,
+    37969,
+    39644,
+    39873,
+    49377,
+    49543,
+    49796,
+    58620,
+    62183
+   ],
+   "unresolved": []
+  },
+  "315": {
+   "creatures": [],
+   "unresolved": [
+    "Grinder Smashbot (world 1323)",
+    "Ravok Goon (world 1323)",
+    "Roller Ruffian (world 1323)",
+    "Thrasher Thug (world 1323)"
+   ]
+  },
+  "317": {
+   "creatures": [
+    41426
+   ],
+   "unresolved": []
+  },
+  "319": {
+   "creatures": [
+    38241,
+    41293
+   ],
+   "unresolved": [
+    "Explosive Barrel (world 1892)"
+   ]
+  },
+  "320": {
+   "creatures": [],
+   "unresolved": [
+    "Bloody Zena (world 1323)",
+    "Mercenary Krugar (world 1323)"
+   ]
+  },
+  "321": {
+   "creatures": [],
+   "unresolved": [
+    "Cogs (world 1323)",
+    "Cogs (world None)",
+    "Mercenary Krugar (world 1323)"
+   ]
+  },
+  "322": {
+   "creatures": [
+    37436,
+    49789
+   ],
+   "unresolved": []
+  },
+  "323": {
+   "creatures": [
+    51264,
+    51278
+   ],
+   "unresolved": []
+  },
+  "330": {
+   "creatures": [
+    54316,
+    54319,
+    54320,
+    59992
+   ],
+   "unresolved": [
+    "Augmented Bladesman (world 1894)",
+    "Augmented Brawler (world 1894)",
+    "Augmented Rifleman (world 1894)",
+    "Control Terminal (world 1894)",
+    "Large Eldan Holoturret (world 1894)",
+    "Micro Eldan Holoturret (world 1894)",
+    "Standard Eldan Holoturret (world 1894)",
+    "The Caretaker (world 1894)"
+   ]
+  },
+  "331": {
+   "creatures": [],
+   "unresolved": [
+    "Sentient Soup (world 1896)"
+   ]
+  },
+  "333": {
+   "creatures": [
+    38798,
+    39215,
+    48222,
+    48241,
+    48252,
+    48301,
+    54610
+   ],
+   "unresolved": [
+    "Flashlight (world 1895)"
+   ]
+  },
+  "337": {
+   "creatures": [
+    48782,
+    48786,
+    48788,
+    48789
+   ],
+   "unresolved": [
+    "Power Core (world 1901)",
+    "Power Station (world 1901)",
+    "Tools (world 1901)"
+   ]
+  },
+  "338": {
+   "creatures": [],
+   "unresolved": [
+    "Mister Fuzion (world 1323)"
+   ]
+  },
+  "339": {
+   "creatures": [
+    39004,
+    39005
+   ],
+   "unresolved": [
+    "Mister Fuzion (world 1323)"
+   ]
+  },
+  "340": {
+   "creatures": [],
+   "unresolved": [
+    "Haywire Bot (world 1323)",
+    "Mister Fuzion (world 1323)"
+   ]
+  },
+  "359": {
+   "creatures": [
+    45565
+   ],
+   "unresolved": [
+    "Bunker (world 1610)",
+    "Refinery (world 1610)",
+    "Secure Refinery (world 1610)",
+    "Watchtower (world 1610)"
+   ]
+  },
+  "360": {
+   "creatures": [
+    39459,
+    45559,
+    45566,
+    48441,
+    48442
+   ],
+   "unresolved": [
+    "Bunker (world 1610)",
+    "Communications Tower (world 1610)",
+    "Secure Refinery (world 1610)",
+    "Watchtower (world 1610)"
+   ]
+  },
+  "361": {
+   "creatures": [
+    45706,
+    51279,
+    51280
+   ],
+   "unresolved": []
+  },
+  "362": {
+   "creatures": [
+    45706,
+    51280
+   ],
+   "unresolved": []
+  },
+  "367": {
+   "creatures": [],
+   "unresolved": [
+    "Cap'n Barugh (world 1323)",
+    "Haggar the Hammer (world 1323)",
+    "Overbot (world 1323)",
+    "Protostar Special Delivery (world 1323)",
+    "Redmoon Pirate (world 1323)",
+    "Redmoon Scallywag (world 1323)"
+   ]
+  },
+  "368": {
+   "creatures": [],
+   "unresolved": [
+    "Cap'n Barugh (world 1323)",
+    "Darkspur Button Man (world 1323)",
+    "Darkspur Felon (world 1323)",
+    "Darkspur Gunman (world 1323)",
+    "Darkspur Lackey (world 1323)",
+    "Haggar the Hammer (world 1323)",
+    "Overbot (world 1323)",
+    "Protostar Special Delivery (world 1323)",
+    "Redmoon Pirate (world 1323)",
+    "Redmoon Scallywag (world 1323)"
+   ]
+  },
+  "369": {
+   "creatures": [],
+   "unresolved": [
+    "Cap'n Barugh (world 1323)",
+    "Darkspur Button Man (world 1323)",
+    "Darkspur Felon (world 1323)",
+    "Darkspur Gunman (world 1323)",
+    "Darkspur Lackey (world 1323)",
+    "Haggar the Hammer (world 1323)",
+    "Overbot (world 1323)",
+    "Redmoon Pirate (world 1323)",
+    "Redmoon Scallywag (world 1323)"
+   ]
+  },
+  "372": {
+   "creatures": [],
+   "unresolved": [
+    "King Honeygrave (world 22)"
+   ]
+  },
+  "380": {
+   "creatures": [
+    42547
+   ],
+   "unresolved": [
+    "Vorion the Corruptor (world 1061)"
+   ]
+  },
+  "390": {
+   "creatures": [
+    45723,
+    45812,
+    45972,
+    45973,
+    46131,
+    46437,
+    46483,
+    69204,
+    69899,
+    69900,
+    69901
+   ],
+   "unresolved": [
+    "Blazing Crewman (world 2149)",
+    "Blazing Incubus (world 2149)",
+    "Blazing Succubus (world 2149)",
+    "Burnt Affliction (world 2149)",
+    "Burnt Brute (world 2149)",
+    "Captain Tero (world 2149)",
+    "Charred Brigand (world 2149)",
+    "Charred Firefang (world 2149)",
+    "Crazed Handler (world 2149)",
+    "Dark Creeper (world 2149)",
+    "Dark Woodheart (world 2149)",
+    "Datapad (world 2149)",
+    "Decrepit Atrocity (world 2149)",
+    "Drifting Horror (world 2149)",
+    "Electrifying Nightmare (world 2149)",
+    "Enraged Lamp (world 2149)",
+    "Eye Nightmare (world 2149)",
+    "Foaming Roandoe (world 2149)",
+    "Gnarled Nightmare (world 2149)",
+    "Hallucinating Cubig (world 2149)",
+    "Hallucinating Worker (world 2149)",
+    "Hazmat Suit (world 2149)",
+    "Hookfoot Nightmare (world 2149)",
+    "Horrifying Nightmare (world 2149)",
+    "Inferno Intensity (world 2149)",
+    "Looming Nightmare (world 2149)",
+    "Maddened Roanstag (world 2149)",
+    "Masked Arachnid (world 2149)",
+    "Metallic Nightmare (world 2149)",
+    "Panicked Worker (world 2149)",
+    "Raging Oxianbull (world 2149)",
+    "Rampaging Oxian (world 2149)",
+    "Ravenous Nightmare (world 2149)",
+    "Rending Nightmare (world 2149)",
+    "Scorched Mauler (world 2149)",
+    "Scorched Struther (world 2149)",
+    "Security Control Panel (world 2149)",
+    "Shocking Nightmare (world 2149)",
+    "Shockwing Slasher (world 2149)",
+    "Shockwing Stormer (world 2149)",
+    "Smoke Nightmare (world 2149)",
+    "Smoldering Billow (world 2149)",
+    "Smoldering Bonebeast (world 2149)",
+    "Sparkcharged Cloudburst (world 2149)",
+    "Sparkcharged Rager (world 2149)",
+    "Sparkriden Offender (world 2149)",
+    "Sparkriden Skitterer (world 2149)",
+    "Stampeding Horror (world 2149)",
+    "Stinging Nightmare (world 2149)",
+    "Thunder Surger (world 2149)",
+    "Venomous Nightmare (world 2149)",
+    "Violent Oxiancow (world 2149)",
+    "Voltmarked Sparklass (world 2149)",
+    "Voltmarked Sparkman (world 2149)",
+    "Wretched Queen (world 2149)",
+    "Wretched Servant (world 2149)",
+    "Writhing Nightmare (world 2149)"
+   ]
+  },
+  "396": {
+   "creatures": [
+    46291,
+    46295,
+    46299,
+    46302,
+    46303,
+    46304,
+    46305,
+    46307,
+    46308,
+    46309,
+    46313,
+    46507,
+    47113,
+    47211,
+    47774,
+    47775,
+    47776,
+    47782,
+    47795,
+    47797,
+    47816,
+    47820,
+    47821,
+    47822,
+    57033,
+    57040,
+    57046
+   ],
+   "unresolved": [
+    "Augmented Harvestman (world 1061)",
+    "Eldan Nanocircuitry Depository (world 1061)",
+    "Facility Power Cell Depository (world 1061)"
+   ]
+  },
+  "397": {
+   "creatures": [
+    46291,
+    46295,
+    46299,
+    46302,
+    46303,
+    46304,
+    46305,
+    46307,
+    46308,
+    46309,
+    46313,
+    46507,
+    47113,
+    47211,
+    47774,
+    47775,
+    47776,
+    47782,
+    47795,
+    47797,
+    47816,
+    47820,
+    47821,
+    47822,
+    57033,
+    57040,
+    57046
+   ],
+   "unresolved": [
+    "Augmented Harvestman (world 1061)",
+    "Eldan Nanocircuitry Depository (world 1061)",
+    "Facility Power Cell Depository (world 1061)"
+   ]
+  },
+  "398": {
+   "creatures": [
+    46544,
+    46550,
+    46665,
+    46734,
+    46741,
+    46906
+   ],
+   "unresolved": []
+  },
+  "399": {
+   "creatures": [
+    47943,
+    48112
+   ],
+   "unresolved": []
+  },
+  "400": {
+   "creatures": [
+    47943,
+    48112
+   ],
+   "unresolved": []
+  },
+  "403": {
+   "creatures": [],
+   "unresolved": [
+    "Flamethrower-Wielding Prisoner (world 1437)",
+    "Gun-Wielding Prisoner (world 1437)",
+    "Max-Sec Inmate (world 1437)",
+    "Pickaxe-Wielding Prisoner (world 1437)",
+    "Resonator-Wielding Prisoner (world 1437)",
+    "Weapons Cache (world 1437)"
+   ]
+  },
+  "404": {
+   "creatures": [
+    49720
+   ],
+   "unresolved": [
+    "Max-Sec Inmate (world 1437)",
+    "Rioting Prisoner (world 1437)",
+    "Shield Generator (world 1437)",
+    "Shovel-Wielding Prisoner (world 1437)",
+    "Wrench-Wielding Prisoner (world 1437)"
+   ]
+  },
+  "405": {
+   "creatures": [],
+   "unresolved": [
+    "Max-Sec Inmate (world 1437)"
+   ]
+  },
+  "406": {
+   "creatures": [
+    28482
+   ],
+   "unresolved": [
+    "Max-Sec Inmate (world 1437)",
+    "Rioting Prisoner (world 1437)",
+    "Shovel-Wielding Prisoner (world 1437)",
+    "Wrench-Wielding Prisoner (world 1437)"
+   ]
+  },
+  "407": {
+   "creatures": [],
+   "unresolved": [
+    "Mining Equipment (world 1437)"
+   ]
+  },
+  "408": {
+   "creatures": [],
+   "unresolved": [
+    "Overwhelmed Guard (world 1437)"
+   ]
+  },
+  "409": {
+   "creatures": [],
+   "unresolved": [
+    "Agent Vadim (world 1437)"
+   ]
+  },
+  "410": {
+   "creatures": [],
+   "unresolved": [
+    "Professor Goldbough (world 1437)"
+   ]
+  },
+  "411": {
+   "creatures": [],
+   "unresolved": [
+    "Jarak (world 1437)"
+   ]
+  },
+  "412": {
+   "creatures": [],
+   "unresolved": [
+    "Gate Controls (world 1437)"
+   ]
+  },
+  "413": {
+   "creatures": [
+    48690,
+    50027,
+    50029
+   ],
+   "unresolved": [
+    "Cryopod Liferaft Prototype (world None)",
+    "Reprogrammed Guardbot (world 1437)",
+    "Scientific Equipment (world 1437)"
+   ]
+  },
+  "414": {
+   "creatures": [
+    49691
+   ],
+   "unresolved": []
+  },
+  "415": {
+   "creatures": [
+    50079
+   ],
+   "unresolved": [
+    "Agent Vadim (world 1437)"
+   ]
+  },
+  "416": {
+   "creatures": [
+    50156
+   ],
+   "unresolved": [
+    "Cryopod Anchor (world None)",
+    "Professor Goldbough (world 1437)",
+    "Reprogrammed Guardbot (world 1437)"
+   ]
+  },
+  "417": {
+   "creatures": [],
+   "unresolved": [
+    "Exile Mercenary (world 1437)",
+    "Jarak (world 1437)"
+   ]
+  },
+  "418": {
+   "creatures": [
+    18365
+   ],
+   "unresolved": []
+  },
+  "420": {
+   "creatures": [
+    49490
+   ],
+   "unresolved": [
+    "Prema Arcwulff (world 1149)",
+    "Tarquim Arcwulff (world 1149)"
+   ]
+  },
+  "421": {
+   "creatures": [
+    23503
+   ],
+   "unresolved": [
+    "Dominion Scientist (world 1149)"
+   ]
+  },
+  "422": {
+   "creatures": [
+    48056
+   ],
+   "unresolved": []
+  },
+  "424": {
+   "creatures": [
+    18445,
+    48129
+   ],
+   "unresolved": [
+    "Intelligence Recovery Agent (world 1149)"
+   ]
+  },
+  "425": {
+   "creatures": [
+    18235,
+    48141
+   ],
+   "unresolved": []
+  },
+  "426": {
+   "creatures": [
+    17954
+   ],
+   "unresolved": [
+    "Arsenax Severus (world 1149)",
+    "Ayita Sinnatus (world 1149)"
+   ]
+  },
+  "427": {
+   "creatures": [
+    27150
+   ],
+   "unresolved": [
+    "Bloodstained Dagger (world 1149)",
+    "Dead Farmer (world 1149)",
+    "ICI Assassin (world 1149)"
+   ]
+  },
+  "428": {
+   "creatures": [
+    17955
+   ],
+   "unresolved": [
+    "Lysion Sinnatus (world 1149)"
+   ]
+  },
+  "429": {
+   "creatures": [],
+   "unresolved": [
+    "Fleeing Farmer (world 1149)"
+   ]
+  },
+  "430": {
+   "creatures": [
+    17949,
+    49118
+   ],
+   "unresolved": [
+    "Dominion Tracker (world 1149)",
+    "Dominion Tracking Lizard (world 1149)",
+    "Weapons Skiff (world 1149)"
+   ]
+  },
+  "431": {
+   "creatures": [
+    48457
+   ],
+   "unresolved": [
+    "Dominion Tracker (world 1149)",
+    "Dominion Tracking Lizard (world 1149)"
+   ]
+  },
+  "432": {
+   "creatures": [
+    17742,
+    17939,
+    19110
+   ],
+   "unresolved": [
+    "Ayita Sinnatus (world 1149)",
+    "Detained Farmer (world 1149)",
+    "Forcefield Lever (world 1149)",
+    "Generic Invisible Unit (world 1149)",
+    "Suppression Sniper (world 1149)"
+   ]
+  },
+  "433": {
+   "creatures": [
+    49485
+   ],
+   "unresolved": [
+    "Arsenax Severus (world 1149)",
+    "Shatterforce Vanguard (world 1149)"
+   ]
+  },
+  "434": {
+   "creatures": [
+    17804,
+    17949
+   ],
+   "unresolved": [
+    "Control Panel (world 1149)",
+    "Lieutenant Feraakh (world 1149)",
+    "Lysion Sinnatus (world 1149)",
+    "Major Rhadman (world 1149)",
+    "Twilo Pim (world 1149)"
+   ]
+  },
+  "437": {
+   "creatures": [
+    37108
+   ],
+   "unresolved": []
+  },
+  "438": {
+   "creatures": [
+    11500,
+    11504,
+    11505
+   ],
+   "unresolved": [
+    "PvP Time Bomb (world 2166)"
+   ]
+  },
+  "444": {
+   "creatures": [
+    48133,
+    48135,
+    48136,
+    48217,
+    48305
+   ],
+   "unresolved": [
+    "Auxiliary Probe (world 2173)",
+    "DATACUBE: Mysterious Agreement (world 2173)",
+    "DATACUBE: Project Success (world 2173)",
+    "DATACUBE: Protoplasmic Resonator (world 2173)",
+    "Drusera (world 2173)",
+    "Mysterious Apparition (world 2173)",
+    "Primal Blaze (world 2173)",
+    "Primal Earth Entity (world 2173)",
+    "Primal Fire Entity (world 2173)",
+    "Primal Geode (world 2173)",
+    "Prime Facility Sentinel (world 2173)"
+   ]
+  },
+  "445": {
+   "creatures": [
+    17681
+   ],
+   "unresolved": [
+    "Tempest Refuge Grenadier (world 1233)",
+    "Tempest Refuge Grunt (world 1233)",
+    "Tempest Refuge Pyro (world 1233)",
+    "Tempest Refuge Shock Troop (world 1233)",
+    "Tempest Refuge Vanguard (world 1233)"
+   ]
+  },
+  "446": {
+   "creatures": [
+    16341,
+    49218,
+    49429,
+    49486,
+    49536,
+    49573
+   ],
+   "unresolved": [
+    "\"Bonebreaker\" Zoragg (world 2183)",
+    "\"Brick\" Braggor (world 2183)",
+    "Agent Lex (world 2183)",
+    "Arena-Frenzied Arachnid (world 2183)",
+    "Arena-Frenzied Chomper (world 2183)",
+    "Arena-Frenzied Moodie (world 2183)",
+    "Arena-Frenzied Peeper (world 2183)",
+    "Arena-Frenzied Razortail (world 2183)",
+    "Arena-Frenzied Scurrier (world 2183)",
+    "Arena-Frenzied Shocker (world 2183)",
+    "Arena-Frenzied Skeech (world 2183)",
+    "Arena-Frenzied Skitterbot (world 2183)",
+    "Arena-Frenzied Spikehorde (world 2183)",
+    "Arena-Frenzied Stumpkin (world 2183)",
+    "Arena-Frenzied Vulcarrion (world 2183)",
+    "Bash Brother (world 2183)",
+    "Chompers (world 2183)",
+    "Darkspur Bandit (world 2183)",
+    "Darkspur Commando (world 2183)",
+    "Darkspur Enforcer (world 2183)",
+    "Darkspur Heavy (world 2183)",
+    "Deathblade Vytene (world 2183)",
+    "Dice (world 2183)",
+    "Dominion Garr (world 2183)",
+    "Door Lock (world 2183)",
+    "Exile Hound (world 2183)",
+    "Fence Gate (world 2183)",
+    "Fist (world 2183)",
+    "Garrmaster Grazza (world 2183)",
+    "Gauntlet Camera (world 2183)",
+    "Goonbot (world 2183)",
+    "Gunslinger Zynri (world 2183)",
+    "Houndmaster Hagan (world 2183)",
+    "Judge Kain (world 2183)",
+    "Maniac (world 2183)",
+    "Nightstalker Accia (world 2183)",
+    "Pilot Taboro (world 2183)",
+    "Pistolier Jakra (world 2183)",
+    "Professor Doctor Voodoo (world 2183)",
+    "Pyro (world 2183)",
+    "Return to Nexus (world 2183)",
+    "Rockstar Yeti (world 2183)",
+    "Settler's Campfire (world 2183)",
+    "Shadowblade Ivan (world 2183)",
+    "Shock King (world 2183)",
+    "Showtime (world 2183)",
+    "Skullcrusher Panzox (world 2183)",
+    "Slice (world 2183)",
+    "Spud (world 2183)",
+    "The Championator (world 2183)",
+    "The Handler (world 2183)",
+    "The Morticianatrix (world 2183)",
+    "Vendbot (world None)"
+   ]
+  },
+  "447": {
+   "creatures": [
+    48992,
+    48996,
+    49043,
+    49073,
+    49074,
+    49075,
+    49076,
+    49427,
+    50041,
+    50302,
+    50684
+   ],
+   "unresolved": [
+    "Archaeometrist Neshwari (world 2188)",
+    "Biolancer Goliath (world 2188)",
+    "Captain Rotfin (world 2188)",
+    "Captain Tyrania (world 2188)",
+    "Containment Cell Terminal (world 2188)",
+    "Engineer Clamp (world 2188)",
+    "Ensign Cottonstone (world 2188)",
+    "Helmsman Malini (world 2188)",
+    "Ikthian Grabber (world 2188)",
+    "Ikthian Incubator (world 2188)",
+    "Ikthian Probing Panel (world 2188)",
+    "Irontide the Venom Snake (world 2188)",
+    "Life Support System (world 2188)",
+    "Mechanic Onaka (world 2188)",
+    "Riptide the Stone Serpent (world 2188)",
+    "Security Officer Nodo (world 2188)",
+    "Steelfin Abductor (world 2188)",
+    "Steelfin Bonestripper (world 2188)",
+    "Steelfin Constrainer (world 2188)",
+    "Steelfin Crushclaw (world 2188)",
+    "Steelfin Electrotech (world 2188)",
+    "Steelfin Enervator (world 2188)",
+    "Steelfin Experimenter (world 2188)",
+    "Steelfin Hydroprober (world 2188)",
+    "Steelfin Typhoon (world 2188)",
+    "Stormraker (world 2188)",
+    "Terramaw (world 2188)"
+   ]
+  },
+  "448": {
+   "creatures": [
+    49093,
+    49095,
+    49097,
+    49100,
+    49102,
+    49103,
+    49391,
+    50288
+   ],
+   "unresolved": [
+    "DATACUBE: Ineffectual Defense (world 2189)",
+    "DATACUBE: Uncatalogued Agent (world 2189)",
+    "DATACUBE: Unresolved Incident (world 2189)",
+    "Drusera (world 2189)",
+    "Eldan Sterilization Device (world 2189)"
+   ]
+  },
+  "467": {
+   "creatures": [
+    37962,
+    37963,
+    37969,
+    39644,
+    39873,
+    49377,
+    49543,
+    49796,
+    58620,
+    62183
+   ],
+   "unresolved": []
+  },
+  "486": {
+   "creatures": [
+    50405,
+    50406,
+    50407,
+    50408,
+    50409,
+    50411,
+    50412,
+    50415,
+    50417,
+    50418,
+    50419,
+    51456,
+    53014
+   ],
+   "unresolved": [
+    "Corrupted Abomination (world 2352)",
+    "Drusera (world 2352)",
+    "Durek Stonebreaker (world 2352)",
+    "Kezrek Warbringer (world 2352)"
+   ]
+  },
+  "487": {
+   "creatures": [
+    45431
+   ],
+   "unresolved": []
+  },
+  "491": {
+   "creatures": [
+    43506,
+    51091
+   ],
+   "unresolved": []
+  },
+  "512": {
+   "creatures": [
+    53121,
+    53125,
+    53159,
+    53764,
+    53897,
+    53914,
+    54249,
+    54262
+   ],
+   "unresolved": [
+    "Bug Swarm (world 2967)",
+    "Corrupted Dawngrazer (world 2967)",
+    "Corrupted Grazer Guardian (world 2967)",
+    "Corrupted Jabbit (world 2967)",
+    "Drusera (world 2967)",
+    "Strain Corruptor (world 2967)",
+    "Strain Crawler (world 2967)",
+    "Strain Mauler (world 2967)"
+   ]
+  },
+  "513": {
+   "creatures": [],
+   "unresolved": [
+    "Blisterbone Freak (world 1181)",
+    "Blisterbone Junker (world 1181)",
+    "Blisterbone Meatfiend (world 1181)",
+    "Blisterbone Pariah (world 1181)",
+    "Blisterbone Raider (world 1181)",
+    "Blisterbone Runt (world 1181)",
+    "Blisterbone Skinner (world 1181)"
+   ]
+  },
+  "514": {
+   "creatures": [
+    32447,
+    32495
+   ],
+   "unresolved": []
+  },
+  "515": {
+   "creatures": [
+    53153
+   ],
+   "unresolved": []
+  },
+  "520": {
+   "creatures": [
+    26194
+   ],
+   "unresolved": []
+  },
+  "521": {
+   "creatures": [
+    54379,
+    54380,
+    54384,
+    54465,
+    54569,
+    54571,
+    54578,
+    54608,
+    54712,
+    54713,
+    54745,
+    54770,
+    54878,
+    54958
+   ],
+   "unresolved": [
+    "DATACUBE: Entity Awakened (world 2988)",
+    "DATACUBE: Primal Disintegrator (world 2988)",
+    "DATACUBE: Unwise Discussion (world 2988)",
+    "Drusera (world 2988)",
+    "Exit Rift (world 2988)",
+    "Foulshade Mauler (world 2988)",
+    "The Caretaker (world 2988)"
+   ]
+  },
+  "523": {
+   "creatures": [
+    54795,
+    54797,
+    54798,
+    54799,
+    54800,
+    54801,
+    54802,
+    54803,
+    54820,
+    56252
+   ],
+   "unresolved": [
+    "Primal of Life (world 1061)",
+    "Seed of Hope (world 1061)"
+   ]
+  },
+  "528": {
+   "creatures": [
+    55015,
+    55016,
+    55017,
+    55018,
+    56554,
+    56559,
+    56560,
+    56561,
+    56562,
+    56564,
+    56565,
+    56566,
+    56567,
+    56568,
+    56571,
+    56970,
+    57003,
+    57014,
+    57015,
+    57141,
+    63470,
+    63472,
+    63473,
+    63474,
+    63475,
+    63476,
+    63478,
+    63479,
+    63480,
+    63481,
+    63769,
+    63770,
+    63771,
+    63772,
+    63781
+   ],
+   "unresolved": [
+    "Bomb Placement Site A07 (world 1061)",
+    "Bomb Placement Site B88 (world 1061)",
+    "Bomb Placement Site C27 (world 1061)",
+    "Dreadsiege Sweeper (world 1061)"
+   ]
+  },
+  "532": {
+   "creatures": [],
+   "unresolved": [
+    "Darkspur Felon (world 51)",
+    "Darkspur Gunman (world 51)"
+   ]
+  },
+  "533": {
+   "creatures": [
+    38057,
+    56801,
+    58879
+   ],
+   "unresolved": []
+  },
+  "534": {
+   "creatures": [
+    41883,
+    41884
+   ],
+   "unresolved": []
+  },
+  "535": {
+   "creatures": [
+    56963
+   ],
+   "unresolved": []
+  },
+  "537": {
+   "creatures": [
+    29689
+   ],
+   "unresolved": []
+  },
+  "538": {
+   "creatures": [
+    56299
+   ],
+   "unresolved": []
+  },
+  "539": {
+   "creatures": [
+    56384,
+    56385
+   ],
+   "unresolved": []
+  },
+  "540": {
+   "creatures": [
+    56386
+   ],
+   "unresolved": []
+  },
+  "542": {
+   "creatures": [
+    56373,
+    56376
+   ],
+   "unresolved": []
+  },
+  "545": {
+   "creatures": [
+    32492,
+    34385
+   ],
+   "unresolved": [
+    "Webwood Burrower (world 22)"
+   ]
+  },
+  "546": {
+   "creatures": [
+    32665,
+    32688,
+    32698,
+    56358
+   ],
+   "unresolved": [
+    "Biomech Enhancer (world None)",
+    "Biomech Sentry (world None)",
+    "Biomech Warder (world None)"
+   ]
+  },
+  "547": {
+   "creatures": [
+    56378
+   ],
+   "unresolved": []
+  },
+  "548": {
+   "creatures": [
+    56325
+   ],
+   "unresolved": []
+  },
+  "549": {
+   "creatures": [
+    24249,
+    56499
+   ],
+   "unresolved": []
+  },
+  "550": {
+   "creatures": [],
+   "unresolved": [
+    "Weapons Cache (world 51)"
+   ]
+  },
+  "551": {
+   "creatures": [],
+   "unresolved": [
+    "Augmented Spiderling (world 1421)"
+   ]
+  },
+  "553": {
+   "creatures": [
+    56312
+   ],
+   "unresolved": []
+  },
+  "555": {
+   "creatures": [
+    54795,
+    54797,
+    54798,
+    54799,
+    54800,
+    54801,
+    54802,
+    54803,
+    54820,
+    56252
+   ],
+   "unresolved": [
+    "Primal of Life (world 1061)",
+    "Seed of Hope (world 1061)"
+   ]
+  },
+  "566": {
+   "creatures": [
+    57180,
+    57183,
+    57187,
+    57215,
+    58244,
+    58246,
+    58247,
+    58248,
+    58340,
+    58341,
+    58342
+   ],
+   "unresolved": [
+    "Purewater Eliminator (world 2979)",
+    "Purewater Engineer (world 2979)",
+    "Purewater Extractor (world 2979)",
+    "Purewater Flow Joint (world 2979)",
+    "Purewater Monstrosity (world 2979)"
+   ]
+  },
+  "568": {
+   "creatures": [
+    57225,
+    57226,
+    57229,
+    57230,
+    57231,
+    57232,
+    58249,
+    58250,
+    58507,
+    59575,
+    59576,
+    59577,
+    59578,
+    59579,
+    59580
+   ],
+   "unresolved": [
+    "Grimvoid Butcher (world 2979)"
+   ]
+  },
+  "569": {
+   "creatures": [
+    32523
+   ],
+   "unresolved": []
+  },
+  "571": {
+   "creatures": [
+    58275,
+    58292,
+    58293,
+    59009,
+    59010
+   ],
+   "unresolved": [
+    "Corrupted Vault Scout (world 2979)"
+   ]
+  },
+  "572": {
+   "creatures": [
+    58390,
+    58392,
+    58396
+   ],
+   "unresolved": [
+    "Corrupted Vault Scout (world 2979)",
+    "Virulent Pustule (world 2979)"
+   ]
+  },
+  "574": {
+   "creatures": [
+    58378,
+    58379,
+    58675
+   ],
+   "unresolved": [
+    "Corrupted Overseer (world 2979)"
+   ]
+  },
+  "576": {
+   "creatures": [
+    56948
+   ],
+   "unresolved": []
+  },
+  "577": {
+   "creatures": [
+    23138,
+    59214
+   ],
+   "unresolved": []
+  },
+  "586": {
+   "creatures": [],
+   "unresolved": [
+    "Defensive Protocol Unit (world 1421)"
+   ]
+  },
+  "588": {
+   "creatures": [
+    36135
+   ],
+   "unresolved": []
+  },
+  "590": {
+   "creatures": [],
+   "unresolved": [
+    "Hoarding Stemdragon (world 22)",
+    "Hoarding Stemdragon (world None)"
+   ]
+  },
+  "591": {
+   "creatures": [
+    45570
+   ],
+   "unresolved": [
+    "Doomthorn the Ancient (world None)"
+   ]
+  },
+  "593": {
+   "creatures": [],
+   "unresolved": [
+    "Grendelus the Guardian (world 51)"
+   ]
+  },
+  "594": {
+   "creatures": [
+    62218,
+    62321,
+    62322,
+    62468,
+    62469,
+    62470,
+    62471,
+    62472,
+    62542,
+    62543,
+    62546,
+    62549,
+    63037,
+    63312,
+    65794,
+    68272
+   ],
+   "unresolved": [
+    "Bev-O-Rage (world 2980)",
+    "Chomper (world 2980)",
+    "Crate (world 2980)",
+    "Cubig (world 2980)",
+    "Elemental Master (world 2980)",
+    "Flammable Dracus (world 2980)",
+    "Flying Cubig (world 2980)",
+    "Gate Console (world 2980)",
+    "Gatekeeper (world 2980)",
+    "Gilded Fowl (world 2980)",
+    "Mondo's Monstrosity (world 2980)",
+    "Smoldering Stumpkin (world 2980)",
+    "Warden (world 2980)"
+   ]
+  },
+  "595": {
+   "creatures": [
+    68859,
+    69130
+   ],
+   "unresolved": [
+    "Control Panel (world 3040)",
+    "Quarantine Door (world 3040)"
+   ]
+  },
+  "605": {
+   "creatures": [
+    64852,
+    64929,
+    64931,
+    64932,
+    64985,
+    64986,
+    64987,
+    64988,
+    64989,
+    65082,
+    65098,
+    65110,
+    65190,
+    65657,
+    66237
+   ],
+   "unresolved": [
+    "Axis Pheydra (world 3045)",
+    "Belle Walker (world 3045)",
+    "Cortex Controller (world 3045)",
+    "Dominion Raider (world 3045)",
+    "Exile Raider (world 3045)",
+    "Hard-Light Direspore (world 3045)",
+    "Hard-Light Icebather (world 3045)",
+    "Hard-Light Rimerazor (world 3045)",
+    "Hard-Light Sandsnapper (world 3045)",
+    "Hard-Light Wildbranch (world 3045)",
+    "Hard-Light Witherdust (world 3045)",
+    "The Caretaker (world 3045)"
+   ]
+  },
+  "645": {
+   "creatures": [
+    65144,
+    65149,
+    65150,
+    65151,
+    65152,
+    65153,
+    65154,
+    65156,
+    65157,
+    65158,
+    65159,
+    65160,
+    65162,
+    65163
+   ],
+   "unresolved": [
+    "Freebot SMASH! (world 1229)"
+   ]
+  },
+  "667": {
+   "creatures": [],
+   "unresolved": [
+    "Borerbot (world 3173)",
+    "DPS Specialist (world 3173)",
+    "Gromka the Flamewitch (world 3173)",
+    "HEALER Specialist (world 3173)",
+    "Invulnotron (world 3173)",
+    "Iruki Boldbeard (world 3173)",
+    "Seek-N-Slaughter (world 3173)",
+    "Super-Invulnotron (world 3173)",
+    "TANK Specialist (world 3173)",
+    "Wrathbone (world 3173)"
+   ]
+  },
+  "672": {
+   "creatures": [
+    67698
+   ],
+   "unresolved": [
+    "Herald Anku'mar (world 3176)"
+   ]
+  },
+  "673": {
+   "creatures": [
+    67575,
+    67576,
+    67577,
+    67579,
+    67580,
+    67581,
+    67584,
+    67585,
+    67586,
+    67587,
+    67588,
+    67589,
+    67590,
+    67591,
+    67592,
+    67593
+   ],
+   "unresolved": [
+    "\"Killswitch\" Calex (world 3176)",
+    "\"Needles\" Nightwick (world 3176)",
+    "\"Psycho\" Tziti (world 3176)",
+    "Barek the Brick (world 3176)",
+    "Calidor Antevian (world 3176)"
+   ]
+  },
+  "674": {
+   "creatures": [
+    67704,
+    68325,
+    68326,
+    68337
+   ],
+   "unresolved": []
+  },
+  "680": {
+   "creatures": [
+    67931,
+    67966,
+    68856,
+    69696,
+    69697,
+    69767
+   ],
+   "unresolved": [
+    "B-819 \"Brawler\" (world 3180)",
+    "Captain Hugo (world 3180)",
+    "F-628 \"Fighter\" (world 3180)",
+    "Life-Overseer (world 3180)",
+    "Lucent (world 3180)",
+    "Project \"Matron\" (world 3180)",
+    "Prototype Alpha (world 3180)",
+    "Prototype Beta (world 3180)",
+    "Prototype Delta (world 3180)",
+    "S-346 \"Shaman\" (world 3180)",
+    "X-825 \"Exploder\" (world 3180)",
+    "Z-537 \"Berserker\" (world 3180)"
+   ]
+  },
+  "695": {
+   "creatures": [
+    67932
+   ],
+   "unresolved": []
+  },
+  "699": {
+   "creatures": [],
+   "unresolved": [
+    "Dimensional Rift (world 1061)",
+    "Malevolent Insurgent (world 1061)"
+   ]
+  },
+  "700": {
+   "creatures": [
+    68237
+   ],
+   "unresolved": [
+    "Dimensional Rift (world 1061)"
+   ]
+  },
+  "701": {
+   "creatures": [
+    68251,
+    68254
+   ],
+   "unresolved": []
+  },
+  "702": {
+   "creatures": [
+    68282
+   ],
+   "unresolved": []
+  },
+  "704": {
+   "creatures": [
+    68298,
+    68299
+   ],
+   "unresolved": []
+  },
+  "719": {
+   "creatures": [
+    70282,
+    70293
+   ],
+   "unresolved": []
+  },
+  "720": {
+   "creatures": [
+    70282,
+    70293
+   ],
+   "unresolved": []
+  }
+ }
+}

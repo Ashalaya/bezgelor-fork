@@ -12,7 +12,7 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLive do
 
   alias BezgelorDb.{Authorization, BugReports}
   alias BezgelorDb.Schema.BugReport
-  alias BezgelorWorld.BugReport.{Categories, Syncer}
+  alias BezgelorWorld.BugReport.{Categories, Challenges, Syncer}
 
   @per_page 50
   @statuses BugReport.statuses()
@@ -181,7 +181,10 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLive do
     """
   end
 
-  defp about(r), do: get_in(r.context, ["quest", "title"]) || Categories.area_label(r.area)
+  defp about(r) do
+    Challenges.label(r.context["challenge"]) ||
+      get_in(r.context, ["quest", "title"]) || Categories.area_label(r.area)
+  end
 
   defp status_class("received"), do: "badge-ghost"
   defp status_class("filed"), do: "badge-info"
@@ -193,7 +196,7 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLive do
 
   defp context_cards(assigns) do
     ctx = assigns.report.context || %{}
-    assigns = assign(assigns, ctx: ctx)
+    assigns = assign(assigns, ctx: ctx, challenge: ctx["challenge"])
 
     ~H"""
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -226,6 +229,20 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLive do
               objective {o["id"]} (type {o["type"]}) {o["text"]}: {o["progress"]}/{o["max"]}{if o["done"], do: " done"}
             </li>
           </ul>
+        </div>
+      </div>
+
+      <div :if={@challenge} class="card bg-base-100 shadow">
+        <div class="card-body text-sm" id="ctx-challenge">
+          <h2 class="card-title">Challenge</h2>
+          <p>{Challenges.label(@challenge)}</p>
+          <p>{Challenges.summary(@challenge)}</p>
+          <p :if={is_boolean(@challenge["unlocked"])}>
+            <span>{if @challenge["unlocked"], do: "Unlocked", else: "Locked"}</span>
+            <span> · {@challenge["completion_count"]} completions, {@challenge["failure_count"]} failures</span>
+            <span :if={(@challenge["last_tier"] || 0) > 0}> · Last tier {@challenge["last_tier"]}</span>
+            <span :if={(@challenge["cooldown_ms"] || 0) > 0}> · Cooldown {@challenge["cooldown_ms"]} ms</span>
+          </p>
         </div>
       </div>
 

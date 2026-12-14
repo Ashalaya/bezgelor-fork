@@ -27,6 +27,8 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     * `phase_auras` - `%{"2" => [spell]}`: every player gets these auras when a phase begins (the Skeech ambush's root);
     * `join_auras` - `[spell]`: a player who joins gets them (Fragment Zero's low gravity);
     * `death_spawns` - `[%{creatures, spawn, aggro}]`: what comes out of a creature that dies (the Xenobite eggs' hatchlings);
+    * `activate_spawns` - `[%{creatures, spawn, count, radius, aggro}]`: what comes out of a unit a player uses, once per unit:
+      `count` creatures (`spawn` is one id or a list, cycled) in a ring of `radius` round it (Infestation's vents, closed);
     * `waves` - `[%{id, creatures, sites, pack, every_ms, cap, start, stop, aggro}]`: a pack of creatures appears at a site every
       `every_ms` while fewer than `cap` stand, from `start` (`"load"`, or an objective status) until `stop` (the Skeech hordes);
     * `holdouts` - `[%{id, start, site, radius, gap_ms, aggro, advance, waves | variants}]`: waves one after the other (the next comes in
@@ -98,12 +100,17 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       @impl true
       def on_timer(name, data, ctx), do: Shiphand.timer(ctx, @shiphand_world, name, data)
 
+      @impl true
+      def on_activate(player, unit, kind, ctx),
+        do: Shiphand.activated(ctx, @shiphand_world, player, unit, kind)
+
       defoverridable on_load: 1,
                      on_add_to_map: 2,
                      on_public_event_finish: 3,
                      on_public_event_objective: 5,
                      on_unit_death: 3,
-                     on_timer: 3
+                     on_timer: 3,
+                     on_activate: 4
     end
   end
 
@@ -216,6 +223,39 @@ defmodule BezgelorWorld.Scripts.Shiphand do
   end
 
   defp death_spawns(_ctx, _world, _cfg, _unit), do: []
+
+  @doc """
+  A player used a unit (its activate spell succeeded on it): the block's `activate_spawns` for its creature come out round it, once
+  per unit (`state.activated` keeps the units already used).
+  """
+  def activated(
+        ctx,
+        world,
+        _player,
+        %{guid: guid, creature_id: id, position: {_, _, _} = at},
+        kind
+      )
+      when kind in [:activate, :plain, :interact] do
+    s = Context.state(ctx) || %{}
+    used = s[:activated] || MapSet.new()
+    entries = for a <- config(world)["activate_spawns"] || [], id in (a["creatures"] || []), do: a
+
+    if entries == [] or MapSet.member?(used, guid) do
+      :ok
+    else
+      difficulty = difficulty(ctx)
+
+      spawns =
+        for a <- entries,
+            kinds = Enum.take(Stream.cycle(List.wrap(a["spawn"])), a["count"] || 1),
+            {c, p} <- Enum.zip(kinds, ring(at, a["radius"] || 3.0, length(kinds))),
+            do: {:spawn, creature(c, difficulty), p, spawn_opts(ctx, world, a, :activate_spawn)}
+
+      {spawns, Map.put(s, :activated, MapSet.put(used, guid))}
+    end
+  end
+
+  def activated(_ctx, _world, _player, _unit, _kind), do: :ok
 
   @doc "An objective of an event changed: the block's waves start and stop, its escort starts."
   def objective(ctx, world, event, objective, status, _count) do

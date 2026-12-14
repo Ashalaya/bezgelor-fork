@@ -21,6 +21,16 @@ Two runs over the same SQL give byte-identical output. As of this writing the
 build is byte-identical to the committed file: 13 worlds, 67,684 creature
 spawns and 10,343 object spawns (29,504 before the duplicate rule, step 5).
 
+## Worlds with no capture: Farside
+
+NexusForever has no capture of Farside (world 1421). Its spawns are in
+`apps/bezgelor_data/priv/data/creature_spawns_jabbithole.json`, which
+`jabbithole_spawns.py` writes from the Jabbithole archive's sightings (its docstring
+gives the method and the check against Whitevale and Ellevar). The file is derived
+data and says so (`provenance`, `basis`). The server reads it after
+`creature_spawns.json` and adds each world that file does not hold, so the captured
+file and `build_spawns.py` are not involved.
+
 ## Credit
 
 The rows are [NexusForever](https://github.com/NexusForever/NexusForever)'s

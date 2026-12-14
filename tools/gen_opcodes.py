@@ -8,6 +8,15 @@ Usage:
 Defaults to ../nexusforever (relative to the repo root). The generated module is
 the single source of truth for opcode values; hand-maintained aliases for legacy
 atom names live in opcode.ex.
+
+Never edit the table by hand: a number NexusForever does not name goes in opcode.ex's
+@extra. When NexusForever renames a number our code uses, keep our atom (in @extra or
+@renamed) and make its new name an alias; a number with two canonical names stops the
+compile. After regenerating, format the table and run the opcode tests:
+
+    mix format apps/bezgelor_protocol/lib/bezgelor_protocol/opcode/table.ex
+    mix test apps/bezgelor_protocol/test/bezgelor_protocol/opcode_test.exs \\
+        apps/bezgelor_world/test/handler/handler_registration_test.exs
 """
 import re
 import subprocess

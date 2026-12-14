@@ -106,6 +106,8 @@ defmodule BezgelorWorld.PublicEvent do
   """
   @spec new(map(), map(), integer()) :: {t(), out()}
   def new(template, definition, now) do
+    template = without_omitted(template, definition)
+
     objectives =
       Map.new(template.objectives, fn o ->
         {o.id,
@@ -148,6 +150,14 @@ defmodule BezgelorWorld.PublicEvent do
 
     # Phases that begin with the event (the expeditions' first rooms).
     event_phases(event, out, :start)
+  end
+
+  # The objectives the definition's `omit` lists are not built: the event has none of them, so no packet names them.
+  defp without_omitted(template, definition) do
+    case definition && Map.get(definition, :omit, []) do
+      [_ | _] = omitted -> %{template | objectives: Enum.reject(template.objectives, &(&1.id in omitted))}
+      _ -> template
+    end
   end
 
   # A dungeon whose client objectives carry no medal points (Ultimate Protogames: every `medalPointValue` is 0)

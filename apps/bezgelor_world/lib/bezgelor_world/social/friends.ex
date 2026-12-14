@@ -21,12 +21,14 @@ defmodule BezgelorWorld.Social.Friends do
       for each friend's name, class and level with ClientPlayerInfoRequest
       (`Handler.PlayerInfoHandler`), where online is "no last-online time".
       Friends who are online get a ServerFriendshipLastOnlineUpdate of 0 for
-      the new arrival ("X has come online"), and the arrival gets the
-      locations of its online friends.
+      the new arrival ("X has come online"). Character friends' locations are
+      not pushed at login (see Level up below).
     * **Logout:** friends get a last-online time just past 0 ("X has gone
       offline"; 0 would mean online).
-    * **Zone change and level up:** friends get ServerFriendshipLocationUpdate
-      and ServerFriendshipLevelUpdate.
+    * **Level up:** friends get ServerFriendshipLevelUpdate. Character friends'
+      locations are sent only when asked (ClientFriendshipGetLocations), see
+      issue 1328. Account
+      friends still get their zone on a zone change (see `Social.Friends.Accounts`).
     * **Refusals** come as ServerFriendshipResult; a sent invite is
       confirmed with RequestSent (designed; NexusForever stays silent).
   """
@@ -65,9 +67,10 @@ defmodule BezgelorWorld.Social.Friends do
   ## Requests (casts, run by the process)
 
   def add_by_name(cid, name, realm_name, type, note),
-    do: cast({:add, cid, {:name, name, realm_name}, type, blank(note)})
+    do: shadow_gate(cid, {:add, cid, {:name, name, realm_name}, type, blank(note)})
 
-  def add_by_identity(cid, {_realm, id}, type, note), do: cast({:add, cid, {:id, id}, type, blank(note)})
+  def add_by_identity(cid, {_realm, id}, type, note),
+    do: shadow_gate(cid, {:add, cid, {:id, id}, type, blank(note)})
   def respond(cid, invite_id, response), do: cast({:respond, cid, invite_id, response})
   def mark_seen(cid, invite_ids), do: cast({:mark_seen, cid, invite_ids})
   def remove_by_identity(cid, {_realm, id}, type), do: cast({:remove, cid, {:id, id}, type})
@@ -81,10 +84,18 @@ defmodule BezgelorWorld.Social.Friends do
   def set_presence(cid, presence), do: cast({:set_presence, cid, presence})
 
   @doc "An account friend request; `request` is one of the tuples `Friends.Accounts` handles."
+  def account(cid, request) when is_tuple(request) and elem(request, 0) in [:add_by_email, :upgrade],
+    do: shadow_gate(cid, {:account, cid, request})
+
   def account(cid, request), do: cast({:account, cid, request})
 
   @doc "Wait until every earlier cast has been handled (tests)."
   def sync, do: GenServer.call(__MODULE__, :sync)
+
+  # Friend, ignore and account friend requests of a shadow-muted player go nowhere, without an answer.
+  defp shadow_gate(cid, msg) do
+    if BezgelorWorld.Social.Moderation.shadowed?(cid), do: :ok, else: cast(msg)
+  end
 
   defp cast(msg) do
     GenServer.cast(__MODULE__, msg)
@@ -298,12 +309,8 @@ defmodule BezgelorWorld.Social.Friends do
   end
 
   defp tell_online(cid, other_id) do
-    with %{} = other <- Presence.get(other_id) do
+    with %{} <- Presence.get(other_id) do
       send_to(cid, %Packet.LastOnlineUpdate{identity: Social.identity(other_id), days: 0.0})
-
-      with %{id: friendship_id} <- entry(cid, other_id) do
-        send_to(cid, %Packet.LocationUpdate{locations: [{friendship_id, other.world_zone_id}]})
-      end
     end
   end
 
@@ -524,15 +531,6 @@ defmodule BezgelorWorld.Social.Friends do
     send_to_connection(record, %Packet.List{friends: friends})
     send_invites(cid)
 
-    # Their friends who are online: where they are.
-    locations =
-      for {friendship, friend} <- entries,
-          friendship.type != 1,
-          %{world_zone_id: zone} <- [Presence.get(friend.id)],
-          do: {friendship.id, zone}
-
-    if locations != [], do: send_to(cid, %Packet.LocationUpdate{locations: Enum.take(locations, 255)})
-
     notify_watchers(cid, fn _owner, _id ->
       %Packet.LastOnlineUpdate{identity: Social.identity(cid), days: 0.0}
     end)
@@ -563,12 +561,7 @@ defmodule BezgelorWorld.Social.Friends do
   end
 
   defp presence(:zone, record, _old) do
-    cid = record.character_id
-
-    notify_watchers(cid, fn _owner, friendship_id ->
-      %Packet.LocationUpdate{locations: [{friendship_id, record.world_zone_id}]}
-    end)
-
+    # Character friends are not told: the stock addon cannot take an unasked location (issue 1328).
     with_account(record, &Accounts.zone_changed/1)
   end
 

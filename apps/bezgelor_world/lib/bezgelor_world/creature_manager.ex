@@ -55,10 +55,20 @@ defmodule BezgelorWorld.CreatureManager do
           float(),
           float(),
           MapSet.t(),
-          MapSet.t()
+          MapSet.t(),
+          non_neg_integer() | nil
         ) :: {[{non_neg_integer(), map()}], [non_neg_integer()]}
-  def view_diff(world_id, position, view_range, forget_range, known, hidden),
-    do: Instance.view_diff(zone(world_id), position, view_range, forget_range, known, hidden)
+  def view_diff(world_id, position, view_range, forget_range, known, hidden, rider \\ nil),
+    do:
+      Instance.view_diff(
+        zone(world_id),
+        position,
+        view_range,
+        forget_range,
+        known,
+        hidden,
+        rider
+      )
 
   @doc """
   The units a player does not see in a world (or zone instance): those their quest state does

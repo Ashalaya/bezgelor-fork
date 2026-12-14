@@ -6,7 +6,7 @@ defmodule BezgelorWorld.BugReport.Categories do
 
   The `/c bug` conversation asks for an *area* (docs/design/bug-reports.md). The areas are our own
   choice, in the order players see them: quest, combat or ability, item or vendor, NPC or
-  creature, housing, crafting, PvP or instance, other.
+  creature, housing, crafting, PvP or instance, challenges, other.
 
   ## The client's categories (reference)
 
@@ -26,6 +26,7 @@ defmodule BezgelorWorld.BugReport.Categories do
     {:housing, "Housing"},
     {:crafting, "Crafting"},
     {:pvp_instance, "PvP or an instance"},
+    {:challenge, "Challenges"},
     {:other, "Something else"}
   ]
 

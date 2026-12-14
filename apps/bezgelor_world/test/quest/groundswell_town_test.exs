@@ -9,6 +9,8 @@ defmodule BezgelorWorld.Quest.GroundswellTownTest do
   use ExUnit.Case, async: true
 
   alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Zone.{Creatures, VisibilityGates}
 
   @world 51
   @quest 4753
@@ -34,6 +36,48 @@ defmodule BezgelorWorld.Quest.GroundswellTownTest do
         end)
 
       assert near?, "#{s.creature_id} at #{inspect({x, y, z})} is not at a marker"
+    end
+  end
+
+  test "each Chua Tunnel Entrance has a Groundswell Drill on its own checklist bit" do
+    {_count, zone} = Creatures.load_spawns(Creatures.new(@world))
+
+    points = fn id ->
+      for {_, %{entity: %{creature_id: ^id} = entity, spawn_def: spawn}} <- zone.creatures,
+          do: {spawn.quest_checklist_idx, entity.position}
+    end
+
+    tunnels = Enum.sort(points.(17_549))
+    assert Enum.map(tunnels, &elem(&1, 0)) == [0, 1, 2]
+    assert Enum.sort(points.(20_414)) == tunnels
+
+    for {_, %{entity: %{creature_id: 20_414} = entity, spawn_def: spawn}} <- zone.creatures do
+      assert spawn.entity_type == 10
+      assert entity.display_info == 24_287
+    end
+  end
+
+  test "the drill and entrance share a visibility gate for each player" do
+    zone = %{
+      creatures:
+        for id <- [17_549, 20_414], bit <- 0..1, into: %{} do
+          {{id, bit}, %{entity: %{creature_id: id}, spawn_def: %{quest_checklist_idx: bit}}}
+        end
+    }
+
+    gates = VisibilityGates.checklist_index(zone)
+
+    hidden = fn state, checklist ->
+      quest = %{id: @quest, state: QuestLog.state(state), checklist: checklist}
+      VisibilityGates.checklist_hidden(zone, gates, QuestLog.new([quest]))
+    end
+
+    # Prerequisite 26533 reads objective 1 for the animation. Visibility 26535 reads objective 2.
+    assert hidden.(:accepted, %{1 => 1}) == MapSet.new()
+    assert hidden.(:accepted, %{2 => 1}) == MapSet.new([{17_549, 0}, {20_414, 0}])
+
+    for state <- [:achieved, :completed] do
+      assert hidden.(state, %{}) == MapSet.new(Map.keys(zone.creatures))
     end
   end
 end

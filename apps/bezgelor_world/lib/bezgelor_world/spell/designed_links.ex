@@ -157,4 +157,31 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
 
   defp food(%{id: id}) when is_integer(id), do: List.wrap(FoodBuffs.buff(id))
   defp food(_spell4), do: []
+
+  # -- the buffs of the proximity AMPs -------------------------------------------------------
+
+  # A pulse's spell (the cooldown it puts on a foe) => the buff its AMP's tooltip gives the holder.
+  @pulse_links %{
+    # Medic, Danger Zone (58912, text 533200): "While within 8m of a foe gain an Empower ...
+    # Can only be triggered by the same foe every 15s"; the Empower is 60918 (effect 147846).
+    60_920 => [60_918],
+    # Warrior, Fortitude (59166, text 530965): a Beacon, 60930 (effect 147880).
+    80_009 => [60_930],
+    # Warrior, No Escape (59121, text 532182): a Swiftness, 61013 (effect 148165).
+    61_012 => [61_013],
+    # Warrior, Recklessness (59122, text 532169): an Empower, 61016 (effect 148173).
+    61_015 => [61_016]
+  }
+
+  @doc """
+  Spell4 ids to cast on the caster when a pulse (`Spell.Caster.pulse_targets/4`) casts
+  `spell4_id` at a foe. The proximity AMPs (Danger Zone, Fortitude, No Escape, Recklessness)
+  each have a periodic Proxy that puts a cooldown spell on every foe near the holder that does
+  not carry it yet (its target prerequisite, Prerequisite type 50 NotEqual), and a buff spell
+  ("<AMP> - Buff") that their tooltips name and that no client row casts. Each cooldown put on a
+  foe gives the holder the buff, so a foe gives it once per cooldown, as the tooltips say ("Can
+  only be triggered by the same foe every 15s"). Designed (docs/design/designed-values.md).
+  """
+  @spec pulse_links(non_neg_integer()) :: [non_neg_integer()]
+  def pulse_links(spell4_id), do: Map.get(@pulse_links, spell4_id, [])
 end

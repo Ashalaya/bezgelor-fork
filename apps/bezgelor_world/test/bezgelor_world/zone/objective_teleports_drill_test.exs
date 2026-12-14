@@ -467,9 +467,9 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   end
 
   # A landing on the door of the EnterZone step's zone leaves the player just outside it, and a player
-  # walks in from there. The door is the zone's own exit location (WorldZone `exitLocationId`): Exo-Lab 83
-  # (1118) exits at WorldLocation2 20386, the pad below the dig, a marker of the zone around it (1017), 57 m
-  # from the lab's first marker on the same floor. The client walks to the zone's nearest marker on that
+  # walks in from there. The door is the zone's own exit location (WorldZone `exitLocationId`) where it is a
+  # marker of the zone around it (Exo-Lab 83's 20386 was one; its pad now lands on the lab's own pad, issue
+  # 1769, so none does at present). The client walks to the zone's nearest marker on that
   # floor and is in the zone there: it reports it (ClientZoneChange to a subzone of the map's zone is taken),
   # and the server finds it by the marker alone (`BezgelorProtocol.WorldZone.interior_at/3`, within 40 m and
   # 15 m of height of the zone's nearest marker). Any other landing is judged where it is.

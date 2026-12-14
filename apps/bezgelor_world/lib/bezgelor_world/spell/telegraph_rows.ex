@@ -166,6 +166,22 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
     {Map.get(td, :damageShapeEnum), for(i <- 0..5, do: Map.get(td, :"param0#{i}")), position, yaw}
   end
 
+  # Spells whose drawn rows overlap and still hit a unit once, however many of them hold it
+  # (spell4 id => basis). Retail evidence only, one spell at a time; the general rule stays.
+  @once_per_unit %{
+    # Evil Eye (Fragment Zero's prototypes): two cones (8 m 15 degrees, 6 m 90 degrees) and a 5 x 5
+    # square, all drawn, all phases, no 0x40 row. A retail video shows one hit per tick
+    # (10 (39)); counted per row it hit three times per tick.
+    56490 => "retail videos: one hit per tick (https://youtu.be/wUekYjjGdyI?t=257, https://youtu.be/LjaOFIiBE80?t=308)"
+  }
+
+  @doc """
+  Does the spell hit a unit once per execution even when the unit stands in several of its hit
+  areas? Only for the spells listed in `@once_per_unit`, each with retail evidence.
+  """
+  @spec once_per_unit?(non_neg_integer() | nil) :: boolean()
+  def once_per_unit?(spell4_id), do: Map.has_key?(@once_per_unit, spell4_id)
+
   @doc "Do the rows of identical geometry count as one target (no hidden row in the execution)?"
   @spec merge_identical?([Telegraph.t()]) :: boolean()
   def merge_identical?(hit_areas), do: not Enum.any?(hit_areas, &hidden?(&1.telegraph_damage))

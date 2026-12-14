@@ -185,13 +185,9 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
 
       bullets = Regex.scan(~r/^- (.+)$/m, page, capture: :all_but_first) |> List.flatten()
 
-      # (a grouped item's group is a bold line above its bullets on the page, not part of the bullet)
-      page_line = fn
-        %{field_kit: nil} = item -> Parser.line(item)
-        %{field_kit: version} = item -> "Field Kit #{version}: " <> Parser.line(item)
-      end
-
-      assert bullets == Enum.flat_map(entries, fn e -> Enum.map(items(e), page_line) end),
+      # (a grouped item's group is a bold line above its bullets on the page, not part of the bullet; the
+      # Field Kit's own changes are listed under a "Field Kit <version>" heading)
+      assert bullets == Enum.flat_map(entries, fn e -> Enum.map(items(e), &Parser.line/1) end),
              "docs/players/release-notes.md is stale: run python3 -I tools/release_notes.py"
 
       group_lines = Regex.scan(~r/^\*\*(.+)\*\*$/m, page, capture: :all_but_first) |> List.flatten()
@@ -199,8 +195,8 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
       expected_groups =
         for e <- entries,
             s <- e.sections,
-            run <- Enum.chunk_by(s.items, & &1.group),
-            group = hd(run).group,
+            run <- Enum.chunk_by(s.items, &page_group/1),
+            group = page_group(hd(run)),
             do: group
 
       assert group_lines == expected_groups,
@@ -209,6 +205,9 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
       refute page =~ "### Server"
     end
   end
+
+  defp page_group(%{field_kit: version}) when is_binary(version), do: "Field Kit #{version}"
+  defp page_group(item), do: item.group
 
   describe "malformed files are rejected" do
     test "not JSON, and not an array" do

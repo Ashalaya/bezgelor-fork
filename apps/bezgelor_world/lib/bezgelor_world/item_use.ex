@@ -23,6 +23,9 @@ defmodule BezgelorWorld.ItemUse do
     with %{} = item <- Inventory.get_item_by_guid(model, guid),
          {:ok, model} <- Inventory.use_item(model, item),
          {:ok, packets} <- Inventory.commit(model) do
+      # "You consumed a ..." (Achievement type 80)
+      BezgelorWorld.Progress.publish(character_id, {:item_consumed, item.item_id})
+
       for packet <- packets do
         {:ok, writer} = packet.__struct__.write(packet, PacketWriter.new())
         Connection.send_packet(connection, packet.__struct__.opcode(), PacketWriter.to_binary(writer))

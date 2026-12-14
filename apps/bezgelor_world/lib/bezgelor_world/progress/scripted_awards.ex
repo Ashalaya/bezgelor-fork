@@ -42,6 +42,14 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   type 12, `value` 6, zone 1414), with or without the challenge running
   (`for_touch/1`, `BezgelorWorld.Scripts.EverstarFlitterfly`).
 
+  Thayd, Crooked Corners: "The Big Cheese" (4245, type 12, zone 122, "You found the hidden shrine in
+  Thayd and kneeled before it") is advanced by the AchievementAdvance effect of Spell4 55422 ("Cheesy
+  Goodness - Thayd - Flavor Buff - DWS"), and no table says what casts that spell. The achievement's
+  text names the emote (/kneel, Emotes 20) and the shrine is the cheese of Crooked Corners (Creature2
+  52687, "Thayd Flavor - Cheese - DWS", the same author tag as the spell): a /kneel within the spell's
+  own range (Spell4 `max_range`, 10 m) of that unit casts 55422 on the player (`for_emote/1`, the zone's
+  `entity_emote`).
+
   A character whose quest log already shows the step that awards an achievement done keeps it too
   (`for_quest_log/1`): the characters who killed the Warbot before 1730 existed, and those who took
   3963 before 1296 did, get it at their next quest change or zone change.
@@ -73,6 +81,13 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
     28_977 => [3505]
   }
 
+  # Emotes id => {creature id, Spell4 id}: the spells a player's emote within the spell's range of a unit
+  # of that creature casts on the player
+  @emote_spells %{
+    # /kneel before the Thayd cheese: Cheesy Goodness, which advances "The Big Cheese" (4245)
+    20 => [{52_687, 55_422}]
+  }
+
   # {quest id, objective index} => achievements a character holding that quest step done has; index
   # nil: holding the quest (Accepted or Achieved).
   @held %{
@@ -99,6 +114,13 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   @doc "The scripted counters a player's touch of a unit of `creature_id` advances by one."
   @spec for_touch(non_neg_integer()) :: [non_neg_integer()]
   def for_touch(creature_id), do: Map.get(@touch_steps, creature_id, [])
+
+  @doc """
+  The `{creature id, Spell4 id}` pairs for emote `emote_id` (an Emotes id): the player who plays it
+  within the spell's `max_range` of a unit of that creature has the spell cast on them.
+  """
+  @spec for_emote(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
+  def for_emote(emote_id), do: Map.get(@emote_spells, emote_id, [])
 
   @doc "The achievement ids a character with quest log `log` holds by the steps it shows done."
   @spec for_quest_log(QuestLog.t()) :: [non_neg_integer()]

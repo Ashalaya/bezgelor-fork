@@ -38,6 +38,11 @@ defmodule BezgelorWorld.Group.Manager do
   def report(cid, snapshot), do: cast({:report, cid, snapshot})
 
   @doc "Run a client request: `Core.<fun>(state, args...)`."
+  def request(fun, [cid | _] = args) when fun in [:invite, :request_join] and is_list(args) do
+    # A shadow-muted player's invites and join requests go nowhere, without an answer.
+    if BezgelorWorld.Social.Moderation.shadowed?(cid), do: :ok, else: cast({:request, fun, args})
+  end
+
   def request(fun, args) when is_atom(fun) and is_list(args), do: cast({:request, fun, args})
 
   @doc "Group id of a character (ETS read), or nil."
@@ -215,6 +220,16 @@ defmodule BezgelorWorld.Group.Manager do
       {:ok, writer} = module.write(packet, PacketWriter.new())
       Connection.send_packet(pid, module.opcode(), PacketWriter.to_binary(writer))
     end
+  end
+
+  # Mentoring: the mentor's zone scales it (Zone.Instance.set_mentor_level/3).
+  defp deliver(core, {:mentor_level, cid, level}) do
+    with %{online: true, guid: guid, world_id: world_id} = p
+         when is_integer(guid) and is_integer(world_id) <- core.players[cid] do
+      BezgelorWorld.Zone.Instance.set_mentor_level({world_id, p[:instance_id] || 1}, guid, level)
+    end
+  catch
+    :exit, _ -> :ok
   end
 
   defp deliver(_core, {:zone, zone, packet}) do
