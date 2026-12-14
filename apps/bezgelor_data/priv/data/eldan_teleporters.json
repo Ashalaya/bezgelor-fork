@@ -102,7 +102,7 @@
    }
   },
   {
-   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table moved a player through either (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned open (Zone.Creatures @portal_doors). The way in: the trigger is the portal, 4 units round the prop's centre (the default pad radius; the trigger is a guess), and a player arrives on the exit marker 24295 (derived, as tools/teleporters/generate.py reads zone exits).",
+   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table moved a player through either (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned open (Zone.Creatures @portal_doors). The way in: the trigger is the portal, 4 units round the prop's centre (the default pad radius; the trigger is a guess), and a player arrives on the exit marker 24295 (derived, as tools/teleporters/generate.py reads zone exits), 5 units from the Drain Exit pad, the way out, inside its trigger.",
    "from": {
     "position": [
      -2648.986,
@@ -135,9 +135,9 @@
      -2942.663
     ],
     "position": [
-     -2525.122,
-     -858.983,
-     -2942.663
+     -2526.502,
+     -861.012,
+     -2947.482
     ],
     "rotation": [
      -2.8681,
@@ -183,9 +183,9 @@
      -3147.411
     ],
     "position": [
-     -2649.159,
-     -858.142,
-     -3147.411
+     -2648.986,
+     -858.136,
+     -3146.133
     ],
     "rotation": [
      0.2114,

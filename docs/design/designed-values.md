@@ -6633,7 +6633,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   one with a portal in its frame); the portal is a trigger 4 units round the portal prop's centre that lands on 24295
   (`water-temple:in`); the Drain Exit pad is a trigger 11.25 units round the pad (its display's hitRadius 15.0 times
   its modelScale 0.75, the rule of the temple's other pads), which holds 24295, and lands on 24552, inside the
-  portal's trigger (an arrival does not fire a pad; `water-temple:out`). Both pads are on; there is no switch. Where:
+  portal's trigger (an arrival does not fire a pad; `water-temple:out`). The way in lands 5 m off the drain pad, on the
+  exit marker (`teleporters_test.exs` `@lands_off_pad`). Both pads are on; there is no switch. Where:
   `eldan_teleporters.json` (rule designed, kept by `tools/teleporters/generate.py`), `zone/creatures.ex`,
   `test/bezgelor_world/zone/sunken_temple_test.exs`. Status: derived (both ends) / designed (the open door) / guess
   (the triggers' positions and sizes).
