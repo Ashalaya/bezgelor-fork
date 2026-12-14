@@ -24,11 +24,35 @@ defmodule BezgelorWorld.Quest.SylvanTestOfHeartTest do
     # (two moves: one move credits at most 8 of the delivery's 10)
     {player, _out} = PlayerQuests.moved(player, 51, @roots)
     {player, _out} = PlayerQuests.moved(player, 51, @roots)
-    Enum.find(QuestLog.active(player.quests), &(&1.id == @quest))
+    quest(player)
   end
+
+  defp quest(player), do: Enum.find(QuestLog.active(player.quests), &(&1.id == @quest))
 
   test "delivering at the roots achieves the quest" do
     assert %{state: 2, objectives: [1, 1, 10, 5, 5]} = deliver()
+  end
+
+  # GitHub #1092 (reports 1952 and 1953, filed on a build before the tallies above): the whole quest
+  # after the talk with Yaenna, through the normal moves. "Jump through Primal Life Energy" (12888) has no
+  # unit to use (no `data`, no TargetGroup) and is done at its marker, WorldLocation2 25910 (radius 10);
+  # then the delivery at the two root markers.
+  @energy {2799.959, -882.095, -2524.604}
+  @second_roots {2813.123, -883.068, -2468.413}
+
+  test "after the talk with Yaenna, collecting and delivering the energy achieves the quest" do
+    player = %{
+      character: %{id: nil, level: 10},
+      quests: QuestLog.new([%{id: @quest, state: 1, objectives: [1, 0, 0, 0, 0]}]),
+      guid: 1
+    }
+
+    {player, _out} = PlayerQuests.moved(player, 51, @energy)
+    assert %{state: 1, objectives: [1, 1 | _]} = quest(player)
+
+    {player, _out} = PlayerQuests.moved(player, 51, @roots)
+    {player, _out} = PlayerQuests.moved(player, 51, @second_roots)
+    assert %{state: 2, objectives: [1, 1, 10, 5, 5]} = quest(player)
   end
 
   test "switched off, the two hidden steps stay open" do
