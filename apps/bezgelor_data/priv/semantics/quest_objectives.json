@@ -914,6 +914,27 @@
      "match": "id == 12_905",
      "issue": "#1778",
      "reason": "Workaround: the Bonebound Totem stall in A Meeting in Darkness."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@designed_casts",
+     "ids": [
+      10594,
+      10595,
+      10596,
+      10597
+     ],
+     "issue": "#1725",
+     "reason": "Designed link, our choice and not retail evidence (docs/design/designed-values.md, Quest abilities): the four cannon steps of No Refunds (6779), ActivateEntity objectives with nothing to use, each name a prototype Spell4 that no table grants (34887, 35581, 35582, 35627, \"Prototype Veggie Cannon N.0 - Q6779\"); the step's tracker ability is that spell and its cast does the step (Scripts.NoRefunds). A rule that links a granted-by-nothing spell to the objective that names it would remove the entry."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@wide_stand_ins",
+     "ids": [
+      22274
+     ],
+     "issue": "#1585",
+     "reason": "Designed width of a stand-in's column: the return to Mesmer Radu (Show and Tell 4766, personal unit 22274) counts from 5.0 m, not the model's 3.2 m column, because players talking to him stand 3.9 to 4.2 m away (reports at that step); the flames and the totem keep their columns. Switch stand_in_reach_wide."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",
