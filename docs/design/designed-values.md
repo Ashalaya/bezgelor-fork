@@ -3632,12 +3632,26 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `Zone.Instance` (`step_bars/2`, `step_bars_left/2`, `bar_button`). Status: designed, not checked in a
   client. Client check: that bar 138 appears in slot 0 as shown, that a press of the Threaten With Buzzbing button is the
   one the client sends for step 1, and what a zone change does to a shown bar (it is hidden on leave here).
+- **The demonstrations of Training the XAS** (2026-12-14, GitHub #966): "Demonstrate proper weapon skills to the XAS
+  Researchers" (Training the XAS 4621, QuestObjective 6342, ActivateEntity, data 0, count 5, TargetGroup 1624 = XAS
+  Researcher 16950, 16951, no activate spell, gossip or prompt). The client holds the step's tools: Spell4 26544 "Q4621 -
+  Instruct XAS - Action Bar" sets ActionBarShortcutSet 131, whose buttons are 26541 Demonstrate Cleaning, 26542
+  Demonstrate Loading and 26543 Demonstrate Aiming (range 10 m, each only a RavelSignal to retail's server script). No
+  client table grants 26544, so the step could not be begun. Our rule, the one of Show and Tell's illusions: while 6342
+  is the open step, a player within 20 m of a live researcher is shown bar 131 in slot 0 (`Zone.StepBars`), and any of
+  the three demonstrations cast at a researcher within 10 m (the spells' range) counts that researcher, once; the
+  researcher stays in view (`Quest.ZoneAbilities`, `@alike`, `@aimed`). The tracker's button for the step is
+  Demonstrate Cleaning. Not retail: the client's texts give each researcher one problem ("I think my gun's jammed",
+  154200; "How do I reload this thing?", 154201; "I just can't seem to hit anything!", 154214) and a wrong answer ("No,
+  that's not what I need help with.", 154221), so retail's script most likely counted only the demonstration that
+  matched the researcher's problem; which researcher had which problem is in no table. Status: designed, not checked in
+  a client. Client check: that bar 131 appears as shown and that its presses arrive as casts at the targeted researcher.
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant
   Jayna" (Taken Away 4508, QuestObjective 6159) and "Listen to Varonia Cazalon" (Trial of Courage 6339, 9737 and 14639)
   are ActivateEntity steps on units the client offers nothing on (no activate spell, prompt or gossip), the shape the
   inert-step rule completes by coming up to the unit for quests up to level 15. These three steps (units 16595 and
   28198) get it above that level, by id. Training the XAS (4621, 6342, count 5, "demonstrate weapon skills") is not
-  listed. Where:
+  listed: it is done with its demonstrations bar (above, "The demonstrations of Training the XAS"). Where:
   `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
 - **"Meet with Avra Darkos" listed** (2026-12-12, no reports; players stop at this step):
   The Emissary (5263, level 23), QuestObjective 7655, is an ActivateEntity whose TargetGroup 7593 is Avra Darkos 21678,

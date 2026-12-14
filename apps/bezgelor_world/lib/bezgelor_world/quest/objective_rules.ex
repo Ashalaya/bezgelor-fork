@@ -1080,7 +1080,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # "Check on Research Assistant Jayna" (Taken Away 4508, 6159; reports 1059, 1457) and "Listen to Varonia
   # Cazalon" (Trial of Courage 6339, 9737 and 14639; reports 934, 1836): ActivateEntity steps on units the client
   # offers nothing on, so as it stands nobody can do them. Training the XAS (4621, 6342: demonstrate weapon
-  # skills, count 5) is not listed. "Meet with Avra Darkos" (The Emissary 5263, QuestObjective 7655, level 23):
+  # skills, count 5) is not listed: it is done with its demonstrations bar (`Zone.StepBars`). "Meet with Avra Darkos" (The Emissary 5263, QuestObjective 7655, level 23):
   # Avra Darkos 21678, no activate spell or gossip, Beloved to the Exile (167 -> 171, level 10), the step after
   # objectives 0-2; no reports, but players stop at this step.
   # Designed (docs/design/designed-values.md, Quests).

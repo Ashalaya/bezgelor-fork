@@ -14,8 +14,13 @@ defmodule BezgelorWorld.Zone.StepBars do
   cast of theirs (`BezgelorWorld.Zone.Instance`). The zone keeps the bar it showed as `:step_bar` in the
   player's info, so a bar is only sent when it changes, and a new session starts with none.
 
+  Training the XAS (4621), step 1, "Demonstrate proper weapon skills to the XAS Researchers" (QuestObjective
+  6342): ActionBarShortcutSet 131, the three demonstrations (26541 to 26543), set by Spell4 26544 "Q4621 - Instruct
+  XAS - Action Bar", which no client table grants. A bar's `creature` is one Creature2 or a list of them (the
+  researchers are 16950 and 16951).
+
   The reach (20 m) and the bar's slot (0) are designed, not client data (docs/design/designed-values.md,
-  "Show and Tell").
+  "Show and Tell", "Training the XAS").
   """
 
   alias BezgelorWorld.Quest.QuestLog
@@ -28,6 +33,14 @@ defmodule BezgelorWorld.Zone.StepBars do
       creature: 17_621,
       shortcut_set: 0,
       set: 138,
+      reach: 20.0
+    },
+    %{
+      quest: 4_621,
+      index: 1,
+      creature: [16_950, 16_951],
+      shortcut_set: 0,
+      set: 131,
       reach: 20.0
     }
   ]
@@ -85,6 +98,7 @@ defmodule BezgelorWorld.Zone.StepBars do
   end
 
   defp wanted?(bar, log, near?) do
-    QuestLog.objective_active?(log, bar.quest, bar.index) and near?.(bar.creature, bar.reach)
+    QuestLog.objective_active?(log, bar.quest, bar.index) and
+      Enum.any?(List.wrap(bar.creature), &near?.(&1, bar.reach))
   end
 end
