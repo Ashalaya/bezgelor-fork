@@ -12,11 +12,22 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSkeechKillsTest do
 
   @event 680
   @skeech [67_516, 67_518, 67_519, 67_520]
+  @veteran_skeech [69_629, 69_630, 69_631, 69_632]
 
   defp zone, do: shiphand_zone(FragmentZero, FragmentZero.Event, @event)
 
-  defp alive_skeech(zone) do
-    for id <- @skeech,
+  defp veteran_zone,
+    do:
+      start_zone(
+        scripts: [
+          {:map, :all, FragmentZero, nil},
+          {:public_event, [@event], FragmentZero.Event, nil}
+        ],
+        instance: %{kind: :expedition, owner: nil, difficulty: 1, defeated: []}
+      )
+
+  defp alive_skeech(zone, ids \\ @skeech) do
+    for id <- ids,
         c <- creatures_of(zone, id, {0.0, 0.0, 0.0}, 100_000.0),
         c.ai.state != :dead,
         do: c
@@ -38,8 +49,7 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSkeechKillsTest do
     end
   end
 
-  defp start do
-    zone = zone()
+  defp start(zone \\ zone()) do
     player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_701)
     flush()
     assert eventually(fn -> event(zone, @event) end, 3_000)
@@ -100,6 +110,24 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSkeechKillsTest do
       damage(zone, c.entity.guid, player_guid(), 100_000_000)
 
       assert eventually(fn -> objective(zone, @event, 4416).count == before + n end, 5_000),
+             "after #{n} kills: #{inspect(objective(zone, @event, 4416))}"
+    end
+  end
+
+  # On veteran the hordes are the veteran rows (69629-69632, the "Veteran Fragment Zero" twins of 67516-67520), which no
+  # TargetGroup lists: the objective counts them as it counts the normal rows.
+  test "on veteran, the veteran Skeech count for Eliminate Skeech" do
+    {zone, _player} = start(veteran_zone())
+
+    for _ <- 1..2, do: trigger(zone, "FragmentZero", :on_timer, [{:wave, "hordes"}, nil])
+    assert eventually(fn -> length(alive_skeech(zone, @veteran_skeech)) == 6 end, 5_000)
+    assert alive_skeech(zone) == []
+
+    for n <- 1..6 do
+      [c | _] = alive_skeech(zone, @veteran_skeech)
+      damage(zone, c.entity.guid, player_guid(), 100_000_000)
+
+      assert eventually(fn -> objective(zone, @event, 4416).count == n end, 5_000),
              "after #{n} kills: #{inspect(objective(zone, @event, 4416))}"
     end
   end
