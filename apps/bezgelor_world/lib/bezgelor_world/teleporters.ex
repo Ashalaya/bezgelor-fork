@@ -199,7 +199,8 @@ defmodule BezgelorWorld.Teleporters do
 
   @doc """
   Is this pad held off? A record the data marks `default_off` (a hand-written pad whose landing waits for the
-  owner: the Squirg Cave pair, whose landing stands 50 m above the cave floor) is off unless
+  owner; none today: the Squirg Cave pair was, until the captured eggs round its landing showed the tunnel's floor
+  there, #2078) is off unless
   `config :bezgelor_world, :teleporters_on, [id]` names it; a door's marker trigger (`<id>@marker`) goes with it.
   Every other pad is never held off here. The switch reads only `teleporters_on`, so turning these on changes no
   other pad.
