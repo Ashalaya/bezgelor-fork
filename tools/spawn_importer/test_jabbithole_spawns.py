@@ -94,3 +94,33 @@ class Build(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Worlds(unittest.TestCase):
+    def zone(self, world_id, n):
+        return {"world_id": world_id, "zone_name": str(world_id), "creature_spawns": [{"id": n}],
+                "resource_spawns": [], "object_spawns": []}
+
+    def test_a_run_replaces_its_world_and_keeps_the_others(self):
+        doc = {"zone_spawns": [self.zone(1421, 1), self.zone(2979, 1)],
+               "skipped": [{"jh_id": 1, "reason": "x"}, {"jh_id": 2, "reason": "y", "world_id": 2979}]}
+        zones, skipped = js.merge(doc, self.zone(2979, 2), [{"jh_id": 3, "reason": "z", "world_id": 2979}])
+        self.assertEqual([(z["world_id"], z["creature_spawns"][0]["id"]) for z in zones], [(1421, 1), (2979, 2)])
+        self.assertEqual([e["jh_id"] for e in skipped], [1, 3])
+
+    def test_a_new_world_is_added_in_order(self):
+        zones, _ = js.merge({"zone_spawns": [self.zone(2979, 1)], "skipped": []}, self.zone(1421, 1), [])
+        self.assertEqual([z["world_id"] for z in zones], [1421, 2979])
+
+    def test_another_world_s_left_out_entries_name_it(self):
+        self.assertEqual(js.tag({"jh_id": 1}, 2979), {"jh_id": 1, "world_id": 2979})
+        self.assertEqual(js.tag({"jh_id": 1}, 1421), {"jh_id": 1})
+
+    def test_the_quests_of_the_world_placed_choose_the_row(self):
+        extract = {"jh_creatures": [{"id": "5", "name": "Guard", "creature_type": "NonPlayer"}],
+                   "creature2": [{"jh_id": 5, "candidates": [candidate(1), candidate(2)]}],
+                   "quest_creatures": [{"creature2_id": 2, "role": "giver", "quest_id": 9}],
+                   "sightings": [{"location_type": "Creature", "location_id": 5, "x": 1, "y": -900, "z": 1,
+                                  "bounds_zone_id": 4197, "last_seen_in": "7"}]}
+        zone, _ = js.build(extract, world_id=2979, zone_name="Star-Comm Basin")
+        self.assertEqual((zone["world_id"], zone["creature_spawns"][0]["creature_id"]), (2979, 2))

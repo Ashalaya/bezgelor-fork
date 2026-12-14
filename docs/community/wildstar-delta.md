@@ -677,7 +677,7 @@ Where open-world creatures stand and walk: NexusForever imports and hand-written
 |---|---|---:|---:|---:|---:|---|
 | Patrol paths | `patrol_paths.json` | 1 | 0 | 0 | 1 | Hand-written placeholder patrol routes with no source in the client tables. |
 | Creature spawns | `creature_spawns.json` | 1 | 1 | 0 | 0 | NexusForever world database (retail captures), converted by tools/spawn_importer/nexusforever_converter.py. |
-| Creature spawns jabbithole | `creature_spawns_jabbithole.json` | 1 | 0 | 1 | 0 | Farside (world 1421), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a... |
+| Creature spawns jabbithole | `creature_spawns_jabbithole.json` | 1 | 0 | 1 | 0 | Farside (world 1421) and Star-Comm Basin (world 2979), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by... |
 | Entity splines | `entity_splines.json` | 1 | 1 | 0 | 0 | NexusForever world database spline assignments (tools/import_entity_splines.py). |
 
 ### Creature unit flags
