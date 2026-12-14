@@ -9,8 +9,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
       Lightning Strike on a random player and Thunder Cross (interruptible,
       interrupt armor 2: reference [BW]).
     * **Phase 2**: he disarms the group (Static Discharge 26633), puts up his
-      barrier (Sonic Barrier 36601) and is invulnerable. A Lightning Strike that
-      lands within its 5 m circle (TelegraphDamage 1829, derived) of a Channeler
+      barrier (Sonic Barrier 36601) and is invulnerable. A Lightning Strike's
+      circle follows its player for the 2 s cast and is then dropped where they
+      stand; 1.5 s later it lands (proxies 39935 / 63331, derived; [DU]). One
+      that lands within its 5 m circle (TelegraphDamage 1829, derived) of a Channeler
       breaks that Channeler's barrier for 8.5 s (Spell4 63171 Vulnerability,
       derived): the group kills them one by one. Each death adds a ring of Static
       Wisps (counts reference; radii and speeds guess). A strike that hits no
@@ -42,9 +44,12 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
   @channelers [17_173, 34_702]
   @wisp %{"normal" => 36_598, "veteran" => 67_379}
   @channeler %{"normal" => 17_173, "veteran" => 34_702}
-  # TelegraphDamage 1829: circle r5; Spell4 38751 cast 2 s (derived).
+  # TelegraphDamage 1829 / 2332 / 9467: circles r5. Spell4 38751 casts 2 s with its circle on the player, then
+  # proxies 39935 (players) and 63331 (the Channelers: SpellForceRemove 26613) at the player: each a 1.5 s cast,
+  # so the strike is dropped where the player stands 2 s in and lands 1.5 s later (derived).
   @strike_radius 5.0
-  @strike_land_ms 2_000
+  @strike_drop_ms 2_000
+  @strike_land_ms 1_500
   # Wisp rings per Channeler death: {count (reference [BW]/[DU]), radius, speed} (radius and speed guess).
   @rings [{2, 24.0, 4.0}, {5, 32.0, 5.0}, {1, 6.0, 2.0}, {1, 14.0, 3.0}]
   # The four Channeler posts (WorldLocation2 28625-28628, derived positions; their use is a guess).
@@ -58,7 +63,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.merge(state(ctx), %{down: 0, strike: nil})} end)
   end
 
-  # A Lightning Strike cast by the rotation: remember where it will land.
+  # A Lightning Strike cast by the rotation: its circle follows the player until the cast ends, then it is
+  # dropped where they stand ([DU]: "the circle will stop follow you and will be dropped at your last position").
   @impl true
   def on_timer({:ability, _} = name, data, ctx) do
     result = super(name, data, ctx)
@@ -66,15 +72,22 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     Encounter.chain(result, ctx, fn ctx ->
       case Enum.find(ctx_actions(result), &match?({:cast, :self, @lightning_strike, _}, &1)) do
         {:cast, :self, _, target} ->
-          case target_position(ctx, target) do
+          case target_guid(ctx, target) do
             nil -> :ok
-            position -> [{:timer, :strike_land, @strike_land_ms, position}]
+            guid -> [{:timer, :strike_drop, @strike_drop_ms, guid}]
           end
 
         nil ->
           :ok
       end
     end)
+  end
+
+  def on_timer(:strike_drop, guid, ctx) do
+    case target_position(ctx, guid) do
+      nil -> :ok
+      position -> [{:timer, :strike_land, @strike_land_ms, position}]
+    end
   end
 
   def on_timer(:strike_land, position, ctx) do
@@ -107,9 +120,12 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     end
   end
 
-  defp target_position(ctx, :target) do
-    with %{target: guid} when is_integer(guid) <- owner(ctx), do: target_position(ctx, guid), else: (_ -> nil)
+  defp target_guid(ctx, :target) do
+    with %{target: guid} when is_integer(guid) <- owner(ctx), do: guid, else: (_ -> nil)
   end
+
+  defp target_guid(_ctx, guid) when is_integer(guid), do: guid
+  defp target_guid(_ctx, _), do: nil
 
   defp target_position(ctx, guid) when is_integer(guid) do
     case Context.player(ctx, guid) do

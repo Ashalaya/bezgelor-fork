@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Why.Objective do
 
   alias BezgelorData.{Names, Store}
   alias BezgelorWorld.BugReport.{Context, KnownIssues}
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, ZoneAbilities}
   alias BezgelorWorld.TeleportShortcuts
   alias BezgelorWorld.Why.{Hidden, Item, Quest}
 
@@ -267,6 +267,14 @@ defmodule BezgelorWorld.Why.Objective do
   end
 
   # -- what it counts --------------------------------------------------------------------------
+
+  # Vital Harvest's farmers have no activation prompt. The tracker supplies the toss.
+  defp counts_text(%{id: 9447} = o, _ids) do
+    range = o.id |> ZoneAbilities.spell_for() |> ZoneAbilities.radius() |> round()
+
+    {"After collecting Fresh Bingberries, target an unfed Famished Farmer within #{range} m. " <>
+       "Use Bingberry Toss on the quest tracker.", false}
+  end
 
   defp counts_text(o, ids) do
     cond do

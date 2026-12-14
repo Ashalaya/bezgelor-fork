@@ -9,14 +9,15 @@ defmodule BezgelorWorld.BugReport.Bead do
 
   Labels: `player-report`, `area-<area>`, `source-<chat|client_window|field_kit>`, `realm-<id>` (the
   server instance it was filed on, docs/design/instances.md), `instance-<label>` when that is this
-  node's realm and it has a label (`instance-testing`), and `quest-<id>` when the report names a quest.
+  node's realm and it has a label (`instance-testing`), and `quest-<id>` or `challenge-<id>`
+  when the report names one.
   The description's first line names the server too. The external reference `bugreport:<id>` links the bead to the report and
   lets the sync job find a bead it created before a crash.
   """
 
   alias BezgelorCore.Realm
   alias BezgelorDb.Schema.BugReport
-  alias BezgelorWorld.BugReport.Categories
+  alias BezgelorWorld.BugReport.{Categories, Challenges}
 
   @issue_text %{
     "didnt_count" => "an objective did not count",
@@ -56,9 +57,12 @@ defmodule BezgelorWorld.BugReport.Bead do
   @doc "The labels of a report's bead."
   def labels(%BugReport{} = r) do
     ["player-report", "area-#{r.area}", "source-#{String.replace(r.source, "_", "-")}"] ++
-      realm_labels(r) ++
-      if(r.quest_id, do: ["quest-#{r.quest_id}"], else: [])
+      realm_labels(r) ++ subject_labels(r)
   end
+
+  defp subject_labels(%{context: %{"challenge" => %{"id" => id}}}), do: ["challenge-#{id}"]
+  defp subject_labels(%{quest_id: id}) when is_integer(id), do: ["quest-#{id}"]
+  defp subject_labels(_), do: []
 
   defp realm_labels(r) do
     realm_id = BugReport.realm_id(r)
@@ -82,6 +86,13 @@ defmodule BezgelorWorld.BugReport.Bead do
   def title(%BugReport{} = r) do
     what =
       cond do
+        r.area == "challenge" ->
+          subject =
+            Challenges.label(get_in(r.context, ["challenge"])) || Categories.area_label(r.area)
+
+          name = get_in(r.context, ["character", "name"]) || r.character_name
+          "#{subject}: #{first_words(scrub(r.description, name), 60)}"
+
         title = get_in(r.context, ["quest", "title"]) -> "Quest #{title}: #{issue(r)}"
         r.area == "combat" and ability(r) != nil -> "Ability #{ability(r)}: #{first_words(r.description, 60)}"
         true -> "#{Categories.area_label(r.area)}: #{first_words(r.description, 70)}"
@@ -119,6 +130,7 @@ defmodule BezgelorWorld.BugReport.Bead do
       "",
       "Who and where: " <> who(ctx),
       quest(ctx),
+      challenge(ctx),
       target(ctx),
       casts(ctx),
       server(ctx),
@@ -170,6 +182,14 @@ defmodule BezgelorWorld.BugReport.Bead do
   end
 
   defp quest(_), do: nil
+
+  defp challenge(%{"challenge" => %{} = c}),
+    do: "Challenge: #{Challenges.label(c)}, #{Challenges.summary(c)}"
+
+  defp challenge(_), do: nil
+
+  # The player targeted at submission is only visible to staff in the portal.
+  defp target(%{"target" => %{"kind" => "player"}}), do: nil
 
   defp target(%{"target" => %{} = t}),
     do: "Target: #{t["name"] || "unknown"} (creature #{t["creature_id"]}, level #{t["level"]}, health #{t["health"]}/#{t["max_health"]})"

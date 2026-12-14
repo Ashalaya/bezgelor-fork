@@ -7,6 +7,9 @@ defmodule BezgelorCore.AmbientEmotes do
   (the creature slept, fought or was dead) is drawn again instead of played, so a camp does
   not emote in unison when a player returns. Designed (docs/design/designed-values.md).
   `rand` returns a float in [0, 1).
+
+  An emote that changes the stand state is held by the client until the stand state changes again, so a played
+  emote is followed by the creature's return to its idle stand state after `hold_ms/1`.
   """
 
   @type entry :: %{gap_ms: pos_integer(), emotes: [{pos_integer(), pos_integer()}]}
@@ -21,6 +24,15 @@ defmodule BezgelorCore.AmbientEmotes do
   def step(next_at, _gap, _now, _rand), do: {:wait, next_at}
 
   defp first(gap, now, rand), do: now + 1 + trunc(rand.() * gap)
+
+  @hold_cap_ms 3_000
+
+  @doc """
+  How long a played emote is held before the creature is put back to its idle stand state: 3 s, or half the gap when
+  that is shorter, so it is over before the next one is due. Designed (docs/design/designed-values.md).
+  """
+  @spec hold_ms(pos_integer()) :: pos_integer()
+  def hold_ms(gap), do: min(@hold_cap_ms, max(div(gap, 2), 1))
 
   @doc "An emote of `entry`, picked by weight."
   @spec pick(entry(), (-> float())) :: pos_integer()

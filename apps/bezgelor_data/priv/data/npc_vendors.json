@@ -820,6 +820,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 882,
+      "creature_id": 10004,
+      "vendor_type": "deradune_rep",
+      "affiliation_id": 548,
+      "name_text_id": 93147,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 92,
       "creature_id": 10005,
       "vendor_type": "armor",

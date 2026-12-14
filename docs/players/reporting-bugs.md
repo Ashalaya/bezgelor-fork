@@ -21,7 +21,7 @@ You:  /c bug
 Game: Let's report a problem. Which part of the game is it about?
       1. Quest  2. Combat or an ability  3. An item or a vendor
       4. A character in the world (NPC or creature)  5. Housing
-      6. Crafting  7. PvP or an instance  8. Something else
+      6. Crafting  7. PvP or an instance  8. Challenges  9. Something else
 You:  /c bug 1
 Game: Which quest is it?
       1. Reporting for Duty
@@ -36,6 +36,16 @@ You:  /c bug I killed three yetis and the tracker still says 0
 Game: Here is your report. ... You wrote: I killed three yetis and the tracker still says 0
       Thank you! Your report (number 12) was sent to the developers.
 ```
+
+### Report a Challenge
+
+1. Type `/c bug`, then `/c bug 8` for **Challenges**.
+2. If a list appears, choose the Challenge by number. Active Challenges appear first.
+   Type `/c bug 0` to skip the choice if yours is missing or you are unsure.
+3. Describe the problem, for example `/c bug The timer ended with 20 seconds left`.
+   Include the name if you skipped the list.
+
+**Something else** is now option 9.
 
 ### Everything you can type
 
@@ -123,6 +133,7 @@ To find the problem, a report automatically includes:
 
 - your character (class, level, race, faction), where you are, and the server version;
 - the quest you picked, with each objective's progress;
+- the Challenge you picked, with its progress, tier and time left if it is still running when you send the report;
 - what you're targeting (which creature, its level and health);
 - the last ten abilities you used;
 - what happened to your character in the last minute (for example kills, damage, quest updates)
