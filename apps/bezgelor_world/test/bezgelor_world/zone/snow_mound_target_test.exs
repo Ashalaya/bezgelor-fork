@@ -9,7 +9,9 @@ defmodule BezgelorWorld.Zone.SnowMoundTargetTest do
   """
   use ExUnit.Case, async: false
 
-  alias BezgelorWorld.Zone.InstanceHooks
+  import Bitwise
+
+  alias BezgelorWorld.Zone.{Creatures, InstanceHooks}
 
   setup do
     on_exit(fn -> Application.delete_env(:bezgelor_world, :snow_mound_target) end)
@@ -20,6 +22,33 @@ defmodule BezgelorWorld.Zone.SnowMoundTargetTest do
     assert InstanceHooks.entity_types(51) == %{25_165 => 0}
     assert InstanceHooks.entity_types(3460) == %{73_494 => 0}
     assert InstanceHooks.entity_types(22) == %{}
+  end
+
+  test "in world 51 the mound comes with UI flags the client can pick it with (no 0x80)" do
+    # The client's mouse pick (filter 0x1403a2290) skips a unit with a Creature2 row when
+    # 0x14046c6a0 says so: its state word is not 2 (no AnimState prerequisite), uiFlags has 0x80,
+    # and it has none of the path activations. The mound's row is uiFlags 0xAF with no
+    # prerequisite and no activation, so without the ServerUnitFlags below it can never be
+    # selected, whatever its entity type, and Build Snowlopp stops at "target required".
+    {_count, zone} =
+      InstanceHooks.load_spawns(%{zone_id: 51, zone_data: %{}, zone_creatures: Creatures.new(51)})
+
+    mound = Enum.find(Map.values(zone.creatures), &(&1.entity.creature_id == 25_165))
+    assert mound, "Avanti's Snow Mound is not spawned in world 51"
+
+    {:ok, row} = BezgelorData.Store.get_creature_full(25_165)
+    assert (row.uiFlags &&& 0x80) != 0
+
+    packets = BezgelorProtocol.CreatureView.packets_for(mound)
+
+    assert {:server_unit_flags, bin} = List.keyfind(packets, :server_unit_flags, 0),
+           "no ServerUnitFlags for the mound"
+
+    <<guid::little-32, flags::little-32, ui_flags::little-32>> = bin
+    assert guid == mound.entity.guid
+    assert flags == row.flags
+    assert (ui_flags &&& 0x80) == 0
+    assert ui_flags == (row.uiFlags &&& bnot(0x80))
   end
 
   test "the switch snow_mound_target: false keeps the captured Simple entity" do
