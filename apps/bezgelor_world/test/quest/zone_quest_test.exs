@@ -543,4 +543,35 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
 
     drain_and_check()
   end
+
+  # #1134: report 669 had 5593 accepted with the Scrab objective (8248) at 3/4 when an
+  # Exile Mine "did nothing". With the Scrab kills under way the mine still disarms and
+  # credits the Disarm objective (8247).
+  test "an Exile Mine disarms while the Scrab objective is under way", %{
+    zone: zone,
+    world_id: w
+  } do
+    conn = fake_connection()
+
+    MemoryStore.save_quest(@character_id, %{
+      id: 5593,
+      state: 1,
+      flags: 2,
+      objectives: [0, 3],
+      reset: nil
+    })
+
+    mine = spawn_creature(w, 24_251, @durek_pos, 100, %{faction1: 219, faction2: 219})
+    guid = enter(zone, conn)
+    BezgelorWorld.CreatureViewers.add(mine, conn)
+
+    Instance.activate_unit(zone, guid, mine)
+
+    assert %{quest_id: 5593, index: 0, completed: 1} =
+             receive_packet(:server_quest_objective_update, 4_000)
+
+    assert %{quests: %{5593 => %{state: 1, objectives: [1, 3]}}} = MemoryStore.dump(@character_id)
+
+    drain_and_check()
+  end
 end
