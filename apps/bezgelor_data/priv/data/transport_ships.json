@@ -293,6 +293,40 @@
    "basis": "WorldLocation2 49948 is in the place a quest's text sends the player to. The world has no captured units. No table links the marker to the ship. Chosen among the candidate markers in a client test on 2026-12-03. No way back: the zone has no ship home, so a player leaves by recall (the bind point, set at a capital terminal)."
   },
   {
+   "creature": 44777,
+   "faction": 167,
+   "to": {
+    "world_location": 36732
+   },
+   "provenance": "derived",
+   "basis": "Farside's Ship to Thayd (Exile): its own activate spell (Spell4 44078 \"Transportation - To Thayd EXILE\") teleports to WorldLocation2 36732, Spaceport Horizon in Thayd. The unit also stands at Arcterra's arrival as that one-way ship's way back (tools/transport_returns), 121 m from its departure (#309)."
+  },
+  {
+   "creature": 67492,
+   "to": {
+    "world_location": 36743
+   },
+   "provenance": "derived",
+   "basis": "the Teleport effect of the client's older spell for the same trip (Spell4 42161) names WorldLocation2 36743. That the later ship kept it is an assumption. Chosen among the candidate markers in a client test on 2026-12-03. Offered since 2026-12-14 (#309): Farside has its units (#1757) and a ship home at each landing (44777, 44779), seen by Jabbithole's users about 40 m from it."
+  },
+  {
+   "creature": 67487,
+   "to": {
+    "world_location": 36742
+   },
+   "provenance": "derived",
+   "basis": "the Teleport effect of the client's older spell for the same trip (Spell4 44076) names WorldLocation2 36742. That the later ship kept it is an assumption. Chosen among the candidate markers in a client test on 2026-12-03. Offered since 2026-12-14 (#309): Farside has its units (#1757) and a ship home at each landing (44777, 44779), seen by Jabbithole's users about 40 m from it."
+  },
+  {
+   "creature": 44779,
+   "faction": 166,
+   "to": {
+    "world_location": 36729
+   },
+   "provenance": "derived",
+   "basis": "Farside's Ship to Illium (Dominion): its own activate spell (Spell4 44079 \"Transportation - To Illium DOMINION\") teleports to WorldLocation2 36729, Spaceport Alpha in Illium (#309)."
+  },
+  {
    "creature": 46185,
    "faction": 167,
    "world_change": true,
@@ -388,41 +422,8 @@
    },
    "provenance": "derived",
    "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 70783 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
-  },
-  {
-   "creature": 44777,
-   "faction": 167,
-   "to": {
-    "world_id": 51,
-    "zone_id": 0,
-    "position": [
-     3999.56,
-     -803.212,
-     -2322.35
-    ],
-    "yaw": 0.0
-   },
-   "provenance": "derived",
-   "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 70782 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
   }
  ],
- "held_back_reason": "These zones have no captured units and no ship back, so a player who went there could only leave by recall. Farside (67492, 67487) stays held back: no landing was tested there. Move an entry to `ships` when its zone has a way back.",
- "held_back": [
-  {
-   "creature": 67492,
-   "to": {
-    "world_location": 36743
-   },
-   "provenance": "derived",
-   "basis": "the Teleport effect of the client's older spell for the same trip (Spell4 42161) names WorldLocation2 36743. That the later ship kept it is an assumption. Chosen among the candidate markers in a client test on 2026-12-03."
-  },
-  {
-   "creature": 67487,
-   "to": {
-    "world_location": 36742
-   },
-   "provenance": "derived",
-   "basis": "the Teleport effect of the client's older spell for the same trip (Spell4 44076) names WorldLocation2 36742. That the later ship kept it is an assumption. Chosen among the candidate markers in a client test on 2026-12-03."
-  }
- ]
+ "held_back_reason": "Ships whose destination is known but which are not offered yet. Move an entry to `ships` when its zone has a way back.",
+ "held_back": []
 }

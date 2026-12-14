@@ -453,7 +453,7 @@
    "respawn_time_ms": 0,
    "quest_id": 0,
    "role": "scenery",
-   "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70782 arrives here; the unit (Creature2 44777, a client portal row the captures do not use, whose client row is drawn and clickable for faction 167 from level 48, the departure's own gate) stands 3 m from the arrival and returns the player to the departure unit 70782's spot. Placement a designed value.",
+   "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70782 arrives here; the unit (Creature2 44777, a ship home to the departure's capital for faction 167 with an entry of its own, drawn and clickable from level 48; no row the captures do not use is described as transport there) stands 3 m from the arrival and takes the player where its own entry says. Placement a designed value.",
    "provenance": "guess"
   },
   {
@@ -2509,6 +2509,56 @@
    "role": "scenery",
    "basis": "The small green Caretaker hologram over Exo-Lab 14's second console of Last One In (4853): Creature2 23585 'The Caretaker - SMALL_HoldoutTWO_GREEN' (display group 27692 -> Creature2DisplayInfo 25105, scale 0.5), visibility prerequisite 7839 (QuestObjective 4853 objective 4 done). It replaces the red hologram 23583 (prerequisite 7837, the same objective not done), which the capture places at this spot and facing; no capture places the green one. Retail (a community tester): each small hologram turns green once its console's holdout is won.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 44777,
+   "entity_type": 10,
+   "position": [
+    5886.0,
+    -495.5,
+    -4950.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2086,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's ship home for the Exile, at Walker's Landing (WorldLocation2 36742, 42 m) (#309): where Jabbithole's users saw it, beside the landing of the ship from Thayd, 0.5 m under the stored height (cut toward zero); the archive has no rotation.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 44779,
+   "entity_type": 10,
+   "position": [
+    5346.0,
+    -495.5,
+    -4560.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2087,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's ship home for the Dominion, at Virtue's Landing (WorldLocation2 36743, 40 m) (#309): where Jabbithole's users saw it, beside the landing of the ship from Illium, 0.5 m under the stored height (cut toward zero); the archive has no rotation.",
+   "provenance": "reference"
   }
  ]
 }
