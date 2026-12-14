@@ -6,7 +6,8 @@
   "The times come from retail recordings: the challenge timer on the first frame after 'Challenge Active!' appears.",
   "Clients of 2014 and 2015 show the limit minus one second on that frame (4:59 for 5:00), later clients the limit itself;",
   "times read from the early clients have that second added back. A few later starts show the limit minus one second too",
-  "(9:59 for a 10-minute challenge); they are read the same way, and `basis` says so. Every time is a multiple of 5 s, so a",
+  "(9:59 for a 10-minute challenge), and Kirsti's 2015 client draws its bar about two seconds after the start (2:58 for",
+  "3:00, checked against challenges recorded in 2018 too); they are read the same way, and `basis` says so. Every time is a multiple of 5 s, so a",
   "first value one second under one (4:59, 3:29, 2:14) is read as it; the one exception, Race to the Unknown (112 s), has",
   "medal tiers of 45 and 56 s in the client. Where recordings of different years differ, the most",
   "recent one is used and the others are named in `basis`.",
@@ -1110,7 +1111,7 @@
    "name": "Who Ya Gunna Call?",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=731. Timer at the start: 5:00; 5:00 on the first frame at 23% (a kill started it and counted), 4:59 at 731.5. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 41 - Desert Moonshine', 2018-11-02, https://www.youtube.com/watch?v=EAeZVcP5kWY&t=935; Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=8UDRb9eEIxg&t=6."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=731. Timer at the start: 5:00; 5:00 on the first frame at 23% (a kill started it and counted), 4:59 at 731.5. The same time in: FlamingGnats, 'Wildstar Dominion Playthrough - 41 - Desert Moonshine', 2018-11-02, https://www.youtube.com/watch?v=EAeZVcP5kWY&t=935; Kirsti, 'Let's Play WildStar [Part 108] - Homecoming | 1 Hour Special', 2015-05-09, https://www.youtube.com/watch?v=amG4YWwTgvo&t=3590; Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=8UDRb9eEIxg&t=6."
   },
   {
    "id": 550,
@@ -1131,14 +1132,14 @@
    "name": "Picking the Desert Rose",
    "duration_ms": 210000,
    "provenance": "reference",
-   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 18', 2018-11-02, https://www.youtube.com/watch?v=XzSjGebK0Xc&t=2288. Timer at the start: 3:30; a second HUD appears at 2288 beside Scrapping the Scrab: 3:30 on two frames at 1/5 (the first rose started it and counted), 3:28 at 2289. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=5-NOrvMJoo0&t=6."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 18', 2018-11-02, https://www.youtube.com/watch?v=XzSjGebK0Xc&t=2288. Timer at the start: 3:30; a second HUD appears at 2288 beside Scrapping the Scrab: 3:30 on two frames at 1/5 (the first rose started it and counted), 3:28 at 2289. The same time in: Kirsti, 'Let's Play WildStar [Part 110] - Home on the Range', 2015-05-11, https://www.youtube.com/watch?v=zj7Ykms7Klo&t=389; Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=5-NOrvMJoo0&t=6."
   },
   {
    "id": 553,
    "name": "Efficiency is Key",
    "duration_ms": 480000,
    "provenance": "reference",
-   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=1566. Timer at the start: 8:00; 8:00 on the first frame at 10% (a kill started it and counted). The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=TrgLsEY7w8Y&t=7."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=1566. Timer at the start: 8:00; 8:00 on the first frame at 10% (a kill started it and counted). The same time in: Kirsti, 'Let's Play WildStar [Part 109] - Life and Death', 2015-05-10, https://www.youtube.com/watch?v=tI0oM5zwAR0&t=1574; Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=TrgLsEY7w8Y&t=7."
   },
   {
    "id": 554,
@@ -1159,14 +1160,14 @@
    "name": "Stolen Goods",
    "duration_ms": 210000,
    "provenance": "reference",
-   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=4213. Timer at the start: 3:30; 3:30 on two frames at 1/10 (no flag 0x04: the first stolen good started it and counted), 3:28 at 4214. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=LtJQl1lcESs&t=6."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 21', 2018-11-06, https://www.youtube.com/watch?v=73hb-LdwpLE&t=4213. Timer at the start: 3:30; 3:30 on two frames at 1/10 (no flag 0x04: the first stolen good started it and counted), 3:28 at 4214. The same time in: Kirsti, 'Let's Play WildStar [Part 111] - Listen to the Music', 2015-05-16, https://www.youtube.com/watch?v=hT6By_uK4Sc&t=684; Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=LtJQl1lcESs&t=6."
   },
   {
    "id": 559,
    "name": "One Small Hop",
    "duration_ms": 65000,
    "provenance": "reference",
-   "basis": "Retail recording: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=uFedB_2_QY4&t=9. Timer at the start: 1:04; time-tiered (HUD tier marks 00/15/20, matching client tiers 0/15000/20000 ms); HUD fades in at 0:09.75 with 01:04, ticks to 01:03 at ~0:10.5; Malgrave."
+   "basis": "Retail recording: Kirsti, 'Let's Play WildStar [Part 111] - Listen to the Music', 2015-05-16, https://www.youtube.com/watch?v=hT6By_uK4Sc&t=916. Timer at the start: 1:04; the bar appears at 916.0 (none at 915.5) with 1:04, tiers 0:44/0:49/1:04 left (the client's 20 s and 15 s off the timer), 1:04 at 916.5, 1:03 at 917.0: one second under the limit, so 65 s (as in the 2014 recording). The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=uFedB_2_QY4&t=9."
   },
   {
    "id": 563,
@@ -1425,7 +1426,7 @@
    "name": "Scrapping the Scrab",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 18', 2018-11-02, https://www.youtube.com/watch?v=XzSjGebK0Xc&t=2284. Timer at the start: 5:00; 5:00 on the first frame at 69% (a kill started it and counted), 4:58 at 2285. The same time in: Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=khGbrtQ5zvE&t=12."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 18', 2018-11-02, https://www.youtube.com/watch?v=XzSjGebK0Xc&t=2284. Timer at the start: 5:00; 5:00 on the first frame at 69% (a kill started it and counted), 4:58 at 2285. The same time in: Kirsti, 'Let's Play WildStar [Part 110] - Home on the Range', 2015-05-11, https://www.youtube.com/watch?v=zj7Ykms7Klo&t=59; Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=khGbrtQ5zvE&t=12."
   },
   {
    "id": 740,
@@ -1512,6 +1513,13 @@
    "basis": "Retail recording: Lactres, 2015-06-07, https://www.youtube.com/watch?v=PpGRN8Qt_wA&t=47. Timer at the start: 2:14; HUD slides in at 47.7 s, 02:14 clearly legible from 48.0 s, ticks to 02:13 at ~48.7 s; read 2:14 = 134 s, duration_s assumes the +1 s offset (see summary); housing plot challenge; 2015 client. The same time in: DillonMeow, 2015-01-20, https://www.youtube.com/watch?v=Dqh26aDMrY8&t=10; wildstar, 2014-07-06, https://www.youtube.com/watch?v=tIfdpysuoY8&t=29."
   },
   {
+   "id": 970,
+   "name": "What's in the Box?",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: Kirsti, 'Let's Play WildStar [Part 135] - Exploration and Odd Jobs', 2015-07-20, https://www.youtube.com/watch?v=FGJY0syoWbM&t=950. Timer at the start: 2:58; the bar fades in at 950.5 (none at 950.0) with 2:58 at 1/6 (the first crate started it and counted), 2:58 at 951.0, 2:57 at 951.5: the first value two seconds under the limit, as this client draws the bar (Vile Evisceration in part 133 shows 2:58 for 3:00), so 180 s."
+  },
+  {
    "id": 973,
    "name": "Red Light Green Light",
    "duration_ms": 130000,
@@ -1554,11 +1562,18 @@
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 24', 2018-11-09, https://www.youtube.com/watch?v=ruuZRgLYlWQ&t=9270. Timer at the start: 3:00; 3:00 on two frames at 1/4, 2:58 at 9271; no HUD at 9269.5."
   },
   {
+   "id": 992,
+   "name": "Poppin' Pustules",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: Kirsti, 'Let's Play WildStar [Part 133] - Wrecking the Lab', 2015-07-13, https://www.youtube.com/watch?v=_tJ8lKW15zE&t=1559. Timer at the start: 5:58; the bar fades in at 1559.0 (none at 1558.5) with 5:58, 5:58 at 1559.5 at 1/5, 5:57 at 1560.0: the first value two seconds under the limit, as for Vile Evisceration earlier in this recording (2:58 for 3:00), so 360 s."
+  },
+  {
    "id": 993,
    "name": "Vile Evisceration",
    "duration_ms": 180000,
    "provenance": "reference",
-   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', 2018-11-11, https://www.youtube.com/watch?v=xZeLIMBL320&t=2202. Timer at the start: 3:00; 3:00 on two frames under a spell flash at 28% (kills started it and counted), 2:58 at 2203; no HUD 2194-2201.5."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 26', 2018-11-11, https://www.youtube.com/watch?v=xZeLIMBL320&t=2202. Timer at the start: 3:00; 3:00 on two frames under a spell flash at 28% (kills started it and counted), 2:58 at 2203; no HUD 2194-2201.5. The same time in: Kirsti, 'Let's Play WildStar [Part 133] - Wrecking the Lab', 2015-07-13, https://www.youtube.com/watch?v=_tJ8lKW15zE&t=1334."
   },
   {
    "id": 997,
@@ -1698,7 +1713,7 @@
    "name": "Resonance Runner",
    "duration_ms": 150000,
    "provenance": "reference",
-   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 27', 2018-11-13, https://www.youtube.com/watch?v=rLtFAZT1oQc&t=2219. Timer at the start: 2:30; 2:30 on four frames at 4 fps after a 3-2-1 countdown (2219.25-2220.0), tiers 1:00/1:45/2:30 left (limit - 90 s, limit - 45 s, limit), 2:28 at 2220.25."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 27', 2018-11-13, https://www.youtube.com/watch?v=rLtFAZT1oQc&t=2219. Timer at the start: 2:30; 2:30 on four frames at 4 fps after a 3-2-1 countdown (2219.25-2220.0), tiers 1:00/1:45/2:30 left (limit - 90 s, limit - 45 s, limit), 2:28 at 2220.25. The same time in: Kirsti, 'Let's Play WildStar [Part 144] - Exploring Blighthaven', 2015-08-17, https://www.youtube.com/watch?v=JsCkrOdEydY&t=914."
   },
   {
    "id": 1080,
@@ -1750,11 +1765,18 @@
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 41', 2018-11-27, https://www.youtube.com/watch?v=P-fFi40lxeY&t=488. Timer at the start: 10:00; 10:00 at 0/6 from the banner's first frame at 488.0 (none at 487.75, 4 fps) to 488.5, 9:58 at 489."
   },
   {
+   "id": 1091,
+   "name": "Eldan Echoes",
+   "duration_ms": 480000,
+   "provenance": "reference",
+   "basis": "Retail recording: Kirsti, 'Let's Play WildStar [Part 153] - Beam Us Up Caretaker', 2015-09-12, https://www.youtube.com/watch?v=wtyHikQiJ0c&t=1465. Timer at the start: 7:59; the bar appears at 1465.0 (none at 1464.5) with 7:59 at 0/2, 7:59 at 1465.5, 7:57 at 1466.0: under the limit as this 2015 client draws the bar (two seconds for Vile Evisceration and Resonance Runner), and the next multiple of 5 s is 480 s."
+  },
+  {
    "id": 1093,
    "name": "Star-Comm Decimation",
    "duration_ms": 300000,
    "provenance": "reference",
-   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 41', 2018-11-27, https://www.youtube.com/watch?v=P-fFi40lxeY&t=274. Timer at the start: 5:00; 5:00 at 23% (kills started it and counted) from the banner's first frame at 274.75 (none at 274.5, 4 fps) to 275.25, 4:58 at 275.75."
+   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 41', 2018-11-27, https://www.youtube.com/watch?v=P-fFi40lxeY&t=274. Timer at the start: 5:00; 5:00 at 23% (kills started it and counted) from the banner's first frame at 274.75 (none at 274.5, 4 fps) to 275.25, 4:58 at 275.75. The same time in: Kirsti, 'Let's Play WildStar [Part 153] - Beam Us Up Caretaker', 2015-09-12, https://www.youtube.com/watch?v=wtyHikQiJ0c&t=268."
   },
   {
    "id": 1095,
