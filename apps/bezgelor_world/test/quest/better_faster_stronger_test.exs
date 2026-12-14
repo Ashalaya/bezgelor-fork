@@ -10,7 +10,8 @@ defmodule BezgelorWorld.Quest.BetterFasterStrongerTest do
   In retail the controller turned the player into a Webwood Spiderbot: Spell4 36101 "Webwood Spiderbot - Q6889
   Disguise" (a Disguise as Creature2 32563 with Faction2 536 Spider, a Proxy of the action bar spell 36266, a
   ChangePhase and two property modifiers). Nothing in the client tables links the controller's activate spell 36063
-  (an Activate and a Fluff effect, nothing else) to 36101: retail's server script cast it. The server does not
+  (an Activate and a Fluff effect, nothing else; its Spell4Base 21661 opens ClientSideInteraction 420, a YesNo window
+  "Take control of a Webwood Spiderbot?") to 36101: retail's server script cast it after the yes. The server does not
   model that yet, so these tests pin what does work: the controller's use counts, and the queen's step can be done
   on foot by defeating her, so the quest and the ones after it are not blocked.
   """
@@ -83,15 +84,23 @@ defmodule BezgelorWorld.Quest.BetterFasterStrongerTest do
     end
   end
 
-  test "using the Spiderbot Controller counts for 12686", %{id: id} do
+  test "answering yes to the Spiderbot Controller's window counts for 12686", %{id: id} do
     {zone, guid} =
       start(id, %{id: @quest, state: 1, flags: 2, objectives: [0, 0], reset: nil}, @controller_at)
 
     controller = spawn_unit(zone, @controller, @controller_at, 219, 1, 100)
 
-    # ClientActivateUnitCast; the controller's activation has a 2 s cast.
+    # ClientActivateUnitCast. 36063's Spell4Base (21661) is a ClientSideInteraction, 420: a YesNo
+    # window "Take control of a Webwood Spiderbot?". The client answers 3 as it opens, then 1 for yes.
+    collect_packets(100)
     Instance.activate_unit(zone, guid, controller, :cast, 1)
-    Process.sleep(2_600)
+    start = await_spell_start(@activate_spell, 3_000)
+
+    {:ok, cast_id, _} =
+      BezgelorProtocol.PacketReader.read_uint32(BezgelorProtocol.PacketReader.new(start))
+
+    Instance.client_side_interaction(zone, guid, cast_id, 3)
+    Instance.client_side_interaction(zone, guid, cast_id, 1)
 
     assert wait_for(fn -> objectives(id) == [1, 0] end), "12686 done: #{inspect(objectives(id))}"
   end
