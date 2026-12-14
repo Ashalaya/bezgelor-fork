@@ -22,6 +22,22 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSkeechKillsTest do
         do: c
   end
 
+  # ServerPublicEventObjectiveUpdate starts with the objective id (15 bits).
+  defp objective_update?(id, timeout) do
+    receive do
+      {:sent, :server_public_event_objective_update, data, _verdict} ->
+        {:ok, got, _} =
+          BezgelorProtocol.PacketReader.read_bits(BezgelorProtocol.PacketReader.new(data), 15)
+
+        got == id or objective_update?(id, timeout)
+
+      {:sent, _op, _data, _verdict} ->
+        objective_update?(id, timeout)
+    after
+      timeout -> false
+    end
+  end
+
   defp start do
     zone = zone()
     player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_701)
@@ -37,6 +53,8 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSkeechKillsTest do
     for _ <- 1..4, do: trigger(zone, "FragmentZero", :on_timer, [{:wave, "hordes"}, nil])
     assert eventually(fn -> length(alive_skeech(zone)) == 12 end, 5_000)
 
+    flush()
+
     for n <- 1..12 do
       [c | _] = alive_skeech(zone)
       damage(zone, c.entity.guid, player_guid(), 100_000_000)
@@ -44,6 +62,9 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroSkeechKillsTest do
       assert eventually(fn -> objective(zone, @event, 4416).count == n end, 5_000),
              "after #{n} kills: #{inspect(objective(zone, @event, 4416))}"
     end
+
+    # and the group's tracker is told: an objective update of 4416 reaches the player
+    assert objective_update?(4416, 5_000), "no ServerPublicEventObjectiveUpdate of 4416"
   end
 
   test "the Skeech of the Biomatics Chamber count too" do
