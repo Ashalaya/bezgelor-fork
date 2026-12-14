@@ -36,6 +36,17 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     with {:ok, state} <- Instance.scripts(zone, {:state, id}), do: state
   end
 
+  # Why a step did not come: the script's instance (its timers, errors, whether it is disabled), its state,
+  # and its last actions with their age.
+  defp diagnosis(zone) do
+    now = System.system_time(:millisecond)
+    instance = Enum.find(script_list(zone), &(&1.module == OutpostM13Shards))
+    log = for e <- Enum.take(Enum.filter(Instance.scripts(zone, :log), &(&1.name == instance.name)), 25), do: {now - e.at, e.action}
+
+    "instance #{inspect(Map.drop(instance, [:state]))}; errors #{inspect(script_errors(zone), limit: 5)}; " <>
+      "state #{inspect(shards_state(zone), limit: :infinity)}; last actions (ms ago) #{inspect(log, limit: :infinity)}"
+  end
+
   defp carrier(zone) do
     case shards_state(zone) do
       %{thieves: thieves} -> Enum.find_value(thieves, fn {guid, t} -> if t.state == :carrying, do: guid end)
@@ -119,15 +130,14 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     # The theft: 30191 cast at a shard, which leaves the floor.
     assert_action(zone, {:cast, _, 30_191, _}, 40_000)
     assert eventually(fn -> length(everywhere(zone, @shard)) == 16 end, 5_000),
-           "the shard is still on the floor: script errors #{inspect(script_errors(zone), limit: 5)}, " <>
-             "the script's state #{inspect(shards_state(zone), limit: :infinity)}"
+           "the shard is still on the floor: #{diagnosis(zone)}"
 
     guid = eventually(fn -> carrier(zone) end, 5_000) || flunk("nobody carries the shard: #{inspect(shards_state(zone))}")
 
     # Killed on its way out: the shard is back on the floor, where the thief was.
     thief = Enum.find(thieves(zone), &(&1.entity.guid == guid)).entity
     damage(zone, guid, player_guid(7_701), 100_000_000)
-    assert eventually(fn -> length(everywhere(zone, @shard)) == 17 end, 5_000)
+    assert eventually(fn -> length(everywhere(zone, @shard)) == 17 end, 5_000), "the shard did not fall: #{diagnosis(zone)}"
 
     dropped = Enum.min_by(everywhere(zone, @shard), &BezgelorWorld.Script.Context.distance(&1.entity.position, thief.position))
     assert BezgelorWorld.Script.Context.distance(dropped.entity.position, thief.position) < 5.0
