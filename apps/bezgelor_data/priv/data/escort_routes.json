@@ -297,6 +297,15 @@
    "basis": "Spline2 9681, which nothing else uses, starts 0.0 m from the captured spawn of 32509 and ends 11.1 m from a marker of objective 12598 (WorldLocation2 25374), 261 m of travel (rule `spline`); at walk 3 (no model row). Also matching: 11152."
   },
   {
+   "quest_id": 6901,
+   "objective_id": 12933,
+   "kind": "ride",
+   "world_id": 51,
+   "vehicle_creature_id": 33812,
+   "provenance": "derived",
+   "basis": "Done when the ride on 33812 ends: the objective comes after its boarding (12650) and its marker (WorldLocation2 26072) is where the route ends; the route is the vehicle's (vehicle_routes.json)."
+  },
+  {
    "quest_id": 6997,
    "objective_id": 12984,
    "kind": "ride",

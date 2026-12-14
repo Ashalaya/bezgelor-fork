@@ -63,6 +63,23 @@ defmodule BezgelorWorld.VehicleRoutes do
     end
   end
 
+  @doc """
+  The route in world `world_id` boarded by using Creature2 `creature_id`, the vehicle's twin
+  (`boarded_from`: a unit with an activate spell whose vehicle, of the same name, model and display,
+  has no spawn and no activate spell of its own; `tools/vehicle_routes/generate.py`). Lukov's Speeder
+  of "The Reaper's Harvest" (6901): using 32821 seats the rider in 33812. `:error` when none.
+  """
+  @spec boarded_from(non_neg_integer(), non_neg_integer()) :: {:ok, map()} | :error
+  def boarded_from(creature_id, world_id) do
+    case Enum.find(
+           Store.list(:vehicle_routes),
+           &match?(%{boarded_from: ^creature_id, world_id: ^world_id}, &1)
+         ) do
+      nil -> :error
+      route -> {:ok, route}
+    end
+  end
+
   defp beside?(%{at: [x, _y, z]}, {ux, _uy, uz}),
     do: :math.sqrt((x - ux) ** 2 + (z - uz) ** 2) <= @start_range
 
