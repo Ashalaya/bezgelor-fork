@@ -247,6 +247,10 @@ defmodule BezgelorWorld.Faction do
 
   defp friendly_to_all?(creature), do: @friendly_to_all in ancestors(Map.get(creature, :faction) || 0)
 
+  @doc "Is `faction_id` Friendly To All (219) or a child of it?"
+  @spec friendly_to_all_faction?(non_neg_integer() | nil) :: boolean()
+  def friendly_to_all_faction?(faction_id), do: friendly_to_all?(%{faction: faction_id})
+
   @doc """
   Is a creature the player sees as neutral one of a faction it is at peace
   with? Owner decision (2026-10-14; designed): a creature whose faction (or a

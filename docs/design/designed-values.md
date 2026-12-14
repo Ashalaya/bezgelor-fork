@@ -4876,6 +4876,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   kill targets, whatever other objective names it, and is never turned as a quest foe. Its activation still
   credits. A challenge, public event or holdout can still make it a target. Basis: 139 creatures reviewed. Where:
   `faction.ex` `freed_by_use?/1`, `quest/foes.ex`. Status: designed.
+- **Captives freed by killing their captors are not kill targets** (2026-12-14, GitHub #2138). An ActivateEntity
+  (5) objective whose `data` is a TargetGroup of units to kill and whose reward-pane TargetGroup marks other units
+  ("Urgent Rescue" 4509, 6150: kill the Thundercall Pell of group 1572 to rescue the XAS Researchers 16605-16608 of
+  group 8699): a unit only in the reward-pane group, Friendly To All (219) and with no activate spell, is a captive.
+  Its kill does not count, so it is no kill target and a player cannot hurt it. Basis: nothing can use such a unit,
+  and the text says the captors harass it; of the client's ActivateEntity rows with a group in `data`, only 6150
+  and the two sprays of 14227 and 14383 have one. Where: `quest/objective_rules.ex` `captive?/4`. Test:
+  `test/quest/urgent_rescue_captives_test.exs`. Status: designed.
 - **A player cannot hurt the Friendly To All walker of an escort** (player reports 1111, 1233, 1823). A Faction2
   219 creature that escort_routes.json walks in an `escort` route (no quest objective counts the kill of any of
   them) is refused as a target of the player's damage; the walker's own spells still reach the player. Seven units:
