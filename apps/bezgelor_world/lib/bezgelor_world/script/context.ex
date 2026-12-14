@@ -102,8 +102,20 @@ unit the player already used (a taken flag) checks this before acting on the pla
   end
 
   @doc "Live players within `range` of `position`."
-  def players_in_range(ctx, position, range),
-    do: for(p <- players(ctx), p.alive?, distance(p.position, position) <= range, do: p)
+  # Tested alive, then in range, on the entity and its info before each player's view is built (the
+  # view's `alive?` and position are these): the same players, in the same order, as `players/1`
+  # filtered, the tests in the same order.
+  def players_in_range(%__MODULE__{z: z}, position, range) do
+    for {guid, info} <- z.player_info,
+        %Entity{} = e <- [z.entities[guid]],
+        player_alive?(e, info),
+        distance(e.position, position) <= range,
+        do: player_view(e, info)
+  end
+
+  # A player's view's `alive?`: some health and no ghost.
+  defp player_alive?(%Entity{} = e, info),
+    do: (e.health || 0) > 0 and Map.get(info, :ghost) == nil
 
   @doc "A random live player within `range` of the owner (or of `position`), or nil."
   def random_player(ctx, range, position \\ nil) do
@@ -193,7 +205,7 @@ unit the player already used (a taken flag) checks this before acting on the pla
       health: e.health,
       max_health: e.max_health,
       health_pct: pct(e.health, e.max_health),
-      alive?: (e.health || 0) > 0 and Map.get(info, :ghost) == nil,
+      alive?: player_alive?(e, info),
       # (the crowd-control states on the player: 20 Tether, 24 Subdue, ...)
       cc_states: for({_, %{cc_state: cc}} when is_integer(cc) <- Map.get(info, :auras) || %{}, uniq: true, do: cc)
     }
