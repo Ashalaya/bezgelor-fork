@@ -18,6 +18,8 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
   @report_spot {3794.5, -955.1, -720.2}
   # Where player report 2261 was filed with both visible objectives at zero.
   @groomsman_report_spot {3796.9, -957.0, -717.2}
+  # Where player report 2225 was filed (issue #1035), level 26, objectives 8204 and 8307 at zero.
+  @issue_1035_spot {3795.9, -955.9, -720.2}
   # 15 m short of the caravan, on the way from the groomsmen.
   @way_in {3781.0, -955.0, -712.0}
   @groomsmen [
@@ -58,7 +60,7 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
 
     zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
 
-    level = if tags[:fresh_quest], do: 28, else: 30
+    level = tags[:level] || if(tags[:fresh_quest], do: 28, else: 30)
 
     guid =
       enter(zone, connection(),
@@ -111,6 +113,20 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
 
     walk(zone, guid, near_report, @groomsman_report_spot)
     assert quest(id).objectives == [1, 0, 0, 0, 0, 0]
+  end
+
+  @tag :fresh_quest
+  @tag level: 26
+  test "issue #1035: a level 26 Dominion character standing where report 2225 was filed finds the caravan",
+       %{id: id, zone: zone, guid: guid} do
+    [_] = creatures_of(zone, 24_218, @caravan, 2.0)
+
+    walk(zone, guid, @way_in, @issue_1035_spot)
+    assert quest(id).objectives == [1, 0, 0, 0, 0, 0], "reaching the caravan gave no progress"
+
+    walk(zone, guid, @issue_1035_spot, @way_in)
+    talk_to_groomsmen(zone, guid)
+    assert %{objectives: [1, 4, 1, 1, 1, 1], state: 2} = quest(id)
   end
 
   test "by default, arriving at the caravan finds it, then the groomsmen can be found", ctx do
