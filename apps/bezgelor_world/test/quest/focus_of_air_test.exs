@@ -21,13 +21,16 @@ defmodule BezgelorWorld.Quest.FocusOfAirTest do
   @walker 19_720
   @receiver 19_728
   @panel_at {4181.107, -803.5094, -2365.297}
+  # Where report 1546's player stood, quest accepted and the step at 0/1: by the Hologram Base, 38 m from
+  # where her walk ends and 109 m from where it starts.
+  @report_1546_at {4266.0, -814.8, -2432.0}
 
   setup do
     id = 76_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
 
-    for {key, value} <- [escort_speed: 400.0, escort_park_ms: 100, escort_wait_range: 10_000.0] do
+    for {key, value} <- [escort_speed: 40.0, escort_park_ms: 100] do
       Application.put_env(:bezgelor_world, key, value)
       on_exit(fn -> Application.delete_env(:bezgelor_world, key) end)
     end
@@ -94,6 +97,30 @@ defmodule BezgelorWorld.Quest.FocusOfAirTest do
     Instance.player_moved(zone, guid, at, nil)
     Instance.quest_complete(zone, guid, @quest, 0, false)
     assert eventually(fn -> state(id) == 3 end, 3_000), "handed in: #{inspect(quest(id))}"
+  end
+
+  test "the player runs ahead to the Hologram Base: she does not wait behind them, she goes on and arrives",
+       %{id: id, zone: zone, route: route} do
+    {x, y, z} = @panel_at
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {x + 2.0, y, z},
+        character: [level: 14, faction_id: 167, race: 1]
+      )
+
+    [%{entity: %{guid: panel}}] = creatures_of(zone, @panel, @panel_at, 5.0)
+    Instance.entity_interact(zone, guid, panel)
+    Instance.quest_accept(zone, guid, @quest)
+    assert eventually(fn -> walkers(zone, route) != [] end, 3_000)
+
+    # The quest's marker is at the Hologram Base (WorldLocation2 16303); the player goes there at once, ahead
+    # of her, and stays.
+    Instance.player_moved(zone, guid, @report_1546_at, nil)
+
+    assert eventually(fn -> state(id) == 2 end, 10_000),
+           "she reaches the Hologram Base: #{inspect(quest(id))}, walkers #{inspect(walkers(zone, route))}"
   end
 
   defp quest(id), do: id |> MemoryStore.dump() |> get_in([:quests, @quest])
