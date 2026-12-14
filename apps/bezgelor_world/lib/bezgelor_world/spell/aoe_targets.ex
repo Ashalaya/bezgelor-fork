@@ -152,10 +152,11 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     origin = origin(cast, caster)
     preferred = Store.spell4_aoe_preferred_target(spell4.id)
     disposition = disposition(spell4)
+    named = named_targets(spell4.id)
 
     {first, rest} =
       units
-      |> Enum.filter(&for?(disposition, &1, caster, can_hurt))
+      |> Enum.filter(&(for?(disposition, &1, caster, can_hurt) or named?(named, &1)))
       |> Enum.split_with(&(preferred != nil and Prerequisite.met?(preferred, &1, caster)))
 
     (order(first, selection, origin) ++ order(rest, selection, origin))
@@ -166,6 +167,51 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   defp for?(:foes, unit, caster, can_hurt), do: can_hurt.(Map.put(unit, :evading?, false), caster)
   defp for?(:allies, unit, caster, _can_hurt), do: SupportEffects.healable?(unit, caster)
   defp for?(:any, _unit, _caster, _can_hurt), do: true
+
+  # The Creature2 ids the spell's rows aimed at its telegraph targets name: a row whose target
+  # prerequisite (`prerequisiteIdTargetApply`) is IsCreature (type 38, Equal) and nothing else. A unit
+  # of one is a unit the spell is for, whatever its disposition: a row is aimed at it. Rocket Barrage
+  # (36177, "Storm the Gates" 4670) only harms, so it counted foes, and the Murgh huts' script units
+  # (17333, Faction2 226, not a foe) were never taken, though its row 74594 is aimed at them
+  # (prerequisite 5222: IsCreature 17333) and its Activate row counts them for "destroy murgh huts"
+  # (6540, GitHub #1735). Read here and not through `Prerequisite.met?/3`, which leaves IsCreature
+  # unchecked but for a few prerequisites (its `@checked_is_creature`).
+  defp named_targets(spell4_id) do
+    for row <- Store.get_spell4_effects(spell4_id),
+        band(Map.get(row, :targetFlags, 0) || 0, @target_telegraph) != 0,
+        id = Map.get(row, :prerequisiteIdTargetApply) || 0,
+        id > 0,
+        creature_id <- named_creatures(id),
+        into: MapSet.new(),
+        do: creature_id
+  end
+
+  @is_creature 38
+  @equal 1
+
+  defp named_creatures(prerequisite_id) do
+    case Store.get_prerequisite(prerequisite_id) do
+      {:ok, row} ->
+        conditions =
+          for i <- 0..2,
+              type = Map.get(row, :"prerequisiteTypeId#{i}") || 0,
+              type != 0,
+              do:
+                {type, Map.get(row, :"prerequisiteComparisonId#{i}"), Map.get(row, :"value#{i}")}
+
+        if conditions != [] and
+             Enum.all?(conditions, fn {type, comparison, _} ->
+               type == @is_creature and comparison == @equal
+             end),
+           do: for({_, _, creature_id} <- conditions, do: creature_id),
+           else: []
+
+      _ ->
+        []
+    end
+  end
+
+  defp named?(creature_ids, unit), do: MapSet.member?(creature_ids, Map.get(unit, :creature_id))
 
   @doc """
   `units` in a `targetSelection`'s order (Spell.CodeEnumAOESelectionType): Closest (1) and

@@ -936,6 +936,13 @@ Within each area the most gameplay-relevant entries come first.
   took is not in it. Where: `spell/aoe_targets.ex` (`choose/5`, `order/3`, `disposition/1`), called
   by `spell/caster.ex` `select_targets/4`. Status: designed (the count and the order's meaning
   derived; whom it counts, the ties and the origin a guess).
+  A unit of a Creature2 that one of the spell's telegraph rows names by its target prerequisite
+  (`prerequisiteIdTargetApply` made of IsCreature, type 38, Equal conditions only) is also one the
+  spell is for, whatever its disposition (2026-12-14, GitHub #1735): the row is aimed at it. Rocket Barrage (36177, "Storm the Gates" 4670) only harms, so it counted foes,
+  and the Murgh huts' script units (Creature2 17333, Faction2 226, not a foe) were never taken,
+  though its row 74594 is aimed at them (prerequisite 5222) and its Activate row counts them for
+  "destroy murgh huts" (6540). Where: `spell/aoe_targets.ex` `named_targets/1`. No switch.
+  Status: designed.
 - **A cast the server makes at another unit names that unit as its primary target** (bez-njow,
   Mending Probes): the Proxy row of 41333 casts the HoT 41334 at the Medic and at each ally it took;
   the HoT's missile (Spell4ClientMissile 5333, revolver, `originUnitEnum` 0, `targetFlags` 0x2) is
