@@ -218,19 +218,12 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   end
 
   # The theft's cast ran its course: the shard is the thief's.
-  def on_timer({:stolen, guid}, shard, ctx) do
+  def on_timer({:stolen, guid}, _shard, ctx) do
     s = current(ctx)
 
-    case s.thieves[guid] do
-      %{state: :stealing} = t ->
-        {exit, legs} = way_out(t.at || @west)
-        thief = %{t | state: :carrying, exit: exit, legs: legs}
-
-        {[{:despawn, shard}, {:set_flags, guid, %{passive: true}}, {:move_to, guid, hd(legs), @carry_speed}],
-         %{s | thieves: Map.put(s.thieves, guid, thief)}}
-
-      _ ->
-        :ok
+    case stolen(guid, s, []) do
+      {[], _s} -> :ok
+      done -> done
     end
   end
 
@@ -305,8 +298,9 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
         send_for_shard(guid, view, %{s | thieves: Map.delete(s.thieves, guid)}, ctx, acc)
 
       Context.distance(view.position, t.shard_pos) <= @steal_reach ->
-        {acc ++ [{:cast, guid, @steal, t.shard}, {:timer, {:stolen, guid}, @steal_ms, t.shard}],
-         %{s | thieves: Map.put(s.thieves, guid, %{t | state: :stealing, at: view.position})}}
+        # The theft ends after the cast bar: by its own timer, or by the tick that finds it overdue.
+        {acc ++ [{:timer, {:stolen, guid}, @steal_ms, t.shard}, {:cast, guid, @steal, t.shard}],
+         %{s | thieves: Map.put(s.thieves, guid, Map.merge(t, %{state: :stealing, at: view.position, until: Context.now(ctx) + @steal_ms}))}}
 
       true ->
         # A bend of its way reached: on to the next.
@@ -349,7 +343,27 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
       else: send_for_shard(guid, view, %{s | thieves: Map.delete(s.thieves, guid)}, ctx, acc)
   end
 
+  # The cast bar is over and its timer has not ended the theft (a tick can come first): the tick does.
+  defp step(guid, _view, %{state: :stealing, until: until}, s, ctx, acc) when is_integer(until) do
+    if Context.now(ctx) >= until, do: stolen(guid, s, acc), else: {acc, s}
+  end
+
   defp step(_guid, _view, _t, s, _ctx, acc), do: {acc, s}
+
+  # The shard is the thief's: it leaves the floor and the thief runs for the nearest exit with it.
+  defp stolen(guid, s, acc) do
+    case s.thieves[guid] do
+      %{state: :stealing} = t ->
+        {exit, legs} = way_out(t.at || @west)
+        thief = Map.merge(t, %{state: :carrying, exit: exit, legs: legs, until: nil})
+
+        {acc ++ [{:despawn, t.shard}, {:set_flags, guid, %{passive: true}}, {:move_to, guid, hd(legs), @carry_speed}],
+         %{s | thieves: Map.put(s.thieves, guid, thief)}}
+
+      _ ->
+        {acc, s}
+    end
+  end
 
   # -- queries ---------------------------------------------------------------------------
 

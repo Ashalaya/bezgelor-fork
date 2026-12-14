@@ -506,7 +506,10 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
 
   describe "\"Ransacker\" Rorgh" do
     test "one phase: Double Strike, Onslaught, Hack and Slash and Overpower at his target (the retail captures' kit)" do
-      spec = spec(@rorgh, every: 4_000)
+      # Every 8 s: he stands 1.2 s after Double Strike, 2.4 s for Onslaught, 2.6 s for Hack and Slash and 1.1 s
+      # for Overpower (their cast bars, and Double Strike's NpcExecutionDelay row, `CastMethod.stand_ms/1`): at
+      # every 4 s the first two came round again before the third had its turn.
+      spec = spec(@rorgh, every: 8_000)
       {zone, player, guid} = fight(@rorgh, spec, {0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
       assert_action(zone, {:yell, :self, [{:text_id, 253_288} | _]})

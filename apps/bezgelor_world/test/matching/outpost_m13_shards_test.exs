@@ -120,7 +120,7 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     assert_action(zone, {:cast, _, 30_191, _}, 40_000)
     assert eventually(fn -> length(everywhere(zone, @shard)) == 16 end, 5_000),
            "the shard is still on the floor: script errors #{inspect(script_errors(zone), limit: 5)}, " <>
-             "the script's state #{inspect(shards_state(zone), limit: 40)}"
+             "the script's state #{inspect(shards_state(zone), limit: :infinity)}"
 
     guid = eventually(fn -> carrier(zone) end, 5_000) || flunk("nobody carries the shard: #{inspect(shards_state(zone))}")
 
