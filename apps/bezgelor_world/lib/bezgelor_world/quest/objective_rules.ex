@@ -1767,6 +1767,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       event_use_units(objective) == [] and
       not BezgelorWorld.Scripts.HostileNegotiations.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.StrangeIdol.handles?(Map.get(objective, :id)) and
+      not BezgelorWorld.Scripts.BuzzbingOnslaught.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.ExoLab14Defence.handles?(Map.get(objective, :id)) and
       (not event_defined?(objective.data) or unserved?(objective))
   end
