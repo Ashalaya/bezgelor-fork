@@ -946,6 +946,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         end
 
       # GM and portal aids (BezgelorWorld.Script.Commands).
+      # A spell's aura on the player who typed it, as a script's `aura` verb puts it on (`/c script aura`).
+      {:gm_aura, guid, spell4_id, :on} when is_integer(guid) and is_integer(spell4_id) ->
+        {:ok, apply_action(state, nil, {:apply_aura, guid, spell4_id}, effect)}
+
+      {:gm_aura, guid, spell4_id, :off} when is_integer(guid) and is_integer(spell4_id) ->
+        {:ok, apply_action(state, nil, {:remove_aura, guid, spell4_id}, effect)}
+
       {:signal_maps, name, data} ->
         {:ok, fire_type(state, :map, :on_signal, [name, data], effect)}
 

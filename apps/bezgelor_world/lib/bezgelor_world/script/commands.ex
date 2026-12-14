@@ -39,7 +39,7 @@ defmodule BezgelorWorld.Script.Commands do
   }
 
   @usage "Usage: /c script list | errors | reload | signal <name> [boss] | cinematic <" <>
-           Enum.join(Map.keys(@cinematics) |> Enum.sort(), "|") <> "> | damage <percent> | where | mark [label] | marks [show [creature id] | hide] | mark clear"
+           Enum.join(Map.keys(@cinematics) |> Enum.sort(), "|") <> "> | damage <percent> | where | mark [label] | marks [show [creature id] | hide] | mark clear | aura [off] <spell id>"
 
   @doc "Cinematic names for `/c script cinematic` (and the portal)."
   def cinematics, do: @cinematics
@@ -112,6 +112,11 @@ defmodule BezgelorWorld.Script.Commands do
         @usage
     end
   end
+
+  # A spell's aura on yourself, as a script would put it on (`aura` / `unaura` of the stage data): to try a scene's
+  # buff before writing it into a stage.
+  def run(["aura", "off", id], zone, guid), do: gm_aura(id, :off, zone, guid)
+  def run(["aura", id], zone, guid), do: gm_aura(id, :on, zone, guid)
 
   # Where the server has the player (for placing script positions: a launcher, a landing point).
   def run(["where"], zone, guid) do
@@ -371,6 +376,20 @@ defmodule BezgelorWorld.Script.Commands do
 
   # A world with several world bosses: `/c script signal summon metal-maw` names one; without a name the boss
   # whose anchor is nearest the GM hears it (BezgelorWorld.Scripts.WorldBoss.mine?/2).
+  defp gm_aura(id, mode, zone, guid) do
+    case Integer.parse(id) do
+      {spell4_id, ""} when spell4_id > 0 ->
+        case Instance.scripts(zone, {:gm_aura, guid, spell4_id, mode}) do
+          :ok when mode == :on -> "Aura #{spell4_id} on you (off with /c script aura off #{spell4_id})."
+          :ok -> "Aura #{spell4_id} taken off you."
+          other -> "Not done: #{inspect(other)}"
+        end
+
+      _ ->
+        @usage
+    end
+  end
+
   defp signal(name, boss, zone, guid) do
     Logger.info("[Script] GM #{guid} signals #{name}#{boss && " (#{boss})"} in zone #{inspect(zone)}")
 
