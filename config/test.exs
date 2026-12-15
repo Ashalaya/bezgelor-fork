@@ -112,11 +112,6 @@ config :bezgelor_world, innate_passives: false
 # same reason (the sparring tests turn it on).
 config :bezgelor_world, sparring: false
 
-# Unscripted creatures cast their listed abilities (creature_abilities.json) in a
-# fight; off in tests so combat tests see only the swings they expect (the tests of
-# the feature turn it on).
-config :bezgelor_world, creature_abilities: false
-
 # The marketplace sweeper ends orders from its own process; tests call it themselves.
 config :bezgelor_world, marketplace_sweep: false
 

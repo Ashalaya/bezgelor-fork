@@ -164,13 +164,8 @@ defmodule BezgelorWorld.Zone.NoAttackChaseTest do
     assert Faction.disposition(219, @dominion) == :friendly
   end
 
-  # Creature abilities on (production; config/test.exs turns them off): the abilities half of the rule.
-  describe "with creature abilities on" do
-    setup do
-      Application.put_env(:bezgelor_world, :creature_abilities, true)
-      on_exit(fn -> Application.put_env(:bezgelor_world, :creature_abilities, false) end)
-    end
-
+  # The abilities half of the rule.
+  describe "with creature abilities" do
     defp casts_spell?(creature, players) do
       Enum.reduce_while(0..40, creature, fn i, c ->
         {c, casts} = CreatureCombat.tick(c, players, 100_000 + i * 1_000)
@@ -199,11 +194,6 @@ defmodule BezgelorWorld.Zone.NoAttackChaseTest do
       assert creature.profile.abilities == []
       refute moves?(creature, far)
     end
-  end
-
-  test "with abilities off, the one-side unit with listed abilities (38510) has nothing to hit with and stands" do
-    {creature, far} = hit_from(1061, 38_510, @exile, 10.0)
-    refute moves?(creature, far)
   end
 
   test "a scripted unit with no attack of its own is left to its script: it still runs after its target" do

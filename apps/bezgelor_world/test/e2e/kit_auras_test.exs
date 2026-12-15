@@ -52,8 +52,12 @@ defmodule BezgelorWorld.E2E.KitAurasTest do
     Ecto.Adapters.SQL.Sandbox.mode(Repo, {:shared, self()})
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
     Application.put_env(:bezgelor_world, :innate_passives, true)
+    # The yetis only swing here: a knockdown of theirs would refuse the player's next cast,
+    # and this module is about the player's kit.
+    BezgelorData.CreatureAbilities.put_index(%{})
 
     on_exit(fn ->
+      BezgelorData.CreatureAbilities.reload()
       Application.delete_env(:bezgelor_world, :gm_commands_for_all)
       Application.put_env(:bezgelor_world, :innate_passives, false)
     end)

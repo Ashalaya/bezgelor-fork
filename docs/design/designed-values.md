@@ -2208,9 +2208,6 @@ Within each area the most gameplay-relevant entries come first.
   spell with no telegraph in its chain is not an area to step out of and is
   cast. A multiphase spell's phases run from the start of the cast in this
   server, whatever its cast time, so some with a cast bar are held too.
-  **Feature switch:** `CREATURE_ABILITIES=false` when the server starts, or
-  `config :bezgelor_world, :creature_abilities, false`, turns the feature off
-  (every creature only auto-attacks); off in the test config.
   Status: designed.
 
 ## Hazards

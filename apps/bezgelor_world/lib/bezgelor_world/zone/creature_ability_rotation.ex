@@ -32,9 +32,6 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   (Spell4Effects type 35) is how long its caster waits before acting again
   (`CastMethod.stand_ms/1`): it does not delay the hit.
 
-  `config :bezgelor_world, :creature_abilities, false` turns the feature off
-  (every creature only auto-attacks, as before); it is off in the test config,
-  and the tests of this feature turn it on.
   """
 
   alias BezgelorData.{CreatureAbilities, Store}
@@ -69,10 +66,6 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
           stand_ms: non_neg_integer(),
           cooldown_ms: non_neg_integer()
         }
-
-  @doc "Is the feature on? `config :bezgelor_world, :creature_abilities, false` turns it off."
-  @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :creature_abilities, true)
 
   @doc "The designed timings, for the docs and tests."
   @spec timings() :: map()

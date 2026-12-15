@@ -43,7 +43,6 @@ defmodule BezgelorWorld.Combat.CreatureTetherAnchorZoneTest do
     Application.put_env(:bezgelor_world, :player_view, range: 0.0)
 
     packet_log(false)
-    Application.put_env(:bezgelor_world, :creature_abilities, true)
     {zone, world_id} = start_zone()
 
     CreatureAbilities.put_index(%{
@@ -57,7 +56,6 @@ defmodule BezgelorWorld.Combat.CreatureTetherAnchorZoneTest do
         else: Application.delete_env(:bezgelor_world, :player_view)
 
       CreatureAbilities.reload()
-      Application.put_env(:bezgelor_world, :creature_abilities, false)
     end)
 
     {:ok, zone: zone, world_id: world_id}
