@@ -4737,14 +4737,15 @@
     },
     "14": {
       "errors": [],
-      "handled": 405,
+      "handled": 406,
       "routes": {
         "event": 400,
+        "quest_ability": 1,
         "spell_effect": 1,
         "undriven": 4
       },
       "rows": 426,
-      "unhandled_count": 21,
+      "unhandled_count": 20,
       "unhandled_sample": [
         1915,
         2889,
@@ -4757,7 +4758,6 @@
         6298,
         6428,
         6540,
-        7032,
         8559,
         11527,
         12698,
