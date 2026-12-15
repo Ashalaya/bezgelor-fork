@@ -186,7 +186,7 @@ defmodule BezgelorWorld.Progress do
     :ok
   end
 
-  @doc "Send the client its achievement list (ServerAchievementInit) from the tracker's state."
+  @doc "The player entered a world: send the client its achievement list (once per connection, #2211) and its lore."
   @spec send_initial(integer()) :: :ok
   def send_initial(character_id) do
     if pid = whereis(character_id), do: GenServer.cast(pid, :send_initial)

@@ -272,13 +272,11 @@ defmodule BezgelorWorld.Progress.Engine do
         ])
       )
 
-    effects = [
-      {:save_achievements, rows},
-      {:send,
-       %ServerAchievementUpdate{
-         achievements: Enum.map(changes, &Achievements.client_entry(&1.id, &1.row))
-       }}
-    ]
+    # The client adds a completed row's points each time it is sent one, so a row that was
+    # complete before this change (a GM or portal edit of its counter) is saved, not sent (#2211).
+    told = for c <- changes, c.completed? or c.row.completed_at == nil, do: Achievements.client_entry(c.id, c.row)
+    sends = if told == [], do: [], else: [{:send, %ServerAchievementUpdate{achievements: told}}]
+    effects = [{:save_achievements, rows} | sends]
 
     Enum.reduce(changes, {state, effects, []}, fn
       %{completed?: false}, acc ->
