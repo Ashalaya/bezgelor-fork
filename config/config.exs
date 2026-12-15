@@ -114,10 +114,6 @@ config :bezgelor_realm,
   realm_flags: 0,
   realm_note_text_id: 0
 
-# The gathering tool in the Tool slot is sent as an item visual (WeaponTool), so it shows in the hand
-# (BezgelorProtocol.EquippedSlot; designed-values.md, report 1340). false: as NexusForever sends it, not at all.
-# GATHERING_TOOL_VISUAL overrides it at the start (config/runtime.exs).
-config :bezgelor_protocol, gathering_tool_visual: true
 
 # World Server configuration
 config :bezgelor_world,

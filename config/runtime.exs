@@ -185,15 +185,6 @@ case config_env() != :test &&
   value -> raise "FALSE_RETREAT_MARKER is not true or false: #{inspect(value)}"
 end
 
-# GATHERING_TOOL_VISUAL: false stops sending the gathering tool as an item visual, as NexusForever does
-# (BezgelorProtocol.EquippedSlot). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("GATHERING_TOOL_VISUAL", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_protocol, gathering_tool_visual: true
-  value when value in ~w(0 false off no) -> config :bezgelor_protocol, gathering_tool_visual: false
-  value -> raise "GATHERING_TOOL_VISUAL is not true or false: #{inspect(value)}"
-end
-
 # STACK_PROPERTY_MODIFIERS: trailblazing, all or off: which auras' stacks multiply their property modifiers
 # (BezgelorWorld.Spell.PropertyModifiers). Unset keeps config.exs (trailblazing).
 case config_env() != :test && String.downcase(String.trim(System.get_env("STACK_PROPERTY_MODIFIERS", ""))) do

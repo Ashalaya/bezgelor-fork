@@ -3511,8 +3511,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   of the two the client does is not seen: only a client run can show it. The reward pane of an Item
   or Collect challenge that holds only such units names a challenge one, collected the same way and
   counted for the challenge as a press is: the Data Beacon 33085 of "Record Time" (315, pane 5336),
-  the one such (issue #982, reports 887, 1620, 1664). Switch:
-  `config :bezgelor_world, :touch_collectables, false`. Where: `quest/objective_rules.ex`,
+  the one such (issue #982, reports 887, 1620, 1664). Where: `quest/objective_rules.ex`,
   `zone/instance.ex`. Status: designed.
 - **Boarding a world vehicle uses it** (bez-c57): a spawn whose Creature2 is a
   Vehicle or Taxi (CreationTypeEnum 3 or 9) with a UnitVehicle that has a seat
@@ -7577,14 +7576,14 @@ stated.
   credits x `ceil(BuyPriceMultiplier)` (NF ItemInfo / GameFormula 1078, 1026).
   Status: NF-default.
 - **ServerEntityVisualUpdate on every equipment change** (NF only on a visual
-  slot change); visual slots 0-5 and 16, and 6 (Tool) behind `gathering_tool_visual` (below). Where:
+  slot change); visual slots 0-5 and 16, and 6 (Tool) (below). Where:
   `BezgelorProtocol.EquippedSlot.visual?/1`. Status: NF deviation (harmless).
 - **The gathering tool is a visual item (Tool slot 6, ItemSlot 7 WeaponTool)** (1.2.1, report 1340). NF
   sends the visual slots 0-5 and 16 only, so a Laser Pickaxe or Relic Blaster in the Tool slot was never
   sent to anyone, at entry or on a refresh, and was not held in the hand. Now the Tool slot is a visual
   slot too, one predicate (`BezgelorProtocol.EquippedSlot.visual?/1`, read by `Inventory.visual_slot?/1`).
-  Switch: `config :bezgelor_protocol, gathering_tool_visual: true` (false: as NF; or `GATHERING_TOOL_VISUAL=false`). Basis: the client's
-  WeaponTool item slot (Item2Type 201, 272, 273, 538). Status: designed (switch); client check of the look.
+  Basis: the client's
+  WeaponTool item slot (Item2Type 201, 272, 273, 538). Status: designed; client check of the look.
 - **ServerItemError.ErrorCode is u32** (NF writes 64 bits). Status: NF
   deviation (the client reads 32).
 - **Quest additions don't merge stacks** (callers pass no `max_stack`) and
@@ -10225,8 +10224,7 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   the client shows it), so a refused press casts nothing and the player is told why. The
   starter tool of `Harvest.StarterTools` is the Novice one. Basis: the client's tips say the
   tool is the better way, not the only one, so breaking stays free; this rule for the press
-  is our choice. Switch: `config :bezgelor_world, :require_gathering_tool, false`; the cast
-  itself: `:harvest_cast, false` (the press then gathers at once; default on). Where:
+  is our choice. Where:
   `Zone.Harvest` (`press_check/3`, `can_gather/4`), `Harvest.Tools.check/2`. Status: designed.
 - **The player who deals the killing blow gathers the node** (nodes are not
   tagged by the first hit). A 2014 patch note says "only the first player to

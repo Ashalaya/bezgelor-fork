@@ -163,14 +163,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   The reward pane of an Item or Collect challenge that holds only such units names a challenge one:
   the Data Beacon (33085) of "Record Time" (315, pane 5336), the one such (issue #982).
   It is collected by running into it, and by a press should the client send one. Designed
-  (docs/design/designed-values.md, Quests): `config :bezgelor_world, :touch_collectables, false`
-  counts neither.
+  (docs/design/designed-values.md, Quests).
   """
   @spec touch_collectable?(non_neg_integer()) :: boolean()
-  def touch_collectable?(creature_id),
-    do:
-      Application.get_env(:bezgelor_world, :touch_collectables, true) and
-        MapSet.member?(touch_collectables(), creature_id)
+  def touch_collectable?(creature_id), do: MapSet.member?(touch_collectables(), creature_id)
 
   @doc "Every creature `touch_collectable?/1` names, built once from the client tables."
   @spec touch_collectables() :: MapSet.t()
