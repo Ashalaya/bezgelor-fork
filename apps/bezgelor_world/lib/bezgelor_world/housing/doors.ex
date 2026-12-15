@@ -93,7 +93,11 @@ defmodule BezgelorWorld.Housing.Doors do
 
   @doc "The door unit's creature for a place at height `y` on a plot whose ground is at `ground`."
   @spec unit_creature(number(), number()) :: non_neg_integer()
-  def unit_creature(y, ground), do: if(y < ground - @inside_depth, do: @unit_inside, else: @unit_outside)
+  def unit_creature(y, ground), do: if(inside?(y, ground), do: @unit_inside, else: @unit_outside)
+
+  @doc "Is height `y` inside the house, on a plot whose ground is at `ground`?"
+  @spec inside?(number(), number()) :: boolean()
+  def inside?(y, ground), do: y < ground - @inside_depth
 
   @doc "The active prop creature of a decor, or nil."
   @spec active_prop(non_neg_integer()) :: non_neg_integer() | nil

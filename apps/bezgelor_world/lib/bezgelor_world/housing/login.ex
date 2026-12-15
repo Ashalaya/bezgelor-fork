@@ -7,14 +7,15 @@ defmodule BezgelorWorld.Housing.Login do
     non-zero id is what makes `HousingLib.IsResidenceOwner` true and the
     recall menu offer House) and ServerHousingNeighbours (NexusForever
     `SendHousingBasics`, then the neighbour list);
-  - `residence`, in a residence: its ServerHousingResidences,
+  - `residence`, in a residence: its plug entities, ServerHousingResidences,
     ServerHousingPlots and decor (from the residence's zone instance, which the
     teleport already started) and the housing action bar (ServerShowActionBar
     FloatingSpellBar 1553: Landscape, Remodel, Crate, Vendor, List, Edit mode
     and Escape). The client stays on the loading screen of a housing world until
     it has a residence with its plots and no decor message is pending
     (0x1403e8000), so these go with the map entry, not after
-    ClientEnteredWorld.
+    ClientEnteredWorld. The plugs go ahead of the plots, so that it waits for
+    the house (`Zone.HousingHooks.snapshot/1`).
   """
 
   alias BezgelorProtocol.Packets.World.Housing, as: P

@@ -8,7 +8,10 @@ defmodule BezgelorWorld.Zone.HousingDoors do
     ("Opening") for the door outside and 47118 ("Exiting") for the one inside,
     each with the generic Activate spell (Spell4 1817, 2 s, 3 m) and the
     invisible model, passive. Using it (ClientActivateUnitCast) is the door:
-    `used/3` runs `interact/3`. A different door (a remodel) replaces the units.
+    `used/3` runs `interact/3`. A different door (a remodel) replaces the units;
+    a door reported at another place on the same side of the house replaces that one.
+  * `clear/1`, `put_out/2`: the house was replaced: its doors go, and the players
+    inside are put at the residence's entrance.
     The client's own door marker (Creature2 72338, the decor's active prop,
     attached with ServerHousingAttachUnitToDecorItem) did not work: see
     `docs/research/2026-10-11-housing.md`, "The door, third try".
@@ -59,20 +62,21 @@ defmodule BezgelorWorld.Zone.HousingDoors do
         do: clear(state),
         else: state
 
-    existing = doors(state)
+    if Enum.any?(doors(state), &same?(&1, door)) do
+      state
+    else
+      # One door a side, the latest report: the house may have changed under the same door decor.
+      ground = ground(r)
+      {_, y, _} = door.position
+      inside? = Doors.inside?(y, ground)
 
-    cond do
-      Enum.any?(existing, &same?(&1, door)) ->
-        state
-
-      length(existing) >= 2 ->
-        Logger.warning("[Housing] a third door place reported by #{ctx.character.name}: ignored")
-        state
-
-      true ->
-        spawn_door(state, r, ctx, door)
+      state
+      |> remove(fn %{position: {_, old, _}} -> Doors.inside?(old, ground) == inside? end)
+      |> spawn_door(r, ctx, door)
     end
   end
+
+  defp ground(r), do: elem(BezgelorWorld.Housing.Plugs.anchor(r.property_info_id, 0), 1)
 
   defp same?(a, b), do: a.decor_id == b.decor_id and close?(a.position, b.position)
 
@@ -81,8 +85,7 @@ defmodule BezgelorWorld.Zone.HousingDoors do
 
   defp spawn_door(state, r, ctx, door) do
     {x, y, z} = door.position
-    ground = elem(BezgelorWorld.Housing.Plugs.anchor(r.property_info_id, 0), 1)
-    creature = Doors.unit_creature(y, ground)
+    creature = Doors.unit_creature(y, ground(r))
 
     spawn_def = %{
       entity_type: 0,
@@ -123,9 +126,29 @@ defmodule BezgelorWorld.Zone.HousingDoors do
     end
   end
 
-  defp clear(state) do
-    cs = Enum.reduce(doors(state), state.zone_creatures, fn %{guid: guid}, cs -> Creatures.remove(cs, guid) end)
-    %{state | zone_creatures: cs, housing: Map.put(state.housing, :doors, [])}
+  @doc "Forget the doors and remove their units: the house they belong to is gone."
+  @spec clear(map()) :: map()
+  def clear(state), do: remove(state, fn _door -> true end)
+
+  defp remove(state, fun) do
+    {gone, kept} = Enum.split_with(doors(state), fun)
+    cs = Enum.reduce(gone, state.zone_creatures, &Creatures.remove(&2, &1.guid))
+    %{state | zone_creatures: cs, housing: Map.put(state.housing, :doors, kept)}
+  end
+
+  @doc "The house of residence `r` was replaced: the players inside it go to the residence's entrance."
+  @spec put_out(map(), map()) :: :ok
+  def put_out(state, r) do
+    ground = ground(r)
+
+    for {guid, %{connection: connection, character: character}} <- state.player_info,
+        %{position: {_, y, _}} <- [Map.get(state.entities, guid)],
+        Doors.inside?(y, ground) do
+      Logger.info("[Housing] #{character.name} is put out of residence #{r.id}'s replaced house")
+      send(connection, {:teleport_to, BezgelorWorld.Housing.entrance(r)})
+    end
+
+    :ok
   end
 
   @doc """
