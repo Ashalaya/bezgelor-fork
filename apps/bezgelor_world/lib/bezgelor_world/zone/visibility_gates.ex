@@ -142,6 +142,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       player who came by. One creature serves both quests, so its gate is either quest's kill
       step (`{:any, gates}`). `config :bezgelor_world, step_gates_off: [46525]` turns it off.
 
+    * 47368, 47371 and 47374, the Rioting Prisoners of "Sim Core: Marvelous Mimicry" (8833), and 53464 and
+      53465, the Dominion Trackers of "Sim Core: A Remarkable Discovery" (8834): the holograms the last step
+      (index 4, sequential) has the player destroy once the boot sequence has run. They stand in the room
+      the earlier steps are done in, hostile, so they show from the boot sequence until the third kill
+      (GitHub #2261); that they appear then is our reading. `step_gates_off` turns each off.
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -205,7 +211,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The construction of Horizon's teleporter: from the wait (13760, index 4) on.
     36_601 => {:from_step, 6959, 4},
     # The Loving Mutation of An All-Consuming Passion: on the kill step of either quest (#969).
-    46_525 => {:any, [{:objective_active, 8806, 3}, {:objective_active, 8818, 3}]}
+    46_525 => {:any, [{:objective_active, 8806, 3}, {:objective_active, 8818, 3}]},
+    # The holograms of the two Sim Core quests: while their kill (index 4) is the step.
+    47_368 => {:objective_active, 8833, 4},
+    47_371 => {:objective_active, 8833, 4},
+    47_374 => {:objective_active, 8833, 4},
+    53_464 => {:objective_active, 8834, 4},
+    53_465 => {:objective_active, 8834, 4}
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]

@@ -6090,6 +6090,20 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   if the markered objectives of the quest haven't placed them already. Basis:
   the markers are where the quest log draws the objective; nothing says
   exactly where the creatures stood. Status: designed.
+- **The holograms of the two Sim Core quests stand in their Sim Core and appear with the boot sequence**
+  (2026-12-15, GitHub #2261, report 2725). "Sim Core: Marvelous Mimicry" (8833, objective 15863) and "Sim Core: A
+  Remarkable Discovery" (8834, objective 16453) end with a kill step that has no map marker, so its units were
+  guessed round the quest giver on the surface, 90 and 120 m above the room, and the player inside had nobody to
+  fight. Both are now in `DIRECTION_OBJECTIVES`: QuestDirections 900 and 816 lead first to WorldLocation2 38342 (zone
+  2530) and 41091 (zone 2529), in the rooms. Three units each, on the open floor **12 to 14 units** from the marker on
+  its entrance side (`CORRECTED_PLACES`), at the floor's height in the client's collision mesh. A kill target the
+  client shows only once a quest is handed in is not placed for the kill step when other targets are left: the
+  Astrovoid Prisoners (47365, 47367, 47370, 47372, 47373; visibility prerequisite 23666, 8833 or 8834 completed)
+  are not, the three Rioting Prisoners (47368, 47371, 47374) are. The units are shown only while the kill is the
+  player's step (`Zone.VisibilityGates` `@step_gates`), so they do not attack during the talk and the repairs. Basis:
+  the quest directions, the visibility prerequisite and the order of the steps (client data); the three places and
+  that the holograms appear with the boot sequence are our reading. The other Sim Core quests have a map marker for
+  every step with units. Respawn 60 s, as every kill target. Test: `zone/sim_core_holograms_test.exs`. Status: designed.
 - **An objective whose map marker is the way in stands at its QuestDirection's first location**
   (2026-12-12, report 2427). An objective named in the generator's `WAY_IN_MARKER_OBJECTIVES` whose marker is
   the catch-all entry (WorldZone 0, "anywhere else") of its own QuestDirection places its units at the

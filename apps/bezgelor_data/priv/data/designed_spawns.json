@@ -10891,69 +10891,19 @@
   },
   {
    "world_id": 22,
-   "creature_id": 47365,
-   "entity_type": 0,
-   "position": [
-    -2747.311,
-    -867.114,
-    -1201.203
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 25726,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 15,
-   "respawn_time_ms": 60000,
-   "quest_id": 8833,
-   "role": "kill",
-   "basis": "objective 15863 has no marker: around the quest giver 47366: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 47367,
-   "entity_type": 0,
-   "position": [
-    -2757.311,
-    -867.375,
-    -1191.203
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 25769,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 15,
-   "respawn_time_ms": 60000,
-   "quest_id": 8833,
-   "role": "kill",
-   "basis": "objective 15863 has no marker: around the quest giver 47366: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 22,
    "creature_id": 47368,
    "entity_type": 0,
    "position": [
-    -2750.24,
-    -867.25,
-    -1194.132
+    -2739.55,
+    -955.07,
+    -1173.18
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 2530,
    "display_info": 25821,
    "faction1": 1450,
    "faction2": 1450,
@@ -10961,49 +10911,24 @@
    "respawn_time_ms": 60000,
    "quest_id": 8833,
    "role": "kill",
-   "basis": "objective 15863 has no marker: around the quest giver 47366: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 47370,
-   "entity_type": 0,
-   "position": [
-    -2764.382,
-    -867.383,
-    -1194.132
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 25865,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 15,
-   "respawn_time_ms": 60000,
-   "quest_id": 8833,
-   "role": "kill",
-   "basis": "objective 15863 has no marker: around the quest giver 47366: guess",
-   "provenance": "guess"
+   "basis": "objective 15863 has no marker: QuestDirection 900 entry 1869, WorldLocation2 38342 (kill of 3); corrected by hand: stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the floor, and ran through the console platform (GitHub #2261)",
+   "provenance": "derived"
   },
   {
    "world_id": 22,
    "creature_id": 47371,
    "entity_type": 0,
    "position": [
-    -2767.311,
-    -867.5,
-    -1201.203
+    -2746.55,
+    -954.88,
+    -1171.3
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 2530,
    "display_info": 25811,
    "faction1": 1450,
    "faction2": 1450,
@@ -11011,74 +10936,24 @@
    "respawn_time_ms": 60000,
    "quest_id": 8833,
    "role": "kill",
-   "basis": "objective 15863 has no marker: around the quest giver 47366: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 47372,
-   "entity_type": 0,
-   "position": [
-    -2764.382,
-    -867.334,
-    -1208.274
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 26838,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 15,
-   "respawn_time_ms": 60000,
-   "quest_id": 8833,
-   "role": "kill",
-   "basis": "objective 15863 has no marker: around the quest giver 47366: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 47373,
-   "entity_type": 0,
-   "position": [
-    -2757.311,
-    -867.175,
-    -1211.203
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 30648,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 15,
-   "respawn_time_ms": 60000,
-   "quest_id": 8833,
-   "role": "kill",
-   "basis": "objective 15863 has no marker: around the quest giver 47366: guess",
-   "provenance": "guess"
+   "basis": "objective 15863 has no marker: QuestDirection 900 entry 1869, WorldLocation2 38342 (kill of 3); corrected by hand: stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the floor, and ran through the console platform (GitHub #2261)",
+   "provenance": "derived"
   },
   {
    "world_id": 22,
    "creature_id": 47374,
    "entity_type": 0,
    "position": [
-    -2750.24,
-    -866.839,
-    -1208.274
+    -2752.55,
+    -955.07,
+    -1174.91
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 2530,
    "display_info": 27780,
    "faction1": 1450,
    "faction2": 1450,
@@ -11086,8 +10961,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 8833,
    "role": "kill",
-   "basis": "objective 15863 has no marker: around the quest giver 47366: guess",
-   "provenance": "guess"
+   "basis": "objective 15863 has no marker: QuestDirection 900 entry 1869, WorldLocation2 38342 (kill of 3); corrected by hand: stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the floor, and ran through the console platform (GitHub #2261)",
+   "provenance": "derived"
   },
   {
    "world_id": 22,
@@ -40428,16 +40303,16 @@
    "creature_id": 53464,
    "entity_type": 0,
    "position": [
-    4418.677,
-    -832.212,
-    -2112.477
+    4390.6,
+    -954.22,
+    -2115.08
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 2529,
    "display_info": 30354,
    "faction1": 170,
    "faction2": 170,
@@ -40445,24 +40320,24 @@
    "respawn_time_ms": 60000,
    "quest_id": 8834,
    "role": "kill",
-   "basis": "objective 16453 has no marker: around the quest giver 47363: guess",
-   "provenance": "guess"
+   "basis": "objective 16453 has no marker: QuestDirection 816 entry 1628, WorldLocation2 41091 (kill of 3); corrected by hand: stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the floor, and ran through the console platform (GitHub #2261)",
+   "provenance": "derived"
   },
   {
    "world_id": 51,
    "creature_id": 53464,
    "entity_type": 0,
    "position": [
-    4433.677,
-    -832.212,
-    -2103.817
+    4404.6,
+    -954.22,
+    -2115.08
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 2529,
    "display_info": 30354,
    "faction1": 170,
    "faction2": 170,
@@ -40470,24 +40345,24 @@
    "respawn_time_ms": 60000,
    "quest_id": 8834,
    "role": "kill",
-   "basis": "objective 16453 has no marker: around the quest giver 47363: guess",
-   "provenance": "guess"
+   "basis": "objective 16453 has no marker: QuestDirection 816 entry 1628, WorldLocation2 41091 (kill of 3); corrected by hand: stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the floor, and ran through the console platform (GitHub #2261)",
+   "provenance": "derived"
   },
   {
    "world_id": 51,
    "creature_id": 53465,
    "entity_type": 0,
    "position": [
-    4418.677,
-    -832.212,
-    -2095.157
+    4397.6,
+    -954.25,
+    -2113.2
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 2529,
    "display_info": 26565,
    "faction1": 170,
    "faction2": 170,
@@ -40495,8 +40370,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 8834,
    "role": "kill",
-   "basis": "objective 16453 has no marker: around the quest giver 47363: guess",
-   "provenance": "guess"
+   "basis": "objective 16453 has no marker: QuestDirection 816 entry 1628, WorldLocation2 41091 (kill of 3); corrected by hand: stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the floor, and ran through the console platform (GitHub #2261)",
+   "provenance": "derived"
   },
   {
    "world_id": 51,
