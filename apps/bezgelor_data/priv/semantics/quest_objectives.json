@@ -716,20 +716,6 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@stand_in_steps",
-     "ids": [
-      40448,
-      6341,
-      33624,
-      5925,
-      22274,
-      4766
-     ],
-     "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Switch stand_in_steps. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in. Coming to Radu's personal unit 22274 counts the return of the captive 7525 of Show and Tell 4766 while that step is open (GitHub #1585). Switch show_and_tell_stand_in."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@stand_in_pickups",
      "ids": [
       26429,
@@ -740,15 +726,6 @@
      ],
      "issue": "#1581",
      "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): walking up to supplies 26429, 26667 and 26668 counts for Dominion Special Delivery 9105 (objective 16448) because the client gates their activate spell on Exile quest 5837. Switch stand_in_steps."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@stand_in_switches",
-     "ids": [
-      22274
-     ],
-     "issue": "#1585",
-     "reason": "The switch of a stand-in step: show_and_tell_stand_in for Radu's personal unit 22274 (Show and Tell 4766, objective 7525)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -946,15 +923,6 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@wide_stand_ins",
-     "ids": [
-      22274
-     ],
-     "issue": "#1585",
-     "reason": "Designed width of a stand-in's column: the return to Mesmer Radu (Show and Tell 4766, personal unit 22274) counts from 5.0 m, not the model's 3.2 m column, because players talking to him stand 3.9 to 4.2 m away (reports at that step); the flames and the totem keep their columns. Switch stand_in_reach_wide."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@designed_approach_units",
      "ids": [
       8204,
@@ -962,6 +930,18 @@
      ],
      "issue": "bez-6t8",
      "reason": "Designed approach step, our choice and not retail evidence (docs/design/designed-values.md, Quests): coming up to Lopp Groomsman 24218 at the wedding caravan counts for 8204 (Where Have All the Groomsmen Gone? 5539, reports 462 and 469)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@stand_in_steps",
+     "ids": [
+      40448,
+      6341,
+      33624,
+      5925
+     ],
+     "issue": "bez-6t8",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Switch stand_in_steps. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",

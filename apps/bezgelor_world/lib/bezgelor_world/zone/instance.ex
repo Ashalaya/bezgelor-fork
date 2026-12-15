@@ -9636,7 +9636,7 @@ defmodule BezgelorWorld.Zone.Instance do
           state,
           unit_id,
           unit_position,
-          stand_in_trigger(creature_id, trigger),
+          trigger,
           from,
           to
         )
@@ -9751,13 +9751,6 @@ defmodule BezgelorWorld.Zone.Instance do
       _ -> state
     end
   end
-
-  # A stand-in unit's column is read now, not at zone load, so its switch takes effect in a running zone
-  # (`ObjectiveRules.stand_in_radius/2`: the NPC return of Show and Tell, widened to 5.0 m).
-  defp stand_in_trigger(creature_id, {radius, height}),
-    do: {ObjectiveRules.stand_in_radius(creature_id, radius), height}
-
-  defp stand_in_trigger(_creature_id, trigger), do: trigger
 
   defp crossed_inert_unit?(state, unit_id, position, {:sphere, radius}, from, to) do
     SpeedPads.crossed_sphere?(PassThrough.movement_start(from, to), to, position, radius) and
@@ -10627,7 +10620,6 @@ defmodule BezgelorWorld.Zone.Instance do
 
       {quest_id, index} ->
         Application.get_env(:bezgelor_world, :stand_in_steps, true) and
-          ObjectiveRules.stand_in_on?(creature_id) and
           QuestLog.objective_active?(
             get_in(state.player_info, [guid, :quests]) || QuestLog.new(),
             quest_id,

@@ -247,28 +247,36 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # The same ID names the Savage Coast Radar Dish in Creature2, not a credit unit for this quest.
   @mapjabbit_steps [12_893, 12_863, 12_894, 12_895]
 
-  @doc "Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective)."
+  @doc """
+  Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective). An objective a script
+  does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is advanced by no event here.
+  """
   @spec matches?(map(), {atom(), non_neg_integer()}, [non_neg_integer()] | MapSet.t()) ::
           boolean()
-  def matches?(_objective, {kind, creature_id}, _groups)
-      when kind in [:activate, :interact] and creature_id in @scripted_dummies,
-      do: false
+  def matches?(objective, event, groups) do
+    not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
+      event_matches?(objective, event, groups)
+  end
 
-  def matches?(%{id: id}, _event, _groups) when id in @mapjabbit_steps, do: false
+  defp event_matches?(_objective, {kind, creature_id}, _groups)
+       when kind in [:activate, :interact] and creature_id in @scripted_dummies,
+       do: false
+
+  defp event_matches?(%{id: id}, _event, _groups) when id in @mapjabbit_steps, do: false
 
   # Watcher's Warning counts the horn's activation of a hypnotized animal.
-  def matches?(%{id: 10_304}, {kind, _}, _groups) when kind in [:kill, :interact], do: false
+  defp event_matches?(%{id: 10_304}, {kind, _}, _groups) when kind in [:kill, :interact], do: false
 
   # An escort or a watch is done when its unit arrives, a ride when the vehicle sets its rider down
   # (BezgelorWorld.Escorts, bez-yvb): talking to Calidor, killing the siege tank or using one of the
   # tour's sights does not count it.
-  def matches?(%{id: objective_id} = objective, event, groups) do
+  defp event_matches?(%{id: objective_id} = objective, event, groups) do
     not BezgelorWorld.Escorts.on_arrival?(objective_id) and is_nil(activation_order(objective)) and
       (unit_matches?(objective, event, groups) or boards?(objective_id, event) or
          designed_credit?(objective_id, event))
   end
 
-  def matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
+  defp event_matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
 
   # -- units used in a set order ------------------------------------------------------
 
@@ -1210,14 +1218,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is
   # sequential after lighting the same flames (40448), so moving into unlit flames must count nothing
   # (reports 617, 936, 1839). Our choice (docs/design/designed-values.md, Quests); on unless
-  # `stand_in_steps: false`.
-  #
-  # "Return the Captive Honeysting Buzzbing to Mesmer Radu at his camp" (Show and Tell 4766, QuestObjective 7525, its
-  # fourth step): an ActivateEntity whose TargetGroup 6360 is Radu's personal unit 22274, the unit the first step
-  # spoke to. The captive (Creature2 18400) has no spawn or summon in our data, and no client sent an activation of
-  # Radu at that step: 13 characters stood at it on the live server and none got past it (GitHub #1585). Coming to
-  # Radu while that step is open counts. Switch: `config :bezgelor_world, show_and_tell_stand_in: false`.
-  @stand_in_steps %{40_448 => {6341, 2}, 33_624 => {5925, 3}, 22_274 => {4766, 3}}
+  # `stand_in_steps: false`. (Show and Tell's return to Mesmer Radu, 4766's 7525, is done by its script,
+  # `BezgelorWorld.Scripts.ShowAndTell`, as retail's was.)
+  @stand_in_steps %{40_448 => {6341, 2}, 33_624 => {5925, 3}}
 
   # The Special Delivery supplies (TargetGroup 6286) check the Exile quest 5837 in the client
   # before offering their activate spell. Dominion quest 9105 uses the same three units.
@@ -1229,44 +1232,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   }
   @all_stand_in_steps Map.merge(@stand_in_steps, @stand_in_pickups)
 
-  # A stand-in step that has a switch of its own, beside `stand_in_steps` for all of them (default on).
-  @stand_in_switches %{22_274 => :show_and_tell_stand_in}
-
   @doc "The step `{quest_id, index}` done by standing in Creature2 `creature_id`, or nil."
   @spec stand_in_step(non_neg_integer()) :: {non_neg_integer(), non_neg_integer()} | nil
   def stand_in_step(creature_id), do: Map.get(@all_stand_in_steps, creature_id)
 
-  @doc "Is the stand-in step of Creature2 `creature_id` switched on (`@stand_in_switches`)?"
-  @spec stand_in_on?(non_neg_integer()) :: boolean()
-  def stand_in_on?(creature_id) do
-    case Map.get(@stand_in_switches, creature_id) do
-      nil -> true
-      switch -> Application.get_env(:bezgelor_world, switch, true)
-    end
-  end
-
   @doc "Whether standing in the unit picks it up, using the unit up as a click would."
   @spec stand_in_pickup?(non_neg_integer()) :: boolean()
   def stand_in_pickup?(creature_id), do: Map.has_key?(@stand_in_pickups, creature_id)
-
-  # The column of the NPC-return stand-in (Radu, 22274) is widened to 5.0 m: a player stops to talk to Radu
-  # about 4 m from him, and the reports filed at that step put them 3.9 to 4.2 m away, outside the 3.2 m column
-  # of his model. Only this return is widened: the flames (40448) and the totem (33624) are not talk steps, and
-  # a wider column there would credit walking near them (reports 617, 936, 1839).
-  # Designed (docs/design/designed-values.md, Quests).
-  @wide_stand_ins %{22_274 => 5.0}
-
-  @doc """
-  The column radius of the stand-in unit `creature_id`: the widened reach of its NPC return, else
-  `radius`, the unit's own column.
-  """
-  @spec stand_in_radius(non_neg_integer(), float()) :: float()
-  def stand_in_radius(creature_id, radius) do
-    case Map.get(@wide_stand_ins, creature_id) do
-      nil -> radius
-      wide -> wide
-    end
-  end
 
   # The rule covers the steps of quests up to this level: the band the 2026-12-03 sweep read step by step.
   # Above it the same shape (28 steps) holds turret placements, a reputation threshold and steps done
@@ -1576,6 +1548,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # place: getting there some other way is travelling there (reports 1660, 1936, 1977). So does a
     # marker step a ride also does ("Escape the blast", 12933: Lukov's Speeder).
     Map.get(objective, :locations, []) != [] and
+      not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
       (objective.type == @enter_area or
          not BezgelorWorld.Escorts.on_arrival?(Map.get(objective, :id)) or
          marker_step?(objective)) and

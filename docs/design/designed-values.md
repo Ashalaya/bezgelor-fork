@@ -3803,16 +3803,6 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `undriven?/1`; `quest/quest_log.ex` `complete_paired_events/3`; `account/items.ex` `take/2`, `zone/player_quests.ex`
   `redeemed/2`. Audit: docs/design/quest-objective-coverage.md. Status: designed stand-in; client check: each quest
   completes in game and the next one is offered.
-- **Show and Tell: the return to Radu counts from talk distance** (2026-12-12). Basis: talk range against the bug
-  reports. The return to Mesmer Radu (7525, Show and Tell 4766) is a stand-in: coming to his personal unit 22274
-  counts while the step is open (`stand_in_steps`). The column of his model is 3.2 m (hit radius 1.2 plus 2.0 m),
-  but players who talked to him stood 3.9 to 4.2 m from him when they filed their reports, so a stop to talk never
-  entered it. The column is widened to 5.0 m for this NPC return only, which covers those stops. The flames of
-  Trial of Purity (40448) and the totem of A Meeting in Darkness (33624) are not talk steps, and a wider column
-  there would credit walking near them (reports 617, 936, 1839), so they keep their own columns. Where:
-  `quest/objective_rules.ex` `@wide_stand_ins` and `stand_in_radius/2`, read by `zone/instance.ex`
-  `stand_in_trigger/2`. Status:
-  designed; client check: a stop at Radu's camp at talk distance completes the return in game.
 - **More `follow_up` stand-ins: the scene after a step** (2026-12-06). Our design choice, not retail evidence, in the
   class of "The cure worked!" (above): each row is a visible, required, sequential ActivateEntity step with nothing to
   use, the scene retail's script played once the step before it was done, and it now completes with that step.
@@ -4224,37 +4214,48 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   nothing. The holdout (8924) is itself a stand-in at the totem, so a player who arrives before it is done gets it, then the step. Coming up to Laveka counts as before. Switch
   `laveka_totem_stand_in: false`. Where: `Quest.ObjectiveRules` (`@designed_credit_units`, `@stand_in_steps`),
   `Zone.Instance`. Status: designed, not checked in a client.
-- **Coming to Radu returns the captive of Show and Tell** (2026-12-10, GitHub #1585): while "Return the Captive
-  Honeysting Buzzbing to Mesmer Radu at his camp" (Show and Tell 4766, QuestObjective 7525, the fourth step) is the
-  open step, a movement into the column of Radu's personal unit 22274 counts it. The step is an ActivateEntity whose
-  TargetGroup 6360 is that unit; the captive (Creature2 18400) has no spawn or summon in our data, and on the live
-  server 13 characters stood at the step with none past it and no activation of Radu logged. Before the step is open,
-  coming to Radu counts nothing. Switch `show_and_tell_stand_in: false` (and `stand_in_steps: false` for all). Where:
-  `Quest.ObjectiveRules` (`@stand_in_steps`, `@stand_in_switches`), `Zone.Instance`. Status: designed, not checked in
-  a client.
-- **The illusions of Show and Tell: the bar and the airman's fear** (2026-12-12, GitHub #925): "Use Radu's illusions on
-  the Captured Crimson Airman" (Show and Tell 4766, QuestObjective 6583, ActivateEntity, data 0, TargetGroup 6361 = the
-  Captured Crimson Airman 17621, no activate spell). No client table grants the illusions' action bar, ActionBarShortcutSet
-  138 (threats 26718 to 26721), so the step could not be begun. Our rule: while 6583 is the open step, a player within
-  20 m of a live 17621 is shown bar 138 in slot 0 (ServerShowActionBar, the packet an ActionBarSet aura sends). The bar is
-  not shown over a bar another source holds in that slot (a vehicle, an aura's bar, a bot's), and it is hidden when the
-  player leaves that reach, when the step is done, when the quest is abandoned or completed, and when the player leaves
-  the zone. A bar button of set 138 is read from the step bar as the last source (`bar_button`). Threaten With Buzzbing
-  (26720) cast at the airman is the press that completes the step, through the zone-ability links (`Quest.ZoneAbilities`,
-  reach 20 m); the other three threats are cast and complete nothing. Spell 26720 has no range of its own (min and max
-  range 0), so the reach is ours, the same 20 m as the bar. The airman is not used up (`aimed`). The 20 m is our choice
-  (reports 2251 and 2270 stood 2 m and 15 m from him). Where: `Zone.StepBars` (bar), `Quest.ZoneAbilities` (the link),
-  `Zone.Instance` (`step_bars/2`, `step_bars_left/2`, `bar_button`). Status: designed, not checked in a
-  client. Client check: that bar 138 appears in slot 0 as shown, that a press of the Threaten With Buzzbing button is the
-  one the client sends for step 1, and what a zone change does to a shown bar (it is hidden on leave here).
+- **Show and Tell runs as the retail recording shows** (2026-12-12, issue #925, GitHub #1585; it replaces the stand-in
+  of 2026-12-10, a move into Radu's column, which players stopping at a talking distance never reached: report 2413
+  on the 1.2.2 candidate). A recording of the quest on the retail servers ([Wildstar Show And Tell,
+  2016](https://www.youtube.com/watch?v=4kMmRQpkbQc)) gives the order, the lines and the times; the chat log's lines
+  were read at half a second. `Scripts.ShowAndTell` owns three of the steps (`use BezgelorWorld.Script, objectives:`;
+  the general rules leave them alone, `Script.Registry.owned_objective?/1`):
+  - Talking to Radu (6637) gives the bar of Spell4 26722 "Project Fears" (ActionBarSet 138: the four threats 26718
+    to 26721, C-F1 to C-F4 in the recording) and his lines 158487 and, 5 s later, 158145 (13.8 s and 18.8 s in the
+    recording, read at a quarter second). The bar is a separate one above the action bar, as recorded: an
+    ActionBarSet row whose slot word (dataBits02) is 0 goes to the FloatingSpellBar slot (7), not the VehicleBar
+    (0), in which the stock ActionBarFrame hides the action bar (its Lua, from the client's archive); 308 of the
+    405 rows have 0, mostly quest-item bars ("Turret Action Bar", "Scarebot Action Bar"). Checked in the client:
+    the bar shows the four threats on C-F1 to C-F4 beside the normal action bar. Where:
+    `Spell.AuraEffects` (ActionBarSet). Status: derived (the recording, the stock UI).
+  - A threat near the airman (20 m, designed) brings five phantoms of its creature (17645, 17646, 17648, 17647) about
+    him for 6 s (their number and ring are designed: the recording shows several); 3 s after the cast he answers
+    (158161, 158162, 158176, 158177) and 7 s after it Radu judges (158186; for the buzzbing 158185, which does "Use
+    Radu's illusions", 6583). He laughs at the three (Emotes 29) and cowers 5.5 s after the buzzbing (239), as
+    animations without a chat line (ServerEmote's silent bit). The buzzbing takes the bar away at once. Using the
+    airman does nothing (retail: only the threats).
+  - The capture (the zone ability 26751) uses the caught buzzbing (6606), takes it from the player's view and puts the
+    Captive Honeysting Buzzbing 18400 in its place, on the leash beam 26753, following the player as a vanity pet does
+    (every 0.5 s, to 3 m once 5 m away).
+  - Within 8 m of the airman (designed: in the recording the step counted 6 to 8 m in front of him) the return
+    (7525) is done; he confesses 3 s later (158431, cowering), Radu answers at 8 s (158432; the captive goes) and 12 s
+    (177403), and "Listen to Radu" (7551) is done at 14.5 s, not by its marker.
+  A player who comes back into the zone holding the return gets a captive at their side again; holding the last step
+  with its lines not under way (after a restart), hears them again. Lines go as NPC Say chat (the recording's chat
+  shows them as [NPC Say]). Checked in the game client by an automated run against the recording: the lines, the
+  bar, the phantoms, the laugh and the cower, the captive on its leash and the times (7.0 s from the buzzbing to the
+  step, 14.5 s from the return to the last one, on a server without load). Not reproduced: the cyan glow on the
+  airman during a threat (no spell or creature in the data names it). Where: `Scripts.ShowAndTell`,
+  `Script.Registry`, `Quest.ObjectiveRules`. Status: reference (the order, the lines, the times); designed (the ranges,
+  the phantoms' number and ring, the captive's following, the return of a player who comes back).
 - **The demonstrations of Training the XAS** (2026-12-14, GitHub #966): "Demonstrate proper weapon skills to the XAS
   Researchers" (Training the XAS 4621, QuestObjective 6342, ActivateEntity, data 0, count 5, TargetGroup 1624 = XAS
   Researcher 16950, 16951, no activate spell, gossip or prompt). The client holds the step's tools: Spell4 26544 "Q4621 -
   Instruct XAS - Action Bar" sets ActionBarShortcutSet 131, whose buttons are 26541 Demonstrate Cleaning, 26542
   Demonstrate Loading and 26543 Demonstrate Aiming (range 10 m, each only a RavelSignal to retail's server script). No
-  client table grants 26544, so the step could not be begun. Our rule, the one of Show and Tell's illusions: while 6342
-  is the open step, a player within 20 m of a live researcher is shown bar 131 in slot 0 (`Zone.StepBars`), and any of
-  the three demonstrations cast at a researcher within 10 m (the spells' range) counts that researcher, once; the
+  client table grants 26544, so the step could not be begun. Our rule: while 6342 is the open step, a player within
+  20 m of a live researcher is shown bar 131 in the FloatingSpellBar slot (7, the one Show and Tell's bar was seen in;
+  in slot 0 the client hides the player's own action bar; `Zone.StepBars`), and any of the three demonstrations cast at a researcher within 10 m (the spells' range) counts that researcher, once; the
   researcher stays in view (`Quest.ZoneAbilities`, `@alike`, `@aimed`). The tracker's button for the step is
   Demonstrate Cleaning. Not retail: the client's texts give each researcher one problem ("I think my gun's jammed",
   154200; "How do I reload this thing?", 154201; "I just can't seem to hit anything!", 154214) and a wrong answer ("No,

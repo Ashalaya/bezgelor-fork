@@ -70,13 +70,6 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # "Use Gambler's Glue to slow Ric Longchanks" (You Can Run... 5257, 7722) has no unit activation.
   # Its spell (29062) is granted by no table. Both the objective and the spell's cast group name
   # only Ric (21646). Reach is the spell's targetMaxRange. The cast does not use Ric up.
-  # "Use Radu's illusions on the Captured Crimson Airman" (Show and Tell 4766, QuestObjective 6583: ActivateEntity,
-  # data 0, TargetGroup 6361 = the Captured Crimson Airman 17621, no activate spell). The objective asks the player to
-  # learn the airman's greatest fear with the illusions; here the Threaten With Buzzbing button (Spell4 26720) cast
-  # at him is the one that counts, and the three other illusions are only cast. The spell has no range of its own
-  # (min and max range 0), so the reach is ours: the 20 m the illusions' bar is shown within (`Zone.StepBars`).
-  # The airman is not used up (`@aimed`).
-  #
   # Watcher's Warning (6629) supplies the horn as VirtualItem 836. Spell4 34573 has a 12 m
   # reach and proxies 35377, whose QuestAdvanceObjective row names the awakening step.
   # "Use the Cleansing Torch on Surface Corruption in Sister's Watch" (Encroaching Corruption 7782, Wilderrun;
@@ -93,7 +86,6 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # targetMaxRange, 10 m. A researcher is not used up (`@aimed`): it stays in view and counts once.
   @designed %{
     6_342 => {26_541, 10.0},
-    6_583 => {26_720, 20.0},
     7_032 => {26_606, 35.0},
     9_447 => {32_541, 5.0},
     10_304 => {34_573, 12.0},
@@ -106,7 +98,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     18_322 => {72_901, 20.0},
     18_324 => {72_901, 20.0}
   }
-  @aimed [40_662, 29_062, 26_720, 26_606, 26_541]
+  @aimed [40_662, 29_062, 26_606, 26_541]
 
   # Spells that count for a link as its own spell does (spell => the link's spell): the other buttons of a
   # step's bar that do the same step (Training the XAS: Demonstrate Loading and Aiming do what Cleaning does).

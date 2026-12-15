@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
   The client's tables hold the step's tools: Spell4 26544 "Q4621 - Instruct XAS - Action Bar" is an ActionBarSet
   of ActionBarShortcutSet 131, whose three buttons are Spell4 26541 "Demonstrate Cleaning", 26542 "Demonstrate
   Loading" and 26543 "Demonstrate Aiming" (range 10 m, each a RavelSignal to retail's server script). No table
-  grants 26544. As for Show and Tell's illusions, the server shows bar 131 near the researchers while the step is
+  grants 26544. The server shows bar 131 near the researchers while the step is
   open, and a demonstration at a researcher counts that researcher, once (designed,
   docs/design/designed-values.md, Quests).
   """
@@ -47,10 +47,10 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
   } do
     guid = at_step(zone, id, [1, 0], @away)
     Instance.player_moved(zone, guid, @at_researchers, nil)
-    assert {0, 131, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
+    assert {7, 131, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
 
     Instance.player_moved(zone, guid, @away, nil)
-    assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
+    assert {7, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
   end
 
   test "no bar before the instructor has been spoken to", %{id: id, zone: zone} do
@@ -74,14 +74,14 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
 
   test "pressing a button of the shown bar at a researcher counts", %{id: id, zone: zone} do
     guid = at_step(zone, id, [1, 0], @at_researchers)
-    assert {0, 131, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
+    assert {7, 131, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
     {creature_id, position} = Enum.at(@researchers, 2)
     researcher = unit_at(zone, creature_id, position)
 
-    # Slot 0 shows set 131; button 0 is Demonstrate Cleaning (26541, shortcut type 6).
+    # The floating bar (slot 7) shows set 131; button 0 is Demonstrate Cleaning (26541, shortcut type 6).
     assert :cast ==
              Instance.bar_button(zone, guid, %{
-               set: 0,
+               set: 7,
                index: 0,
                target: researcher,
                position: nil,
@@ -93,7 +93,7 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
 
   test "the five researchers do the step, and the bar goes", %{id: id, zone: zone} do
     guid = at_step(zone, id, [1, 0], @at_researchers)
-    assert {0, 131, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
+    assert {7, 131, ^guid} = bits(await_packet(:server_show_action_bar, 3_000))
 
     @researchers
     |> Enum.zip([@cleaning, @loading, @aiming, @cleaning, @loading])
@@ -107,7 +107,7 @@ defmodule BezgelorWorld.Quest.TrainingTheXasTest do
     end)
 
     Instance.player_moved(zone, guid, @at_researchers, nil)
-    assert {0, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
+    assert {7, 0, 0} = bits(await_packet(:server_show_action_bar, 3_000))
   end
 
   defp cast(zone, guid, spell4_id, target, n) do
