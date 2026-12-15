@@ -44,7 +44,10 @@ import re
 RETURN_TAG = "Default way back of a one-way ship"
 MOVE_EFFECTS = {0x41, 0x42, 0x6E, 0x7B}
 PORTAL_EXITS = {2, 3}
-SHIP_LINK_M = 120.0  # a ship departing this close to a destination is the recorded way back there
+# A ship departing this close to a destination, and arriving this close to the first ship's departure, is the recorded
+# way back there. 120 m until 2026-12-14; a capital's spaceport is wider (Farside's Ship to Thayd, 44777, lands by its
+# own spell at WorldLocation2 36732, 142 m from Thayd's ship to Farside, 67487).
+HOME_M = 200.0
 MOVER_M = 30.0       # a captured mover this close to a destination is a recorded way back there
 OFFSET_M = 3.0       # the return unit and the player stand this far from the arrival and the departure
 TERMINAL_MODEL = 4285
@@ -171,6 +174,9 @@ def main():
 
     scen["spawns"] = [s for s in scen["spawns"] if not ours(s)]
     ships = [s for s in ships_doc["ships"] if not ours(s)]
+    # A hand-written ship unit (Farside's ships home, placed on Jabbithole's sightings) departs where it stands, as a
+    # captured one does: after the captures, so a captured unit stays a ship's departure.
+    units += [(s["world_id"], s["creature_id"], tuple(s["position"]), s.get("area_id", 0)) for s in scen["spawns"]]
 
     def dest_of(to):
         if "world_location" in to:
@@ -209,8 +215,8 @@ def main():
         # A recorded way back is a ship that departs near this destination and arrives near this departure.
         has_back = any(
             departure(t["creature"]) is not None
-            and near(departure(t["creature"])[:2], dest, SHIP_LINK_M)
-            and near(dest_of(t["to"])[:2], (dw_dep, dp_dep), SHIP_LINK_M)
+            and near(departure(t["creature"])[:2], dest, HOME_M)
+            and near(dest_of(t["to"])[:2], (dw_dep, dp_dep), HOME_M)
             for t in ships if t["creature"] != s["creature"]
         ) or any(
             near((w, p), dest, MOVER_M) and c not in ship_ids and mover(c) for w, c, p, a in units
@@ -253,14 +259,26 @@ def main():
         faction = CAPITAL_FACTION[dw]
         low = level_gate(prereqs, creatures.get(cid_dep, {}), faction)
         key = (dw, dp)
+        # When no row the pool has is described as transport to the capital, a hand-written ship home to it for this
+        # faction serves as the return (Arcterra's Exile return: the pool's best was "Algoroc Portal"; Farside's Ship to
+        # Thayd, 44777, whose own spell lands in Spaceport Horizon, 121 m from the departure). It keeps its own entry,
+        # which must land within HOME_M of the departure; only its unit is added here.
+        home = sorted(t["creature"] for t in ships
+                      if not ours(t) and t.get("faction") == faction and t["creature"] in creatures
+                      and dest_of(t["to"])[0] == dw and math.dist(dest_of(t["to"])[1], dp) <= HOME_M
+                      and serves(prereqs, creatures[t["creature"]], faction, low))
         if key not in used_pool:
             fits = sorted((c for c in pool if serves(prereqs, creatures[c], faction, low)),
                           key=lambda c: rank(c, dw, faction))
-            if not fits:
+            named = fits and ("to " + CAPITAL_NAME[dw]) in (creatures[fits[0]].get("description") or "")
+            if home and not named:
+                used_pool[key] = home[0]
+            elif not fits:
                 report.append(("NO UNIT THE FACTION SEES", cid_dep, faction, low))
                 continue
-            used_pool[key] = fits[0]
-            pool.remove(fits[0])
+            else:
+                used_pool[key] = fits[0]
+                pool.remove(fits[0])
         ret = used_pool[key]
         side = OFFSET_M
         if any(near((aw, (ap[0] + side, ap[1], ap[2])), other, 2.0) for other in placed):
@@ -282,13 +300,21 @@ def main():
             "respawn_time_ms": 0,
             "quest_id": 0,
             "role": "scenery",
-            "basis": ("%s (2026-12-05): the one-way ship %d arrives here; the unit (Creature2 %d, a client portal "
-                      "row the captures do not use, whose client row is drawn and clickable for faction %d from "
-                      "level %d, the departure's own gate) stands 3 m from the arrival and returns the player to "
-                      "the departure unit %d's spot. Placement a designed value."
-                      % (RETURN_TAG, cid_dep, ret, faction, low, cid_dep)),
+            "basis": (("%s (2026-12-05): the one-way ship %d arrives here; the unit (Creature2 %d, a client portal "
+                       "row the captures do not use, whose client row is drawn and clickable for faction %d from "
+                       "level %d, the departure's own gate) stands 3 m from the arrival and returns the player to "
+                       "the departure unit %d's spot. Placement a designed value."
+                       % (RETURN_TAG, cid_dep, ret, faction, low, cid_dep)) if ret not in home else
+                      ("%s (2026-12-05): the one-way ship %d arrives here; the unit (Creature2 %d, a ship home to "
+                       "the departure's capital for faction %d with an entry of its own, drawn and clickable from "
+                       "level %d; no row the captures do not use is described as transport there) stands 3 m from "
+                       "the arrival and takes the player where its own entry says. Placement a designed value."
+                       % (RETURN_TAG, cid_dep, ret, faction, low))),
             "provenance": "guess",
         })
+        if ret in home:
+            report.append(("RETURN (a ship home)", cid_dep, ret, (aw, [round(x) for x in ap]), (dw, [round(x) for x in dp])))
+            continue
         entry = {"creature": ret, "faction": faction}
         # A return within the same world (Thayd's ship to Whitevale, world 51) takes the full world change, as
         # the ship itself does (BezgelorWorld.TransportShips, `world_change`).

@@ -432,31 +432,6 @@
    "provenance": "guess"
   },
   {
-   "world_id": 3335,
-   "creature_id": 44777,
-   "entity_type": 10,
-   "position": [
-    -151.0,
-    -897.667,
-    -237.72
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 4767,
-   "display_info": 24632,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 0,
-   "quest_id": 0,
-   "role": "scenery",
-   "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70782 arrives here; the unit (Creature2 44777, a client portal row the captures do not use, whose client row is drawn and clickable for faction 167 from level 48, the departure's own gate) stands 3 m from the arrival and returns the player to the departure unit 70782's spot. Placement a designed value.",
-   "provenance": "guess"
-  },
-  {
    "world_id": 22,
    "creature_id": 53616,
    "entity_type": 10,
@@ -2786,6 +2761,81 @@
    "role": "activate",
    "basis": "Critical Condition (objective 15716). Medical Station 45547 at the position and facing of Eastern map prop 1624943, one of the two PRP_MedicalStation_ImperiumMilitary_White_000 props inside marker 37359. Display 21386 matches the prop. Binding and respawn follow the captured stations for quest 5705.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 44777,
+   "entity_type": 10,
+   "position": [
+    -151.0,
+    -897.667,
+    -237.72
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4767,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70782 arrives here; the unit (Creature2 44777, a ship home to the departure's capital for faction 167 with an entry of its own, drawn and clickable from level 48; no row the captures do not use is described as transport there) stands 3 m from the arrival and takes the player where its own entry says. Placement a designed value.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 44777,
+   "entity_type": 10,
+   "position": [
+    5886.0,
+    -495.5,
+    -4950.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2086,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's ship home for the Exile, at Walker's Landing (WorldLocation2 36742, 42 m) (#309): where Jabbithole's users saw it, beside the landing of the ship from Thayd, 0.5 m under the stored height (cut toward zero); the archive has no rotation.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 44779,
+   "entity_type": 10,
+   "position": [
+    5346.0,
+    -495.5,
+    -4560.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2087,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's ship home for the Dominion, at Virtue's Landing (WorldLocation2 36743, 40 m) (#309): where Jabbithole's users saw it, beside the landing of the ship from Illium, 0.5 m under the stored height (cut toward zero); the archive has no rotation.",
+   "provenance": "reference"
   }
  ]
 }

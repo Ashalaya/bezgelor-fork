@@ -7920,8 +7920,13 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   six ships to Northern Wastes (67501, 67489; world 1658), Crimson Badlands (67491, 67480; world 2997) and Arcterra
   (70783, 70782; world 3335) are open, one way only, with no return: a player leaves by recall to a bind point. Their
   landings are the entries' own (Northern Wastes and Crimson Badlands: guesses of which camp each faction lands at,
-  see their basis; Arcterra: derived). Farside's two ships (67492, 67487) stay in `held_back`, which the server does
-  not read, and their panels stay refused. The return ships are entries too: those of Malgrave, Grimvault, Blighthaven and the Defile arrive on
+  see their basis; Arcterra: derived). Farside's two ships (67492, 67487) stayed in `held_back` until 2026-12-14
+  (#309): they are open now that Farside has its units (#1757), and each landing has its ship home. Jabbithole's
+  users saw the Dominion Ship to Illium (44779) 40 m from Virtue's Landing (36743) and the Exile Ship to Thayd
+  (44777) 42 m from Walker's Landing (36742); they stand there (`designed_scenery.json`, provenance reference), and
+  their own activate spells name where they go: Spell4 44079 teleports to WorldLocation2 36729 (Spaceport Alpha,
+  Illium), 44078 to 36732 (Spaceport Horizon, Thayd), each for the faction that came (derived). Not tested in a
+  client: the landings and the two ships home. The return ships are entries too: those of Malgrave, Grimvault, Blighthaven and the Defile arrive on
   a raised platform of Spaceport Alpha (WorldLocation2 49914) or, for Thayd, in Spaceport Horizon (49939, with
   Wilderrun's). Wilderrun's ship to Illium arrives on the north platform, which has no marker: -3575.2 -862.3
   -538.0, facing as computed from the two platforms that have one (the marker is 13.2 m from the platform's ship
@@ -16455,8 +16460,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
 
 - **Derived way back of a one-way ship** (owner rule: "if we don't have a record of the way back, default to where
   it left from"). `tools/transport_returns/generate.py` finds each ship of `transport_ships.json` whose destination
-  has no recorded way back (no ship of the table departs within 120 m of it, and no captured unit within 30 m of it
-  moves a player) and adds: a clickable return unit 3 m from the arrival, and a ship entry that takes the player 3 m
+  has no recorded way back (no ship of the table departs within 200 m of it and arrives within 200 m of the first
+  ship's departure, and no captured unit within 30 m of it moves a player; the ship's unit is captured, or stands by
+  hand in `designed_scenery.json`, as Farside's ships home do. 120 m until 2026-12-14: Farside's Ship to Thayd lands
+  by its own spell 142 m from Thayd's ship to Farside) and adds: a clickable return unit 3 m from the arrival, and a ship entry that takes the player 3 m
   from the departure unit. The destination is derived: the departure unit's captured position (the terminal the
   player stood at), so the entry's provenance is "derived"; the return unit's placement (3 m from the arrival) and
   the choice of the unit are designed and labelled "guess". A recorded way back always wins: the generator adds
@@ -16476,7 +16483,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   other than level and faction is not taken. Among those: rows the client describes as transport to the
   departure's capital first, then rows the other faction does not see (visibility, then anim state), then the
   terminal model, then the lowest id. Result: Whitevale 46185, Northern Wastes 46184 (Dominion) and 50776 (Exile),
-  Crimson Badlands 50789 (Dominion) and 70780 (Exile), Arcterra 70781 (Dominion) and 44777 (Exile); every name is
+  Crimson Badlands 50789 (Dominion) and 70780 (Exile), Arcterra 70781 (Dominion) and 44777 (Exile; since
+  2026-12-14 44777 is also Farside's Ship to Thayd, with its own entry to Spaceport Horizon, 121 m from Arcterra's
+  departure, and the generator keeps it as the return: a hand-written ship home to the capital is taken when no
+  row of the pool is described as transport there, and only within 200 m of the departure); every name is
   now "Ship to Thayd" or "Ship to Illium". Four of them (46184, 46185, 50776, 50789) are drawn for their faction
   only; 70780 and 70781 are drawn for both but active for their faction only; 44777 is drawn for both. A departure
   outside the two capitals (the Everstar Grove console 70663, world 990) gets no return: there is no faction rule
