@@ -12,9 +12,11 @@ defmodule BezgelorWorld.Zone.ChallengeRetryTest do
 
   # Arachnicide (252): one tier, not time-tiered, no zone restriction for the timer test.
   @arachnicide 252
-  @duration_ms 300_000
   @cooldown_ms 1_800_000
   @area_fail_ms 10_000
+
+  # Its own time limit (`Challenge.duration_ms/1`, 6 minutes in the retail recordings).
+  defp duration, do: Challenge.duration_ms(@arachnicide)
 
   defp started(now) do
     {s, _} = Challenge.unlock(%Challenge{}, @arachnicide, now)
@@ -24,10 +26,10 @@ defmodule BezgelorWorld.Zone.ChallengeRetryTest do
 
   test "a challenge that times out with no tier reached can be started again at once" do
     now = 1_000_000
-    {s, _} = Challenge.tick(started(now), now + @duration_ms + 1, %{})
+    {s, _} = Challenge.tick(started(now), now + duration() + 1, %{})
     refute Challenge.active?(s, @arachnicide)
 
-    {s, out} = Challenge.activate(s, @arachnicide, now + @duration_ms + 2, %{touched: true})
+    {s, out} = Challenge.activate(s, @arachnicide, now + duration() + 2, %{touched: true})
 
     assert Challenge.active?(s, @arachnicide)
     refute Enum.any?(out, &match?({:send, %ServerChallengeResult{result: :cooldown_active}}, &1))

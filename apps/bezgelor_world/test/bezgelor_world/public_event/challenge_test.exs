@@ -195,8 +195,10 @@ defmodule BezgelorWorld.ChallengeTest do
   test "time-tiered: reaching the goal with time left gives the tiers by the time remaining" do
     s = unlocked(@supply_run)
     {s, _} = Challenge.activate(s, @supply_run, 0, %{force: true})
-    {_s, out} = Challenge.progress(s, @supply_run, 1, 170_000)
-    # 130 s left: silver (90 s) and gold (120 s).
+    # 130 s left of its time limit (`Challenge.duration_ms/1`): silver (90 s) and gold (120 s).
+    {_s, out} =
+      Challenge.progress(s, @supply_run, 1, Challenge.duration_ms(@supply_run) - 130_000)
+
     assert {8, 2} in results(out)
   end
 
@@ -343,7 +345,7 @@ defmodule BezgelorWorld.ChallengeTest do
     {s, _} = Challenge.activate(s, @first_strike, 0, %{force: true})
     {s, out} = Challenge.progress(s, @first_strike, 20, 1_000)
     assert {9, 1} in results(out)
-    {_s, out} = Challenge.tick(s, 300_000, %{})
+    {_s, out} = Challenge.tick(s, Challenge.duration_ms(@first_strike), %{})
     assert {:reward, @first_strike, 2, false} in out
     assert completed_voice(info, out) == [nil]
 
@@ -358,7 +360,10 @@ defmodule BezgelorWorld.ChallengeTest do
     info = Challenge.info(@supply_run)
     s = unlocked(@supply_run)
     {s, _} = Challenge.activate(s, @supply_run, 0, %{force: true})
-    {_s, out} = Challenge.progress(s, @supply_run, 1, 200_000)
+
+    {_s, out} =
+      Challenge.progress(s, @supply_run, 1, Challenge.duration_ms(@supply_run) - 100_000)
+
     assert {:reward, @supply_run, 2, false} in out
     assert completed_voice(info, out) == [:silver]
   end

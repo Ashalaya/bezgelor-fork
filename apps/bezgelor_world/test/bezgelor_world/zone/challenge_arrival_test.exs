@@ -3,8 +3,11 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
   Player reports 686, 687 and 706: a challenge sat unlocked in the log and never started while the
   player stood where it takes place (Arachnicide and Egg Smasher in Venombite Pass on Crimson
   Isle, Pilfering Pearls in Seaspine Cove). Only Combat challenges flagged 0x20 started by
-  themselves, on a kill. Now an unlocked challenge starts when the player walks into its start
-  location, else its indicator location (`Challenge.arrived/3`, run on the zone's activity tick).
+  themselves, on a kill. Now a challenge without flag 0x04 (all three) starts on its first counted
+  kill or use, as the retail recordings show (Arachnicide came up at 2% and Pilfering Pearls at 1/6
+  in FlamingGnats' playthrough, October 2018), and one with the flag starts when the player walks
+  into its start location, else its indicator location (`Challenge.arrived/3`, run on the zone's
+  activity tick). With `:challenge_event_starts` off, every challenge starts on walking in.
 
   The real Crimson Isle (world 870), as a level 3 Dominion player arrives: world entry in the
   island's zone unlocks both challenges, the player walks from the beach to Venombite Pass.
@@ -17,13 +20,55 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
   @egg_smasher 253
   @pilfering_pearls 328
   @flitterfly_chaser 410
+  # Falkrin War Banners (Deradune): flag 0x04, its indicator 43992 (radius 200) is its start place.
+  @war_banners 309
+  @mollusk 26_462
 
   # Mondo's Beachhead (report 679), far from both challenges' places.
   @beach {-7990.8, -974.5, -246.6}
   # Where the reporter of 686 stood (Venombite Pass, WorldZone 1320).
   @venombite {-7259.7, -993.6, -488.6}
 
-  test "walking into Venombite Pass starts Arachnicide and Egg Smasher; staying there does not start them again" do
+  test "walking into Venombite Pass starts neither Arachnicide nor Egg Smasher: they start on their first kill or smash" do
+    zone = start_zone(world_id: 870, instance_id: 870_000 + System.unique_integer([:positive]))
+
+    player =
+      enter(zone, connection(),
+        position: @beach,
+        character: [level: 3, faction_id: 166, world_zone_id: 1236],
+        health: 100_000
+      )
+
+    assert eventually(
+             fn ->
+               unlocked?(zone, player, @arachnicide) and unlocked?(zone, player, @egg_smasher)
+             end,
+             3_000
+           )
+
+    Instance.player_moved(zone, player, @venombite, nil)
+    Instance.zone_entered(zone, player, 1320)
+    Process.sleep(2_500)
+    assert active(zone, player) == []
+  end
+
+  test "a Venombite Spider killed in Crimson Isle starts Arachnicide, and the kill counts" do
+    spider = hd(BezgelorData.Paths.target_group_creatures(Challenge.info(@arachnicide).target))
+    groups = Challenge.creature_groups(spider)
+    {s, _} = Challenge.unlock(%Challenge{}, @arachnicide, 0)
+
+    {s, _out} = Challenge.event(s, {:kill, spider, groups}, 1_000, %{zones: [622]})
+    assert s.active[@arachnicide].count == 1
+
+    # Elsewhere (another zone) a kill starts nothing.
+    {s2, _} = Challenge.unlock(%Challenge{}, @arachnicide, 0)
+    {s2, _} = Challenge.event(s2, {:kill, spider, groups}, 1_000, %{zones: [483]})
+    refute Challenge.active?(s2, @arachnicide)
+  end
+
+  test "with challenge_event_starts off, walking into Venombite Pass starts Arachnicide and Egg Smasher; staying there does not start them again" do
+    Application.put_env(:bezgelor_world, :challenge_event_starts, false)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_event_starts) end)
     zone = start_zone(world_id: 870, instance_id: 870_000 + System.unique_integer([:positive]))
 
     player =
@@ -55,46 +100,65 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
     assert active(zone, player) == [@egg_smasher]
   end
 
-  # Report 1311: Flitterfly Chaser (410) is unlocked in Everstar Grove and its start place
-  # (worldLocation 22406, radius 2514) covers the whole grove. A player who logs in inside it
-  # has not walked in, so the first check after login starts nothing.
+  # Report 1311: a player who logs in inside a start place has not walked in, so the first check
+  # after login starts nothing (Flitterfly Chaser then, Falkrin War Banners here: a challenge with
+  # flag 0x04, which starts at its start place).
   test "a player who is already in a start place at the first check (login) does not start it" do
     now = System.system_time(:millisecond)
-    {s, _} = Challenge.unlock(%Challenge{}, @flitterfly_chaser, 0)
-    # Report 1753's position, in Everstar Grove.
-    ctx = %{position: {-387.1, -1014.3, -3512.1}, zones: [1414]}
+    {s, _} = Challenge.unlock(%Challenge{}, @war_banners, 0)
+    ctx = %{position: {-4508.5, -857.4, -1823.5}, zones: [583, 483]}
 
     {s, out} = Challenge.arrived(s, now, ctx)
-    refute Challenge.active?(s, @flitterfly_chaser)
+    refute Challenge.active?(s, @war_banners)
     assert out == []
 
     # Walking out and back in is a walk in: it starts.
-    {s, _} = Challenge.arrived(s, now, %{ctx | position: {-3213.9, -905.2, -536.8}})
+    {s, _} = Challenge.arrived(s, now, %{ctx | position: {-4108.5, -857.4, -1823.5}})
     {s, _} = Challenge.arrived(s, now, ctx)
-    assert Challenge.active?(s, @flitterfly_chaser)
+    assert Challenge.active?(s, @war_banners)
   end
 
-  test "Pilfering Pearls starts at its indicator (no start location), and not again while on cooldown" do
+  # Flitterfly Chaser (410, no flag 0x04) starts on the first flitterfly caught, not on walking
+  # into the grove (worldLocation 22406, radius 2514).
+  test "walking into Everstar Grove does not start Flitterfly Chaser" do
+    now = System.system_time(:millisecond)
+    {s, _} = Challenge.unlock(%Challenge{}, @flitterfly_chaser, 0)
+    ctx = %{position: {-387.1, -1014.3, -3512.1}, zones: [1414]}
+
+    {s, _} = Challenge.arrived(s, now, %{ctx | position: {-3213.9, -905.2, -536.8}})
+    {s, _} = Challenge.arrived(s, now, ctx)
+    refute Challenge.active?(s, @flitterfly_chaser)
+  end
+
+  test "Pilfering Pearls starts on the first mollusk used, not at its indicator, and not while on cooldown" do
     {s, _} = Challenge.unlock(%Challenge{}, @pilfering_pearls, 0)
     now = System.system_time(:millisecond)
     # The reporter of 706 stood here, in Seaspine Cove (WorldZone 1364, under 1305 and 1304).
     ctx = %{position: {-3508.0, -997.1, -5921.6}, zones: [1364, 1305, 1304]}
 
-    # Walking in: the first check is outside (the beach), the next one is at the place.
+    # Walking in starts nothing.
     {s, _} = Challenge.arrived(s, now, %{ctx | position: @beach})
-    {s, out} = Challenge.arrived(s, now, ctx)
-    assert Challenge.active?(s, @pilfering_pearls)
+    {s, _} = Challenge.arrived(s, now, ctx)
+    refute Challenge.active?(s, @pilfering_pearls)
+
+    use =
+      {:activate, @mollusk,
+       BezgelorWorld.Quest.Relations.target_groups(@mollusk) ++
+         Challenge.creature_groups(@mollusk)}
+
+    # On cooldown (failed or completed a moment ago): a mollusk starts nothing.
+    cooled = put_in(s.records[@pilfering_pearls].cooldown_until, now + 60_000)
+    assert {%{active: active}, _} = Challenge.event(cooled, use, now, ctx)
+    assert active == %{}
+
+    # Off cooldown: the first mollusk starts it at 1/6.
+    {s, out} = Challenge.event(s, use, now, ctx)
+    assert s.active[@pilfering_pearls].count == 1
 
     assert Enum.any?(
              out,
              &match?({:send, %{result: :activate, challenge_id: @pilfering_pearls}}, &1)
            )
-
-    # On cooldown (failed or completed a moment ago): walking back in starts nothing.
-    s = %{s | active: %{}, inside: MapSet.new()}
-    s = put_in(s.records[@pilfering_pearls].cooldown_until, now + 60_000)
-    assert {%{active: active}, []} = Challenge.arrived(s, now, ctx)
-    assert active == %{}
   end
 
   # Report 2533: Skeech Slayer (336, Combat, flags 0, area WorldZone 1346 Engineering Sublevel Theta, indicator
@@ -114,7 +178,14 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
 
   defp skeech(position, zones), do: %{position: position, zones: zones, world_id: @levian_bay}
 
+  # Skeech Slayer has no flag 0x04, so it starts on a walk in only with `:challenge_event_starts` off.
+  defp walk_in_starts do
+    Application.put_env(:bezgelor_world, :challenge_event_starts, false)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_event_starts) end)
+  end
+
   test "a zone switch while the player stays inside the start circle is not a walk in (Skeech Slayer)" do
+    walk_in_starts()
     now = System.system_time(:millisecond)
     {s, _} = Challenge.unlock(%Challenge{}, @skeech_slayer, 0)
 
@@ -142,6 +213,7 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
   end
 
   test "a walk in whose zone change comes one check after the move still starts it" do
+    walk_in_starts()
     now = System.system_time(:millisecond)
     {s, _} = Challenge.unlock(%Challenge{}, @skeech_slayer, 0)
 

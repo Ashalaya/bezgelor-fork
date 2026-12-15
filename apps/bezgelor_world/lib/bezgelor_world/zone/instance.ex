@@ -10649,11 +10649,17 @@ defmodule BezgelorWorld.Zone.Instance do
          creature_id when is_integer(creature_id) <- creature_id_of(creature),
          {key, period} <- unit_key(state, unit_id, creature_id) do
       counted = event_unit_objectives(state, guid, key)
-      fresh = ActivityHooks.crediting(state, guid, kind, creature_id) -- counted
+      before = ActivityHooks.crediting(state, guid, kind, creature_id)
+      state = ActivityHooks.used(state, guid, kind, unit_id, &script_effect/2, counted)
+      # A challenge the use itself started (`Challenge.maybe_auto_start/4`) counted it too: it
+      # credits the unit only now, and is recorded as well, so the unit is spent for it. (Only
+      # challenges: a public event objective opened by the use did not count it.)
+      started =
+        for {:challenge, _} = c <- ActivityHooks.crediting(state, guid, kind, creature_id), do: c
 
-      state
-      |> ActivityHooks.used(guid, kind, unit_id, &script_effect/2, counted)
-      |> record_event_unit(guid, fresh, key, period)
+      fresh = Enum.uniq(before ++ started) -- counted
+
+      record_event_unit(state, guid, fresh, key, period)
     else
       _ -> ActivityHooks.used(state, guid, kind, unit_id, &script_effect/2)
     end

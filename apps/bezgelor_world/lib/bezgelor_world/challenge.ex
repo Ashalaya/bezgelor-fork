@@ -43,11 +43,13 @@ defmodule BezgelorWorld.Challenge do
       activations of the TargetGroup `target`;
     * unlocking on entering the challenge's area (`worldZoneIdRestriction`,
       else its zone); starting from the log (Activate), within 30 units of
-      `worldLocation2IdStartLocation` when it has one, or on a qualifying
-      kill for Combat challenges with flag 0x20;
-    * designed times (NexusForever's capture notes: "most commonly 5
-      minutes", cooldown "typically 30 minutes", area fail "typically 10
-      seconds").
+      `worldLocation2IdStartLocation` when it has one, by itself on its first
+      counted kill, use, touch or cast when it has no flag 0x04 (Record Time's
+      first Data Beacon), else on walking into its start place;
+    * the time limit per challenge (`duration_ms/1`: a retail time from
+      `designed_challenge_durations.json`, else 5 minutes, NexusForever's
+      capture notes: "varies, most commonly 5 minutes"); designed cooldown
+      ("typically 30 minutes") and area fail ("typically 10 seconds").
   """
 
   import Bitwise
@@ -65,6 +67,7 @@ defmodule BezgelorWorld.Challenge do
 
   @flag_time_tiered 0x08
   @flag_auto_start 0x20
+  @flag_start_place 0x04
 
   # GameFormula 1268 dataint0..2: challenge reward points per tier.
   @points_formula 1268
@@ -90,9 +93,47 @@ defmodule BezgelorWorld.Challenge do
 
   @type t :: %__MODULE__{}
 
-  @doc "Designed times: `%{duration_ms, cooldown_ms, area_fail_ms}`."
+  @doc "Designed times: `%{duration_ms, cooldown_ms, area_fail_ms}` (`duration_ms`: the default, see `duration_ms/1`)."
   def times,
     do: %{duration_ms: @duration_ms, cooldown_ms: @cooldown_ms, area_fail_ms: @area_fail_ms}
+
+  @durations_file "designed_challenge_durations.json"
+
+  @doc """
+  How long challenge `id` runs, in ms. The client tables do not say: the retail server sent it
+  (ServerChallengeUpdate TimeTotalActive). A challenge whose time a retail source shows has it in
+  `apps/bezgelor_data/priv/data/designed_challenge_durations.json` (Record Time, 315: 4 minutes,
+  from a recording); any other runs #{div(@duration_ms, 60_000)} minutes, the time NexusForever's
+  captures saw most often.
+  """
+  @spec duration_ms(non_neg_integer()) :: pos_integer()
+  def duration_ms(id), do: Map.get(durations(), id, @duration_ms)
+
+  defp durations do
+    case :persistent_term.get({__MODULE__, :durations}, nil) do
+      nil ->
+        durations = load_durations()
+        :persistent_term.put({__MODULE__, :durations}, durations)
+        durations
+
+      durations ->
+        durations
+    end
+  end
+
+  defp load_durations do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @durations_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"challenges" => rows}} when is_list(rows) <- Jason.decode(body) do
+      for %{"id" => id, "duration_ms" => ms} <- rows,
+          is_integer(id) and is_integer(ms) and ms > 0,
+          into: %{},
+          do: {id, ms}
+    else
+      _ -> %{}
+    end
+  end
 
   # -- table ------------------------------------------------------------------------------
 
@@ -160,6 +201,7 @@ defmodule BezgelorWorld.Challenge do
   @doc "Build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
   @spec warm() :: :ok
   def warm do
+    durations()
     collect_creatures(0)
     touch_creatures(0)
     area_index()
@@ -594,7 +636,7 @@ defmodule BezgelorWorld.Challenge do
           on_cooldown: run == nil and cooldown_left > 0,
           left_area: run != nil and run.area_fail_at != nil,
           time_activated_dt: if(run, do: max(run.deadline - now, 0), else: 0),
-          time_total_active: if(run, do: run.duration, else: @duration_ms),
+          time_total_active: if(run, do: run.duration, else: duration_ms(id)),
           time_cooldown_dt: if(run, do: 0, else: cooldown_left),
           time_total_cooldown: @cooldown_ms,
           time_area_fail_dt:
@@ -737,8 +779,8 @@ defmodule BezgelorWorld.Challenge do
           count: 0,
           tier: 0,
           started_at: now,
-          duration: @duration_ms,
-          deadline: now + @duration_ms,
+          duration: duration_ms(id),
+          deadline: now + duration_ms(id),
           area_fail_at: nil
         }
 
@@ -797,8 +839,8 @@ defmodule BezgelorWorld.Challenge do
 
   @doc """
   Something happened that may count: `{:kill, creature_id, groups}`,
-  `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. Combat challenges
-  with flag 0x20 start on a qualifying kill in their area (`ctx`). The running
+  `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. An unlocked challenge
+  without flag 0x04 starts on the first of them that it counts, in its area (`ctx`). The running
   challenges in `except` are left alone (a unit that already counted for them).
   """
   def event(%__MODULE__{} = s, what, now, ctx \\ %{}, except \\ []) do
@@ -905,7 +947,7 @@ defmodule BezgelorWorld.Challenge do
   defp general_use?(%{target: t, reward_pane: tg} = info, groups),
     do: (t > 0 and t in groups) or (tg > 0 and tg in groups and pane_counts?(info))
 
-  defp maybe_auto_start(s, {:kill, _cid, groups} = what, now, ctx) do
+  defp legacy_auto_start(s, {:kill, _cid, groups} = what, now, ctx) do
     candidates =
       for {id, %{unlocked: true}} <- s.records,
           info = info(id),
@@ -931,7 +973,7 @@ defmodule BezgelorWorld.Challenge do
 
   # Touching a challenge NPC starts its unlocked challenge (Flitterfly Chaser: catching a flitterfly
   # starts it, a walkthrough video of the challenge), as a log Activate would; the touch then counts.
-  defp maybe_auto_start(s, {:touch, cid}, now, ctx) do
+  defp legacy_auto_start(s, {:touch, cid}, now, ctx) do
     candidates =
       for {id, %{unlocked: true}} <- s.records,
           not Map.has_key?(s.active, id),
@@ -951,7 +993,51 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
-  defp maybe_auto_start(s, _what, _now, _ctx), do: {s, []}
+  defp legacy_auto_start(s, _what, _now, _ctx), do: {s, []}
+
+  # The first event that counts for an unlocked challenge without flag 0x04 starts it, anywhere in
+  # its area, as a log Activate would; the event then counts. A challenge with flag 0x04 starts at
+  # its start place instead (`arrived/3`). Retail recordings (FlamingGnats' Dominion playthrough,
+  # October 2018): of the challenges whose start is on screen, every one without the flag came up
+  # with its first kill or use already counted (Record Time 1/5, Pilfering Pearls 1/6, Savannah
+  # Slayer 8%, 45 in all), and 10 of the 11 with it came up at 0 (Grimvoid Rampage 0%, Falkrin War
+  # Banners 0/6). `config :bezgelor_world, :challenge_event_starts, false` restores the earlier
+  # rules: Combat challenges flagged 0x20 start on a kill, challenge NPCs on a touch, and every
+  # other challenge at its start place.
+  defp maybe_auto_start(s, what, now, ctx) do
+    case first_event_start(s, what, now, ctx) do
+      nil -> legacy_auto_start(s, what, now, ctx)
+      id -> activate(s, id, now, ctx |> Map.put(:auto, true) |> Map.put(:touched, true))
+    end
+  end
+
+  defp first_event_start(s, what, now, ctx) do
+    if event_starts?() do
+      s.records
+      |> Map.keys()
+      |> Enum.sort()
+      |> Enum.find(fn id ->
+        info = info(id)
+
+        record(s, id).unlocked and not Map.has_key?(s.active, id) and info != nil and
+          starts_on_event?(info) and counts?(info, what) and active_of_type(s, info.type) == nil and
+          in_area?(info, Map.get(ctx, :zones)) and off_cooldown?(s, id, now) and
+          under_limit?(s, id, info)
+      end)
+    end
+  end
+
+  # Something the challenge counts can start it: not a General challenge with no target, no
+  # challenge NPCs and no counted pane (reaching its indicator is its goal).
+  defp starts_on_event?(info),
+    do: event_starts?() and (info.flags &&& @flag_start_place) == 0 and countable?(info)
+
+  defp countable?(%{type: @type_general, target: 0} = info),
+    do: Map.get(info, :touch, []) != [] or pane_counts?(info)
+
+  defp countable?(_info), do: true
+
+  defp event_starts?, do: Application.get_env(:bezgelor_world, :challenge_event_starts, true)
 
   defp off_cooldown?(s, id, now) do
     case record(s, id) do
@@ -973,8 +1059,10 @@ defmodule BezgelorWorld.Challenge do
   starts on the way in only (the first check after a login or zone entry only records where
   the player stands, so standing inside at login is not a walk in), and only when it could be started from the log without a refusal:
   not active, no other challenge of its type running, off cooldown, under its completion limit.
-  Not for a Combat challenge flagged 0x20 (it starts on a qualifying kill) nor for a General
-  challenge with no target and no start location (reaching its indicator is its goal).
+  Only for a challenge with flag 0x04: one without it starts on its first counted event
+  (`event/5`). With `:challenge_event_starts` off, for every challenge except a Combat challenge
+  flagged 0x20 (it starts on a qualifying kill) and a General challenge with no target and no
+  start location (reaching its indicator is its goal).
 
   Without it no challenge without flag 0x20 ever started by itself: Arachnicide (252) and Egg
   Smasher (253) on Crimson Isle and Pilfering Pearls (328) in Levian Bay sat unlocked in the log
@@ -1039,14 +1127,20 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
-  # Where a challenge starts by itself (0: it does not).
-  defp start_place(%{type: @type_combat, flags: flags}) when (flags &&& @flag_auto_start) != 0,
-    do: 0
+  # Where a challenge starts by itself (0: it does not): a challenge that starts on its first event
+  # (`starts_on_event?/1`) has no start place to walk into.
+  defp start_place(info) do
+    if starts_on_event?(info), do: 0, else: legacy_start_place(info)
+  end
 
-  defp start_place(%{start_location: loc}) when loc > 0, do: loc
-  defp start_place(%{type: @type_general, target: 0}), do: 0
-  defp start_place(%{indicator: loc}) when is_integer(loc), do: loc
-  defp start_place(_info), do: 0
+  defp legacy_start_place(%{type: @type_combat, flags: flags})
+       when (flags &&& @flag_auto_start) != 0,
+       do: 0
+
+  defp legacy_start_place(%{start_location: loc}) when loc > 0, do: loc
+  defp legacy_start_place(%{type: @type_general, target: 0}), do: 0
+  defp legacy_start_place(%{indicator: loc}) when is_integer(loc), do: loc
+  defp legacy_start_place(_info), do: 0
 
   defp within?(loc, position, world_id) do
     case BezgelorData.get_world_location(loc) do
