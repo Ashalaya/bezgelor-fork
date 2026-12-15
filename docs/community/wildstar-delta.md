@@ -444,7 +444,7 @@ The guesses and the values still to tune:
 | Achievements, titles and reputation | Kill reputation | designed, to tune |
 | Achievements, titles and reputation | Reputation bounds -42000 .. 42000 | designed, to tune |
 | Challenges | Combat challenges with flag 0x20 start on a qualifying kill in their area, also with flag 0x04 (without it, every challenge starts on its first counted event... | designed (guess) |
-| Challenges | An unlocked challenge with flag 0x04 (any challenge with :challenge_event_starts off) starts by itself when the player walks into its start place: worldLocat... | designed (guess); retail recordings show it only for challenges with flag 0x04, see the next entry but one |
+| Challenges | An unlocked challenge with flag 0x04 starts by itself when the player walks into its start place: worldLocation2IdStartLocation, else worldLocation2IdIndicat... | designed (guess); retail recordings show it only for challenges with flag 0x04, see the next entry but one |
 | Lore, exploration and tutorials | Datacube pickup range 40 units | designed, to tune |
 | Paths | Mission reward | designed, to tune |
 | Paths | Never-activated path age -365 days | basis unknown |
