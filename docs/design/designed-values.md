@@ -3600,6 +3600,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   twin rule (the client does not link the two units), that the rider sits in the twin rather than on the unit they
   used, and the 15 m reach. Only this record was added to `vehicle_routes.json` (the committed file is not a full
   regeneration, see above). Status: derived (route), designed (the twin and the reach), no switch.
+- **The Lopp Caravans of "Convoy to Wigwalli" are boarded from their twins too** (2026-12-15, 5669, report that the
+  kurg gives no ride): the kurgs players use, 25221 "[Exiles]" at Thermock Hold and 25417 "[Dominion]", are plain units
+  whose activate spell (Spell4 52452, "Board Lopp Caravan - Y/N CSI") holds only an Activate, and the passenger
+  vehicles are 51507 "[Exiles] Ravel Spawn" (UnitVehicle 355) and 51506 "[Dominion] Ravel Spawn" (358). All four share
+  name, model and display, so the twin rule above found no pair; it now also compares the level (25 and 25, 24 and 24),
+  which agrees with the descriptions. An ActivateTargetGroup objective (type 23) names the twins its TargetGroup holds:
+  "Ride Far-Trader Jo's kurg to Wigwalli Village" (8437) has 2705, both kurgs. The routes are Spline2 7009 (0.3 m from
+  the Exile kurg, 969 m) and 7050 (0.4 m from the Dominion kurg, 1,234 m), which nothing else uses; they end 12 m and
+  17 m from Chief Migisi, the quest's receiver, at the model's runLand 12 u/s (81 s and 103 s). The step is
+  optional (QuestObjective flag 0x20) and the quest's only one, so the quest is Achieved as it is taken and the step
+  filled; a ride whose step is optional is therefore open while the quest is in the log (Accepted or Achieved), until
+  Chief Migisi receives it, and can be taken again (`Zone.Instance` `ride_open?/2`). No other vehicle record changes.
+  Status: derived (routes), designed (the level in the twin rule, the optional ride until the hand-in), no switch.
 - **The wait for Horizon's teleporter** (2026-12-08, reports 1151, 1844, 1935, 1983, 1995, 2113, 2131): "Wait as the
   Teleporter is constructed" (6959, 13760, sequential after the materials) is done by being within the approach column
   of the invisible Building Teleporter 36601: its hit radius plus a 12 m reach, where the default reach is 4 m. The

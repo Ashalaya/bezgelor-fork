@@ -9468,7 +9468,10 @@ defmodule BezgelorWorld.Zone.Instance do
   # A unit used to board its twin vehicle (`VehicleRoutes.boarded_from/2`: Lukov's Speeder 32821 of
   # "The Reaper's Harvest" 6901 seats its rider in 33812): while the route's boarding step or a step its
   # ride ends is open (`quests`: the log before the use), the rider flies the twin's route from the unit,
-  # as boarding a routed vehicle does (`ride_route/5`); the use itself has counted already.
+  # as boarding a routed vehicle does (`ride_route/5`); the use itself has counted already. An optional
+  # such step is filled without the player (`QuestLog.add/2`: "Ride Far-Trader Jo's kurg", 8437, is the
+  # only step of "Convoy to Wigwalli" 5669, which is Achieved as it is taken), so its ride stays open
+  # until the quest is handed in.
   defp twin_vehicle_ride(state, guid, unit_id, quests) do
     with %{ghost: nil, taxi: nil, connection: connection} = info when is_pid(connection) <-
            state.player_info[guid],
@@ -9502,7 +9505,13 @@ defmodule BezgelorWorld.Zone.Instance do
         info.objectives
         |> Enum.with_index()
         |> Enum.any?(fn {o, index} ->
-          o.id in steps and QuestLog.objective_active?(quests, quest_id, index)
+          o.id in steps and
+            (QuestLog.objective_active?(quests, quest_id, index) or
+               (BezgelorWorld.Quest.Info.optional?(o) and
+                  QuestLog.quest_state(quests, quest_id) in [
+                    QuestLog.state(:accepted),
+                    QuestLog.state(:achieved)
+                  ]))
         end)
 
       _ ->

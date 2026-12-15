@@ -195,6 +195,56 @@
    "basis": "Spline2 10473, which nothing else uses, starts 12.5 m from the vehicle and ends 3.3 m from a marker of objective 16393 (WorldLocation2 49466), 943 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 601 runLand 10 u/s (on the ground: its nodes stand a median of 0.5 m above the terrain)."
   },
   {
+   "creature_id": 51506,
+   "world_id": 51,
+   "quest_id": 5669,
+   "objective_id": 8437,
+   "at": [
+    2762.308,
+    -946.547,
+    60.563
+   ],
+   "boarded_from": 25417,
+   "spline_ids": [
+    7050
+   ],
+   "destination": [
+    3473.533,
+    -939.684,
+    -419.016
+   ],
+   "destination_yaw": 2.3462,
+   "speed": 12.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "Boarded by using 25417, its twin (same name, model and display), whose spawn it takes. Spline2 7050, which nothing else uses, starts 0.4 m from the vehicle and ends 16.6 m from the receiver of 5669 (WorldLocation2 17774), 1234 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 5072 runLand 12 u/s (on the ground: its nodes stand a median of 1.3 m above the terrain)."
+  },
+  {
+   "creature_id": 51507,
+   "world_id": 51,
+   "quest_id": 5669,
+   "objective_id": 8437,
+   "at": [
+    4249.708,
+    -941.573,
+    -832.237
+   ],
+   "boarded_from": 25221,
+   "spline_ids": [
+    7009
+   ],
+   "destination": [
+    3471.295,
+    -940.699,
+    -422.919
+   ],
+   "destination_yaw": 1.9136,
+   "speed": 12.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "Boarded by using 25221, its twin (same name, model and display), whose spawn it takes. Spline2 7009, which nothing else uses, starts 0.3 m from the vehicle and ends 12.1 m from the receiver of 5669 (WorldLocation2 17774), 969 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 5072 runLand 12 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
+  },
+  {
    "creature_id": 69653,
    "world_id": 51,
    "quest_id": 9898,
