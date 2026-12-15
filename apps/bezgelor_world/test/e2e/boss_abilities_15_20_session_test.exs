@@ -25,7 +25,7 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
   @moduletag timeout: 900_000
   # Objective 1005 "Proceed onto the cargo ship" completes within 5 m of this point, the middle of its trigger volume (the event's `centers`).
   @proceed {0.03, -499.88, 26.0}
-  @cargo_bay {-57.87, -497.28, 139.00}
+  @cargo_bay {-97.61, -502.73, 138.69}
   @medbay_door {-34.41, -522.47, 87.21}
 
   @lair 382

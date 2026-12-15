@@ -359,7 +359,10 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
         hidden = Instance.hidden_units(key, guid)
         assert vent.guid in hidden, "the closed vent #{n} stayed in view"
 
-        count = vents_objective.().count
+        # What the client is sent as the objective's count: a checklist objective's bitmask of the entries done,
+        # here the bits of the vents closed (their QuestChecklistIdx, PublicEvent.credit/6), not the number closed.
+        count = Map.get(vents_objective.(), :entries, 0)
+        assert Enum.count(0..31, &client_counts_unit?(&1, count)) == n
 
         for g <- open do
           refute g in hidden, "vent #{g} vanished after #{n} closed (hidden: #{inspect(hidden)})"
