@@ -7040,6 +7040,13 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   at all, so an entrance would land players in an empty ship with no way out. Provenance derived (markers, units and
   pairings are the client's and the capture's; no table names the trip). Where: `objective_teleports.json`
   (hand-written entries), `ObjectiveTeleports.exit_unit/2`, `Zone.QuestDoorsTest`. Status: designed.
+- **Objective teleports: the XAS Warp Pipe in the Rockridge Hollow pond leads back to the XAS camp** (2026-12-15, report
+  2693 on 1.2.3). The cannon of "Small But Effective" (7618) fires the player into the pond, where the pipe (37651 "xas
+  warp pipe pond - q7618") did nothing: its spell 40734 "q7618 - entering pipe" has an Activate effect and a signal for a
+  server script. Its twin 37650 "xas warp pipe camp - q7618" stands by the cannon and the quest's receiver, with
+  WorldLocation2 29687 on it. A player lands on the open ground 5.6 m before the camp pipe (3733.4, -933.6, -3330.0), not
+  inside its model. For anyone, one way (the camp pipe has no activate spell). Where: `objective_teleports.json`,
+  `test/bezgelor_world/zone/xas_warp_pipe_test.exs`. Status: derived (the pair) / designed (the landing spot).
 - **Objective teleports: the Abandoned Protostar Tunnel into Prosperity Caverns** (2026-12-03). The same shape as
   the doors above, for "Undermining Operation" 8785 in Ellevar (a player report after 1.1.1: the tunnel did
   nothing). The tunnel (Creature2 47912, "Explorer Door (Alternate)", Activate only) lands on the client's exit
