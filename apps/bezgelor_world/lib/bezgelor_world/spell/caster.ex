@@ -197,8 +197,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # A creature's self-cast with no telegraph and no point takes its AoE targets round the creature
   # only for these spells (round_caster/2): Blade-Wind's Shock 40599 (Static Field's proxy); Wrathbone's
   # Ground and Pound 76742 / 82381 (a channel on himself, up to 5 targets in 200 m) and Super-Invulnotron's
-  # Pillar - Damage 77139 (up to 20 in 200 m), which hit nobody without it (Protogames Academy, 2026-12-09).
-  @round_caster_spells [40_599, 76_742, 82_381, 77_139]
+  # Pillar - Damage 77139 (up to 20 in 200 m), which hit nobody without it (Protogames Academy, 2026-12-09);
+  # and Protogames Academy's "IA Cycle - Reset Cooldowns" 76329 (each Shield and Destroy of the first
+  # room's bosses proxies it on the boss: AoE constraints 517, 360 degrees, 200 m, 5 targets, so the
+  # group's cooldowns reset as the cast begins).
+  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329]
 
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04

@@ -2930,8 +2930,8 @@
       ],
       "special_cases": [
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@round_caster_spells",
-         "ids": [40599], "issue": "#837",
-         "reason": "Blade-Wind's Shock 40599 (Static Field 40598's proxy on him, no Spell4Telegraph row, AoE constraints 360 degrees, 50 m, 5 targets) takes its telegraph-flag targets round the casting creature. The same rule for every creature self-cast with no telegraph and no point (6,780 Spell4 rows, 629 in our creature data) is held back to 1.1.6 for a survey (PR 837 split); widening the list or a table rule would remove the entry."},
+         "ids": [40599, 76742, 82381, 77139, 76329], "issue": "#837",
+         "reason": "Blade-Wind's Shock 40599 (Static Field 40598's proxy on him, no Spell4Telegraph row, AoE constraints 360 degrees, 50 m, 5 targets), Protogames Academy's Reset Cooldowns 76329 (proxied on the boss by each Shield and Destroy of the first room, AoE constraints 517: 360 degrees, 200 m, 5 targets), Wrathbone's Ground and Pound 76742 / 82381 (a channel on himself, up to 5 targets in 200 m) and Super-Invulnotron's Pillar - Damage 77139 (up to 20 in 200 m) take their telegraph-flag targets round the casting creature. The same rule for every creature self-cast with no telegraph and no point (6,780 Spell4 rows, 629 in our creature data) is held back to 1.1.6 for a survey (PR 837 split); widening the list or a table rule would remove the entry."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex", "match": "@melee_proxy_roots",
          "ids": [15997, 37482], "issue": "#618",
          "reason": "All nine build 16042 Smackdown ranks with melee base 37482 proxy their main hit through school-zero base 15997. Only this verified root-child pair inherits Melee Damage."},
@@ -15202,9 +15202,16 @@
     },
     "108": {
       "name": "CooldownReset",
-      "meaning": "Named CooldownReset by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
-      "hypotheses": [],
+      "meaning": "Ends every running cooldown of the unit it lands on, when the row carries no data (8 of 10 rows); the two rows with data are not read.",
+      "status": "hypothesis",
+      "hypotheses": [
+        {
+          "statement": "A row with no data resets all of the target's cooldowns: the enum name, the spell that carries it in Protogames Academy (76329 \"[UPJ] Room 1 - Bosses - IA Cycle - Reset Cooldowns [DNT]\", proxied on the group by every Shield and Destroy of the room's three bosses as the cast begins), and a tester's account of the live fight (2026-12-10: Invulnotron's casts refresh every cooldown, so the interrupts are ready).",
+          "confidence": "medium",
+          "evidence": [],
+          "counter_evidence": []
+        }
+      ],
       "evidence": [
         {
           "kind": "client-decompile",
@@ -15223,12 +15230,15 @@
           "note": "10 rows in 10 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.SupportEffects (CooldownReset)"
+      ],
       "tests": [
+        "apps/bezgelor_world/test/spell/cooldown_reset_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 10 spells.",
+      "next_experiment": "Find the client code that reads the type (the effect factory 0x140718120, case 0x6c), or a retail capture of one of its 10 spells; read the data of 72378 and 74652.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",

@@ -1962,8 +1962,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
-  # Every running spell cooldown of players ends: `{:reset_cooldowns, who}` (Invulnotron's
-  # throw). The client is told each one is over with a ServerSpellCooldownStart of 0 ms, as a
+  # Every running spell cooldown of players ends: `{:reset_cooldowns, who}`. The client is told each one is over with a ServerSpellCooldownStart of 0 ms, as a
   # ModifySpellCooldown that ends one is.
   defp apply_action(state, key, {:reset_cooldowns, who}, _e) do
     now = System.monotonic_time(:millisecond)
