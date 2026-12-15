@@ -125,12 +125,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
   alias BezgelorWorld.Spell.{
     AuraPackets,
+    Auras,
     Caster,
     CooldownModifier,
     DefaultAttack,
     FieldUnit,
     PlayerProperties,
     SupportEffects,
+    ThreatControl,
     Unit,
     UnitEffects
   }
@@ -4932,10 +4934,9 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura}) do
-    state = %{
-      state
-      | zone_creatures: Creatures.apply_aura(state.zone_creatures, target_guid, aura, now())
-    }
+    eligible_threat? = &living_player?(state, &1)
+    zone_creatures = Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
+    state = %{state | zone_creatures: zone_creatures}
 
     # An interrupting CC that got through stops the creature's cast.
     if is_integer(aura[:cc_state]) and
@@ -5461,8 +5462,10 @@ defmodule BezgelorWorld.Zone.Instance do
             []
 
           victim ->
+            controls = threat_control_auras(state, hit.caster.guid)
+
             victim
-            |> Caster.resolve_hit(hit)
+            |> Caster.resolve_hit(hit, now: at, threat_control: controls)
             |> Enum.map(fn
               {:consume_absorb, guid, damage} -> {:consume_absorb, guid, {:at, at, damage}}
               action -> action
@@ -5865,12 +5868,23 @@ defmodule BezgelorWorld.Zone.Instance do
 
           attacker = periodic_attacker(state, victim, aura)
 
-          # Check the credited attacker before a damage tick can spend defenses or report a hit.
-          damage_allowed? =
-            victim.type != :player or
-              DuelHooks.health_after_hit(state, guid, attacker, victim.health) != :drop
+          # Only untagged periodic damage needs eligibility and live threat controls.
+          opts =
+            cond do
+              is_map_key(aura.periodic, :kind) ->
+                [caster_present: present?, now: now]
 
-          opts = [caster_present: present?, damage_allowed?: damage_allowed?]
+              victim.type == :player and
+                  DuelHooks.health_after_hit(state, guid, attacker, victim.health) == :drop ->
+                [damage_allowed?: false]
+
+              true ->
+                [
+                  caster_present: present?,
+                  now: now,
+                  threat_control: threat_control_auras(state, aura.caster_guid)
+                ]
+            end
 
           Enum.reduce(Caster.periodic_tick(aura, victim, opts), state, fn
             {:to_all, opcode, data}, state ->
@@ -5932,6 +5946,18 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp periodic_attacker(_state, _victim, aura), do: aura.caster_guid
+
+  # Already-launched hits and periodic damage keep their original roll or stats
+  # but use the source's current control auras, including any removals.
+  defp threat_control_auras(state, guid) do
+    auras =
+      case state.player_info[guid] do
+        nil -> Creatures.auras(state.zone_creatures, guid)
+        info -> Map.get(info, :auras, %{})
+      end
+
+    ThreatControl.damage_auras(auras)
+  end
 
   # A unit (player or creature) as spells see it, or nil.
   defp unit_of(state, guid, now) do
@@ -6381,9 +6407,7 @@ defmodule BezgelorWorld.Zone.Instance do
             do: state,
             else: player_aura_changes(state, guid, changes, previous_info)
 
-        Enum.reduce(casts, state, fn {caster, request}, state ->
-          cast_for(state, caster, request, now)
-        end)
+        Enum.reduce(casts, state, fn {caster, request}, state -> cast_for(state, caster, request, now) end)
     end
   end
 
@@ -6729,6 +6753,20 @@ defmodule BezgelorWorld.Zone.Instance do
       | zone_creatures:
           Creatures.update(state.zone_creatures, creature, fn c ->
             put_in(c.ai.threat_table, Map.delete(c.ai.threat_table, player))
+          end)
+    }
+  end
+
+  # Scale current threat without creating an entry or changing combat participation.
+  defp aura_action(state, _guid, {:threat, creature, caster, {:scale, factor}}) do
+    %{
+      state
+      | zone_creatures:
+          Creatures.update(state.zone_creatures, creature, fn c ->
+            update_in(
+              c.ai.threat_table,
+              &Map.replace_lazy(&1, caster, fn current -> round(current * factor) end)
+            )
           end)
     }
   end
@@ -7437,6 +7475,11 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  defp living_player?(state, guid) do
+    is_map_key(state.player_info, guid) and
+      match?(%Entity{health: health} when is_number(health) and health > 0, state.entities[guid])
+  end
+
   # Dead (NexusForever Player.OnDeath): everyone sees it fall (ServerEntityDeathState),
   # and it is offered resurrection (Zone.DeathHooks: the countdown, Wake Here with
   # its cost and cooldown, Holo-Crypt, Exit Instance, the auto-release timer). It
@@ -7449,10 +7492,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The event stream records a fall (killer_type :falling) and the kill board shows it
     # (PvpHooks: death reason Falling); scripts get no killer, as for any death by no unit.
+    killer = if attacker == :falling, do: nil, else: attacker
+    # Only live Analyze Weakness marks dispatch on player death, before aura cleanup.
+    state =
+      fire_player_procs(state, guid, :death, killer,
+        player_death_caster_alive?: &living_player?(state, &1)
+      )
     BezgelorWorld.Zone.EventHooks.died(state, guid, attacker)
     state = duel_hook(state, &DuelHooks.died(&1, guid))
     state = PvpHooks.died(state, guid, attacker, &script_effect/2)
-    killer = if attacker == :falling, do: nil, else: attacker
     state = ScriptHooks.player_died(state, guid, killer, &script_effect/2)
     state = ActivityHooks.died(state, guid)
     # Equipment durability loss (BezgelorWorld.Zone.ServiceHooks).
@@ -7667,7 +7715,10 @@ defmodule BezgelorWorld.Zone.Instance do
   defp damage_impact_unit(state, guid, at) do
     case state.player_info[guid] do
       nil ->
-        unit_of(state, guid, at)
+        case state.zone_creatures.creatures[guid] do
+          nil -> nil
+          creature -> Unit.damage_impact_fields(creature)
+        end
 
       info ->
         with %Entity{} = entity <- state.entities[guid] do
@@ -7683,7 +7734,8 @@ defmodule BezgelorWorld.Zone.Instance do
             shield: shield,
             absorb: List.first(pools, 0),
             absorb_pools: pools,
-            cc_states: BezgelorWorld.Spell.Auras.cc_states(Map.get(info, :auras, %{}))
+            cc_states: Auras.cc_states(Map.get(info, :auras, %{}), at),
+            personal_mods: Auras.personal_mods(Map.get(info, :auras, %{}))
           }
         end
     end
@@ -7727,6 +7779,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp player_unit(entity, info, at \\ now()) do
     {own, auras, properties, shield, max_shield} = player_combat_properties(entity, info)
 
+    # Aura-presence checks use the deadline, even before periodic cleanup removes the aura.
+    active_spell4_ids = for aura <- auras, not Auras.expired?(aura, at), do: aura.spell4_id
+
     # The quest log (QuestState and objective prerequisites) and the zone the client last reported
     # (InSubZone, 26): the zone's own data, which the character record doesn't carry.
     extra =
@@ -7753,7 +7808,7 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
     |> Map.update(:reputation, %{}, &PlayerAuras.with_overrides(&1, info))
     |> Map.put(:cooldown_modifier_auras, CooldownModifier.auras(own))
-    |> Map.put(:auras, Enum.map(auras, & &1.spell4_id))
+    |> Map.put(:auras, active_spell4_ids)
     |> Map.put(:aura_stacks, BezgelorWorld.Spell.Auras.stack_counts(Map.get(info, :auras, %{})))
     |> Map.put(:aura_casters, BezgelorWorld.Spell.Auras.casters(Map.get(info, :auras, %{})))
     |> Map.put(
@@ -7768,7 +7823,8 @@ defmodule BezgelorWorld.Zone.Instance do
       :aura_caster_stacks,
       BezgelorWorld.Spell.Auras.caster_stacks(Map.get(info, :auras, %{}))
     )
-    |> Map.put(:cc_states, BezgelorWorld.Spell.Auras.cc_states(Map.get(info, :auras, %{})))
+    |> Map.put(:cc_states, Auras.cc_states(Map.get(info, :auras, %{}), at))
+    |> Map.put(:threat_control, ThreatControl.damage_auras(Map.get(info, :auras, %{})))
     # The spells its ride's summoning spell casts on it (Mounts.ride_spells/1, Spell.AuraEffects).
     |> Map.put(:ride_spells, Mounts.ride_spells(info[:mount]))
     |> Map.put(
