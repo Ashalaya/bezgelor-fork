@@ -217,7 +217,7 @@ defmodule BezgelorBots.Body do
   def handle_cast({:tier, tier}, %{tier: tier} = state), do: {:noreply, state}
 
   def handle_cast({:tier, tier}, state) do
-    :telemetry.execute([:bezgelor, :bots, :tier_change], %{count: 1}, %{
+    :telemetry.execute([:bezgelor, :bot, :tier_change], %{count: 1}, %{
       from: state.tier,
       to: tier
     })
@@ -240,7 +240,7 @@ defmodule BezgelorBots.Body do
         # A reader that no longer fits the server's message: a bug of ours, never the bot's end.
         Logger.warning("[Bots] could not read #{ServerMessages.name(opcode)}")
 
-        :telemetry.execute([:bezgelor, :bots, :unreadable], %{count: 1}, %{
+        :telemetry.execute([:bezgelor, :bot, :unreadable], %{count: 1}, %{
           message: ServerMessages.name(opcode)
         })
 
@@ -456,7 +456,7 @@ defmodule BezgelorBots.Body do
 
   defp intend(state, message) do
     id = message["id"]
-    :telemetry.execute([:bezgelor, :bots, :asked], %{count: 1}, %{})
+    :telemetry.execute([:bezgelor, :bot, :asked], %{count: 1}, %{})
 
     with :ok <- ready(state),
          :ok <- awake(state, message),
@@ -550,7 +550,7 @@ defmodule BezgelorBots.Body do
     do: refused(state, id, message, reason, details)
 
   defp refused(state, id, message, reason, details) do
-    :telemetry.execute([:bezgelor, :bots, :refused], %{count: 1}, %{
+    :telemetry.execute([:bezgelor, :bot, :refused], %{count: 1}, %{
       intent: message["intent"],
       reason: reason
     })
@@ -560,7 +560,7 @@ defmodule BezgelorBots.Body do
 
   defp done(message, result),
     do:
-      :telemetry.execute([:bezgelor, :bots, :intent], %{count: 1}, %{
+      :telemetry.execute([:bezgelor, :bot, :intent], %{count: 1}, %{
         intent: message["intent"],
         result: result
       })
@@ -667,7 +667,7 @@ defmodule BezgelorBots.Body do
   defp attached(%{request: nil} = state), do: state
 
   defp attached(state) do
-    :telemetry.execute([:bezgelor, :bots, :attach], %{count: 1}, %{origin: state.profile.origin})
+    :telemetry.execute([:bezgelor, :bot, :attach], %{count: 1}, %{origin: state.profile.origin})
 
     push(%{state | request: nil}, %{
       op: "attached",
@@ -686,7 +686,7 @@ defmodule BezgelorBots.Body do
   end
 
   defp detached(state, reason) do
-    :telemetry.execute([:bezgelor, :bots, :detach], %{count: 1}, %{reason: reason})
+    :telemetry.execute([:bezgelor, :bot, :detach], %{count: 1}, %{reason: reason})
     if state.session, do: send(state.session, {:detached, id(state), reason})
     state
   end

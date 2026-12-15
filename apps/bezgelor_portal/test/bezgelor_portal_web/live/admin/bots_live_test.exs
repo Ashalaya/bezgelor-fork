@@ -62,8 +62,8 @@ defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
       bot_online(77, admin.id)
       since = DateTime.utc_now(:second)
       Registry.register(BezgelorBots.Sessions, {:token, 1}, %{owner: admin.id, token: 1, client: "hunter/1", since: since})
-      for _ <- 1..4, do: :telemetry.execute([:bezgelor, :bots, :asked], %{count: 1}, %{})
-      :telemetry.execute([:bezgelor, :bots, :refused], %{count: 1}, %{intent: "cast", reason: :too_far})
+      for _ <- 1..4, do: :telemetry.execute([:bezgelor, :bot, :asked], %{count: 1}, %{})
+      :telemetry.execute([:bezgelor, :bot, :refused], %{count: 1}, %{intent: "cast", reason: :too_far})
       :ok = BezgelorBots.Meter.sample()
 
       {:ok, view, _} = live(conn, ~p"/admin/bots")

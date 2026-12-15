@@ -125,7 +125,7 @@ defmodule BezgelorDb.BotTokens do
 
   @doc """
   Revoke a token: the account's own (`account_id`), or any (`:any`, for staff). It emits
-  `[:bezgelor, :bots, :token_revoked]`, on which Bot Link closes the token's connections.
+  `[:bezgelor, :bot, :token_revoked]`, on which Bot Link closes the token's connections.
   """
   @spec revoke(integer() | :any, integer()) :: {:ok, BotLinkToken.t()} | {:error, :not_found}
   def revoke(account_id, id) do
@@ -133,7 +133,7 @@ defmodule BezgelorDb.BotTokens do
     query = if account_id == :any, do: query, else: where(query, [k], k.account_id == ^account_id)
 
     with {:ok, token} <- change_row(query, revoked_at: now()) do
-      :telemetry.execute([:bezgelor, :bots, :token_revoked], %{count: 1}, %{
+      :telemetry.execute([:bezgelor, :bot, :token_revoked], %{count: 1}, %{
         token_id: id,
         account_id: token.account_id
       })

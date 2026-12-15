@@ -74,7 +74,7 @@ defmodule BezgelorBots.Manager do
       :telemetry.attach_many(
         __MODULE__,
         [
-          [:bezgelor, :bots, :token_revoked],
+          [:bezgelor, :bot, :token_revoked],
           [:bezgelor, :account, :role_removed],
           [:bezgelor, :account, :suspended],
           [:bezgelor, :account, :closed]
@@ -89,7 +89,7 @@ defmodule BezgelorBots.Manager do
 
   @doc false
   # A token, a role or an account is gone: its sessions end now, and their bots with them.
-  def handle_event([:bezgelor, :bots, :token_revoked], _m, %{token_id: id}, _),
+  def handle_event([:bezgelor, :bot, :token_revoked], _m, %{token_id: id}, _),
     do: cut_off({:token, id})
 
   def handle_event([:bezgelor, :account, :role_removed], _m, %{account_id: id}, _),

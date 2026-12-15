@@ -29,7 +29,7 @@ defmodule BezgelorBots.Meter do
     :ok =
       :telemetry.attach_many(
         __MODULE__,
-        [[:bezgelor, :bots, :asked], [:bezgelor, :bots, :refused]],
+        [[:bezgelor, :bot, :asked], [:bezgelor, :bot, :refused]],
         &__MODULE__.handle_event/4,
         nil
       )
