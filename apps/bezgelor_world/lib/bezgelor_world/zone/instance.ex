@@ -7212,7 +7212,13 @@ defmodule BezgelorWorld.Zone.Instance do
         send_packet_to_players(state, %ServerEntityDestroy{guid: ghost_guid})
       end
 
-      put_in(state.player_info[guid].ghost, nil)
+      state = put_in(state.player_info[guid].ghost, nil)
+
+      # Out of combat, the movement mode's sprint comes back (Zone.Mobility): a player who died in a fight lost it when
+      # the fight began, and the fight's end, while dead, gave none (GitHub #2169).
+      if MapSet.member?(state.players_in_combat, guid),
+        do: state,
+        else: run_mobility(state, guid, {:combat, false})
     else
       _ -> state
     end
