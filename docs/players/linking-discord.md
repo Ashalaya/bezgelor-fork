@@ -50,7 +50,8 @@ while staff answer a request made under it.
 ## Troubleshooting
 
 * **"This Discord account is already linked to another Bezgelor account."** One Discord account links
-  to one Bezgelor account. Unlink it from the other account first; the 72 hours then apply.
+  to one Bezgelor account. Unlink it from the other account first; the 72 hours then apply. If the other
+  account is closed, ask staff to remove its link.
 * **"This account or this Discord account was unlinked recently."** Wait until the time shown, or link
   the Discord account that was linked before.
 * **"The Discord link could not be checked. Start again from Settings."** A link must finish within ten
