@@ -50,6 +50,15 @@ Galactic Archive, zone map, zone-completion and tutorial systems NexusForever
   is reached; every other datacube and every journal entry is complete as soon
   as the client has the row. Fires `DatacubeUpdated` and refreshes zone
   completion. The list message replaces the whole set.
+* **A datacube of the other faction gives no prompt** (GitHub #2328). The client
+  keeps one datacube list per faction, filled from `Datacube.datacubeFactionEnum`
+  (0 both, 1 Exile, 2 Dominion; 0x1404a8d30), and reads the list of the player's
+  own faction (0x1404a9b30: 166 Dominion, 167 Exile). When a unit's actions are
+  set up, its "Datacube" action is offered only if that lookup finds the row
+  (0x140479dd4), and `ServerDatacubeUpdate` for any other row is dropped. Every
+  Ellevar datacube and tale is the Dominion's (131-145, 540, 549, 557), so an
+  Exile sees the objects and can use none. In all 79 datacubes and 17 tales are
+  the Exiles' alone, 80 and 15 the Dominion's alone.
 * **`ServerGalacticArchiveUpdate` (0x14049a860 -> 0x140499a20):** bits 0-15 of
   `UnlockedFlags` are the article's entries by position, bit 31 the article.
   Newly set entry bits raise `GalacticArchiveEntryAdded` and the "new archive
