@@ -112,6 +112,32 @@ defmodule BezgelorWorld.Harvest.Tools do
     if node_pulse?(victim, attacker, spell4_id), do: configured_multiplier(), else: 1.0
   end
 
+  @doc """
+  Is this Spell4 a gathering tool's activate spell (the ItemSpecial spell4IdOnActivate of an item of
+  a tool's Item2Type: the pickaxes', chainsaws', relic blasters' and the Multi-Tool's channels)?
+  """
+  @spec tool_spell?(non_neg_integer()) :: boolean()
+  def tool_spell?(spell4_id), do: MapSet.member?(tool_spells(), spell4_id)
+
+  defp tool_spells do
+    case :persistent_term.get({__MODULE__, :tool_spells}, nil) do
+      nil ->
+        spells =
+          for item <- Store.list(:items),
+              tool_type?(Map.get(item, :type_id)),
+              %{spell4IdOnActivate: spell} <- [Store.get_item_special(item.id)],
+              is_integer(spell) and spell > 0,
+              into: MapSet.new(),
+              do: spell
+
+        :persistent_term.put({__MODULE__, :tool_spells}, spells)
+        spells
+
+      spells ->
+        spells
+    end
+  end
+
   @doc "Is this an Item2Type of a gathering tool?"
   @spec tool_type?(non_neg_integer()) :: boolean()
   def tool_type?(type_id), do: type_id in Map.values(@types) or type_id == @multi_tool

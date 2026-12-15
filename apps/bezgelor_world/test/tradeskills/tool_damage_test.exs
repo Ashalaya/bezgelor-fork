@@ -124,6 +124,11 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
     assert damage == List.duplicate(trunc(380 * 0.95), 3)
   end
 
+  test "the tools' channels are known as tool spells, so their beam names the node" do
+    for {spells, _pulses} <- @tool_spells, spell <- spells, do: assert(Tools.tool_spell?(spell), "#{spell}")
+    refute Tools.tool_spell?(18_309)
+  end
+
   test "the multiplier is 1.0 unless configured", %{character: c} do
     equip_pickaxe(c)
     assert Tools.damage_multiplier(node_view(@iron_node), attacker(c), @pickaxe_spell) == 1.0

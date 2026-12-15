@@ -3153,6 +3153,14 @@ defmodule BezgelorWorld.Spell.Caster do
        when is_integer(target) and target > 0 and target != guid,
        do: target
 
+  # A player's gathering tool names the node it is aimed at: the tool's beam (a pickaxe's laser, a
+  # chainsaw's) is drawn from the caster to the primary target, and with the caster named it went
+  # straight ahead, short of the node (a community tester's screenshot).
+  defp primary_target(%{type: :player} = unit, %{target_id: target, spell4_id: spell4_id})
+       when is_integer(target) and target > 0 and is_integer(spell4_id) do
+    if target != unit.guid and BezgelorWorld.Harvest.Tools.tool_spell?(spell4_id), do: target, else: unit.guid
+  end
+
   defp primary_target(unit, _request), do: unit.guid
 
   # The class mechanic's alternate spell (Spell4.spell4IdMechanicAlternateSpell):
