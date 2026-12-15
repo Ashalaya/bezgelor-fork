@@ -332,7 +332,7 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     assert eventually(fn -> event_state(key, 95) end)
     vents_objective = fn -> Enum.find(event_state(key, 95).objective_states, &(&1.id == 228)) end
     # (the vents come after the first few metres onto the ship, objective 1005)
-    Instance.player_moved(key, guid, {0.03, -499.88, 20.49}, {0.0, 0.0, 0.0})
+    Instance.player_moved(key, guid, {0.03, -499.88, 26.0}, {0.0, 0.0, 0.0})
     assert eventually(fn -> match?(%{status: :active, count: 0}, vents_objective.()) end)
 
     vents =
