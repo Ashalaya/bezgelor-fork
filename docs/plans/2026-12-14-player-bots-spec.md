@@ -766,7 +766,19 @@ extensible. The hook mechanism itself is the modules design's to define; this se
 
 ---
 
-## 7. Personalities and names
+## 7. Our brain's settings for variety, and names
+
+**Personalities belong to our brain only.** A brain runs outside the server, and its operator decides how it plays.
+The server stores no traits, Bot Link has no field for them, and another operator's brain needs none.
+
+They exist because one brain plays many bots. Without them, two hundred bots in the same place make the same choice:
+the same quest, the same route, the same hours online. The traits are the dials that make them differ.
+
+- **Living world:** what they are for.
+- **Playing with bots:** skill and caution matter to the people in the group; the rest hardly does.
+- **Testing:** every bot runs with the same neutral settings, so that runs compare.
+
+Names (7.4) are the server's, and apply to every bot.
 
 ### 7.1 Personality as data
 
