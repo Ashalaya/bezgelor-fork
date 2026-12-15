@@ -3160,6 +3160,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Switch `config :bezgelor_world, step_gates_off: [47728]`. Status: designed; client check: at Woodhaven with 6805 at
   its first steps no Guardian stands there, and one is there once the ride step begins.
 
+  **Our choice: Skywatch's attackers come for the player on the kill step** (2026-12-14, GitHub #2153). "Skywatch
+  Must Hold" (4733, Galeras): "Fall back to Skywatch" (7835), then "Kill the Stormwing Falkrin and Murgh attacking
+  Skywatch Outpost" (6538, index 1). No capture has the attackers; their six designed spawns (Creature2 17359, 17361
+  twice, 22312, 22313, 22318) stood on the step's marker inside the outpost for everyone. Ours: each is shown while
+  the kill is the player's current step (`@step_gates`, `{:objective_active, 4733, 1}`); no other spawn has these
+  creatures. Basis: the step's text ("attacking Skywatch Outpost"); when retail showed them is our reading. Switch
+  `config :bezgelor_world, step_gates_off: [...]`. Status: designed; client check: no Stormwing in Skywatch without
+  the quest, the attack once fallen back. Test: `test/bezgelor_world/zone/skywatch_attackers_test.exs`.
+
   **Our choice: where the zone has no copy for the player's step, the copy it has stands in** (2026-10-21,
   bez-95d audit). The audit of the release scope (`test/quest/visibility_gates_audit_test.exs`, 817 quests,
   2,931 spawned givers, targets and receivers of which 325 are gated) found five roles that a gate alone hides
