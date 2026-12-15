@@ -8021,6 +8021,29 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   faces as the spline's first travelled node does. Where: `designed_lifts.json`. Provenance guess (the movement and
   33523's place), reference (the units, their splines, three captured places). Status: designed; not yet tried in a client.
 
+- **Lifts: the Elder Vault's platform, "Hacking the Grid" (2026-12-13, player report 2515).** The Explorer vista
+  "SURVEILLANCE: Hacking the Grid" (1340, Levian Bay, world 1387) needs the upper floor of The Elder Vault (the vista,
+  WorldLocation2 20055, at y -1309.2), about 21 m above its Platform Control Panel (Creature2 48259, captured at
+  -2746.7 -1330.5 -6122.9). The panel's activate spell (Spell4 46659) is an Activate, two SetBusy rows (the second
+  at 34 s) and a RavelSignal: nothing that brings a platform, and no capture has the platform, Creature2 48235
+  ("Eldan Platform - Levian Bay - Act 2 - m1340 - Explorer Vista"), so retail's server placed and moved it. Its path
+  is taken to be the client's Spline2 14767 (world 1387): it starts on the vault floor 9.8 m from the panel, waits
+  5 s, rises 19.6 m to the upper floor (y -1310.1) and waits 5 s; no table names the platform's spline. Chosen: the
+  platform is a lift of `designed_lifts.json` that rests at the start of the spline, visible before the panel is
+  used (retail probably showed it only after); using the panel sends it to its other end (a lift record's
+  `controls`, `Zone.Lifts.control_used/4`); the Arboretum lift's rules above apply as well, so a player standing on
+  it also takes it up and a player at the top can call it down. Provenance guess (that this spline is the platform's,
+  and when it moves), reference (the unit, the panel and the spline). Status: designed; not yet tried in a client.
+  The Star-Comm Station Door (Creature2 48216, "... m1340 - Explorer Vista"), captured as a Door on map prop 2675 of
+  the layout STR_Exolab_010 (the client's PRP_Door_IrisEldanMicro_000), stands on the upper floor halfway between
+  the top of the ride and the vista, on the same line; the vista's credit (its radius plus the Explorer slack) does
+  not reach the ride's side of it. Unspawned, the map prop stays shut (as for the Botcave and Explorer doors). Chosen:
+  the door spawns shut (`@scripted_doors`) and the Platform Control Panel opens it as well
+  (`Scripts.ElderVaultDoor`), for 60 s from the last use, then it shuts. Basis: the precedent of the Explorer Door
+  and the Botcave door (a captured door opened by the panel beside it, 60 s), and the panel spell's own 34 s sequence
+  (its second SetBusy and its RavelSignal at 34 s), which covers the ride and the walk to the door; no data names what
+  opened the door. Provenance guess. Status: designed; not tried in a client.
+
 ## Groups
 
 - **Mixed-faction groups are on by default, as a server setting** (2026-12-04). Groups, join requests and PvE
