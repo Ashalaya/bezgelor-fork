@@ -68,6 +68,22 @@ defmodule BezgelorWorld.Quest.SylvanTestOfSpiritTest do
     refute Abilities.allowed?(dug, @dig)
   end
 
+  # Sense's three SummonCreature rows are each behind "objective 3, 4 or 5 of 7023 is active"
+  # (prerequisites 12683-12685): each puts the Scent Trail of one dig, and that trail runs to the
+  # dig's Dig Spot (designed, `Spell.Summons` "A trail to the step it is for").
+  test "each of Sense's Scent Trails has its dig's Dig Spot as its goal" do
+    goals =
+      for e <- BezgelorData.Store.get_spell4_effects(@sense),
+          Map.get(e, :effectType) == BezgelorWorld.Spell.Summons.type(),
+          into: %{},
+          do: {e.dataBits00, BezgelorWorld.Spell.Summons.goal_creature_id(e)}
+
+    assert goals == %{33_496 => 33_216, 33_498 => 33_224, 33_499 => 33_225}
+
+    # A row with no such prerequisite has no goal: it stays where it is put.
+    refute BezgelorWorld.Spell.Summons.goal_creature_id(%{dataBits00: 33_496})
+  end
+
   # The dig steps are hidden objectives (QuestObjective flag 0x08, no full text): the client's
   # QuestTracker draws an objective's ability button only on the rows
   # `Quest:GetVisibleObjectiveData()` returns, so a shortcut on 12826 (reason 2) is never drawn.
@@ -193,8 +209,23 @@ defmodule BezgelorWorld.Quest.SylvanTestOfSpiritTest do
       assert eventually(fn -> Enum.at(quest(id)[:objectives], 1) == 1 end, 5_000),
              "Sense from the vind bar does the Sense step"
 
-      assert creatures_of(zone, 33_496, @yaenna_at, 10.0) != [],
+      assert [trail] = creatures_of(zone, 33_496, @yaenna_at, 30.0),
              "the Scent Trail of the first dig is put by the player"
+
+      # It runs to the first Dig Spot, about 190 m away, and the player is told so.
+      [{_, {sx, _, sz}} | _] = @spots
+      assert %{to: {tx, _, tz}} = trail[:move], "the Scent Trail runs off"
+
+      assert :math.sqrt((tx - sx) * (tx - sx) + (tz - sz) * (tz - sz)) < 1.0,
+             "the Scent Trail runs to the first Dig Spot, not elsewhere"
+
+      trail_guid = trail.entity.guid
+
+      assert Enum.any?(collect_packets(300), fn
+               {:server_entity_command, data} -> entity_command_for?(data, trail_guid)
+               _ -> false
+             end),
+             "the player sees the Scent Trail move"
 
       Instance.quest_abandon(zone, guid, @quest)
 
@@ -272,6 +303,10 @@ defmodule BezgelorWorld.Quest.SylvanTestOfSpiritTest do
       assert quest(id)[:objectives] == [1, 1, 1, 0, 0, 0]
     end
   end
+
+  # ServerEntityCommand starts with the unit's guid (32 bits).
+  defp entity_command_for?(<<guid::little-32, _::bits>>, guid), do: true
+  defp entity_command_for?(_data, _guid), do: false
 
   defp auras(zone, guid),
     do: ((Instance.spell_state(zone, guid) || %{})[:auras] || []) |> Enum.map(& &1.spell4_id)

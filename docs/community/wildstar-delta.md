@@ -13,7 +13,7 @@ Of the **26,049** pieces of generated data on this page, **3,752** (14.4%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,286 | 51.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,011 | 34.6% |
 
-Besides the data, 2,302 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
+Besides the data, 2,305 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 610 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -111,8 +111,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 298 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 163 | 316 | 328 | 40.6% | 36 / 251 |
+| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 49 / 300 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 163 | 316 | 328 | 40.6% | 36 / 252 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 300 | 2,028 | 265 | 10.2% | 40 / 201 |
 | [Instances and bosses](#instances-and-bosses) | 580 | 10,377 | 6,751 | 38.1% | 39 / 217 |
@@ -122,7 +122,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 3 / 37 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 365 / 825 |
-| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 609 / 2,302 |
+| **All** | 3,752 | 13,286 | 9,011 | 34.6% | 610 / 2,305 |
 
 ## Combat and classes
 
@@ -134,7 +134,7 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 
 ### Combat and classes: chosen in code
 
-298 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 186 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
+300 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 187 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -147,7 +147,7 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 105 | 13 | 71 | 2 | 19 |
+| Spells: auras and effects | 107 | 14 | 72 | 2 | 19 |
 
 The guesses and the values still to tune:
 
@@ -196,6 +196,7 @@ The guesses and the values still to tune:
 | Spells: auras and effects | Interrupt armor recharges a point every InterruptArmor_RechargeTime (property 45) after the last point was taken, RechargeCount (46) points at a time; 5000 m... | designed, to tune |
 | Spells: auras and effects | An area spell takes at most its AoE target count, the units it is for, by its selection rule | designed (the count and the order's meaning derived; whom it counts, the ties and the origin a guess) |
 | Spells: auras and effects | A Subdue drops the player's weapon 10 m away, away from the caster within a 90 degree arc; walking to within 2 m of it ends every Subdue on the player. | guess, to tune |
+| Spells: auras and effects | A summoned trail runs straight to the unit of the step it is for, at its run speed | guess, needs confirmation from footage of the original game |
 | Spells: auras and effects | Interrupt armor | designed, to tune. A spawn without a captured stat 21 takes the client table's InterruptArmor_Threshold (#721)... |
 | Spells: auras and effects | Threat from healing and absorbs (#37, #111) | designed, to tune with group play (client check C12) |
 | Spells: auras and effects | Class pets | designed, to tune |
@@ -469,7 +470,7 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 
 ### Quests, paths and progression: chosen in code
 
-251 entries in the [designed-values register](../design/designed-values.md): 36 guess or to tune, 174 designed with a stated basis, 12 deviations from NexusForever, 29 taken from the client.
+252 entries in the [designed-values register](../design/designed-values.md): 36 guess or to tune, 175 designed with a stated basis, 12 deviations from NexusForever, 29 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -478,7 +479,7 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 35 | 9 | 21 | 0 | 5 |
-| Quests | 149 | 20 | 109 | 4 | 16 |
+| Quests | 150 | 20 | 110 | 4 | 16 |
 
 The guesses and the values still to tune:
 

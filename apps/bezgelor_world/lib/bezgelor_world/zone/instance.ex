@@ -4564,7 +4564,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       {state, guids} = Summons.summon(state, owner, summon, [now: now] ++ opts)
       Enum.each(guids, &introduce_creature(state, &1))
-      state
+      Summons.send_off(state, guids, summon, now)
     end
   end
 

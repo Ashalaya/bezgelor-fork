@@ -1060,6 +1060,18 @@ Within each area the most gameplay-relevant entries come first.
   The row's durationTime still holds the cast's ServerSpellFinish (and with it a ground cast's
   field unit). Basis: the 1,951 rows (`spell/summons.ex`). Where: `spell/summons.ex`
   (`@undated_ms`), `zone/summons.ex`. Status: designed.
+- **A summoned trail runs straight to the unit of the step it is for, at its run speed**: a
+  SummonCreature row whose caster prerequisite is only "objective N of quest Q is active"
+  (prerequisite type 43, Equal), where objective N is about a unit (its `data` is a Creature2), puts
+  a creature that runs, in a straight line and at its own run speed, to the nearest live unit of
+  that Creature2 in the zone. It still goes when the row's duration runs out. Three rows match in
+  the client data: Sylvan Test of Spirit's Sense (Spell4 36715) puts the Scent Trail 33496, 33498
+  or 33499 for the dig the player is on, each running to its Dig Spot (33216, 33224, 33225).
+  Retail moved the trail from a server script; the data gives no path or speed, so the straight
+  line and the speed are guesses, chosen by the owner over a trail that stands still. Basis:
+  Spell4Effects 77273, 77289, 77290; prerequisites 12683-12685; QuestObjectives 12826-12828.
+  Where: `spell/summons.ex` `goal_creature_id/1`, `zone/summons.ex` `send_off/4`. Status: guess,
+  needs confirmation from footage of the original game.
 - **SpellEffectImmunity (79) does not stop the holder's own effects**: rows
   from other casters of the type in dataBits00 leave it out, a Damage row with
   CombatLogImmune; its own spells still land on it (a boss's "Immune to
