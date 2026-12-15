@@ -11326,6 +11326,10 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:quest_advance, player, objective_id, amount}),
     do: update_quests(state, player, &PlayerQuests.objective_advanced(&1, objective_id, amount))
 
+  # A script gives a player an item (`{:give_item, player, item_id, count}`), as GiveItemToPlayer does.
+  defp script_effect(state, {:give_item, player, item_id, count}),
+    do: apply_state_action(state, player, {:give_item, player, item_id, count})
+
   defp script_effect(state, {:quest_objective, player, type, data, amount}),
     do: update_quests(state, player, &PlayerQuests.objective(&1, type, data, amount))
 

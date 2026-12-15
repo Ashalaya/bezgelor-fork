@@ -1673,6 +1673,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # `{:give_item, player, item_id, count}`: into the player's bags, as a GiveItemToPlayer effect would
+  # (the dig of a proximity hazard: `BezgelorWorld.Scripts.ProximityDig`).
+  defp apply_action(state, key, {:give_item, player, item_id, count}, effect),
+    do:
+      Enum.reduce(
+        units(state, key, player),
+        state,
+        &effect.(&2, {:give_item, &1, item_id, count})
+      )
+
   defp apply_action(state, key, {:quest_objective, player, type, data, amount}, effect),
     do:
       Enum.reduce(
