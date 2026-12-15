@@ -1803,6 +1803,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
       case UnstuckHooks.gate(state, guid, request) do
         :ok ->
+          request = with_tool_aim(state, request)
+
           state =
             update_caster(state, guid, fn caster, unit, info ->
               traced_cast(
@@ -1820,6 +1822,20 @@ defmodule BezgelorWorld.Zone.Instance do
       end
     end
   end
+
+  # A cast at a harvest node carries where the node stands: a gathering tool's beam is drawn there
+  # (Spell.Caster `start_initial_positions/2`, which keeps it for a tool's spell only).
+  defp with_tool_aim(state, %{target_id: id} = request) when is_integer(id) and id > 0 do
+    case Creatures.get(state.zone_creatures, id, now()) do
+      %{spawn_def: %{entity_type: 5}, entity: %{position: {_, _, _} = position}} ->
+        Map.put(request, :tool_aim, position)
+
+      _ ->
+        request
+    end
+  end
+
+  defp with_tool_aim(_state, request), do: request
 
   @impl true
   def handle_cast({:duel, guid, request}, state),
