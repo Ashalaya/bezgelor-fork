@@ -142,7 +142,19 @@ defmodule BezgelorBots.Manager do
       for {id, bot} <- state.online,
           do:
             bot
-            |> Map.take([:name, :owner, :tier, :near, :world, :token])
+            |> Map.take([
+              :name,
+              :owner,
+              :tier,
+              :near,
+              :world,
+              :token,
+              :level,
+              :doing,
+              :note,
+              :memory,
+              :online_s
+            ])
             |> Map.put(:character_id, id)
 
     {:reply,
@@ -203,9 +215,9 @@ defmodule BezgelorBots.Manager do
   end
 
   # A body's look around (BezgelorBots.Body, every 2 s)
-  def handle_info({:seen, id, near, world}, state) do
+  def handle_info({:seen, id, seen}, state) do
     case state.online do
-      %{^id => bot} -> {:noreply, put_in(state.online[id], %{bot | near: near, world: world})}
+      %{^id => bot} -> {:noreply, put_in(state.online[id], Map.merge(bot, seen))}
       _ -> {:noreply, state}
     end
   end
@@ -344,7 +356,12 @@ defmodule BezgelorBots.Manager do
         token: wait.token,
         tier: "warm",
         near: false,
-        world: nil
+        world: nil,
+        level: wait.profile.character.level,
+        doing: "entering",
+        note: nil,
+        memory: 0,
+        online_s: 0
       }
 
       put_in(state.online[id], bot)

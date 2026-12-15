@@ -28,7 +28,8 @@ defmodule BezgelorBots.Application do
       BezgelorBots.Answers,
       # A body that stops is a bot that left: never started again by itself.
       {DynamicSupervisor, name: BezgelorBots.BodySupervisor, strategy: :one_for_one},
-      BezgelorBots.Manager
+      BezgelorBots.Manager,
+      BezgelorBots.Meter
     ]
   end
 

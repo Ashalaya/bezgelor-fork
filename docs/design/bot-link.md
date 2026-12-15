@@ -38,8 +38,14 @@ role), and the program signs in to Bot Link with it. No program ever has a passw
 shown once, works on one realm for 30 days (`BOTS_TOKEN_DAYS`), and can be renewed or revoked on the same page. The operator's own program uses an account with **Bot Companions**
 (`bots.companions`), which the per-person limits do not hold.
 
-**Watching and stopping.** **Admin, Player Bots** (`bots.manage`) lists the bots and the tokens, shows what a bot's
-program says it is doing, logs one out, revokes a token, and switches every bot off at once.
+**What they did.** The same page shows each of the person's bots now, and graphs of their kills, deaths, quests and
+levels for the last day, week or month, from the event stream (`Bezgelor.Events.BotStats`). What a program sends with
+`trace` is shown there and to staff.
+
+**Watching and stopping.** **Admin, Player Bots** (`bots.manage`) lists the bots and what each is doing, the connected
+programs and the tokens; it has graphs of how many bots there are, what they ask and are refused, and their memory
+(`BezgelorBots.Meter`: a sample a minute for 24 hours, gone with a restart). Staff can log a bot out, revoke a token,
+and switch every bot off at once.
 
 ## A session
 

@@ -292,6 +292,17 @@ defmodule BezgelorBots.BotLinkTest do
             d["amount"] > 0,
             do: {d["by"], target}
 
+      # What the staff page shows of it
+      :ok = BezgelorBots.Meter.sample()
+      %{samples: samples} = BezgelorBots.runtime()
+      assert %{online: 1, programs: 1, asked: asked, memory: memory} = List.last(samples)
+      assert asked >= length(casts)
+      assert memory > 10_000
+      assert [%{client: "test/1", owner: owner}] = BezgelorBots.programs()
+      assert [%{owner: ^owner, level: level, doing: doing}] = BezgelorBots.status().online
+      assert level >= 3
+      assert doing in ["fighting", "walking", "standing", "dead"]
+
       assert {own, foe_guid} in hits
       assert {foe_guid, own} in hits
     end

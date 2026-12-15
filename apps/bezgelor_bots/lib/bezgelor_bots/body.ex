@@ -319,8 +319,7 @@ defmodule BezgelorBots.Body do
     else
       send(
         BezgelorBots.Manager,
-        {:seen, state.profile.character_id, View.near_person?(state.view, @person_range),
-         state.view.world}
+        {:seen, state.profile.character_id, seen(state)}
       )
 
       {:noreply, state |> free_stuck_cast() |> bound_backlog()}
@@ -328,6 +327,33 @@ defmodule BezgelorBots.Body do
   end
 
   def handle_info(_message, state), do: {:noreply, state}
+
+  # What the manager and the pages know of a bot in the world.
+  defp seen(%{view: view} = state) do
+    %{
+      near: View.near_person?(view, @person_range),
+      world: view.world,
+      level: view.level,
+      doing: doing(state),
+      note: List.first(state.traces),
+      memory: memory(self()) + memory(state.conn),
+      online_s: div(now() - state.started_at, 1000)
+    }
+  end
+
+  defp doing(%{phase: :entering}), do: "entering"
+  defp doing(%{view: %{dead: true}}), do: "dead"
+  defp doing(%{view: %{in_combat: true}}), do: "fighting"
+  defp doing(%{move: move}) when move != nil, do: "walking"
+  defp doing(%{session: nil}), do: "waiting for its program"
+  defp doing(_state), do: "standing"
+
+  defp memory(pid) do
+    case Process.info(pid, :memory) do
+      {:memory, bytes} -> bytes
+      nil -> 0
+    end
+  end
 
   @impl true
   def terminate(_reason, state) do
@@ -430,6 +456,7 @@ defmodule BezgelorBots.Body do
 
   defp intend(state, message) do
     id = message["id"]
+    :telemetry.execute([:bezgelor, :bots, :asked], %{count: 1}, %{})
 
     with :ok <- ready(state),
          :ok <- awake(state, message),

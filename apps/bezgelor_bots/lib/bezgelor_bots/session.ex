@@ -134,9 +134,10 @@ defmodule BezgelorBots.Session do
   defp sign_in(message, state) do
     with {:ok, token} <- BotTokens.verify(message["token"], Config.realm_id()),
          {:ok, owner} <- owner(token) do
-      Registry.register(BezgelorBots.Sessions, {:token, token.id}, nil)
-      Registry.register(BezgelorBots.Sessions, {:owner, owner.id}, nil)
       client = text(message["client"])
+      program = %{owner: owner.id, token: token.id, client: client, since: DateTime.utc_now(:second)}
+      Registry.register(BezgelorBots.Sessions, {:token, token.id}, program)
+      Registry.register(BezgelorBots.Sessions, {:owner, owner.id}, nil)
 
       # A program that lost its connection names its earlier one, so that a request it repeats is known.
       id =

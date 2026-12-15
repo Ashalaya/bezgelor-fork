@@ -23,7 +23,12 @@ defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
       token: 1,
       tier: "hot",
       near: true,
-      world: 426
+      world: 426,
+      level: 7,
+      doing: "fighting",
+      note: "hunts a Yeti Snowstalker",
+      memory: 3 * 1_048_576,
+      online_s: 120
     }
 
     :sys.replace_state(BezgelorBots.Manager, &put_in(&1.online[id], bot))
@@ -49,6 +54,24 @@ defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
       assert html =~ "Brenis Ashford"
       assert html =~ "/admin/users/#{admin.id}"
       assert html =~ "1 of 600 bots, of 1 owners"
+      assert html =~ "fighting"
+      assert html =~ "hunts a Yeti Snowstalker"
+    end
+
+    test "the programs, the samples and the refusals", %{conn: conn, admin: admin} do
+      bot_online(77, admin.id)
+      since = DateTime.utc_now(:second)
+      Registry.register(BezgelorBots.Sessions, {:token, 1}, %{owner: admin.id, token: 1, client: "hunter/1", since: since})
+      for _ <- 1..4, do: :telemetry.execute([:bezgelor, :bots, :asked], %{count: 1}, %{})
+      :telemetry.execute([:bezgelor, :bots, :refused], %{count: 1}, %{intent: "cast", reason: :too_far})
+      :ok = BezgelorBots.Meter.sample()
+
+      {:ok, view, _} = live(conn, ~p"/admin/bots")
+      assert has_element?(view, "#programs td", "hunter/1")
+      assert view |> element("#chart-asked title") |> render() =~ ": 4"
+      assert view |> element("#chart-memory title") |> render() =~ "3.0 MB"
+      assert has_element?(view, "#refusals", "too_far")
+      assert view |> form("#span", span: "day") |> render_change() =~ "chart-online"
     end
 
     test "switching off and on again", %{conn: conn} do

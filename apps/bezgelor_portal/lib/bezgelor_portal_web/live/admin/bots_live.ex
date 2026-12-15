@@ -1,25 +1,60 @@
 defmodule BezgelorPortalWeb.Admin.BotsLive do
   @moduledoc """
   Admin LiveView for player bots (`BezgelorBots`, docs/design/bot-link.md): the switch that sends them all home, who is
-  in the world and for whom, what one bot's program says it is doing, and the tokens that work. Every action is audit
-  logged. Refreshes every 5 s.
+  in the world, for whom and what each does, the connected programs, how it runs, and the tokens that work, with a
+  button to revoke each. Every action is audit logged. Refreshes every 5 s.
   """
   use BezgelorPortalWeb, :live_view
 
-  alias BezgelorDb.{Authorization, BotTokens}
+  alias Bezgelor.Events.BotStats
+  alias BezgelorDb.{Authorization, Bots, BotTokens}
+  alias BezgelorPortal.GameData
+  alias BezgelorPortalWeb.StreamCharts
 
   @shown 200
 
   @impl true
   def mount(_params, _session, socket) do
-    if connected?(socket), do: :timer.send_interval(5_000, self(), :refresh)
+    if connected?(socket) do
+      :timer.send_interval(5_000, :refresh)
+      :timer.send_interval(60_000, :history)
+    end
 
-    {:ok, socket |> assign(page_title: "Player Bots", selected: nil) |> refresh(),
+    {:ok, socket |> assign(page_title: "Player Bots", selected: nil, span: "hour") |> refresh() |> history(),
      layout: {BezgelorPortalWeb.Layouts, :admin}}
   end
 
   @impl true
   def handle_info(:refresh, socket), do: {:noreply, refresh(socket)}
+  def handle_info(:history, socket), do: {:noreply, history(socket)}
+
+  # What changes by the minute: the server's samples, and what bots did in the last 24 hours.
+  defp history(socket) do
+    bots = Bots.list_all(BezgelorCore.Realm.id())
+    stats = BotStats.summary(Enum.map(bots, & &1.character_id), DateTime.add(DateTime.utc_now(), -86_400), :hour)
+
+    owners =
+      bots
+      |> Enum.group_by(& &1.owner_account_id, &stats.bots[&1.character_id].kills)
+      |> Enum.map(fn {owner, kills} -> {"Account #{owner}", Enum.sum(kills)} end)
+      |> Enum.filter(&(elem(&1, 1) > 0))
+      |> Enum.sort_by(&{-elem(&1, 1), &1})
+      |> Enum.take(10)
+
+    assign(socket, stats: stats, top_owners: owners, runtime: BezgelorBots.runtime())
+  end
+
+  # An hour by the minute, or a day by the quarter of an hour.
+  defp samples(%{samples: samples}, "hour"), do: samples |> Enum.take(-60) |> Enum.chunk_every(1)
+  defp samples(%{samples: samples}, _day), do: Enum.chunk_every(samples, 15)
+
+  defp points(runtime, span, value) do
+    for chunk <- samples(runtime, span),
+        do: {Calendar.strftime(hd(chunk).at, "%H:%M UTC"), Enum.sum(Enum.map(chunk, value)) / length(chunk)}
+  end
+
+  defp kills(stats), do: for(s <- stats.series, do: {Calendar.strftime(s.at, "%H:00 UTC"), s.kills})
+  defp total(stats, field), do: stats.bots |> Enum.map(fn {_, b} -> b[field] end) |> Enum.sum()
 
   defp refresh(socket) do
     status = BezgelorBots.status()
@@ -33,6 +68,8 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
       count: length(online),
       owners: online |> Enum.uniq_by(& &1.owner) |> length(),
       tokens: BotTokens.list_active(BezgelorCore.Realm.id()),
+      programs: Enum.sort_by(BezgelorBots.programs(), & &1.since, DateTime),
+      bots_of: Enum.frequencies_by(online, & &1.token),
       detail: selected && BezgelorBots.bot(selected)
     )
   end
@@ -97,7 +134,11 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
                 <tr>
                   <th>Bot</th>
                   <th>Owner</th>
+                  <th>Level</th>
                   <th>World</th>
+                  <th>Doing</th>
+                  <th>Its program says</th>
+                  <th>For</th>
                   <th>Activity</th>
                   <th></th>
                 </tr>
@@ -114,7 +155,11 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
                       Account {bot.owner}
                     </a>
                   </td>
-                  <td>{bot.world || "entering"}</td>
+                  <td>{bot.level}</td>
+                  <td>{if bot.world, do: GameData.world_name(bot.world)}</td>
+                  <td>{bot.doing}</td>
+                  <td class="max-w-xs truncate" title={bot.note}>{bot.note}</td>
+                  <td>{GameData.format_play_time(bot.online_s)}</td>
                   <td><span class="badge badge-sm">{bot.tier}</span></td>
                   <td class="text-right">
                     <button
@@ -160,6 +205,77 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
           <ul :if={@detail.traces != []} id="traces" class="text-sm font-mono">
             <li :for={line <- @detail.traces}>{line}</li>
           </ul>
+        </div>
+      </div>
+
+      <div :if={@status} class="card bg-base-100 shadow">
+        <div class="card-body">
+          <h2 class="card-title">Connected programs</h2>
+          <p :if={@programs == []} class="text-base-content/50">None</p>
+          <div :if={@programs != []} class="overflow-x-auto">
+            <table id="programs" class="table table-sm">
+              <thead>
+                <tr>
+                  <th>Calls itself</th>
+                  <th>Token</th>
+                  <th>Owner</th>
+                  <th>Since</th>
+                  <th>Bots in the world</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr :for={program <- @programs}>
+                  <td>{program.client || "nothing"}</td>
+                  <td>{token_name(@tokens, program.token)}</td>
+                  <td>
+                    <a href={"/admin/users/#{program.owner}"} class="link link-hover">Account {program.owner}</a>
+                  </td>
+                  <td>{time(program.since)}</td>
+                  <td>{@bots_of[program.token] || 0}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div :if={@runtime} id="runtime" class="space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <h2 class="text-xl font-semibold">How it runs</h2>
+          <form method="post" id="span" phx-change="span">
+            <select name="span" class="select select-bordered select-sm" aria-label="Time shown">
+              <option value="hour" selected={@span == "hour"}>Last hour</option>
+              <option value="day" selected={@span == "day"}>Last 24 hours</option>
+            </select>
+          </form>
+        </div>
+        <p class="text-sm text-base-content/70">A sample a minute, since the server started.</p>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <StreamCharts.line id="chart-online" title="Bots in the world" points={points(@runtime, @span, & &1.online)} />
+          <StreamCharts.line id="chart-hot" title="Bots near people" points={points(@runtime, @span, & &1.hot)} />
+          <StreamCharts.line id="chart-asked" title="Requests a minute" points={points(@runtime, @span, & &1.asked)} />
+          <StreamCharts.line id="chart-refused" title="Refused a minute" points={points(@runtime, @span, & &1.refused)} />
+          <StreamCharts.line
+            id="chart-memory"
+            title="Memory of the bots"
+            unit=" MB"
+            points={points(@runtime, @span, fn s -> s.memory / 1_048_576 end)}
+          />
+          <StreamCharts.bars id="refusals" title="Why requests were refused" rows={Enum.take(@runtime.refusals, 10)} />
+        </div>
+      </div>
+
+      <div id="did" class="space-y-4">
+        <h2 class="text-xl font-semibold">What bots did in the last 24 hours</h2>
+        <p id="did-totals">
+          {total(@stats, :kills)} kills, {total(@stats, :deaths)} deaths, {total(@stats, :quests)} quests and {total(
+            @stats,
+            :levels
+          )} levels, by {map_size(@stats.bots)} bots.
+        </p>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <StreamCharts.line id="chart-kills" title="Kills per hour" points={kills(@stats)} />
+          <StreamCharts.bars id="top-owners" title="Kills by owner" rows={@top_owners} />
         </div>
       </div>
 
@@ -234,6 +350,9 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
     end
   end
 
+  def handle_event("span", %{"span" => span}, socket) when span in ["hour", "day"],
+    do: {:noreply, assign(socket, span: span)}
+
   def handle_event("log_out", %{"id" => id}, socket) do
     {:noreply,
      with_id(id, socket, fn id ->
@@ -257,6 +376,8 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
        end
      end)}
   end
+
+  defp token_name(tokens, id), do: Enum.find_value(tokens, "Token #{id}", &(&1.id == id && &1.name))
 
   defp with_id(id, socket, fun) do
     case Integer.parse(id) do

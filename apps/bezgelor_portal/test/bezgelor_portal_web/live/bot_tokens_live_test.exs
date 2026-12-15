@@ -3,7 +3,9 @@ defmodule BezgelorPortalWeb.BotTokensLiveTest do
   use BezgelorPortalWeb.AdminLiveCase, async: false
   @moduletag :no_client_data
 
-  alias BezgelorDb.{Accounts, Authorization, BotTokens}
+  alias Bezgelor.Events.{Event, Taxonomy}
+  alias Bezgelor.Events.Sink.Postgres
+  alias BezgelorDb.{Accounts, Authorization, Bots, BotTokens}
 
   defp person(role) do
     Authorization.Sync.run()
@@ -73,6 +75,59 @@ defmodule BezgelorPortalWeb.BotTokensLiveTest do
 
     assert render_hook(view, "issue", %{"token" => %{"name" => " "}}) =~
              "Give the program a name"
+  end
+
+  defp bot_of(owner) do
+    {:ok, account} = Bots.create_account()
+    letters = for _ <- 1..8, into: "", do: <<Enum.random(?a..?z)>>
+
+    character =
+      BezgelorDb.DataCase.create_character!(account.id, %{
+        name: "Bot" <> letters,
+        realm_id: realm()
+      })
+
+    {:ok, _} =
+      Bots.create_profile(%{
+        character_id: character.id,
+        account_id: account.id,
+        owner_account_id: owner.id,
+        realm_id: realm()
+      })
+
+    character
+  end
+
+  defp happened(name, attrs, ago_s \\ 60) do
+    at = System.os_time(:microsecond) - ago_s * 1_000_000
+    :ok = Postgres.write_events([Event.to_row(Taxonomy.fetch(name), attrs, at)])
+  end
+
+  test "what one's bots did, in the time chosen, and nobody else's" do
+    me = person("Bot User")
+    [mine, theirs] = [bot_of(me), bot_of(person("Bot User"))]
+    for _ <- 1..3, do: happened(:combat_kill, %{character_id: mine.id, creature_id: 77})
+    happened(:combat_kill, %{character_id: mine.id, creature_id: 77}, 3 * 86_400)
+    happened(:combat_death, %{character_id: mine.id})
+    for _ <- 1..9, do: happened(:combat_kill, %{character_id: theirs.id, creature_id: 78})
+
+    {:ok, view, html} = open(me)
+    assert html =~ mine.name
+    refute html =~ theirs.name
+
+    assert view |> element("#highlights") |> render() =~
+             "#{mine.name} leads the hunt with 3 kills."
+
+    assert view |> element("#highlights") |> render() =~ "3.0 kills for each death."
+    assert view |> element("#bot-#{mine.id}") |> render() =~ "not in the world"
+
+    view |> form("#range", range: "week") |> render_change()
+    assert view |> element("#highlights") |> render() =~ "leads the hunt with 4 kills."
+  end
+
+  test "somebody without bots sees no statistics" do
+    {:ok, view, _} = open(person("Bot User"))
+    refute has_element?(view, "#totals")
   end
 
   test "the menu names the page only to those who may run bots, where bots run" do

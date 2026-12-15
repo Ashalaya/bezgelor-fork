@@ -1,9 +1,10 @@
-# Player bots: specification (2026-12-14, revision 2.8)
+# Player bots: specification (2026-12-14, revision 2.9)
 
 Status: **approved 2026-12-14.** Implementation starts with the 1.2.4 milestone, in the phases of section 13.3.
 Brains run **out of process** and connect over a low-latency JSON link, so anyone can run their own bots. The
 server has no test features: the bot launcher runs tests and the bots report their own results. Revision 2.8
-settles how a program signs in (R7): with a token copied from the website. Revision 2.7 corrected what section 3 says
+settles how a program signs in (R7): with a token copied from the website. Revision
+2.9 adds the statistics on the user's bot page and the staff page (13.1). Revision 2.7 corrected what section 3 says
 exists today and describes the body as built: a real connection without a socket.
 
 Scope: the bot system of Bezgelor: bots that play with and against each other, bots that play with people, and
@@ -75,7 +76,8 @@ reject where bots run.
 
 The server's half: accounts, tokens and the two roles; the ` [bot]` label wherever a name is sent; a connection without a
 socket; Bot Link with its door, limits, activity tiers and kill switch; the body with the intents and percepts in
-[bot-link.md](../design/bot-link.md), which is the reference for the protocol as it is; the pages for tokens and for staff; and
+[bot-link.md](../design/bot-link.md), which is the reference for the protocol as it is; the user's bot page with
+tokens and statistics; the staff page with who does what, how it runs and the tokens; and
 an example program, `tools/botlink/hunter.py`. A bot enters, walks, fights, loots, dies, gets up and talks within the rules.
 
 Where it differs from the sections below:
@@ -86,7 +88,7 @@ Where it differs from the sections below:
 - A bot that could not enter is reported with `not_attached`.
 - `seed` is refused with `seed_not_allowed` everywhere: the server's dice per bot are not built.
 - The body steps a straight line with the terrain's height; choosing a way is the program's.
-- Nameplate labels other than the name, the map and headroom on the admin page, and the `!bots` chat commands are not built.
+- Nameplate labels other than the name, the map, headroom, latency and per-user limits on the admin page, and the `!bots` chat commands are not built.
 - No JSON Schemas or conformance kit yet.
 
 Not built: our own brain (`bezgelor_fleet`), companions and group fill, the launcher, the living world, level gear, and every
@@ -1228,7 +1230,18 @@ bots: [
 
 ### 13.1 Admin
 
+**The user's page, `/settings/bots`** (shown in the menu to users with the bot role):
+- **Tokens:** make one for a program, copy it once, renew it, revoke it.
+- **Now:** each bot's level, what it is doing, for how long, and what its program says about it.
+- **Statistics with graphs,** for the last 24 hours, 7 days or 30 days: kills, deaths, quests, levels gained, damage
+  and time played; kills, deaths and quests over time; the level race, the top hunters, the creatures hunted most, and
+  a line of highlights.
+- The numbers come from the event stream, which already records every character's. Bots need no tables for them.
+
 **Portal `/admin/bots`** (a LiveView, permission `bots.manage`; read-only with `server.view_metrics`):
+- **Runtime statistics with graphs,** for the last hour or 24 hours: bots in the world and near people, requests and
+  refusals a minute, memory, why requests were refused, kills per hour and by owner. A sample a minute, in memory.
+- **What each bot is doing,** and what its program says about it.
 - **Links.** Connected sessions by user and token name: client name, bots, intents per second, errors, latency.
 - **Population.** Online by world and zone, tier, level band, faction and archetype; the headroom and throttles;
   login rates.
@@ -1252,7 +1265,7 @@ bots: [
 - **Telemetry** under `[:bezgelor, :bots, ...]`:
   - `link` (latency, frames, bytes);
   - `intent` (kind, result);
-  - `refused` (reason);
+  - `asked` (every intent that arrives), `refused` (reason);
   - `tier_change`, `attach`, `detach`, `blocker`, `stuck`, `command`, `chat_suppressed`.
 - **LiveDashboard metrics** in `BezgelorWorld.Telemetry.metrics/0`.
 - **The event stream** gets bot rows through `actor_kind`, plus a `bots` category, in the same taxonomy.
