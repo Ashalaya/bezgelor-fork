@@ -508,6 +508,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   defp cast_spell(_), do: nil
   defp aura_ids(zone, guid), do: for({_, a} <- Map.get(Instance.get_creature(zone, guid), :auras) || %{}, do: a.spell4_id)
   defp casts_at_spawned(zone), do: for({_, cast} <- actions(zone), {:spawned, _} <- [elem_or(cast, 1)], match?({:cast, _, _, _}, cast) or match?({:cast, _, _, _, _}, cast), do: elem(cast, 2))
+  defp shard_moves(zone), do: for({_, {:move_to, :self, {_, _, _} = to, 4.0}} <- actions(zone), do: to)
   defp elem_or(tuple, i) when is_tuple(tuple) and tuple_size(tuple) > i, do: elem(tuple, i)
   defp elem_or(_, _), do: nil
   # Gromka's totems' flame: each totem's one held cast (`repeat_ms`), and any other cast of it
@@ -2631,6 +2632,16 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert 68_086 in spawned_ids(zone)
       assert eventually(fn -> length(Enum.filter(spawned_ids(zone), &(&1 == 68_095))) == 8 end, 9_000), "eight shards"
       assert eventually(fn -> 77_004 in casts(zone) end, 4_000), "a shard casts its circle"
+
+      # #2068: the shards stood still. Each flies outward, 24 m (4 m/s for 6 s) from where the rock landed, each its own
+      # way: the rock is gone when they come, so the way out is the one Wrathbone spawns each shard facing.
+      shards = for {_, {:spawn, 68_095, {x, _, z}, _}} <- actions(zone), do: {x, z}
+      {cx, cz} = {Enum.sum(for {x, _} <- shards, do: x) / 8, Enum.sum(for {_, z} <- shards, do: z) / 8}
+      assert eventually(fn -> length(shard_moves(zone)) == 8 end, 4_000), "eight shards set off"
+
+      outward = for {x, _y, z} <- shard_moves(zone), do: {x - cx, z - cz}
+      assert Enum.all?(outward, fn {dx, dz} -> abs(:math.sqrt(dx * dx + dz * dz) - 26.0) < 0.5 end), inspect(outward)
+      assert length(Enum.uniq_by(outward, fn {dx, dz} -> round(:math.atan2(dx, dz) * 100) end)) == 8
     end
 
     # (the disarm at the start of Meteor Storm is not asserted: its spell is not identified)

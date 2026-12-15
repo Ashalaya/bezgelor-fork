@@ -1518,13 +1518,13 @@ end
 
 defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel do
   @moduledoc """
-  A Magma Shard (Creature2 68095 "Rock Shrapnel"), thrown by Wrathbone's Magma Rock: it flies outward from
-  the nearest rock (Creature2 68086) for 6 s and casts the 2 m circle of Spell4 77004 (whose damage is Magma
-  Shard 77006) every 1.5 s. The retail units moved along eight fixed angles for 10 s (77005-77031).
+  A Magma Shard (Creature2 68095 "Rock Shrapnel"), thrown by Wrathbone's Magma Rock: it flies outward, the way it
+  faces (Wrathbone spawns each one facing away from where the rock landed: it moves along (sin yaw, cos yaw)), for
+  6 s and casts the 2 m circle of Spell4 77004 (whose damage is Magma Shard 77006) every 1.5 s. The retail units moved
+  along eight fixed angles for 10 s (77005-77031). It used to read its way out from the nearest rock (Creature2 68086),
+  but the rock goes as the shards come (#2068: the shards stood still).
   """
   use BezgelorWorld.Script, creature: 68_095
-
-  alias BezgelorWorld.Script.Context
 
   @circle 77_004
   @speed 4.0
@@ -1533,17 +1533,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel do
 
   @impl true
   def on_load(ctx) do
-    with %{position: {x, y, z}} <- owner(ctx) do
-      {cx, _cy, cz} =
-        case ctx |> Context.creatures(68_086) |> Enum.filter(& &1.alive?) |> Enum.min_by(&Context.distance(&1.position, {x, y, z}), fn -> nil end) do
-          %{position: center} -> center
-          nil -> {x, y, z}
-        end
-
-      {dx, dz} = {x - cx, z - cz}
-      length = max(:math.sqrt(dx * dx + dz * dz), 0.001)
+    with %{position: {x, y, z}} = me <- owner(ctx) do
+      yaw = elem(Map.get(me, :rotation) || {0.0, 0.0, 0.0}, 0)
       distance = @speed * @fly_ms / 1000
-      destination = {x + dx / length * distance, y, z + dz / length * distance}
+      destination = {x + :math.sin(yaw) * distance, y, z + :math.cos(yaw) * distance}
 
       {[
          {:set_flags, :self, %{invulnerable: true, passive: true}},

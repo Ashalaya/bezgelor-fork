@@ -51,9 +51,13 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
     level = (Context.owner(ctx) || %{})[:level]
     opts = [tag: "shards", count: 1, faction: 682] ++ if(level, do: [level: level], else: [])
 
+    # Each shard faces away from where the rock landed (`yaw`: it flies along (sin yaw, cos yaw), `Shrapnel`): the rock
+    # is gone by now (its hazard lingers `@rock_ms`, as long as the shards wait), so a shard cannot read its way out
+    # from it (#2068).
     for n <- 0..(cfg["count"] - 1) do
       a = 2 * :math.pi() * n / cfg["count"]
-      {:spawn, cfg["creature"], {x + 2.0 * :math.cos(a), y, z + 2.0 * :math.sin(a)}, opts}
+      {dx, dz} = {:math.cos(a), :math.sin(a)}
+      {:spawn, cfg["creature"], {x + 2.0 * dx, y, z + 2.0 * dz}, [yaw: :math.atan2(dx, dz)] ++ opts}
     end ++ [{:timer, :shards_gone, @shard_ms}]
   end
 
