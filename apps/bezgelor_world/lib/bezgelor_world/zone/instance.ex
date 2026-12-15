@@ -8050,6 +8050,11 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.update(:reputation, %{}, &PlayerAuras.with_overrides(&1, info))
     |> Map.put(:cooldown_modifier_auras, CooldownModifier.auras(own))
     |> Map.put(:auras, Enum.map(active_auras, & &1.spell4_id))
+    # The summoning Spell4 of each of the player's pets (a summon's pet switch, Spell.Caster).
+    |> Map.put(
+      :pet_spells,
+      info |> Map.get(:pets, %{}) |> Map.values() |> Enum.map(& &1.spell4_id)
+    )
     |> Map.put(:aura_stacks, Auras.stack_totals(caster_stacks))
     |> Map.put(:aura_casters, BezgelorWorld.Spell.Auras.casters(Map.get(info, :auras, %{})))
     |> Map.put(:personal_mods, Auras.personal_mods(own_auras))
