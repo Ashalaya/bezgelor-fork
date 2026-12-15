@@ -1,0 +1,67 @@
+defmodule BezgelorWorld.Zone.ExoLabPrimeExitTest do
+  @moduledoc """
+  Report 1278 ("Opening Doors: Exo-Lab Prime exit teleporter does not return to Illium"): the
+  Drusera micro instance of world 2173 had no way out but `/c leave`. Its walk-in exit pad
+  (Creature2 48308, "Instance Exit Teleporter", WorldLocation2 51206 in WorldZone 2598) is an
+  Eldan teleporter record with `exit: "instance"`: stepping onto it sends the connection
+  `Instances.exit_instance/2`, which takes the player to the location saved when they entered,
+  whichever entrance that was (quest 8870's portal in world 22, quest 8869's in world 51).
+
+  Designed (docs/design/designed-values.md, "Drusera micro instances"): the pad's position is
+  our choice on WorldLocation2 51206; the retail exit is not verified.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorWorld.{Instances, Teleporters}
+  alias BezgelorWorld.Zone.TeleporterHooks
+
+  # WorldLocation2 51206, the pad's trigger (eldan_teleporters.json "exo-lab-prime:exit").
+  @pad {-0.103, -149.63, -294.338}
+  # Two metres outside the pad's 4-unit trigger, on the same floor.
+  @beside {-6.0, -149.63, -294.338}
+
+  test "the exit pad is a walk-in record of world 2173 that leaves the instance" do
+    assert %{id: "exo-lab-prime:exit", world_id: 2173, exit: "instance"} =
+             Teleporters.get("exo-lab-prime:exit")
+
+    assert Enum.any?(Teleporters.for_world(2173), &(&1.id == "exo-lab-prime:exit"))
+  end
+
+  test "stepping onto the exit pad sends the connection an instance exit" do
+    cast = fn state, _spell -> state end
+    guid = 1
+
+    state = %{
+      zone_id: 2173,
+      player_info: %{guid => %{connection: self(), character: %{name: "Exit"}}}
+    }
+
+    # A player first seen beside the pad is not fired; then one step onto it.
+    state = TeleporterHooks.moved(state, guid, @beside, cast)
+    _ = TeleporterHooks.moved(state, guid, @pad, cast)
+
+    assert_receive {:run, _from, _ref, fun}, 1_000
+    assert is_function(fun, 1)
+  end
+
+  test "an instance exit returns to the location saved at entry, from either entrance" do
+    # Quest 8870's portal (world 22, Illium): the open-world place the player entered from.
+    illium = %{
+      world_id: 22,
+      zone_id: 2191,
+      position: {-2751.9, -867.2, -1184.0},
+      rotation: {0.0, 0.0, 0.0}
+    }
+
+    # Quest 8869's portal (world 51): another open-world place.
+    world51 = %{
+      world_id: 51,
+      zone_id: 1,
+      position: {100.0, 20.0, 30.0},
+      rotation: {0.0, 1.0, 0.0}
+    }
+
+    assert Instances.exit_location(%{instance_return: illium}) == illium
+    assert Instances.exit_location(%{instance_return: world51}) == world51
+  end
+end

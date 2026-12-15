@@ -9,6 +9,11 @@ defmodule BezgelorWorld.TeleportersTest do
 
   defp all, do: Teleporters.all() |> Map.values() |> List.flatten()
 
+  # An instance exit (report 1278) has no fixed destination: the player goes where they entered from
+  # (`Instances.exit_instance/2`), so the checks on a destination skip it. Its own checks are in
+  # zone/exo_lab_prime_exit_test.exs.
+  defp exit_pad?(t), do: Teleporters.instance_exit?(t)
+
   # Ways out that land beside the pad of the way in, not on it, and why (hand-written records only).
   @lands_off_pad %{
     "squirg-cave:out" =>
@@ -148,7 +153,7 @@ defmodule BezgelorWorld.TeleportersTest do
     end
 
     test "both ends of every pair are worlds of the client's World table and valid positions" do
-      for t <- all() do
+      for t <- all(), not exit_pad?(t) do
         assert BezgelorProtocol.Teleport.valid_world?(t.world_id), t.id
         assert BezgelorProtocol.Teleport.valid_world?(t.to.world_id), t.id
         assert BezgelorProtocol.Teleport.valid_position?(t.position), t.id
@@ -222,6 +227,7 @@ defmodule BezgelorWorld.TeleportersTest do
 
     test "every teleporter lands on top of its destination pad: never below the pad, and on it" do
       for t <- all(),
+          not exit_pad?(t),
           t.rule != "captured",
           not Map.has_key?(@lands_off_pad, t.id) do
         # The pad is the reverse's trigger, or the trigger on its map marker where the unit stands off the marker

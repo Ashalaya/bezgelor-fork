@@ -56,8 +56,9 @@ defmodule BezgelorWorld.Teleporters do
           provenance: String.t(),
           world_id: non_neg_integer(),
           position: position(),
-          to: BezgelorProtocol.Teleport.location(),
-          to_pad: position(),
+          to: BezgelorProtocol.Teleport.location() | nil,
+          to_pad: position() | nil,
+          exit: String.t() | nil,
           reverse: String.t() | nil,
           one_way: String.t() | nil,
           quests: [non_neg_integer()]
@@ -330,8 +331,13 @@ defmodule BezgelorWorld.Teleporters do
   end
 
   @doc "The teleport location of `t`'s destination."
-  @spec destination(t()) :: BezgelorProtocol.Teleport.location()
+  @spec destination(t()) :: BezgelorProtocol.Teleport.location() | nil
   def destination(%{to: to}), do: to
+
+  @doc "Does this pad leave an instance (`exit: \"instance\"`) rather than carry the player to a fixed place?"
+  @spec instance_exit?(t()) :: boolean()
+  def instance_exit?(%{exit: "instance"}), do: true
+  def instance_exit?(_teleporter), do: false
 
   @doc false
   def parse(%{"teleporters" => list}) when is_list(list) do
@@ -341,6 +347,32 @@ defmodule BezgelorWorld.Teleporters do
   end
 
   def parse(_), do: %{}
+
+  defp entry(%{"exit" => "instance"} = e) do
+    from = e["from"]
+
+    %{
+      id: e["id"],
+      name: e["name"],
+      rule: e["rule"],
+      provenance: e["provenance"],
+      world_id: from["world_id"],
+      position: to_position(from["position"]),
+      # An exit out of an instance: no fixed destination (`Instances.exit_instance/2` takes the player
+      # to the location saved at entry). `to` and `to_pad` are nil.
+      to: nil,
+      to_pad: nil,
+      exit: "instance",
+      reverse: nil,
+      one_way: e["one_way"],
+      quests: e["quests"] || [],
+      from_marker: e["from_marker"],
+      to_marker: nil,
+      basis: e["basis"],
+      radius: e["radius"],
+      default_off: e["default_off"] == true
+    }
+  end
 
   defp entry(e) do
     from = e["from"]
@@ -355,6 +387,7 @@ defmodule BezgelorWorld.Teleporters do
       position: to_position(from["position"]),
       to: designed_arrival(location(to), e["designed_arrival"]),
       to_pad: to_position(to["position"]),
+      exit: nil,
       reverse: e["reverse"],
       one_way: e["one_way"],
       quests: e["quests"] || [],
