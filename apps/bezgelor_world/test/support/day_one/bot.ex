@@ -420,6 +420,8 @@ defmodule BezgelorWorld.DayOne.Bot do
         position: {character.location_x, character.location_y, character.location_z}
     }
 
+    # A zone of its own (the New Player Experience) is not instance 1: read which one the player is in.
+    s = locate(s)
     s = %{s | level: current_level(s)}
     s = entered(s)
     report = Report.level(s.report, s.level, elapsed_s(s))
