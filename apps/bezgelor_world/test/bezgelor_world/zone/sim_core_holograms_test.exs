@@ -83,7 +83,10 @@ defmodule BezgelorWorld.Zone.SimCoreHologramsTest do
         {zone, guid, _id} = enter_core(core, [1, 1, 3, 0, 0])
         hidden = Instance.hidden_units(zone, guid)
 
-        for c <- in_room(zone, core), do: assert(MapSet.member?(hidden, c.entity.guid))
+        found = in_room(zone, core)
+
+        assert length(found) == 3
+        for c <- found, do: assert(MapSet.member?(hidden, c.entity.guid))
       end
 
       test "every designed unit of the step stands on the room's floor, inside the objective's area" do
