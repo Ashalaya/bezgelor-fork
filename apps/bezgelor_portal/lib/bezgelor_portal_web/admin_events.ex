@@ -40,6 +40,7 @@ defmodule BezgelorPortalWeb.AdminEvents do
     },
     Admin.BotsLive => %{
       "show" => :open,
+      "span" => :open,
       "hide" => :open,
       "switch" => "bots.manage",
       "log_out" => "bots.manage",

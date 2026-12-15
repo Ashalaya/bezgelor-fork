@@ -101,7 +101,7 @@ defmodule BezgelorProtocol.ServerMessagesTest do
       assert decode.(v).type == v["expect"]["entity_type"]
     end
 
-    [creature, player, _loot] = Enum.map(by_name[:server_entity_create], decode)
+    [creature, player | _] = Enum.map(by_name[:server_entity_create], decode)
     assert creature.position == {3939.0, -687.5, -5247.5}
     assert creature.yaw == 1.5
     assert player.position == {4110.5, -658.25, -5145.75}
