@@ -5445,7 +5445,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # A Proxy row's target prerequisite (dataBits07), checked with the caster as the other unit.
   # One with a condition `Spell.Prerequisite` has no rule for (`handled?/1`) is not checked, so an
   # unknown condition never stops a proxy that started before. A periodic Proxy row runs through
-  # `Spell.AuraEffects` and is not checked here.
+  # `Spell.AuraEffects`, and `periodic_tick/3` checks it on each tick.
   defp proxy_target_holds?(id, target, caster),
     do: id in [0, nil] or not Prerequisite.handled?(id) or Prerequisite.met?(id, target, caster)
 
@@ -6586,6 +6586,18 @@ defmodule BezgelorWorld.Spell.Caster do
     log ++ [{:heal, caster.guid, amount}]
   end
 
+  # A periodic Proxy row's caster prerequisite (dataBits06) and target prerequisite (dataBits07) hold on
+  # every tick, as they do for an instant Proxy (`apply_effect/9`). Sprint 1316's row ticking
+  # "Warrior - Kinetic Drive - Add Cell" (40931) is for a Warrior in combat (24579): without the
+  # check every class gained Resource1 from it (#2208). With no caster unit (the caster has left the
+  # zone) the tick is not held back, as before.
+  defp periodic_proxy_holds?(_effect, _victim, nil), do: true
+
+  defp periodic_proxy_holds?(effect, victim, caster_unit) do
+    Prerequisite.met?(Map.get(effect, :dataBits06, 0), caster_unit) and
+      proxy_target_holds?(Map.get(effect, :dataBits07, 0), victim, caster_unit)
+  end
+
   @doc """
   One tick of a periodic aura on `victim` (a unit map), from the caster as it
   was when the aura landed (`periodic.caster`):
@@ -6616,10 +6628,11 @@ defmodule BezgelorWorld.Spell.Caster do
       else: []
   end
 
-  def periodic_tick(%{periodic: %{kind: :proxy} = p} = aura, victim, _opts) do
+  def periodic_tick(%{periodic: %{kind: :proxy} = p} = aura, victim, opts) do
     target = if victim.guid == aura.caster_guid, do: %{}, else: %{target_id: victim.guid}
 
-    if Map.get(victim, :alive?, true) and periodic_proxy_enabled?(aura, victim),
+    if Map.get(victim, :alive?, true) and periodic_proxy_enabled?(aura, victim) and
+         periodic_proxy_holds?(p.effect, victim, Keyword.get(opts, :caster_unit)),
       do: [
         {:proxy_tick, aura.caster_guid,
          Map.merge(

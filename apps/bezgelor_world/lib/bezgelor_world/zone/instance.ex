@@ -6015,9 +6015,8 @@ defmodule BezgelorWorld.Zone.Instance do
         victim ->
           # A damage tick is announced to the clients only while its caster is in the zone
           # (they drop the cast with the unit): `Caster.periodic_tick/3`.
-          present? =
-            Map.has_key?(state.player_info, aura.caster_guid) or
-              unit_of(state, aura.caster_guid, now) != nil
+          caster_unit = unit_of(state, aura.caster_guid, now)
+          present? = Map.has_key?(state.player_info, aura.caster_guid) or caster_unit != nil
 
           attacker = periodic_attacker(state, victim, aura)
 
@@ -6025,7 +6024,7 @@ defmodule BezgelorWorld.Zone.Instance do
           opts =
             cond do
               is_map_key(aura.periodic, :kind) ->
-                [caster_present: present?, now: now]
+                [caster_present: present?, now: now, caster_unit: caster_unit]
 
               victim.type == :player and
                   DuelHooks.health_after_hit(state, guid, attacker, victim.health) == :drop ->
