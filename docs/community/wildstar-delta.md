@@ -13,7 +13,7 @@ Of the **26,760** pieces of generated data on this page, **4,235** (15.8%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,517 | 50.5% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,008 | 33.7% |
 
-Besides the data, 2,456 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 623 of them are guesses or still to be tuned.
+Besides the data, 2,453 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 623 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -113,18 +113,18 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,289 | 0 | 2 | 0.1% | 49 / 334 |
+| [Combat and classes](#combat-and-classes) | 2,289 | 0 | 2 | 0.1% | 49 / 333 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 276 | 304 | 237 | 29.0% | 41 / 281 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
-| [Open world and spawns](#open-world-and-spawns) | 569 | 2,247 | 268 | 8.7% | 41 / 224 |
+| [Open world and spawns](#open-world-and-spawns) | 569 | 2,247 | 268 | 8.7% | 41 / 223 |
 | [Instances and bosses](#instances-and-bosses) | 667 | 10,401 | 6,783 | 38.0% | 40 / 231 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 430 | 38 | 1,579 | 77.1% | 23 / 196 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 14 / 87 |
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 4 / 38 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 370 / 871 |
-| **All** | 4,235 | 13,517 | 9,008 | 33.7% | 623 / 2,456 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 370 / 870 |
+| **All** | 4,235 | 13,517 | 9,008 | 33.7% | 623 / 2,453 |
 
 ## Combat and classes
 
@@ -147,13 +147,13 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-334 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 212 designed with a stated basis, 17 deviations from NexusForever, 56 taken from the client.
+333 entries in the [designed-values register](../design/designed-values.md): 49 guess or to tune, 211 designed with a stated basis, 17 deviations from NexusForever, 56 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Abilities: action sets, tiers, AMPs, stance | 18 | 3 | 10 | 2 | 3 |
 | Classes and resources | 16 | 4 | 11 | 0 | 1 |
-| Combat: creatures | 59 | 8 | 44 | 0 | 7 |
+| Combat: creatures | 58 | 8 | 43 | 0 | 7 |
 | Combat: player | 57 | 2 | 33 | 8 | 14 |
 | Death, corpses, respawn | 21 | 5 | 8 | 3 | 5 |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | 17 | 8 | 5 | 2 | 2 |
@@ -404,7 +404,7 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 | Where | What | Basis |
 |---|---|---|
 | `portals[0]` | - | Morek Throg's Lair In: no table names where it lands. WorldLocation2 28399 (world 51, zone Morek Throg's Lair, radius 7.9) is a marker of the lair 48 m inside from the way out (28425) on the way to Morek Throg. |
-| `portals[1]` | - | Morek Throg's Lair Out: no table names where it lands. WorldLocation2 13038 is a marker of the hidden chamber (zone Throg's Lair) 17 m from the way in (27102), towards Judge Kain. |
+| `portals[1]` | - | Morek Throg's Lair Out: no table names where it lands. WorldLocation2 13038 is a marker of the hidden chamber (zone Throg's Lair) 17 m from the way in (27102), towards Judge Kain. The 4.0 m trigger (designed; |
 | `ships[2]` | - | WorldLocation2 21660 is in the place a quest's text sends the player to. It is also the arrival of the faction's Scientist portal there (Spell4 59265), 19 m from the return ship (Creature2 47606). No table links the marker to the ship. |
 | `ships[3]` | - | WorldLocation2 21659 is in the place a quest's text sends the player to. It is also the arrival of the faction's Scientist portal there (Spell4 59263), 26 m from the return ship (Creature2 47605). No table links the marker to the ship. |
 | `ships[12–15]` (4) | - | WorldLocation2 49914 is a spaceport marker made in the same id block as the Blighthaven, Defile and Grimvault ships; no table links it to this ship. Chosen among the candidate markers in a client test on 2026-12-03. |
@@ -1020,7 +1020,7 @@ The guesses, from `taxi_vehicles.json`:
 
 ### Open world and spawns: chosen in code
 
-224 entries in the [designed-values register](../design/designed-values.md): 41 guess or to tune, 137 designed with a stated basis, 7 deviations from NexusForever, 39 taken from the client.
+223 entries in the [designed-values register](../design/designed-values.md): 41 guess or to tune, 136 designed with a stated basis, 7 deviations from NexusForever, 39 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -1028,7 +1028,7 @@ The guesses, from `taxi_vehicles.json`:
 | Mounts | 14 | 1 | 9 | 2 | 2 |
 | Public events | 46 | 11 | 28 | 4 | 3 |
 | Travel and taxis | 21 | 3 | 14 | 1 | 3 |
-| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 60 | 12 | 36 | 0 | 12 |
+| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 59 | 12 | 35 | 0 | 12 |
 
 The guesses and the values still to tune:
 
@@ -7466,7 +7466,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-871 entries in the [designed-values register](../design/designed-values.md): 370 guess or to tune, 434 designed with a stated basis, 5 deviations from NexusForever, 62 taken from the client.
+870 entries in the [designed-values register](../design/designed-values.md): 370 guess or to tune, 433 designed with a stated basis, 5 deviations from NexusForever, 62 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7517,7 +7517,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Sanctuary of the Swordmaiden (dungeon, Level 1 and 2) | 17 | 2 | 14 | 0 | 1 |
 | Shiphands (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration, The Gauntlet: Level 1; Space Madness 1+; Fragment Zero and Infestation: Level 2) | 24 | 20 | 3 | 0 | 1 |
 | Skullcano (dungeon, Level 1 and 2) | 17 | 1 | 16 | 0 | 0 |
-| Speed pads | 17 | 2 | 9 | 0 | 6 |
+| Speed pads | 16 | 2 | 8 | 0 | 6 |
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
 | The Dust Stalker (quest 4516, "Boss Xagg's Due") | 4 | 1 | 3 | 0 | 0 |
 | The Field Kit addon (ICComm requests) | 12 | 4 | 8 | 0 | 0 |
