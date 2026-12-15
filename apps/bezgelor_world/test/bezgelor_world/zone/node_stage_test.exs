@@ -131,12 +131,22 @@ defmodule BezgelorWorld.Zone.NodeStageTest do
       assert Map.fetch!(cs.creatures, guid).scurried == true
       assert_receive {:node_scurry_run, ^guid}, 2_000
 
-      cs = Creatures.scurry_run(cs, guid, now())
+      # Without a terrain file its way cannot be checked: it stays where it stood up (the way itself:
+      # ScurryWayTest).
+      dir = Application.get_env(:bezgelor_data, :terrain_dir)
+      empty = Path.join(System.tmp_dir!(), "bezgelor_no_terrain_#{System.unique_integer([:positive])}")
+      Application.put_env(:bezgelor_data, :terrain_dir, empty)
+
+      cs =
+        try do
+          Creatures.scurry_run(cs, guid, now(), nil)
+        after
+          if dir, do: Application.put_env(:bezgelor_data, :terrain_dir, dir), else: Application.delete_env(:bezgelor_data, :terrain_dir)
+        end
+
       node = Map.fetch!(cs.creatures, guid)
-      assert node.move != nil
-      {x0, _, z0} = start
-      {x1, _, z1} = node.move.to
-      assert :math.sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)) > 10.0
+      assert Map.get(node, :move) == nil
+      assert node.entity.position == start
 
       # A player who comes later sees it standing: no dug-in StandState, no pose.
       packets = CreatureView.packets_for(node)

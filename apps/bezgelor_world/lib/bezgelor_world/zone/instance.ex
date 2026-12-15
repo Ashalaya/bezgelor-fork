@@ -3679,8 +3679,27 @@ defmodule BezgelorWorld.Zone.Instance do
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
 
   # A dug-in node that dug itself out starts running (Zone.Creatures.maybe_scurry/3).
-  def handle_info({:node_scurry_run, guid}, state),
-    do: {:noreply, %{state | zone_creatures: Creatures.scurry_run(state.zone_creatures, guid, now())}}
+  # It runs away from the nearest player (the one mining it, as a rule).
+  def handle_info({:node_scurry_run, guid}, state) do
+    now = now()
+
+    away =
+      case Map.get(state.zone_creatures.creatures, guid) do
+        nil ->
+          nil
+
+        c ->
+          at = BezgelorWorld.Zone.CreatureCombat.current_position(c, now)
+
+          state.player_info
+          |> Map.keys()
+          |> Enum.flat_map(fn g -> List.wrap(Map.get(state.entities, g)) end)
+          |> Enum.map(& &1.position)
+          |> Enum.min_by(&distance(&1, at), fn -> nil end)
+      end
+
+    {:noreply, %{state | zone_creatures: Creatures.scurry_run(state.zone_creatures, guid, now, away)}}
+  end
 
   # The death dialog's auto-release timer (Zone.DeathHooks).
   def handle_info({:death, msg}, state),

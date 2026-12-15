@@ -3024,8 +3024,19 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Emotes 165: Default_Cast_Burrow_Up (821, 1.17 s in the model), then the crab stands.
   @burrow_up_emote 165
   @burrow_up_ms 1_200
-  # How far it runs (metres, designed).
-  @scurry_distance 15.0
+  # How far it runs (metres, designed): the first of these its way allows.
+  @scurry_distances [15.0, 10.0, 6.0]
+  # The directions tried (a full turn in this many steps), the nearest to straight away from the player first.
+  @scurry_directions 16
+  # Its way over the terrain (BezgelorData.Terrain), sampled this often (metres): a rise or drop of more than
+  # @scurry_step between two samples is a wall or a cliff, and the ground may stray no more than
+  # @scurry_bump from the straight line it runs (a hump it would run through). It stands on the terrain
+  # when within @scurry_on_ground of it; otherwise (a cave, a structure) the terrain does not describe
+  # its ground.
+  @scurry_sample 1.5
+  @scurry_step 1.2
+  @scurry_bump 1.0
+  @scurry_on_ground 2.0
 
   @doc "The configured chance (percent) that a dug-in node runs away when first hit or pressed."
   @spec scurry_chance() :: number()
@@ -3080,22 +3091,87 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp scurry_roll(creature_state, _health, _now), do: creature_state
 
   @doc """
-  A node that dug itself out (`maybe_scurry/3`) runs 15 m in a random direction at its run
-  speed, and stays standing where it stops. Nothing for a unit that is gone or dead.
+  A node that dug itself out (`maybe_scurry/3`) runs away from `away` (the nearest player's position, or
+  nil) at its run speed, and stays standing where it stops. Its way is checked over the terrain
+  (`scurry_target/4`): where no way is clear, or the terrain is unknown there, it stays where it stood up.
+  Nothing for a unit that is gone or dead.
   """
-  @spec scurry_run(t(), non_neg_integer(), integer()) :: t()
-  def scurry_run(%__MODULE__{} = cs, guid, now) do
+  @spec scurry_run(t(), non_neg_integer(), integer(), {number(), number(), number()} | nil) :: t()
+  def scurry_run(%__MODULE__{} = cs, guid, now, away \\ nil) do
     case Map.get(cs.creatures, guid) do
       %{scurried: true, ai: %{state: state}} = creature_state when state != :dead ->
-        {x, y, z} = CreatureCombat.current_position(creature_state, now)
-        angle = :rand.uniform() * 2 * :math.pi()
-        to = {x + @scurry_distance * :math.sin(angle), y, z + @scurry_distance * :math.cos(angle)}
-        put(cs, CreatureCombat.script_move(creature_state, to, nil, now))
+        from = CreatureCombat.current_position(creature_state, now)
+
+        case scurry_target(cs.world_id, from, away, :rand.uniform() - 0.5) do
+          {:ok, to} -> put(cs, CreatureCombat.script_move(creature_state, to, nil, now))
+          :stay -> cs
+        end
 
       _ ->
         cs
     end
   end
+
+  @doc """
+  Where a crab at `from` in world `world_id` runs, away from `away` (or in a direction set by `jitter`,
+  -0.5..0.5 of a turn, without one): `{:ok, to}` on the terrain, or `:stay`.
+
+  The server knows only the terrain (`BezgelorData.Terrain`, the client's heightmaps), not buildings,
+  props or rocks placed on it. A way is clear when every #{@scurry_sample} m of it rises or drops no more
+  than #{@scurry_step} m (a wall of rock, a cliff) and the ground keeps within #{@scurry_bump} m of the
+  straight line run. The directions are tried the nearest to straight away first (a turn in
+  #{@scurry_directions} steps), each #{inspect(@scurry_distances)} m far. `:stay` with no terrain file,
+  where the crab does not stand on the terrain (a cave, a structure), or where no way is clear.
+  """
+  @spec scurry_target(non_neg_integer() | nil, {number(), number(), number()}, {number(), number(), number()} | nil, float()) ::
+          {:ok, {float(), float(), float()}} | :stay
+  def scurry_target(world_id, {x, y, z} = from, away, jitter) do
+    with map when is_binary(map) <- is_integer(world_id) && BezgelorData.Terrain.map_name(world_id),
+         [ground] when is_number(ground) <- BezgelorData.Terrain.heights(map, [{x, z}]),
+         true <- abs(y - ground) <= @scurry_on_ground do
+      step = 2 * :math.pi() / @scurry_directions
+      straight = scurry_away_angle(from, away, jitter)
+
+      # 0, +1, -1, +2, -2, ... steps off straight away.
+      offsets = [0 | Enum.flat_map(1..div(@scurry_directions, 2), &[&1, -&1])] |> Enum.uniq_by(&rem(&1 + @scurry_directions, @scurry_directions))
+
+      Enum.find_value(offsets, :stay, fn o ->
+        angle = straight + o * step
+        Enum.find_value(@scurry_distances, &scurry_way(map, {x, ground, z}, angle, &1))
+      end)
+    else
+      _ -> :stay
+    end
+  end
+
+  defp scurry_away_angle({x, _, z}, {ax, _, az}, _jitter) when ax != x or az != z,
+    do: :math.atan2(x - ax, z - az)
+
+  defp scurry_away_angle(_from, _away, jitter), do: jitter * 2 * :math.pi()
+
+  # `{:ok, to}` when the way `distance` m along `angle` (x grows with its sine, z with its cosine) is clear.
+  defp scurry_way(map, {x, ground, z}, angle, distance) do
+    n = max(round(distance / @scurry_sample), 1)
+    {dx, dz} = {:math.sin(angle), :math.cos(angle)}
+    points = for i <- 1..n, do: {x + dx * distance * i / n, z + dz * distance * i / n}
+    heights = BezgelorData.Terrain.heights(map, points)
+
+    with true <- Enum.all?(heights, &is_number/1),
+         last = List.last(heights),
+         true <- scurry_steps_ok?([ground | heights]),
+         true <-
+           heights
+           |> Enum.with_index(1)
+           |> Enum.all?(fn {h, i} -> abs(h - (ground + (last - ground) * i / n)) <= @scurry_bump end) do
+      {tx, tz} = List.last(points)
+      {:ok, {tx, last, tz}}
+    else
+      _ -> nil
+    end
+  end
+
+  defp scurry_steps_ok?(heights),
+    do: heights |> Enum.chunk_every(2, 1, :discard) |> Enum.all?(fn [a, b] -> abs(b - a) <= @scurry_step end)
 
   defp encode_packet(%module{} = packet) do
     {:ok, writer} = module.write(packet, BezgelorProtocol.PacketWriter.new())

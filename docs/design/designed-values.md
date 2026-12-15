@@ -10247,9 +10247,13 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
 - **A dug-in node rarely digs itself out and runs** (`Zone.Creatures.maybe_scurry/3`,
   `scurry_run/3`). At its first hit or press a dug-in ore or relic node rolls once: with
   `ORE_NODE_SCURRY_CHANCE` percent (default 2; 0 in tests) it plays Emotes 165
-  (Default_Cast_Burrow_Up), stands as a crab, runs 15 m in a random direction after 1.2 s
-  and stays there; it is fought and mined on, and its last hit is an ordinary death
-  (Default_Death). A press then starts no gathering cast. Basis: a retail recording
+  (Default_Cast_Burrow_Up), stands as a crab, after 1.2 s runs away from the nearest
+  player (15 m, else 10 or 6 m, else turned aside in sixteenths of a turn) and stays there;
+  it is fought and mined on, and its last hit is an ordinary death (Default_Death). A press
+  then starts no gathering cast. Its way is checked over the terrain (`scurry_target/4`):
+  no step of more than 1.2 m in 1.5 m (a wall of rock, a cliff), ground within 1 m of the
+  line it runs; with no terrain file, or off the terrain (a cave), it does not run. Props
+  and buildings are not known to the server. Basis: a retail recording
   (youtu.be/3bTTZ3HxRVE at 6:06-6:16) shows such a crab standing and mined on; the chance,
   distance and direction are designed. Status: designed; client check.
 - **Pressing F on a node needs the tool of its tradeskill, of its tier** (1.2.2, the
