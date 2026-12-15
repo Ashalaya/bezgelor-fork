@@ -2242,9 +2242,17 @@ Within each area the most gameplay-relevant entries come first.
   | Bee Swarm (46431) | 45211 | 3 m | 6 s |
   | Cactoid, Deradune (23155) | 29862 | 4 m | 8 s |
   | Cactoid, The Defile (48281) | 46676 | 4 m | 8 s |
+  | Strainpod, Vitara's Refuge (39170) | 42183 | 1.5 m | 10 s |
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
-  every period, are ours. The cactoids' period is the Spell4 cooldown of the
+  every period, are ours. The Strainpod (2026-12-13, GitHub #1955; Clearing the
+  Air 7790, the Podsweeper challenge 683, "Destroy Strainpods while avoiding
+  blasts") is the one entry whose spell is not its recorded ability: Strainpod
+  Proximity (42183, base 26375 named "Strainpod Proximity": 1.25 s cast, 5 m
+  telegraph, damage and a knock-up, the pod despawns itself 400 ms later) is
+  linked to it only by that name. Its reach is shorter than the pod's 4 m
+  activate range, so walking onto a pod sets it off and destroying one from a
+  distance stays safe. The cactoids' period is the Spell4 cooldown of the
   Defile's Spines of Shezka (8 s; the Deradune one's row says 1 s), inside the
   10 s its poison lasts, so a player who stays beside one stays poisoned. The Exile Mine (24251) has no trigger: one would also
   catch the player disarming it. Where: `Zone.Hazards`; checked by

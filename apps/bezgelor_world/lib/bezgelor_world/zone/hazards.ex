@@ -8,8 +8,9 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   The rule is ours (designed; docs/design/designed-values.md, Hazards): the client tables hold
   the spells but not which unit casts one when. Each entry of the list was checked on its own:
-  the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`), and a zone test
-  shows that the cast hurts a player in reach. Reach and period are designed values.
+  the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`; the Strainpod's
+  only by its spell base's name, "Strainpod Proximity"), and a zone test shows that the cast hurts a player
+  in reach. Reach and period are designed values.
 
   The Exile Mine (24251, spell 30674) is left out: a trigger on proximity also catches the player
   who is disarming it (quest 5593), and how close retail let a player come is not known.
@@ -43,7 +44,13 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Cactoid (Deradune; The Defile): Spines of Shezka, a 1 s cast whose 4 m circle poisons
     # and snares for 10 s. Hostile, but with no attack of its own it never starts a fight.
     23_155 => %{spell: 29_862, reach: 4.0, every_ms: 8_000},
-    48_281 => %{spell: 46_676, reach: 4.0, every_ms: 8_000}
+    48_281 => %{spell: 46_676, reach: 4.0, every_ms: 8_000},
+    # Strainpod of Vitara's Refuge (Wilderrun; Clearing the Air 7790, the Podsweeper challenge 683,
+    # "Destroy Strainpods while avoiding blasts"; GitHub #1955): stepping onto one sets off Strainpod
+    # Proximity (42183: 1.25 s cast, 5 m telegraph, damage and a knock-up; the pod despawns itself
+    # 400 ms later). Not a recorded ability: the spell's base is named for the pod, no table links them.
+    # Destroying a pod from its 4 m activate range stays safe.
+    39_170 => %{spell: 42_183, reach: 1.5, every_ms: 10_000}
   }
 
   @doc "The designed hazard list."
