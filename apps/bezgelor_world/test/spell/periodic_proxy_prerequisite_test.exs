@@ -40,4 +40,11 @@ defmodule BezgelorWorld.Spell.PeriodicProxyPrerequisiteTest do
     aura = put_in(@aura.periodic.effect, %{})
     assert [{:proxy_tick, @guid, _}] = Caster.periodic_tick(aura, unit(%{}), caster_unit: unit(class: 3))
   end
+
+  # 20118 (type 50) is the caster prerequisite of "Spellslinger - D+S - Series B1" 56718's row.
+  test "a condition the server has no rule for does not hold the tick back" do
+    refute BezgelorWorld.Spell.Prerequisite.handled?(20_118)
+    aura = put_in(@aura.periodic.effect, %{dataBits06: 20_118, dataBits07: 0})
+    assert [{:proxy_tick, @guid, _}] = Caster.periodic_tick(aura, unit(%{}), caster_unit: unit(%{}))
+  end
 end

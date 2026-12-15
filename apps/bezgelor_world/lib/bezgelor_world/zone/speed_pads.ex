@@ -122,22 +122,13 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           activates: boolean()
         }
 
-  @doc "Is the feature on? `config :bezgelor_world, :speed_pads, false` turns it off."
-  @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :speed_pads, true)
-
   @doc """
   The live pads of a zone's creatures: one entry per spawned pad creature, with
-  its guid, spell, position and radius. Empty when the feature is off or the
-  zone has none.
+  its guid, spell, position and radius. Empty when the zone has none.
   """
   @spec index(Creatures.t()) :: [pad()]
   def index(%Creatures{} = creatures) do
-    if enabled?() do
-      for creature <- Creatures.list(creatures), pad = pad_of(creature), pad != nil, do: pad
-    else
-      []
-    end
+    for creature <- Creatures.list(creatures), pad = pad_of(creature), pad != nil, do: pad
   end
 
   @doc """

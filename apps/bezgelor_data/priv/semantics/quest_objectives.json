@@ -725,7 +725,7 @@
       16448
      ],
      "issue": "#1581",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): walking up to supplies 26429, 26667 and 26668 counts for Dominion Special Delivery 9105 (objective 16448) because the client gates their activate spell on Exile quest 5837. Switch stand_in_steps."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): walking up to supplies 26429, 26667 and 26668 counts for Dominion Special Delivery 9105 (objective 16448) because the client gates their activate spell on Exile quest 5837."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -784,7 +784,7 @@
       12834
      ],
      "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden tallies of Sylvan Test of Heart 7025 complete with the delivery 12891 (reports 1952 and 1953; switch sylvan_heart_tallies)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden tallies of Sylvan Test of Heart 7025 complete with the delivery 12891 (reports 1952 and 1953)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -793,7 +793,7 @@
       8565
      ],
      "issue": "#959",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden Augmentor tally of Into the Wild 5633 completes with the scouting 8329 (GitHub 959; switch into_the_wild_tally)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden Augmentor tally of Into the Wild 5633 completes with the scouting 8329 (GitHub 959)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -812,7 +812,7 @@
       15826
      ],
      "issue": "#969",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the reunion step of An All-Consuming Passion 8806 and 8818 completes with the lure 15812 / 15825 before it (GitHub 969; switch lure_recording)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the reunion step of An All-Consuming Passion 8806 and 8818 completes with the lure 15812 / 15825 before it (GitHub 969)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -941,7 +941,7 @@
       5925
      ],
      "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Switch stand_in_steps. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",

@@ -81,7 +81,7 @@ defmodule BezgelorWorld.Zone.Pets do
     ServerSpellBuffRemove
   }
 
-  alias BezgelorWorld.{CreatureViewers, Faction}
+  alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PlayerAuras}
 
   @view_range 200.0
@@ -730,10 +730,10 @@ defmodule BezgelorWorld.Zone.Pets do
 
   # Catch-up (report 1344, designed): a bot that its owner leaves more than `combat_pet_catch_up_distance`
   # behind, out of combat, is placed beside the owner (CreatureCombat.pet_tick/5). A pet with a held spot
-  # (a stay stance, a marker) keeps it: its follow point is the spot, not the owner's side. nil when the
-  # switch is off or the pet holds a spot.
+  # (a stay stance, a marker) keeps it: its follow point is the spot, not the owner's side. nil when
+  # the pet holds a spot.
   defp catch_up(owner_position, pet) do
-    if Map.get(pet, :spot) == nil and Application.get_env(:bezgelor_world, :combat_pet_catch_up, true) do
+    if Map.get(pet, :spot) == nil do
       {owner_position, Application.get_env(:bezgelor_world, :combat_pet_catch_up_distance, @catch_up_distance)}
     end
   end
@@ -836,13 +836,8 @@ defmodule BezgelorWorld.Zone.Pets do
   # A pet attacks only what its owner's own spells could hurt (`Spell.Caster.damageable?/2`: an
   # attackable unit, `Spell.Unit.attackable?/1`, that the faction rules let the owner fight), the
   # owner's rule C4 (designed): not the crates, terminals, mailboxes and other objects the player
-  # clicks to use (reports 1510, 1711). Switch: `config :bezgelor_world,
-  # pets_attack_only_damageable: false` goes back to the faction rule alone.
-  defp owner_may_hurt?(owner, unit) do
-    if Application.get_env(:bezgelor_world, :pets_attack_only_damageable, true),
-      do: BezgelorWorld.Spell.Caster.damageable?(unit, owner),
-      else: Faction.units_hostile?(owner, unit)
-  end
+  # clicks to use (reports 1510, 1711).
+  defp owner_may_hurt?(owner, unit), do: BezgelorWorld.Spell.Caster.damageable?(unit, owner)
 
   @doc "The owner of `guid` when it is a pet, else nil."
   @spec owner(map(), non_neg_integer()) :: non_neg_integer() | nil

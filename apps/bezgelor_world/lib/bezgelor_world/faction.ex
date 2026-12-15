@@ -200,13 +200,13 @@ defmodule BezgelorWorld.Faction do
   # the Stormseeker Arcanist 31223; reports 1111, 1233, 1823). A player can't hurt it. No quest
   # objective counts the kill of such a walker (`kill_target?/1` still names 31223 and 19720: its
   # reading of the objective rows leaves out that an escort is done on arrival), so that is not
-  # asked. Walkers of other factions keep their faction's answer. Designed: `config :bezgelor_world, :escorts_protected, false` turns it off.
+  # asked. Walkers of other factions keep their faction's answer. Designed.
   @doc false
   def protected_escort?(creature) do
     creature_id = Map.get(creature, :creature_id)
 
-    is_integer(creature_id) and Application.get_env(:bezgelor_world, :escorts_protected, true) and
-      friendly_to_all?(creature) and MapSet.member?(escort_walkers(), creature_id)
+    is_integer(creature_id) and friendly_to_all?(creature) and
+      MapSet.member?(escort_walkers(), creature_id)
   end
 
   defp escort_walkers do

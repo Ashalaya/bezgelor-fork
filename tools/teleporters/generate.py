@@ -60,8 +60,8 @@ is checked in so the pairs can be read and argued with; docs/design/designed-val
 records the runtime rules (trigger radius, arrival, re-arming).
 
 Designed arrivals (`DESIGNED_ARRIVALS`): where a captured arrival is under the floor it lands on, the record
-carries a `designed_arrival` beside the captured `arrival`. The runtime uses it while the switch
-`:teleporter_designed_arrivals` is on (docs/design/designed-values.md, "Teleporters"); the captured value is kept.
+carries a `designed_arrival` beside the captured `arrival`. The runtime uses it
+(docs/design/designed-values.md, "Teleporters").
 
 Usage (from the repository root; needs the client tables):
 

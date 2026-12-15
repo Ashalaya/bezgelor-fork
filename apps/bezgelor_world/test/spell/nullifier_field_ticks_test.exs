@@ -51,20 +51,7 @@ defmodule BezgelorWorld.Spell.NullifierFieldTicksTest do
     assert [%{next_tick_at: 2_000, expires_at: 2_990}] = Map.values(auras)
   end
 
-  test "the switch brings back the tick that starts over" do
-    Application.put_env(:bezgelor_world, :refresh_keeps_tick, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :refresh_keeps_tick) end)
-
-    {auras, _} = Auras.add(Auras.new(), affliction(1, 10), 0)
-    {auras, _} = Auras.add(auras, affliction(2, 11), 990)
-
-    assert {_, []} = Auras.advance_ticks(auras, 1_000)
-  end
-
-  test "Rage keeps its matching drain cadence with general renewal turned off" do
-    Application.put_env(:bezgelor_world, :refresh_keeps_tick, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :refresh_keeps_tick) end)
-
+  test "Rage keeps its matching drain cadence" do
     previous = rage(1, 10)
     {auras, _} = Auras.add(Auras.new(), previous, 0)
     {auras, _} = Auras.add(auras, %{previous | effect_unique_id: 11, cast_id: 2}, 200)

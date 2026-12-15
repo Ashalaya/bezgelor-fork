@@ -110,12 +110,8 @@ defmodule BezgelorWorld.Zone.Mounts do
   Does `mount`'s sprint follow the movement mode (#1560)? A ground mount's does, as the foot sprint
   does (`Zone.Mobility`); its Mount Sprint - Tier 2 (80530) is then cast by the mode and the sprint
   key, not with the mount. A hoverboard keeps it with its riding spells (its tests pin that).
-  Switch `:mount_sprint_follows_mode` (default on).
   """
-  def sprint_follows_mode?(%{} = mount),
-    do:
-      Application.get_env(:bezgelor_world, :mount_sprint_follows_mode, true) == true and
-        not trail?(mount)
+  def sprint_follows_mode?(%{} = mount), do: not trail?(mount)
 
   def sprint_follows_mode?(_mount), do: false
 
@@ -128,12 +124,11 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   @doc """
   Does `mount` have the flame trail (`Zone.BoardTrail`)? A hoverboard as the
-  client tells one (UnitVehicle type 4, 0x14047be40), with `:hoverboard_trail`
-  on. Its riding spells, and so its speed, are those of any mount.
+  client tells one (UnitVehicle type 4, 0x14047be40). Its riding spells,
+  and so its speed, are those of any mount.
   """
   def trail?(%{vehicle_id: id}) do
-    Application.get_env(:bezgelor_world, :hoverboard_trail, true) == true and
-      match?({:ok, %{vehicleTypeEnum: @hoverboard_type}}, Store.get_unit_vehicle(id))
+    match?({:ok, %{vehicleTypeEnum: @hoverboard_type}}, Store.get_unit_vehicle(id))
   end
 
   def trail?(_mount), do: false

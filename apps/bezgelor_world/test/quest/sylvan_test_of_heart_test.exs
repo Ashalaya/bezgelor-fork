@@ -55,19 +55,6 @@ defmodule BezgelorWorld.Quest.SylvanTestOfHeartTest do
     assert %{state: 2, objectives: [1, 1, 10, 5, 5]} = quest(player)
   end
 
-  test "switched off, the two hidden steps stay open" do
-    Application.put_env(:bezgelor_world, :sylvan_heart_tallies, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :sylvan_heart_tallies) end)
-
-    player =
-      Enum.reduce(1..10, player([1, 1, 0, 0, 0]), fn _, player ->
-        {player, _out} = PlayerQuests.energy_delivered(player)
-        player
-      end)
-
-    assert %{state: 1, objectives: [1, 1, 10, 0, 0]} = quest(player)
-  end
-
   describe "an Exile by the Elder Wisdom Tree after the talk with Yaenna" do
     setup do
       id = 75_000 + System.unique_integer([:positive])

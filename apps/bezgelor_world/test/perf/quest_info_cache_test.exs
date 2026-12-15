@@ -1,5 +1,5 @@
 defmodule BezgelorWorld.Perf.QuestInfoCacheTest do
-  # async: false: call counting is global to the node, and one case changes a switch.
+  # async: false: call counting is global to the node.
   use ExUnit.Case, async: false
 
   alias BezgelorData.Store

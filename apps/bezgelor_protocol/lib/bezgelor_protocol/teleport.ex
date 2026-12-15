@@ -329,15 +329,13 @@ defmodule BezgelorProtocol.Teleport do
   @doc """
   Does a teleport to `location` (as `BezgelorWorld.Instances.destination/2`
   returned it) stay in the open world the player is in, so the player is moved in
-  place (`relocate/2`) rather than through ServerChangeWorld? Off with
-  `config :bezgelor_world, in_world_teleport: false`. A mounted player,
+  place (`relocate/2`) rather than through ServerChangeWorld? A mounted player,
   instanced worlds and a location with `world_change: true` (a death wake:
   `BezgelorWorld.Zone.DeathHooks`) take the full world change.
   """
   @spec in_world?(map(), map()) :: boolean()
   def in_world?(session, location) do
-    Application.get_env(:bezgelor_world, :in_world_teleport, true) and
-      location[:world_change] != true and
+    location[:world_change] != true and
       session[:world_id] != nil and session[:entity_guid] != nil and
       location.world_id == session[:world_id] and
       location[:instance] == nil and

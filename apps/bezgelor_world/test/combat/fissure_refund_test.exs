@@ -22,16 +22,6 @@ defmodule BezgelorWorld.Combat.FissureRefundTest do
   test "displayed Tier 4 Fissure refunds one Actuator once, even when the paid cast is outside group 82" do
     {zone, medic, target} = medic_with_fissure(4_494, 5)
 
-    previous_overflow = Application.fetch_env(:bezgelor_world, :mental_overflow_use)
-    Application.put_env(:bezgelor_world, :mental_overflow_use, false)
-
-    on_exit(fn ->
-      case previous_overflow do
-        {:ok, value} -> Application.put_env(:bezgelor_world, :mental_overflow_use, value)
-        :error -> Application.delete_env(:bezgelor_world, :mental_overflow_use)
-      end
-    end)
-
     cast_and_hit(zone, medic, target, @fissure, 1)
 
     assert %{spell4_id: @fissure_buff, caster_guid: ^medic, proc: %{spell4_id: 70_602, fired: 0}} =

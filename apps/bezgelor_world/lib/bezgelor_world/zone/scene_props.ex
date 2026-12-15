@@ -101,12 +101,9 @@ defmodule BezgelorWorld.Zone.SceneProps do
   # 13 of them are spawned (45 spawns) and pass the rest of the rule; 10 (42 spawns) become props,
   # among them the Chua Datacenter Interface, a Chua figure beside each datacenter of Disturbing
   # Data (#1578: players hit it, it dropped loot and fought back). The three Eldan floor pod
-  # spawners of 4987 are path scan units and stay as they are. Designed, setting
-  # `:scene_props_unit_objects` (SCENE_PROPS_UNIT_OBJECTS); `false` keeps the old rule.
+  # spawners of 4987 are path scan units and stay as they are. Designed.
   defp object?(row, archetype) do
-    archetype == @object_archetype and
-      not (Application.get_env(:bezgelor_world, :scene_props_unit_objects, true) and
-             (Map.get(row, :CreationTypeEnum, 0) || 0) == 0)
+    archetype == @object_archetype and (Map.get(row, :CreationTypeEnum, 0) || 0) != 0
   end
 
   @doc "Does the Creature2 row give the unit something to use (see the moduledoc)?"
