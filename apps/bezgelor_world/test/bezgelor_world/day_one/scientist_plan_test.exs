@@ -51,7 +51,7 @@ defmodule BezgelorWorld.DayOne.ScientistPlanTest do
       m = mission(1686)
       assert m.pathMissionTypeEnum == 20
       assert ScientistPlan.scans_left(m, 0) == 8
-      assert ScientistPlan.basis(m) == "reference (Jabbithole archive)"
+      assert ScientistPlan.basis(m) == "derived"
       assert {:ok, %{scans: 8, units: units}} = ScientistPlan.scan_plan(m, 0, Knowledge.spawns(51))
       assert units >= 8
       # In another world nothing of it spawns.
@@ -138,7 +138,7 @@ defmodule BezgelorWorld.DayOne.ScientistPlanTest do
 
     test "the basis says when the targets are a guess" do
       assert ScientistPlan.basis(mission(1887)) =~ "guess"
-      assert ScientistPlan.basis(mission(1251)) == "reference (Jabbithole archive)"
+      assert ScientistPlan.basis(mission(1251)) == "derived"
     end
 
     test "with the world's real spawns: 3159 is playable in Galeras (world 51)" do

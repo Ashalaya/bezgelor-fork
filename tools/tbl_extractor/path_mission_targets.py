@@ -33,16 +33,17 @@ came from server scripts and spawn data. What this derives, and from what:
   the lower-case tag is read too. A holdout with no tag at all gets creatures only from
   DESIGNED_ATTACKERS (guess).
 * scan targets (Scan 2, ScanChecklist 14, FieldStudy 20, SpecimenSurvey 23):
-  the archived list (reference: the creatures Jabbithole recorded for the
-  mission, scan_targets_reference.json, written by
-  tools/ground_truth/jabbithole_scan_targets.py) is the mission's list, exactly,
-  whenever every creature in it has a spawn in our data (creature_spawns.json,
-  creature_spawns_jabbithole.json, designed_spawns.json) in the episode's world, and
-  those spawns add up to the scans it needs (scans_needed). Otherwise the list is the
-  derived one, plus the archived creatures: creatures tagged "M<mission id>"
-  (derived); when none are tagged, creatures of the episode's world within 600
-  units of the mission location whose name holds the mission title's first word
-  ("BIOLOGY: Skeech Physiology" -> Skeech) (guess).
+  creatures tagged "M<mission id>" (derived). When none are tagged, the archived
+  list (reference: the creatures Jabbithole recorded for the mission,
+  scan_targets_reference.json, written by
+  tools/ground_truth/jabbithole_scan_targets.py), exactly, whenever every creature
+  in it has a spawn in our data and enough of them for the mission's scans
+  (scans_needed) stand within 600 units of its location: the archive names a
+  creature by name, so an id of it can be a namesake elsewhere (709's control
+  panels). Otherwise creatures of the episode's world within 600 units of the
+  location whose name holds the mission title's first word ("BIOLOGY: Skeech
+  Physiology" -> Skeech) (guess). A tagged or guessed list gains the archived
+  creatures.
 * settler resource nodes: the "<item> - Common Settler Resource" creatures for
   each resource item, by name (derived).
 * datacube creatures (Creature2.datacubeId) and experimentation creatures
@@ -159,13 +160,14 @@ def main(db_dir, out_dir):
     for zone in json.load(open(DATA / "creature_spawns.json"))["zone_spawns"]:
         for s in zone["creature_spawns"]:
             spawns[zone["world_id"]].append((s["creature_id"], s["position"]))
-    # Spawn records of each creature by world, the server's three sources.
-    spawn_records = collections.defaultdict(collections.Counter)
+    # Where each creature stands, (world, position), from the server's three sources.
+    stands = collections.defaultdict(list)
     for source in ("creature_spawns.json", "creature_spawns_jabbithole.json"):
         for zone in json.load(open(DATA / source))["zone_spawns"]:
-            spawn_records[zone["world_id"]].update(s["creature_id"] for s in zone["creature_spawns"])
+            for s in zone["creature_spawns"]:
+                stands[s["creature_id"]].append((zone["world_id"], s["position"]))
     for s in json.load(open(DATA / "designed_spawns.json"))["spawns"]:
-        spawn_records[s["world_id"]][s["creature_id"]] += 1
+        stands[s["creature_id"]].append((s["world_id"], s["position"]))
     scan_rows = {ty: {r["ID"]: r for r in tbl(db, name)} for ty, name in (
         (14, "PathScientistCreatureInfo"), (20, "PathScientistFieldStudy"), (23, "PathScientistSpecimenSurvey"))}
     archived = {int(k): v["creatures"] for k, v in
@@ -259,9 +261,11 @@ def main(db_dir, out_dir):
                         basis = f"guess (name holds '{word}')"
                         break
             recorded = archived.get(mid, [])
-            units = [spawn_records[world][c] for c in recorded]
             needed = scans_needed(ty, scan_rows.get(ty, {}).get(m["objectId"]))
-            if recorded and all(units) and sum(units) >= needed:
+            near = sum(1 for c in recorded for w, p in stands[c]
+                       if l and w == l["world"] and math.dist(p, l["position"]) <= SCAN_RADIUS)
+            tagged_targets = targets and basis == "derived"
+            if recorded and not tagged_targets and all(stands[c] for c in recorded) and near >= max(needed, 1):
                 targets = recorded
                 basis = "reference (Jabbithole archive)"
                 provenance = "reference"

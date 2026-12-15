@@ -364,9 +364,10 @@ defmodule BezgelorData.Paths do
 
   @doc """
   Creature2 ids a scan-type mission (Scan, ScanChecklist, FieldStudy, SpecimenSurvey) counts. The
-  generator (`tools/tbl_extractor/path_mission_targets.py`) decides them: the creatures Jabbithole
-  recorded for the mission (`scan_targets_reference.json`, `tools/ground_truth/jabbithole_scan_targets.py`)
-  exactly, when they all spawn in our data, enough of them for its scans; otherwise the derived ones plus those.
+  generator (`tools/tbl_extractor/path_mission_targets.py`) decides them: the creatures the client's
+  table tags with the mission; with no tag, the ones Jabbithole recorded for it
+  (`scan_targets_reference.json`, `tools/ground_truth/jabbithole_scan_targets.py`) exactly, when enough of
+  them stand near the mission; otherwise a name guess. A tagged or guessed list gains the recorded ones.
   """
   @spec scan_targets(non_neg_integer()) :: [non_neg_integer()]
   def scan_targets(mission_id), do: get_in(targets(), [:scans, mission_id, :creatures]) || []

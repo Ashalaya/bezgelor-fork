@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
   @moduledoc """
   Scientist scan missions have an archived list of their targets: the creatures Jabbithole's database
   recorded for each mission (`scan_targets_reference.json`, `tools/ground_truth/jabbithole_scan_targets.py`).
-  Where every creature on it spawns in our data, the archived list is the mission's list, exactly; the name
+  Where the client's table tags no creature with the mission and enough of the archived ones stand near it, the
+  archived list is the mission's list, exactly; the name
   guess of `tools/tbl_extractor/path_mission_targets.py` is kept only where it is not. Before, the guess was
   always counted, so Moodie Mojo (1725) counted any Moodie object, and "BIOLOGY: Skeech Physiology" (648) did
   not count the Coldburrow Xenobreeder (36884), which the archive names and no spawn in our data places.
@@ -17,6 +18,10 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
       Path.join(Application.app_dir(:bezgelor_data, "priv/data"), name)
       |> File.read!()
       |> Jason.decode!()
+
+  defp distance(a, b),
+    do:
+      Enum.zip(a, b) |> Enum.map(fn {p, q} -> (p - q) * (p - q) end) |> Enum.sum() |> :math.sqrt()
 
   test "Skeech Physiology counts the Coldburrow Xenobreeder (36884) and the Skeech it counted before" do
     # 36884 has no spawn in our data, so this mission keeps its name guess and gains the archived creature
@@ -41,29 +46,45 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
     end
   end
 
-  # A unit is scanned once a visit, so a list with fewer units than the mission needs scans cannot be finished
-  # in one: the archived lists of 1365 (2 units for 6 scans) and 3242 (4 for 7) are not used alone.
-  test "an archived list that is used has enough units for the mission's scans" do
-    units =
+  # A unit is scanned once a visit, so a list needs as many units as the mission needs scans. They must stand
+  # near the mission: the archive names creatures by name, and an id of it can be a namesake's elsewhere.
+  test "an archived list that is used has enough units for the mission's scans within 600 units of it" do
+    stands =
       for name <- ["creature_spawns.json", "creature_spawns_jabbithole.json"],
           zone <- file(name)["zone_spawns"],
           spawn <- zone["creature_spawns"],
-          do: {zone["world_id"], spawn["creature_id"]}
+          do: {spawn["creature_id"], zone["world_id"], spawn["position"]}
 
-    designed = for s <- file("designed_spawns.json")["spawns"], do: {s["world_id"], s["creature_id"]}
-    units = Enum.frequencies(units ++ designed)
+    designed =
+      for s <- file("designed_spawns.json")["spawns"],
+          do: {s["creature_id"], s["world_id"], s["position"]}
 
-    short =
+    stands = Enum.group_by(stands ++ designed, &elem(&1, 0))
+
+    counts =
       for {mission, scan} <- file("path_mission_targets.json")["scans"],
-          scan["basis"] == "reference (Jabbithole archive)",
-          row = Paths.mission(String.to_integer(mission)),
-          needed = if(scan["type"] == 2, do: 5, else: Missions.needed_for(row)),
-          world = scan["location"]["world"],
-          there = scan["creatures"] |> Enum.map(&Map.get(units, {world, &1}, 0)) |> Enum.sum(),
-          there < needed,
-          do: {mission, there, needed}
+          scan["basis"] == "reference (Jabbithole archive)" do
+        needed =
+          if scan["type"] == 2,
+            do: 5,
+            else: Missions.needed_for(Paths.mission(String.to_integer(mission)))
 
-    assert short == []
+        %{"world" => world, "position" => place} = scan["location"]
+
+        near =
+          for creature <- scan["creatures"],
+              {_, ^world, position} <- Map.get(stands, creature, []),
+              distance(position, place) <= 600.0,
+              do: creature
+
+        {mission, length(near), needed}
+      end
+
+    assert Enum.filter(counts, fn {_, near, needed} -> near < needed end) == []
+  end
+
+  test "Eldan Buttons (709) keeps its four puzzle buttons: its archived panels are namesakes far away" do
+    assert [19_627, 19_628, 19_629, 19_630] -- Paths.scan_targets(709) == []
   end
 
   test "Moodie Mojo (1725) counts the Darkloam Totem its archive names, not the Moodie objects" do
@@ -79,8 +100,12 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
         id = String.to_integer(mission),
         Paths.scan_basis(id) != "reference (Jabbithole archive)" do
       targets = MapSet.new(Paths.scan_targets(id))
-      assert MapSet.subset?(MapSet.new(derived[mission]["creatures"]), targets), "mission #{mission} lost a target"
-      assert MapSet.subset?(MapSet.new(entry["creatures"]), targets), "mission #{mission} misses a recorded target"
+
+      assert MapSet.subset?(MapSet.new(derived[mission]["creatures"]), targets),
+             "mission #{mission} lost a target"
+
+      assert MapSet.subset?(MapSet.new(entry["creatures"]), targets),
+             "mission #{mission} misses a recorded target"
     end
   end
 
