@@ -5057,7 +5057,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   10, CreationTypeEnum 10); the client does not let a player select it, so the cast stops at "target required" and is
   never sent (production: 6 characters at 8/8 gathered and 0/3 built, no completion). It is sent as entity type 0, as the
   NPE Sim-Turret is (`Zone.InstanceHooks.entity_types/1`). Switch: `config :bezgelor_world, snow_mound_target: false`.
-  Status: guess, needs a client check (the mound selectable, the snowlopp grows, no health bar oddity).
+  The entity type alone did not do it (reports 2622 and 2656 came from a build with it): the client's mouse pick
+  (WildStar64 0x1403a2290) skips a unit with a Creature2 row when 0x14046c6a0 says so, which it does when the unit's
+  state word is not 2 (no AnimState prerequisite; 0x14046c4d0), its uiFlags has 0x80 and it has none of the path
+  activations (0x140479560). The mound's row is uiFlags 0xAF, flags 0x16091, no prerequisite and no activation, so it
+  is never picked, whatever its entity type. It is therefore sent with ServerUnitFlags, its own two words less uiFlags
+  0x80 (the client stores the second word as the unit's uiFlags, handler 0x1403dede0), as the retail captures show
+  the server doing for the Sacrificial Warpig (23138, 0x4080 removed). Of the creatures a unit-target SpellSuccess
+  objective names, it is the only one with no way to be picked. Where: `BezgelorData.UnitFlags` `@designed`.
+  Status: derived from the client code, needs a client check (the mound selectable, the snowlopp grows, no health
+  bar oddity).
 - **Meeting with Metal Maw Prime (5827): the elevator step is done in Deepfreeze Containment** (2026-12-10, #1609,
   reports 2283, 2284). "Take the elevator to Deepfreeze Containment" (13147) has only WorldLocation2 27002, a 1 m
   point inside the dome ringed by the Metal Maw Restrictors, where no player stands; it is also done anywhere in

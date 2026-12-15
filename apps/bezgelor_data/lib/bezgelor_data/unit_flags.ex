@@ -6,6 +6,9 @@ defmodule BezgelorData.UnitFlags do
   or takes from the client's own columns: `[flags_added, flags_removed, ui_added, ui_removed]`.
   The columns themselves (`Creature2.flags`, `uiFlags`) come from the extracted table and are
   not in the repository. A creature without an entry, or without a table row, has none. Read once.
+
+  Designed entries (`@designed`, docs/design/designed-values.md) are added to the file's and take
+  its place for the same creature.
   """
 
   import Bitwise
@@ -13,6 +16,14 @@ defmodule BezgelorData.UnitFlags do
   alias BezgelorData.Store
 
   @file_name "creature_unit_flags.json"
+
+  # Designed (docs/design/designed-values.md, "A Frosty Request (5588): the snow mound is a
+  # selectable unit"): Avanti's Snow Mound (Creature2 25165), the target of the unit-target Build Snowlopp
+  # (Spell4 30858, objective 8393), loses uiFlags 0x80. Its row (uiFlags 0xAF, no AnimState
+  # prerequisite, no activation) makes the client's mouse pick skip it (0x1403a2290 through
+  # 0x14046c6a0), so it could never be selected (#954). Of the creatures named by a unit-target
+  # SpellSuccess objective, it is the only one left with no way to be picked.
+  @designed %{25_165 => [0, 0, 0, 0x80]}
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."
   @spec get(non_neg_integer() | nil) :: {non_neg_integer(), non_neg_integer()} | nil
@@ -34,7 +45,7 @@ defmodule BezgelorData.UnitFlags do
   def all do
     case :persistent_term.get({__MODULE__, :all}, nil) do
       nil ->
-        all = load()
+        all = Map.merge(load(), @designed)
         :persistent_term.put({__MODULE__, :all}, all)
         all
 
