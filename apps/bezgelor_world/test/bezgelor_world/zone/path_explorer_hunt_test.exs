@@ -233,7 +233,11 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
 
   defp solve(zone, guid, kind, clue, near) do
     [unit | _] =
-      for(c <- Explorer.clue_creatures(clue), u <- creatures_of(zone, c, near, 100_000.0), do: u)
+      for c <- Explorer.clue_creatures(clue),
+          u <- creatures_of(zone, c, near, 100_000.0),
+          # (one an earlier hunt killed)
+          u.ai.state != :dead,
+          do: u
 
     beside(zone, guid, unit.entity.position)
     {:ok, row} = Store.get_creature_full(unit.entity.creature_id)

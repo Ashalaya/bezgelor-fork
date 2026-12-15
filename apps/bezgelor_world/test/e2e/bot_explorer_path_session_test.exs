@@ -262,17 +262,16 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Hunt: the objects of the ActivateCreature clues are used", ctx do
-    # Mission 879 (episode 120): an Eldan Lockbox (23135) and an Ammo Crate (23137), both entity type 10, to
-    # open, then a Truthbound Convert to kill.
-    s = bot_near_start(ctx.port, 879, 0b100)
-    s = Bot.sweep_path_mission(s, 879, 900)
+  test "Hunt: two dig clues and an object to use", ctx do
+    # Mission 3165 (Thayd): dig, dig, then an Ancient Thayd Artifact (53158, entity type 10), an ActivateCreature clue.
+    s = bot_near_start(ctx.port, 3165)
+    s = Bot.sweep_path_mission(s, 3165, 600)
 
-    assert Bot.sweep_path_completed?(s, 879),
-           "flags #{Bot.sweep_path_flags(s, 879)} " <>
+    assert Bot.sweep_path_completed?(s, 3165),
+           "flags #{Bot.sweep_path_flags(s, 3165)} " <>
              Enum.join(Enum.take(s.report.notes, -25), "\n")
 
-    assert Bot.sweep_path_flags(s, 879) == 0b111
+    assert Bot.sweep_path_flags(s, 3165) == 0b111
     assert s.report.counters.path_missions_unsupported == 0
     Bot.sweep_close(s)
   end
