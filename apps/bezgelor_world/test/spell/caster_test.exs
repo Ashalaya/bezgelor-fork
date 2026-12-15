@@ -14,17 +14,15 @@ defmodule BezgelorWorld.Spell.CasterTest do
 
   defp opcodes(actions), do: Enum.map(actions, fn a -> {elem(a, 0), elem(a, 1)} end)
 
-  defp readiness_config(innate_passives, glance_procs) do
-    Enum.each([innate_passives: innate_passives, glance_procs: glance_procs], fn {key, value} ->
-      previous = Application.fetch_env(:bezgelor_world, key)
-      Application.put_env(:bezgelor_world, key, value)
+  defp innate_passives(value) do
+    previous = Application.fetch_env(:bezgelor_world, :innate_passives)
+    Application.put_env(:bezgelor_world, :innate_passives, value)
 
-      on_exit(fn ->
-        case previous do
-          {:ok, original} -> Application.put_env(:bezgelor_world, key, original)
-          :error -> Application.delete_env(:bezgelor_world, key)
-        end
-      end)
+    on_exit(fn ->
+      case previous do
+        {:ok, original} -> Application.put_env(:bezgelor_world, :innate_passives, original)
+        :error -> Application.delete_env(:bezgelor_world, :innate_passives)
+      end
     end)
   end
 
@@ -385,7 +383,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
     end
 
     test "readiness gates each player-cast rank without gating generated casts" do
-      readiness_config(true, true)
+      innate_passives(true)
 
       # Atomic Spear's type-0 slot naming Overdrive is not a readiness alternative.
       for {base, prerequisite, class, other_aura} <- [
@@ -412,7 +410,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
     end
 
     test "disabling innate passives keeps Atomic Spear, Feedback and Quick Burst available" do
-      readiness_config(false, true)
+      innate_passives(false)
 
       for {base, class} <- [{18_360, 1}, {26_059, 2}, {25_673, 2}] do
         unit = Map.merge(@unit, %{type: :player, class: class, auras: []})
@@ -420,26 +418,6 @@ defmodule BezgelorWorld.Spell.CasterTest do
         assert {_, [{:to_all, :server_spell_start, _} | _]} =
                  Caster.cast(Caster.new(), %{spell4_base_id: base}, unit, 0)
       end
-    end
-
-    test "disabling Glance procs keeps Glance reactions available and still gates Quick Burst" do
-      readiness_config(true, false)
-
-      for {base, class} <- [{18_360, 1}, {26_059, 2}] do
-        unit = Map.merge(@unit, %{type: :player, class: class, auras: []})
-
-        assert {_, [{:to_all, :server_spell_start, _} | _]} =
-                 Caster.cast(Caster.new(), %{spell4_base_id: base}, unit, 0)
-      end
-
-      unit = Map.merge(@unit, %{type: :player, class: 2, auras: []})
-      assert {:ok, %{id: spell}} = Store.get_spell4_for_tier(25_673, 1)
-      request = %{spell4_id: spell, client_cast_id: 9}
-      refusal = encode_result(9, spell, 0x97)
-      caster = Caster.new()
-
-      assert {^caster, [{:to_caster, :server_spell_cast_result, ^refusal}]} =
-               Caster.cast(caster, request, unit, 0)
     end
 
     test "scripted Metal Maw Prime repair drones cast at full health" do

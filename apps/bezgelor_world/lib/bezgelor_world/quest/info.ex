@@ -123,8 +123,6 @@ defmodule BezgelorWorld.Quest.Info do
     :ok
   end
 
-  defp kept, do: :persistent_term.get({__MODULE__, :all}, %{})
-
   defp build(quest_id) do
     with {:ok, stored} <- Store.get_quest(quest_id) do
       # A designed call can replace columns of its quest (DesignedCalls.quest_overrides/0).
