@@ -15,6 +15,9 @@ defmodule BezgelorPortal.Application do
       BezgelorPortalWeb.Endpoint
     ]
 
+    # A ban, suspension or closure disconnects the account's open pages.
+    BezgelorPortal.SessionEnd.attach()
+
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: BezgelorPortal.Supervisor]

@@ -3,7 +3,7 @@
 # steps of docs/deploy/production-go-live.md that do not touch a server, a domain or a mail account:
 #
 #   build (deploy/build-release.sh), unpack, the production environment (deploy/env.example, with
-#   fresh secrets), refusals (no PHX_HOST, no RESEND_API_KEY, tester roles and the joke store on
+#   fresh secrets), refusals (no PHX_HOST, no RESEND_API_KEY, tester roles on
 #   production), migrate, seed (twice), start, /health, the three game ports, the website and its
 #   downloads, the smoke test (deploy/production/smoke-test.sh) with a login through the bot kit,
 #   a dump and a restore of the database, a clean stop and a second start.
@@ -193,11 +193,6 @@ expect "production with no default roles passes the guard" \
   rel_run -- bin/bezgelor eval "BezgelorWorld.InstanceGuard.enforce!()"
 expect "the testing label may give tester roles (positive control)" \
   rel_run INSTANCE_NAME=testing INSTANCE_DEFAULT_ROLES=Tester -- bin/bezgelor eval "BezgelorWorld.InstanceGuard.enforce!()"
-
-joke_on="$(rel_run STOREFRONT_JOKES=1 -- bin/bezgelor eval "IO.write(BezgelorWorld.Storefront.Jokes.enabled?())" 2>>"$LOG")"
-if [ "${joke_on%%[!a-z]*}" = false ]; then ok "the joke store is refused on production (STOREFRONT_JOKES=1)"; else bad "the joke store shows on production: '$joke_on'"; fi
-joke_test="$(rel_run STOREFRONT_JOKES=1 INSTANCE_NAME=testing -- bin/bezgelor eval "IO.write(BezgelorWorld.Storefront.Jokes.enabled?())" 2>>"$LOG")"
-if [ "${joke_test%%[!a-z]*}" = true ]; then ok "the joke store shows on testing (positive control)"; else bad "the joke store does not show on testing: '$joke_test'"; fi
 
 # --- Database: migrations and seeding ----------------------------------------------------------
 

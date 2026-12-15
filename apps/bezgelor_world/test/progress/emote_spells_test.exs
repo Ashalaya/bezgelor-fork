@@ -1,0 +1,101 @@
+defmodule BezgelorWorld.Progress.EmoteSpellsTest do
+  @moduledoc """
+  "The Big Cheese" (Achievement 4245, type 12, zone 122: "You found the hidden shrine in Thayd and
+  kneeled before it") was never awarded: /kneel before the cheese of Crooked Corners (Creature2
+  52687, "Thayd Flavor - Cheese - DWS", spawned at 4159.2 -813.5 -1973.7) only reached the quest
+  objectives and the achievement feed, and nothing cast the spell that advances it (Spell4 55422
+  "Cheesy Goodness - Thayd - Flavor Buff - DWS", an AchievementAdvance effect for 4245). Player
+  report: `/c teleport coordinates 4158.1 -815.1 -1972.1 51`, /kneel, no achievement.
+
+  An emote played near a unit now casts the spells the rule names for that unit and emote on the
+  player, within the spell's own range (`Progress.ScriptedAwards.for_emote/1`).
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorData.Store
+  alias BezgelorWorld.CreatureManager
+  alias BezgelorWorld.Progress.ScriptedAwards
+
+  @cheese 52_687
+  @cheesy_goodness 55_422
+  @big_cheese 4245
+  @kneel 20
+  @cheer 28
+  @pos {4158.1, -815.1, -1972.1}
+
+  describe "the rule" do
+    test "the client data: /kneel is Emotes 20, the spell advances 4245, and 4245 asks for a kneel" do
+      assert {:ok, %{universalCommand00: "kneel"}} = Store.get(:emotes, @kneel)
+
+      assert Enum.any?(
+               Store.get_spell4_effects(@cheesy_goodness),
+               &(&1.effectType == 0x5C and &1.dataBits00 == @big_cheese)
+             )
+
+      assert {:ok, %{achievementTypeId: 12, worldZoneId: 122}} =
+               Store.get_achievement(@big_cheese)
+
+      assert {:ok, %{max_range: 10.0}} = Store.get(:spells, @cheesy_goodness)
+    end
+
+    test "/kneel before the cheese casts Cheesy Goodness; another emote casts nothing" do
+      assert {@cheese, @cheesy_goodness} in ScriptedAwards.for_emote(@kneel)
+      refute Enum.any?(ScriptedAwards.for_emote(@cheer), &match?({@cheese, _}, &1))
+    end
+  end
+
+  describe "in a zone" do
+    defp at(dx), do: {elem(@pos, 0) + dx, elem(@pos, 1), elem(@pos, 2)}
+
+    defp spawn_cheese({w, _instance} = zone, position) do
+      {:ok, guid} = CreatureManager.spawn_creature(1, position, w)
+
+      :ok =
+        Instance.update_creature(zone, guid, fn c ->
+          entity = %{c.entity | creature_id: @cheese, health: 100}
+
+          c
+          |> Map.put(:entity, entity)
+          |> Map.put(:spawn_def, %{faction1: 219, faction2: 219, entity_type: 0})
+          |> Map.put(:spawn_position, position)
+        end)
+
+      guid
+    end
+
+    test "/kneel with no target beside the cheese casts Cheesy Goodness on the player" do
+      zone = start_zone()
+      _cheese = spawn_cheese(zone, at(1.5))
+      guid = enter(zone, connection(), position: @pos)
+
+      Instance.entity_emote(zone, guid, 0, @kneel)
+      _ = await_spell_start(@cheesy_goodness)
+    end
+
+    test "another emote, or a kneel beyond the spell's 10 m, casts nothing" do
+      zone = start_zone()
+      _cheese = spawn_cheese(zone, at(15.0))
+      guid = enter(zone, connection(), position: @pos)
+
+      Instance.entity_emote(zone, guid, 0, @kneel)
+
+      zone2 = start_zone()
+      _near = spawn_cheese(zone2, at(1.5))
+      guid2 = enter(zone2, connection(), position: @pos, id: 7_702)
+      Instance.entity_emote(zone2, guid2, 0, @cheer)
+
+      packets = collect_packets(1_000)
+
+      refute Enum.any?(packets, fn {op, data} ->
+               op == :server_spell_start and spell_id(data) == @cheesy_goodness
+             end)
+    end
+  end
+
+  defp spell_id(data) do
+    r = BezgelorProtocol.PacketReader.new(data)
+    {:ok, _cast, r} = BezgelorProtocol.PacketReader.read_uint32(r)
+    {:ok, id, _} = BezgelorProtocol.PacketReader.read_bits(r, 18)
+    id
+  end
+end

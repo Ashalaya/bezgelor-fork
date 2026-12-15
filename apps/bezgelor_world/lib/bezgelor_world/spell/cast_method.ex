@@ -59,6 +59,15 @@ defmodule BezgelorWorld.Spell.CastMethod do
   # Quantum Cascade have 0x40 and not 0x200: Mobile, they pulse while the caster runs.
   @moving_interrupted 0x200
 
+  # Spell4 propertyFlags 0x10 and 0x1: the spell may be cast while another cast runs. The client's
+  # cast check (0x1403afb10) refuses a press with SpellAlreadyCasting while the caster's current
+  # cast has time left, and skips that refusal when the running spell has runtime 0x20 (the
+  # table's 0x40) or the pressed one has runtime 0x8 or 0x4 (`test byte [info+0x108], 0x20;
+  # test cl, 8; test cl, 4` at 0x1403afc0c-0x1403afc27). The remap at 0x1405688f6 builds runtime
+  # 0x8 from the table's 0x10 (`shr 4; shl 3`) and runtime 0x4 from its 0x1 (`shl 2`). Atomize,
+  # Power Link, Stim Drone and Reap have 0x10; Crush, Shockwave, Urgency and Gate have 0x1.
+  @cast_while_casting 0x11
+
   def normal, do: @normal
   def channeled, do: @channeled
   def press_hold, do: @press_hold
@@ -92,6 +101,18 @@ defmodule BezgelorWorld.Spell.CastMethod do
     flags = Map.get(Store.get_spell4_casting(id), :propertyFlags, 0) || 0
     Bitwise.band(flags, @moving_interrupted) != 0
   end
+
+  @doc """
+  May the spell be cast while another cast of the caster runs (propertyFlags 0x10 or 0x1)? The
+  client lets such a press through whatever the caster is casting.
+  """
+  @spec cast_while_casting?(map()) :: boolean()
+  def cast_while_casting?(%{id: id}) do
+    flags = Map.get(Store.get_spell4_casting(id), :propertyFlags, 0) || 0
+    Bitwise.band(flags, @cast_while_casting) != 0
+  end
+
+  def cast_while_casting?(_spell4), do: false
 
   @typedoc """
   `kind` :single, :channel or :multiphase; `steps` the executions in order:
@@ -134,8 +155,9 @@ defmodule BezgelorWorld.Spell.CastMethod do
   end
 
   @doc """
-  How long a creature stands still for a scripted cast of `spell4`
-  (`Zone.ScriptHooks`, `casting_until`): its cast bar (`duration/1`), except
+  How long a creature stands still for its cast of `spell4` (`Zone.ScriptHooks`,
+  `Zone.CreatureAbilityRotation`, `casting_until`): its NpcExecutionDelay
+  (`npc_execution_delay/1`) when longer than the cast bar; else its cast bar (`duration/1`), except
   for a Multiphase spell without a cast time, which runs its phases while the
   creature goes on fighting (0). Those phases are often a whole sequence
   (Renhakul's Activate Machines 200 s, Kraggar's Tectonic Fracture targeting
@@ -145,10 +167,39 @@ defmodule BezgelorWorld.Spell.CastMethod do
   """
   @spec stand_ms(map()) :: non_neg_integer()
   def stand_ms(spell4) do
-    if of(spell4) == @multiphase and (Map.get(spell4, :cast_time, 0) || 0) == 0,
-      do: 0,
-      else: duration(spell4)
+    bar =
+      if of(spell4) == @multiphase and (Map.get(spell4, :cast_time, 0) || 0) == 0,
+        do: 0,
+        else: duration(spell4)
+
+    max(bar, npc_execution_delay(spell4))
   end
+
+  @npc_execution_delay 0x23
+
+  @doc """
+  The longest NpcExecutionDelay (Spell4Effects type 35) of `spell4`, 0 without one: how
+  long, from the start of its cast, the creature casting it waits before it acts again
+  (`stand_ms/1`).
+
+  Designed: the client only names the type (3,288 rows in 3,230 creature spells, 3,264 of
+  them aimed at the caster). Read as the AI's pause, it is the span of the creature's own
+  spell where the tables say so: King Plush's Blocking (a 1 s cast of a 15 s block, its
+  last proxy at 15 s) waits 15.5 s, Metal Maw's Reckless Bombardment (a 9 s cast) 19.5 s,
+  Mechathorn's Deploy Field Generator (a 1 s cast) 2 s. Read as a delay of the execution
+  instead, the block's effects would come after the block. A creature's cast is not
+  delayed by it: the execution keeps its own timing.
+  """
+  @spec npc_execution_delay(map()) :: non_neg_integer()
+  def npc_execution_delay(%{id: id}) when is_integer(id) do
+    id
+    |> Store.get_spell4_effects()
+    |> Enum.filter(&(Map.get(&1, :effectType) == @npc_execution_delay))
+    |> Enum.map(&(Map.get(&1, :durationTime) || 0))
+    |> Enum.max(fn -> 0 end)
+  end
+
+  def npc_execution_delay(_spell4), do: 0
 
   @doc """
   How long the client's cast bar of `spell4` runs (0x14053d1f0): a channel's

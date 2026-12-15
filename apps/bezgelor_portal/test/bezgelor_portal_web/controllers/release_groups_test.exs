@@ -17,6 +17,14 @@ defmodule BezgelorPortalWeb.ReleaseGroupsTest do
              ContentHTML.grouped_items(items)
   end
 
+  test "the Field Kit's own changes have their own heading, after the game's last group" do
+    kit = %{text: "c", credit: nil, group: nil, field_kit: "1.1.14"}
+    items = [item("a", "Website"), kit, %{kit | text: "d"}]
+
+    assert [{"Website", [%{text: "a"}]}, {"Field Kit 1.1.14", [%{text: "c"}, %{text: "d"}]}] =
+             ContentHTML.grouped_items(items)
+  end
+
   test "a section with no groups is one chunk without a heading" do
     items = [item("a", nil), item("b", nil)]
     assert [{nil, [%{text: "a"}, %{text: "b"}]}] = ContentHTML.grouped_items(items)
@@ -26,7 +34,7 @@ defmodule BezgelorPortalWeb.ReleaseGroupsTest do
     html = conn |> get("/community/release-notes") |> html_response(200)
 
     for e <- BezgelorWorld.BugReport.ReleaseNotes.entries(), s <- e.sections do
-      groups = s.items |> Enum.map(& &1.group) |> Enum.chunk_by(& &1) |> Enum.map(&hd/1) |> Enum.reject(&is_nil/1)
+      groups = s.items |> Enum.map(&shown_group/1) |> Enum.chunk_by(& &1) |> Enum.map(&hd/1) |> Enum.reject(&is_nil/1)
 
       if groups != [] do
         [_, article] = String.split(html, ~s(id="release-#{e.date}"), parts: 2)
@@ -60,6 +68,9 @@ defmodule BezgelorPortalWeb.ReleaseGroupsTest do
       assert has_svg? == (name in with_symbol), "#{name}"
     end
   end
+
+  defp shown_group(%{field_kit: kit}) when is_binary(kit), do: "Field Kit #{kit}"
+  defp shown_group(item), do: item.group
 
   defp css(:new), do: "new"
   defp css(:improved), do: "improved"
