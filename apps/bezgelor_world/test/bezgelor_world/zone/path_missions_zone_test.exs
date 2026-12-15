@@ -547,6 +547,49 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert MemoryStore.dump(id).missions[3172].objective_flags == 0b11
     end
 
+    test "SWAT: Fire in the Hole (1028, Algoroc): a Burrow Buster Grenade closes a Canimid Burrow and counts it" do
+      # Reports 270, 1381, 1884, 1907, 1960: the grenade played its animation, the burrow stayed and
+      # the counter did not move. Beacon Creature2 23911, tool Spell4 28564, PathSoldierSWAT 27:
+      # 8 of TargetGroup 2103 (Creature2 20627). The burrow as the world spawns it: faction 219,
+      # level 12, 4953 health (creature_spawns.json, spawn 1656).
+      id = 9_101_016
+      {zone, guid} = start(0, id, 13)
+      beacon = spawn_beacon(zone, 23_911)
+      Instance.activate_unit(zone, guid, beacon, :plain)
+      assert %{completed: false, flags: 0, state: 1} = await_mission(1028)
+
+      assert %{spell: 28_564, reason: 0, source: 1028, add: true} =
+               shortcut(await_packet(:server_quest_spell_shortcut, 30_000))
+
+      {:ok, burrow} = Instance.spawn_creature(zone, 1, {4162.0, -744.0, -5536.0})
+
+      :ok =
+        Instance.update_creature(zone, burrow, fn c ->
+          entity = %{
+            c.entity
+            | creature_id: 20_627,
+              health: 4_953,
+              max_health: 4_953,
+              position: {4162.0, -744.0, -5536.0},
+              level: 12
+          }
+
+          c
+          |> Map.put(:entity, entity)
+          |> Map.put(:spawn_def, %{faction1: 219, faction2: 219, entity_type: 0})
+        end)
+
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: 28_564,
+        target_id: burrow,
+        client_cast_id: 7
+      })
+
+      assert %{id: 1028, completed: false, flags: 1} = await_mission(1028)
+      assert MemoryStore.dump(id).missions[1028].objective_flags == 1
+      assert (Instance.get_creature(zone, burrow) || %{entity: %{health: 0}}).entity.health == 0
+    end
+
     test "a spiderbot killed before the beacon counts nothing and leaves the beacon usable" do
       # The tester's second case (2026-10-14): a kill first started the mission silently,
       # and the client took the beacon's activation away.
