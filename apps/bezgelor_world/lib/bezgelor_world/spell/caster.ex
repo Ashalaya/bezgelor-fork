@@ -4485,8 +4485,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   @doc """
-  Does a SummonVehicle effect (SpellEffectType 0x06) summon its vehicle for the caster? Only when the
-  effect targets the
+  Does a SummonVehicle effect (SpellEffectType 0x06) summon its vehicle for the caster? Only when the effect targets the
   caster itself (targetFlags bit 1: a row with targetFlags 2 would summon for whoever the spell hits,
   e.g. a Chua Cruiser for a player an NPC's spell lands on), and the UnitVehicle in dataBits01 has a
   pilot seat (numberPilots > 0) for the rider to board. The caster must be a player (checked where

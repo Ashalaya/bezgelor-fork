@@ -35,7 +35,8 @@ defmodule BezgelorWorld.Zone.Mobility do
       a sprint key still held from before the fight (the client sends nothing
       new then, so the server remembers the key: `state.key`).
 
-  A ground mount's sprint follows the mode like the foot sprint (`ctx.mount_sprint?`, #1560): the client's mount sprint is column 3 of the same
+  A ground mount's sprint follows the mode like the foot sprint (`ctx.mount_sprint?`, #1560):
+  the client's mount sprint is column 3 of the same
   GameFormula rows (Mount Sprint 56476, Mount Sprint - Tier 2 80530), so Sprint mode out of
   combat and the key in Run mode cast it, and Run mode alone leaves the mount at its normal
   speed. A hoverboard has the mount sprint with its riding spells (its tests pin that), and

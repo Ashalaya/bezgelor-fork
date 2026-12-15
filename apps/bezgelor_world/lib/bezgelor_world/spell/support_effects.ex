@@ -245,8 +245,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # A trampoline's launch (ForcedMove kind 11, the arc in dataBits06): the row is only listed in
   # ServerSpellGo, which the player's own client turns into the jump
   # (docs/research/2026-10-13-leap-landing.md). The server moves nothing: the rider's own movement
-  # says where it goes. A
-  # player is listed when the caster is a non-player, non-pet unit of the world, and either it is not
+  # says where it goes. A player
+  # is listed when the caster is a non-player, non-pet unit of the world, and either it is not
   # hostile to the player (`Faction.units_hostile?/2`, the rule combat uses) or its spell does no damage
   # (`damaging_spell?/2`: no Damage-type row in it or in a spell it proxies). A hostile boss's damaging
   # knock-up is not listed; a harmless one is listed for everyone. A player's own rows (class self-buffs

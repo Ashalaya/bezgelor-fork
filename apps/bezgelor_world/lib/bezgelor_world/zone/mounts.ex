@@ -123,7 +123,8 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   @doc """
   Does `mount` have the flame trail (`Zone.BoardTrail`)? A hoverboard as the
-  client tells one (UnitVehicle type 4, 0x14047be40). Its riding spells, and so its speed, are those of any mount.
+  client tells one (UnitVehicle type 4, 0x14047be40). Its riding spells,
+  and so its speed, are those of any mount.
   """
   def trail?(%{vehicle_id: id}) do
     match?({:ok, %{vehicleTypeEnum: @hoverboard_type}}, Store.get_unit_vehicle(id))

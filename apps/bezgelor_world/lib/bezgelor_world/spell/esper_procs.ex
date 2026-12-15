@@ -92,8 +92,7 @@ defmodule BezgelorWorld.Spell.EsperProcs do
   so that its proc is due?
   """
   @spec psi_charge_landed?(non_neg_integer(), non_neg_integer(), map()) :: boolean()
-  def psi_charge_landed?(caster, target, %{spell4_id: @psi_charge_stack}) when caster == target,
-    do: true
+  def psi_charge_landed?(caster, target, %{spell4_id: @psi_charge_stack}) when caster == target, do: true
 
   def psi_charge_landed?(_caster, _target, _aura), do: false
 end
