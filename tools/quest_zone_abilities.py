@@ -634,6 +634,8 @@ def build(db):
     linked = {a['objective_id'] for a in abilities}
     abilities.extend(a for a in named_spell_abilities(by_id(load(db, 'Spell4')), effects_of, granted, quests,
                                                       objectives, groups, with_activate)
+                     if a['objective_id'] not in linked)
+    linked = {a['objective_id'] for a in abilities}
     abilities.extend(a for a in unit_group_abilities(load(db, 'Spell4'), bases, effects_of, granted, quests,
                                                      objectives, groups)
                      if a['objective_id'] not in linked)
