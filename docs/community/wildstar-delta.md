@@ -13,7 +13,7 @@ Of the **26,306** pieces of generated data on this page, **4,005** (15.2%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,290 | 50.5% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,011 | 34.3% |
 
-Besides the data, 2,302 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
+Besides the data, 2,304 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 609 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -112,8 +112,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 298 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 163 | 316 | 328 | 40.6% | 36 / 251 |
+| [Combat and classes](#combat-and-classes) | 2,283 | 0 | 0 | 0.0% | 48 / 299 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 163 | 316 | 328 | 40.6% | 36 / 252 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 553 | 2,032 | 265 | 9.3% | 40 / 201 |
 | [Instances and bosses](#instances-and-bosses) | 580 | 10,377 | 6,751 | 38.1% | 39 / 217 |
@@ -123,7 +123,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 0 | 440 | 0 | 0.0% | 3 / 37 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 107 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 365 / 825 |
-| **All** | 4,005 | 13,290 | 9,011 | 34.3% | 609 / 2,302 |
+| **All** | 4,005 | 13,290 | 9,011 | 34.3% | 609 / 2,304 |
 
 ## Combat and classes
 
@@ -135,7 +135,7 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 
 ### Combat and classes: chosen in code
 
-298 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 186 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
+299 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 187 designed with a stated basis, 17 deviations from NexusForever, 47 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -148,7 +148,7 @@ The spells unscripted creatures cast besides their auto-attack: the archived Jab
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
 | Movement: search squares | 3 | 1 | 2 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 105 | 13 | 71 | 2 | 19 |
+| Spells: auras and effects | 106 | 13 | 72 | 2 | 19 |
 
 The guesses and the values still to tune:
 
@@ -470,12 +470,12 @@ The creature that drops the item which starts a quest with no giver. 85 records 
 
 ### Quests, paths and progression: chosen in code
 
-251 entries in the [designed-values register](../design/designed-values.md): 36 guess or to tune, 173 designed with a stated basis, 12 deviations from NexusForever, 30 taken from the client.
+252 entries in the [designed-values register](../design/designed-values.md): 36 guess or to tune, 173 designed with a stated basis, 12 deviations from NexusForever, 31 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Achievements, titles and reputation | 22 | 4 | 15 | 2 | 1 |
-| Challenges | 23 | 2 | 15 | 0 | 6 |
+| Challenges | 24 | 2 | 15 | 0 | 7 |
 | Experience and progression | 8 | 0 | 3 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 35 | 9 | 21 | 0 | 5 |
@@ -490,8 +490,8 @@ The guesses and the values still to tune:
 | Achievements, titles and reputation | Prerequisites the achievement tables use that NexusForever lacks or the spell code lacked | designed (109 basis unknown beyond the data) |
 | Achievements, titles and reputation | Kill reputation | designed, to tune |
 | Achievements, titles and reputation | Reputation bounds -42000 .. 42000 | designed, to tune |
-| Challenges | Combat challenges with flag 0x20 start on a qualifying kill in their area | designed (guess) |
-| Challenges | An unlocked challenge starts by itself when the player walks into its start place: worldLocation2IdStartLocation, else worldLocation2IdIndicator, within the ... | designed (guess) |
+| Challenges | Combat challenges with flag 0x20 start on a qualifying kill in their area, also with flag 0x04 (without it, every challenge starts on its first counted event... | designed (guess) |
+| Challenges | An unlocked challenge with flag 0x04 starts by itself when the player walks into its start place: worldLocation2IdStartLocation, else worldLocation2IdIndicat... | designed (guess); retail recordings show it only for challenges with flag 0x04, see the next entry but one |
 | Lore, exploration and tutorials | Datacube pickup range 40 units | designed, to tune |
 | Paths | Mission reward | designed, to tune |
 | Paths | Never-activated path age -365 days | basis unknown |
