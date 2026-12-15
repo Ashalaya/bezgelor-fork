@@ -6017,6 +6017,15 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   runs 15 m towards the lab's middle and is gone 3 s later (a client test); both stand again a minute later
   (`Scripts.ExoLab14Cages`; the run and the times designed). Basis: Jabbithole's database (its users' copy), client
   tests. Status: derived (places), designed (the cage script).
+- **The Fuses of Redmoon's Ruin stand where Jabbithole's users saw them** (2026-12-14, GitHub #2077, report 2651).
+  "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard" (5577, objective 8222, 6 of the 10 Fuses 24284 and
+  24389-24397, no capture) had them on rings 3 to 12 m round the centres of its four markers (WorldLocation2
+  17781-17784, radius 73 to 108 m), among the dockyard's buildings, and players found some "inside terrain pieces".
+  Jabbithole's users saw Fuses at 14 places in the dockyard; a correction (`CORRECTED_PLACES`, provenance reference)
+  stands each Fuse at one of them inside its own marker's area (24395 inside 17783's: 17784's area holds one sighting),
+  0.5 m under the stored height (cut toward zero). Which Fuse retail stood where is not known: the archive has one
+  creature for the ten rows. Status: reference (the places), designed (which Fuse stands at which), not checked in a
+  client.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.

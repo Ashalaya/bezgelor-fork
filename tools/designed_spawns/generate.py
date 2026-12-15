@@ -183,9 +183,30 @@ ON_UNIT_OBJECTIVES = {
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
 # 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why), or (list of positions, why) for
-# a creature the rules placed several times for the quest, with an optional third element, the rotation (a yaw alone, or yaw, pitch and roll). A correction that matches a different number of placed units
-# stops the run. Captured units are moved in designed_spawn_moves.json instead.
+# a creature the rules placed several times for the quest, with an optional rotation (a yaw alone, or yaw, pitch and roll)
+# and an optional provenance ('reference' for a retail sighting). A correction that matches a different number of placed
+# units stops the run. Captured units are moved in designed_spawn_moves.json instead.
+FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)"
 CORRECTED_PLACES = {
+    # "Redmoon's Ruin" (5577), objective 8222 "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard"
+    # (ActivateTargetGroupChecklist, 6 of the 10 Fuses 24284, 24389-24397): the rule stood the ten Fuses (Red X, no
+    # capture) on rings 3 to 12 m round the centres of the four markers (WorldLocation2 17781-17784, radius 73 to
+    # 108 m), among the dockyard's buildings, and some could not be used (#2077, report 2651: "inside terrain
+    # pieces"; the player stood 4 m from 24391). Jabbithole's users saw Fuses at 14 places in the dockyard (its
+    # creature 769, one name for the ten rows); each Fuse stands at one of them inside its own marker's area, the
+    # nearest to the centre first (24395: the second Fuse of 17784, whose area holds one sighting, at the nearest
+    # left over, inside 17783's), 0.5 m under the sighting's height (stored cut toward zero, as #1757 reads them).
+    # Provenance reference.
+    (51, 24284, 5577): ((3925.0, -941.5, -234.0), FUSE_SEEN, 'reference'),
+    (51, 24389, 5577): ((3813.0, -929.5, -394.0), FUSE_SEEN, 'reference'),
+    (51, 24390, 5577): ((3629.0, -936.5, -330.0), FUSE_SEEN, 'reference'),
+    (51, 24391, 5577): ((3806.0, -940.5, -228.0), FUSE_SEEN, 'reference'),
+    (51, 24392, 5577): ((3938.0, -942.5, -283.0), FUSE_SEEN, 'reference'),
+    (51, 24393, 5577): ((3692.0, -927.5, -389.0), FUSE_SEEN, 'reference'),
+    (51, 24394, 5577): ((3611.0, -937.5, -297.0), FUSE_SEEN, 'reference'),
+    (51, 24395, 5577): ((3673.0, -938.5, -253.0), FUSE_SEEN, 'reference'),
+    (51, 24396, 5577): ((3889.0, -937.5, -174.0), FUSE_SEEN, 'reference'),
+    (51, 24397, 5577): ((3791.0, -935.5, -328.0), FUSE_SEEN, 'reference'),
     # "The Storm's Power" (6576), objective 10373 "Disable the storm emitters" (ActivateTargetGroupChecklist, 13): of the
     # ring of six emitters on the marker WorldLocation2 23696, the one the rule stood at (-3597.7, -3273.4), on the steep
     # side of the ridge 16 m above where the players stand, was never used: every player of the quest since the 1.2.1
@@ -2591,8 +2612,11 @@ def main():
         1 m of (x, z).
         A list of positions stands that many units of the creature, in the order the rules placed them. An optional third
         element is the unit's rotation (a yaw alone, or yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
-        a list of rotations, one for each position of a list."""
-        for key, (target, why, *turn) in sorted(CORRECTED_PLACES.items()):
+        a list of rotations, one for each position of a list.
+        A correction may end with its provenance ('reference' for a retail sighting; derived otherwise)."""
+        for key, (target, why, *extra) in sorted(CORRECTED_PLACES.items()):
+            how = [x for x in extra if isinstance(x, str)]
+            turn = [x for x in extra if not isinstance(x, str)]
             world, cid, qid = key[:3]
             targets = target if isinstance(target, list) else [target]
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)
@@ -2612,8 +2636,9 @@ def main():
                 if (world, cid, qid) in KEEP_HEIGHT:
                     e['keep_height'] = True
                 e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
-                # The spot is a client row (a marker or a direction entry) or a cited sighting, not a guess.
-                e['provenance'] = 'derived'
+                # The spot is a client row (a marker or a direction entry), not a guess; or a retail sighting, when the
+                # correction says so ('reference').
+                e['provenance'] = how[0] if how else 'derived'
 
     correct_places()
 

@@ -523,6 +523,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
         expected =
           cond do
             String.starts_with?(e["basis"], "Jabbithole's database") -> "reference"
+            # A unit stood by hand where Jabbithole's users saw it (the Fuses of Redmoon's Ruin, #2077).
+            e["basis"] =~ "corrected by hand: where Jabbithole's users saw" -> "reference"
             e["basis"] =~ ~r/: guess$/ -> "guess"
             true -> "derived"
           end
@@ -555,7 +557,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
       assert sighted["provenance"] == "reference"
 
-      for e <- designed_entries(), e["provenance"] == "reference", e["quest_id"] > 0 do
+      # (A unit stood by hand on a sighting, `CORRECTED_PLACES`, is not in that file: redmoon_fuses_test.exs.)
+      for e <- designed_entries(),
+          e["provenance"] == "reference",
+          e["quest_id"] > 0,
+          not (e["basis"] =~ "corrected by hand") do
         assert Enum.any?(
                  sighted["positions"],
                  &(&1["creature_id"] == e["creature_id"] and &1["quest_id"] == e["quest_id"] and
