@@ -1339,6 +1339,26 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       unit_names?(objective, event, groups)
   end
 
+  # "Rescue the captive XAS Researchers being harassed by Thundercall Pell" ("Urgent Rescue" 4509, QuestObjective
+  # 6150, GitHub #2138): ActivateEntity, `data` 1572, a group of the Thundercall Pell to kill, and the reward-pane
+  # TargetGroup 8699, the four XAS Researchers the map marks. The researchers are Friendly To All (219) with no
+  # activate spell: nothing uses them, they are freed when their captors die. Their own kill counted, which made
+  # them kill targets (`Faction.kill_target?/1`) a player could hurt. A unit only in the reward-pane group, not in
+  # `data`'s group, that is Friendly To All and has no activate spell is such a captive: its kill does not count.
+  # Of the client's ActivateEntity rows with a group in `data`, 6150 and the two sprays of 14227 and 14383 (Beryl
+  # Forest, whose target 44283 is sprayed, not killed) have one.
+  defp captive?(data, tg, creature_id, in_group?) do
+    data not in [0, nil] and data != tg and not creature?(data) and in_group?.(tg) and not in_group?.(data) and
+      case Store.get_creature_full(creature_id) do
+        {:ok, creature} ->
+          BezgelorWorld.Faction.friendly_to_all_faction?(Map.get(creature, :factionId)) and
+            Enum.all?(0..3, &((Map.get(creature, :"spell4IdActivate0#{&1}") || 0) == 0))
+
+        _ ->
+          false
+      end
+  end
+
   defp unit_names?(objective, {kind, creature_id}, groups) do
     data = objective.data
     tg = Map.get(objective, :target_group, 0)
@@ -1382,8 +1402,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       # data 0 + TargetGroup: escort/kill/talk targets as often as objects. A step that says to
       # defeat its own unit counts that unit's kill (`defeat_step?/1`).
       {:kill, @activate_entity} ->
-        (data != creature_id and activate_names?) or
-          (data == creature_id and defeat_step?(Map.get(objective, :id)))
+        ((data != creature_id and activate_names?) or
+           (data == creature_id and defeat_step?(Map.get(objective, :id)))) and
+          not captive?(data, tg, creature_id, in_group?)
 
       {:kill, @gather_resource} ->
         data == creature_id
