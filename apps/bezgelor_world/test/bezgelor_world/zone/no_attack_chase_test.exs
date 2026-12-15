@@ -26,10 +26,6 @@ defmodule BezgelorWorld.Zone.NoAttackChaseTest do
   @celestion 51
   @player 10
 
-  setup do
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :no_attack_stands) end)
-  end
-
   # The captured spawn of `creature_id` in `world_id`, as a creature that a player of `faction`
   # has just hit from `distance` m away (in combat with them, on its threat list).
   defp hit_from(world_id, creature_id, faction, distance) do
@@ -111,12 +107,6 @@ defmodule BezgelorWorld.Zone.NoAttackChaseTest do
 
     assert creature.ai.state in [:evade, :idle]
     assert creature.ai.threat_table == %{}
-  end
-
-  test "switched off (no_attack_stands false), the one-side unit runs after the player as before" do
-    Application.put_env(:bezgelor_world, :no_attack_stands, false)
-    {creature, players} = hit_from(@celestion, 31_138, @dominion, 10.0)
-    assert moves?(creature, players)
   end
 
   # Controls: units that can hit still chase.

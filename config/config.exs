@@ -197,12 +197,6 @@ config :bezgelor_world,
   # (docs/design/designed-values.md). CREATURE_TURN=sweep|snap overrides it at the start
   # (config/runtime.exs); `/c creature turn sweep|snap` switches a running server.
   creature_face_blend: false,
-  # An unscripted creature's Tether that names its anchor unit (Loftite Lob's Loftite Tether) places
-  # that unit where it lands, and the player is held to it and can destroy it
-  # (BezgelorWorld.Zone.TetherAnchors). false: the stopgap of 1.1.5, no creature casts such a tether.
-  # CREATURE_TETHER_ANCHORS overrides it at the start (config/runtime.exs); `/c creature tether
-  # anchors|stopgap` switches a running server.
-  creature_tether_anchors: true,
   # Fall damage (BezgelorWorld.Zone.FallDamage): :off, :log (each fall is logged with what it would
   # cost; nothing is taken) or :on (falls take health and a long one kills; each is logged).
   # FALL_DAMAGE overrides it when the server starts (config/runtime.exs); a GM's /c death fall
@@ -222,11 +216,8 @@ config :bezgelor_world,
   # `key`; designed-values.md, report 1304). false: a held key does not sprint again after a fight, as before the
   # change. SPRINT_RESUME_AFTER_COMBAT overrides it at the start (config/runtime.exs).
   sprint_resume_after_combat: true,
-  # A combat pet (an Engineer bot) that is out of combat and more than combat_pet_catch_up_distance m from its owner is
-  # placed beside the owner (BezgelorWorld.Zone.Pets, CreatureCombat.pet_tick/5; report 1344, designed-values.md). The
-  # distance is 40 m. false: a bot walks back as before. COMBAT_PET_CATCH_UP overrides the switch at the start
-  # (config/runtime.exs).
-  combat_pet_catch_up: true,
+  # How far (m) a combat pet may fall behind its owner before it is placed beside the owner
+  # (BezgelorWorld.Zone.Pets; report 1344, designed-values.md).
   combat_pet_catch_up_distance: 40.0,
   # A ground mount's sprint follows the movement mode as the foot sprint does: always in Sprint mode out of combat, on the
   # key in Run mode, never in Walk mode (BezgelorWorld.Zone.Mobility; designed-values.md, report 1560). false: every
@@ -236,10 +227,6 @@ config :bezgelor_world,
   # report 1314): :trailblazing (the Explorer Trailblazing flag buff only), :all (every stacking aura) or :off (a
   # stack counts once, as before). STACK_PROPERTY_MODIFIERS overrides it at the start (config/runtime.exs).
   stack_property_modifiers: :trailblazing,
-  # A Creature2 row of the object archetype (29) but the ordinary unit creation type (0), quest-gated, with the
-  # object's flags and nothing to use, is a scene prop: not attackable (BezgelorWorld.Zone.SceneProps; designed-values.md,
-  # report 1578). false: such rows stay fighting units, as before. SCENE_PROPS_UNIT_OBJECTS overrides it at the start.
-  scene_props_unit_objects: true,
   # A SummonVehicle effect (SpellEffectType 0x06) summons its vehicle for a player who casts it, as a
   # SummonMount does (BezgelorWorld.Spell.Caster.summon_vehicle_ok?/1; designed-values.md). false: the
   # effect is ignored, as before. SUMMON_VEHICLE_EFFECT overrides it at the start (config/runtime.exs).

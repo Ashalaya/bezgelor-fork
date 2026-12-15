@@ -168,17 +168,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("CREATU
   value -> raise "CREATURE_TURN is not sweep or snap: #{inspect(value)}"
 end
 
-# CREATURE_TETHER_ANCHORS: true (the default) places a creature's tether anchor object
-# (BezgelorWorld.Zone.TetherAnchors); false is the stopgap of 1.1.5 (no creature casts such a tether).
-# Unset keeps config/config.exs's value; `/c creature tether anchors|stopgap` switches a running server.
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CREATURE_TETHER_ANCHORS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, creature_tether_anchors: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, creature_tether_anchors: false
-  value -> raise "CREATURE_TETHER_ANCHORS is not true or false: #{inspect(value)}"
-end
-
 # FALL_DAMAGE: off, log or on (the default) (BezgelorWorld.Zone.FallDamage).
 case config_env() != :test && String.downcase(String.trim(System.get_env("FALL_DAMAGE", ""))) do
   value when value in [false, ""] -> :ok
@@ -230,24 +219,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("SPRINT
   value when value in ~w(1 true on yes) -> config :bezgelor_world, sprint_resume_after_combat: true
   value when value in ~w(0 false off no) -> config :bezgelor_world, sprint_resume_after_combat: false
   value -> raise "SPRINT_RESUME_AFTER_COMBAT is not true or false: #{inspect(value)}"
-end
-
-# COMBAT_PET_CATCH_UP: false leaves a combat pet to walk back to its owner, as before (BezgelorWorld.Zone.Pets).
-# Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("COMBAT_PET_CATCH_UP", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, combat_pet_catch_up: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, combat_pet_catch_up: false
-  value -> raise "COMBAT_PET_CATCH_UP is not true or false: #{inspect(value)}"
-end
-
-# SCENE_PROPS_UNIT_OBJECTS: false keeps quest-gated object-archetype units of the ordinary creation type as fighting
-# units (BezgelorWorld.Zone.SceneProps). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("SCENE_PROPS_UNIT_OBJECTS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, scene_props_unit_objects: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, scene_props_unit_objects: false
-  value -> raise "SCENE_PROPS_UNIT_OBJECTS is not true or false: #{inspect(value)}"
 end
 
 # STACK_PROPERTY_MODIFIERS: trailblazing, all or off: which auras' stacks multiply their property modifiers
@@ -469,16 +440,6 @@ player_view =
 
 if player_view != [], do: config(:bezgelor_world, player_view: player_view)
 
-# CREATURE_CHASE_REACH (on or off): the creature chase and reach of PR 865 (BezgelorWorld.Zone.CreatureCombat,
-# `chase_reach?/0`). Unset or on keeps it; off restores the chase, reach and keep-pace from before it.
-# Read when the server starts (a restart is needed to change it).
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CREATURE_CHASE_REACH", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ["on", "off"] -> config :bezgelor_world, creature_chase_reach: value == "on"
-  value -> raise "CREATURE_CHASE_REACH is not on or off: #{inspect(value)}"
-end
-
 # CREATURE_CHASE_TERRAIN (on or off): a chasing creature's leg follows the ground where it rises over the straight
 # line (BezgelorWorld.Zone.ChaseTerrain). Off unless on. Needs the terrain files (BEZGELOR_TERRAIN_DIR).
 case config_env() != :test &&
@@ -491,13 +452,6 @@ case config_env() != :test &&
 
   value ->
     raise "CREATURE_CHASE_TERRAIN is not on or off: #{inspect(value)}"
-end
-
-# CREATURE_SNARE (on or off): a snared creature chases slower (BezgelorWorld.Zone.CreatureCombat). On unless off.
-case config_env() != :test && String.downcase(String.trim(System.get_env("CREATURE_SNARE", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ["on", "off"] -> config :bezgelor_world, creature_snare: value == "on"
-  value -> raise "CREATURE_SNARE is not on or off: #{inspect(value)}"
 end
 
 # LOGOUT_COUNTDOWN_SECONDS: how long a logout outside a capital or a residence waits. Unset keeps

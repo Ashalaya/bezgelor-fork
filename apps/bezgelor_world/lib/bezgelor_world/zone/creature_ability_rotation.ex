@@ -117,15 +117,14 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   leash was anchored on the caster, and the player's client held the player within the length of
   the caster's position: a Shoveljaw Boulderback that dug into the ground took the player under the
   terrain with it. So such an ability is held back when its anchor is not placed: when the unit is
-  no Creature2, or when `config :bezgelor_world, :creature_tether_anchors, false` (the stopgap of
-  1.1.5, `Zone.TetherAnchors.enabled?/0`). Designed (docs/design/designed-values.md). A Tether whose
+  no Creature2. Designed (docs/design/designed-values.md). A Tether whose
   row names no unit (Tether Mine's 193) is anchored on its trap or caster as before.
   """
   @spec anchor_missing?(map()) :: boolean()
   def anchor_missing?(spell4) do
     case Tether.anchor_creature(spell4.id) do
       0 -> false
-      unit -> not (TetherAnchors.enabled?() and TetherAnchors.placeable?(unit))
+      unit -> not TetherAnchors.placeable?(unit)
     end
   end
 

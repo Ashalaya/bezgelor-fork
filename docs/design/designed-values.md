@@ -506,9 +506,8 @@ Within each area the most gameplay-relevant entries come first.
   the row the Snare names; Chill's tooltip, text 405870, prints it as the Movement Speed it takes off). Ours: the
   strongest Snare counts (they do not add up), never under 0.5 m a second. The chase of a fight is slowed, and a snared
   pet's follow of its owner too, which goes through the same chase; a patrol, a wander, the walk home and a script's
-  move are not. A Snare with no row slows nothing. On by default (the owner's decision, 2026-12-08). Where:
-  `BezgelorWorld.Zone.CreatureCombat`, `Spell.AuraEffects`. Switch: `CREATURE_SNARE=off`, or `config :bezgelor_world,
-  :creature_snare, false`. Status: client (the share), designed (the rest), not checked in a client.
+  move are not. A Snare with no row slows nothing. The owner's decision, 2026-12-08. Where:
+  `BezgelorWorld.Zone.CreatureCombat`, `Spell.AuraEffects`. Status: client (the share), designed (the rest), not checked in a client.
 
 - **Proc trigger 249 is an attack on the holder glancing** (2026-12-08). No source names the trigger; the tooltips of
   its rows do: Feedback and Atomic Spear are "Usable after Glancing an attack" (texts 369389, 231502), Plasma Wall's
@@ -1024,10 +1023,8 @@ Within each area the most gameplay-relevant entries come first.
   old one's place), and anchors the Tether on it as a cast's `origin_unit` anchors it (PR 864). It
   goes, and the Tether ends, when it is destroyed, when the Tether ends, when the caster dies or
   leaves the fight, and when the player dies or leaves the zone (checked each creature tick). Scripted
-  casts that name their unit (Invulnotron) are not changed. `config :bezgelor_world,
-  :creature_tether_anchors, false` (`CREATURE_TETHER_ANCHORS`, `/c creature tether stopgap`)
-  brings back the stopgap of 1.1.5: such an ability is held back
-  (`CreatureAbilityRotation.anchor_missing?/1`), as it is either way when the unit is no Creature2.
+  casts that name their unit (Invulnotron) are not changed. Such an ability is held back
+  (`CreatureAbilityRotation.anchor_missing?/1`) when the unit is no Creature2.
   Basis: the table rows (the unit, its length and faction) and Spell4Missile 53275 (a 30 m/s client
   missile to the target) for the place; the place at the target with no offset, the level, the
   flags, the one-per-player cap and the ends are guesses; how retail placed and ended it is not
@@ -1214,8 +1211,7 @@ Within each area the most gameplay-relevant entries come first.
   not evading, that the faction rules let the owner fight), not the faction rule alone. Before, a bot fired at
   the objects a player clicks to use: the Exile Supply Crates of Scattered Supplies (reports 1711, 1510), Transmat
   Terminals, mailboxes, bank Depositrons and invisible field units (2,236 spawn keys, 14,373 spawns, of every
-  captured spawn and both player factions). Switch: `config :bezgelor_world, pets_attack_only_damageable: false`.
-  Where: `zone/pets.ex` `owner_may_hurt?/2`. Status: designed (owner's call).
+  captured spawn and both player factions). Where: `zone/pets.ex` `owner_may_hurt?/2`. Status: designed (owner's call).
 - **A creature's spell with no telegraph whose effects target "telegraph"
   hits its primary target** (the Bruiser Bot's Crush channel, targetFlags 4,
   no Spell4Telegraph row). NF would hit nothing; players keep the strict
@@ -1755,10 +1751,6 @@ Within each area the most gameplay-relevant entries come first.
   of their own reach and a melee player's. Where:
   `Script.EncounterSpec.engage_range/1`, script flag `engage_range`. Status:
   designed.
-- **The creature chase and reach are switchable** (`config :bezgelor_world, :creature_chase_reach`, env
-  `CREATURE_CHASE_REACH=on|off`, default on). Off restores the chase, the reach and the keep-pace from before PR 865
-  (whole hit radii, the model's attack range, the aim led whatever way the target walks); the snare applies either
-  way. Basis: the owner's decision to take PR 865 for the 1.2.0 release with a way back. Status: designed.
 - **A chase leg follows rising ground** (`config :bezgelor_world, :creature_chase_terrain`, env
   `CREATURE_CHASE_TERRAIN=on|off`, default off). A straight leg runs inside a hill; with the switch on, the line is
   sampled about every 3 m (at most 12 heights a leg) and lifted onto the terrain where the ground is higher, as a
@@ -1871,8 +1863,7 @@ Within each area the most gameplay-relevant entries come first.
   dropped loot and, hit by an area attack, fought back), three Grim Slave Pen
   fence walls, an Auroria forge door, an Augmentor, a Celestion Science Bot and
   three Drusera Apparitions. The three Eldan floor pod spawners of 4987 are path
-  scan units and are left alone. Setting `:scene_props_unit_objects` (default
-  true, SCENE_PROPS_UNIT_OBJECTS); false keeps the old rule. Status: designed.
+  scan units and are left alone. Status: designed.
 - **Quest NPCs and guessed kill stand-ins do not start fights.** A service NPC
   (it gives or receives quests, or sells) and a designed spawn of role "kill"
   placed by a guess (its objective has no marker: beside the quest giver, or in
@@ -1988,8 +1979,8 @@ Within each area the most gameplay-relevant entries come first.
   fight while it is hit, and does not run after them (an unscripted, unsummoned
   unit of one side with no swing and no ability; on 1.1.5 that is 2,049 captured
   spawns and 81 designed quest NPCs; summons and units hostile to both keep the
-  chase, retail's movement for them not being known; reports 913 and 1238;
-  switch: `config :bezgelor_world, no_attack_stands: false`). A display that draws an object makes it an object, except a
+  chase, retail's movement for them not being known; reports 913 and 1238).
+  A display that draws an object makes it an object, except a
   summoned unit, which still joins its summoner's fight. The link was
   checked against the rows that name both: 31,449 of 33,947 (92.6 %) give the
   same attack. Which creatures retail armed is not in the client tables. Its run
@@ -4882,8 +4873,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the Spatial Anomaly (4526: 12535, 23393, 51201), Pack Kurg's second unit 56492 (4749), Sera Melfield 19720 (5014),
   the Stormseeker Arcanist 31223 (6588) and Myyn Longweed 46664 (8816). Only 19720 and 31223 change: the other five
   could not be hurt before. Walkers of other factions are unchanged. Basis: ours; the client shows a 219 unit
-  as neutral, so it may still offer the attack. Switch: `config :bezgelor_world, :escorts_protected, false`.
-  Where: `faction.ex` `protected_escort?/1`. Status: designed.
+  as neutral, so it may still offer the attack. Where: `faction.ex` `protected_escort?/1`. Status: designed.
 - **Coldburrow Cavern prisoners** (2026-12-01, reports 73, 81, 223; quest 3668, objective 4745): the three top-up
   Imprisoned Survivors stand 1.5 m from captured units (Skeech Scratcher 11910, Xenobite 15728, Xenobite Egg 12836)
   at their height, not on the 12 m ring round marker 8858, whose units players found inside the cave walls. Where:
@@ -11207,7 +11197,7 @@ as choices; only what we picked is here.
   or sprints leaves it behind with nothing that brings it back. A pet in combat, or one that holds a spot (a stay stance,
   a marker), never jumps. The placed pet's AI path is cleared, so it is not put back on the old path. Where: the public
   `BezgelorWorld.Zone.Pets.tick/2` and `BezgelorWorld.Zone.CreatureCombat.pet_tick/5` (module `zone/pets.ex`,
-  `zone/creature_combat.ex`); config `combat_pet_catch_up` (COMBAT_PET_CATCH_UP) and `combat_pet_catch_up_distance` (40.0). Status:
+  `zone/creature_combat.ex`); config `combat_pet_catch_up_distance` (40.0). Status:
   designed, to tune.
 - **A pet summoned before a teleport is summoned again in the new map**; it does
   not survive a relog or logout (NF the same). Where: `Connection` `{:vanity_pet, _}`,
@@ -15060,7 +15050,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   Default_Death; read from the model's sequence table), so in mode 0 his death resolved to Default_Stand and he
   stayed standing over his loot (owner, vm1). Retail's mode for these units is not captured (the capture has no
   movement type): **designed**, keyed on the client's flag. Owner memory: in retail he is a floating mob that
-  explodes at death. Turn off with `config :bezgelor_world, :hover_creature_mode, false`. Where:
+  explodes at death. Where:
   `ServerEntityCreate.creature_mode/2`. Status: designed. Affects 1,858 Creature2 rows (of 5,101 with 0x1000),
   of which 530 ids are referenced by our spawn data (4,514 spawn records); a ground model flagged 0x1000 falls back
   from the hover sequences to its ground ones (ModelSequence `FallBackID`), but it loses the client's Walk-mode
@@ -15076,8 +15066,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   instance runs on every tick. What waits: a lift with nobody aboard going back down and anything else the tick
   checks against the clock, at most 750 ms, with nobody there. Respawns, casts and every other timer are their own
   messages and are not touched. Why: on production (1.1.4, 2026-12-07) zone 1061/1 ticked 22,500 creatures four
-  times a second with no player, at a p95 of 54 ms, about a fifth of a core. `config :bezgelor_world,
-  :empty_zone_rest, false` turns it off.
+  times a second with no player, at a p95 of 54 ms, about a fifth of a core.
 
 ## Creature range queries (2026-12-09)
 
