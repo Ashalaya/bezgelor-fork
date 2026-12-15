@@ -297,6 +297,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_cinematic_state, CinematicHandler},
     # Weapons drawn or sheathed (NexusForever ClientToggleWeaponsHandler)
     {:client_toggle_weapons, BezgelorWorld.Handler.ToggleWeaponsHandler},
+    # GameLib.ReplayLevelUp (NexusForever ClientReplayLevelHandler)
+    {:client_replay_level_request, BezgelorWorld.Handler.ReplayLevelHandler},
     # Loot (not handled in NexusForever; BezgelorWorld.Zone.Loot)
     {:client_loot_item, LootHandler.LootItem},
     {:client_loot_vacuum, LootHandler.Vacuum},
