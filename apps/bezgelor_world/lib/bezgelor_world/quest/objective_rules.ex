@@ -1165,13 +1165,25 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # ("Wait as the Teleporter is constructed", Horizon 6959, 13760, is done by its construction's script,
   # `BezgelorWorld.Scripts.HorizonTeleporter`, not by coming up to the invisible Building Teleporter 36601.)
 
+  # Steps to watch a scene retail's server script played, done by being at it, on the same terms as the
+  # construction wait above. "Watch Mitsy feed Wiggles the medicine" (Splorg Sniffles 5063, 7315; GitHub
+  # #1960, report 2549): ActivateEntity on TargetGroup 7599, the personal-phase Mr. Wiggles "Happy
+  # Vignette" 20499 (no activate spell, no gossip), sequential after "Return to Mitsy" (7314). Its
+  # designed spawn stands on the step's marker beside Mitsy (WorldLocation2 14794), and nothing completed
+  # the step. Reach 10 m, ours: the scene is watched from where Mitsy is talked to (her captured spawn
+  # stands 2.8 m from Wiggles', the personal-phase one 5 m). Our choice, not retail evidence
+  # (docs/design/designed-values.md, Quests).
+  @watch_units %{7_315 => {20_499, 10.0}}
+
   @designed_reaches Map.new(Map.values(@designed_approach_units))
 
-  defp approach_reach(creature_id), do: @designed_reaches[creature_id] || @approach_reach
+  @watch_reaches Map.new(Map.values(@watch_units))
+
+  defp approach_reach(creature_id),
+    do: @designed_reaches[creature_id] || @watch_reaches[creature_id] || @approach_reach
 
   defp designed_approach_unit?(creature_id),
-    do:
-      Map.has_key?(@designed_reaches, creature_id)
+    do: Map.has_key?(@designed_reaches, creature_id) or Map.has_key?(@watch_reaches, creature_id)
 
   # Steps done by standing in their unit, only while that step is the open one, by creature:
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is

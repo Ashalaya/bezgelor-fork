@@ -4073,6 +4073,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   sent to the player at once, not at their next view sync, which only runs as they move. From 2026-12-08 to
   2026-12-11 the step was done by coming within 12 m of 36601 instead (the reports stood 0.8 to 10.8 m from it), which a player who waited without moving never got. Where: `Scripts.HorizonTeleporter`. Status: reference (the 5 s and that no
   move is needed: the recording); designed (the zone entry).
+- **The watch of Splorg Sniffles** (2026-12-13, GitHub #1960, report 2549): "Watch Mitsy feed Wiggles the medicine"
+  (5063, 7315, sequential after "Return to Mitsy", 7314) is ActivateEntity on TargetGroup 7599, the personal-phase
+  Mr. Wiggles "Happy Vignette" 20499: no activate spell, no gossip, and retail played the scene by server script, so
+  nothing completed it. It is done by being within Wiggles' hit radius plus 10 m once Mitsy has been talked to; his
+  designed spawn stands on the step's marker beside Mitsy (WorldLocation2 14794). The reach is keyed by objective in
+  `@watch_units` (`Quest.ObjectiveRules`). No scene is played. No switch. Where:
+  `Quest.ObjectiveRules.approach_unit?/1`, `approach_reach/1`. Status: designed, not checked in a client.
 - **The mount quests' second receiver** (2026-12-08, reports 710, 1758, 1919, 1931): Crankshaft 75901 (10611) and
   Throttle 75902 (10613) also stand on their quest's alternate receiver location (Quest2
   `worldLocation2IdAltReceiver00`: WorldLocation2 53249 and 53263), beside the course of the last step, in
