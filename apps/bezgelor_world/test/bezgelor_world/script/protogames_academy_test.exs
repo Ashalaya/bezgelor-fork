@@ -156,6 +156,17 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert {Launcher, _} = Registry.lookup(:creature, launcher["creature_id"]) |> Enum.find(&(elem(&1, 0) == Launcher))
     end
 
+    # Playtest 2026-12-09: Seek-N-Slaughter's Homing Missile, cast by a hazard of faction 691 (not friendly to him),
+    # hit him as well as the players. The bosses' hazards are on their side ("owner": the boss's faction).
+    test "the bosses' hazards are on their side: they spare the boss" do
+      # Its bosses lend their spawned units difficulty and stats (opt-in: no other dungeon sets it).
+      for boss <- @bosses, do: assert(spec_for(boss).helpers_inherit, "#{boss} does not set helpers_inherit")
+
+      for boss <- @bosses, %{hazard: %{} = h} <- spec_for(boss).abilities do
+        assert h.faction == "owner", "a hazard of #{boss} (#{h.creature}) has faction #{inspect(h.faction)}"
+      end
+    end
+
     test "difficulty maps resolve per creature: interrupt armor, spells, cast times, thresholds" do
       assert spec_for(@invulnotron).moo_spell == 76_107 and spec_for(@gromka).moo_spell == 76_204 and spec_for(@iruki).moo_spell == 76_303
       # (-1 is armor that cannot be broken: Invulnotron's outside his casts)
@@ -215,7 +226,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert Enum.map(spec_for(@iruki).phases, & &1.health_below) == [100.0, 66.0, 33.0]
     end
 
-    test "tuning: the archived Jabbithole health, eight times on veteran, and a 0.08 damage scale on normal (the same finding as #169)" do
+    test "tuning: the archived Jabbithole health, eight times on veteran, and no damage scale (retail footage at level 10 matches the client's own damage)" do
       for {normal, vet, health} <- [
             {@invulnotron, @invulnotron_vet, 49_350},
             {@gromka, @gromka_vet, 65_690},
@@ -226,11 +237,14 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
             {@wrathbone, @wrathbone_vet, 130_690}
           ] do
         v_health = health * 8
-        assert %{"normal" => %{health: ^health, damage_scale: 0.08}, "veteran" => %{health: ^v_health}} = spec_for(normal).tuning
+        assert %{"normal" => %{health: ^health, damage_scale: nil}, "veteran" => %{health: ^v_health}} = spec_for(normal).tuning
         assert spec_for(vet).tuning == spec_for(normal).tuning
       end
 
-      for a <- spec_for(@gromka_vet).abilities, a.hazard, do: assert(a.hazard.damage_scale == 0.08)
+      for a <- spec_for(@gromka_vet).abilities, a.hazard, do: assert(a.hazard.damage_scale == nil)
+      assert spec_for(@iruki).extra["meteor_fire"]["damage_scale"] == nil
+      for id <- [@invulnotron, @gromka, @iruki], do: assert(get_in(spec_for(id).extra, ["cycle", "fail_share"]) == [0.5])
+      for id <- [@invulnotron_vet, @gromka_vet, @iruki_vet], do: assert(get_in(spec_for(id).extra, ["cycle", "fail_share"]) == [1.0])
     end
 
     test "Level 1: the exits, the start, no lockout, one boss per phase and the loot tier of a group boss" do
@@ -509,6 +523,10 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   defp aura_ids(zone, guid), do: for({_, a} <- Map.get(Instance.get_creature(zone, guid), :auras) || %{}, do: a.spell4_id)
   defp casts_at_spawned(zone), do: for({_, cast} <- actions(zone), {:spawned, _} <- [elem_or(cast, 1)], match?({:cast, _, _, _}, cast) or match?({:cast, _, _, _, _}, cast), do: elem(cast, 2))
   defp shard_moves(zone), do: for({_, {:move_to, :self, {_, _, _} = to, 4.0}} <- actions(zone), do: to)
+  # (casts of his own at a unit he spawned: Wrathbone's Magma Rock)
+  defp thrown_at_spawned(zone),
+    do: for({_, {:cast, :self, spell, {:spawned, _}}} <- actions(zone), do: spell)
+
   defp elem_or(tuple, i) when is_tuple(tuple) and tuple_size(tuple) > i, do: elem(tuple, i)
   defp elem_or(_, _), do: nil
   # Gromka's totems' flame: each totem's one held cast (`repeat_ms`), and any other cast of it
@@ -680,7 +698,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert player_health(zone, player) == before
     end
 
-    test "a cast that completes wipes the group; the map script hears of it" do
+    test "a cast that completes takes half of everyone's maximum health; the map script hears of it" do
       capture_events()
       spec = quick(spec(@invulnotron, abilities: []))
       {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
@@ -690,7 +708,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       trigger(zone, script_name(zone, guid), :on_timer, [:cycle_end, nil])
       assert_action(zone, {:signal, :map, "shield_failed", %{"boss" => "invulnotron"}})
       assert_receive {:encounter_event, :mechanic, %{mechanic: "shield", outcome: "failed"}}, 2_000
-      assert eventually(fn -> player_health(zone, player) <= 0 and player_health(zone, other) <= 0 end, 3_000), "the first completed cast did not kill everyone"
+      # retail footage: a level 10 Warrior lost 2,025, about half his health (fail_share 0.5, not reduced by armor)
+      halved? = fn p -> h = player_health(zone, p); h > 0 and h <= div(@sturdy, 2) and h > div(@sturdy, 2) - 1_000_000 end
+      assert eventually(fn -> halved?.(player) and halved?.(other) end, 3_000), "the first completed cast did not take half"
     end
 
     test "every later cast begins when the Moment of Opportunity ends, whatever his health, and pushes the group back; above a third of his health it tethers, and the tether does not end by itself" do
@@ -1089,13 +1109,13 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert flames_held(zone) == 14 and flames_cast(zone) == 0, "the flame was cast again"
     end
 
-    test "a Shield and Destroy that completes wipes the group" do
+    test "a Shield and Destroy that completes takes half of the group's health" do
       spec = quick(spec(@gromka, abilities: []))
       {zone, player, guid} = fight(@gromka, spec, {0.0, 0.0, 0.0}, {30.0, 0.0, 0.0}) |> pull()
       assert eventually(fn -> 76_201 in casts(zone) end, 4_000)
       trigger(zone, script_name(zone, guid), :on_timer, [:cycle_end, nil])
       assert_action(zone, {:signal, :map, "shield_failed", %{"boss" => "gromka"}})
-      assert eventually(fn -> player_health(zone, player) <= 0 end, 3_000), "the first completed cast did not kill"
+      assert eventually(fn -> h = player_health(zone, player); h > 0 and h <= div(@sturdy, 2) end, 3_000), "the first completed cast did not take half"
     end
 
     for speed <- [8.0, 25.0] do
@@ -1452,7 +1472,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert MapSet.size(places) == 2
     end
 
-    test "as Annihilate ends Shield and Destroy (15 s, armor 2) and Meteor Fire begin together; a cast that completes wipes the group" do
+    test "as Annihilate ends Shield and Destroy (15 s, armor 2) and Meteor Fire begin together; a cast that completes takes half of the group's health" do
       {zone, player, guid} = iruki_fight()
       Process.sleep(500)
       assert meteors(zone) == 0, "Meteor Fire before the first Annihilate"
@@ -1464,7 +1484,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert meteors(zone) == 1, "no Meteor Fire with it"
 
       trigger(zone, script_name(zone, guid), :on_timer, [:cycle_end, nil])
-      assert eventually(fn -> player_health(zone, player) <= 0 end, 3_000), "a completed Shield and Destroy did not kill"
+      assert eventually(fn -> h = player_health(zone, player); h > 0 and h <= div(@sturdy, 2) end, 3_000), "a completed Shield and Destroy did not take half"
     end
 
     test "Meteor Fire: the circle follows its player, stops, the meteor lands there and the ground hurts whoever stands in it until the field is gone" do
@@ -2289,14 +2309,14 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
              "his pace: #{inspect(Map.get(Instance.get_creature(zone, guid), :chase_pace))}"
     end
 
-    test "Botherbots: one 10 s after the pull, at the walls, with the DANGER warning and Phineas's line; two more as each Moment of Opportunity ends, with More Botherbots arrive" do
+    test "Botherbots: two 10 s after the pull, at the walls, with the DANGER warning and Phineas's line; three more as each Moment of Opportunity ends, with More Botherbots arrive" do
       capture_events()
       {zone, player, guid} = super_fight(first_ms: :data, moo_ms: 300)
       assert_action(zone, {:timer, :first_bots, 10_000})
       assert botherbots(zone) == []
 
       trigger(zone, script_name(zone, guid), :on_timer, [:first_bots, nil])
-      assert eventually(fn -> length(botherbots(zone)) == 1 end, 3_000), "no first Botherbot: #{inspect(script_errors(zone), limit: 3)}"
+      assert eventually(fn -> length(botherbots(zone)) == 2 end, 3_000), "no first Botherbots: #{inspect(script_errors(zone), limit: 3)}"
       # (the test room: a square of 40 m about {0, 0, 0}; a Botherbot keeps 2.5 m from a wall)
       for %{entity: %{position: {x, _, z}}} <- botherbots(zone), do: assert_in_delta(max(abs(x), abs(z)), 37.5, 0.5, "not at a wall")
       assert_receive {:encounter_event, :mechanic, %{mechanic: "botherbots", outcome: "first"}}, 2_000
@@ -2307,9 +2327,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       # His shield brings none; the end of his Moment of Opportunity does.
       _ = super_shielded(zone, player, guid, 70)
       Process.sleep(300)
-      assert length(botherbots(zone)) == 1
+      assert length(botherbots(zone)) == 2
       trigger(zone, script_name(zone, guid), :on_signal, [:generator_down, nil])
-      assert eventually(fn -> length(botherbots(zone)) == 3 end, 3_000), "no Botherbots as his Moment of Opportunity ends"
+      assert eventually(fn -> length(botherbots(zone)) == 5 end, 3_000), "no Botherbots as his Moment of Opportunity ends"
       assert_receive {:encounter_event, :mechanic, %{mechanic: "botherbots", outcome: "more"}}, 2_000
       assert alerts(zone) == [635_016, 635_017]
       assert length(for({_, {:say, {:creature_id, 68_342}, {:line, _}}} <- actions(zone), do: :said)) == 1, "Phineas says his line again"
@@ -2441,7 +2461,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert eventually(fn -> pillars(zone) == [] end, 1_000), "the pillar stays"
       hold(zone, guid, {gx + 3.0, gy, gz}, 1_000)
       refute_received {:creature_spell, 76_981, _}, "the pillar exploded twice"
-      refute_received {:creature_spell, 77_139, _}
+      # its explosion hurts the players (Explosion 77139, retail footage 2026-12-09), once
+      assert Enum.count(actions(zone), &match?({_, {:cast, :self, 77_139, :self}}, &1)) == 1
       assert eventually(fn -> 77_001 not in aura_ids(zone, guid) end, 2_000), "the Super ProtoShield aura stays"
       assert script_errors(zone) == []
     end
@@ -2512,8 +2533,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       {:ok, %{position: at}} = Instance.get_entity(zone, player)
       flush_spells = fn flush -> receive do: ({:creature_spell, _, _} -> flush.(flush)), after: (0 -> :ok) end
       flush_spells.(flush_spells)
-      hold(zone, hd(guids), at, 1_000)
-      assert hits?(77_081, player, 1_000), "Smashy did not hit the player in its circle"
+      # (Smashy strikes every 2 s, both circles at once)
+      hold(zone, hd(guids), at, 2_500)
+      assert hits?(77_081, player, 2_500), "Smashy did not hit the player in its circle"
       assert script_errors(zone) == []
     end
 
@@ -2565,7 +2587,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     test "a wipe takes his pillar and his Botherbots away, and the next pull starts unshielded" do
       {zone, player, guid} = super_fight(first_ms: 100)
       _ = super_shielded(zone, player, guid)
-      assert eventually(fn -> length(botherbots(zone)) == 1 end, 3_000)
+      assert eventually(fn -> length(botherbots(zone)) == 2 end, 3_000)
 
       trigger(zone, script_name(zone, guid), :on_evade, [])
       assert eventually(fn -> pillars(zone) == [] and botherbots(zone) == [] end, 3_000), "the pillar or the Botherbots stay after a wipe"
@@ -2624,23 +2646,32 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert_receive {:encounter_event, :mechanic, %{mechanic: "ground_and_pound", outcome: "interrupted"}}, 2_000
     end
 
-    test "Magma Rock: the circle falls on a player from a unit, then eight Magma Shards fly outward" do
+    test "a Magma Shard flies along the angle Wrathbone gives it, outward from where the rock landed" do
+      for n <- 0..7 do
+        a = 2 * :math.pi() * n / 8
+        {x, _, z} = Shrapnel.destination({0.0, 0.0, 0.0}, Shrapnel.yaw_for(a))
+        assert_in_delta :math.atan2(z, x), :math.atan2(:math.sin(a), :math.cos(a)), 0.001
+      end
+    end
+
+    test "Magma Rock: he throws the rock at a unit in front of him, then eight Magma Shards fly outward" do
       spec = spec(@wrathbone, abilities: ["Magma Rock"], first: 150, every: 60_000)
       extra = [{:creature, [68_095], Shrapnel, nil}]
       {zone, _player, _guid} = fight(@wrathbone, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, extra: extra) |> pull()
-      assert eventually(fn -> 76_999 in casts_at_spawned(zone) end, 4_000), "Magma Rock from a unit on the player"
+      assert eventually(fn -> 76_999 in thrown_at_spawned(zone) end, 4_000), "Magma Rock thrown by him at a unit"
+      refute 76_999 in casts_at_spawned(zone), "the unit cast Magma Rock itself"
       assert 68_086 in spawned_ids(zone)
       assert eventually(fn -> length(Enum.filter(spawned_ids(zone), &(&1 == 68_095))) == 8 end, 9_000), "eight shards"
       assert eventually(fn -> 77_004 in casts(zone) end, 4_000), "a shard casts its circle"
 
-      # #2068: the shards stood still. Each flies outward, 24 m (4 m/s for 6 s) from where the rock landed, each its own
+      # #2068: the shards stood still. Each flies outward, 40 m (4 m/s for 10 s, `Shrapnel`) from where the rock landed, each its own
       # way: the rock is gone when they come, so the way out is the one Wrathbone spawns each shard facing.
       shards = for {_, {:spawn, 68_095, {x, _, z}, _}} <- actions(zone), do: {x, z}
       {cx, cz} = {Enum.sum(for {x, _} <- shards, do: x) / 8, Enum.sum(for {_, z} <- shards, do: z) / 8}
       assert eventually(fn -> length(shard_moves(zone)) == 8 end, 4_000), "eight shards set off"
 
       outward = for {x, _y, z} <- shard_moves(zone), do: {x - cx, z - cz}
-      assert Enum.all?(outward, fn {dx, dz} -> abs(:math.sqrt(dx * dx + dz * dz) - 26.0) < 0.5 end), inspect(outward)
+      assert Enum.all?(outward, fn {dx, dz} -> abs(:math.sqrt(dx * dx + dz * dz) - 42.0) < 0.5 end), inspect(outward)
       assert length(Enum.uniq_by(outward, fn {dx, dz} -> round(:math.atan2(dx, dz) * 100) end)) == 8
     end
 

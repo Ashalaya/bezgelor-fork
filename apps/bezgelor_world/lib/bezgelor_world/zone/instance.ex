@@ -5101,7 +5101,8 @@ defmodule BezgelorWorld.Zone.Instance do
       state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 
-      if node?, do: state, else: grant_kill_experience(state, guid, creature)
+      # (a kit unit with `"loot": "none"` gives no experience, and so no OmniBits: `Loot.rewardless?/2`)
+      if node? or Loot.rewardless?(state, creature_id), do: state, else: grant_kill_experience(state, guid, creature)
     end)
   end
 

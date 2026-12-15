@@ -19,6 +19,9 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
   @world 3173
   @wrathbone 67_944
   @flameling 67_977
+  # Gromka's Fire Totem: instance trash (`role: "trash"`) without `"loot": "none"`, and Group Prime like the
+  # Flameling, so the loot profile takes it to group trash the same way.
+  @fire_totem 67_609
   @position {-15_808.7, -900.04, -29_596.8}
 
   setup do
@@ -112,6 +115,9 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, flameling, me, 100)
     assert items(ctx.pid, flameling) == [], "a Flameling dropped boss loot: #{inspect(items(ctx.pid, flameling))}"
 
+    # nothing at all, not even junk or money (retail: a tester, 2026-12-09; the data's "loot": "none")
+    assert Instance.loot_list(ctx.pid).drops |> Enum.filter(&(&1.owner == flameling)) == []
+
     boss = spawn_creature(ctx.zone, @wrathbone)
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, boss, me, 100)
     assert [%{drop: %{quality: 4}}] = items(ctx.pid, boss)
@@ -126,9 +132,10 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
 
     me = join(ctx.zone, player("Summoned", level: 10))
 
-    loose = spawn_creature(ctx.zone, @flameling)
+    # (the control is not a Flameling: its `"loot": "none"` makes it drop nothing anywhere, summoned or not)
+    loose = spawn_creature(ctx.zone, @fire_totem)
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, loose, me, 100)
-    assert drops(ctx.pid, loose) != [], "a Flameling with no summoner drops as trash"
+    assert drops(ctx.pid, loose) != [], "a Fire Totem with no summoner drops as trash"
 
     summoner = spawn_creature(ctx.zone, @wrathbone)
     add = spawn_creature(ctx.zone, @flameling, summon: summoner)

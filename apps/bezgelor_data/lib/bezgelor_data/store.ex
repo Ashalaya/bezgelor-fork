@@ -1710,6 +1710,18 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
+  The prerequisite every unit a Spell4's area takes must meet (Spell4 `prerequisiteIdAoeTarget`:
+  Super-Invulnotron's Pillar - Damage 77139, players only); `nil` when it names none.
+  """
+  @spec spell4_aoe_target_prerequisite(non_neg_integer()) :: pos_integer() | nil
+  def spell4_aoe_target_prerequisite(spell4_id) do
+    case get(:spell4_aoe_targets, spell4_id) do
+      {:ok, %{prerequisiteIdAoeTarget: id}} when is_integer(id) and id > 0 -> id
+      _ -> nil
+    end
+  end
+
+  @doc """
   A CCStateAdditionalData row (the id a CCStateSet effect names in `dataBits07`): `ccStatesId`,
   `dataInt00`..`dataInt04`, `dataFloat00`..`dataFloat04`. `nil` when there is none or the table
   is missing.

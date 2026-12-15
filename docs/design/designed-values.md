@@ -305,6 +305,36 @@ Within each area the most gameplay-relevant entries come first.
   flagged `target_vulnerable` in the combat log. Basis: the MoO spells'
   tooltip "takes 50% extra damage" (client strings 473960/1). Where:
   `calculate/4`. Status: from the client.
+- **A share of the target's health pierces as much armor as its own row says** (parameter type 7, 19 or 21: target
+  maximum, current or missing health; the Damage row's `dataBits04`, a float, read as its armor pierce). Basis:
+  reference (retail footage of Protogames Academy, a level 10 character with 4,730 health and 35.84% mitigation:
+  Invulnotron's failed Shield and Destroy 76164, 50% with pierce 1.0, took 2,289, the full share; Super-Invulnotron's
+  pillar Explosion 77139, 50% with no pierce, took 1,116 + 371 shield = 1,487, the share less mitigation, 1,517;
+  Bomb-O-Tron's 75% landed at its full share, a tester's reading of a retail recording, 2026-12-09), derived (58
+  ability tooltips call `dataBits04` armor pierce). Only health-share rows read it: 1,404 Damage rows hold 1.0, and
+  ordinary hits are not seen to ignore armor. Variance, glance and the shield's share still apply. Where:
+  `Spell.DamageCalculator.row_pierce/1`, `calculate/4`. Status: reference.
+- **A unit an encounter's creature spawns takes its owner's difficulty** (script flag `difficulty`, read by
+  the Difficulty prerequisite, type 143). Basis: derived (spawned units' rows gated by difficulty, such as
+  Homing Missile 76304 and Magma Rock and Shards 77003 / 77006, did nothing without it; Protogames Academy
+  playtest, 2026-12-09). Opt-in: only an owner whose encounter data sets `helpers_inherit` (Protogames Academy) passes
+  it on, with the flag, so a rock's shards take it too; elsewhere a spawned unit keeps none, as before (Skullcano's
+  Molten Torrent beams would gain their difficulty-gated second hit, review of 2026-12-12). Where: `Zone.ScriptHooks`
+  `inherit_difficulty/3`. Status: designed.
+- **An area spell takes only units that meet its AoE target prerequisite** (Spell4 `prerequisiteIdAoeTarget`), when
+  every condition of it has a rule (`Spell.Prerequisite.handled?/1`; otherwise the units it took before). Basis:
+  derived (Super-Invulnotron's Pillar - Damage 77139 names one that takes players; it hit his Energized Generator
+  for 5,880 in a playtest, 2026-12-09). Only for a creature's cast: 55 class spells name one too (Stalker Pounce, Nano
+  Field, Spellslinger Affinity, Esper Mirage's heal) and keep the units they took before until tested on their own.
+  Where: `Spell.AoeTargets` (`required_prerequisite/2`). Status: designed.
+- **An encounter hazard of faction "owner" takes its boss's faction**, so it spares the boss and the boss's adds.
+  Protogames Academy's hazards are all "owner": the invisible casters' faction 691 is not friendly to the bosses,
+  and Seek-N-Slaughter's Homing Missile hit him (playtest, 2026-12-09). Basis: designed. Where: `Script.Encounter`
+  (`hazard_faction/2`), the data's `hazard.faction`. Status: designed.
+- **A creature's self-cast with no telegraph takes its AoE targets round it for Blade-Wind's Shock 40599,
+  Wrathbone's Ground and Pound 76742 / 82381 and Super-Invulnotron's Pillar - Damage 77139.** Basis: derived
+  (the spells have no telegraph and target areas round the caster; they hit nobody otherwise). Where:
+  `Spell.Caster` `@round_caster_spells`. Status: designed.
 - **Rating percentages are kept within 0 and their formula's cap**; crit
   severity is at least 100%; ShieldMitigationMax is used within 0-100%.
   NF caps only the top, so a debuffed (negative) glance amount or shield
@@ -2672,6 +2702,9 @@ table or NF data has drop rates) and **to tune**.
   be `defeated_by`, since one of them dying would defeat the encounter). Where: `Zone.Loot`
   (`summoned_add?/2`), `Zone.ScriptHooks` (`spawn/6`), `test/loot/instance_adds_loot_test.exs`,
   `test/bezgelor_world/script/spawn_summoner_test.exs`. Status: designed.
+- **A kit unit whose instance entry says `"loot": "none"` drops nothing at all** (no gear, junk, materials or
+  money). Protogames Academy's Flamelings (67977 / 71229). Basis: reference (a tester's retail memory, 2026-12-09:
+  the Flamelings dropped nothing). Where: `Zone.Loot` (`instance_add/2`, `lootless/1`). Status: reference.
 - **Credits per kill:** 1.25 x level^2 x Creature2Difficulty
   `clusterContributionValueDifficulty`, +-25%, at least 1 copper (about 9 copper
   for a level 3 Challenger, 1 silver at 10, 25 silver at 50; a level 20 dungeon
@@ -12958,21 +12991,33 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   reference.
 - **Veteran health is 8 times normal.** Basis: guess (no veteran figure was found; the same ratio as Stormtalon's
   Lair on the same archive, 135,345 at level 20 and 1,115,109 at level 50). Status: guess, to tune.
-- **Normal damage scale 0.08.** Basis: GitHub #169 (the client's CreatureLevel x Group Prime damage kills a
-  level-appropriate group within seconds); veteran untuned. Hazard units that stand for a boss's attack carry the
-  same scale (`hazard.damage_scale`). Status: designed.
-- **Kit health: Fire Totem 40,000 (invulnerable), Bomb-O-Tron 5,000, Frost Machine 40,000, Melee Mech 3,500,
-  Botherbot 6,000, Energized Generator 12,000, Flameling 2,500; veteran 8 to 12 times.** Basis: guess (no figure
-  found; sized so that a group kills the bomb inside its 20 s fuse). Where: `trash` of the data. Status: guess.
+- **No damage scale: bosses, trash and hazards hit for the client's own damage (the 0.08 of GitHub #169 is gone
+  here); a unit a boss spawns without a rank of its own (Flame Waves, Meteor Fire, hazard casters) casts with the
+  boss's offensive stats.** Basis: reference (a tester's readings of a retail recording of a level 10 normal run,
+  2026-12-09: Meteor Fire 887-907, Flame Wave about 800-900 a tick, Icebox's Blast 549, consistent with a naked level 10
+  character on this server at full scale: 972, 885, 576). The 0.08 was tuned for the bot simulator, which has no
+  shields, AMPs or healing. Where: `tuning` of the data (none), `Zone.ScriptHooks` `inherit_offense/5` (only for a
+  boss whose encounter data sets `helpers_inherit`, which only this dungeon does, and whose damage-dealt multipliers are
+  not scaled down: other dungeons' hazards keep their own stats). Status: reference.
+- **Kit health: Fire Totem 40,000 (invulnerable), Bomb-O-Tron 5,000, Frost Machine 40,000, Melee Mech 7,300,
+  Botherbot 6,000, Energized Generator 12,000, Flameling 11,300; veteran 8 to 12 times.** Basis: reference for the
+  Melee Mech's normal 7,300 (retail footage of a level 10 run, 2026-12-09) and the Flameling's 11,300 (Jabbithole,
+  level 10, and retail footage), guess for the rest (no figure found;
+  sized so that a group kills the bomb inside its 20 s fuse). Where: `trash` of the data. Status: guess.
+- **Botherbots on normal: Smashy only.** Bothersome Blade (81965) is veteran: Smashy's veteran effect 215650
+  proxies it, and it is in no retail footage of a normal run (2026-12-09). Basis: derived. Where: `trash` of the
+  data. Status: designed.
 - **Shield and Destroy (Invulnotron, Gromka, Iruki): the shield makes the boss untouchable, 3 / 3 / 2 points of
   interrupt armor open for the cast, the interrupt that gets through cancels the cast (the Moment of
   Opportunity of the data).** Basis: derived (Shielded 76103 / 76202 / 76301: interrupt armor 3 / 3 / 2 and
   damage taken 0; MoO 76107 10 s, 76204 and 76303 5 s) and reference ([WG], [P0330]: 4 interrupts since 2016-03-30).
   The shield is a script flag, not the table's aura (the script cannot take an aura off a creature). Where:
   `Scripts.ProtogamesAcademy.Cycle`. Status: designed.
-- **A completed Shield and Destroy kills every player (Invulnotron, Gromka, Iruki), and the boss casts again 5 s (Iruki
-  6 s) later if anyone is left.** Basis: guess (a tester's review of reference videos, 2026-12-05: a missed cast is a
-  wipe; [WG]: "wipes the group"). Where: `extra.cycle.fail_share`. Status: guess.
+- **A completed Shield and Destroy takes half of every player's maximum health on normal and kills on veteran
+  (Invulnotron, Gromka, Iruki), not reduced by armor; the boss casts again 5 s (Iruki 6 s) later if anyone is left.**
+  Basis: reference (a tester's reading of a retail recording, 2026-12-09: a level 10 Warrior lost 2,025, about half
+  his health, to Invulnotron's) and derived (the veteran casts 81673, 81963 and 82272 deal 500% / 200% / 200% of
+  maximum health). Where: `extra.cycle.fail_share`. Status: reference.
 - **Invulnotron: the first cast 1 s after he appears, a plain cast; every later cast begins when the Moment of
   Opportunity ends (10 s, veteran 5 s), whatever his health, throws the group back (nobody is knocked down: they move again as
   soon as they land), and tethers above 33% of his health or disarms below it; the basic cast (76164) is not used.** Basis: guess (a tester's review
@@ -13186,7 +13231,7 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   under 25% in one Moment of Opportunity: one shield, a quadrant pillar and the middle one; either breaks it, and only
   that one goes: the other stays, his line to it too, until he dies or the group wipes; brought to it unshielded, it
   explodes and goes as any pillar does, 76981's own DespawnUnit row, and nothing else happens).
-  One Botherbot 10 s into the fight and two more as each Moment of Opportunity ends (one at the start, seven at the end),
+  Two Botherbots 10 s into the fight and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12: two at the start, then three),
   which stay: the first wave shows 635016 "DANGER! Botherbot defensive measures enabled!" in the urgent story panel and
   Phineas says 642042, each later one shows 635017 "More Botherbots arrive to make your life miserable!". Players do not
   destroy the pillar: it takes no damage and no spell takes it as a target. Smash and Pound, Blast and Kinetic Lance are
@@ -13216,6 +13261,11 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   the teleporter appears when he dies); designed (the middle). A boss tanked in the middle at 25% stands in the last pillar's
   field as it appears, and his shield breaks at once (a tester, 2026-12-10: never seen in the reference footage, taken as
   how it was). Where: `extra.pillars`. Status: guess.
+- **A pillar that goes off on him also hurts the players: he casts Explosion (77139, Pillar - Damage) as his shield
+  breaks; the safety net (no pillar) does not.** Basis: reference (retail footage, 2026-12-09: a level 10 player took
+  1,143 + 380 and 822 + 675, about half their health), derived (77139: the client's chain names it for the pillar;
+  its AoE target prerequisite takes players only, up to 20 in 200 m). Where: `Scripts.ProtogamesAcademy.SuperInvulnotron`
+  (`break_shield/5`). Status: reference.
 - **A pillar that went off on him goes 200 ms later.** Basis: derived (Pillar Explosion 76981's DespawnUnit row, delayTime
   200). Its explosion is 76981's own visual; a pillar left 1.5 s was set off three times by its field's 0.5 s ticks (a
   tester, 2026-12-10). Where: `Scripts.ProtogamesAcademy.SuperInvulnotron` (`pillar_gone`). Status: derived.
@@ -13236,11 +13286,12 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   (derived). Guess: that the Go every 250 ms restarted Smashy's visuals on the bot and kept its arm spin from showing as
   it ran (a tester, 2026-12-10). Where: `extra.bots`, `Scripts.ProtogamesAcademy.Botherbot`, `BezgelorCore.Arena`.
   Status: guess.
-- **A Botherbot's circle: Smashy (77081) cast once as it appears and held on, its damage every 250 ms on whoever is in the
-  6 m circle where the bot then is.** Basis: derived (Smashy: a 2 s cast whose circle TelegraphDamage 14244 ramps in over
+- **A Botherbot's circle: Smashy (77081) cast once as it appears and held on, its damage every 2 s on whoever is in
+  either of its two 6 m circles where the bot then is, both circles at once (a double hit).** Basis: derived (Smashy: a 2 s cast whose circle TelegraphDamage 14244 ramps in over
   the cast, then an endless spell, duration 0xFFFFFFFF, whose circle 14243 has no end time and sits on the caster,
   targetTypeFlags 1, and whose Damage row, tech 0.15, has tickTime 250; veteran adds Bothersome Blade 81965 every 2 s,
-  prerequisite 14893). Where: `Scripts.ProtogamesAcademy.Botherbot` (`repeat_ms`). Status: derived.
+  prerequisite 14893); reference (a tester on retail footage, 2026-12-10: always a double hit, and 250 ms hit far too
+  often; about every 2 s). Where: `Scripts.ProtogamesAcademy.Botherbot` (`repeat_ms`, `every_area`). Status: reference.
 - **The pillar's Electrical Field (78985) is held on from the moment it appears and looks who stands in it every 0.5 s.**
   Basis: derived (an endless spell), designed (the 0.5 s). Where: `Scripts.ProtogamesAcademy.Generator`. Status:
   designed.
@@ -13249,10 +13300,25 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   survivors detonate; the last phase at 12% is Inevitable Destruction (an 18 s cast, a bomb on every player, Growing Weary
   after).** Basis: derived (the spells and creatures), reference ([P0929]: the leap to the middle after each transition),
   guess (thresholds, counts, bombs). Where: `Scripts.ProtogamesAcademy.Wrathbone`, `.Flameling`. Status: guess.
+- **An endless spell's periodic Proxy row aimed at the units in its telegraphs (flag 0x2, no durationTime) proxies its
+  spell once per execution at the units then in the telegraphs, not as an endless aura on them; a script holds the spell
+  on with `repeat_ms` at the row's tickTime.** Basis: designed, as the endless spells' periodic Damage rows keep a single
+  hit (Wrathbone's Magma Shards 77004: as an aura, Magma Shard ticked on whoever the circle had touched once, however far
+  they ran, playtest 2026-12-09). Botherbots hold Smashy 77081 on the same way (endless; held on every 2 s, its cast time, not at its row's tickTime 250, which a tester found far too fast on
+  retail footage; the units in its 6 m circle; retail cast it once through [DNT] Forced Move 77084; a tester on retail footage: "Smashy permanent, also
+  while running"). Only a held cast (`repeat_ms`) is rewritten: 117 endless spells elsewhere carry such a row
+  (Skullcano's Molten Torrent 39391, class spells) and keep what they did before. Where: `Spell.Caster`
+  (held_area_proxy), `Scripts.ProtogamesAcademy.Shrapnel`, `.Botherbot`.
+  Status: designed.
 - **Ground and Pound: interrupt armor 2 (veteran 5) only during the channel (30 s, veteran 15 s).** Basis: derived (Spell4
   81837 "Ground and Pound IA"). Status: designed.
-- **Magma Shards: eight units at 4 m/s outward for 6 s, a 2 m circle every 1.5 s (the retail units moved along eight angles
-  for 10 s).** Basis: derived (77004-77031), guess (speed, length). Where: `Scripts.ProtogamesAcademy.Shrapnel`. Status: guess.
+- **Magma Shards: eight units at 4 m/s outward along eight fixed angles (the facing Wrathbone spawns each with) for 10 s, a
+  2 m circle (77004) held on from the impact (5 s after the rock's circle appears) until they go, which casts Magma Shard 77006 every 0.5 s at whoever stands in it.**
+  Basis: derived (77004-77031: eight angles, 10 s; 77004 is endless, its Proxy row 199992 ticks 77006 every 500 ms at
+  the units in the circle), reference (a tester on retail footage,
+  2026-12-09: they float evenly outward from the middle), guess (speed). They used to take their way from the Magma Rock,
+  which is gone after 5.4 s, the moment they come: they stood in a heap. Where: `Scripts.ProtogamesAcademy.Shrapnel`,
+  `.Wrathbone`. Status: reference.
 - **The gauntlet: seven bosses one at a time; the ready circle of bosses 5 and 6 opens the moment the one before falls
   (a tester on the client, 2026-12-05; it was 20 s), without a transfer; to the Seminar and the Review Zone the group takes a teleporter (below) and the ready circle opens 6 s after the
   last player has gone.** Basis: derived (the gather volumes WL48843, 48842, 48846, 48850 of objectives 4493, 4492, 4491, 4345),

@@ -98,6 +98,71 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     assert d.adjusted_damage == round(base * 0.25)
   end
 
+  test "a share of the target's health whose row pierces all armor is not mitigated" do
+    # Bomb-O-Tron (Spell4 76342): 75% of the target's maximum health, armor pierce 1.0 (dataBits04).
+    share = %{
+      id: 1,
+      spellId: 76_342,
+      targetFlags: 4,
+      effectType: 8,
+      damageType: 1,
+      dataBits00: 1_065_353_216,
+      dataBits04: 1_065_353_216,
+      parameterType00: 7,
+      parameterValue00: 0.75
+    }
+
+    armored = %{@mob | max_health: 4_000, health: 4_000, properties: %{42 => 300.0}}
+    assert DamageCalculator.health_share?(share)
+    refute DamageCalculator.health_share?(@kick_damage)
+
+    {:hit, d} = DamageCalculator.calculate(@player, armored, share, random: fixed())
+    assert d.adjusted_damage == 3_000
+
+    # Kick on the same victim is still mitigated.
+    attacker = %{@player | properties: %{35 => 10_000.0}}
+    base = DamageCalculator.base_damage(attacker, armored, @kick_damage)
+    {:hit, kick} = DamageCalculator.calculate(attacker, armored, @kick_damage, random: fixed())
+    assert kick.adjusted_damage == round(base * 0.6)
+  end
+
+  test "a share of the target's health with no armor pierce of its own is mitigated" do
+    # Super-Invulnotron's Explosion (Spell4 77139): 50% of the target's maximum health, no dataBits04.
+    # Retail: 1,116 + 371 shield on a level 10 character with 4,730 health and 35.84% mitigation.
+    blast = %{id: 1, spellId: 77_139, targetFlags: 4, effectType: 8, damageType: 2, dataBits00: 1_065_353_216, parameterType00: 7, parameterValue00: 0.5}
+    armored = %{@mob | max_health: 4_000, health: 4_000, properties: %{42 => 300.0}}
+    mitigated = DamageCalculator.mitigation(armored, 2)
+
+    assert DamageCalculator.row_pierce(blast) == 0.0
+    assert mitigated > 0.0
+    {:hit, d} = DamageCalculator.calculate(@player, armored, blast, random: fixed())
+    assert d.adjusted_damage == round(2_000 * (1 - mitigated))
+
+    # Half the row's pierce leaves half the mitigation.
+    half = Map.put(blast, :dataBits04, 1_056_964_608)
+    assert DamageCalculator.row_pierce(half) == 0.5
+    {:hit, d} = DamageCalculator.calculate(@player, armored, half, random: fixed())
+    assert d.adjusted_damage == round(2_000 * (1 - mitigated * 0.5))
+  end
+
+  test "a row that mixes a share of health with stat parameters is an ordinary hit" do
+    # Aethros's Tempest (Spell4 39682): 80% of maximum health plus 2.0 assault power.
+    mixed = %{id: 1, spellId: 39_682, targetFlags: 4, effectType: 8, damageType: 3, dataBits00: 1_065_353_216, parameterType00: 7, parameterValue00: 0.8, parameterType01: 12, parameterValue01: 2.0}
+    refute DamageCalculator.health_share?(mixed)
+  end
+
+  test "a share of the target's health does not crit" do
+    # Flameling Detonate (Spell4 76781): 25% of the target's maximum health.
+    share = %{id: 1, spellId: 76_781, targetFlags: 4, effectType: 8, damageType: 3, dataBits00: 1_065_353_216, parameterType00: 7, parameterValue00: 0.25}
+    critter = %{@player | properties: %{102 => 0.5, 35 => 10_000.0}}
+    victim = %{@mob | max_health: 4_000, health: 4_000}
+
+    assert {:hit, %{combat_result: result, adjusted_damage: 1_000}} =
+             DamageCalculator.calculate(critter, victim, share, random: fixed(100, 1))
+
+    refute result == 1
+  end
+
   test "deflect" do
     dodgy = %{@mob | properties: %{101 => 0.5}}
 

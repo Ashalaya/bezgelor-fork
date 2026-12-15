@@ -41,6 +41,14 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     * A victim under Vulnerability (CCState 9, Moment of Opportunity) takes
       50% more damage (the MoO spells' tooltip: "takes 50% extra damage"),
       and the combat log says so (`target_vulnerable`).
+    * An effect that is a share of the target's health (parameter type 7, 19 or
+      21, `health_share?/1`) pierces as much armor as its row's own armor pierce
+      (`dataBits04`, a float: `row_pierce/1`). Retail footage of Protogames
+      Academy: Invulnotron's failed Shield and Destroy (76164, 50%, pierce 1.0)
+      landed at its full share, Super-Invulnotron's pillar Explosion (77139, 50%,
+      no pierce) at the share less the victim's mitigation (1,487 of 2,365 at
+      35.84%). Such a hit does not crit (designed, a tester's decision,
+      2026-12-10: no retail footage shows one).
   """
 
   alias BezgelorData.Store
@@ -84,6 +92,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @entity_type_player 20
   @entity_type_ghost 23
 
+  @target_health_parameters [@target_max_health, @target_current_health, @target_missing_health]
   @stat_parameters [@brutality, @finesse, @tech, @moxie, @insight, @grit, @assault_power, @support_power]
 
   # Property
@@ -213,7 +222,13 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       # Strikethrough beyond the victim's deflect pierces armor.
       pierce = min(rating_percent(attacker, @rating_armor_pierce) + max(strikethrough - deflect, 0.0), 1.0)
 
-      damage = round(damage * (1 - mitigation(victim, damage_type) * (1 - pierce)))
+      # A share of the target's health pierces as much armor as its row says (dataBits04).
+      mitigated =
+        if health_share?(effect),
+          do: mitigation(victim, damage_type) * (1 - row_pierce(effect)),
+          else: mitigation(victim, damage_type)
+
+      damage = round(damage * (1 - mitigated * (1 - pierce)))
       damage = round(damage * taken_multiplier(victim, damage_type))
       damage = round(damage * personal_multiplier(attacker, victim, damage_type))
       vulnerable? = vulnerable?(victim)
@@ -221,7 +236,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
       # Damage-over-time ticks do not Multi-Hit (designed).
       multi = if Keyword.get(opts, :periodic, false), do: nil, else: multi_hit(attacker, base, damage, random)
-      {damage, result} = crit(attacker, victim, damage, random)
+      # A share of the target's health does not crit (a tester, 2026-12-10: a Flameling's 25% landed as a 975 crit).
+      {damage, result} = if health_share?(effect), do: {damage, @hit}, else: crit(attacker, victim, damage, random)
       {damage, glance} = glance(victim, damage, random)
 
       # ShieldMitigationMax is a share of the hit: kept within 0-100%, so a
@@ -618,6 +634,38 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
       acc + value * scale
     end)
+  end
+
+  @doc """
+  Is the effect's amount a share of the target's health (parameter type 7
+  target maximum health, 19 current health or 21 missing health), and nothing
+  else (a row that mixes a share with stat parameters is an ordinary hit)? Such a hit
+  pierces only as much armor as its row's own pierce (`row_pierce/1`) and does
+  not crit (`calculate/4`).
+  """
+  @spec health_share?(map()) :: boolean()
+  def health_share?(effect) do
+    # Only a row made of shares alone: 14 rows mix a share with stat parameters (Aethros's Tempest 39682,
+    # Dreadphage Ohmna's Devour and Consume 60925) and keep their armor and crit as before (review of 2026-12-12).
+    case for({type, value} <- parameters(effect), value != 0.0, do: type) do
+      [] -> false
+      types -> Enum.all?(types, &(&1 in @target_health_parameters))
+    end
+  end
+
+  @doc """
+  The share of armor a Damage row pierces by itself: `dataBits04` as a float, kept
+  within 0 and 1 (0 when the row holds none). Tooltips name it ("pierces $(eff=...)
+  armor"); read for a share of the target's health (`calculate/4`): Invulnotron's
+  failed Shield and Destroy 76164 holds 1.0 and lands unmitigated on retail,
+  Super-Invulnotron's Explosion 77139 holds none and lands mitigated.
+  """
+  @spec row_pierce(map()) :: float()
+  def row_pierce(effect) do
+    case field(effect, :dataBits04) do
+      bits when is_integer(bits) and bits > 0 -> bits |> bits_to_float() |> max(0.0) |> min(1.0)
+      _ -> 0.0
+    end
   end
 
   @doc """

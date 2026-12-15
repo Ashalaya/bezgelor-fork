@@ -35,6 +35,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       the spells they proxy) only harm takes foes (`can_hurt.(unit, caster)`), one whose rows only
       heal takes allies (`SupportEffects.healable?/2`), others by their target mechanic's flags
       (Spell4TargetMechanics `flags` 0x10 foes, else 0x8 allies), else any unit;
+    * only units that meet the spell's `prerequisiteIdAoeTarget`, when every condition of it has a rule
+      (`Prerequisite.handled?/1`), for a creature's cast (a player's keeps the units it took before):
+      Super-Invulnotron's Pillar - Damage 77139 takes players only;
     * the preferred units first, then by `targetSelection` (`order/3`); a tie goes to the nearer
       unit, then the lower guid; distances are from the cast's point, else the caster;
     * at most `targetCount` different units; a unit in two hit areas keeps both entries;
@@ -153,14 +156,34 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     preferred = Store.spell4_aoe_preferred_target(spell4.id)
     disposition = if spell4.id == 34_573, do: :horn, else: disposition(spell4)
 
+    required = required_prerequisite(spell4, caster)
+
     {first, rest} =
       units
       |> Enum.filter(&for?(disposition, &1, caster, can_hurt))
+      |> Enum.filter(&target_allowed?(required, &1, caster))
       |> Enum.split_with(&(preferred != nil and Prerequisite.met?(preferred, &1, caster)))
 
     (order(first, selection, origin) ++ order(rest, selection, origin))
     |> then(&if(count > 0, do: Enum.take(&1, count), else: &1))
   end
+
+  # The spell's AoE target prerequisite (Spell4 `prerequisiteIdAoeTarget`): only units that meet it are
+  # taken. Checked only when every condition has a rule here (`Prerequisite.handled?/1`), so a prerequisite
+  # with no rule keeps the units it took before. Super-Invulnotron's Pillar - Damage 77139 hurt his own
+  # Energized Generator (Protogames Academy playtest, 2026-12-09: 5,880).
+  # Read for a creature's cast only, once per selection: 55 class spells name one too (Stalker Pounce and Nano
+  # Field, Spellslinger Affinity, Esper Mirage's heal), and a player's areas keep taking the units they took before
+  # until that is tested on its own (review of 2026-12-12).
+  defp required_prerequisite(_spell4, %{type: :player}), do: nil
+
+  defp required_prerequisite(spell4, _caster) do
+    id = Store.spell4_aoe_target_prerequisite(spell4.id)
+    if id && Prerequisite.handled?(id), do: id, else: nil
+  end
+
+  defp target_allowed?(nil, _unit, _caster), do: true
+  defp target_allowed?(id, unit, caster), do: Prerequisite.met?(id, unit, caster)
 
   # A foe running home (evading) is still one: the damage rows show it immune (Spell.Caster).
   defp for?(:foes, unit, caster, can_hurt), do: can_hurt.(Map.put(unit, :evading?, false), caster)

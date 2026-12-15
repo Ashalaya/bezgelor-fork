@@ -4,14 +4,16 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Cycle do
   boss raises a shield (immune to damage), casts Shield and Destroy and opens a few points of
   interrupt armor; the group has to break the armor with interrupts, and the interrupt that gets
   through cancels the cast and gives a Moment of Opportunity. A cast that completes is a failure:
-  every player loses a share of their health (`fail_share`; 1.0 kills, a wipe) and the boss tries again
-  if anyone is left.
+  every player loses a share of their maximum health (`fail_share`, not reduced by armor; 1.0 kills, a
+  wipe) and the boss tries again if anyone is left. On normal the Academy's bosses take half (0.5: in a
+  retail recording a level 10 Warrior lost 2,025 to Invulnotron's); on veteran a completed cast kills (the
+  veteran spells deal 500% / 200% of maximum health).
 
   Used by Invulnotron, Gromka and Iruki (`Scripts.ProtogamesAcademy.*`). The values come from the
   encounter's `extra.cycle` block of `protogames-academy.json`:
 
       "cycle": {"armor": 3, "first_ms": 4000, "gap_ms": 4000, "retry_ms": 5000,
-                "fail_share": [0.6, 1.0],
+                "fail_share": {"normal": [0.5], "veteran": [1.0]},
                 "variants": {"1": {"spell": 76101, "cast_ms": 30000},
                              "2": {"spell": 76109, "cast_ms": 30000, "pushback": true,
                                    "hold": {"kind": "anchor", "aura": 76110, "creature": 33916}}}}

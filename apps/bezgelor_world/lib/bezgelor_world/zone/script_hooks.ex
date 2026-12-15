@@ -52,6 +52,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @property_base_health 7
   @property_interrupt_armor_threshold 44
   @damage_dealt_properties [141, 142, 143]
+  # What a boss's helper unit takes from the boss (inherit_offense/5): the primary stats,
+  # Assault and Support Rating and the damage-dealt multipliers.
+  @offensive_properties [0, 1, 2, 3, 4, 35, 36, 141, 142, 143]
   @door_closed 3
   @door_open 4
   # ClientCinematicState: Ended
@@ -1266,7 +1269,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :hold_facing,
           :target_visuals,
           :draw_telegraphs,
-          :keep_aura_open
+          :keep_aura_open,
+          :every_area
         ])
       )
 
@@ -2233,6 +2237,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
           Logger.debug("[Script] Spawned #{creature_id} (#{guid}) at #{inspect(position)}")
           state = effect.(state, {:introduce_creature, guid})
+          state = inherit_offense(state, key, guid, creature_id, opts)
+          state = inherit_difficulty(state, key, guid)
           state = attach_creature(state, guid, creature_id, effect)
 
           state =
@@ -2251,6 +2257,77 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           state
       end
     end)
+  end
+
+  # A unit a boss spawns without a rank of its own (Creature2 difficulty 0, or a hazard caster)
+  # casts with the boss's offensive stats when the boss itself hits at full strength (no
+  # encounter `damage_scale` below 1 on it): retail Flame Waves hit for Gromka's numbers (about
+  # 900 a tick at level 10, retail footage), not the invisible unit's (241). Opt-in: only a boss
+  # whose encounter data sets `helpers_inherit` (script flag, Protogames Academy) lends them;
+  # every other unit's helpers keep their own stats, as before.
+  defp inherit_offense(state, key, guid, creature_id, opts) do
+    with true <- opts[:inherit_stats] == true or rankless?(creature_id),
+         owner when is_integer(owner) <- owner_of(state, key),
+         %{} = owner_state <- creature(state, owner),
+         true <- helpers_inherit?(owner_state),
+         %{entity: %{creature_id: owner_cid} = owner_entity} when is_integer(owner_cid) <- owner_state,
+         level = owner_entity.level || 1,
+         own = Map.get(owner_entity, :properties) || %{},
+         base = BezgelorWorld.CreatureProperties.properties(owner_cid, level),
+         true <- full_strength?(own, base) do
+      copied = Map.new(@offensive_properties, fn p -> {p, Map.get(own, p) || base[p] || 0.0} end)
+
+      update_creatures(state, [guid], fn c ->
+        %{c | entity: Map.put(c.entity, :properties, Map.merge(Map.get(c.entity, :properties) || %{}, copied))}
+      end)
+    else
+      _ -> state
+    end
+  end
+
+  # A unit an encounter's creature spawns (a hazard caster, Wrathbone's rock and shards, adds) is in the
+  # same content: it takes the owner's difficulty (script flag `difficulty`, 0 normal, 1 veteran), which
+  # the Difficulty prerequisite (type 143, Spell.Prerequisite) of its spells' rows asks for. Without it the
+  # rows gated by difficulty did nothing: Seek-N-Slaughter's Homing Missile (76304) and Wrathbone's Magma
+  # Rock and Shards (77003, 77006) hit nobody (Protogames Academy playtest, 2026-12-09). A difficulty the
+  # script set on the unit itself stays. Opt-in like `inherit_offense/5`: only an owner with
+  # `helpers_inherit` passes it on (with the flag itself, so a rock's shards take it too); elsewhere a
+  # spawned unit's difficulty-gated rows stay as they were (Skullcano's Molten Torrent beams, review of
+  # 2026-12-12).
+  defp inherit_difficulty(state, key, guid) do
+    with owner when is_integer(owner) <- owner_of(state, key),
+         %{} = owner_state <- creature(state, owner),
+         true <- helpers_inherit?(owner_state),
+         d when is_integer(d) <- get_in(owner_state, [Access.key(:script_flags, %{}), :difficulty]) do
+      update_creatures(state, [guid], fn c ->
+        flags = Map.put(Map.get(c, :script_flags) || %{}, :helpers_inherit, true)
+        flags = if is_integer(flags[:difficulty]), do: flags, else: Map.put(flags, :difficulty, d)
+        Map.put(c, :script_flags, flags)
+      end)
+    else
+      _ -> state
+    end
+  end
+
+  defp helpers_inherit?(creature_state),
+    do: get_in(creature_state, [Access.key(:script_flags, %{}), :helpers_inherit]) == true
+
+  # No damage-dealt multiplier (141-143) below the creature's own: `set_damage_scale` has not
+  # tuned it down.
+  defp full_strength?(own, base) do
+    Enum.all?(@damage_dealt_properties, fn p ->
+      case Map.get(own, p) do
+        v when is_number(v) -> v >= (base[p] || 1.0) * 0.999
+        _ -> true
+      end
+    end)
+  end
+
+  defp rankless?(creature_id) do
+    case BezgelorData.Store.get(:creatures, creature_id) do
+      {:ok, c} -> (c[:difficulty_id] || 0) == 0
+      _ -> false
+    end
   end
 
   # A creature spawned without a faction takes its Creature2 factionId (a
