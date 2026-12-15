@@ -53,8 +53,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
 
   Designed (docs/design/designed-values.md, "Instanced maps"): the fraction of the hit radius,
   and that a portal of these types is used by walking into it. Logs `[Portal]`; telemetry
-  `[:bezgelor, :portal_pad, :use]` with `creature_id` and `world_id`. Switch:
-  `config :bezgelor_world, :portal_pads, false`.
+  `[:bezgelor, :portal_pad, :use]` with `creature_id` and `world_id`.
   """
 
   require Logger
@@ -85,17 +84,6 @@ defmodule BezgelorWorld.Zone.PortalPads do
   @typedoc "A unit's animation priorities, `[{model_sequence_id, prerequisite_id}]` in order, or nil (no conditional look)."
   @type lit_rule :: [{non_neg_integer(), non_neg_integer()}] | nil
 
-  @doc "Is the feature on? `config :bezgelor_world, :portal_pads, false` turns it off."
-  @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :portal_pads, true)
-
-  @doc """
-  Are the designed wide triggers (`wide_trigger_radius`) on? `config :bezgelor_world, :wide_portal_triggers,
-  false` puts those portals back to their `trigger_radius`.
-  """
-  @spec wide_triggers?() :: boolean()
-  def wide_triggers?, do: Application.get_env(:bezgelor_world, :wide_portal_triggers, true)
-
   @doc """
   The trigger radius of walk-in portal `creature_id`: its fraction (`@radius_fraction`, 0.5) of
   its unit's hit radius. The client gives no trigger volume, so the centre of the pad is the
@@ -103,8 +91,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
   `trigger_radius` takes that instead: a portal drawn wider than its unit's hit radius (Morek
   Throg's Lair In and Out, 14032 and 17855: retest F1 round 2, walked through and not used); so does
   an instance portal whose entrance in the instance data names one (Stormtalon's Lair In, 23700, the
-  same portal model). A `wide_trigger_radius` is taken before both while `wide_portal_triggers` is on
-  (`wide_triggers?/0`): Morek Throg's Lair Out (17855), report 1809, walked through 2.6-3.6 m from its centre.
+  same portal model). A `wide_trigger_radius` is taken before both: Morek Throg's Lair Out (17855), report 1809, walked through 2.6-3.6 m from its centre.
   """
   @spec radius_of(non_neg_integer()) :: float()
   def radius_of(creature_id) do
@@ -112,9 +99,9 @@ defmodule BezgelorWorld.Zone.PortalPads do
       BezgelorWorld.TransportShips.walk_in(creature_id) ||
         BezgelorData.Instances.portals()[creature_id]
 
-    case {entry, wide_triggers?()} do
-      {%{wide_trigger_radius: radius}, true} -> radius
-      {%{trigger_radius: radius}, _} -> radius
+    case entry do
+      %{wide_trigger_radius: radius} -> radius
+      %{trigger_radius: radius} -> radius
       _ -> @radius_fraction * Unit.hit_radius(creature_id)
     end
   end
@@ -237,35 +224,31 @@ defmodule BezgelorWorld.Zone.PortalPads do
     end
   end
 
-  @doc "The walk-in portals among a zone's creatures (empty when the feature is off)."
+  @doc "The walk-in portals among a zone's creatures."
   @spec index(Creatures.t() | term()) :: [pad()]
   def index(%Creatures{} = creatures) do
-    if enabled?() do
-      walk_in =
-        creatures
-        |> Creatures.list()
-        |> Enum.map(& &1.entity.creature_id)
-        |> Enum.uniq()
-        |> Enum.filter(&walk_in?/1)
-        |> Map.new(&{&1, lit_rule(&1)})
+    walk_in =
+      creatures
+      |> Creatures.list()
+      |> Enum.map(& &1.entity.creature_id)
+      |> Enum.uniq()
+      |> Enum.filter(&walk_in?/1)
+      |> Map.new(&{&1, lit_rule(&1)})
 
-      # A portal with further triggers (`triggers_of/1`) is a pad at each; they share the unit's id, so
-      # using one disarms all of them.
-      for creature <- Creatures.list(creatures),
-          Map.has_key?(walk_in, creature.entity.creature_id),
-          pad = %{
-            id: creature.entity.guid,
-            guid: creature.entity.guid,
-            creature_id: creature.entity.creature_id,
-            position: Map.get(creature, :spawn_position) || creature.entity.position,
-            radius: radius_of(creature.entity.creature_id),
-            lit: walk_in[creature.entity.creature_id]
-          },
-          trigger <- [nil | triggers_of(creature.entity.creature_id)] do
-        if trigger, do: %{pad | position: trigger.position, radius: trigger.radius}, else: pad
-      end
-    else
-      []
+    # A portal with further triggers (`triggers_of/1`) is a pad at each; they share the unit's id, so
+    # using one disarms all of them.
+    for creature <- Creatures.list(creatures),
+        Map.has_key?(walk_in, creature.entity.creature_id),
+        pad = %{
+          id: creature.entity.guid,
+          guid: creature.entity.guid,
+          creature_id: creature.entity.creature_id,
+          position: Map.get(creature, :spawn_position) || creature.entity.position,
+          radius: radius_of(creature.entity.creature_id),
+          lit: walk_in[creature.entity.creature_id]
+        },
+        trigger <- [nil | triggers_of(creature.entity.creature_id)] do
+      if trigger, do: %{pad | position: trigger.position, radius: trigger.radius}, else: pad
     end
   end
 

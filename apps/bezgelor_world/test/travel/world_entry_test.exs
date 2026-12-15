@@ -94,10 +94,14 @@ defmodule BezgelorWorld.Travel.WorldEntryTest do
     assert Instance.player_count({@world, 1}) == 1
     assert {:ok, %{position: {5.0, 2.0, 3.0}}} = Instance.get_entity({@world, 1}, guid)
 
-    # The full world change (in_world_teleport off) re-enters once too.
-    Application.put_env(:bezgelor_world, :in_world_teleport, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :in_world_teleport) end)
-    {:ok, _packets, state} = Teleport.teleport_to(state, %{world_id: @world, position: {6.0, 2.0, 3.0}})
+    # The full world change (a location with world_change: true) re-enters once too.
+    {:ok, _packets, state} =
+      Teleport.teleport_to(state, %{
+        world_id: @world,
+        position: {6.0, 2.0, 3.0},
+        world_change: true
+      })
+
     refute Map.has_key?(state.session_data, :zone_key)
     {:reply_multi_world_encrypted, _p, state} = WorldEntryHandler.handle(<<>>, state)
     assert Instance.player_count({@world, 1}) == 1

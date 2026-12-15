@@ -133,7 +133,6 @@ other players get the same entity command, the connection updates its position, 
 and creature view, and the destination is saved. `session.teleported` is emitted as before;
 telemetry `[:bezgelor, :teleport, :in_world]`. Another world, an instanced world and a mounted
 player keep the full world change, without ServerPlayerCreate.
-`config :bezgelor_world, in_world_teleport: false` restores the world change for in-world moves.
 
 At login the window still opens: the login's ServerPlayerCreate fires `CharacterCreated`, as in
 retail. The window's own "show at login" is the client's; nothing tells it "first login of the

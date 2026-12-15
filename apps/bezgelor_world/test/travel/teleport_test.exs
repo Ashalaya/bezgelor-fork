@@ -185,23 +185,18 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert {:ok, [_ | _], _state} = Teleport.teleport_to(state, %{world_id: @world_a, position: {0.0, 0.0, 0.0}})
   end
 
-  test "a mounted player, and in_world_teleport off, take the full world change" do
+  test "a mounted player takes the full world change" do
     session = %{world_id: @world_a, entity_guid: 5, instance_id: 1}
     location = %{world_id: @world_a, position: {0.0, 0.0, 0.0}, instance_id: 1, instance: nil}
     assert Teleport.in_world?(session, location)
     refute Teleport.in_world?(Map.put(session, :mount_guid, 6), location)
     refute Teleport.in_world?(session, %{location | world_id: @world_b})
     refute Teleport.in_world?(%{session | instance_id: 7}, %{location | instance_id: 7})
-
-    Application.put_env(:bezgelor_world, :in_world_teleport, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :in_world_teleport) end)
-    refute Teleport.in_world?(session, location)
+    refute Teleport.in_world?(session, Map.put(location, :world_change, true))
   end
 
-  test "teleport within the same world with in_world_teleport off: leaves the instance, re-adds the player in NexusForever order",
+  test "teleport within the same world with world_change: leaves the instance, re-adds the player in NexusForever order",
        %{character: character, state: state} do
-    Application.put_env(:bezgelor_world, :in_world_teleport, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :in_world_teleport) end)
     state = log_in(state, character)
     guid = EntityId.player(character.id)
     zone = {@world_a, 1}
@@ -231,7 +226,8 @@ defmodule BezgelorWorld.Travel.TeleportTest do
              Teleport.teleport_to(state, %{
                world_id: @world_a,
                position: destination,
-               rotation: {1.5, 0.0, 0.0}
+               rotation: {1.5, 0.0, 0.0},
+               world_change: true
              })
 
     # SetControl(null), then OnAddToMap's packets from ServerChangeWorld on.

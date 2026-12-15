@@ -3987,8 +3987,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`WorldZone.entry_complete/1`), before the client has settled in; a player's Datachron reported "Lua event
   handler has exceeded 6090 ms" in `Communicator_ShowSpamMsg`. The calls now wait for the client's zone
   report or the same 5 s. Basis: the client's limit and our test of the entry; the hold is ours. Where:
-  `handler/world_entry_handler.ex`, `held_calls.ex`. Switch: `config :bezgelor_world, hold_calls_at_entry:
-  false` (default on). Status: designed.
+  `handler/world_entry_handler.ex`, `held_calls.ex`. Status: designed.
 - **Communicator: after an in-world teleport, calls wait until the client reports the zone the server has
   it in, for at most 5 s** (2026-12-02, reports 297, 403, 517, 518). The server places the player at the
   destination and rings the new zone's calls before the client has moved. The client re-checks a call's
@@ -5956,8 +5955,7 @@ script.
   report). 4.0 m takes every logged pass. The drawn size is still not decoded (display 23695,
   Instance_Vortex_BLU.m3): 4.0 m is a guess sized to the players' own steps. The arrival in the lair (28399) is 48 m away; nothing else stands
   within 20 m. The way in (14032) keeps 1.5 m: its players all got through on a later step. A pass is now logged
-  up to 2 m outside a trigger wider than 4 m. Switch: `config :bezgelor_world, :wide_portal_triggers, false` puts
-  the way out back to 1.5 m. Where: transport_ships.json `wide_trigger_radius`, `PortalPads.radius_of/1`.
+  up to 2 m outside a trigger wider than 4 m. Where: transport_ships.json `wide_trigger_radius`, `PortalPads.radius_of/1`.
   Status: designed (guess, from production steps).
 - **Stormtalon's Lair In (23700) is used from where players stand, 2.5 m round (5592.87, -1005.37, -1783.6),
   as well as within 1.5 m of its unit's centre** (2026-12-06, reports 418 and 837: "You cannot walk into
@@ -6360,8 +6358,7 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   in-world teleports is our reading of the client (nothing else would need it). Applies to
   Recall, `!teleport` in the same world, `!stuck`, the Holo-Crypt, the Eldan Teleporters, the
   taxi's teleport fallback and spell teleports. Where: `BezgelorProtocol.Teleport.in_world?/2`,
-  `relocate/2`; `config :bezgelor_world, in_world_teleport: false` restores the full world
-  change. Status: designed (client behaviour read from the binary; to confirm in the client).
+  `relocate/2`. Status: designed (client behaviour read from the binary; to confirm in the client).
 - **After an in-world teleport the client's movement is ignored until it acknowledges the
   control, at most 5 s.** The client answers ServerMovementControl with 0x0635 carrying its
   ticket (its handler 0x14057a630, the message switch's case at 0x1403ec7c9; NexusForever names it
@@ -6518,8 +6515,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   captured teleporter pad: for Exo-Lab 83, WorldLocation2 16000 (zone 1118) on the captured "Eldan Teleporter -
   Galeras Tract 2 - Exo-Lab 83" (Creature2 36301). The player lands on that marker, 0.84 above the unit, as on any
   marker that stands on its pad; the same pad is the way out. Of the ways in that land on a zone's exit marker, only
-  Exo-Lab 83's stood outside its zone. The designed arrival is withdrawn (`DESIGNED_ARRIVALS` is empty; the switch
-  `:teleporter_designed_arrivals` stays, with nothing to act on). Where: `tools/teleporters/generate.py`
+  Exo-Lab 83's stood outside its zone. The designed arrival is withdrawn (`DESIGNED_ARRIVALS` is empty). Where: `tools/teleporters/generate.py`
   `pad_inside`, `eldan_teleporters.json` records `wl16051-wl16000:in` and `:out`. Basis: derived (client
   WorldLocation2 and WorldZone, the captured pad unit); the pad's height in the client is unverified (the same
   display stands 4.66 under its marker elsewhere). Status: derived, to confirm in a client (does the player stand
@@ -6569,7 +6565,6 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   (config `:teleporter_depart_spell`, `:teleporter_arrive_spell`, `:teleporter_carry_delay_ms`),
   `Zone.TeleporterHooks`. Status: derived (spells, delay) / designed (their use by the pads).
 - **No combat check.** Retail may have refused a teleporter in combat; nothing says so. Status: designed gap.
-- **Feature switch:** `config :bezgelor_world, :teleporters, false` turns every pad off. Status: designed.
 - **The pairs: three rules, each record says its own provenance** (`docs/design/provenance.md`).
   (1) `quest_direction`, derived: the client's QuestDirection lists a door (WorldLocation2) after the
   entries of the zone it leads into, and that zone's WorldZone exit marker is the pad inside; used for the
@@ -11608,8 +11603,7 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   there) and for rows without one; the 2 s grace after the row's limit
   (latency; the client fails the window itself at the limit); a cancel ends the
   cast with SpellCancelled, a failure with ClientSideInteractionFail.
-  `config :bezgelor_world, :client_side_interactions, false` restores the old
-  behaviour. Where: `Zone.ClientSideInteractions`,
+  Where: `Zone.ClientSideInteractions`,
   `Caster.client_side_interaction/6`. Status: designed (codes and limits from
   the decompile), to verify in the client.
 - **Character creation: disabled CharacterCreation rows (every Arkship row)
