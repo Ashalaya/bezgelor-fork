@@ -1952,7 +1952,7 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
         "apps/bezgelor_world/test/spell/forced_move_blink_test.exs"
       ],
-      "special_cases": [{"where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex", "match": "@pad_jumps", "ids": [82554, 82606, 82607, 82711, 82854, 88619], "issue": "bez-wb7", "reason": "The hoverboard jump pads' spells. With trampoline_jumps_for_all off, only these, cast on the rider, list their kind 11 row for the rider's client to perform; with it on (the default) every kind 11 row on a player is listed and this list is not consulted."}],
+      "special_cases": [{"where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex", "match": "@pad_jumps", "ids": [82554, 82606, 82607, 82711, 82854, 88619], "issue": "bez-wb7", "reason": "The hoverboard jump pads' spells: cast on the rider, they list their kind 11 row for the rider's client to perform."}],
       "next_experiment": "Kinds 6, 7 and 8 (781 rows) aren't modelled; find them in a client session (cast a spell of each kind on a dummy).",
       "columns": {
         "dataBits00": {
@@ -6255,7 +6255,7 @@
             23592
           ],
           "issue": "#238",
-          "reason": "False Retreat's Return (Spell4Base 23592) aims its one Proxy row at the caster's own marker, the creature its first press summons (designed, switch false_retreat_marker; player reports 672, 1715); no table links the Return to the marker, so a rule would need the client's own link"
+          "reason": "False Retreat's Return (Spell4Base 23592) aims its one Proxy row at the caster's own marker, the creature its first press summons (designed; player reports 672, 1715); no table links the Return to the marker, so a rule would need the client's own link"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6265,7 +6265,7 @@
             26867
           ],
           "issue": "#238",
-          "reason": "Pounce (26865) with no foe in reach casts Blink no Target (26867) of the same tier, which no client row casts (designed, switch pounce_without_foe, on by default (issue 1001); player reports 596, 599, 1143, 1428); a rule would need the client's link between the two"
+          "reason": "Pounce (26865) with no foe in reach casts Blink no Target (26867) of the same tier, which no client row casts (designed; issue 1001, player reports 596, 599, 1143, 1428); a rule would need the client's link between the two"
         },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
@@ -14359,7 +14359,7 @@
             35444
           ],
           "issue": "#238",
-          "reason": "False Retreat's marker (Creature2 35444, summoned by the first press) holds its spot and attacks nothing instead of following as a class pet (designed, switch false_retreat_marker; player reports 672, 1715); no column of the SummonPet row tells a marker from a pet"
+          "reason": "False Retreat's marker (Creature2 35444, summoned by the first press) holds its spot and attacks nothing instead of following as a class pet (designed; player reports 672, 1715); no column of the SummonPet row tells a marker from a pet"
         }
       ],
       "next_experiment": "Read the 9 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",

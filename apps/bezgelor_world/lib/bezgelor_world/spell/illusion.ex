@@ -8,8 +8,7 @@ defmodule BezgelorWorld.Spell.Illusion do
   the stack's base and casts 83556, whose Proxy casts the Removal again after 1 s. The
   data does not say how an earlier cast's 8 s ends, nor how the force removal takes one
   stack. Ours (designed): a Removal due while the newest stack is younger than the 8 s is
-  dropped, which also ends that chain, and a Removal takes one stack. `config
-  :bezgelor_world, :illusion_stack_decay, false` runs the rows as before.
+  dropped, which also ends that chain, and a Removal takes one stack.
   """
 
   @removal 83_558
@@ -31,17 +30,14 @@ defmodule BezgelorWorld.Spell.Illusion do
   @doc "Is a Proxy of `spell4_id` a Removal that comes too early for `unit` (its `:illusion_at`)?"
   @spec early_removal?(non_neg_integer() | nil, map(), integer()) :: boolean()
   def early_removal?(@removal, %{illusion_at: at}, now) when is_integer(at),
-    do: on?() and now - at < @idle_ms
+    do: now - at < @idle_ms
 
   def early_removal?(_spell4_id, _unit, _now), do: false
 
   @doc "The options of a force removal by `spell4` of the Spell4Base `selected`."
   @spec removal_opts(map(), {atom(), non_neg_integer()}) :: keyword()
-  def removal_opts(%{base_spell_id: @removal_base}, {:spell4_base, @stack_base}) do
-    if on?(), do: [one_stack: true], else: []
-  end
+  def removal_opts(%{base_spell_id: @removal_base}, {:spell4_base, @stack_base}),
+    do: [one_stack: true]
 
   def removal_opts(_spell4, _selector), do: []
-
-  defp on?, do: Application.get_env(:bezgelor_world, :illusion_stack_decay, true)
 end

@@ -30,9 +30,8 @@ defmodule BezgelorWorld.Handler.GuildHandler do
 
   The client's own checks come first; the server repeats them: the level
   (`GuildLib.GetMinimumLevel`: 12 for a guild, 50 for a war party), a guild
-  registrar within reach for a guild (the unit id in the message; `config
-  :bezgelor_world, :guild_registrar_required` turns this off for tests) and
-  the credits (GameFormula 764, taken in the transaction that creates the guild).
+  registrar within reach for a guild (the unit id in the message) and the
+  credits (GameFormula 764, taken in the transaction that creates the guild).
   """
 
   import BezgelorWorld.Handler.GuildHandler.Macros
@@ -227,21 +226,16 @@ defmodule BezgelorWorld.Handler.GuildHandler do
 
   ## Checks
 
-  # The player must have a guild bank open and be within reach of it. Off in
-  # tests that have no zone (`:guild_bank_requires_banker`).
+  # The player must have a guild bank open and be within reach of it.
   defp banker(state) do
-    if Application.get_env(:bezgelor_world, :guild_bank_requires_banker, true) do
-      case state.session_data[:guild_bank_unit] do
-        unit when is_integer(unit) and unit != 0 ->
-          if creature_flag?(state.session_data, unit, @bank_flag) and Interaction.near?(state.session_data, unit),
-            do: :ok,
-            else: {:error, :banker_out_of_range}
+    case state.session_data[:guild_bank_unit] do
+      unit when is_integer(unit) and unit != 0 ->
+        if creature_flag?(state.session_data, unit, @bank_flag) and Interaction.near?(state.session_data, unit),
+          do: :ok,
+          else: {:error, :banker_out_of_range}
 
-        _ ->
-          {:error, :banker_out_of_range}
-      end
-    else
-      :ok
+      _ ->
+        {:error, :banker_out_of_range}
     end
   end
 
@@ -268,14 +262,10 @@ defmodule BezgelorWorld.Handler.GuildHandler do
   # Guilds are registered at a Guild Registrar (Creature2 activationFlags 0x100), communities at a
   # Community Registrar (0x4000000); circles, war parties and arena teams from their own windows.
   defp registrar?(%{type: type, unit_id: unit}, state) when type in [1, 7] do
-    if Application.get_env(:bezgelor_world, :guild_registrar_required, true) do
-      flag = if type == 1, do: @registrar_flag, else: @community_registrar_flag
+    flag = if type == 1, do: @registrar_flag, else: @community_registrar_flag
 
-      unit != 0 and creature_flag?(state.session_data, unit, flag) and
-        Interaction.near?(state.session_data, unit)
-    else
-      true
-    end
+    unit != 0 and creature_flag?(state.session_data, unit, flag) and
+      Interaction.near?(state.session_data, unit)
   end
 
   defp registrar?(_m, _state), do: true

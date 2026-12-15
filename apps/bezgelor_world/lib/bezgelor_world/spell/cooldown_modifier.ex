@@ -77,11 +77,7 @@ defmodule BezgelorWorld.Spell.CooldownModifier do
 
   @doc "Modifiers on the caster that still apply to this source Spell4 at cooldown start."
   @spec active_for(map() | nil, non_neg_integer(), integer()) :: [modifier()]
-  def active_for(unit, spell4_id, now) do
-    if Application.get_env(:bezgelor_world, :lasting_cooldown_mods, true) == true,
-      do: matching_modifiers(unit, spell4_id, now),
-      else: []
-  end
+  def active_for(unit, spell4_id, now), do: matching_modifiers(unit, spell4_id, now)
 
   defp matching_modifiers(%{cooldown_modifier_auras: auras}, spell4_id, now) do
     for %{cooldown_mod: {:modify_cooldown, selector, id, _, _}} = aura <- auras,

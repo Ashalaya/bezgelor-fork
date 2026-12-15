@@ -57,7 +57,6 @@ defmodule BezgelorWorld.Spell.Auras do
   @default_group 2
   # Ranked Bolster's type-60 cast prerequisite limits only this caster's stacks.
   @bolster_stack_group 2_410
-  @rage_drain_effect 210_337
 
   @doc """
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
@@ -183,8 +182,6 @@ defmodule BezgelorWorld.Spell.Auras do
   # Keep only ticks the old caster could still deliver. A shared stack group
   # may replace another caster's application, but that is not a renewal.
   defp waiting_ticks(replaced, caster_guid) do
-    keep? = Application.get_env(:bezgelor_world, :refresh_keeps_tick, true)
-
     Enum.reduce(replaced, %{}, fn
       %{
         caster_guid: ^caster_guid,
@@ -195,10 +192,7 @@ defmodule BezgelorWorld.Spell.Auras do
       },
       waiting
       when is_integer(at) and (is_nil(expires_at) or at <= expires_at) ->
-        # Rage's 250 ms stack drain keeps its cadence even with the general switch off.
-        if keep? or effect == @rage_drain_effect,
-          do: Map.update(waiting, {effect, tick}, at, &min(&1, at)),
-          else: waiting
+        Map.update(waiting, {effect, tick}, at, &min(&1, at))
 
       _, waiting ->
         waiting

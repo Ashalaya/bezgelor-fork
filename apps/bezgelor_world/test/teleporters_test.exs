@@ -30,7 +30,7 @@ defmodule BezgelorWorld.TeleportersTest do
   @lab_79_door_marker {-5038.3, -1003.1, -2026.6}
 
   describe "a designed arrival" do
-    # A record's `designed_arrival` replaces its captured arrival while `:teleporter_designed_arrivals` is on
+    # A record's `designed_arrival` replaces its captured arrival
     # (tools/teleporters/generate.py `DESIGNED_ARRIVALS`, none at present).
     @designed %{
       "teleporters" => [
@@ -47,16 +47,8 @@ defmodule BezgelorWorld.TeleportersTest do
       ]
     }
 
-    test "replaces the captured arrival, and with the switch off the captured arrival stands" do
+    test "replaces the captured arrival" do
       assert [%{to: %{position: {10.0, -3.5, 10.0}}}] = Teleporters.parse(@designed)[51]
-
-      Application.put_env(:bezgelor_world, :teleporter_designed_arrivals, false)
-
-      try do
-        assert [%{to: %{position: {10.0, -4.0, 10.0}}}] = Teleporters.parse(@designed)[51]
-      after
-        Application.delete_env(:bezgelor_world, :teleporter_designed_arrivals)
-      end
     end
   end
 
@@ -696,12 +688,6 @@ defmodule BezgelorWorld.TeleportersTest do
         assert {nil, _} = Teleporters.step(Teleporters.for_world(22), pos, state)
       end
     end
-  end
-
-  test "the feature can be turned off" do
-    Application.put_env(:bezgelor_world, :teleporters, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :teleporters) end)
-    assert Teleporters.for_world(22) == []
   end
 
   defp destination_position(%{to: %{position: p}}), do: p

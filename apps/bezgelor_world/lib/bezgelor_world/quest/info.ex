@@ -88,7 +88,7 @@ defmodule BezgelorWorld.Quest.Info do
   """
   @spec get(non_neg_integer()) :: {:ok, t()} | :error
   def get(quest_id) do
-    case kept() do
+    case :persistent_term.get({__MODULE__, :all}, %{}) do
       %{^quest_id => info} -> {:ok, info}
       _ -> build(quest_id)
     end
@@ -638,16 +638,13 @@ defmodule BezgelorWorld.Quest.Info do
   quest's own text ("None of the dead surveyors have the data?", the Achieved line) is said once all
   five are searched, so 9039 is done when 9038 is (`QuestLog`, the way optional objectives follow).
   This is the only quest of the client data with such a pair (a SucceedCSI by TargetGroup, hidden
-  checklist of the same group with a larger count). A designed reading, switch
-  `config :bezgelor_world, checklist_followers: false` to give it up (docs/design/designed-values.md,
-  Quests).
+  checklist of the same group with a larger count). A designed reading (docs/design/designed-values.md, Quests).
   """
   @spec checklist_follower?(map(), [map()]) :: boolean()
   def checklist_follower?(%{type: @succeed_csi} = objective, objectives) do
     group = Map.get(objective, :target_group, 0)
 
-    Application.get_env(:bezgelor_world, :checklist_followers, true) == true and
-      not hidden?(objective) and Map.get(objective, :data, 0) == 0 and group > 0 and
+    not hidden?(objective) and Map.get(objective, :data, 0) == 0 and group > 0 and
       Enum.any?(objectives, fn o ->
         o.id != objective.id and hidden?(o) and o.type in @group_checklist_types and
           o.data == group and o.count > objective.count

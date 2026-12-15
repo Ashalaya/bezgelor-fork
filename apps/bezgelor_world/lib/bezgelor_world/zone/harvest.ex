@@ -28,8 +28,7 @@ defmodule BezgelorWorld.Zone.Harvest do
   ClientEntityInteract; `used/4`) also gathers it, within reach
   (`BezgelorWorld.Interaction.range/0`), under the same tier and level rules
   and, for a tradeskill that has tools, with a matching tool of the node's tier
-  equipped (`press_check/3`, `BezgelorWorld.Harvest.Tools.check/2`; off with
-  `config :bezgelor_world, :require_gathering_tool, false`). Breaking a node needs
+  equipped (`press_check/3`, `BezgelorWorld.Harvest.Tools.check/2`). Breaking a node needs
   no tool. The client builds its "F" prompt from an activate spell that a node's
   creature lacks, so each node has an invisible companion unit carrying it
   (`Zone.Creatures`, `harvest_companion`); pressing the companion gathers the node
@@ -266,16 +265,12 @@ defmodule BezgelorWorld.Zone.Harvest do
   end
 
   # The tool in the Tool slot must be one for the node's tradeskill, of its tier
-  # (BezgelorWorld.Harvest.Tools; off with `:require_gathering_tool` false).
+  # (BezgelorWorld.Harvest.Tools).
   defp tool_check(_cid, nil), do: :ok
 
   defp tool_check(cid, info) do
-    if Tools.required?() do
-      equipped = BezgelorDb.Inventory.get_items(cid, :equipped)
-      Tools.check(info, Tools.equipped_tool(equipped, info.tradeskill_id))
-    else
-      :ok
-    end
+    equipped = BezgelorDb.Inventory.get_items(cid, :equipped)
+    Tools.check(info, Tools.equipped_tool(equipped, info.tradeskill_id))
   end
 
   @doc """

@@ -31,8 +31,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       generate `$(eff=72569.data02rawint)` and `$(eff=73590.data02rawint)`
       Volatility, effects of "[Hidden] Add 20 Volatility" (Spell4 35741) and
       "Add 30 Volatility" (35967), both only in combat, which no row of either
-      ability casts. Cast on the caster when the ability executes. `config
-      :bezgelor_world, :engineer_volatility_links, false` leaves them out.
+      ability casts. Cast on the caster when the ability executes.
 
     * Pounce with no foe in reach (Spell4Base 26865, Stalker; player reports
       596, 599, 1143, 1428): its only Proxy row casts "Pounce - Blink to
@@ -93,7 +92,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   "The jump will no longer fail if the Stalker is too far away from the initial position". The
   Return's only Proxy row (targetFlags 4, one cast) casts "Return Proxy" (39254: ForcedMove kind
   9, to its target) and that one "Damage Proxy" (39255: Spell4AoeTargetConstraints 299, 5 foes
-  within 8 m). Not in the data, so **designed**, all behind `:false_retreat_marker` (on):
+  within 8 m). Not in the data, so **designed**:
 
     * the marker stays where it was dropped, at the Stalker's feet, and attacks nothing
       (`marker?/1`, `Zone.Pets`): it was summoned as a class pet behind its owner and followed;
@@ -102,29 +101,24 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       took nothing and never left;
     * the Return Proxy carries the marker's position as its point, so the Damage Proxy (no
       telegraph) takes its foes round the marker by its constraints (`Spell.AoeTargets`).
-  """
-  @spec marker_on?() :: boolean()
-  def marker_on?, do: Application.get_env(:bezgelor_world, :false_retreat_marker, true) == true
 
-  @doc "Is Creature2 `creature_id` a marker that stays where it was summoned (`marker_on?/0`)?"
+  `marker?/1` is true for Creature2 `creature_id` of a marker that stays where it was summoned.
+  """
   @spec marker?(non_neg_integer()) :: boolean()
-  def marker?(creature_id), do: creature_id in @markers and marker_on?()
+  def marker?(creature_id), do: creature_id in @markers
 
   @doc """
   The Creature2 of the marker an execution of `spell4` returns to: for a Return, the marker
-  its root spell (`root_spell4_id`, the first press of that tier) summons; nil otherwise or with
-  `:false_retreat_marker` off.
+  its root spell (`root_spell4_id`, the first press of that tier) summons; nil otherwise.
   """
   @spec marker_creature(map(), non_neg_integer()) :: non_neg_integer() | nil
   def marker_creature(%{base_spell_id: base}, root_spell4_id) when base in @marker_returns do
-    if marker_on?() do
-      root_spell4_id
-      |> Store.get_spell4_effects()
-      |> Enum.find_value(fn row ->
-        id = Map.get(row, :dataBits00, 0)
-        if Map.get(row, :effectType) == @effect_summon_pet and id in @markers, do: id
-      end)
-    end
+    root_spell4_id
+    |> Store.get_spell4_effects()
+    |> Enum.find_value(fn row ->
+      id = Map.get(row, :dataBits00, 0)
+      if Map.get(row, :effectType) == @effect_summon_pet and id in @markers, do: id
+    end)
   end
 
   def marker_creature(_spell4, _root_spell4_id), do: nil
@@ -139,21 +133,15 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   """
   @spec unaimed(map(), list()) :: [non_neg_integer()]
   def unaimed(%{base_spell_id: base} = spell4, []) when is_map_key(@unaimed, base) do
-    with {:ok, %{id: id}} <-
-           Store.get_spell4_for_tier(@unaimed[base], Map.get(spell4, :tier_index) || 1) do
-      [id]
-    else
+    case Store.get_spell4_for_tier(@unaimed[base], Map.get(spell4, :tier_index) || 1) do
+      {:ok, %{id: id}} -> [id]
       _ -> []
     end
   end
 
   def unaimed(_spell4, _proxies), do: []
 
-  defp volatility(base) do
-    if Application.get_env(:bezgelor_world, :engineer_volatility_links, true),
-      do: Map.get(@volatility_links, base, []),
-      else: []
-  end
+  defp volatility(base), do: Map.get(@volatility_links, base, [])
 
   # The displayed Tier 8 tooltip (text 506153) promises a full refill on a
   # killing blow. Rank index 9 is the root and these are its normal and surged

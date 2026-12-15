@@ -114,10 +114,6 @@ config :bezgelor_realm,
   realm_flags: 0,
   realm_note_text_id: 0
 
-# The gathering tool in the Tool slot is sent as an item visual (WeaponTool), so it shows in the hand
-# (BezgelorProtocol.EquippedSlot; designed-values.md, report 1340). false: as NexusForever sends it, not at all.
-# GATHERING_TOOL_VISUAL overrides it at the start (config/runtime.exs).
-config :bezgelor_protocol, gathering_tool_visual: true
 
 # World Server configuration
 config :bezgelor_world,
@@ -162,10 +158,6 @@ config :bezgelor_world,
   # as 0 and purchases are granted). Override per environment, or with STOREFRONT_MODE=free
   # (config/runtime.exs).
   storefront_mode: :paid,
-  # A player's own ability casts are answered with ServerSpellConfirmCast, which binds the
-  # spell object the client made when it sent the cast (docs/research/2026-10-14-spell-lifecycle.md).
-  # false: ServerSpellStart, as NexusForever (the client then keeps its own object unbound).
-  confirm_own_casts: true,
   # Movement cancels only a Stationary cast (Spell4 propertyFlags 0x40; the client's tooltip
   # calls every other cast "Mobile"). One pressed while running goes off: movement in its first
   # stationary_cast_grace_ms doesn't cancel it, nor does drift within stationary_cast_drift_m
@@ -181,95 +173,24 @@ config :bezgelor_world,
   # the client's, BezgelorWorld.Harvest.Tools). GATHERING_TOOL_DAMAGE_MULTIPLIER overrides it
   # when the server starts (config/runtime.exs).
   gathering_tool_damage_multiplier: 1.0,
-  # Groups and PvE group finder teams may hold both factions (docs/design/designed-values.md,
-  # "Groups"). CROSS_FACTION_GROUPS overrides it when the server starts (config/runtime.exs).
-  matching_cross_faction: true,
-  # Unscripted creatures cast their listed abilities (creature_abilities.json) in a fight; false:
-  # they only auto-attack. CREATURE_ABILITIES overrides it when the server starts (config/runtime.exs).
-  creature_abilities: true,
   # The blend bit of the SetRotationFaceUnit a creature is sent when it turns to its target
   # (BezgelorWorld.Zone.CreatureTurn): false, the client snaps the turn in one frame (what 1.1.4
   # sends); true, it sweeps it through the headings between over 0.5 s. Designed
   # (docs/design/designed-values.md). CREATURE_TURN=sweep|snap overrides it at the start
   # (config/runtime.exs); `/c creature turn sweep|snap` switches a running server.
   creature_face_blend: false,
-  # An unscripted creature's Tether that names its anchor unit (Loftite Lob's Loftite Tether) places
-  # that unit where it lands, and the player is held to it and can destroy it
-  # (BezgelorWorld.Zone.TetherAnchors). false: the stopgap of 1.1.5, no creature casts such a tether.
-  # CREATURE_TETHER_ANCHORS overrides it at the start (config/runtime.exs); `/c creature tether
-  # anchors|stopgap` switches a running server.
-  creature_tether_anchors: true,
   # Fall damage (BezgelorWorld.Zone.FallDamage): :off, :log (each fall is logged with what it would
   # cost; nothing is taken) or :on (falls take health and a long one kills; each is logged).
   # FALL_DAMAGE overrides it when the server starts (config/runtime.exs); a GM's /c death fall
   # switches one server until it restarts.
   fall_damage: :on,
-  # The Stalker's False Retreat: the marker the first press drops stays where it was dropped, and
-  # the second press leaps back to it and knocks down the foes round it, as its tooltip says
-  # (BezgelorWorld.Spell.DesignedLinks; how the server finds the marker is designed). false: as in
-  # 1.1.5 (the marker follows, the second press does nothing). FALSE_RETREAT_MARKER overrides it at
-  # the start (config/runtime.exs).
-  false_retreat_marker: true,
-  # A hoverboard's flame trail while it moves where the client would be sprinting (Sprint mode out of
-  # combat, or the sprint key held); speed and Endurance are unchanged (BezgelorWorld.Zone.BoardTrail).
-  # HOVERBOARD_TRAIL overrides it at the start (config/runtime.exs).
-  hoverboard_trail: true,
-  # A sprint key still held when combat ends sprints again, in Run and Sprint modes (BezgelorWorld.Zone.Mobility,
-  # `key`; designed-values.md, report 1304). false: a held key does not sprint again after a fight, as before the
-  # change. SPRINT_RESUME_AFTER_COMBAT overrides it at the start (config/runtime.exs).
-  sprint_resume_after_combat: true,
-  # A combat pet (an Engineer bot) that is out of combat and more than combat_pet_catch_up_distance m from its owner is
-  # placed beside the owner (BezgelorWorld.Zone.Pets, CreatureCombat.pet_tick/5; report 1344, designed-values.md). The
-  # distance is 40 m. false: a bot walks back as before. COMBAT_PET_CATCH_UP overrides the switch at the start
-  # (config/runtime.exs).
-  combat_pet_catch_up: true,
+  # How far (m) a combat pet may fall behind its owner before it is placed beside the owner
+  # (BezgelorWorld.Zone.Pets; report 1344, designed-values.md).
   combat_pet_catch_up_distance: 40.0,
-  # A ground mount's sprint follows the movement mode as the foot sprint does: always in Sprint mode out of combat, on the
-  # key in Run mode, never in Walk mode (BezgelorWorld.Zone.Mobility; designed-values.md, report 1560). false: every
-  # mount sprints at once in every mode, as before. MOUNT_SPRINT_FOLLOWS_MODE overrides it at the start (config/runtime.exs).
-  mount_sprint_follows_mode: true,
   # Which auras' stacks multiply their property modifiers (BezgelorWorld.Spell.PropertyModifiers; designed-values.md,
   # report 1314): :trailblazing (the Explorer Trailblazing flag buff only), :all (every stacking aura) or :off (a
   # stack counts once, as before). STACK_PROPERTY_MODIFIERS overrides it at the start (config/runtime.exs).
   stack_property_modifiers: :trailblazing,
-  # A Creature2 row of the object archetype (29) but the ordinary unit creation type (0), quest-gated, with the
-  # object's flags and nothing to use, is a scene prop: not attackable (BezgelorWorld.Zone.SceneProps; designed-values.md,
-  # report 1578). false: such rows stay fighting units, as before. SCENE_PROPS_UNIT_OBJECTS overrides it at the start.
-  scene_props_unit_objects: true,
-  # A SummonVehicle effect (SpellEffectType 0x06) summons its vehicle for a player who casts it, as a
-  # SummonMount does (BezgelorWorld.Spell.Caster.summon_vehicle_ok?/1; designed-values.md). false: the
-  # effect is ignored, as before. SUMMON_VEHICLE_EFFECT overrides it at the start (config/runtime.exs).
-  summon_vehicle_effect: true,
-  # A player's ability that proxies its hit at the unit it took (Esper Crush: the closest foe of the cone,
-  # then "the 4 closest foes within 4 m" of it) casts a spell whose AoE target constraints are a circle
-  # and that has no telegraph: the circle is round the unit it was cast at (BezgelorWorld.Spell.Caster).
-  # Derived from the client's rows; on by default (reports #1007). false restores the old reading, where
-  # such a cast hit only its primary target. PROXY_CIRCLE_AT_TARGET overrides it at the start
-  # (config/runtime.exs).
-  proxy_circle_at_target: true,
-  # A Soldier's SWAT tool with no telegraph (the Burrow Buster Grenade, issue 992) hits round the unit it
-  # is thrown at, by its AoE target constraints (docs/design/designed-values.md). false: it hits nothing.
-  swat_tool_circle: true,
-  # The ModifySpellCooldown rows that last (AMPs such as Well Equipped, timed reductions) and only shorten
-  # (mode 0 up to x1, mode 2 below 0) stay on their holder and shorten cooldowns as they start, as the client's
-  # 0x14046a890 does (designed-values.md, ModifySpellCooldown). false: only running cooldowns change, as
-  # before. LASTING_COOLDOWN_MODS overrides it at the start (config/runtime.exs).
-  lasting_cooldown_mods: true,
-  # A trampoline's ForcedMove (kind 11) lifts any player it lands on, as the hoverboard pads'
-  # does (BezgelorWorld.Spell.SupportEffects): the Celestion waterspouts, the Grimvault jump pads, the
-  # Heat Vent. Off, only the six hoverboard pad spells are listed. Designed; the client's jump is not
-  # yet checked. TRAMPOLINE_JUMPS_FOR_ALL overrides it at the start (config/runtime.exs).
-  trampoline_jumps_for_all: true,
-  # A CCState row aimed at its caster alone lands on a player caster (BezgelorWorld.Spell.AuraEffects): the
-  # XAS Retrofitted Cannon's Disable while the player waits in it. Designed; the client's reaction is not
-  # yet checked. PLAYER_SELF_CC overrides it at the start (config/runtime.exs). false restores the
-  # hostile-target rule.
-  player_self_cc: true,
-  # A server-started communicator call of the player's zone is also checked when one of the player's
-  # quests changes state, not only on zone entry (BezgelorWorld.Zone.PlayerQuests.zone_calls/2): the
-  # Caretaker's Automated Repairs call after Seizing Control. Designed. QUEST_CHANGE_CALLS overrides it at
-  # the start (config/runtime.exs). false restores zone-entry calls only.
-  quest_change_calls: true,
   # Fragment Zero puts the client's exit object (Creature2 69013, "Transport from Fragment Zero", InstancePortal 185)
   # on the surface when the mission's event has ended (BezgelorWorld.Scripts.Shiphand.exit_ship/1); the client has
   # the object but no spawn of it survives, so the place is ours. Designed. FRAGMENT_ZERO_EXIT overrides it at the

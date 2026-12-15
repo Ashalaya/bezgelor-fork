@@ -46,10 +46,4 @@ defmodule BezgelorWorld.Quest.IntoTheWildTest do
                Enum.find(QuestLog.active(player.quests), &(&1.id == @quest))
     end
   end
-
-  test "switched off, the hidden step stays open" do
-    Application.put_env(:bezgelor_world, :into_the_wild_tally, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :into_the_wild_tally) end)
-    assert %{state: 1, objectives: [1, 0, 0]} = scout()
-  end
 end

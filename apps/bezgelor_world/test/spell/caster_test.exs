@@ -1318,22 +1318,6 @@ defmodule BezgelorWorld.Spell.CasterTest do
                List.keyfind(actions, :summon_mount, 0)
     end
 
-    test "SummonVehicle is ignored while the summon_vehicle_effect switch is off" do
-      previous = Application.get_env(:bezgelor_world, :summon_vehicle_effect)
-      Application.put_env(:bezgelor_world, :summon_vehicle_effect, false)
-      on_exit(fn -> Application.put_env(:bezgelor_world, :summon_vehicle_effect, previous) end)
-
-      {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: 39310}, @player, 0)
-
-      actions =
-        case List.keyfind(actions, :schedule, 0) do
-          {:schedule, delay, id} -> elem(Caster.execute(caster, id, @player, delay), 1)
-          nil -> actions
-        end
-
-      refute List.keyfind(actions, :summon_mount, 0)
-    end
-
     test "summon_vehicle_ok?/1: the caster's own effect, with a pilot seat, and no other" do
       # The rocket bike's row (UnitVehicle 317: one pilot) and a self-targeted turret.
       assert Caster.summon_vehicle_ok?(%{targetFlags: 1, dataBits01: 317})

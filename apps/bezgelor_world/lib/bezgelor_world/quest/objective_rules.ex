@@ -163,14 +163,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   The reward pane of an Item or Collect challenge that holds only such units names a challenge one:
   the Data Beacon (33085) of "Record Time" (315, pane 5336), the one such (issue #982).
   It is collected by running into it, and by a press should the client send one. Designed
-  (docs/design/designed-values.md, Quests): `config :bezgelor_world, :touch_collectables, false`
-  counts neither.
+  (docs/design/designed-values.md, Quests).
   """
   @spec touch_collectable?(non_neg_integer()) :: boolean()
-  def touch_collectable?(creature_id),
-    do:
-      Application.get_env(:bezgelor_world, :touch_collectables, true) and
-        MapSet.member?(touch_collectables(), creature_id)
+  def touch_collectable?(creature_id), do: MapSet.member?(touch_collectables(), creature_id)
 
   @doc "Every creature `touch_collectable?/1` names, built once from the client tables."
   @spec touch_collectables() :: MapSet.t()
@@ -1217,9 +1213,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # Steps done by standing in their unit, only while that step is the open one, by creature:
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is
   # sequential after lighting the same flames (40448), so moving into unlit flames must count nothing
-  # (reports 617, 936, 1839). Our choice (docs/design/designed-values.md, Quests); on unless
-  # `stand_in_steps: false`. (Show and Tell's return to Mesmer Radu, 4766's 7525, is done by its script,
-  # `BezgelorWorld.Scripts.ShowAndTell`, as retail's was.)
+  # (reports 617, 936, 1839). Our choice (docs/design/designed-values.md, Quests). (Show and Tell's return
+  # to Mesmer Radu, 4766's 7525, is done by its script, `BezgelorWorld.Scripts.ShowAndTell`, as retail's was.)
   @stand_in_steps %{40_448 => {6341, 2}, 33_624 => {5925, 3}}
 
   # The Special Delivery supplies (TargetGroup 6286) check the Exile quest 5837 in the client
@@ -2006,11 +2001,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   CompleteEvent.
   """
   @spec event_success_objectives() :: %{non_neg_integer() => non_neg_integer()}
-  def event_success_objectives do
-    event_success_table()
-  end
-
-  defp event_success_table,
+  def event_success_objectives,
     do: cached_table(:event_success_objectives, &build_event_success_objectives/2)
 
   @prime_expedition_quest_type 7
@@ -2237,14 +2228,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # "Sylvan Test of Heart" (7025): 12833 and 12834, hidden and required, no text, 5 each, at the two root
   # markers of the delivery before them (12891, 10). Their `data` 3975 and 3976, read as TargetGroups, are
   # Junction Zeta units some 600 m away, so the quest never completed (reports 1952 and 1953). Read as the
-  # delivery's two root tallies: done with it. Designed (docs/design/designed-values.md, Quests); switch
-  # `config :bezgelor_world, sylvan_heart_tallies: false`.
+  # delivery's two root tallies: done with it. Designed (docs/design/designed-values.md, Quests).
   @delivery_tallies [12_833, 12_834]
 
   @doc "A hidden tally that completes with the delivery step before it (see `@delivery_tallies`)."
   @spec delivery_tally?(map()) :: boolean()
   def delivery_tally?(%{id: id}),
-    do: id in @delivery_tallies and Application.get_env(:bezgelor_world, :sylvan_heart_tallies, true)
+    do: id in @delivery_tallies
 
   def delivery_tally?(_objective), do: false
 
@@ -2252,15 +2242,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # with the Dazed Mutation" (15813 / 15826) is an ActivateEntity step on the Loving Mutation (TargetGroup 6456: the
   # Dazed Mutation and a Tunneling Mutation effect unit) that nothing can use or press: retail's script played the
   # reunion once the recording had lured the Dazed Mutation (the lure step before it). Read as that scene: done with
-  # the lure. Designed (docs/design/designed-values.md, Quests); switch `config :bezgelor_world, lure_recording: false`.
+  # the lure. Designed (docs/design/designed-values.md, Quests).
   @lure_reunions [15_813, 15_826]
 
   @doc "The reunion step that completes with the lure before it (see `@lure_reunions`)."
   @spec lure_reunion?(map()) :: boolean()
-  def lure_reunion?(%{id: id}),
-    do:
-      id in @lure_reunions and
-        Application.get_env(:bezgelor_world, :lure_recording, true) != false
+  def lure_reunion?(%{id: id}), do: id in @lure_reunions
 
   def lure_reunion?(_objective), do: false
 
@@ -2268,14 +2255,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (ActivateEntity, `data` 2815 = TargetGroup of the A37 Augmentors 26194 and 26325, 3 of them; 8566 after it
   # has nothing to use and follows). The only Augmentors in the spawn data stand some 1200 m from the grove
   # (4 of 26194, Leviathan's Rest), so scouting left a blank step (GitHub #959; production: 17 of 21 holders at
-  # 1/0/0). Read as the tally of the scouting: done with it. Designed (docs/design/designed-values.md, Quests);
-  # switch `config :bezgelor_world, into_the_wild_tally: false`.
+  # 1/0/0). Read as the tally of the scouting: done with it. Designed (docs/design/designed-values.md, Quests).
   @scouting_tallies [8_565]
 
   @doc "A hidden tally that completes with the scouting step before it (see `@scouting_tallies`)."
   @spec scouting_tally?(map()) :: boolean()
   def scouting_tally?(%{id: id}),
-    do: id in @scouting_tallies and Application.get_env(:bezgelor_world, :into_the_wild_tally, true)
+    do: id in @scouting_tallies
 
   def scouting_tally?(_objective), do: false
 
@@ -2290,8 +2276,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc "A visible step that hears the message of the relay hacked before it (see `@communique_steps`)."
   @spec communique_step?(map()) :: boolean()
-  def communique_step?(%{id: id}),
-    do: id in @communique_steps
+  def communique_step?(%{id: id}), do: id in @communique_steps
 
   def communique_step?(_objective), do: false
 

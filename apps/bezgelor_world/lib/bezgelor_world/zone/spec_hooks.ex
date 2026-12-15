@@ -115,22 +115,10 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   # The Spellslinger's 69704 is cast for its crit row (175756): it gives Flame
   # Burst's Crit Fluff 69706 on a group-333 critical while Flame Burst is on the action set, which the
   # ability's cast prerequisite (29143) asks for (reports 1354, 1469, 1588, 1635); its rows on
-  # trigger 214 do not fire (`Spell.Procs`). `config :bezgelor_world, :spellslinger_on_start,
-  # false` leaves it out. Stalker's row 179699 resets slotted Decimate on a
+  # trigger 214 do not fire (`Spell.Procs`). Stalker's row 179699 resets slotted Decimate on a
   # deflect, once every three seconds. Esper 75261 is not cast.
   # Designed values: "Class On Start passives".
   @class_start %{1 => 46_707, 2 => 58_450, 4 => 52_081, 5 => 70_634, 7 => 69_704}
-
-  @doc "Whether the Spellslinger's On Start passive is enabled."
-  @spec spellslinger_on_start_enabled?() :: boolean()
-  def spellslinger_on_start_enabled?,
-    do: !!Application.get_env(:bezgelor_world, :spellslinger_on_start, true)
-
-  defp class_start(7) do
-    if spellslinger_on_start_enabled?(),
-      do: [Map.fetch!(@class_start, 7)],
-      else: []
-  end
 
   defp class_start(class) do
     case Map.get(@class_start, class) do

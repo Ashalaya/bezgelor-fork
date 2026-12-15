@@ -3066,16 +3066,13 @@ defmodule BezgelorWorld.Spell.Caster do
   @target_type_self 0
 
   defp readiness_unavailable?(id) when id in @glance_readiness_prerequisites,
-    do: not innate_passives_enabled?() or not glance_procs_enabled?()
+    do: not innate_passives_enabled?()
 
   defp readiness_unavailable?(23_773), do: not innate_passives_enabled?()
-  defp readiness_unavailable?(29_143), do: not SpecHooks.spellslinger_on_start_enabled?()
   defp readiness_unavailable?(_id), do: false
 
   defp innate_passives_enabled?,
     do: !!Application.get_env(:bezgelor_world, :innate_passives, true)
-
-  defp glance_procs_enabled?, do: !!Application.get_env(:bezgelor_world, :glance_procs, true)
 
   # Check player presses before queueing or changing cast state, not the server's
   # triggered casts. As with effect target gates, leave undecoded conditions alone.
@@ -3968,21 +3965,18 @@ defmodule BezgelorWorld.Spell.Caster do
   # casts a spell with no telegraph of its own and a Spell4AoeTargetConstraints circle (`maxRange`, 360
   # degrees): the circle is round that unit. Without the point such a cast hit only its primary target
   # (reports #1007). Returns the cast placed at the unit, or nil when this is not such a cast.
-  # `config :bezgelor_world, :proxy_circle_at_target, false` leaves the old reading.
   defp circle_at_proxy_target(%{ground_position: {_, _, _}}, _unit, _world), do: nil
 
   # A Soldier's SWAT tool (the Burrow Buster Grenade 28564 of "SWAT: Fire in the Hole", mission 1028,
   # issue 992) is the player's own cast with the same shape: no telegraph, its damage aimed at the
   # telegraph targets, a constraints circle (10 m, 10 targets). It is thrown at the unit the player
-  # has targeted, or lands at the Soldier's feet with none. `config :bezgelor_world,
-  # :swat_tool_circle, false` leaves the old reading (the tool hits nothing).
+  # has targeted, or lands at the Soldier's feet with none.
   defp circle_at_proxy_target(
          %{user_initiated: true, spell4: %{id: spell4_id}} = cast,
          %{type: :player} = unit,
          world
        ) do
-    with true <- Application.get_env(:bezgelor_world, :swat_tool_circle, true) == true,
-         true <- BezgelorData.Paths.swat_tool_spell?(spell4_id),
+    with true <- BezgelorData.Paths.swat_tool_spell?(spell4_id),
          {_, _, _} = at <- swat_tool_point(cast, unit, world) do
       circle_of_constraints(cast, at)
     else
@@ -3996,8 +3990,7 @@ defmodule BezgelorWorld.Spell.Caster do
          world
        )
        when is_integer(id) and id != 0 and id != guid do
-    with true <- Application.get_env(:bezgelor_world, :proxy_circle_at_target, true) == true,
-         lookup when is_function(lookup, 1) <- Map.get(world, :unit),
+    with lookup when is_function(lookup, 1) <- Map.get(world, :unit),
          %{position: {_, _, _} = at} <- lookup.(id) do
       circle_of_constraints(cast, at)
     else
@@ -4010,15 +4003,14 @@ defmodule BezgelorWorld.Spell.Caster do
   # A SWAT tool closes what a mission asks it to close in one hit (the Burrow Buster Grenade and the
   # Canimid Burrows, "SWAT: Fire in the Hole"). A burrow has the health of a level 12 creature (about
   # 5000) and the grenade deals about 150, so the mission could not be finished; no source says how
-  # retail closed it. Designed: the hit takes the unit's whole health. `config :bezgelor_world, :swat_tool_closes, false` leaves the plain damage.
+  # retail closed it. Designed: the hit takes the unit's whole health.
   defp swat_closes(
          %{id: spell4_id},
          %{type: :creature, creature_id: creature_id, health: health},
          dealt
        )
        when is_integer(creature_id) and is_integer(health) and health > dealt do
-    if Application.get_env(:bezgelor_world, :swat_tool_closes, true) == true and
-         BezgelorData.Paths.swat_tool_spell?(spell4_id) and
+    if BezgelorData.Paths.swat_tool_spell?(spell4_id) and
          MapSet.member?(BezgelorData.Paths.soldier_kill_targets(), creature_id),
        do: health,
        else: dealt
@@ -5381,8 +5373,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   @doc """
-  Does a SummonVehicle effect (SpellEffectType 0x06) summon its vehicle for the caster? Only when the
-  `:summon_vehicle_effect` switch is on (SUMMON_VEHICLE_EFFECT, default on), the effect targets the
+  Does a SummonVehicle effect (SpellEffectType 0x06) summon its vehicle for the caster? Only when the effect targets the
   caster itself (targetFlags bit 1: a row with targetFlags 2 would summon for whoever the spell hits,
   e.g. a Chua Cruiser for a player an NPC's spell lands on), and the UnitVehicle in dataBits01 has a
   pilot seat (numberPilots > 0) for the rider to board. The caster must be a player (checked where
@@ -5390,8 +5381,7 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @spec summon_vehicle_ok?(map()) :: boolean()
   def summon_vehicle_ok?(effect) do
-    Application.get_env(:bezgelor_world, :summon_vehicle_effect, true) == true and
-      Bitwise.band(Map.get(effect, :targetFlags, 0), 1) != 0 and
+    Bitwise.band(Map.get(effect, :targetFlags, 0), 1) != 0 and
       case Store.get_unit_vehicle(Map.get(effect, :dataBits01, 0)) do
         {:ok, %{numberPilots: pilots}} when is_integer(pilots) and pilots > 0 -> true
         _ -> false
@@ -6440,7 +6430,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # An attack that glanced: the victim's procs on a glance (trigger 249; Feedback becomes
   # usable). A damage-over-time tick is no attack here.
   defp glance_procs(%{glance_amount: glanced}, caster_unit, victim, source, opts) when glanced > 0 do
-    if Keyword.get(opts, :periodic, false) or not glance_procs_enabled?(),
+    if Keyword.get(opts, :periodic, false),
       do: [],
       else: [{:glanced, victim.guid, caster_unit.guid, source}]
   end
