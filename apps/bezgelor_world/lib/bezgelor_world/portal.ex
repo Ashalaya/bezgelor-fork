@@ -48,12 +48,13 @@ defmodule BezgelorWorld.Portal do
         zone_id: session.zone_id,
         instance_id: session.instance_id,
         entity_guid: session.entity_guid,
-        connection_pid: session.connection_pid
+        connection_pid: session.connection_pid,
+        bot: session.bot
       }
     end)
   end
 
-  @doc "Number of online players."
+  @doc "Number of online players. Bots are not counted."
   @spec online_player_count() :: non_neg_integer()
   def online_player_count, do: WorldManager.session_count()
 

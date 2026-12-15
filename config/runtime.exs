@@ -648,6 +648,41 @@ if instance_name || instance_roles || instance_disposable do
   if instance_disposable, do: config(:bezgelor_world, :abuse, character_churn: {30, 60})
 end
 
+# Player bots (BezgelorBots; docs/design/bot-link.md). BOTS=on lets bot programs sign in to Bot Link on
+# 127.0.0.1:BOTS_PORT (default 4510). BOTS_EXTERNAL=on says that a TLS proxy on this host passes
+# programs from other machines on to it. BOTS_MAX is how many bots may be in the world at once
+# (default 600), BOTS_PER_PERSON how many of one person's (default 5), BOTS_TOKEN_DAYS how long a
+# program's token works (default 30). Unset: no bots.
+if config_env() != :test and String.downcase(String.trim(System.get_env("BOTS", ""))) in ~w(on true 1) do
+  number = fn name, range ->
+    case String.trim(System.get_env(name, "")) do
+      "" ->
+        nil
+
+      value ->
+        case Integer.parse(value) do
+          {n, ""} -> if n in range, do: n, else: raise("#{name} is not from #{range.first} to #{range.last}: #{n}")
+          _ -> raise "#{name} is not a whole number: #{inspect(value)}"
+        end
+    end
+  end
+
+  external? = String.downcase(String.trim(System.get_env("BOTS_EXTERNAL", ""))) in ~w(on true 1)
+
+  config :bezgelor_bots,
+    enabled: true,
+    link: %{port: number.("BOTS_PORT", 1..65_535) || 4510, external: external?},
+    limits:
+      for(
+        {key, n} <- [total: number.("BOTS_MAX", 0..10_000), per_owner: number.("BOTS_PER_PERSON", 0..10_000)],
+        n != nil,
+        into: %{},
+        do: {key, n}
+      )
+
+  if days = number.("BOTS_TOKEN_DAYS", 1..365), do: config(:bezgelor_db, bot_token_days: days)
+end
+
 # Saving player progress (BezgelorDb.WriteBehind; docs/architecture.md, "Saving Player Progress").
 # WRITE_BEHIND=off writes loot, experience and quest progress before the player is told (nothing
 # is queued, but a slow disk slows the game); WRITE_BEHIND_ASYNC_COMMIT=off makes those writes wait

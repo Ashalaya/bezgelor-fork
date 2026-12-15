@@ -1,9 +1,11 @@
-# Player bots: specification (2026-12-14, revision 2.7)
+# Player bots: specification (2026-12-14, revision 2.9)
 
 Status: **approved 2026-12-14.** Implementation starts with the 1.2.4 milestone, in the phases of section 13.3.
 Brains run **out of process** and connect over a low-latency JSON link, so anyone can run their own bots. The
-server has no test features: the bot launcher runs tests and the bots report their own results. Revision 2.7
-corrects what section 3 says exists today and describes the body as built: a real connection without a socket.
+server has no test features: the bot launcher runs tests and the bots report their own results. Revision 2.8
+settles how a program signs in (R7): with a token copied from the website. Revision
+2.9 adds the statistics on the user's bot page and the staff page (13.1). Revision 2.7 corrected what section 3 says
+exists today and describes the body as built: a real connection without a socket.
 
 Scope: the bot system of Bezgelor: bots that play with and against each other, bots that play with people, and
 bots that engineers test with. The module system has its own design
@@ -46,7 +48,7 @@ The day-one bot's quest and blocker knowledge, the NPE session's client habits a
 role play move into this one brain.
 
 **Core, not a plugin.** The bot system is core. In the server, `bezgelor_bots` owns:
-- Bot Link, the bodies, bot accounts and link keys;
+- Bot Link, the bodies, bot accounts and link tokens;
 - caps and budgets, labelling, the name pool and the safety rules;
 - the data model, the admin pages and the metrics.
 
@@ -67,6 +69,30 @@ every movement to everyone. One setting is still to change: the movement check l
 reject where bots run.
 
 **Open decisions:** none (section 15). The answers are in section 1.4.
+
+---
+
+### 0.1 What is built (1.2.4)
+
+The server's half: accounts, tokens and the two roles; the ` [bot]` label wherever a name is sent; a connection without a
+socket; Bot Link with its door, limits, activity tiers and kill switch; the body with the intents and percepts in
+[bot-link.md](../design/bot-link.md), which is the reference for the protocol as it is; the user's bot page with
+tokens and statistics; the staff page with who does what, how it runs and the tokens; and
+an example program, `tools/botlink/hunter.py`. A bot enters, walks, fights, loots, dies, gets up and talks within the rules.
+
+Where it differs from the sections below:
+
+- `hello` may name an earlier `session`, so that a repeated `ref` is known after a lost connection.
+- Telegraphs come with `cast_start` at once; there is no separate `urgent` message. A hot bot's frame waits 50 ms.
+- At least 20 bots away from people are awake, whatever the share says, so that one person's few bots play.
+- A bot that could not enter is reported with `not_attached`.
+- `seed` is refused with `seed_not_allowed` everywhere: the server's dice per bot are not built.
+- The body steps a straight line with the terrain's height; choosing a way is the program's.
+- Nameplate labels other than the name, the map, headroom, latency and per-user limits on the admin page, and the `!bots` chat commands are not built.
+- No JSON Schemas or conformance kit yet.
+
+Not built: our own brain (`bezgelor_fleet`), companions and group fill, the launcher, the living world, level gear, and every
+measurement of section 11. No number there has been confirmed.
 
 ---
 
@@ -143,7 +169,7 @@ These come from the owner's decisions of 2026-10-22 and 2026-12-14:
 | R4 | The dice seed (2.4) | **Part of the bot-start call** (`attach`), where the server allows it. | 4.4, 8.3 |
 | R5 | Full-wire load testing (2.4) | **Out of scope:** not the point of bots. | none |
 | R6 | Assigned levels (2.5) | **A bot can be given any level up to the highest level on the owner's account.** | 4.5, 9.2 |
-| R7 | Who may connect (2.6) | **A user signs in as themselves and needs a bot role.** The website then issues a key for each bot program, so no program ever holds a password. | 12 |
+| R7 | Who may connect (2.6) | **A user with the bot role signs in to the website, copies a token from the bot page, and the program signs in to the bot API with it.** Tokens expire after 30 days (the server's setting). No program ever holds a password or a two-factor code. | 12 |
 | R8 | Connections (2.6) | **One connection carries many bots**; a user may open several. Full lifecycle for 1 or 100 bots: create, list, attach, detach, delete. | 4.4 |
 
 ---
@@ -282,7 +308,7 @@ Each principle comes from the request or from research, and each says how it wil
 
 ### 3.2 What does not carry over
 
-- **Writing session keys into the database** (`day_one_test.exs`). Bot sessions come from a link key, which
+- **Writing session keys into the database** (`day_one_test.exs`). Bot sessions come from a link token, which
   reaches only its owner's bot accounts (section 12). They never apply to a human account.
 - **`!teleport` as travel.** The default is travel as a player: foot, mounts, taxis, transmats and recall. A
   launcher may teleport only through an admin command its account is allowed to use (O4).
@@ -323,7 +349,7 @@ Each principle comes from the request or from research, and each says how it wil
 ```
 
 **In the server (core, `bezgelor_bots`).**
-- **`BotLink.Endpoint`**: a WebSocket listener with its own port. It checks link keys and holds one
+- **`BotLink.Endpoint`**: a WebSocket listener with its own port. It checks link tokens and holds one
   `BotLink.Session` per connection. A session multiplexes many bots: one connection can drive a whole fleet.
 - **`Bots.Body`**: one process per online bot, playing the part of the **game client**.
   - It starts a real `BezgelorProtocol.Connection` that has no socket, and holds the other end of it.
@@ -348,7 +374,7 @@ Each principle comes from the request or from research, and each says how it wil
   - test runs and their results (section 8).
 - It uses only Bot Link. It has no Erlang distribution link to the server.
 
-**Out of process (anyone's).** Any program that speaks Bot Link with a valid key. It is
+**Out of process (anyone's).** Any program that speaks Bot Link with a valid token. It is
 bound by the same caps, tiers, rate limits and rules as our fleet.
 
 ### 4.2 The body
@@ -515,7 +541,7 @@ open several connections, for example to split 500 bots into groups so that one 
 
 | Step | Message | What happens |
 |---|---|---|
-| 1. Connect and sign in | `hello` with the key | the server checks the key, the owner's role and the account's standing, and answers `welcome` with the owner's limits |
+| 1. Connect and sign in | `hello` with the token | the server checks the token, the owner's role and the account's standing, and answers `welcome` with the owner's limits |
 | 2. Create (once per bot) | `create` with a list | the server makes a bot account and a character for each, through the normal character-create handler; each gets its own result |
 | 3. See what you have | `list` | the owner's bots: name, class, level, online or not |
 | 4. Bring into the world | `attach` with a list | the server queues the logins at its own rate; `attached` arrives as each bot enters |
@@ -524,7 +550,7 @@ open several connections, for example to split 500 bots into groups so that one 
 | 7. Remove for good | `delete` with a list | removes the character and its bot account; offline bots only; the name stays reserved |
 
 ```json
-→ {"op":"hello","protocol":"botlink.v1","key":"blk_…","client":"bezgelor_fleet/0.1"}
+→ {"op":"hello","protocol":"botlink.v1","token":"blt_…","client":"bezgelor_fleet/0.1"}
 ← {"op":"welcome","session":"s-91c2","world":"testing","limits":{"online":5,"owned":20,"intents_per_s":20,"logins_per_s":2}}
 → {"op":"create","ref":1,"bots":[{"class":"warrior","race":"human","faction":"exile","path":"soldier","level":12},
                                  {"class":"esper","race":"aurin","faction":"exile","path":"settler","level":40}]}
@@ -622,7 +648,7 @@ served alongside it for at least one league season.
   - the hot and warm budget.
 - **Every bot has an owner** (R1). Each bot has its own bot-only account, because the server allows one session
   per account today, so a cap per account would mean nothing. The cap counts bots by owner: the player who runs
-  them, or the server operator for our fleet. More keys or
+  them, or the server operator for our fleet. More tokens or
   connections do not raise it. A second cap limits the bots an owner has in total, online or not.
 - There is no cap per zone. Crowding is handled by the measured slowdown in 11.1, which a test server may switch
   off to find its limit.
@@ -721,7 +747,7 @@ extensible. The hook mechanism itself is the modules design's to define; this se
 
 | Part | Where | Why it is core |
 |---|---|---|
-| Bot Link, the endpoint, sessions, the bot role and keys | server | the only way in; the guarantee "same paths as a player" lives here |
+| Bot Link, the endpoint, sessions, the bot role and tokens | server | the only way in; the guarantee "same paths as a player" lives here |
 | Bodies, the socketless connection, intent → message mapping, client duties, yield rules | server | a module that could add a raw intent could bypass the handlers |
 | `Bots.Manager`: caps, tiers, budgets, the kill switch | server | a world's stability cannot depend on a module or a brain behaving |
 | Bot accounts, the bot marker, labelling, the name pool, the safety rules (section 12) | server | never optional, never weaker by configuration |
@@ -884,7 +910,7 @@ are illustrations, not requirements on structure:
 | A test drives one bot step by step and asserts after each step | an ExUnit test as the brain, over Bot Link; examples: the NPE to the first quest hub, "accept quest 6878 with a full bag" | `mix test` (tag `:bots`), CI |
 | Many bots at once | the fleet runs levelling lanes, dungeons with five bots, a population soak | the test server, on demand anywhere |
 | A person plays with companions, or a world is populated | the fleet as companion and population provider | any world |
-| A player or engineer runs their own bot | any language, a Bot Link key | league, self-hosted, testing |
+| A player or engineer runs their own bot | any language, a Bot Link token | league, self-hosted, testing |
 
 - A test that uses its own Bot Link client does not involve the fleet's brain, so its failure points at the
   server, not at a brain.
@@ -1062,7 +1088,7 @@ Sociability sets how much a bot lingers in public places between goals.
 - **Who list, portal and counts.** `/who`, the portal's who's-online and the realm population count humans and
   bots separately. The realm list shows humans only.
 - **The labelled reply.** A whisper to a bot that is not a command gets one line, from the server if the brain
-  does not answer within 2 s: "I'm a bot. Type !bots help for what I can do." At most once per sender per hour.
+  does not answer within 2 s: "I'm a bot: a program plays this character." At most once per sender per hour.
 - **Data.** Bot characters' events carry `actor_kind: bot`. Bots count for game rules (O13). Leaderboards,
   portal achievements, "first to" records and the open data mark or exclude them.
 
@@ -1142,28 +1168,30 @@ bots: [
    - The body refuses to enter a character whose account is not a bot account.
    - There is no path by which a human account becomes a bot account, or the reverse.
    - A database constraint ties `bot_profiles.character_id` to a bot account.
-2. **Who may connect (R7): your account, a bot role, and a key per program.**
+2. **Who may connect (R7): your account, a bot role, and a token per program.**
    - **The role decides.** The server already has accounts, roles and permissions, so bots use them:
      - `bots.run`: may create and run bots. Granted through a "Bot user" role.
      - `bots.companions`: may supply companions to players. Our fleet's account only.
      - `bots.manage`: the admin page (13.1).
    - **Signing in happens on the website.** The user signs in as usual, with two-factor if they have it, and
-     chooses "Connect a bot program". The website issues a key for that program.
-   - **Bot Link accepts keys, never passwords.** People will run bot programs written by strangers, and two-factor
+     opens the bot page, which the menu shows only to users with the role. There they make a token for each program
+     and copy it out.
+   - **Bot Link accepts tokens, never passwords.** People will run bot programs written by strangers, and two-factor
      does not suit a program that reconnects unattended.
-   - **What a key can do:** create, run and delete its owner's bots on one world, and nothing else. It cannot reach
+   - **What a token can do:** create, run and delete its owner's bots on one world, and nothing else. It cannot reach
      the owner's own characters, the website or any other account. It is shown once, stored hashed, named by the
-     user, listed on their account page, and expires (default 90 days, renewable there).
-   - **Every bot belongs to the key's user.** Limits count per user, across all keys and connections.
-   - **Cutting off is immediate.** Revoking a key closes its connections and logs its bots out. Removing the role or
-     suspending the account does that for every key the user has. These bots get no reconnect grace period.
-   - **Wrong keys are rate-limited** per address, and repeated failures are logged and raise an alert. A connection
-     that has not signed in within 5 s is closed. The answer never says whether a key exists.
-   - **Keys never appear in logs**, traces or the admin page.
+     user, listed on their account page, and expires after 30 days (the server's setting),
+     renewable there.
+   - **Every bot belongs to the token's user.** Limits count per user, across all tokens and connections.
+   - **Cutting off is immediate.** Revoking a token closes its connections and logs its bots out. Removing the role or
+     suspending the account does that for every token the user has. These bots get no reconnect grace period.
+   - **Wrong tokens are rate-limited** per address, and repeated failures are logged and raise an alert. A connection
+     that has not signed in within 5 s is closed. The answer never says whether a token exists.
+   - **Tokens never appear in logs**, traces or the admin page.
    - **Who gets the role where** is N2: players on the league; whoever the operator chooses on self-hosted worlds;
      admins and named testers on testing; only our fleet's account on production. On every
      world, links from outside the operator's own network also need `external: true` in the configuration.
-   - **Our fleet** uses the same door: an operator-owned account with both permissions, and a key kept in the
+   - **Our fleet** uses the same door: an operator-owned account with both permissions, and a token kept in the
      service's secrets.
 3. **No privilege beyond a player's.**
    - Bot Link has no test or admin operation. An admin command from a bot is an ordinary chat command, and works
@@ -1187,7 +1215,7 @@ bots: [
    - refuse new attaches;
    - log bots out within a minute.
 
-   Revoking one key, or removing one user's role, does the same for that program or user.
+   Revoking one token, or removing one user's role, does the same for that program or user.
 8. **Abuse by humans.**
    - Commands come only from leaders or hirers.
    - Bots decline invite and duel spam with a cooldown per inviter.
@@ -1202,8 +1230,19 @@ bots: [
 
 ### 13.1 Admin
 
+**The user's page, `/settings/bots`** (shown in the menu to users with the bot role):
+- **Tokens:** make one for a program, copy it once, renew it, revoke it.
+- **Now:** each bot's level, what it is doing, for how long, and what its program says about it.
+- **Statistics with graphs,** for the last 24 hours, 7 days or 30 days: kills, deaths, quests, levels gained, damage
+  and time played; kills, deaths and quests over time; the level race, the top hunters, the creatures hunted most, and
+  a line of highlights.
+- The numbers come from the event stream, which already records every character's. Bots need no tables for them.
+
 **Portal `/admin/bots`** (a LiveView, permission `bots.manage`; read-only with `server.view_metrics`):
-- **Links.** Connected sessions by user and key name: client name, bots, intents per second, errors, latency.
+- **Runtime statistics with graphs,** for the last hour or 24 hours: bots in the world and near people, requests and
+  refusals a minute, memory, why requests were refused, kills per hour and by owner. A sample a minute, in memory.
+- **What each bot is doing,** and what its program says about it.
+- **Links.** Connected sessions by user and token name: client name, bots, intents per second, errors, latency.
 - **Population.** Online by world and zone, tier, level band, faction and archetype; the headroom and throttles;
   login rates.
 - **Map.** Bots by zone: dots by tier, stuck points, the road graph overlay.
@@ -1213,7 +1252,7 @@ bots: [
   - Its recent intents and results, blockers and chat.
   - Controls: park, wake, log out, send command, detach.
 - **Companions.** Groups with companions, requests, refusals.
-- **Users and keys.** Who has the bot role, their keys and bots; revoke a key, remove the role, change a user's limits.
+- **Users and tokens.** Who has the bot role, their tokens and bots; revoke a token, remove the role, change a user's limits.
 
 **GM chat commands.**
 - `!bots status`
@@ -1226,7 +1265,7 @@ bots: [
 - **Telemetry** under `[:bezgelor, :bots, ...]`:
   - `link` (latency, frames, bytes);
   - `intent` (kind, result);
-  - `refused` (reason);
+  - `asked` (every intent that arrives), `refused` (reason);
   - `tier_change`, `attach`, `detach`, `blocker`, `stuck`, `command`, `chat_suppressed`.
 - **LiveDashboard metrics** in `BezgelorWorld.Telemetry.metrics/0`.
 - **The event stream** gets bot rows through `actor_kind`, plus a `bots` category, in the same taxonomy.
@@ -1252,7 +1291,7 @@ fan-out table published; the name-suffix check recorded.
 **Phase 1: one bot levels 1 to 15 on the test server through real paths, measured.**
 - Server:
   - `bezgelor_bots` with Bot Link v1 (the intents and percepts a levelling bot needs), bodies with client
-    duties, the bot role, website-issued keys, the full lifecycle
+    duties, the bot role, website-issued tokens, the full lifecycle
     (create, list, attach, detach, delete), `Bots.Manager` with limits and tiers;
   - the seed on `attach`, the name pool, and the labels.
 - Fleet:
@@ -1263,7 +1302,7 @@ fan-out table published; the name-suffix check recorded.
   - the launcher, self-reported results, traces, recording and replay;
   - the guide pack v1.
 - A test in `mix test` that drives one bot over Bot Link.
-- Tests of the door: a wrong, expired or revoked key, a user without the role, another user's bot, each limit,
+- Tests of the door: a wrong, expired or revoked token, a user without the role, another user's bot, each limit,
   a bulk create with one bad entry, a retried create, a drop and takeover, and a slow reader.
 
 Exit:
@@ -1335,7 +1374,7 @@ Bot characters are ordinary rows in `characters`, with ordinary inventory and qu
 | `accounts.kind` | `'human'` (default) \| `'bot'` | checked by auth, portal, realm and Bot Link; never changed after creation |
 | `bot_profiles` | `character_id` (PK, FK to a bot account's character), `realm_id`, `owner_account_id` (required: the player who runs it, or the operator's account for our fleet), `origin` (`fleet` \| `companion` \| `external`), `assigned_level` (int, nullable), `status` | one per bot character |
 | `bot_names` | `name` (citext, unique), `race`, `character_id` (nullable), `reserved_at` | the name pool; character create refuses these names to human accounts (O11) |
-| `bot_link_keys` | `id`, `account_id` (the user it belongs to), `realm_id`, `name`, `key_hash`, `created_at`, `last_used_at`, `expires_at`, `revoked_at` | never stored in clear; permissions come from the user's role, not the key |
+| `bot_link_tokens` | `id`, `account_id` (the user it belongs to), `realm_id`, `name`, `token_hash`, `created_at`, `last_used_at`, `expires_at`, `revoked_at` | never stored in clear; permissions come from the user's role, not the token |
 
 - The schemas live in `bezgelor_db`. With D1 of the 2026-10-22 plan (one schema per instance), these are
   per-instance game tables. The exceptions are `accounts.kind` and `bot_names`, which are identity: bot names
@@ -1358,7 +1397,7 @@ come from phase 0 and phase 1 measurements and will be added here.
 |---|---|
 | Bots look robotic (straight lines, perfect timing, standing still) | the skill model, schedules, idle behaviour, the road graph, stuck handling; the feel judged by the owner on testing in phase 4 |
 | Bots crowd humans out of mobs, nodes and quest hubs | yield rules enforced in the body for every brain; director placement; every interference report is a bug |
-| Third-party brains find server trust gaps | trust checks in reject mode first; client-only limits fixed in the server; refusals monitored; keys revocable |
+| Third-party brains find server trust gaps | trust checks in reject mode first; client-only limits fixed in the server; refusals monitored; tokens revocable |
 | Bot load hurts zone ticks | server-assigned tiers, throttles tied to the existing alert, caps, the kill switch |
 | JSON encoding costs too much at 500 bots | subscriptions (encode only what a brain asked for), batching per tier, parked bots get nothing; measured in phase 1 before scale |
 | The fleet is down, so companions are unavailable | its own systemd service with health checks and restart (N4); a clear message to the player; companions are a convenience, never required to finish content alone |

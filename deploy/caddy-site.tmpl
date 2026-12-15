@@ -35,6 +35,8 @@
 
 # END grafana
 	reverse_proxy 127.0.0.1:@PORTAL_PORT@
+	# Bot programs from other machines (BOTS_EXTERNAL=on, docs/design/bot-link.md):
+	#reverse_proxy /botlink 127.0.0.1:4510
 
 	# Access logs leave out query strings, in the address and in the headers that carry one.
 	log {

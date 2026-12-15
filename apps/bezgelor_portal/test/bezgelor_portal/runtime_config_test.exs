@@ -21,7 +21,8 @@ defmodule BezgelorPortal.RuntimeConfigTest do
 
   @optional ~w(PHX_IP API_IP API_PORT AUTH_PORT REALM_PORT WORLD_PORT REALM_NAME REALM_ID
                START_AUTH START_REALM CHAT_LOG_RETENTION_DAYS REALM_HANDOFF_SECRET HANDOFF_REALMS
-               HANDOFF_LISTEN HANDOFF_URL GRAFANA_PATH SESSION_COOKIE_SECURE)
+               HANDOFF_LISTEN HANDOFF_URL GRAFANA_PATH SESSION_COOKIE_SECURE
+               BOTS BOTS_PORT BOTS_EXTERNAL BOTS_MAX BOTS_PER_PERSON BOTS_TOKEN_DAYS)
 
   setup do
     names = Map.keys(@base) ++ @optional
@@ -67,6 +68,29 @@ defmodule BezgelorPortal.RuntimeConfigTest do
     assert config[:bezgelor_api][:port] == 4002
     assert config[:bezgelor_portal][BezgelorPortalWeb.Endpoint][:http][:ip] == {127, 0, 0, 1}
     assert config[:bezgelor_portal][BezgelorPortal.Mailer][:api_key] == "re_test"
+  end
+
+  test "bots run only where BOTS is on, and Bot Link is this host's unless said otherwise" do
+    assert read(@base)[:bezgelor_bots] == nil
+    on = read(Map.merge(@base, %{"BOTS" => "on"}))[:bezgelor_bots]
+    assert on[:enabled]
+    assert on[:link] == %{port: 4510, external: false}
+    assert on[:limits] == %{}
+
+    set = %{"BOTS" => "on", "BOTS_PORT" => "4600", "BOTS_EXTERNAL" => "on", "BOTS_MAX" => "50", "BOTS_PER_PERSON" => "0"}
+    bots = read(Map.merge(@base, set))[:bezgelor_bots]
+    assert bots[:link] == %{port: 4600, external: true}
+    assert bots[:limits] == %{total: 50, per_owner: 0}
+    days = read(Map.merge(@base, %{"BOTS" => "on", "BOTS_TOKEN_DAYS" => "7"}))
+    assert days[:bezgelor_db][:bot_token_days] == 7
+
+    for wrong <- ~w(0 366 soon) do
+      assert_raise RuntimeError, ~r/BOTS_TOKEN_DAYS/, fn ->
+        read(Map.merge(@base, %{"BOTS" => "on", "BOTS_TOKEN_DAYS" => wrong}))
+      end
+    end
+
+    assert_raise RuntimeError, ~r/BOTS_MAX/, fn -> read(Map.merge(@base, %{"BOTS" => "on", "BOTS_MAX" => "many"})) end
   end
 
   test "an instance can leave the login and realm servers to another one" do

@@ -187,6 +187,7 @@ defmodule BezgelorPortalWeb.Layouts do
                 <hr class="my-1 border-base-300" />
                 <li><a href="/settings">Account Settings</a></li>
                 <li><a href="/settings/totp/setup">Two-Factor Auth</a></li>
+                <li :if={bot_programs?(@current_account)}><a href="/settings/bots">Bot Programs</a></li>
                 <hr class="my-1 border-base-300" />
                 <li><a href="/logout">Log out</a></li>
               </ul>
@@ -200,6 +201,12 @@ defmodule BezgelorPortalWeb.Layouts do
     </header>
     """
   end
+
+  # Only somebody who may run bots sees the page for them, and only where the server has bots.
+  defp bot_programs?(nil), do: false
+
+  defp bot_programs?(account),
+    do: BezgelorBots.running?() and BezgelorDb.Authorization.has_permission?(account, "bots.run")
 
   @doc """
   Renders the admin sidebar with permission-aware navigation.
@@ -288,6 +295,7 @@ defmodule BezgelorPortalWeb.Layouts do
           links={[
             %{href: "/admin/server", label: "Server Operations", permission: "server.view_logs"},
             %{href: "/admin/notices", label: "Login Notices", permission: "events.broadcast_message"},
+            %{href: "/admin/bots", label: "Player Bots", permission: "bots.manage"},
             %{href: "/admin/instances", label: "Zone Instances", permission: "server.view_logs"},
             %{href: "/admin/matching", label: "Group Finder", permission: "server.view_logs"},
             %{href: "/admin/scripts", label: "Zone Scripts", permission: "server.view_logs"},

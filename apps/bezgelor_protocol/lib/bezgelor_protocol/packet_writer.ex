@@ -244,6 +244,15 @@ defmodule BezgelorProtocol.PacketWriter do
     |> write_bytes_bits(utf16)
   end
 
+  @doc """
+  Write a character's name as a wide string, the way clients are shown it: a bot's with ` [bot]`
+  (`BezgelorDb.BotNames`). Every packet that names a character uses this, so that no list, frame or chat line
+  shows a bot as a person.
+  """
+  @spec write_character_name(t(), String.t()) :: t()
+  def write_character_name(%__MODULE__{} = writer, name) when is_binary(name),
+    do: write_wide_string(writer, BezgelorDb.BotNames.shown(name))
+
   @doc "Write a UTF-16LE string with uint32 length prefix (legacy format)."
   @spec write_wide_string_legacy(t(), String.t()) :: t()
   def write_wide_string_legacy(%__MODULE__{} = writer, string) when is_binary(string) do

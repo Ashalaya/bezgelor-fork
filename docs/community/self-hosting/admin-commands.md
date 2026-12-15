@@ -35,7 +35,7 @@ housing, guilds, social, mail, accounts, server, portal) and to one of six **ris
 
 ### The roles
 
-The server comes with eight roles. Each is a rule over the tiers and domains, so a permission added in a later
+The server comes with ten roles. Each is a rule over the tiers and domains, so a permission added in a later
 version reaches the right roles by itself.
 
 | Role | Gets | In practice |
@@ -43,6 +43,8 @@ version reaches the right roles by itself.
 | **Player** | No staff permissions (only the Signature account features) | Every account has it |
 | **Tester** | The tester tools (`tester.tools`), on your own character only | Quest info, list, setup and the quest shortcuts, teleports to a quest, its next step or a creature, level, experience, revive and die, and killing the creature you target: the Field Kit's tester forms. Not staff: no admin pages and no other command. Every account on a testing instance has it ([Server instances](../../design/instances.md)) |
 | **PTR Tester** | Entry to the test world (`testing.enter`), nothing else | Lets an account select the test world in Change Realm on the live server and enter it, when the test world's realm row requires that permission; everyone else sees it listed but cannot enter ([Test world](../../design/test-world.md)). Not staff: no admin pages and no command on live. Super Admin holds `testing.enter` too; the other staff roles do not, so give staff who test this role as well |
+| **Bot User** | Running bots of their own (`bots.run`), nothing else | Makes a key on the website and connects a bot program with it ([Bots](../../design/bot-link.md)). Not staff |
+| **Bot Companions** | `bots.run` and `bots.companions` | For the account of the server's own bot program: its bots may also fill a player's group. Not staff |
 | **Moderator** | `read` in every domain, and everything in the social domain | Looks at everything; mutes, kicks, bans, reads chat logs, sends announcements, handles bug reports and player ideas. No commands but the ones that only show something |
 | **Game Master** | `read`, `assist` and `character` everywhere | Teleports, revives, sets levels, runs quests, grants titles and reputation. Cannot create currency or items, or change the world |
 | **Senior GM** | The Game Master's tiers, and `economy` and `world` | Also grants currency, items and mounts, runs the store, starts events, uses the script and loot test aids |

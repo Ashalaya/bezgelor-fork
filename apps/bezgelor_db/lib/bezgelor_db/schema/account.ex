@@ -15,6 +15,8 @@ defmodule BezgelorDb.Schema.Account do
   - `verifier` - SRP6 password verifier (hex string)
   - `game_token` - Current game session token
   - `session_key` - Current session key for packet encryption
+  - `kind` - `"human"`, or `"bot"` for the account of one bot (`BezgelorDb.Bots`): made by the server, never
+    changed afterwards, and no password, website or login server lets it in
 
   ## Example
 
@@ -32,6 +34,7 @@ defmodule BezgelorDb.Schema.Account do
   @type t :: %__MODULE__{
           id: integer() | nil,
           email: String.t() | nil,
+          kind: String.t(),
           salt: String.t() | nil,
           verifier: String.t() | nil,
           game_token: String.t() | nil,
@@ -57,6 +60,7 @@ defmodule BezgelorDb.Schema.Account do
 
   schema "accounts" do
     field :email, :string
+    field :kind, :string, default: "human"
     field :salt, :string
     field :verifier, :string
     field :game_token, :string

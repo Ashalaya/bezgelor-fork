@@ -171,6 +171,7 @@ bezgelor/
 │   ├── bezgelor_realm/     # Realm server (port 23115)
 │   ├── bezgelor_world/     # World server (port 24000)
 │   ├── bezgelor_api/       # REST API (port 4002)
+│   ├── bezgelor_bots/      # Player bots: Bot Link (port 4510, local, off by default)
 │   └── bezgelor_portal/    # Web portal (port 4000)
 ├── config/                 # Shared configuration
 └── mix.exs                 # Umbrella project definition

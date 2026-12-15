@@ -17138,3 +17138,32 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   `BezgelorPortalWeb.Telemetry.Export`. Status: designed.
 - **Default `METRICS_PORT` of a new instance:** 9568, then 9569 and up (`bezgelor-instance add`). Basis: our choice.
   Status: designed.
+
+## Bots
+
+Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune once people play beside bots.
+
+- **A bot leaves a creature to a person** who targets it, whom it targets, who tagged it, or who comes nearer to it within
+  **30 m**; and a node or shared object with a person within **40 m**. A person of the bot's own group is not in its way,
+  and what already fights the bot is the bot's. Where: `BezgelorBots.Intents`. Status: designed, to tune.
+- **Talking: a line near the bot every 5 minutes, one in its group every 30 seconds, a whisper only to who whispered to it
+  within 10 minutes.** Lines of at most 200 characters. The server says what the bot is to who whispers and gets no
+  answer within **2 s**, once an hour each. Where: `BezgelorBots.ChatRules`, `BezgelorBots.Body`. Status: designed.
+- **Activity: hot within 150 m of a person (at most 150 bots), warm up to 15% of the bots online and at least 20, the rest
+  parked.** Percepts every 50 ms, 250 ms and 1 s; intents 20, 4 and 1 a second. 150 m follows mod-playerbots'
+  `ForceWhenInRadius`. Where: `BezgelorBots.Config`, `BezgelorBots.Body`. Status: designed, to tune under load.
+- **No bot wakes in a zone whose p95 tick is over 60% of the 125 ms alert threshold; over 80% those without people are
+  parked.** Two marks, so that bots do not wake and park in turn. Where: `BezgelorBots.Manager.tiers/3`. Status: designed.
+- **Limits: 600 bots in the world, 5 online and 20 owned per person, 2 logins a second.** Where: `BezgelorBots.Config`.
+  Status: designed.
+- **Without its program a bot stands for 60 s, then logs out.** Long enough to restart a program. Status: designed.
+- **A bot moves 7 m/s, a step each 125 ms, up to 200 m in one request, and follows the terrain where it is within 3 m of
+  the straight line.** Basis: the stock client's movement packets. Where: `BezgelorBots.Body`. Status: designed.
+- **A program that leaves a frame unread for 10 s, or lets 20,000 events wait, is disconnected.** Where:
+  `BezgelorBots.Body`. Status: designed.
+- **The staff page's runtime graphs keep a sample a minute for 24 hours, in memory.** Enough to see a bad hour; a
+  restart begins anew. Where: `BezgelorBots.Meter`. Status: designed.
+- **A bot program's token works for 30 days (`BOTS_TOKEN_DAYS`, 1 to 365), 20 working tokens a person.** Where:
+  `BezgelorDb.BotTokens`. Status: designed.
+- **A bot's name is a given name in the manner of its race and a surname, from our own lists.** Where:
+  `BezgelorBots.Names`. Status: designed.

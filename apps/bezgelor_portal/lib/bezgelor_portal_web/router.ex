@@ -137,6 +137,7 @@ defmodule BezgelorPortalWeb.Router do
       live "/settings", SettingsLive, :index
       live "/settings/totp/setup", TotpSetupLive, :index
       live "/settings/totp/disable", TotpDisableLive, :index
+      live "/settings/bots", BotTokensLive, :index
     end
   end
 
@@ -203,6 +204,7 @@ defmodule BezgelorPortalWeb.Router do
 
       # Duels
       live "/duels", DuelsLive, :index
+      live "/bots", BotsLive, :index
 
       # Guilds: list, roster, bank, logs, GM actions
       live "/guilds", GuildsLive, :index

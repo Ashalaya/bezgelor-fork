@@ -88,6 +88,9 @@ config :bezgelor_world, live_event_calendar: false
 # its port, and tests call the router directly through Plug.Test.
 config :bezgelor_api, start_server: false
 
+# No Bot Link listener either: the tests of bezgelor_bots start their own on a free port.
+config :bezgelor_bots, enabled: false
+
 # The health report's warm-up window is off in tests (the report is "ok", not "starting", in the first
 # 90 s of the test VM); the warm-up's own tests set it.
 config :bezgelor_api, :health_warmup, window_s: 0

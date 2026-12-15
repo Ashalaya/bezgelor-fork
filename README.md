@@ -142,6 +142,7 @@ make an account an administrator. Deployment scripts are in `deploy/` ([docs/dep
 | `bezgelor_world` | The world server: zones, creatures, players, quests and combat |
 | `bezgelor_api` | The REST and health API |
 | `bezgelor_portal` | The website: player pages, the admin console and the community docs (Phoenix LiveView) |
+| `bezgelor_bots` | Player bots: Bot Link, the WebSocket that bot programs play over ([docs](docs/design/bot-link.md)) |
 | `bezgelor_events` | The game event stream that the admin event pages read |
 | `bezgelor_dev` | Packet capture for development; not part of the release |
 
