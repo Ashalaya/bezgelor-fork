@@ -10253,6 +10253,15 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   breaking hit tells the client no 0 health, no kill and no death state: the model has
   no dug-in death, and the client stood the crab up and let it fall over. Status:
   measured (shares, rounded), derived (stages); client check.
+- **A smaller node starts with a smaller stone** (`BezgelorData.BurrowedNodes.start_stage/2`,
+  `BezgelorProtocol.CreatureView.node_display/1`). A dug-in node with fewer health steps
+  (`BezgelorData.NodeHealthSteps`) than the most its kind has starts that many stone stages
+  smaller: an Iron Node of 3,080 health (4 steps) shows its whole stone, 2,310 the first
+  smaller one (27357), 1,540 the second (27358); a relic node of 3 or 2 steps one or two
+  pieces fewer. Hits then step it down as before, never back up. Basis: a community tester
+  saw retail nodes of one kind in different sizes, the smaller giving fewer chunks; the
+  captured spawns all carry the whole display, so which stone each size showed is designed.
+  Status: designed; client check.
 - **A dug-in node rarely digs itself out and runs** (`Zone.Creatures.maybe_scurry/3`,
   `scurry_run/3`). At its first hit or press a dug-in ore or relic node rolls once: with
   `ORE_NODE_SCURRY_CHANCE` percent (default 2; 0 in tests) it plays Emotes 165

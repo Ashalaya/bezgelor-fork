@@ -6,8 +6,9 @@ defmodule BezgelorData.NodeHealthSteps do
   Retail spawned each ore and relic node with a health that is a whole multiple of a step
   of its own: 2, 3 or 4 steps for an ore node, 2 to 5 for a relic node, about equally
   often (NexusForever's captured spawns: an Iron Node 1,540, 2,310 or 3,080, a step of 770;
-  a Standard Relic Node 1,232 to 3,080, a step of 616). The look and the harvesting data are
-  the same for all of them. The step is the greatest common divisor of a node's captured
+  a Standard Relic Node 1,232 to 3,080, a step of 616). Their harvesting data are the same;
+  the chunks (`BezgelorWorld.Harvest.Yields`) and the stone a dug-in node starts with
+  (`BezgelorData.BurrowedNodes.start_stage/2`) follow the steps. The step is the greatest common divisor of a node's captured
   health values (derived). `multiple/2` says how many steps a node has.
   """
 

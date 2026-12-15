@@ -24,7 +24,8 @@ defmodule BezgelorWorld.Zone.NodeStageTest do
 
   defp now, do: System.monotonic_time(:millisecond)
 
-  defp loaded_node do
+  # An Iron Node of the biggest size (4 steps of 770: its whole stone), or of `health`.
+  defp loaded_node(health \\ 3_080) do
     {:ok, zone} = Store.get_creature_spawns(@algoroc)
     spawn_def = Enum.find(zone.object_spawns, &(&1.creature_id == @iron_node))
     {_count, cs} = Creatures.load_spawns(Creatures.new(@algoroc), spawns: [spawn_def])
@@ -32,9 +33,14 @@ defmodule BezgelorWorld.Zone.NodeStageTest do
     {guid, node} =
       Enum.find(cs.creatures, fn {_guid, c} -> c.entity.creature_id == @iron_node end)
 
+    node = %{node | entity: %{node.entity | health: health, max_health: health}}
+    cs = %{cs | creatures: Map.put(cs.creatures, guid, node)}
     CreatureViewers.add(guid, self())
-    {guid, node.entity.max_health, cs}
+    {guid, health, cs}
   end
+
+  # The display a late viewer's ServerEntityCreate carries (its spawn's own when nil: 27356).
+  defp created_display(cs, guid), do: CreatureView.node_display(Map.fetch!(cs.creatures, guid)) || 27_356
 
   # Every packet sent to this viewer so far, as {opcode, payload}.
   defp sent do
@@ -85,6 +91,39 @@ defmodule BezgelorWorld.Zone.NodeStageTest do
     create = CreatureView.packets_for(Map.fetch!(cs.creatures, guid)) |> hd()
     assert {:server_entity_create, _} = create
     assert Map.fetch!(cs.creatures, guid).node_display == 27_359
+  end
+
+  describe "smaller nodes start with a smaller stone (BurrowedNodes.start_stage/2)" do
+    test "the biggest (3,080) shows its whole stone" do
+      {guid, _max, cs} = loaded_node(3_080)
+      assert created_display(cs, guid) == 27_356
+    end
+
+    test "a middle one (2,310) starts one stage smaller and steps down at two thirds and 80 %" do
+      {guid, max, cs} = loaded_node(2_310)
+      assert created_display(cs, guid) == 27_357
+
+      cs = hit(cs, guid, div(max, 3) + 10)
+      assert displays(sent()) == []
+
+      cs = hit(cs, guid, div(max, 3))
+      assert displays(sent()) == [27_358]
+
+      _cs = hit(cs, guid, div(max, 5))
+      assert displays(sent()) == [27_359]
+    end
+
+    test "a small one (1,540) starts two stages smaller, the last at 80 %" do
+      {guid, max, cs} = loaded_node(1_540)
+      assert created_display(cs, guid) == 27_358
+      assert BezgelorData.BurrowedNodes.next_display(@iron_node, max) == 27_359
+
+      cs = hit(cs, guid, div(max * 7, 10))
+      assert displays(sent()) == []
+
+      _cs = hit(cs, guid, div(max, 10) + 1)
+      assert displays(sent()) == [27_359]
+    end
   end
 
   test "the breaking hit sends no 0 health and no death state" do

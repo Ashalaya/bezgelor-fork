@@ -2958,7 +2958,12 @@ defmodule BezgelorWorld.Zone.Creatures do
        when health > 0 do
     case BezgelorData.BurrowedNodes.stage_display(entity.creature_id, health, entity.max_health) do
       display when is_integer(display) ->
-        if display == Map.get(creature_state, :node_display),
+        # (Unchanged from the stone it shows: its own stage, or the smaller one it started with.)
+        shown =
+          Map.get(creature_state, :node_display) ||
+            BezgelorData.BurrowedNodes.stage_display(entity.creature_id, entity.max_health, entity.max_health)
+
+        if display == shown,
           do: creature_state,
           else: show_node_display(creature_state, display)
 

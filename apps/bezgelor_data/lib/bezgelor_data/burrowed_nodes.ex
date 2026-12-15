@@ -58,17 +58,38 @@ defmodule BezgelorData.BurrowedNodes do
   def stages(creature_id), do: Map.get(data().stages, creature_id, [])
 
   @doc """
-  The display a node at `health` of `max_health` shows: the last stage whose share of
-  lost health is reached, or nil while it still shows its own.
+  The stage a node of `max_health` starts at: a smaller stone for fewer health steps
+  (`BezgelorData.NodeHealthSteps.multiple/2`). The most steps a node can have (ore 4, relic
+  5) is one more than its stages; a node of that many shows its whole stone (0), each step
+  fewer starts one stage smaller (an Iron Node of 3,080: 0, 2,310: 1, 1,540: 2). 0 when its
+  steps are unknown. Designed: retail nodes of one kind came in sizes that gave fewer
+  chunks for a smaller stone (a community tester's reading); which display each size had is
+  not captured.
+  """
+  @spec start_stage(non_neg_integer() | nil, number() | nil) :: non_neg_integer()
+  def start_stage(creature_id, max_health) do
+    n = length(stages(creature_id))
+
+    case BezgelorData.NodeHealthSteps.multiple(creature_id, max_health) do
+      steps when is_integer(steps) and n > 0 -> min(max(n + 1 - steps, 0), n)
+      _ -> 0
+    end
+  end
+
+  @doc """
+  The display a node at `health` of `max_health` shows: the stage it starts at
+  (`start_stage/2`) or the last stage whose share of lost health is reached, whichever is
+  smaller, or nil while it still shows its own.
   """
   @spec stage_display(non_neg_integer() | nil, number(), number()) :: non_neg_integer() | nil
   def stage_display(creature_id, health, max_health)
       when is_number(health) and is_number(max_health) and max_health > 0 do
     lost = 1 - health / max_health
+    start = start_stage(creature_id, max_health)
 
     creature_id
     |> stages()
-    |> Enum.filter(fn {stage, _display} -> lost >= Map.fetch!(@stage_damage, stage) end)
+    |> Enum.filter(fn {stage, _display} -> stage <= start or lost >= Map.fetch!(@stage_damage, stage) end)
     |> List.last()
     |> case do
       {_stage, display} -> display
@@ -78,10 +99,15 @@ defmodule BezgelorData.BurrowedNodes do
 
   def stage_display(_creature_id, _health, _max_health), do: nil
 
-  @doc "The display of a node's next stone stage, or nil when it has none left."
-  @spec next_display(non_neg_integer() | nil) :: non_neg_integer() | nil
-  def next_display(creature_id) do
-    case stages(creature_id) do
+  @doc """
+  The display of the stone stage after the one a node of `max_health` starts at
+  (`start_stage/2`), or nil when it has none left.
+  """
+  @spec next_display(non_neg_integer() | nil, number() | nil) :: non_neg_integer() | nil
+  def next_display(creature_id, max_health \\ nil) do
+    start = start_stage(creature_id, max_health)
+
+    case Enum.drop_while(stages(creature_id), fn {stage, _display} -> stage <= start end) do
       [{_stage, display} | _] -> display
       [] -> nil
     end

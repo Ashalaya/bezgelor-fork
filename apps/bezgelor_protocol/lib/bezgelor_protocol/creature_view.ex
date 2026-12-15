@@ -112,9 +112,10 @@ defmodule BezgelorProtocol.CreatureView do
       end
 
     # A mining or relic node hit down to a smaller stone (BezgelorWorld.Zone.Creatures, BezgelorData.BurrowedNodes):
-    # late viewers see that stone, not the spawn's.
+    # late viewers see that stone, not the spawn's. One with fewer health steps starts with a smaller one
+    # (BezgelorData.BurrowedNodes.start_stage/2).
     create =
-      case Map.get(creature_state, :node_display) do
+      case node_display(creature_state) do
         display when is_integer(display) -> %{create | display_info: display}
         _ -> create
       end
@@ -174,6 +175,19 @@ defmodule BezgelorProtocol.CreatureView do
   end
 
   defp node_pose_packet(_create), do: []
+
+  @doc """
+  The stone a dug-in node shows a late viewer in place of its spawn's display: the stage it was hit
+  down to, or the smaller one it started with for fewer health steps
+  (`BezgelorData.BurrowedNodes.start_stage/2`); nil for its own.
+  """
+  @spec node_display(map()) :: non_neg_integer() | nil
+  def node_display(creature_state), do: Map.get(creature_state, :node_display) || start_display(creature_state)
+
+  defp start_display(%{spawn_def: %{entity_type: 5}, entity: %{creature_id: id, max_health: max}}),
+    do: BezgelorData.BurrowedNodes.stage_display(id, max, max)
+
+  defp start_display(_creature_state), do: nil
 
   # The creature's unit flags, when it has them (BezgelorData.UnitFlags).
   defp unit_flags_packet(guid, creature_id) do
