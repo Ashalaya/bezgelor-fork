@@ -2836,6 +2836,213 @@
    "role": "scenery",
    "basis": "Farside's ship home for the Dominion, at Virtue's Landing (WorldLocation2 36743, 40 m) (#309): where Jabbithole's users saw it, beside the landing of the ship from Illium, 0.5 m under the stored height (cut toward zero); the archive has no rotation.",
    "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17376,
+   "entity_type": 0,
+   "position": [
+    4349.0,
+    -928.5,
+    -3353.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 20,
+   "display_info": 25987,
+   "outfit_info": 9481,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17376, 'Q4741 - Captured Grim Slave - Human Male') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4349 -3353 in this pen (y at the pen's captured units: -928.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17377,
+   "entity_type": 0,
+   "position": [
+    4351.0,
+    -928.5,
+    -3341.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 20,
+   "display_info": 25769,
+   "outfit_info": 9481,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17377, 'Q4741 - Captured Grim Slave - Human Female') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4351 -3341 in this pen (y at the pen's captured units: -928.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17378,
+   "entity_type": 0,
+   "position": [
+    4466.0,
+    -916.1,
+    -3341.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 25821,
+   "outfit_info": 9001,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17378, 'Q4741 - Captured Grim Slave - Granok Male') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4466 -3341 in this pen (y at the pen's captured units: -916.1). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17380,
+   "entity_type": 0,
+   "position": [
+    4466.0,
+    -916.1,
+    -3328.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 26838,
+   "outfit_info": 9000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17380, 'Q4741 - Captured Grim Slave - Aurin Female') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4466 -3328 in this pen (y at the pen's captured units: -916.1). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17379,
+   "entity_type": 0,
+   "position": [
+    4519.0,
+    -919.5,
+    -3389.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 25865,
+   "outfit_info": 9001,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17379, 'Q4741 - Captured Grim Slave - Granok Female') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4519 -3389 in this pen (y at the pen's captured units: -919.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17376,
+   "entity_type": 0,
+   "position": [
+    4519.0,
+    -919.5,
+    -3394.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 25987,
+   "outfit_info": 9481,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17376, 'Q4741 - Captured Grim Slave - Human Male') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4519 -3394 in this pen (y at the pen's captured units: -919.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17381,
+   "entity_type": 0,
+   "position": [
+    4523.0,
+    -919.5,
+    -3385.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 21349,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17381, 'Q4741 - Captured Grim Slave - Grumpel Male') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4523 -3385 in this pen (y at the pen's captured units: -919.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17377,
+   "entity_type": 0,
+   "position": [
+    4524.0,
+    -919.5,
+    -3393.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 25769,
+   "outfit_info": 9481,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17377, 'Q4741 - Captured Grim Slave - Human Female') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4524 -3393 in this pen (y at the pen's captured units: -919.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
   }
  ]
 }

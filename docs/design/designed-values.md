@@ -3546,6 +3546,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   creatures. Basis: the step's text ("attacking Skywatch Outpost"); when retail showed them is our reading. Switch
   `config :bezgelor_world, step_gates_off: [...]`. Status: designed; client check: no Stormwing in Skywatch without
   the quest, the attack once fallen back. Test: `test/bezgelor_world/zone/skywatch_attackers_test.exs`.
+  **The Grim Slave Pens hold their captives** (2026-12-14, GitHub #2161). Breakout (4741, Algoroc, Grim Valley) frees
+  the Grim Slave Pens by disabling their three generators; the pens stood empty, as no capture has the Captured Grim
+  Slaves (Creature2 17376-17381, "Q4741 - Captured Grim Slave - <race>"). Eight stand where the Jabbithole archive's
+  users saw "Captured Grim Slave" (its creature 18896): two, two and four in the three pens, at the height of each
+  pen's captured units (`designed_scenery.json`, provenance reference). Which race stands at each sighting is ours;
+  they stay after the breakout. Test: `test/bezgelor_world/grim_slave_pens_test.exs`.
 
   **Our choice: where the zone has no copy for the player's step, the copy it has stands in** (2026-10-21,
   bez-95d audit). The audit of the release scope (`test/quest/visibility_gates_audit_test.exs`, 817 quests,
