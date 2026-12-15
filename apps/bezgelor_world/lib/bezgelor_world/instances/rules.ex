@@ -48,6 +48,10 @@ defmodule BezgelorWorld.Instances.Rules do
     11 => :dungeon
   }
 
+  # Prerequisite.tbl: type 1 is the character's level, comparison 4 is >=.
+  @level_prerequisite 1
+  @at_least 4
+
   # Designed group sizes when the instance data has none (docs/design/designed-values.md).
   @max_players %{
     expedition: 5,
@@ -244,6 +248,38 @@ defmodule BezgelorWorld.Instances.Rules do
     end
   rescue
     _ -> nil
+  end
+
+  @doc """
+  The level range of an entrance: its InstancePortal's (`portal_levels/1`), with the lower minimum
+  its unit (Creature2 `creature_id`) names. The unit's `prerequisiteIdAnimState` is the condition the
+  client lights the entrance by; "Level >= n" there (PrerequisiteType 1, comparison 4) is below the
+  portal's minimum on the Transport to the Positron (32244: 25, portal 24: 26), the Steady Traveler
+  (10 and 12), the Gauntlet (39 and 40) and Space Madness (29 and 30), and the quest that sends the
+  player there is offered from the unit's level. "Level >= 1" is no minimum. nil: no portal row.
+  """
+  @spec entrance_levels(non_neg_integer() | nil, non_neg_integer()) ::
+          {non_neg_integer(), non_neg_integer()} | nil
+  def entrance_levels(portal_id, creature_id) do
+    case {portal_levels(portal_id), unit_level(creature_id)} do
+      {{min, max}, level} when is_integer(level) and level > 1 and level < min -> {level, max}
+      {levels, _level} -> levels
+    end
+  end
+
+  # The level of a unit's "Level >= n" condition, or nil.
+  defp unit_level(creature_id) do
+    with {:ok, %{prerequisiteIdAnimState: id}} when is_integer(id) and id > 0 <-
+           Store.get_creature_full(creature_id),
+         {:ok, row} <- Store.get_prerequisite(id) do
+      Enum.find_value(0..2, fn i ->
+        if Map.get(row, :"prerequisiteTypeId#{i}") == @level_prerequisite and
+             Map.get(row, :"prerequisiteComparisonId#{i}") == @at_least,
+           do: Map.get(row, :"value#{i}")
+      end)
+    else
+      _ -> nil
+    end
   end
 
   @doc """

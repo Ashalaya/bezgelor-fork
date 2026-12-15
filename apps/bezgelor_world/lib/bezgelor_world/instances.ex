@@ -527,7 +527,7 @@ defmodule BezgelorWorld.Instances do
            dialog: Map.get(known, :dialog, true),
            direction: :enter,
            world_id: known.world_id,
-           levels: Rules.portal_levels(portal_id || known.instance_portal_id)
+           levels: Rules.entrance_levels(portal_id || known.instance_portal_id, creature_id)
          }}
 
       ship = BezgelorWorld.TransportShips.get(creature_id) ->

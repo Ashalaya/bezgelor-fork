@@ -8968,6 +8968,14 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   (InstanceWrongLevel); above maxLevel is allowed (rallied down).** Basis: the
   client tooltip's level range and the dialog's rally option. Where:
   `Instances.Rules.level_ok?/2`. Status: designed.
+- **An entrance's lowest level is the lower of its InstancePortal's and its unit's own "Level >= n"** (2026-12-15,
+  report 2759 on 1.2.3: the Transport to the Positron in South Whitevale refused a level 25 player). InstancePortal 24
+  says 26 to 32; the unit's (32244) `prerequisiteIdAnimState` 19337 says Level >= 25, the condition the client lights
+  the entrance by, and "Expedition: Help Request" (6836), which sends the player there, is offered from 25. The same
+  holds for the Steady Traveler (23765, 36642, 51752, 51805: portal 12, unit 10), the Gauntlet (49827: 40 and 39) and
+  Space Madness (46003, 51705: 30 and 29); every other entrance's two levels agree or its unit names none. "Level >= 1"
+  is no minimum. Where: `Instances.Rules.entrance_levels/2`, `test/bezgelor_world/entrance_levels_test.exs`.
+  Status: derived.
 - **Game mode dialog: Normal and Veteran offered (Veteran only for raids);
   prime levels 0..World.primeLevelMax for everyone (prime unlocks aren't
   tracked); ScalingLevel is the instance data's normal creature level.** Basis:
