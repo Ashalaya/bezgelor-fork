@@ -3672,6 +3672,8 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:stuck_fire, guid, token}, state),
     do: {:noreply, CommandHooks.stuck_fire(state, guid, token)}
 
+  def handle_info({:housing_plant_grown, key}, state), do: {:noreply, BezgelorWorld.Zone.HousingPlugs.grown(state, key)}
+
   def handle_info({:housing, msg}, state),
     do: {:noreply, BezgelorWorld.Zone.HousingHooks.info(state, msg)}
 
@@ -4177,6 +4179,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:despawn_field_unit, _}), do: true
   defp state_action?({:summon_trap, _, _}), do: true
   defp state_action?({:summon_creature, _, _}), do: true
+  defp state_action?({:housing_plant, _, _, _}), do: true
   defp state_action?({:support_stuck, _, _}), do: true
   defp state_action?(action) when is_tuple(action), do: elem(action, 0) in @aura_actions
 
@@ -4533,6 +4536,10 @@ defmodule BezgelorWorld.Zone.Instance do
   # A SummonCreature effect (Spell.Summons): the creatures appear for every player in view, on
   # their summoner's faction and level; a creature's join its fight. A creature with a creature
   # script (an encounter) places its own adds: its rows are left to the script (Zone.Summons).
+  # A seed sown in garden ground (HousingPlantSeed): it grows there (Zone.HousingPlugs).
+  defp apply_state_action(state, _guid, {:housing_plant, planter, ground, plant}),
+    do: BezgelorWorld.Zone.HousingPlugs.plant(state, planter, ground, plant)
+
   defp apply_state_action(state, _guid, {:summon_creature, owner, summon}) do
     if BezgelorWorld.Zone.Scripts.creature_keys(ScriptHooks.scripts(state), owner) != [] do
       Logger.debug(
@@ -5468,6 +5475,9 @@ defmodule BezgelorWorld.Zone.Instance do
         apply_state_action(state, guid, action)
 
       {:summon_creature, _, _} = action, state ->
+        apply_state_action(state, guid, action)
+
+      {:housing_plant, _, _, _} = action, state ->
         apply_state_action(state, guid, action)
 
       # Its own Teleport (Gromka's ends of the room): it is moved within the zone.

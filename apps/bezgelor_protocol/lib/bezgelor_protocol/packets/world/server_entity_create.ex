@@ -102,6 +102,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   @entity_type_pet 24
   @entity_type_ghost 23
   @entity_type_simple_collidable 32
+  @entity_type_housing_harvest_plug 34
+  @entity_type_housing_plant 35
 
   # Entity types whose model is {CreatureId(18), QuestChecklistIdx(8)}
   # (NonPlayer/CollectableUnit/Simple/AiTurret/SimpleCollidableEntityModel in
@@ -485,6 +487,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     |> PacketWriter.write_bits(packet.socket_id, 14)
     |> PacketWriter.write_bits(packet.plug_id, 15)
     |> PacketWriter.write_bits(packet.plug_flags, 6)
+  end
+
+  # Housing harvest plug (34) and plant ground (35): CreatureId 18, WorldSocket id 14.
+  defp write_entity_model(writer, %{entity_type: type} = packet)
+       when type in [@entity_type_housing_harvest_plug, @entity_type_housing_plant] do
+    writer
+    |> PacketWriter.write_bits(packet.creature_id, 18)
+    |> PacketWriter.write_bits(packet.socket_id, 14)
   end
 
   defp write_entity_model(writer, %{entity_type: @entity_type_ghost} = packet) do
@@ -1244,7 +1254,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
         @entity_type_platform,
         @entity_type_bind_point,
         @entity_type_instance_portal,
-        @entity_type_harvest_unit
+        @entity_type_harvest_unit,
+        @entity_type_housing_harvest_plug,
+        @entity_type_housing_plant
       ] and not node?
 
     door? = spawn_def[:entity_type] == @entity_type_door
@@ -1256,6 +1268,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     stats =
       merge_spawn_stats(
         cond do
+          spawn_def[:entity_type] == @entity_type_housing_plant ->
+            [{@stat_health, @stat_type_integer, Map.get(spawn_def, :health) || health}]
+
           mailbox? ->
             []
 
@@ -1312,6 +1327,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       passengers: Map.get(creature_state, :passengers) || [],
       quest_checklist_idx: spawn_def[:quest_checklist_idx] || 0,
       active_prop_id: spawn_def[:active_prop_id] || 0,
+      socket_id: spawn_def[:socket_id] || 0,
       unit_name_id: if(BezgelorData.UnitNameGroups.member?(creature_id), do: creature_id, else: 0),
       # (a pet's owner, or the unit a spawn belongs to: a Subdue's Disarmed Weapon, Zone.SubdueHooks)
       owner_id: get_in(spawn_def, [:pet, :owner]) || spawn_def[:owner] || 0,
@@ -1497,6 +1513,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       @entity_type_bind_point -> @entity_type_bind_point
       @entity_type_harvest_unit -> @entity_type_harvest_unit
       @entity_type_instance_portal -> @entity_type_instance_portal
+      @entity_type_housing_harvest_plug -> @entity_type_housing_harvest_plug
+      @entity_type_housing_plant -> @entity_type_housing_plant
       _ -> @entity_type_nonplayer
     end
   end

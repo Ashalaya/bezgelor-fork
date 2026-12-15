@@ -228,6 +228,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # Heal (Spell.SupportEffects): a cast's damage or heal effect that selected no target is logged.
   @effect_heal 0x0A
   @effect_transference 0x05
+  # HousingPlantSeed: dataBits00 the plant sown in the garden ground it lands on.
+  @effect_housing_plant_seed 135
   @effect_proxy 0x1A
   # ProxyLinearAE: a spell cast at points along a line (Spell.LinearProxy).
   @effect_proxy_linear_ae 0x13
@@ -4054,6 +4056,11 @@ defmodule BezgelorWorld.Spell.Caster do
       # its field unit) that casts its spell for the caster when a foe comes near (Spell.Traps).
       type == Traps.type() ->
         {targets, actions ++ Traps.actions(effect, targets, caster_unit, spell4), proxies}
+
+      # HousingPlantSeed: the seed is sown in the garden ground it lands on (Zone.HousingPlugs).
+      type == @effect_housing_plant_seed ->
+        plants = for t <- targets, Bitwise.band(t.flags, flags) != 0, do: {:housing_plant, caster_unit.guid, t.unit.guid, Map.get(effect, :dataBits00, 0)}
+        {targets, actions ++ plants, proxies}
 
       # SummonCreature (NexusForever has no handler): creatures put where the row lands, for the
       # caster, for the row's duration (Spell.Summons: Fear Fetish Mojo's Moodie Fear Fetish).
