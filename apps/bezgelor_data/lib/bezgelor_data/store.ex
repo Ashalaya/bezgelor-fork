@@ -136,6 +136,8 @@ defmodule BezgelorData.Store do
     :quest_starter_drops,
     # The creatures that drop a CollectItem objective's item beyond its TargetGroup, by creature (designed)
     :collect_drops,
+    # The items a creature drops that no table names, by creature (designed)
+    :creature_item_drops,
     # NPC/Vendor data
     :npc_vendors,
     :vendor_inventories,
@@ -757,6 +759,18 @@ defmodule BezgelorData.Store do
   @spec collect_drops(non_neg_integer()) :: [map()]
   def collect_drops(creature_id) do
     case get(:collect_drops, creature_id) do
+      {:ok, %{drops: drops}} -> drops
+      _ -> []
+    end
+  end
+
+  @doc """
+  The items creature `creature_id` drops that no table names, as `[%{item_id, chance}]`; `[]` when it drops none.
+  A designed set (`priv/data/designed_item_drops.json`; docs/design/designed-values.md, "Creature item drops").
+  """
+  @spec creature_item_drops(non_neg_integer()) :: [%{item_id: non_neg_integer(), chance: float()}]
+  def creature_item_drops(creature_id) do
+    case get(:creature_item_drops, creature_id) do
       {:ok, %{drops: drops}} -> drops
       _ -> []
     end
@@ -3149,6 +3163,8 @@ defmodule BezgelorData.Store do
       fn -> load_quest_starter_drops() end,
       # The creatures that drop a CollectItem objective's item (designed)
       fn -> load_collect_drops() end,
+      # The items a creature drops that no table names (designed)
+      fn -> load_creature_item_drops() end,
       # Spawn data
       fn -> load_creature_spawns() end,
       # Quest data
@@ -4296,6 +4312,29 @@ defmodule BezgelorData.Store do
 
       {:error, reason} ->
         Logger.warning("Failed to load collect item drops: #{inspect(reason)}")
+    end
+  end
+
+  # Creature item drops (designed): creature id -> [%{item_id, chance}].
+  defp load_creature_item_drops do
+    table_name = table_name(:creature_item_drops)
+    :ets.delete_all_objects(table_name)
+
+    case load_json_raw(DataDir.resolve("designed_item_drops.json")) do
+      {:ok, data} ->
+        drops =
+          for entry <- Map.get(data, :drops, []), reduce: %{} do
+            acc ->
+              drop = %{item_id: entry.item_id, chance: entry.chance}
+              Map.update(acc, entry.creature_id, [drop], &[drop | &1])
+          end
+
+        tuples = for {creature_id, list} <- drops, do: {creature_id, %{drops: Enum.sort(list)}}
+        :ets.insert(table_name, tuples)
+        Logger.debug("Loaded creature item drops for #{length(tuples)} creatures")
+
+      {:error, reason} ->
+        Logger.warning("Failed to load creature item drops: #{inspect(reason)}")
     end
   end
 
