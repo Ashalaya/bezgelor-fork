@@ -753,12 +753,16 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # A lasting effect whose caster-persistence prerequisite the caster doesn't
   # meet doesn't land (Power Charge's 903: a Medic's builder builds only "if
   # used while in combat").
+  #
+  # A condition comparing the caster with another unit (60, the stacks that unit put on it) reads the
+  # caster itself: Augmented Blade's "Stack Removal" (82838) lands while the Warrior has stacks of the
+  # "Kinetic Rage Stack" (79757) it put on itself (Prerequisite 38758; GitHub #2142).
   defp caster_persistence_holds?(effect, caster_unit) do
     if lasting?(effect),
       do:
         Prerequisite.met?(
           Map.get(effect, :prerequisiteIdCasterPersistence, 0),
-          caster_unit
+          Map.put_new(caster_unit, :prerequisite_other, Map.get(caster_unit, :guid))
         ),
       else: true
   end

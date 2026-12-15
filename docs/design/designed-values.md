@@ -793,12 +793,25 @@ Within each area the most gameplay-relevant entries come first.
   damage, 16 took damage, 20 landed a heal (on itself or another, a heal over
   time's ticks too, even at full health: designed), 44 left combat, 51 avoided an attack, 145 landed a
   critical hit or heal (direct ones: periodic ticks do not fire it), 217 / 218
-  entered / left stealth; other triggers never fire. Target dataBits03 4 and
+  entered / left stealth, 87 a vital of the holder changed (2026-12-14, GitHub #2142: fired when a
+  VitalModifier changes a player's vital; ability costs, regeneration and decay do not fire it; the 31 rows
+  read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" below 250 Kinetic
+  Energy, Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs at 500 and 750, the Medic's Emission cost,
+  the Engineer item sets at 25 Volatility); other triggers never fire. Target dataBits03 4 and
   12 are the event's other unit, else the holder; dataBits02 chance. Basis:
   proc and target spell names (see `spell/procs.ex`; for 12 the AMP tooltips,
   Debilitative Armor's "apply an Expose to your attacker"); for 145, the
   tooltips of the 117 rows that use it (Pyropulse, Probing Strike, Reactive
   Armor: "critical hit or heal"). Where: `spell/procs.ex`. Status: designed.
+- **A caster persistence condition on another unit reads the caster** (2026-12-14, GitHub #2142). A
+  condition that compares the unit with another (type 60, the stacks of an aura that unit put on it) in an
+  aura's caster persistence (Spell4Effects prerequisiteIdCasterPersistence), on landing and on every check
+  (`Zone.PlayerAuras.check_persistence/3`), takes the aura's own caster as that unit. Augmented Blade's
+  "Stack Removal" (82838) lasts while the Warrior has stacks of the "Kinetic Rage Stack" (79757) it put on
+  itself (Prerequisite 38758); with no other unit the condition failed at once, so the stacks and their visual
+  stayed. Basis: the rows (the removal's spell names the stack it removes, 82839). Where: `spell/aura_effects.ex`
+  `caster_persistence_holds?/2`, `zone/player_auras.ex`. Test: `test/spell/augmented_blade_zone_test.exs`.
+  Status: designed.
 - **How often a proc fires**: at most dataBits05 times (at least once) in a
   window of dataBits04 ms that opens at its first firing; 0xFFFFFFFF is no
   window and no limit; a proc is never used up. Basis: the client's tooltips

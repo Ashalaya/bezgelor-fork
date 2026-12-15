@@ -81,7 +81,14 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   """
   @spec check_persistence(map(), non_neg_integer(), map()) :: {map(), outbound(), map()}
   def check_persistence(info, guid, unit) do
-    failing = fn a -> Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, unit))) end
+    # A persistence condition that compares the holder with another unit (60, the stacks that unit put on it)
+    # reads the aura's own caster: Augmented Blade's "Stack Removal" (82838) lasts while the Warrior has stacks
+    # of "Kinetic Rage Stack" (79757) it put on itself (Prerequisite 38758; GitHub #2142). Without it no other
+    # unit held, the condition failed at once and the stacks stayed.
+    failing = fn a ->
+      checked = Map.put_new(unit, :prerequisite_other, Map.get(a, :caster_guid))
+      Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, checked)))
+    end
 
     if Enum.any?(Map.values(auras(info)), &(Map.get(&1, :persistence, []) != [])),
       do: remove(info, guid, failing, :persistence),
