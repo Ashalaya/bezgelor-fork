@@ -99,6 +99,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   @entity_type_pinata_loot 18
   @entity_type_player 20
+  # GuildType 1: a guild, whose name the nameplate shows under the character's
+  @guild_type_guild 1
   @entity_type_pet 24
   @entity_type_ghost 23
   @entity_type_simple_collidable 32
@@ -575,7 +577,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     # RealmId (14 bits)
     |> PacketWriter.write_bits(packet.realm_id || BezgelorCore.Realm.id(), 14)
     # Name (wide string)
-    |> PacketWriter.write_wide_string(packet.name)
+    |> PacketWriter.write_character_name(packet.name)
     # Race (5 bits)
     |> PacketWriter.write_bits(packet.race, 5)
     # Class (5 bits)
@@ -607,7 +609,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     writer
     |> PacketWriter.write_bits(packet.character_id, 64)
     |> PacketWriter.write_bits(packet.realm_id || BezgelorCore.Realm.id(), 14)
-    |> PacketWriter.write_wide_string(packet.name)
+    |> PacketWriter.write_character_name(packet.name)
     |> PacketWriter.write_bits(packet.race, 5)
     |> PacketWriter.write_bits(packet.class, 5)
     |> PacketWriter.write_bits(packet.sex, 2)
@@ -873,7 +875,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     ]
 
     visible_items = player_visuals(character)
-    {guild_name, guild_type, guild_ids} = guild_fields(character.id)
+    {guild_name, guild_type, guild_ids} = nameplate_fields(character)
 
     %__MODULE__{
       guid: player_guid,
@@ -911,6 +913,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   # The nameplate guild and the guilds of a character (BezgelorWorld.Guild.Manager,
   # an ETS read; none when the world application isn't running).
+  # The line under the name is a bot's label ("Bot", "Companion"), whatever guild it is in.
+  defp nameplate_fields(character) do
+    case character.name && BezgelorDb.BotNames.label(character.name) do
+      nil -> guild_fields(character.id)
+      label -> {label, @guild_type_guild, []}
+    end
+  end
+
   defp guild_fields(character_id) do
     {name, type} = BezgelorWorld.Guild.Manager.nameplate_info(character_id)
     {name, type, BezgelorWorld.Guild.Manager.guild_ids(character_id)}

@@ -112,7 +112,7 @@ defmodule BezgelorWorld.Guild.Core do
 
   @doc "The member of a guild with this name (case-insensitive), `{character_id, member}` or nil."
   def find_member(state, guild, name) do
-    lower = name |> to_string() |> String.trim() |> String.downcase()
+    lower = name |> to_string() |> String.trim() |> BezgelorDb.BotNames.bare() |> String.downcase()
 
     Enum.find(guild.members, fn {cid, _} ->
       String.downcase(get_in(state.chars, [cid, :name]) || "") == lower

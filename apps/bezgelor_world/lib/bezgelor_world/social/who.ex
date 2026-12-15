@@ -85,14 +85,14 @@ defmodule BezgelorWorld.Social.Who do
   defp parameter?(r, {:path, path}), do: r.path == path
   defp parameter?(r, {:faction, faction}), do: r.faction == faction
   defp parameter?(r, {:zone, zone}), do: r.world_zone_id == zone
-  defp parameter?(r, {:player, text}), do: contains?(r.name, text)
+  defp parameter?(r, {:player, text}), do: contains?(r.name, BezgelorDb.BotNames.bare(text))
   defp parameter?(r, {:guild, text}), do: contains?(r[:guild_name] || "", text)
 
   defp parameter?(r, {:combo, %{race: race}}) when race != 0, do: r.race == race
   defp parameter?(r, {:combo, %{path: path}}) when path != 4, do: r.path == path
   defp parameter?(r, {:combo, %{class: class}}) when class != 0, do: r.class == class
   defp parameter?(r, {:combo, %{zone: zone}}) when zone != 0, do: r.world_zone_id == zone
-  defp parameter?(r, {:combo, %{text: text}}), do: contains?(r.name, text)
+  defp parameter?(r, {:combo, %{text: text}}), do: contains?(r.name, BezgelorDb.BotNames.bare(text))
 
   defp contains?(name, text), do: String.contains?(String.downcase(name), String.downcase(text))
 

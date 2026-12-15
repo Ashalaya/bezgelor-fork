@@ -129,6 +129,9 @@ defmodule BezgelorDb.Characters do
   """
   @spec get_character_by_name(String.t()) :: Character.t() | nil
   def get_character_by_name(name) when is_binary(name) do
+    # A client names a bot as it is shown it, with the suffix
+    name = BezgelorDb.BotNames.bare(name)
+
     Character
     |> where([c], fragment("lower(?)", c.name) == ^String.downcase(name))
     |> where([c], is_nil(c.deleted_at))
@@ -167,6 +170,7 @@ defmodule BezgelorDb.Characters do
     with :ok <- check_character_limit(account_id, attrs, Keyword.get(opts, :max_characters, @max_characters)),
          :ok <- validate_name_format(attrs[:name] || attrs["name"]),
          :ok <- check_name_available(attrs[:name] || attrs["name"]),
+         :ok <- check_bot_name(attrs[:name] || attrs["name"], account_id),
          :ok <- validate_race_faction(attrs) do
       do_create_character(account_id, attrs, appearance_attrs)
     end
@@ -564,6 +568,14 @@ defmodule BezgelorDb.Characters do
     end
   end
 
+  # A bot's name is never a person's, also after the bot is gone (BezgelorDb.BotNames); the bot's own account
+  # creates the character the name was reserved for.
+  defp check_bot_name(name, account_id) do
+    if BezgelorDb.BotNames.reserved?(name) and not BezgelorDb.Bots.bot_account?(account_id),
+      do: {:error, :name_taken},
+      else: :ok
+  end
+
   defp validate_race_faction(attrs) do
     race = attrs[:race] || attrs["race"]
     faction_id = attrs[:faction_id] || attrs["faction_id"]
@@ -748,7 +760,8 @@ defmodule BezgelorDb.Characters do
           {:ok, Character.t()} | {:error, :name_taken | :invalid_name | Ecto.Changeset.t()}
   def admin_rename(character, new_name) do
     with :ok <- validate_name_format(new_name),
-         :ok <- check_name_available_except(new_name, character.id) do
+         :ok <- check_name_available_except(new_name, character.id),
+         :ok <- check_bot_name(new_name, character.account_id) do
       character
       |> Ecto.Changeset.change(name: new_name)
       |> Repo.update()
@@ -819,7 +832,7 @@ defmodule BezgelorDb.Characters do
     # Check if original name is available
     original_name = character.original_name || character.name
 
-    if name_taken?(original_name) do
+    if name_taken?(original_name) or check_bot_name(original_name, character.account_id) != :ok do
       {:error, :name_taken}
     else
       character

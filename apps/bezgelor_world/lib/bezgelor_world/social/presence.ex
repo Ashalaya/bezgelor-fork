@@ -47,7 +47,9 @@ defmodule BezgelorWorld.Social.Presence do
   @doc "An online character by name (case-insensitive)."
   @spec get_by_name(String.t()) :: record() | nil
   def get_by_name(name) when is_binary(name) do
-    case :ets.lookup(Tables.table(:presence_names), String.downcase(String.trim(name))) do
+    name = name |> String.trim() |> BezgelorDb.BotNames.bare()
+
+    case :ets.lookup(Tables.table(:presence_names), String.downcase(name)) do
       [{_, character_id}] -> get(character_id)
       [] -> nil
     end

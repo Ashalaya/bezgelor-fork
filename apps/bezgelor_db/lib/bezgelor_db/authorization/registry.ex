@@ -25,6 +25,8 @@ defmodule BezgelorDb.Authorization.Registry do
       through the Tester role (given to every account on the testing realm by its configuration,
       `BezgelorCore.Realm.default_roles/0`), and entry to the test world (`testing.enter`), held
       through the PTR Tester role
+    * `:bots`: not a staff power: running bots of your own (`bots.run`, the Bot User role) and
+      supplying companions (`bots.companions`, the Bot Companions role, the server's own program)
 
   Chat commands name their key in `BezgelorWorld.CommandPermissions`, admin pages in
   `BezgelorPortalWeb.AdminPages`; both are checked against this list by their tests.
@@ -40,7 +42,7 @@ defmodule BezgelorDb.Authorization.Registry do
           domain: String.t(),
           tier: String.t(),
           description: String.t(),
-          restricted: nil | :super_admin | :entitlement | :tester
+          restricted: nil | :super_admin | :entitlement | :tester | :bots
         }
 
   # {key, domain, tier, description} or {key, domain, tier, description, restricted}
@@ -220,6 +222,14 @@ defmodule BezgelorDb.Authorization.Registry do
     {"testing.enter", "server", "read",
      "Enter the test world (Arboria, the PTR) from live: select it in Change Realm and be admitted. Required by the test world's realm row (realms.required_permission); held through the PTR Tester role and by Super Admin; no staff tier grants it",
      :tester},
+    {"bots.run", "server", "read",
+     "Create and run your own bots over Bot Link, with a key made on the website; held through the Bot User role",
+     :bots},
+    {"bots.companions", "server", "read",
+     "Supply companions to players who ask for group fill: the server's own bot program only",
+     :bots},
+    {"bots.manage", "server", "admin",
+     "Open the bots page: see every bot and key, log bots out, revoke a key, switch bots off"},
     {"server.view_logs", "server", "read",
      "View the server operations pages: recent errors, zone instances, scripts, public events, the group finder"},
     {"server.view_metrics", "server", "read",
@@ -310,13 +320,14 @@ defmodule BezgelorDb.Authorization.Registry do
   def declared?(key), do: Map.has_key?(@by_key, key)
 
   @doc """
-  The keys that make an account staff: every key that is not an entitlement or the tester tools.
+  The keys that make an account staff: every key that is not an entitlement, the tester tools or the bot keys.
   Holding any of them opens the admin panel (its pages each check their own key,
-  `BezgelorPortalWeb.AdminPages`). A tester is not staff.
+  `BezgelorPortalWeb.AdminPages`). A tester is not staff, nor is
+  someone who runs bots.
   """
   @spec staff_keys() :: [String.t()]
   def staff_keys,
-    do: for(%{restricted: r, key: k} <- @list, r not in [:entitlement, :tester], do: k)
+    do: for(%{restricted: r, key: k} <- @list, r not in [:entitlement, :tester, :bots], do: k)
 
   @doc "The number of declared permissions in each tier."
   @spec count_by_tier() :: %{String.t() => non_neg_integer()}
