@@ -5033,6 +5033,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/objective_rules.ex` `offers_nothing?/2`, `inert_step?/2`, `marker_step?/1`, `approach_radius/1`,
   `approach_height/1`; `zone/instance.ex` `index_inert_units/1`. Test: `test/quest/inert_steps_test.exs` fails
   for any step of levels 1-15 of this shape left without a way. Status: designed, not yet checked in the client.
+- **Buzzbing Onslaught's defence** (2026-12-14, GitHub #2160). "Defend the honey supplies from Buzzbings at the
+  Protostar Honeyworks" (Buzzbing Onslaught 5980, Auroria, QuestObjective 9054) is the CompleteEvent of public event
+  209, "Complete the Arena", an event of world 1535, so its marker stood in and the quest was achieved as soon as the
+  barrel was used. A holder whose barrel step (9085) is done, within 25 m of the marker (WorldLocation2 20123), is now
+  attacked by two waves of the quest's own Honeyhive Ransackers (Creature2 26757 twice and 26746, levels 17-18,
+  "Q5980_Honeyhive Ransacker"), 12 m around the barrel; the second comes when the first falls, and when it falls the
+  step is done for every holder within 50 m. A holder leaving that range sends the waves away. Basis: the units'
+  Creature2 rows name the quest. The number of waves and of units, and the ranges, are ours (guess). Where:
+  `scripts/buzzbing_onslaught.ex`, `ObjectiveRules.event_stand_in?/1`. Test:
+  `test/bezgelor_world/script/buzzbing_onslaught_test.exs`. Status: guess, not checked in a client.
 - **Strange Idol's ambush** (2026-12-14, GitHub #2148). "Survive an ambush by the Stormwing Falkrin at the Windy
   Hollow" (Strange Idol 5323, Galeras, QuestObjective 8098) is the CompleteEvent of public event 139, which
   PublicEvent.tbl does not have, so its marker stood in for the event and the quest was achieved on arrival. A
