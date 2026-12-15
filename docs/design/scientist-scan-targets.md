@@ -18,8 +18,8 @@ had no driver; 17 to 18 per lane were Scan missions.
 ## What is a guess
 
 1. **Which creatures are targets.** No table links a creature to a scan mission. Where Jabbithole's archive records
-   a mission's creatures and every one spawns in our data, the archived list is the mission's list, exactly (151 of
-   245 scan missions; #1016, designed-values "Scan targets"). The rest of `path_mission_targets.json` names them by
+   a mission's creatures, every one spawns in our data and there are enough of them for its scans, the archived
+   list is the mission's list, exactly (147 of 245 scan missions; #1016, designed-values "Scan targets"). The rest of `path_mission_targets.json` names them by
    the creature name matching the mission title's first capitalised word ("guess (name holds 'Pollen')"). Of the 67 scan-type missions the run saw (types 2, 14, 20, 23), 60 are `guess`, 7 `derived`
    (the report notes the basis per mission: "targets: guess (name holds 'X')"). A wrong guess is invisible to the bot:
    it scans what the server says and is credited, or is not.

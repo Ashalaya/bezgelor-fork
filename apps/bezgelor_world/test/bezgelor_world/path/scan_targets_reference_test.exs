@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Paths
+  alias BezgelorWorld.Path.Missions
 
   defp file(name),
     do:
@@ -38,6 +39,31 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
       assert Enum.sort(Paths.scan_targets(id)) == Enum.sort(Paths.scan_reference(id)),
              "mission #{id} does not count its archived list"
     end
+  end
+
+  # A unit is scanned once a visit, so a list with fewer units than the mission needs scans cannot be finished
+  # in one: the archived lists of 1365 (2 units for 6 scans) and 3242 (4 for 7) are not used alone.
+  test "an archived list that is used has enough units for the mission's scans" do
+    units =
+      for name <- ["creature_spawns.json", "creature_spawns_jabbithole.json"],
+          zone <- file(name)["zone_spawns"],
+          spawn <- zone["creature_spawns"],
+          do: {zone["world_id"], spawn["creature_id"]}
+
+    designed = for s <- file("designed_spawns.json")["spawns"], do: {s["world_id"], s["creature_id"]}
+    units = Enum.frequencies(units ++ designed)
+
+    short =
+      for {mission, scan} <- file("path_mission_targets.json")["scans"],
+          scan["basis"] == "reference (Jabbithole archive)",
+          row = Paths.mission(String.to_integer(mission)),
+          needed = if(scan["type"] == 2, do: 5, else: Missions.needed_for(row)),
+          world = scan["location"]["world"],
+          there = scan["creatures"] |> Enum.map(&Map.get(units, {world, &1}, 0)) |> Enum.sum(),
+          there < needed,
+          do: {mission, there, needed}
+
+    assert short == []
   end
 
   test "Moodie Mojo (1725) counts the Darkloam Totem its archive names, not the Moodie objects" do

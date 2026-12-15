@@ -37,8 +37,8 @@ came from server scripts and spawn data. What this derives, and from what:
   mission, scan_targets_reference.json, written by
   tools/ground_truth/jabbithole_scan_targets.py) is the mission's list, exactly,
   whenever every creature in it has a spawn in our data (creature_spawns.json,
-  creature_spawns_jabbithole.json, designed_spawns.json) and, for a Scan (type 2),
-  those spawns add up to the five scans it needs. Otherwise the list is the
+  creature_spawns_jabbithole.json, designed_spawns.json) in the episode's world, and
+  those spawns add up to the scans it needs (scans_needed). Otherwise the list is the
   derived one, plus the archived creatures: creatures tagged "M<mission id>"
   (derived); when none are tagged, creatures of the episode's world within 600
   units of the mission location whose name holds the mission title's first word
@@ -89,7 +89,8 @@ OWN_NPCS = {1: 171, 2: 170}
 # wild animals captured within 150 units of its location.
 DESIGNED_ATTACKERS = {2513: [46551, 46556, 47457]}
 SCAN_RADIUS = 600.0
-# A Scan mission (type 2) gains 20 percent a scan: five scans complete it.
+# A Scan mission (type 2) gains 20 percent a scan: five scans complete it. The other kinds need one scan
+# for each checklist bit (BezgelorWorld.Path.Missions counts the same columns), and a unit is scanned once.
 SCANS_NEEDED = 5
 SOLDIER_TYPES = {4: "Assassinate", 5: "Demolition", 6: "Rescue", 7: "SWAT"}
 SPELL_TAG = re.compile(r"(?<![A-Za-z0-9])M(\d{2,5})(?![0-9])")
@@ -102,6 +103,16 @@ SPELL_TYPE_PATH_SOLDIER = 43
 
 def tbl(db, name):
     return TblExtractor(str(Path(db) / f"{name}.tbl")).extract()
+
+
+def scans_needed(ty, row):
+    """Scans a scan-type mission needs; `row` is its objectId's row (None when it has none)."""
+    if ty == 2:
+        return SCANS_NEEDED
+    if ty == 14:
+        return (row or {}).get("checklistCount", 0)
+    column = {20: "localizedTextIdChecklist", 23: "localizedTextIdObjective"}[ty]
+    return sum(1 for key, value in (row or {}).items() if key.startswith(column) and value)
 
 
 def compose(trash, boss, minis, n, name, c2):
@@ -148,13 +159,15 @@ def main(db_dir, out_dir):
     for zone in json.load(open(DATA / "creature_spawns.json"))["zone_spawns"]:
         for s in zone["creature_spawns"]:
             spawns[zone["world_id"]].append((s["creature_id"], s["position"]))
-    # Spawn records of every creature in any world, the server's three sources.
-    spawn_records = collections.Counter()
-    for zone in json.load(open(DATA / "creature_spawns.json"))["zone_spawns"]:
-        spawn_records.update(s["creature_id"] for s in zone["creature_spawns"])
-    for zone in json.load(open(DATA / "creature_spawns_jabbithole.json"))["zone_spawns"]:
-        spawn_records.update(s["creature_id"] for s in zone["creature_spawns"])
-    spawn_records.update(s["creature_id"] for s in json.load(open(DATA / "designed_spawns.json"))["spawns"])
+    # Spawn records of each creature by world, the server's three sources.
+    spawn_records = collections.defaultdict(collections.Counter)
+    for source in ("creature_spawns.json", "creature_spawns_jabbithole.json"):
+        for zone in json.load(open(DATA / source))["zone_spawns"]:
+            spawn_records[zone["world_id"]].update(s["creature_id"] for s in zone["creature_spawns"])
+    for s in json.load(open(DATA / "designed_spawns.json"))["spawns"]:
+        spawn_records[s["world_id"]][s["creature_id"]] += 1
+    scan_rows = {ty: {r["ID"]: r for r in tbl(db, name)} for ty, name in (
+        (14, "PathScientistCreatureInfo"), (20, "PathScientistFieldStudy"), (23, "PathScientistSpecimenSurvey"))}
     archived = {int(k): v["creatures"] for k, v in
                 json.load(open(DATA / "scan_targets_reference.json"))["missions"].items()}
 
@@ -246,8 +259,9 @@ def main(db_dir, out_dir):
                         basis = f"guess (name holds '{word}')"
                         break
             recorded = archived.get(mid, [])
-            if recorded and all(spawn_records[c] for c in recorded) and (
-                    ty != 2 or sum(spawn_records[c] for c in recorded) >= SCANS_NEEDED):
+            units = [spawn_records[world][c] for c in recorded]
+            needed = scans_needed(ty, scan_rows.get(ty, {}).get(m["objectId"]))
+            if recorded and all(units) and sum(units) >= needed:
                 targets = recorded
                 basis = "reference (Jabbithole archive)"
                 provenance = "reference"

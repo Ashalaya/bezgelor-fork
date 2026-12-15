@@ -6159,19 +6159,20 @@ messages; everything below is ours.
 - **Scan targets:** the archived list wins. Where Jabbithole's database recorded a
   mission's creatures (`scan_targets_reference.json`, provenance reference) and every
   one of them has a spawn in our data (creature_spawns, creature_spawns_jabbithole,
-  designed_spawns), the mission counts exactly that list. For a Scan (type 2) the
-  spawn records of the list must also add up to the five scans it needs. Otherwise
+  designed_spawns) in the episode's world, the mission counts exactly that list. The
+  spawn records of the list must also add up to the scans the mission needs (five for a
+  Scan, the checklist's entries for the other kinds), since a unit is scanned once a
+  visit. Otherwise
   the mission keeps its derived list, plus the archived creatures: creatures tagged
   `M<mission id>` that spawn in the episode's world, else creatures within 600 units
   of the mission place whose name holds the title's first capitalised word (then the
-  summary's). Result: 151 of 245 scan missions use the archive (74 of them change:
-  458 name-guessed or tagged targets no longer count, none added); 50 keep the
-  fallback (49 with an archived creature that has no spawn, 1 with too few spawns for
-  its five scans, 1887). Moodie Mojo (1725) counts only its Darkloam Totem (31161), not
+  summary's). Result: 147 of 245 scan missions use the archive (72 of them change:
+  452 name-guessed or tagged targets no longer count, none added); 54 keep the
+  fallback (49 with an archived creature that has no spawn, 5 with too few spawns for
+  the scans they need: 1365, 1738, 1854, 1887, 3242). Moodie Mojo (1725) counts only its Darkloam Totem (31161), not
   the Moodie drums, masks and corpses. Where: `path_mission_targets.py` (the rule),
   `scan_targets_reference.json` (the archive). Status: reference where the archive is
-  used, otherwise derived / guess per mission (labelled in the JSON). Checklist
-  missions (14, 20, 23) are not checked against their bit count.
+  used, otherwise derived / guess per mission (labelled in the JSON).
 - **Scanning** (which units count: Scan targets above): with the scanbot (a passive pet that follows) out, the
   player's target is scanned when it is a scan target within the profile's
   maxSeekDistance (30), taking scanTimeMS (3.2 s), then minCooldownTimeMs
