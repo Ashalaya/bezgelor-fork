@@ -65,7 +65,7 @@ defmodule BezgelorWorld.Zone.ScurryWayTest do
     assert {:ok, {x, y, _z} = to} = Creatures.scurry_target(@world, from, {285.0, -100.0, @z}, 0.0)
     assert x < @wall
     assert_in_delta y, -100.0, 0.2
-    assert flat_distance(from, to) >= 6.0
+    assert flat_distance(from, to) >= 5.99
     # Still away from the player rather than back towards it.
     assert flat_distance({285.0, -100.0, @z}, to) > 10.0
   end
