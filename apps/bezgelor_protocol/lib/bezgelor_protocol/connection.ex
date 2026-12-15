@@ -38,6 +38,14 @@ defmodule BezgelorProtocol.Connection do
   ## Ranch Protocol
 
   This module implements the Ranch protocol behaviour for TCP connections.
+
+  ## Without a socket
+
+  `start_local/1` starts a world connection that has no socket, for a bot (docs/plans/2026-12-14-player-bots-spec.md,
+  section 4.2). The process that starts it plays the client: it hands over client messages with
+  `client_message/3`, as they are after decryption, and receives `{:server_message, pid, opcode, payload}`
+  for each message a client would be sent, before encryption. Everything between the two is the code a
+  player's connection runs: the rate limits, the state checks, the handlers, the logout.
   """
 
   use GenServer
@@ -69,7 +77,9 @@ defmodule BezgelorProtocol.Connection do
     :session_data,
     :quest_persist_timer,
     # When data last arrived (monotonic ms), for the idle timeout.
-    :last_recv_at
+    :last_recv_at,
+    # The process that plays the client of a connection without a socket (start_local/1), else nil.
+    :client
   ]
 
   @type connection_type :: :auth | :world
@@ -82,7 +92,8 @@ defmodule BezgelorProtocol.Connection do
           buffer: binary(),
           encryption: PacketCrypt.t() | nil,
           state: connection_state(),
-          session_data: map()
+          session_data: map(),
+          client: pid() | nil
         }
 
   # Ranch protocol callback
@@ -92,9 +103,89 @@ defmodule BezgelorProtocol.Connection do
     {:ok, pid}
   end
 
-  # GenServer init - not used since we use Ranch's spawn_link pattern
+  @doc """
+  Start a world connection without a socket for `account_id`, linked to the caller, which plays its
+  client (see "Without a socket" above). The caller's exit logs the character out, as a closed socket does.
+
+  Only for an account of kind `"bot"` (`BezgelorDb.Bots`) that is not suspended: there is no password or
+  session key here, so a person's account must never get in this way. `{:error, :not_a_bot_account}` otherwise.
+  """
+  @spec start_local(integer()) ::
+          {:ok, pid()} | {:error, :not_a_bot_account | :account_banned | :account_suspended}
+  def start_local(account_id) when is_integer(account_id) do
+    with {:ok, account} <- local_account(account_id),
+         do: GenServer.start_link(__MODULE__, {:local, account, self()})
+  end
+
+  @doc "A client message for a connection started by `start_local/1`: the opcode's number or name and the bytes after it."
+  @spec client_message(pid(), non_neg_integer() | atom(), binary()) :: :ok
+  def client_message(pid, opcode, payload) when is_binary(payload) do
+    opcode = if is_atom(opcode), do: Opcode.to_integer(opcode), else: opcode
+    send(pid, {:client_message, opcode, payload})
+    :ok
+  end
+
+  defp local_account(account_id) do
+    with %{kind: "bot", deleted_at: nil} = account <- BezgelorDb.Accounts.get_by_id(account_id),
+         :ok <- BezgelorDb.Accounts.check_suspension(account) do
+      {:ok, account}
+    else
+      {:error, :account_banned} -> {:error, :account_banned}
+      {:error, {:account_suspended, _days}} -> {:error, :account_suspended}
+      _ -> {:error, :not_a_bot_account}
+    end
+  end
+
+  # Only start_local/1 starts a connection this way; a player's uses Ranch's spawn_link pattern.
   @impl GenServer
+  def init({:local, account, client}) do
+    ConnectionLimits.set_heap_ceiling(:game)
+    Process.flag(:trap_exit, true)
+    Logger.metadata(conn_id: generate_conn_id("bot"), account: account.id)
+
+    # What the world server's authentication leaves behind (Handler.WorldAuthHandler), so that a ban
+    # finds this connection as it finds a player's.
+    if Process.whereis(BezgelorWorld.AccountConnections),
+      do: Registry.register(BezgelorWorld.AccountConnections, account.id, nil)
+
+    state =
+      nil
+      |> new_state(nil, :world, "bot", nil)
+      |> Map.put(:client, client)
+      |> update_in(
+        [Access.key!(:session_data)],
+        &Map.merge(&1, %{account_id: account.id, bot: true})
+      )
+
+    watch_idle()
+    {:ok, state}
+  end
+
   def init(_), do: {:stop, :not_used}
+
+  defp watch_idle do
+    idle_ms = ConnectionLimits.get(:game, :idle_timeout_ms)
+    Process.send_after(self(), {:idle_check, idle_ms}, idle_ms)
+  end
+
+  defp new_state(socket, transport, connection_type, client_addr, client_ip) do
+    %__MODULE__{
+      socket: socket,
+      transport: transport,
+      connection_type: connection_type,
+      buffer: <<>>,
+      encryption: nil,
+      state: :connected,
+      last_recv_at: System.monotonic_time(:millisecond),
+      session_data: %{
+        active_quests: %{},
+        completed_quest_ids: MapSet.new(),
+        quest_dirty: false,
+        client_addr: client_addr,
+        client_ip: client_ip
+      }
+    }
+  end
 
   @doc false
   def ranch_init({ref, transport, opts}) do
@@ -139,22 +230,7 @@ defmodule BezgelorProtocol.Connection do
     Logger.info("[#{server_name(connection_type)}] New connection from #{client_addr}")
     Bezgelor.Events.emit(:session_connected, %{server: connection_type, ip: client_ip, conn_id: conn_id})
 
-    state = %__MODULE__{
-      socket: socket,
-      transport: transport,
-      connection_type: connection_type,
-      buffer: <<>>,
-      encryption: nil,
-      state: :connected,
-      last_recv_at: System.monotonic_time(:millisecond),
-      session_data: %{
-        active_quests: %{},
-        completed_quest_ids: MapSet.new(),
-        quest_dirty: false,
-        client_addr: client_addr,
-        client_ip: client_ip
-      }
-    }
+    state = new_state(socket, transport, connection_type, client_addr, client_ip)
 
     # Initialize encryption with auth build key
     auth_key = PacketCrypt.key_from_auth_build()
@@ -166,8 +242,7 @@ defmodule BezgelorProtocol.Connection do
 
     # A connection must authenticate in time and may not stay silent (ConnectionLimits).
     Process.send_after(self(), :auth_deadline, ConnectionLimits.get(:game, :auth_deadline_ms))
-    idle_ms = ConnectionLimits.get(:game, :idle_timeout_ms)
-    Process.send_after(self(), {:idle_check, idle_ms}, idle_ms)
+    watch_idle()
 
     :gen_server.enter_loop(__MODULE__, [], state)
   end
@@ -182,6 +257,18 @@ defmodule BezgelorProtocol.Connection do
     state = %{state | buffer: new_buffer, last_recv_at: System.monotonic_time(:millisecond)}
 
     case check_buffer_size(state) |> process_buffer() do
+      {:ok, state} ->
+        {:noreply, state}
+
+      {:error, reason} ->
+        Logger.warning("Packet processing error: #{inspect(reason)}")
+        {:stop, :normal, disconnect_reason(state, :packet_error)}
+    end
+  end
+
+  # The same for a connection without a socket (start_local/1): one message, already decrypted.
+  def handle_info({:client_message, opcode, payload}, %{client: client} = state) when is_pid(client) do
+    case handle_packet(opcode, payload, %{state | last_recv_at: System.monotonic_time(:millisecond)}) do
       {:ok, state} ->
         {:noreply, state}
 
@@ -676,6 +763,11 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
+  defp do_send_packet(%{client: client} = state, opcode, payload) when is_pid(client) do
+    send(client, {:server_message, self(), opcode, payload})
+    state
+  end
+
   defp do_send_packet(
          %{socket: socket, transport: transport, connection_type: conn_type} = state,
          opcode,
@@ -730,6 +822,12 @@ defmodule BezgelorProtocol.Connection do
       {:ok, opcode_int} -> do_send_encrypted_world_packet(state, opcode_int, payload)
       :error -> state
     end
+  end
+
+  defp do_send_encrypted_world_packet(%{client: client} = state, opcode, payload)
+       when is_pid(client) do
+    send(client, {:server_message, self(), opcode, payload})
+    state
   end
 
   defp do_send_encrypted_world_packet(
