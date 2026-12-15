@@ -6,13 +6,16 @@ defmodule BezgelorWorld.Zone.SquirgAttackTest do
   opposite faction!") that lasts until removed (Spell4Effects 105307 / 105406: duration 0, flags
   0x2), and its cast prerequisite (18877 / 18889) asks that the caster is not under that same
   aura. The client reads the prerequisite and greys the quest action out, so each step here asks
-  it, as the client does, before it presses.
+  it, as the client does, before it presses. The aura now ends with the cast
+  (`BezgelorWorld.Spell.SelfBlocking`). "The Enemy of My Enemy" (9596 / 9597, Grimvault) has the
+  same spell twice more (72895 / 72896).
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorData.Store
   alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Quest.MemoryStore
-  alias BezgelorWorld.Spell.Prerequisite
+  alias BezgelorWorld.Spell.{Prerequisite, SelfBlocking}
 
   @world 51
   @giver_spot {3996.8, -961.9, 379.1}
@@ -33,6 +36,24 @@ defmodule BezgelorWorld.Zone.SquirgAttackTest do
     prerequisite: 18_889,
     targets: [24_033],
     character: [level: 25, faction_id: 166, race: 1]
+  }
+
+  @grimvault 1061
+  @exile_grimvault %{
+    quest: 9596,
+    spell: 72_895,
+    prerequisite: 31_181,
+    targets: [54_840, 54_841],
+    field: {4110.5, -1004.2, -4889.7},
+    character: [level: 50, faction_id: 167, race: 1]
+  }
+  @dominion_grimvault %{
+    quest: 9597,
+    spell: 72_896,
+    prerequisite: 31_182,
+    targets: [54_824, 54_826],
+    field: {4110.5, -1004.2, -4889.7},
+    character: [level: 50, faction_id: 166, race: 1]
   }
 
   setup do
@@ -67,6 +88,82 @@ defmodule BezgelorWorld.Zone.SquirgAttackTest do
       assert eventually(fn -> quest(id, side).state == 3 end, 5_000),
              "handed in: #{inspect(quest(id, side))}"
     end
+  end
+
+  test "the rule finds exactly the four Squirg Attack spells, and the client data says why" do
+    assert Enum.sort(SelfBlocking.spells()) == [45_285, 45_317, 72_895, 72_896]
+
+    for side <- [@exile, @dominion, @exile_grimvault, @dominion_grimvault] do
+      # (Spell4's own column: casting exports from before it was extracted lack it.)
+      assert Map.get(
+               Store.get_spell4_casting(side.spell),
+               :prerequisiteIdCasterCast,
+               side.prerequisite
+             ) == side.prerequisite
+
+      refute Prerequisite.met?(side.prerequisite, %{auras: [side.spell]})
+      assert Prerequisite.met?(side.prerequisite, %{auras: []})
+    end
+  end
+
+  for {name, side} <- [{"9596", :exile_grimvault}, {"9597", :dominion_grimvault}] do
+    test "The Enemy of My Enemy #{name}: the quest action works on one target after another" do
+      side = side(unquote(side))
+
+      zone =
+        start_zone(
+          world_id: @grimvault,
+          instance_id: 853_000 + System.unique_integer([:positive])
+        )
+
+      id = character()
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: side.field,
+          health: 50_000_000,
+          character: side.character
+        )
+
+      {:ok, _} = Instance.quest_command(zone, guid, {:add, side.quest})
+
+      for n <- 1..3 do
+        use_action(zone, guid, side, n)
+
+        assert eventually(fn -> progress(id, side) == n end, 5_000),
+               "use #{n}: the objective reads #{progress(id, side)}"
+      end
+    end
+  end
+
+  test "a use that counts nothing (a used target) leaves the action ready", %{zone: zone} do
+    {id, guid} = accepted(zone, @exile)
+    target = use_action(zone, guid, @exile, 1)
+    assert eventually(fn -> progress(id, @exile) == 1 end, 5_000)
+    assert ready?(zone, guid, @exile, 5_000)
+
+    press(zone, guid, @exile, target)
+    assert ready?(zone, guid, @exile, 5_000)
+    assert progress(id, @exile) == 1
+    use_action(zone, guid, @exile, 2, [target])
+    assert eventually(fn -> progress(id, @exile) == 2 end, 5_000)
+  end
+
+  test "a player who leaves the zone and comes back without relogging can go on", %{zone: zone} do
+    {id, guid} = accepted(zone, @exile)
+    used = use_action(zone, guid, @exile, 1)
+    assert eventually(fn -> progress(id, @exile) == 1 end, 5_000)
+
+    other = start_zone()
+    opts = [id: id, health: 50_000_000, character: @exile.character, login: false]
+    Instance.leave(zone, guid)
+    ^guid = enter(other, connection(), opts)
+    Instance.leave(other, guid)
+    ^guid = enter(zone, connection(), [position: @field] ++ opts)
+
+    use_action(zone, guid, @exile, 2, [used])
+    assert eventually(fn -> progress(id, @exile) == 2 end, 5_000)
   end
 
   test "the target dies right after the squirg was sent: the action is ready again", %{zone: zone} do
@@ -106,12 +203,19 @@ defmodule BezgelorWorld.Zone.SquirgAttackTest do
 
   defp side(:exile), do: @exile
   defp side(:dominion), do: @dominion
+  defp side(:exile_grimvault), do: @exile_grimvault
+  defp side(:dominion_grimvault), do: @dominion_grimvault
 
-  # A player who took the quest from the Odd Squirg.
-  defp accepted(zone, side) do
+  defp character do
     id = 73_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
+    id
+  end
+
+  # A player who took the quest from the Odd Squirg.
+  defp accepted(zone, side) do
+    id = character()
 
     guid =
       enter(zone, connection(),
@@ -138,27 +242,56 @@ defmodule BezgelorWorld.Zone.SquirgAttackTest do
     target = eventually(fn -> target(zone, guid, side, used) end, 15_000)
     assert target, "use #{n}: no unit left to use it on"
     press(zone, guid, side, target.entity.guid)
-    assert_receive {:sent, :server_spell_go, _, _}, 5_000
     target.entity.guid
   end
 
-  defp press(zone, guid, side, target) do
+  defp drain_goes do
+    receive do
+      {:sent, :server_spell_go, _, _} -> drain_goes()
+    after
+      0 -> :ok
+    end
+  end
+
+  # From 25 m, inside the spell's 30 m, on the side with the fewest enemies: a level 60 trooper kills
+  # a levelling player who comes closer. Once the cast went off, back out of their reach.
+  defp press({world, _} = zone, guid, side, target) do
     %{entity: %{position: {x, y, z}}} = Enum.find(units(zone, side), &(&1.entity.guid == target))
-    Instance.update_entity_position(zone, guid, {x + 2.0, y, z})
+
+    others =
+      for c <- Instance.creatures_in_range(zone, {x, y, z}, 80.0, true), do: c.entity.position
+
+    spot =
+      0..15
+      |> Enum.map(fn n ->
+        {x + 25.0 * :math.cos(n * :math.pi() / 8), y, z + 25.0 * :math.sin(n * :math.pi() / 8)}
+      end)
+      |> Enum.filter(&BezgelorWorld.Sight.clear?(world, &1, {x, y, z}))
+      |> Enum.max_by(fn spot -> others |> Enum.map(&distance(&1, spot)) |> Enum.min() end)
+
+    drain_goes()
+    Instance.update_entity_position(zone, guid, spot)
 
     Instance.cast_objective_ability(zone, guid, %{
       spell4_id: side.spell,
       target_id: target,
       client_cast_id: 5
     })
+
+    assert_receive {:sent, :server_spell_go, _, _}, 5_000
+    Instance.update_entity_position(zone, guid, Map.get(side, :field, @giver_spot))
   end
+
+  defp distance({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
 
   defp target(zone, guid, side, used) do
     hidden = MapSet.union(Instance.hidden_units(zone, guid), MapSet.new(used))
     Enum.find(units(zone, side), &(not MapSet.member?(hidden, &1.entity.guid)))
   end
 
-  defp units(zone, side), do: Enum.flat_map(side.targets, &creatures_of(zone, &1, @field))
+  defp units(zone, side),
+    do: Enum.flat_map(side.targets, &creatures_of(zone, &1, Map.get(side, :field, @field)))
 
   # The client's own check (Spell4.prerequisiteIdCasterCast).
   defp ready?(zone, guid, side, timeout) do
