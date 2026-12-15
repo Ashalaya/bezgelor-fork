@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Group.QuestShareTest do
   # Uses the application's Group.Manager (membership comes from its ETS table) and the
-  # client's Quest2 table (questShareEnum).
-  use ExUnit.Case, async: false
+  # client's Quest2 table (questShareEnum). An invite looks up the sender's shadow mute, which reads
+  # the account from the database.
+  use BezgelorDb.DataCase, async: false
 
   alias BezgelorCore.EntityId
   alias BezgelorData.Store
