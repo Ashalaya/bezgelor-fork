@@ -74,6 +74,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorData.Store
   alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter}
   alias BezgelorWorld.{CreatureViewers, Faction, Sight}
+  alias BezgelorWorld.Progress.ReputationOverrides
   alias BezgelorWorld.Spell.{Auras, Tether, Unit}
   alias BezgelorWorld.Zone.{ChaseTerrain, CorpseFall, CreatureAbilityRotation, CreatureTurn, SceneProps}
 
@@ -298,7 +299,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           # (the 3-D prefilter above still bounds the height).
           measured = if facts.flyer?, do: ground_distance(position, player.position), else: d
 
+          # A standing the player holds by override (`Progress.ReputationOverrides`: the Coldburrow
+          # Skeech after their Xenobreeder died) keeps the unit from starting the fight.
           if measured <= reach and
+               not ReputationOverrides.peaceful?(Map.get(player, :reputation), unit.faction) and
                (Faction.disposition(unit.faction, player.faction) == :hostile or
                   (Map.get(flags, :aggressive, false) and
                      Faction.client_disposition(player.faction, unit.faction, Map.get(player, :reputation) || %{}) != :friendly)) and

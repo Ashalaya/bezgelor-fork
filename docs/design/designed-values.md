@@ -5509,6 +5509,26 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   designed spawns no longer place creatures 7029 and 7031 there (`NOT_UNIT_DATA`). Basis: the markers stand on
   those units; no client data links them. Where: `quest/objective_rules.ex` `@designed_credit_units`,
   `tools/designed_spawns/generate.py`. Status: designed.
+- **Coldburrow Cavern prisoners** (2026-12-11, a community tester; quest 3668 "Indigenous Intelligence", objective 4745
+  "Rescue Exile Prisoners inside Coldburrow Cavern", count 5). Two kinds of prisoner, separate units: the Skeech
+  cocoon, Imprisoned Survivor 14124 (PRP_GoodieBag_Skeetch, TargetGroup 7261, the objective's target), and the Exile
+  sitting on the ground, Captured Exile Survivor 12487 (male) / 12488 (female). The capture had two cocoons and no
+  Exile. The Jabbithole archive (creatures 841, 27694, 27689) saw prisoners at eighteen spots without telling the
+  two kinds apart. A community tester (retail): five Exiles sat free, three by the Coldburrow Xenobreeder and two at the
+  fire; every other prisoner hung in a cocoon. **Our choice:** a map script puts the five Exiles (male and female
+  in turn) at the three spots 4-8 m from the archive's Xenobreeder sightings and at the pair of spots at -720 m by
+  the Human Remains (our reading of "at the fire"), and a cocoon at each other spot without a captured one (6;
+  after a client check by a community tester four of the archive's spots, at 4989/-5759, 4995/-5763, 5016/-5702 and
+  4991/-5690, are left out, and
+  the one at 5044/-5756 holds a sixth free Exile at his placed position, facing -18.44 degrees),
+  all passive and stationary, heights at the metre's middle (y - 0.5); freeing an Exile counts for 4745 as a
+  cocoon does (its own activate spell 48903 names quest 3668; no objective names TargetGroup 1112). The three
+  guessed cocoons of the designed spawns stay. Where: `Scripts.ColdburrowPrisoners`, `quest/objective_rules.ex`
+  `@designed_credit_units`. Status: designed, not yet checked in the client.
+- **Coldburrow Cavern's datacube** (2026-12-11, a community tester). "DATACUBE: Decelerated Gestation" (Creature2 22286,
+  Datacube 52) had no captured spawn. A map script spawns it at Datacube 52's WorldLocation2 47901 (derived: the
+  zone's captured datacubes stand on theirs); its facing (0) is our choice. Where: `Scripts.ColdburrowDatacube`.
+  Status: derived place, designed facing.
 - **Steps on units the client offers nothing on are done where they happen** (2026-12-03, the level 1-15 sweep
   of objectives no player can complete; reports 277, 279). The Vigilance design made general. An ActivateEntity
   (5) step whose every unit (`data` when a creature, and its TargetGroup's) has no activate spell, prompt or
@@ -6603,6 +6623,20 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   (`designed_spawn_moves.json`, `"retire": true`, a new option of `DesignedSpawns.apply_moves/3`) and the one ship (20990)
   stands 15 m east of the remaining panel (4518.0, -701.1, -5164.1). Whether retail had two ships with a panel each is
   open: the evidence (two units, "one of") would allow it. Status: designed (the project's reading), not a capture.
+- **The Buried Survivor of Body in the Snow** (2026-12-11, a community tester's account of retail). Finishing "Body in the
+  Snow" (quest 3689, a client-only quest at the Body in the Snow, Creature2 12545) brings out the Buried Survivor
+  (Creature2 12549, "Q3689 - Quest NPC"), who walks down the slope and goes. The capture has neither him nor a
+  spline for him. His walk is the Jabbithole archive's eight sightings of him (archive creature 6167), ordered down
+  the slope from the body (3993.5, -653.5, -5674.5) to (3976.5, -687.5, -5644.5), metre centres of the archive's
+  whole metres. Each completion spawns one survivor for that player's completion; he moves at 9 m/s (a community tester,
+  from retail; before, 4 m/s, the escort routes' walk) and goes 2 s after his last point. Where: `BezgelorWorld.Scripts.BodyInTheSnow`. Status: derived
+  (the path, from the archive; the speed, from a community tester's account of retail), designed (the 2 s).
+- **Northern Wilds has three avalanches, the rolling ones** (2026-12-11, the owner's statement after a check against the
+  Jabbithole sightings). The capture holds twelve Avalanches (Creature2 15615): three that roll down the slope on client
+  splines (spawns 495-497, splines 3873, 3916, 3915) and nine with no spline (498-506), six of them as pairs under 1 m
+  apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between
+  (3950, -664, -5674) and (4020, -724, -5546). The nine without a spline are retired (`designed_spawn_moves.json`); the
+  three rolling ones stay. Status: designed (the owner's statement), consistent with the archive's sightings.
 - **The Camp Icefury ship controls take the player to Tremor Ridge** (2026-11-30, bez-ujtb). The controls' activate
   spell (32386, "Depart Northern Wilds - Yes/No CSI") has an Activate effect only, as the Celestion portal's, so using
   them completed 3963 and left the player in the Northern Wilds: no step teleport covered objective 5201 ("This also
@@ -6613,13 +6647,31 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
 - **The Coldburrow Xenobreeder** (2026-12-04). "Off with Her Head!" (3783, Northern Wilds) starts from Xenobreeder's
   Head (item 6954), which the Coldburrow Xenobreeder (Creature2 36884) drops (`quest_starter_drops.json`, from the
   archived Jabbithole item page). Neither the capture nor `tools/designed_spawns/generate.py` places her: the quest has
-  no objective and no marker. She now stands at the back of Coldburrow Cavern (zone 597) at (5054.32, -713.39,
-  -5770.76), 63 m past the deepest captured skeech and the cave's Xenobite Eggs; the x and z are those read for the
-  quest from a walkthrough video of the zone's quests, the height is the cave floor there, and the position was played
-  on a NexusForever-based server (she stood on the floor, could be fought, and her head started the quest). Level 6
+  no objective and no marker. She now stands at the back of Coldburrow Cavern (zone 597) at (5057.5, -712.5, -5787.5),
+  the median of the 31 Jabbithole sightings of her (creatures 657, 27684), whole metres to the metre's middle
+  (2026-12-11, a community tester: retail screenshots show her there; before, (5054.32, -713.39, -5770.76) from a walkthrough
+  video, 17 m short of them, played on a NexusForever-based server). Level 6
   (Creature2 maxLevel) and a 60 s respawn, as the generator gives a kill target. Unlike a guessed kill stand-in beside a
   quest giver she does not hold her fire (`"stand_in": false`): she is in her own cave. Where: `designed_scenery.json`.
-  Status: guess (the position; that she is in the cave is retail's, from her description and her eggs).
+  Status: derived (the position, from retail sightings; the height is not checked in the client).
+
+- **The Coldburrow Skeech after the Xenobreeder** (2026-12-11, a community tester from retail: "Wenn man Coldburrow
+  Xenobreeder tötet, werden die anderen skeeches dort gelb für einen", "gelb werden für immer", "für gruppe").
+  Killing the Coldburrow Xenobreeder (36884) makes the Coldburrow Skeech (Faction2 463, hostile to the Exiles by its
+  relationship rows) yellow to every player the kill credits (the actor and the group members who took part), for
+  good. The client tables have no trace of it, and 463 carries Faction2 flag bit 0 (not tracked by the reputation
+  window), so ServerReputationUpdate is dropped for it. The client does take ServerReputationOverrideAdd (0x08D7) for
+  any faction: 0x1403cb6e0 stores the amount in an override map the faction table reads ahead of the reputation list
+  (0x1403cac00). **Our choice:** `Progress.ReputationOverrides`: the kill sets the character's reputation with 463 to
+  0.0 (Neutral), saved like any reputation (so it lasts) and set once; the zone sends the override at the kill and
+  at every entry; a unit of 463 no longer starts a fight with a player holding it
+  (`Zone.CreatureCombat.aggro_target/3`), and the player can still attack them, as a yellow unit can be attacked.
+  Each such kill shows the story panel of a retail screenshot (a community tester, 2026-12-11): StoryPanel 1566, text 116109
+  "The Skeech in the area appear to recognize your superiority and are cautiously avoiding you!" (window type 1,
+  8000 ms), sent as ServerStoryPanelCustomShow with that row's values.
+  The Xenobreeder herself is of 463 too, so after her first death she is yellow to that player as well (not known
+  from retail). Status: designed; the override's effect on the client's colour is read from the client, not yet seen
+  in one.
 - **Road Kill's Dominion hoverbike** (2026-12-08, reports 475, 741, 989, 1858). "Borrow a Hoverbike" (5722,
   QuestObjective 15785, TargetGroup 6403: the Corpse Riders 24340 Exile and 46129 Dominion) had no bike at its marker
   (WorldLocation2 37761, Inception's Hold): the generator put both bikes on the Exile twin quest's marker (5535's
@@ -10087,6 +10139,7 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 - `Item (4) and Collect (5) count kills of creatures in targetGroupIdRewardPane, one each` — the virtual items and drops aren't built; the pane lists the creatures that drop them — `Challenge.counts?/2` — designed
 - `General (2) with target 0 counts reaching worldLocation2IdIndicator (within its radius, at least 6 units)` — races and vistas ("Reach the top ... before time runs out") — `Challenge:@reach_radius` — designed
 - `General (2) with target 0 whose area has challenge NPCs counts touching them instead (Flitterfly Chaser, 410)` — the challenge NPCs are the Creature2 rows whose description reads "CHnnn ... Challenge NPC" (derived from the client data; only 410 has any: 28977 "CH410 - Everstar Butterfly - Challenge NPC", 129 spawns in world 990); tier 6 (ChallengeTier 929) and achievement 3505 "Flitter Flyin'" (type 12, value 6) agree. A catch is coming within 3.5 units (3D) of a flitterfly: it gives the Butterfly Buff (Spell4 50157, refreshed), counts one, starts the unlocked challenge anywhere in its area (no start place needed), steps 3505 (`{:scripted_step, id}`) and hides that flitterfly from the catcher for 5 minutes; reaching the indicator no longer counts — `Scripts.EverstarFlitterfly` (`catch_range/0`, `back_ms/0`, `buff/0`), `Challenge.touch_creatures/1`, `ScriptedAwards.for_touch/1` — designed (range, hide time), derived (the NPCs, buff, tier, achievement) (2026-12-04)
+- `Xenobite Egg Smasher (107): walking over an egg smashes it` — a Combat challenge (TargetGroup 1854 = Xenobite Egg 12836, ChallengeTier 158: ten) that counts kills, and nothing broke the eggs: no activate spell, and players walk over them (a community tester, 2026-12-11, retail). A living player who comes within 2 m of a living egg kills it, credited to that player (the kill path, so the challenge counts and starts it); it comes back after its spawn's respawn time (300 s) — `Scripts.ColdburrowXenobiteEggs` (`smash_range/0`) — designed (the range; 2 m covers a player running past at 7 m/s between two 250 ms creature ticks) (2026-12-11)
 - `General (2) with target 0 and a reward pane counts the uses of the pane's units (13 challenges: Frantic Field Medicine 112, Minefield Mayhem 114, Explosive Beginnings 302, Stinger Extraction 359, Tunnel Vision 472, Webwood Cocktail Party 516, Burn the Bodies 522, Picking the Desert Rose 552, Where There's Smoke 581, Garr Egg Squish 664, Spider Egg Poacher 986, It Looked Back! 1090, The Price of Clean Energy 1114)` — the client names nothing to count (target 0) but its targetGroupIdRewardPane lists the units the progress text names, as for Item and Collect challenges; Not when the challenge is time-tiered (Pulp-Gulp Guzzler 666) or its first tier is 0 (743, 753, 1078): they keep the indicator. Using a pane unit counts, reaching the indicator does not — `Challenge` (`pane_counts?/1`) — derived (2026-12-05)
 - `Collect (5) with no reward pane counts the uses of the one challenge object (Creature2 creation type 8) whose name is the collected virtual item's (target)` — 11 Collect challenges have no pane and were counted by nothing (reports 1021, 1466, 1697, 1745: "Grim Cargo" 1047's Grimvoid Shipping Manifests; production since 12-01: 1047 activated 57 times, 0 completed; Scrap Yard 80, 50 times, 0; Roan Skulls 576, 3, 0). Six get one: 80 "Eldan Scrap" 18441 (its description names CH80), 412 "Solarsting Stalk" 65601 (Ch412), 576 "Roan Skull" 36293, 839 "Phantom Bloom" 43430 (CH839), 1027 "Incongruous Item" 53569 (c1027), 1047 "Grimvoid Shipping Manifest" 54220; only 80, 576 and 1047's units are spawned. 996 "Eldan Artifact" names many collectables and takes none; 492, 622, 660 and 817 have no such unit. The name match is the rule quest VirtualCollect objectives already use for vendor items (`ObjectiveRules.purchase_matches?/3`). A kill does not count. Switch: `config :bezgelor_world, :challenge_collect_by_name, false` — `Challenge.collect_creatures/1`, `counts?/2` — designed (the link; the tables give no source for the item) (2026-12-08)
 - `An unlocked challenge without flag 0x04 starts on its first counted kill, use, touch or cast in its area, and that event counts; one with the flag starts at its start place` — retail recordings: FlamingGnats' Dominion playthrough (October 2018, 44 episodes) shows 56 challenges starting with a count on the HUD; every one of the 45 without flag 0x04 came up with its first kill or use already counted (Record Time 315 at 1/5, https://www.youtube.com/watch?v=DApHEKFYoEk&t=1191; Pilfering Pearls 328 at 1/6, https://www.youtube.com/watch?v=6pbJg81Xss8&t=1966; Savannah Slayer 18 at 8%; Arachnicide 252 at 2%), and 10 of the 11 with it came up at 0 (Grimvoid Rampage 326 at 0%, https://www.youtube.com/watch?v=F2szcBQY6b4&t=583; Falkrin War Banners 309 at 0/6); the one exception, Explosive Beginnings 302 at 1/5, may be a walk-in and an egg in the same second. Menelamdir's Exile playthrough (late 2018, 50 of its episodes) agrees with no exception: all 46 starts without flag 0x04 whose first frame shows the count came up above 0, 14 of them with neither 0x04 nor 0x20 (Canimid Killer 76 at 10%, Scrap Yard 80 at 1/4, https://www.youtube.com/watch?v=sVtq91ypp1s&t=2378), and all 7 with it came up at 0 (Bull's-Eye! 621 at 0/25, https://www.youtube.com/watch?v=sVtq91ypp1s&t=1655; Breakneck Bouncing 701 at 0/8). A General challenge with no target that counts nothing (reaching its indicator is its goal) keeps its old start. Switch: `config :bezgelor_world, :challenge_event_starts, false` (Combat 0x20 on a kill, challenge NPCs on a touch, every other challenge at its start place) — `Challenge.maybe_auto_start/4`, `start_place/1` — reference (the rule, from the recordings), designed (applying it to the challenges no recording shows) (2026-12-13)

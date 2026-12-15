@@ -103,6 +103,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Quest.{QuestLog, Relations}
   alias BezgelorWorld.Zone.PathHooks
   alias BezgelorWorld.Zone.QuestFoes
+  alias BezgelorWorld.Progress.{ReputationCache, ReputationOverrides}
   alias BezgelorWorld.Zone.DuelHooks
   alias BezgelorWorld.Zone.TradeHooks
   alias BezgelorWorld.Zone.PvpHooks
@@ -2552,10 +2553,14 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, state}
   end
 
-  def handle_cast({:reputation_standing, guid, faction, amount}, state),
-    do:
-      {:noreply,
-       update_quests(state, guid, &PlayerQuests.reputation_standing(&1, faction, amount))}
+  def handle_cast({:reputation_standing, guid, faction, amount}, state) do
+    # A standing the reputation window does not track goes to the client as an override
+    # (`Progress.ReputationOverrides`: the Coldburrow Skeech after the Xenobreeder).
+    if ReputationOverrides.override?(faction),
+      do: Enum.each(ReputationOverrides.packets(guid, %{faction => amount}), &send_packet_to_player(state, guid, &1))
+
+    {:noreply, update_quests(state, guid, &PlayerQuests.reputation_standing(&1, faction, amount))}
+  end
 
   def handle_cast({:title_changed, guid, title_id}, state) do
     case state.player_info do
@@ -3038,6 +3043,11 @@ defmodule BezgelorWorld.Zone.Instance do
     # The quest form the log already calls for (Quest.StepForms): put on again on entry.
     state =
       step_forms(state, entity.guid, nil, get_in(state.player_info, [entity.guid, :quests]))
+
+    # Standings the client holds as overrides (Progress.ReputationOverrides), at every entry.
+    for packet <-
+          ReputationOverrides.packets(entity.guid, ReputationCache.get(Map.get(character, :id))),
+        do: send_packet_to_player(state, entity.guid, packet)
 
     # The class's innate passives (stances), right after entry
     # (Spell.AuraEffects: lasting-until-removed auras).
@@ -5723,6 +5733,7 @@ defmodule BezgelorWorld.Zone.Instance do
          # The planes it is in (a ChangePlane aura: Void Slip's Void): creatures that do not see
          # them neither fight nor aggro on it (Zone.CreatureCombat).
          planes: PlayerAuras.planes(info),
+         reputation: ReputationCache.get(Map.get(info.character, :id)),
          # The standings its ReputationModify auras give (Zone.CreatureCombat: no aggro from a
          # creature of a faction they make it friendly or neutral with).
          reputation_overrides: PlayerAuras.reputation_overrides(info),

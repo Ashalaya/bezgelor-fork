@@ -814,6 +814,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # and A Repugnant Position (7597) never opened (levelling bot, 2026-12-03).
   @designed_credit_units Map.put(@designed_credit_units, 11_557, [{[:activate], 31_663}])
 
+  # "Indigenous Intelligence" (3668), objective 4745 "Rescue Exile Prisoners inside Coldburrow Cavern": its
+  # TargetGroup 7261 names only the Skeech cocoon, Imprisoned Survivor 14124. The other prisoners, the Exiles
+  # sitting on the ground, Captured Exile Survivor 12487/12488 (TargetGroup 1112, which no objective names), has an activate spell of its own,
+  # "Freeing Prisoner" (48903, "Q3668 - Activate + Signals + Set Busy - Adv Obj"): freeing it counts too
+  # (`BezgelorWorld.Scripts.ColdburrowPrisoners` puts them at the retail spots).
+  @designed_credit_units Map.put(@designed_credit_units, 4_745, [
+                           {[:activate], 12_487},
+                           {[:activate], 12_488}
+                         ])
+
   # "Kill Yeti in Icemaw Cavern" (Yeti Extermination 4536, 6176): `data` 1584 is a type 9 group of
   # 16040-16042, three "Cave Entrance" discovery units, so the cavern's yetis counted for nothing (reports
   # 1232 and 1598). The Icemaw yetis of TargetGroup 1894 count: Alpha, Mauler, Frostclaw. What the group

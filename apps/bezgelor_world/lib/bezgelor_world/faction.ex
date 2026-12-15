@@ -459,6 +459,19 @@ defmodule BezgelorWorld.Faction do
 
   def service_npc?(_unit), do: false
 
+  @doc """
+  The disposition the player's reputation alone gives towards a unit of faction `target`: from the
+  amount with `target` or its nearest ancestor that has one, nil when none has
+  (`client_level/3` without the relationship rows).
+  """
+  @spec reputation_disposition(non_neg_integer(), map()) :: disposition() | nil
+  def reputation_disposition(target, reputation) do
+    case reputation_level(ancestors(target), reputation) do
+      nil -> nil
+      level -> level_disposition(level)
+    end
+  end
+
   # The player's reputation with the target or its nearest ancestor that has one.
   defp reputation_level(_chain, reputation) when map_size(reputation) == 0, do: nil
 

@@ -132,9 +132,9 @@
    "creature_id": 36884,
    "entity_type": 0,
    "position": [
-    5054.32,
-    -713.39,
-    -5770.76
+    5057.5,
+    -712.5,
+    -5787.5
    ],
    "rotation": [
     0.0,
@@ -150,7 +150,7 @@
    "quest_id": 3783,
    "stand_in": false,
    "role": "kill",
-   "basis": "The Coldburrow Xenobreeder (Creature2 36884, 'Northern Wilds - 1 - Skeech Queen - RangedDPS [NW-CBC]', levels 5-6, faction 463) drops Xenobreeder's Head (item 6954), which starts 'Off with Her Head!' (3783; quest_starter_drops.json, Jabbithole item page xenobreeders-head-6954). Neither the capture nor the generator has her: the quest has no objective and no marker to place her by, so the quest could never start. She stands at the back of Coldburrow Cavern (zone 597), 63 m past the deepest captured skeech (15728 at 4989.6, -708.6, -5770.4) and the Xenobite Eggs (12836) of the cave. The x and z are those a player read for the quest from a walkthrough video of the zone's quests; the height is the cave floor there. The same position was played on a NexusForever-based server: she stood on the floor, could be reached and fought, and her head started the quest. Level and respawn as the generator gives a kill target (Creature2 maxLevel, 60 s); display from her Creature2DisplayGroup (27243, its one entry). Position: guess.",
+   "basis": "The Coldburrow Xenobreeder (Creature2 36884, 'Northern Wilds - 1 - Skeech Queen - RangedDPS [NW-CBC]', levels 5-6, faction 463) drops Xenobreeder's Head (item 6954), which starts 'Off with Her Head!' (3783; quest_starter_drops.json, Jabbithole item page xenobreeders-head-6954). Neither the capture nor the generator has her: the quest has no objective and no marker to place her by, so the quest could never start. She stands at the back of Coldburrow Cavern (zone 597), 63 m past the deepest captured skeech (15728 at 4989.6, -708.6, -5770.4) and the Xenobite Eggs (12836) of the cave. Position (2026-12-11, a community tester: retail screenshots show her further in): the median of the 31 Jabbithole sightings of her (creatures 657 and 27684, 5044-5064, -710..-713, -5771..-5795), whole metres to the metre's middle (x + 0.5, y - 0.5, z - 0.5). Before: (5054.32, -713.39, -5770.76), read from a walkthrough video, 17 m short of them. Level and respawn as the generator gives a kill target (Creature2 maxLevel, 60 s); display from her Creature2DisplayGroup (27243, its one entry). Position: derived (retail sightings).",
    "provenance": "guess"
   },
   {
