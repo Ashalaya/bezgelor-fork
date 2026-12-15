@@ -23,15 +23,6 @@ defmodule BezgelorWorld.Travel.ConvoyToWigwalliTest do
   @migisi 24_172
 
   setup do
-    for {key, ms} <- [
-          taxi_takeoff_ms: 100,
-          vehicle_route_set_down_ms: 50,
-          vehicle_route_park_ms: 100
-        ] do
-      Application.put_env(:bezgelor_world, key, ms)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, key) end)
-    end
-
     id = 73_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
