@@ -24,6 +24,12 @@ defmodule BezgelorPortalWeb.Router do
     plug :accepts, ["json"]
   end
 
+  # The store banners the game client fetches (#2071): no browser pipeline, no session.
+  scope "/banners", BezgelorPortalWeb do
+    get "/data.json", StoreBannerController, :data
+    get "/uploads/:file", StoreBannerController, :upload
+  end
+
   # The public website's pictures, from a folder outside the repository (BezgelorPortalWeb.SiteImages):
   # no session, no layout.
   scope "/media", BezgelorPortalWeb do
