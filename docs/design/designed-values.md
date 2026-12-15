@@ -4134,11 +4134,27 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Jabbithole pages of both quests (snapshots 2016-04-11) list five units with the target frame's
   active-quest icon: Ridgepaw Sniffer 56489, Spineridge Agent 38079, Spineridge Operative 38083,
   Ridgepaw Hunter 56490 and Spineridge Watcher 38082, all spawned in the Corrupted Installation; a
-  kill of one gives a sample. The group's own members still count. Of the 41 objectives of quests that
+  kill of one gives a sample. The group's own members still count
+  (those of the next entry's groups do not). Of the 41 objectives of quests that
   use a type 9 group, 30 name groups none of whose members spawn in the captured world data. Where:
-  `BezgelorData.UnitNameGroups.recorded_units/1`, read by `Quest.Relations` and
+  `BezgelorData.UnitNameGroups` (`@recorded_units`), read by `Quest.Relations` and
   `BezgelorData.Paths.target_group_creatures/1`. Status: reference (the units); the entity-create
   value that would let the client mark them is not changed.
+- **Where the text and the archived page of an objective both name its units, they take the place of
+  the members of its type 9 TargetGroup** (2026-12-14, GitHub 1021; decided by Kaihanga). Reading the
+  members as creature ids is our own choice, so it gives way to the two sources that name the units; a
+  type 1 group (a creature list in the client too) that disagrees with a text is kept. It changes four
+  objectives. Toxin Feeders (5347, 7898, group 2351) and Neurotoxin Samples (5348, 7911, group 6209):
+  Toxic Fraz 23301 and Toxic Frizlet 23302, spawned 5 m and 9 m from the markers, not Blackfrost
+  Security 22680 and Blackfrost Analyst 22681, whose nearest spawn is 698 m away (group 2351's own label
+  is "q5345 - Toxic Fraz"). Yeti Extermination (4536, 6176, group 1584): Icemaw Alpha 16630, Mauler 16631
+  and Frostclaw 16632, not the "Cave Entrance" units 16040-16042. Securing the Area (3797, 4918, group
+  1177): the yetis and Rootbrutes of its type 1 groups 1891 and 6406; the type 9 groups 959, 1113 and 1159
+  nested beside them stand for nothing (a Captive Exile Soldier 12537, a hoverbike, a transmitter, deleted
+  creatures). No other objective uses these groups. The members dropped this way no longer send their id
+  in the entity-create packet, so the client does not mark them for the quest. Xenophobia keeps its
+  members. Where: `BezgelorData.UnitNameGroups` (`@stated_units`, `units/1`). Status: reference (the
+  units), designed (that they replace the members); not checked in a client.
 - **ActivateEntity counts a member of its TargetGroup** whatever `data` names
   (NF matches `data` only). Basis: the client's marker matcher (0x140550c50)
   ignores `data` for ActivateEntity; "By Leaps and Bounds" (5076) names a
@@ -4797,17 +4813,6 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (8307), still waits for discovery, so players who talked to the groomsmen early talk to them again.
   `quest/objective_rules.ex` enables this rule by default in `@designed_approach_units`. Set
   `config :bezgelor_world, designed_approach_steps: false` to disable it.
-- **Toxin Feeders (5347) and Neurotoxin Samples (5348): the Toxic Fraz and Frizlets count** (2026-12-10, reports 2184,
-  2185, 2190, 2191). Objectives 7898 (KillTargetGroups) and 7911 (VirtualCollect) name the Blackfrost group in their
-  rows (TargetGroup 2351 and 6209 = Blackfrost Security 22680, Blackfrost Analyst 22681); the texts name the Toxic Fraz
-  23301 and Toxic Frizlet 23302. Our choice: a kill of either counts for both objectives; the group's kills still count.
-  Code: `quest/objective_rules.ex` `@designed_credit_units`. Switch: `toxin_feeder_credit: false`. Status: designed,
-  not checked in a client. Open for the owner: whether the Blackfrost kills should stop counting.
-- **Yeti Extermination (4536): the Icemaw yetis count** (2026-12-08, reports 1232, 1598). Objective 6176 "Kill Yeti in
-  Icemaw Cavern" names group 1584 = 16040-16042, three "Cave Entrance" discovery units. Our choice: a kill of Alpha
-  16630, Mauler 16631 or Frostclaw 16632 (TargetGroup 1894) counts too; what counted before still counts. Code:
-  `quest/objective_rules.ex` `@designed_credit_units`. Switch: `config :bezgelor_world, icemaw_yeti_kills: false`.
-  Status: designed, not checked in a client.
 - **Walking on Eggshells (5536 objective 8282, and 5723 objective 8538): a squash of the Squirg Egg counts** (2026-12-12).
   Both objectives are ActivateEntity rows with no `data` and no TargetGroup. The text says "Squash $m(creature=24352)
   in the Squirg Cave". The Squirg Egg 24352 (Creature2, Faction2 372, tier 1, difficulty 2, level 29) has no activate

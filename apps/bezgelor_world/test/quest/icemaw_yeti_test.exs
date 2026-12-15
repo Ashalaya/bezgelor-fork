@@ -3,10 +3,12 @@ defmodule BezgelorWorld.Quest.IcemawYetiTest do
   "Yeti Extermination" (4536), objective 6176 "Kill Yeti in Icemaw Cavern": KillTargetGroups with `data`
   1584, a type 9 group of 16040-16042, which are "Cave Entrance" discovery units, not yetis. Killing the
   cavern's Icemaw yetis gave nothing (player reports 1232 and 1598). TargetGroup 1894 lists the Icemaw
-  yetis: Alpha 16630, Mauler 16631, Frostclaw 16632.
+  yetis: Alpha 16630, Mauler 16631, Frostclaw 16632, the three the archived page of the quest lists. They
+  take the place of the group's members (`BezgelorData.UnitNameGroups`, GitHub 1021).
   """
   use ExUnit.Case, async: false
 
+  alias BezgelorWorld.Faction
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Zone.PlayerQuests
 
@@ -40,8 +42,9 @@ defmodule BezgelorWorld.Quest.IcemawYetiTest do
     assert [1000, 0] = kill(@frostclaw, 4)
   end
 
-  test "the Mauler and the Alpha are yetis too; the cave entrances still count" do
-    for id <- [16_630, 16_631, 16_632, 16_040], do: assert(matches?(id), "creature #{id}")
+  test "the Mauler and the Alpha are yetis too; the cave entrances are not" do
+    for id <- [16_630, 16_631, 16_632], do: assert(matches?(id), "creature #{id}")
+    for id <- [16_040, 16_041, 16_042], do: refute(matches?(id), "creature #{id}")
   end
 
   test "controls: the group's stalactite and a Skeech do not count; only a kill does" do
@@ -54,9 +57,8 @@ defmodule BezgelorWorld.Quest.IcemawYetiTest do
            )
   end
 
-  test "switched off, a Frostclaw gives nothing" do
-    Application.put_env(:bezgelor_world, :icemaw_yeti_kills, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :icemaw_yeti_kills) end)
-    refute matches?(@frostclaw)
+  test "the yetis can be fought for the quest, the cave entrances cannot" do
+    for id <- [16_630, 16_631, 16_632], do: assert(Faction.kill_target?(id), "creature #{id}")
+    for id <- [16_040, 16_041, 16_042], do: refute(Faction.kill_target?(id), "creature #{id}")
   end
 end
