@@ -142,7 +142,8 @@ defmodule BezgelorWorld.Zone.Harvest do
     schedule_respawn(spawn_def)
 
     # A node on a residence's plot: a neighbour's yield is split with the owner.
-    drops = state |> HousingPlugs.harvested(guid, spawn_def, Yields.roll(info))
+    # (An ore or relic node's yield follows its health: `Yields.table/1`.)
+    drops = state |> HousingPlugs.harvested(guid, spawn_def, Yields.roll(info && Map.put(info, :max_health, node.max_health)))
     state = Loot.harvested(state, guid, node, drops)
 
     {ts, tier} = if info, do: {info.tradeskill_id, info.tier}, else: {nil, nil}
