@@ -6,8 +6,8 @@ server has no test features: the bot launcher runs tests and the bots report the
 corrects what section 3 says exists today and describes the body as built: a real connection without a socket.
 
 Scope: the bot system of Bezgelor: bots that play with and against each other, bots that play with people, and
-bots that engineers test with. The module system is designed separately
-(issues #2252 to #2255); section 6 says where the two meet.
+bots that engineers test with. The module system has its own design
+(`docs/plans/2026-12-14-modules-design.md`, issues #2252 to #2255); section 6 says where the two meet.
 
 ---
 
