@@ -854,6 +854,30 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
                            8_538 => [{[:kill], @squirg_egg}]
                          })
 
+  # "Listen to Deathbringer Kala at the Everpool Sanctum" (Enemy at the Gates 6373 objective 17957, and the
+  # Exile's 6175 objective 17953, Wilderrun; GitHub #2104): an ActivateEntity with no `data` whose TargetGroup 8820
+  # is Kala 28167 alone, right after "Challenge and Defeat" her (9774 / 9618, `defeat_step?/1`). In retail she
+  # yielded and spoke; here the defeat is her death, so there is no one left to listen to and the quest stops.
+  # The kill that defeats her counts for the listening too: our reading, not a client row. The listening step
+  # opens only once the defeat is counted, so the same kill is offered to it again (`follow_on_kill?/1`).
+  @follow_on_kills [17_957, 17_953]
+  @follow_on_units [28_167]
+  @designed_credit_units Map.merge(
+                           @designed_credit_units,
+                           Map.new(@follow_on_kills, fn id -> {id, Enum.map(@follow_on_units, &{[:kill], &1})} end)
+                         )
+
+  @doc """
+  Is QuestObjective `objective_id` a step after a defeat that the defeating kill counts as well, once the
+  defeat has opened it (Enemy at the Gates' "Listen to Deathbringer Kala")?
+  """
+  @spec follow_on_kill?(non_neg_integer()) :: boolean()
+  def follow_on_kill?(objective_id), do: objective_id in @follow_on_kills
+
+  @doc "Does a kill of `creature_id` count for a follow-on step (`follow_on_kill?/1`)?"
+  @spec follow_on_unit?(non_neg_integer()) :: boolean()
+  def follow_on_unit?(creature_id), do: creature_id in @follow_on_units
+
   # "Activate the Genetic Analysis Probe" (7753 objective 14398, 8075 objective 14588, Wilderrun): CompleteEvent
   # rows whose `data` 419 is the Hycrest Insurrection adventure (world 1149), which no step of these quests
   # enters, so nothing did them (reports 670 and 1996). The objective text names the probe 39208, and the
