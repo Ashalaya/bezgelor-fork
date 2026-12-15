@@ -247,25 +247,33 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # The same ID names the Savage Coast Radar Dish in Creature2, not a credit unit for this quest.
   @mapjabbit_steps [12_893, 12_863, 12_894, 12_895]
 
-  @doc "Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective)."
+  @doc """
+  Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective). An objective a script
+  does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is advanced by no event here.
+  """
   @spec matches?(map(), {atom(), non_neg_integer()}, [non_neg_integer()] | MapSet.t()) ::
           boolean()
-  def matches?(_objective, {kind, creature_id}, _groups)
-      when kind in [:activate, :interact] and creature_id in @scripted_dummies,
-      do: false
+  def matches?(objective, event, groups) do
+    not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
+      event_matches?(objective, event, groups)
+  end
 
-  def matches?(%{id: id}, _event, _groups) when id in @mapjabbit_steps, do: false
+  defp event_matches?(_objective, {kind, creature_id}, _groups)
+       when kind in [:activate, :interact] and creature_id in @scripted_dummies,
+       do: false
+
+  defp event_matches?(%{id: id}, _event, _groups) when id in @mapjabbit_steps, do: false
 
   # An escort or a watch is done when its unit arrives, a ride when the vehicle sets its rider down
   # (BezgelorWorld.Escorts, bez-yvb): talking to Calidor, killing the siege tank or using one of the
   # tour's sights does not count it.
-  def matches?(%{id: objective_id} = objective, event, groups) do
+  defp event_matches?(%{id: objective_id} = objective, event, groups) do
     not BezgelorWorld.Escorts.on_arrival?(objective_id) and is_nil(activation_order(objective)) and
       (unit_matches?(objective, event, groups) or boards?(objective_id, event) or
          designed_credit?(objective_id, event))
   end
 
-  def matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
+  defp event_matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
 
   # -- units used in a set order ------------------------------------------------------
 
@@ -1466,6 +1474,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # An EnterArea that a ride also does ("Travel to Sylvan Glade", 16393: the Caravan Kurg) stays a
     # place: getting there some other way is travelling there (reports 1660, 1936, 1977).
     Map.get(objective, :locations, []) != [] and
+      not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
       (objective.type == @enter_area or
          not BezgelorWorld.Escorts.on_arrival?(Map.get(objective, :id))) and
       not (Map.has_key?(event_success_objectives(), Map.get(objective, :id)) and
