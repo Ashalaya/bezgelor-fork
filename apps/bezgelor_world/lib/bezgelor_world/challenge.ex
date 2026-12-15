@@ -1001,9 +1001,8 @@ defmodule BezgelorWorld.Challenge do
   # October 2018): of the challenges whose start is on screen, every one without the flag came up
   # with its first kill or use already counted (Record Time 1/5, Pilfering Pearls 1/6, Savannah
   # Slayer 8%, 45 in all), and 10 of the 11 with it came up at 0 (Grimvoid Rampage 0%, Falkrin War
-  # Banners 0/6). `config :bezgelor_world, :challenge_event_starts, false` restores the earlier
-  # rules: Combat challenges flagged 0x20 start on a kill, challenge NPCs on a touch, and every
-  # other challenge at its start place.
+  # Banners 0/6). When no challenge starts that way, a Combat challenge flagged 0x20 starts on a
+  # kill and a challenge NPC's challenge on a touch (`legacy_auto_start/4`).
   defp maybe_auto_start(s, what, now, ctx) do
     case first_event_start(s, what, now, ctx) do
       nil -> legacy_auto_start(s, what, now, ctx)
@@ -1012,32 +1011,28 @@ defmodule BezgelorWorld.Challenge do
   end
 
   defp first_event_start(s, what, now, ctx) do
-    if event_starts?() do
-      s.records
-      |> Map.keys()
-      |> Enum.sort()
-      |> Enum.find(fn id ->
-        info = info(id)
+    s.records
+    |> Map.keys()
+    |> Enum.sort()
+    |> Enum.find(fn id ->
+      info = info(id)
 
-        record(s, id).unlocked and not Map.has_key?(s.active, id) and info != nil and
-          starts_on_event?(info) and counts?(info, what) and active_of_type(s, info.type) == nil and
-          in_area?(info, Map.get(ctx, :zones)) and off_cooldown?(s, id, now) and
-          under_limit?(s, id, info)
-      end)
-    end
+      record(s, id).unlocked and not Map.has_key?(s.active, id) and info != nil and
+        starts_on_event?(info) and counts?(info, what) and active_of_type(s, info.type) == nil and
+        in_area?(info, Map.get(ctx, :zones)) and off_cooldown?(s, id, now) and
+        under_limit?(s, id, info)
+    end)
   end
 
   # Something the challenge counts can start it: not a General challenge with no target, no
   # challenge NPCs and no counted pane (reaching its indicator is its goal).
   defp starts_on_event?(info),
-    do: event_starts?() and (info.flags &&& @flag_start_place) == 0 and countable?(info)
+    do: (info.flags &&& @flag_start_place) == 0 and countable?(info)
 
   defp countable?(%{type: @type_general, target: 0} = info),
     do: Map.get(info, :touch, []) != [] or pane_counts?(info)
 
   defp countable?(_info), do: true
-
-  defp event_starts?, do: Application.get_env(:bezgelor_world, :challenge_event_starts, true)
 
   defp off_cooldown?(s, id, now) do
     case record(s, id) do
@@ -1060,9 +1055,7 @@ defmodule BezgelorWorld.Challenge do
   the player stands, so standing inside at login is not a walk in), and only when it could be started from the log without a refusal:
   not active, no other challenge of its type running, off cooldown, under its completion limit.
   Only for a challenge with flag 0x04: one without it starts on its first counted event
-  (`event/5`). With `:challenge_event_starts` off, for every challenge except a Combat challenge
-  flagged 0x20 (it starts on a qualifying kill) and a General challenge with no target and no
-  start location (reaching its indicator is its goal).
+  (`event/5`).
 
   Without it no challenge without flag 0x20 ever started by itself: Arachnicide (252) and Egg
   Smasher (253) on Crimson Isle and Pilfering Pearls (328) in Levian Bay sat unlocked in the log
