@@ -2859,19 +2859,18 @@ table or NF data has drop rates) and **to tune**.
 
 Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 
-- **Hoverboard flame trail only** (`hoverboard_trail`, on): the server casts Hoverboard Sprint Visual
+- **Hoverboard flame trail only**: the server casts Hoverboard Sprint Visual
   82298 itself, and neither board sprint (56621, 80531). A board keeps the permanent Mount Sprint:
   same speed, no Endurance cost, in every mode and in combat. The trail runs where the client would
   be sprinting (Sprint mode out of combat, or the sprint key held) and, unlike 56621's own visual,
   only while moving. Owner's decision, 2026-12-08. Where: `zone/board_trail.ex`. Status: designed.
-- **A sprint key held through a fight sprints again when combat ends** (`sprint_resume_after_combat`,
-  on; `SPRINT_RESUME_AFTER_COMBAT`). In Run and Sprint mode, a sprint key still down when combat ends
+- **A sprint key held through a fight sprints again when combat ends**. In Run and Sprint mode, a sprint key still down when combat ends
   casts the free sprint (Sprint - Tier 2 80529) again; in Walk it does not. The key goes up on release,
   on focus loss, options, riding and death, and on a sprint cast cancel that names no sprint aura (the
   sprint may have expired from empty Endurance). Basis: designed (guess). The client is inferred to
   send ClientSetSprintState only on key down and key up: the handlers at 0x1403980a0 and 0x1403981c0 are
   not decompiled, so whether the client re-sends on combat end is unverified; if it does, the server's
-  cast is a duplicate. With the switch off the behaviour is as before the change. Where:
+  cast is a duplicate. Where:
   `zone/mobility.ex` `key_down_out_of_combat?/2`, `decide/4` (`{:stop_cast, _}`), `release_key/1`.
   Status: designed (guess), report #1304.
 - **A board rider has stopped after 500 ms** without a change of position, and the trail goes; each
@@ -2929,8 +2928,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   was cast with every mount, so Run mode rode at the sprint speed (MountSpeedMultiplier 1.5
   instead of 1.0). Basis: the client picks column 3 of those rows when mounted
   (0x1403982a0, docs/research/2026-10-13-sprint-and-dash.md); NexusForever casts it at summon
-  with a FIXME. Setting `:mount_sprint_follows_mode` (default true; false restores the
-  permanent sprint). Where: `zone/mobility.ex`, `zone/mounts.ex` `sprint_follows_mode?/1`.
+  with a FIXME. Where: `zone/mobility.ex`, `zone/mounts.ex` `sprint_follows_mode?/1`.
   Status: derived (the spells and the rule), designed (the in-combat mount sprint is the
   client's, not seen in play).
 - **The server picks the sprint spell by combat state only.** The client also
@@ -14382,7 +14380,7 @@ Convention in `docs/design/provenance.md`; report `docs/community/wildstar-delta
   rider's client to perform; the server moves nothing. The trigger is 4 m round the spawn point, the half width of the
   single ramp (`PRP_Racing_JumpPad_002.m3`, 3.16 m by its header bounds, times modelScale 1.25); the edges of the
   double and triple ramps are outside it. The Knock to Target jumps of quests 10115 to 10117 are not built. Where:
-  `speed_pads.json` (kind `jump_pad`), `Zone.SpeedPads`, `Spell.SupportEffects`; switch `jump_pads` / `JUMP_PADS`.
+  `speed_pads.json` (kind `jump_pad`), `Zone.SpeedPads`, `Spell.SupportEffects`.
   Status: derived (pairs, arc height, trigger), designed (the crossing), not checked in a client.
 
 Hoverboard speed pads and holorings (bez-wb7). The pads are ordinary captured creatures with no activate
@@ -14490,7 +14488,6 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   (300 s). Where: `speed_pads.json`, `SpeedPads.moved/6`, `Zone.Instance` (`apply_state_action/3`). Status:
   derived (critter, spells, boost), designed (touch, one player per critter, the despawn).
 
-- **Feature switch:** `config :bezgelor_world, :speed_pads, false` turns every pad off. Status: designed.
 - **A server outside dev and test refuses to start with `gm_commands_for_all` on.** Everyone being an
   administrator is a development convenience; a public server with it on is a mistake, so the boot stops with an
   error naming the setting. `BEZGELOR_ALLOW_GM_FOR_ALL=1` allows it for a private test server and logs a warning

@@ -194,33 +194,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("GATHER
   value -> raise "GATHERING_TOOL_VISUAL is not true or false: #{inspect(value)}"
 end
 
-# HOVERBOARD_TRAIL: false turns the hoverboard flame trail off (BezgelorWorld.Zone.BoardTrail).
-# Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("HOVERBOARD_TRAIL", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, hoverboard_trail: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, hoverboard_trail: false
-  value -> raise "HOVERBOARD_TRAIL is not true or false: #{inspect(value)}"
-end
-
-# MOUNT_SPRINT_FOLLOWS_MODE: false makes every ground mount sprint at once in every movement mode, as before
-# (BezgelorWorld.Zone.Mobility). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("MOUNT_SPRINT_FOLLOWS_MODE", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, mount_sprint_follows_mode: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, mount_sprint_follows_mode: false
-  value -> raise "MOUNT_SPRINT_FOLLOWS_MODE is not true or false: #{inspect(value)}"
-end
-
-# SPRINT_RESUME_AFTER_COMBAT: false stops a held sprint key from sprinting again when combat ends
-# (BezgelorWorld.Zone.Mobility). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("SPRINT_RESUME_AFTER_COMBAT", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, sprint_resume_after_combat: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, sprint_resume_after_combat: false
-  value -> raise "SPRINT_RESUME_AFTER_COMBAT is not true or false: #{inspect(value)}"
-end
-
 # STACK_PROPERTY_MODIFIERS: trailblazing, all or off: which auras' stacks multiply their property modifiers
 # (BezgelorWorld.Spell.PropertyModifiers). Unset keeps config.exs (trailblazing).
 case config_env() != :test && String.downcase(String.trim(System.get_env("STACK_PROPERTY_MODIFIERS", ""))) do
@@ -238,15 +211,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("SUMMON
   value when value in ~w(1 true on yes) -> config :bezgelor_world, summon_vehicle_effect: true
   value when value in ~w(0 false off no) -> config :bezgelor_world, summon_vehicle_effect: false
   value -> raise "SUMMON_VEHICLE_EFFECT is not true or false: #{inspect(value)}"
-end
-
-# JUMP_PADS: false turns the hoverboard courses' jump pads off (BezgelorWorld.Zone.SpeedPads).
-# Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("JUMP_PADS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, jump_pads: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, jump_pads: false
-  value -> raise "JUMP_PADS is not true or false: #{inspect(value)}"
 end
 
 # POUNCE_WITHOUT_FOE: true lets the Stalker's Pounce leap forward with no foe in reach (designed;

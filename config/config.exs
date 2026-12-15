@@ -208,21 +208,9 @@ config :bezgelor_world,
   # 1.1.5 (the marker follows, the second press does nothing). FALSE_RETREAT_MARKER overrides it at
   # the start (config/runtime.exs).
   false_retreat_marker: true,
-  # A hoverboard's flame trail while it moves where the client would be sprinting (Sprint mode out of
-  # combat, or the sprint key held); speed and Endurance are unchanged (BezgelorWorld.Zone.BoardTrail).
-  # HOVERBOARD_TRAIL overrides it at the start (config/runtime.exs).
-  hoverboard_trail: true,
-  # A sprint key still held when combat ends sprints again, in Run and Sprint modes (BezgelorWorld.Zone.Mobility,
-  # `key`; designed-values.md, report 1304). false: a held key does not sprint again after a fight, as before the
-  # change. SPRINT_RESUME_AFTER_COMBAT overrides it at the start (config/runtime.exs).
-  sprint_resume_after_combat: true,
   # How far (m) a combat pet may fall behind its owner before it is placed beside the owner
   # (BezgelorWorld.Zone.Pets; report 1344, designed-values.md).
   combat_pet_catch_up_distance: 40.0,
-  # A ground mount's sprint follows the movement mode as the foot sprint does: always in Sprint mode out of combat, on the
-  # key in Run mode, never in Walk mode (BezgelorWorld.Zone.Mobility; designed-values.md, report 1560). false: every
-  # mount sprints at once in every mode, as before. MOUNT_SPRINT_FOLLOWS_MODE overrides it at the start (config/runtime.exs).
-  mount_sprint_follows_mode: true,
   # Which auras' stacks multiply their property modifiers (BezgelorWorld.Spell.PropertyModifiers; designed-values.md,
   # report 1314): :trailblazing (the Explorer Trailblazing flag buff only), :all (every stacking aura) or :off (a
   # stack counts once, as before). STACK_PROPERTY_MODIFIERS overrides it at the start (config/runtime.exs).
@@ -231,10 +219,6 @@ config :bezgelor_world,
   # SummonMount does (BezgelorWorld.Spell.Caster.summon_vehicle_ok?/1; designed-values.md). false: the
   # effect is ignored, as before. SUMMON_VEHICLE_EFFECT overrides it at the start (config/runtime.exs).
   summon_vehicle_effect: true,
-  # The ramps of the hoverboard courses launch a rider who crosses them (BezgelorWorld.Zone.SpeedPads,
-  # speed_pads.json kind jump_pad). false: the rider passes through them, as in 1.1.6. JUMP_PADS
-  # overrides it at the start (config/runtime.exs).
-  jump_pads: true,
   # Outpost M-13's bridge door (reports 1575, 1810): true spawns the door unit on the bridge's map
   # prop, open from the start (BezgelorData.Instances, outpost-m-13.json spawn p0-5). Derived place,
   # designed opening; whether the client draws it open needs a client look, so it is off until then
