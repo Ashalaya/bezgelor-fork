@@ -416,10 +416,18 @@ defmodule BezgelorWorld.Zone.Creatures do
   (scripted adds, world bosses). `respawn_time_ms` 0 (the default) means it
   doesn't come back after death. Other spawn_def keys as static spawns:
   `faction1`, `faction2`, `entity_type`, `stat_overrides`, `rotation`.
+
+  A spawn that names no `entity_type` is a NonPlayer unit (0), except a creature whose
+  Creature2 is a CollectableUnit (CreationTypeEnum 8), which is created as one, as the
+  captured CollectableUnits are (`dynamic_entity_type/1`).
   """
   @spec spawn_dynamic(t(), map()) :: {{:ok, non_neg_integer()} | {:error, term()}, t()}
   def spawn_dynamic(%__MODULE__{} = cs, spawn_def) do
-    spawn_def = Map.merge(%{respawn_time_ms: 0, entity_type: 0}, spawn_def)
+    spawn_def =
+      Map.merge(
+        %{respawn_time_ms: 0, entity_type: dynamic_entity_type(spawn_def[:creature_id])},
+        spawn_def
+      )
 
     case spawn_creature_from_def(spawn_def, cs.world_id) do
       {:ok, creature_state} ->
@@ -2617,6 +2625,22 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp archetype_to_ai_type(30), do: :passive
   defp archetype_to_ai_type(31), do: :defensive
   defp archetype_to_ai_type(_), do: :aggressive
+
+  # The entity type of a dynamic spawn that names none. The client gives a unit whose Creature2
+  # CreationTypeEnum is 8 its Collect activation (WildStar64.exe 0x140479560; also a Settler's
+  # activationFlags 0x40), and that activation's handler (0x14039d640 -> 0x14039d0f0) casts the
+  # unit's activate spell only when the unit is a Chest or a CollectableUnit (0x1403a6440, the
+  # unit's EntityType 1 or 8) or has loot. Sent as a NonPlayer unit, it did nothing: the Settler
+  # resource nodes (Salvaged Machine Parts 25492 and the other 24 "Common Settler Resource"
+  # creatures, all CreationTypeEnum 8) were walked to and never used.
+  defp dynamic_entity_type(creature_id) when is_integer(creature_id) do
+    case BezgelorData.Store.get_creature_full(creature_id) do
+      {:ok, %{CreationTypeEnum: @collectable_unit}} -> @collectable_unit
+      _ -> 0
+    end
+  end
+
+  defp dynamic_entity_type(_creature_id), do: 0
 
   # The Faction2 of the creature's own Creature2 row, for a spawn that names none
   # (a script's wave, an event's units): without it the entity had faction 0, which
