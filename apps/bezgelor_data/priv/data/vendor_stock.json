@@ -27546,6 +27546,61 @@
       ]
     },
     {
+      "vendor_id": 882,
+      "creature_id": 10004,
+      "vendor_type": "deradune_rep",
+      "name": "Mika",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 92,
       "creature_id": 10005,
       "vendor_type": "armor",
@@ -152680,12 +152735,12 @@
     }
   ],
   "metadata": {
-    "total_vendors": 881,
+    "total_vendors": 882,
     "total_items": 71918,
     "generated_by": "tools/vendor_inventory_generator.py",
     "vendors_by_provenance": {
       "derived": 1,
-      "guess": 475,
+      "guess": 476,
       "reference": 405
     },
     "source_ranking": [

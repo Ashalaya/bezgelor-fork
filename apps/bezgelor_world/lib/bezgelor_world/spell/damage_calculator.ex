@@ -504,7 +504,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
     stat_values = for {t, v} <- parameters(effect), t in @stat_parameters, do: v
     mean = if stat_values == [], do: 0.0, else: abs(Enum.sum(stat_values) / length(stat_values))
-    cap = (field(attacker, :level) * per_level + offset) * mean
+    cap = (combat_level(attacker) * per_level + offset) * mean
     div = fn x -> if divisor == 0.0, do: 0.0, else: x / divisor end
 
     stat_part =
@@ -605,7 +605,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
           @target_shield_capacity -> field(target, :shield)
           @caster_max_shield_capacity -> field(caster, :max_shield)
           @target_max_shield_capacity -> field(target, :max_shield)
-          @item_budget -> level_budget(field(caster, :level))
+          @item_budget -> level_budget(combat_level(caster))
           @target_current_health -> field(target, :health)
           @target_missing_health -> field(target, :max_health) - field(target, :health)
           @target_missing_shields -> field(target, :max_shield) - field(target, :shield)
@@ -831,7 +831,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   # Spell4Effects rows are sparse (absent = 0); units may omit vitals too.
   defp field(map, key), do: Map.get(map, key) || 0
 
-  defp level(unit), do: max(field(unit, :level), 1)
+  # A scaled player's effective level (`BezgelorWorld.LevelScaling`, `:combat_level`),
+  # else its level.
+  defp combat_level(unit), do: Map.get(unit, :combat_level) || field(unit, :level)
+  defp level(unit), do: max(combat_level(unit), 1)
 
   # DataBits hold a float's raw bits; NaN/Infinity patterns count as 0.
   defp bits_to_float(bits) do

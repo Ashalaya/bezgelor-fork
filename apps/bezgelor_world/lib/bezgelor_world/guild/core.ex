@@ -805,13 +805,17 @@ defmodule BezgelorWorld.Guild.Core do
     end
   end
 
-  @doc "`RankRename`."
+  @doc """
+  `RankRename`: a lower rank, or the leader's own rank by the leader. The
+  client's rank editor offers the leader rank's name and locks only its
+  permissions (GuildRoster.lua `OnRemoveRankBtnSignal`).
+  """
   @spec rank_rename(state(), integer(), integer(), integer(), String.t()) :: {state(), effects()}
   def rank_rename(state, actor, gid, index, name) do
     with {:ok, guild} <- member_guild(state, actor, gid),
          :ok <- need(guild, actor, :rename_rank, :rank_lacks_rank_rename_permission),
          {:ok, _rank} <- existing_rank(guild, index),
-         :ok <- outranks(guild, actor, index, :can_only_modify_lower_ranks),
+         :ok <- rank_renamable(guild, actor, index),
          :ok <- unique_rank_name(guild, name),
          :ok <- valid_rank_name(name) do
       guild = put_in(guild.ranks[index].name, name)
@@ -899,6 +903,10 @@ defmodule BezgelorWorld.Guild.Core do
       repair_limit: rank.repair_limit
     }
   end
+
+  # A lower rank, or the leader's own (index 0) by the leader.
+  defp rank_renamable(guild, actor, index),
+    do: if(index == 0 and guild.members[actor].rank == 0, do: :ok, else: outranks(guild, actor, index, :can_only_modify_lower_ranks))
 
   defp valid_new_rank_index(guild, index, name) do
     cond do

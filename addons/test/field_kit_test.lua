@@ -539,7 +539,8 @@ local function connect(addon, gm, extra)
 			["death.revive"] = gm, ["character.level"] = gm, ["why.quest"] = true, ["why.target"] = true,
 			["known.quests"] = true, ["quest.where"] = true, ["bug.retest"] = true, ["bug.confirm"] = true,
 			["bug.reopen"] = true, ["client.error"] = true },
-		bug = { areas = { { id = "quest", label = "Quest" }, { id = "npc", label = "NPC" }, { id = "other", label = "Other" } },
+		bug = { areas = { { id = "quest", label = "Quest" }, { id = "npc", label = "NPC" },
+			{ id = "challenge", label = "Challenges" }, { id = "other", label = "Other" } },
 			issues = { { id = "didnt_count", label = "An objective didn't count" } }, max_description = 500 } }
 	for k, v in pairs(extra or {}) do data[k] = v end
 	reply(data)
@@ -1156,6 +1157,131 @@ tests["wizard: a quest report from area to report number"] = function()
 
 	serverSays({ v = 1, push = "bug.status", data = { report_id = 41, status = "fixed", status_text = "fixed" } })
 	check(#page:FindChild("ReportList").children == 1, "a status push shows on the done page")
+end
+
+local function chooseWizardItem(addon, list, kind, id)
+	for _, w in ipairs(addon.wndBug:FindChild(list).children) do
+		local data = w:GetData()
+		if data and data.kind == kind and data.id == id then
+			addon:OnListItem(w, w)
+			return w
+		end
+	end
+	error("Missing " .. kind .. " " .. tostring(id) .. " in " .. list)
+end
+
+tests["wizard: challenge selection survives expiry and sends its own id"] = function()
+	local addon = load()
+	connect(addon, false)
+	env.target = unit(5001, "Grumpy Boulderback")
+	addon:WizardFromQuest(3480, "Reporting for Duty")
+	local why = lastOf("why.quest")
+	addon:OnWizardBack()
+	local page = addon.wndBug
+	local list = page:FindChild("DetailList")
+	local area = chooseWizardItem(addon, "AreaList", "area", "challenge")
+	check(area:FindChild("Label").text == "Challenges", "Challenges in the server's list")
+	addon:OnWizardNext()
+	check(lastRequest().op == "bug.context" and lastRequest().args.area == "challenge", "asks only for challenges")
+	reply({ challenges = { { id = 415, title = "Canopy", active = true }, { id = 52, title = "Climb", active = false } } })
+	answer(why, {}, { "Old quest details" })
+	check(not addon.tBug.why and not addon.tBug.origin, "the previous quest's answer stays out of the report")
+	local items = rows(list, "ListItem")
+	check(items[1]:FindChild("Label").text:find("Canopy") and items[1]:FindChild("Label").text:find("active")
+		and items[2]:GetData().id == 52, "active and inactive challenges in server order")
+	check(items[3].checked and not addon.tBug.challenge and not page:FindChild("TargetRow").shown, "no automatic choice or target")
+	chooseWizardItem(addon, "DetailList", "challenge", 415)
+	addon:OnWizardNext()
+	addon:OnWizardBack()
+	reply({ challenges = {} })
+	check(rows(list, "ListItem")[1].checked and addon.tBug.challenge.id == 415, "an expired selection stays visible")
+	addon:OnWizardNext()
+	page:FindChild("Description"):SetText("The timer stopped.")
+	addon:OnWizardNext()
+	check(page:FindChild("ReviewText").text:find("Canopy") and page:FindChild("ReviewText").text:find("#415"), "review shows the challenge")
+	addon:OnWizardNext()
+	local req = lastRequest()
+	check(req.op == "bug.submit" and req.args.area == "challenge" and req.args.challenge_id == 415, "the selected challenge")
+	check(req.args.quest_id == nil and req.args.unit_id == nil and req.args.issue == nil and req.args.description == "The timer stopped.", "only challenge details")
+end
+
+tests["wizard: a missing challenge can be described without an id"] = function()
+	local addon = load()
+	connect(addon, false)
+	chooseWizardItem(addon, "AreaList", "area", "challenge")
+	addon:OnWizardNext()
+	reply({})
+	check(addon.wndBug:FindChild("NextBtn").enabled, "details are optional even without a list")
+	check(addon.wndBug:FindChild("StepHint").text:find("press Next"), "explains how to skip the picker")
+	addon:OnWizardNext()
+	check(addon.wndBug:FindChild("StepHint").text:find("name and zone"), "asks for identifying details when skipped")
+	check(not addon.wndBug:FindChild("NextBtn").enabled, "a missing challenge needs a description")
+	addon.wndBug:FindChild("Description"):SetText("It never started.")
+	addon:OnWizardNext()
+	addon:OnWizardNext()
+	local args = lastRequest().args
+	check(args.area == "challenge" and args.challenge_id == nil and args.description == "It never started.", "description only")
+end
+
+tests["wizard: switching areas clears the challenge and ignores its late list"] = function()
+	local addon = load()
+	connect(addon, false)
+	chooseWizardItem(addon, "AreaList", "area", "challenge")
+	addon:OnWizardNext()
+	reply({ challenges = { { id = 415, title = "Canopy" } } })
+	chooseWizardItem(addon, "DetailList", "challenge", 415)
+	chooseWizardItem(addon, "DetailList", "challenge", nil)
+	check(not addon.tBug.challenge, "can remove the selection")
+	chooseWizardItem(addon, "DetailList", "challenge", 415)
+	addon:OnWizardNext()
+	addon:OnWizardBack()
+	local pending = lastRequest()
+	addon:OnWizardBack()
+	chooseWizardItem(addon, "AreaList", "area", "quest")
+	addon:OnWizardNext()
+	check(not addon.tBug.challenge and lastRequest().args.area == nil, "no challenge carried into a quest")
+	reply({ quests = { { id = 99, title = "A quest" } } })
+	answer(pending, { challenges = { { id = 415, title = "Canopy" } } })
+	chooseWizardItem(addon, "DetailList", "quest", 99)
+	check(addon.tBug.quest.id == 99, "the quest list survived a late challenge reply")
+end
+
+tests["wizard: native challenge fallback keeps the id and whole UTF-8 characters"] = function()
+	local addon = load()
+	connect(addon, false)
+	env.target = unit(5001, "Grumpy Boulderback")
+	chooseWizardItem(addon, "AreaList", "area", "npc")
+	addon:OnWizardNext()
+	reply({})
+	addon:OnWizardBack()
+	chooseWizardItem(addon, "AreaList", "area", "challenge")
+	addon:OnWizardNext()
+	reply({ challenges = { { id = 415, title = "Canopy" } } })
+	chooseWizardItem(addon, "DetailList", "challenge", 415)
+	addon:OnWizardNext()
+	addon.wndBug:FindChild("Description"):SetText(string.rep("é", 500))
+	addon:OnWizardNext()
+	addon.link:SetState("offline")
+	addon:OnWizardNext()
+	local r = env.reports[1]
+	local prefix = "[Challenge #415] "
+	check(r.sub == 37 and r.quest == 0 and r.unit == nil, "native Other, no quest or previous target")
+	check(r.text == prefix .. string.rep("é", 500 - #prefix), "prefix included within the character budget")
+end
+
+tests["wizard: an older server answering mid-report gets a native report"] = function()
+	local addon = load()
+	local areas = rows(addon.wndBug:FindChild("AreaList"), "ListItem")
+	check(areas[#areas - 1]:GetData().id == "challenge" and areas[#areas]:GetData().id == "other", "default Challenges above Something else")
+	chooseWizardItem(addon, "AreaList", "area", "challenge")
+	addon:OnWizardNext()
+	connect(addon, false, { bug = { areas = { { id = "other", label = "Other" } } } })
+	addon:OnWizardNext()
+	addon.wndBug:FindChild("Description"):SetText("No credit.")
+	addon:OnWizardNext()
+	addon:OnWizardNext()
+	check(not lastOf("bug.context") and not lastOf("bug.submit"), "no unsupported challenge requests")
+	check(env.reports[1].text == "[Challenge] No credit.", "native report identifies the area without an id")
 end
 
 tests["wizard: a creature report takes the target, or the next unit clicked"] = function()

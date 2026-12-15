@@ -165,7 +165,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   Every spawn definition of the open world `world_id` as the zone spawns it, before the
   overlap check: the captured creatures, the object spawns that become units
   (collectables, mailboxes, Transmat Terminals, portals, nodes, crafting stations) and the
-  designed spawns. `{:ok, defs, designed}` (`designed` is the designed ones alone), or
+  designed spawns, with the datacubes the capture lacks (`BezgelorWorld.Lore.DatacubeSpawns`).
+  `{:ok, defs, designed}` (`designed` is the designed ones alone), or
   `:error` when the world has no spawn data.
 
   A world with no captured units still spawns its designed ones: Arcterra (3335), the Northern
@@ -177,7 +178,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     designed =
       BezgelorWorld.DesignedSpawns.for_world(world_id) ++
         BezgelorWorld.PropBindings.designed_spawns(world_id) ++
-        BezgelorWorld.Zone.Lifts.spawn_defs(world_id)
+        BezgelorWorld.Zone.Lifts.spawn_defs(world_id) ++
+        BezgelorWorld.Lore.DatacubeSpawns.spawn_defs(world_id)
 
     case captured_or_empty(world_id, designed) do
       {:ok, zone_data} ->
@@ -196,8 +198,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # Captured units on a world prop the capture didn't bind them to (BezgelorWorld.PropBindings).
         defs = BezgelorWorld.PropBindings.apply(defs ++ occupants, world_id)
-        flames = skeech_hut_flames(defs, world_id)
-        {:ok, defs ++ flames, designed ++ occupants ++ flames}
+        scenery = checklist_scenery(defs, world_id)
+        {:ok, defs ++ scenery, designed ++ occupants ++ scenery}
 
       :error ->
         :error
@@ -207,15 +209,27 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Fiery Distraction (3886): the capture has the huts (13623) but not their flame
   # model (16726, DisplayInfo 25428). The fire uses the hut's position and captured
   # checklist index; its Creature2 visibility prerequisite 8589 reads that bit.
-  defp skeech_hut_flames(defs, 426) do
-    for %{creature_id: 13_623, quest_checklist_idx: bit} = hut <- defs, bit in 0..31 do
-      hut
+  defp checklist_scenery(defs, 426), do: checklist_scenery(defs, 13_623, 16_726)
+
+  # Defense Breach (4753, report 2272): the Groundswell Drill's animation reads the
+  # checklist bit assigned to its Chua Tunnel Entrance (prerequisite 26533).
+  defp checklist_scenery(defs, 51), do: checklist_scenery(defs, 17_549, 20_414)
+  defp checklist_scenery(_defs, _world_id), do: []
+
+  defp checklist_scenery(defs, target_id, scenery_id) do
+    for %{creature_id: ^target_id, quest_checklist_idx: bit} = target <- defs, bit in 0..31 do
+      target
       |> Map.take([:position, :rotation, :quest_checklist_idx])
-      |> Map.merge(%{creature_id: 16_726, entity_type: 10, designed: true})
+      # Like every spawn def it names its factions, here none: the unit's own come from its creature row.
+      |> Map.merge(%{
+        creature_id: scenery_id,
+        entity_type: 10,
+        designed: true,
+        faction1: nil,
+        faction2: nil
+      })
     end
   end
-
-  defp skeech_hut_flames(_defs, _world_id), do: []
 
   # The world's captured spawn data; a world without any but with designed spawns gets empty data.
   defp captured_or_empty(world_id, designed) do
@@ -268,8 +282,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Exo-Lab 729: its entrance (11276, BezgelorWorld.Scripts.ExoLab729Entrance) and the Scientist
   # door (18671, BezgelorWorld.Scripts.ExoLab729Puzzle), and First Strike Mine's Explorer Door (17462,
   # BezgelorWorld.Scripts.ExplorerDoor), and the Explorer door of Celestion's Nanite
-  # Repository (33455, opened by its controller, BezgelorWorld.Scripts.NaniteRepositoryDoor).
-  @scripted_doors [11_276, 16_799, 17_462, 18_671, 31_974, 33_455, 59_086]
+  # Repository (33455, opened by its controller, BezgelorWorld.Scripts.NaniteRepositoryDoor), and Whitevale's
+  # Botcave Door (20359, opened by its two Door Control Panels, BezgelorWorld.Scripts.BotcaveDoor).
+  @scripted_doors [11_276, 16_799, 17_462, 18_671, 20_359, 31_974, 33_455, 59_086]
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
   # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit
@@ -1024,6 +1039,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp kill(creature_state, world_id, now) do
     guid = creature_state.entity.guid
     died_at = CreatureCombat.current_position(creature_state, now)
+    end_auras_on_death(creature_state)
 
     position =
       case CorpseFall.landing(world_id, creature_state.entity.creature_id, died_at) do
@@ -1048,6 +1064,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     creature_state =
       creature_state
+      |> CreatureCombat.clear_hostility()
       |> then(&%{&1 | entity: %{&1.entity | position: position}})
       |> Map.merge(%{move: nil, leash_position: nil, announced_target: nil, auras: %{}})
       |> Map.drop([:threat_seen, :threat_sent])
@@ -1080,6 +1097,23 @@ defmodule BezgelorWorld.Zone.Creatures do
     Process.send_after(self(), {:despawn_corpse, guid}, corpse_ms(respawn_ms))
 
     %{creature_state | ai: AI.set_dead(creature_state.ai), respawn_timer: timer}
+  end
+
+  # Its auras die with it (kill/3 drops them), and its viewers are told first, before its death
+  # state, as a player's are (`Zone.Instance` player_died): crowd control removed
+  # (ServerEntityCCStateRemove), buffs ended (ServerSpellBuffRemove). Dropped without a word, a crowd
+  # control state stayed on the client's unit: a Honeyhive Harvester killed during its Moment of
+  # Opportunity (CCState 9 Vulnerability) stayed up in its pose with no death animation until its
+  # corpse went (a tester on the client, 2026-12-13).
+  defp end_auras_on_death(%{entity: %{guid: guid}} = creature_state) do
+    case Map.get(creature_state, :auras, %{}) do
+      auras when map_size(auras) > 0 ->
+        {auras, events} = Auras.remove(auras, :all, :death)
+        announce(guid, events, auras)
+
+      _ ->
+        :ok
+    end
   end
 
   # A flyer's corpse comes down to the terrain (Zone.CorpseFall); returns where it lands.
@@ -1725,7 +1759,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       active?(creature_state.ai) ->
         before = creature_state.ai.state
-        creature_state = creature_state |> Map.delete(:next_emote_at) |> recharge_armor(now)
+        creature_state = creature_state |> Map.drop([:next_emote_at, :emote_ends_at]) |> recharge_armor(now)
         {creature_state, new_casts} = CreatureCombat.tick(creature_state, players, now)
         cs = put(cs, creature_state)
 
@@ -1839,11 +1873,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # An idle tick would leave this creature as it is: it stands (or is dead), does not look at the players, is
-  # not sparring and has no emote due (`idle_ai_tick/5` and `ambient_emote/3` would both do nothing).
+  # not sparring, has no emote due and none to end (`idle_ai_tick/5` and `ambient_emote/3` would both do nothing).
   defp quiet_idle?(%{ai: %{state: :dead}}, _scan?, _now), do: true
 
   defp quiet_idle?(%{ai: %{state: :idle} = ai} = c, scan?, now) do
     not scan? and not ai.patrol_enabled and not ai.wander_enabled and not Map.has_key?(c, :spar_partner) and
+      not Map.has_key?(c, :emote_ends_at) and
       ((is_integer(Map.get(c, :next_emote_at)) and c.next_emote_at > now) or
          BezgelorData.AmbientEmotes.get(c.entity.creature_id) == nil)
   end
@@ -1892,6 +1927,23 @@ defmodule BezgelorWorld.Zone.Creatures do
   # BezgelorCore.AmbientEmotes) to whoever sees it. Not a scripted or busy unit, one under crowd
   # control, or a quest scene's (its pose is the scene).
   defp ambient_emote(cs, guid, now) do
+    cs |> end_emote(guid, now) |> play_ambient_emote(guid, now)
+  end
+
+  # The client holds an emote that changes the stand state until the stand state changes again: the creature is put
+  # back to its idle one when the emote's hold is over (`BezgelorCore.AmbientEmotes.hold_ms/1`).
+  defp end_emote(cs, guid, now) do
+    case Map.get(cs.creatures, guid) do
+      %{emote_ends_at: ends_at} = c when ends_at <= now ->
+        idle_stand_state(guid)
+        put(cs, Map.delete(c, :emote_ends_at))
+
+      _ ->
+        cs
+    end
+  end
+
+  defp play_ambient_emote(cs, guid, now) do
     with %{ai: %{state: state}, entity: %{creature_id: creature_id}} = c when state in [:idle, :patrol, :wandering] <-
            Map.get(cs.creatures, guid),
          # Not due yet: `AmbientEmotes.step/3` waits and keeps the time, whoever may emote.
@@ -1899,9 +1951,16 @@ defmodule BezgelorWorld.Zone.Creatures do
          %{gap_ms: gap} = entry <- BezgelorData.AmbientEmotes.get(creature_id),
          true <- may_emote?(c, now) do
       {what, next_at} = BezgelorCore.AmbientEmotes.step(Map.get(c, :next_emote_at), gap, now)
-      if what == :play, do: play_emote(guid, BezgelorCore.AmbientEmotes.pick(entry))
 
-      if next_at == Map.get(c, :next_emote_at),
+      c =
+        if what == :play do
+          play_emote(guid, BezgelorCore.AmbientEmotes.pick(entry))
+          Map.put(c, :emote_ends_at, now + BezgelorCore.AmbientEmotes.hold_ms(gap))
+        else
+          c
+        end
+
+      if next_at == Map.get(c, :next_emote_at) and what != :play,
         do: cs,
         else: put(cs, Map.put(c, :next_emote_at, next_at))
     else
@@ -1938,6 +1997,20 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     for pid <- CreatureViewers.viewers(guid),
         do: BezgelorProtocol.Connection.send_packet(pid, :server_emote, data)
+
+    :ok
+  end
+
+  # Back to State0, standing idle, and no emote (what `CreatureCombat.combat_stance/2` sends on leaving combat).
+  defp idle_stand_state(guid) do
+    alias BezgelorProtocol.Packets.World.ServerEntityStandState
+
+    packet = %ServerEntityStandState{unit_id: guid, stand_state: ServerEntityStandState.state0(), emote_id: 0}
+    {:ok, writer} = ServerEntityStandState.write(packet, BezgelorProtocol.PacketWriter.new())
+    data = BezgelorProtocol.PacketWriter.to_binary(writer)
+
+    for pid <- CreatureViewers.viewers(guid),
+        do: BezgelorProtocol.Connection.send_packet(pid, :server_entity_stand_state, data)
 
     :ok
   end

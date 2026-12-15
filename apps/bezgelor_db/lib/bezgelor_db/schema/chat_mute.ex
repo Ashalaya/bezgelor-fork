@@ -10,11 +10,18 @@ defmodule BezgelorDb.Schema.ChatMute do
 
   @type t :: %__MODULE__{}
 
+  # "normal": lines are refused and the player is told. "shadow": lines look sent and reach nobody.
+  @modes ~w(normal shadow)
+
+  @doc "The modes a mute can have."
+  def modes, do: @modes
+
   schema "chat_mutes" do
     belongs_to :character, BezgelorDb.Schema.Character
     field :account_id, :integer
     field :account_wide, :boolean, default: false
     field :reason, :string
+    field :mode, :string, default: "normal"
     belongs_to :muted_by_account, BezgelorDb.Schema.Account
     field :expires_at, :utc_datetime
     field :lifted_at, :utc_datetime
@@ -30,6 +37,7 @@ defmodule BezgelorDb.Schema.ChatMute do
       :account_id,
       :account_wide,
       :reason,
+      :mode,
       :muted_by_account_id,
       :expires_at,
       :lifted_at,
@@ -37,6 +45,7 @@ defmodule BezgelorDb.Schema.ChatMute do
     ])
     |> validate_required([:character_id])
     |> validate_length(:reason, max: 255)
+    |> validate_inclusion(:mode, @modes)
   end
 
   @doc "Is the mute in force at `now`?"

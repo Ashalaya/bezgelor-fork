@@ -38,6 +38,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
 
   alias BezgelorWorld.BugReport.{
     Categories,
+    Challenges,
     Chat,
     Context,
     Conversation,
@@ -58,6 +59,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
   alias BezgelorWorld.Storefront.Commands, as: StoreCommands
   alias BezgelorWorld.Account.Delivery
   alias BezgelorWorld.Appearance.Session
+  alias BezgelorDb.Schema.TestResult
   alias BezgelorWorld.{GmActions, QuestSetup, QuestShortcuts, TeleportShortcuts}
 
   require Logger
@@ -90,7 +92,10 @@ defmodule BezgelorWorld.FieldKit.Requests do
     "death.revive" => ["death", "revive"],
     "death.kill" => ["death", "kill"],
     "target.kill" => ["loot", "pinata", "kill"],
-    "store.coins" => ["store", "coins"]
+    "store.coins" => ["store", "coins"],
+    "tests.list" => ["test", "list"],
+    "tests.setup" => ["test", "setup"],
+    "tests.report" => ["test", "report"]
   }
 
   @player_ops ~w(hello client.error bug.context bug.submit bug.status why why.target why.quest known.quests
@@ -221,6 +226,12 @@ defmodule BezgelorWorld.FieldKit.Requests do
     else
       error -> no_state(error, state)
     end
+  end
+
+  # Only the Challenge picker needs to read this player's live zone state.
+  defp run("bug.context", %{"area" => "challenge"}, state) do
+    data = %{challenges: Challenges.choices(state.session_data)}
+    {{:ok, data, []}, [], [], state}
   end
 
   defp run("bug.context", _args, state) do
@@ -621,6 +632,54 @@ defmodule BezgelorWorld.FieldKit.Requests do
     end
   end
 
+  # The test plan (BezgelorWorld.Testing, docs/design/field-kit-testing.md): the same functions
+  # as `/c test`. A setup line runs as typed, behind its own command's permission and audit entry.
+  defp run("tests.list", _args, state) do
+    guarded(["test", "list"], state, fn ->
+      {BezgelorWorld.Testing.list(state.session_data), [], [], state}
+    end)
+  end
+
+  defp run("tests.setup", args, state) do
+    with {:ok, key} <- case_key(args),
+         {:ok, step} <- int(args, "step", 1, 99),
+         {:ok, line} <- int(args, "line", 1, 99) do
+      guarded(["test", "setup", key, "#{step}", "#{line}"], state, fn ->
+        case BezgelorWorld.Testing.setup_line(key, step, line) do
+          {:ok, words} ->
+            {packets, state} = ClientChatHandler.run_typed(words, :field_kit, state)
+            command = "/c " <> Enum.join(words, " ")
+
+            {{:ok, %{key: key, step: step, line: line, command: command}, [command]}, [],
+             packets, state}
+
+          {:error, reason} ->
+            {{:error, "not_found", BezgelorWorld.Testing.refusal(reason), %{}}, [], [], state}
+        end
+      end)
+    else
+      error -> no_state(error, state)
+    end
+  end
+
+  defp run("tests.report", args, state) do
+    with {:ok, key} <- case_key(args),
+         {:ok, verdict} <- one_of(args, "verdict", TestResult.verdicts()),
+         {:ok, note} <- string(args, "note", "", TestResult.max_note()) do
+      guarded(["test", "report", key, verdict], state, fn ->
+        case BezgelorWorld.Testing.report(state.session_data, key, verdict, note) do
+          {:ok, _data, _lines} = ok ->
+            {ok, [], [], state}
+
+          {:error, reason} ->
+            {failed([BezgelorWorld.Testing.refusal(reason)], %{}), [], [], state}
+        end
+      end)
+    else
+      error -> no_state(error, state)
+    end
+  end
+
   defp run(op, _args, state),
     do: {{:error, "unknown_op", "Unknown op #{op}.", %{}}, [], [], state}
 
@@ -632,6 +691,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
     issues = for {id, _} <- Conversation.issues(), do: Atom.to_string(id)
 
     with {:ok, area} <- one_of(args, "area", areas),
+         {:ok, challenge_id} <- report_challenge(area, args),
          {:ok, issue} <- optional_one_of(args, "issue", issues),
          {:ok, quest_id} <- optional_int(args, "quest_id", @max_quest_id),
          {:ok, unit_id} <- optional_int(args, "unit_id", @max_unit_id),
@@ -648,6 +708,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
         area: String.to_existing_atom(area),
         issue: issue && String.to_existing_atom(issue),
         quest_id: quest_id,
+        challenge_id: challenge_id,
         target_creature_id: BugReportHandler.unit_creature_id(session, unit_id),
         ability_id: ability_id,
         description: description,
@@ -689,6 +750,29 @@ defmodule BezgelorWorld.FieldKit.Requests do
       {:error, _, _, _} = error -> {error, [], [], state}
     end
   end
+
+  # A run can end between opening the picker and sending. Validate the table id, not
+  # membership in a fresh list. A Challenge must never acquire a quest's retest actions.
+  defp report_challenge("challenge", args) do
+    id = args["challenge_id"]
+
+    cond do
+      Enum.any?(~w(quest_id ability_id unit_id), &(args[&1] not in [nil, 0])) or
+        args["issue"] != nil or args["objective"] != nil or args["origin"] not in [nil, "wizard"] ->
+        bad_request("Only a challenge and a description belong in a Challenge report.")
+
+      is_nil(id) or Challenges.valid_id?(id) ->
+        {:ok, id}
+
+      true ->
+        bad_request("Choose a known challenge or leave it unselected.")
+    end
+  end
+
+  defp report_challenge(_area, %{"challenge_id" => id}) when not is_nil(id),
+    do: bad_request("A challenge_id belongs only in a Challenge report.")
+
+  defp report_challenge(_area, _args), do: {:ok, nil}
 
   # A report of another account is "not found"; the other refusals keep their reason.
   defp verdict_refused(:not_found), do: {:error, "not_found", Retest.refusal(:not_found), %{}}
@@ -843,6 +927,17 @@ defmodule BezgelorWorld.FieldKit.Requests do
   defp failed([], extra), do: {:error, "failed", "That did not work.", extra}
 
   defp quest_id(args), do: int(args, "quest_id", 1, @max_quest_id)
+
+  # A test case's key as the plan names it (`A24`, `G1b`).
+  defp case_key(args) do
+    case args["case"] do
+      k when is_binary(k) and byte_size(k) <= 16 ->
+        if k =~ ~r/\A[A-Za-z0-9]+\z/, do: {:ok, k}, else: bad_request("case must be a case key.")
+
+      _ ->
+        bad_request("case must be a case key.")
+    end
+  end
 
   defp int(args, key, min, max) do
     case args[key] do
