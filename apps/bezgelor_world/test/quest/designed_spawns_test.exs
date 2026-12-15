@@ -588,9 +588,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     refute Enum.any?(designed_entries(), &(&1["creature_id"] == 39_516))
   end
 
-  test "an activation objective is topped up to its count on its own marker (6170: 4 units of 16655)" do
-    # One captured unit of Pure Loftite Vein (16655) plus the three designed on objective 6170's
-    # single marker (WorldLocation2 20373); together the four distinct units the count needs.
+  test "an activation objective is topped up to its count (6170: 4 units of 16655)" do
+    # One captured unit of Pure Loftite Vein (16655) plus three designed; together the four distinct
+    # units the count needs. They stood on a ring round objective 6170's single marker (WorldLocation2
+    # 20373), the mouth of Icemaw Cavern, and blocked it (reports 1563, 1597, 2209); they now stand on
+    # the free points of the objective's QuestDirection 791 (`IcemawLoftiteVeinsTest`), away from it.
     assert length(Scope.places(16_655)) == 4
 
     designed = Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 16_655))
@@ -598,9 +600,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
     for s <- designed do
       assert s.label =~ "top-up to count 4 for objective 6170"
-      # within the marker's own radius (12 units is the ring's cap)
-      assert_in_delta s.position |> Enum.at(0), 2964.434, 12.0
-      assert_in_delta s.position |> Enum.at(2), -4964.778, 12.0
+      refute_in_delta s.position |> Enum.at(0), 2964.434, 12.0
     end
   end
 
