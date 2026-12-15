@@ -1479,7 +1479,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
          (objective.type == @activate_entity and
             (objective.data == 0 or Map.get(objective, :volume_area, false)) and
             Map.get(objective, :target_group, 0) == 0 and not reputation_objective?(objective)) or
-         event_stand_in?(objective) or trail?(objective) or marker_step?(objective))
+         event_stand_in?(objective) or trail?(objective) or marker_step?(objective) or
+         Map.get(objective, :stand_in, false))
   end
 
   @doc """

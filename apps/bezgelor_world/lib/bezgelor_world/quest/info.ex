@@ -276,6 +276,19 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
+  # An ActivateEntity with a TargetGroup that the designed place also does (`"stand_in": true`): being at
+  # the place counts, as it does for one with only a marker (`ObjectiveRules.location_objective?/1`); using
+  # or defeating its units still counts.
+  defp put_designed_area(%{type: @activate_entity, target_group: group} = o) when group != 0 do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{stand_in: true} = area ->
+        o |> Map.put(:locations, area.world_locations) |> Map.put(:stand_in, true)
+
+      _ ->
+        o
+    end
+  end
+
   defp put_designed_area(o), do: o
 
   defp put_travel_locations(o, []), do: o

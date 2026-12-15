@@ -117,6 +117,39 @@ defmodule BezgelorWorld.Quest.BetterFasterStrongerTest do
     assert wait_for(fn -> objectives(id) == [1, 1] end), "12591 done: #{inspect(objectives(id))}"
   end
 
+  describe "reaching the queen (designed_quest_areas.json, objective 12591)" do
+    alias BezgelorWorld.Quest.QuestLog
+    alias BezgelorWorld.Zone.PlayerQuests
+
+    defp walker(objectives) do
+      %{
+        character: %{id: nil, level: 9},
+        quests: QuestLog.new([%{id: @quest, state: 1, objectives: objectives}]),
+        guid: 1
+      }
+    end
+
+    defp walk(objectives, position) do
+      {player, _out} = PlayerQuests.moved(walker(objectives), 22, position)
+      Enum.find(QuestLog.active(player.quests), &(&1.id == @quest))
+    end
+
+    test "a player who has used the controller finds the queen by reaching her, with no spiderbot" do
+      assert %{state: 2, objectives: [1, 1]} = walk([1, 0], @queen_at)
+      # Within the marker's 15 m, not far from it.
+      assert %{state: 2, objectives: [1, 1]} = walk([1, 0], {-2521.8 + 10.0, -695.3, -2490.5})
+    end
+
+    test "being far from her, or at the controller, does not find her" do
+      assert %{state: 1, objectives: [1, 0]} = walk([1, 0], {-2521.8 + 60.0, -695.3, -2490.5})
+      assert %{state: 1, objectives: [1, 0]} = walk([1, 0], @controller_at)
+    end
+
+    test "the controller is used first: the queen's marker does nothing before it" do
+      assert %{state: 1, objectives: [0, 0]} = walk([0, 0], @queen_at)
+    end
+  end
+
   test "the client data: the controller's spell names no disguise; 36101 is the spiderbot disguise" do
     effects = fn spell ->
       for e <- Store.get_spell4_effects(spell), do: Map.get(e, :effectType, 0)
