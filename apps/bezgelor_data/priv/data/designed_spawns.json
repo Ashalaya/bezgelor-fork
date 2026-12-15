@@ -25144,9 +25144,9 @@
    "creature_id": 22696,
    "entity_type": 10,
    "position": [
-    2260.486,
-    -991.281,
-    -290.613
+    2330.99,
+    -1001.571,
+    -296.702
    ],
    "rotation": [
     0.0,
@@ -25161,7 +25161,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5360,
    "role": "activate",
-   "basis": "objective 7848 marker WorldLocation2 30951 (activate of 4)",
+   "basis": "objective 7848: on the marker WorldLocation2 16413 of step 7876, the step the unit is tied to (questAnimStateId 5360, questAnimObjectiveIndex 1) (activate of 4)",
    "provenance": "derived"
   },
   {
@@ -25169,9 +25169,9 @@
    "creature_id": 22697,
    "entity_type": 10,
    "position": [
-    2248.486,
-    -988.569,
-    -302.613
+    2239.326,
+    -996.629,
+    -369.696
    ],
    "rotation": [
     0.0,
@@ -25186,7 +25186,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5360,
    "role": "activate",
-   "basis": "objective 7848 marker WorldLocation2 30951 (activate of 4)",
+   "basis": "objective 7848: on the marker WorldLocation2 16414 of step 7877, the step the unit is tied to (questAnimStateId 5360, questAnimObjectiveIndex 2) (activate of 4)",
    "provenance": "derived"
   },
   {
@@ -25194,9 +25194,9 @@
    "creature_id": 22698,
    "entity_type": 10,
    "position": [
-    2272.486,
-    -996.397,
-    -302.613
+    2292.267,
+    -997.955,
+    -313.119
    ],
    "rotation": [
     0.0,
@@ -25211,7 +25211,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5360,
    "role": "activate",
-   "basis": "objective 7848 marker WorldLocation2 30951 (activate of 4)",
+   "basis": "objective 7848: on the marker WorldLocation2 16415 of step 7878, the step the unit is tied to (questAnimStateId 5360, questAnimObjectiveIndex 3) (activate of 4)",
    "provenance": "derived"
   },
   {
@@ -25219,9 +25219,9 @@
    "creature_id": 22699,
    "entity_type": 10,
    "position": [
-    2260.486,
-    -995.134,
-    -314.613
+    2199.858,
+    -985.245,
+    -264.796
    ],
    "rotation": [
     0.0,
@@ -25236,7 +25236,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5360,
    "role": "activate",
-   "basis": "objective 7848 marker WorldLocation2 30951 (activate of 4)",
+   "basis": "objective 7848: on the marker WorldLocation2 16416 of step 7879, the step the unit is tied to (questAnimStateId 5360, questAnimObjectiveIndex 4) (activate of 4)",
    "provenance": "derived"
   },
   {

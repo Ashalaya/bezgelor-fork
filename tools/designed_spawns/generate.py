@@ -37,6 +37,9 @@ where the quest says they are, from the client's own tables:
   * an activation objective with no marker in a spawned world that needs more units than
     exist: its QuestDirection's first location in a spawned world (the units stand on a ring
     there); with no direction either, a ring round the target's first captured spawn (guess);
+  * an objective target tied to another step of the quest that names no unit of its own (Creature2
+    questAnimStateId / questAnimObjectiveIndex): that step's marker, not the objective's own
+    (`tied_markers`: the Turret Locations of Burn the Vermin Out 5360);
   * a talk objective with no marker in a spawned world: its QuestDirection's first location
     there (the client's arrow for "Meet with ... inside the Augmentation Chamber");
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
@@ -363,11 +366,8 @@ TERRAIN_MARKERS = {
     # ring units (30817-30821) stood 8 to 33 m under the ground.
     23696: "The Storm's Power (6576): the marker is 24 m under the terrain it is in; its ring units stood 8-33 m under the "
            "ground the players stand on (reports 1558, 1619)",
-    # Burn the Vermin Out (5360), objective 7848: WorldLocation2 30951 stands 2.5 m over the terrain (-996.5 at its centre).
-    # The four turrets (22696-22699) stood at its height: 22697 5.3 m under the ground, 22696 2.6 m under, 22698 and 22699
-    # 1.2 to 2.5 m in the air. Report 2188 stood at -992.9 beside 22696, the terrain there being about -993.0.
-    30951: "Burn the Vermin Out (5360): the marker is 2.5 m over the terrain; the turrets stood 5.3 m under to 2.5 m over "
-           "the ground (reports 2140, 2188)",
+    # (Burn the Vermin Out's WorldLocation2 30951, 2.5 m over the terrain, was here: its four turrets now stand on the
+    # markers of the steps they are tied to, `tied_markers`.)
     # Skywatch Must Hold (4733), objective 6538 (kill of 6): WorldLocation2 12815 (Galeras, zone 979) stands at -878.6,
     # 10.6 m under the terrain (-868.0 at its centre). Its six ring units (17359, 17361 twice, 22312, 22313, 22318) stood
     # 8.8 to 10.6 m under the ground and attacked from there. Report 2280 stood at -868.1 beside 22313, the terrain
@@ -817,6 +817,46 @@ def main():
             return mk
         return direction_markers(o, worlds)
 
+    def tied_markers(q, o, cid, worlds):
+        """The markers in `worlds` of the step of `q` that the unit `cid` is tied to (its Creature2
+        questAnimStateId is `q`, questAnimObjectiveIndex that step), when that step is not `o` itself
+        and names no unit of its own (no data, no TargetGroup): the tied unit is the only one that step
+        has, and it is done where its marker is (`Quest.ObjectiveRules.anim_unit_steps/0`).
+        "Place Incendiary Turrets" (7848 of Burn the Vermin Out, 5360) names the four Turret
+        Locations 22696-22699 and has one marker 73 m wide (WorldLocation2 30951); each location is
+        tied to its own hidden step, "Place a turret at Location Alpha" .. "Delta" (7876-7879), whose
+        markers (16413-16416) stand in front of the buildings, on the terrain, where Jabbithole's
+        users saw each location. A ring on the wide marker put them in a 12 m cross in the middle of
+        the camp (reports 2140, 2188, 2234)."""
+        c = creatures.get(cid) or {}
+        if not q or c.get('questAnimStateId') != q['ID']:
+            return []
+        steps = quest_objectives(q)
+        i = c.get('questAnimObjectiveIndex') or 0
+        if i >= len(steps) or steps[i]['ID'] == o['ID'] or steps[i].get('data') \
+                or steps[i].get('targetGroupIdRewardPane'):
+            return []
+        return [m for m in markers(steps[i]) if m['worldId'] in worlds]
+
+    def place_target(world, q, o, role, ids, mk, j, n, label, respawn, repeat=False):
+        """Place the `j`th of an objective's `n` units (`ids[j % len(ids)]`) on its markers `mk`, or,
+        for a unit tied to another step that has markers (`tied_markers`), on that step's markers:
+        the units of that creature are its own `n` share, slot `j // len(ids)`."""
+        cid = ids[j % len(ids)]
+        own = tied_markers(q, o, cid, {world})
+        if own:
+            share = len(range(j % len(ids), n, len(ids)))
+            steps = quest_objectives(q)
+            index = creatures[cid].get('questAnimObjectiveIndex') or 0
+            step = steps[index]['ID']
+            return place_on(world, cid, own, j // len(ids), share, q['ID'], role,
+                            lambda m, o=o, step=step, index=index: ('objective %d: on the marker WorldLocation2 %d of step %d, '
+                                                       'the step the unit is tied to (questAnimStateId %d, '
+                                                       'questAnimObjectiveIndex %d) (%s of %d)'
+                                                       % (o['ID'], m['ID'], step, q['ID'], index, role, n)),
+                            respawn)
+        return place_on(world, cid, mk, j, n, q['ID'], role, label, respawn, repeat=repeat)
+
     def objective_label(o, role, n, m):
         if '_freed' in m:
             return ('objective %d has no marker: at the holder Creature2 %d of the quest\'s "free" objective (%s of %d): guess'
@@ -1136,9 +1176,9 @@ def main():
                     for j in range(n):
                         cid = ids[j % len(ids)]
                         if mk:
-                            place_on(world, cid, mk, j, n, qid, role,
-                                     lambda m, o=o, role=role, n=n: objective_label(o, role, n, m),
-                                     respawn, repeat='_direction' in mk[0] or qid in CLUSTERED_QUESTS)
+                            place_target(world, q, o, role, ids, mk, j, n,
+                                         lambda m, o=o, role=role, n=n: objective_label(o, role, n, m),
+                                         respawn, repeat='_direction' in mk[0] or qid in CLUSTERED_QUESTS)
                         elif cid in KILL_APART:
                             place_on(world, cid, [point_marker(KILL_APART[cid][0], 4.0)], j, n, qid, role,
                                      'objective %d has no marker in this world: %s: guess' % (o['ID'], KILL_APART[cid][1]), respawn)
@@ -1410,10 +1450,9 @@ def main():
                 if place_hiding(mk[0]['worldId'], o, role, ids, [m for m in mk if m['worldId'] == mk[0]['worldId']], n, qid, respawn):
                     continue
                 for j in range(n):
-                    cid = ids[j % len(ids)]
-                    place_on(mk[j % len(mk)]['worldId'], cid, mk, j, n, qid, role,
-                             lambda m, o=o, role=role, n=n: objective_label(o, role, n, m), respawn,
-                             repeat='_direction' in mk[0])
+                    place_target(mk[j % len(mk)]['worldId'], q, o, role, ids, mk, j, n,
+                                 lambda m, o=o, role=role, n=n: objective_label(o, role, n, m), respawn,
+                                 repeat='_direction' in mk[0])
         return len(out) - before
 
     # A placed quest giver offers quests of its own, whose receivers and targets

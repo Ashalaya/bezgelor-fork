@@ -5635,7 +5635,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   terrain (a building, a bridge, a cave) keeps its ring at its own height.
   Basis: derived (the client's terrain). Status: designed. Guarded by
   `designed_spawns_ground_test.exs`.
-- **Ring units of three markers stand on the terrain whatever the marker's height**
+- **Ring units of two markers stand on the terrain whatever the marker's height**
   (`TERRAIN_MARKERS`, `grounded`; `quest_units_on_ground_test.exs`). `grounded` keeps
   the marker's height when the marker is more than 1 m off the terrain, and for
   these markers that put the units under the ground or in the air, as reported
@@ -5646,10 +5646,10 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
     under the ground; the players of reports 1558 and 1619 stood at -756 to -759
     beside it, the terrain at 1558's spot being -757.3. Basis: derived (the client's
     terrain at each unit). Status: designed.
-  - WorldLocation2 30951 (Whitevale, world 51, objective 7848 of 5360) stands 2.5 m
-    over the terrain at its centre. The four turrets 22696-22699 stood at its height:
-    22697 5.3 m under the ground, 22696 2.6 m under, 22698 and 22699 1.2 to 2.5 m in
-    the air. Basis: derived (the client's terrain). Status: designed.
+  - WorldLocation2 30951 (Whitevale, world 51, objective 7848 of 5360) was the third: it
+    stands 2.5 m over the terrain at its centre, and the four turrets 22696-22699 stood at
+    its height until 1.2.1. They now stand on the markers of the steps they are tied to
+    (below), each on the terrain, and no unit stands on 30951.
   - WorldLocation2 12815 (Galeras, world 51, objective 6538 of Skywatch Must Hold, 4733;
     #1607) stands 10.6 m under the terrain at its centre (-878.6 against -868.0). Its six
     ring units (17359, 17361 twice, 22312, 22313, 22318) stood 9 to 11 m under the ground and
@@ -5659,6 +5659,20 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   No blanket snap is applied: many designed units in worlds 51, 426, 990, 1061 and 1387
   stand more than 3 m under the terrain, and captured spawns of the same areas stand
   under it in places, so the marker list stays per place until each is checked.
+- **A unit tied to a step that names no unit of its own stands on that step's marker**
+  (2026-12-14, `tied_markers`; `burn_the_vermin_out_test.exs`, #1082). An objective target whose
+  Creature2 row ties it to another step of the same quest (questAnimStateId, questAnimObjectiveIndex),
+  where that step has no data and no TargetGroup (the tied unit is the only unit it has, the steps of
+  `Quest.ObjectiveRules.anim_unit_steps/0`), stands on that step's marker rather than on a ring round
+  the objective's own marker. Burn the Vermin Out (5360): "Place Incendiary Turrets in front of
+  buildings" (7848) has one marker 73 m wide (WorldLocation2 30951), and the ring put the Turret
+  Locations Alpha to Delta (22696-22699) in a 12 m cross in the middle of Sunderstone Hold, 70 m from
+  where they belong. Each is tied to its hidden step "Place a turret at Location Alpha" .. "Delta"
+  (7876-7879), whose markers 16413-16416 stand on the terrain (0.01 to 0.03 m off it) and match where
+  Jabbithole's users saw each location (within 1 m, `jabbithole_positions.json`). Reports 2140, 2188,
+  2234. Over the client data the rule moves only those four units; the tied units whose step names a
+  unit of its own (26436 of 5918, 53344 of 9091) keep their objective's marker. Basis: derived (client
+  data), confirmed by a reference (Jabbithole). Status: designed.
 - **A unit out of reach above the ground the creatures around it stand on stands on that ground**
   (2026-12-13, `on_floor`; `quest_units_on_ground_test.exs`, #1271). A unit placed on a marker or
   location that stands more than 5 m (the client's reach) above the terrain, where at least two
