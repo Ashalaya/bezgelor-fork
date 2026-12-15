@@ -72,7 +72,7 @@ defmodule BezgelorWorld.Zone.WeaponsLockerTest do
     # The bar's first button (ClientGameCommand, ShortcutSet 0, index 0) casts 55643 "Give Item - Atom Neutralizer
     # Gun" (GiveItemToPlayer 37259).
     assert Instance.bar_button(zone, guid, %{
-             set: 0,
+             set: 7,
              index: 0,
              target: 0,
              position: nil,
