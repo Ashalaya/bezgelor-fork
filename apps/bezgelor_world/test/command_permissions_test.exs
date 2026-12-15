@@ -68,6 +68,11 @@ defmodule BezgelorWorld.CommandPermissionsTest do
 
     test "forms: the longest match wins, :end is the end of the line, the default covers the rest" do
       assert CommandPermissions.required(~w(tp next)) == "characters.teleport"
+
+      assert CommandPermissions.required(~w(character effectivelevel 9)) ==
+               "characters.modify_level"
+
+      assert CommandPermissions.required(~w(character stat 11 9)) == "characters.modify_level"
       assert CommandPermissions.required(~w(teleport coordinates 1 2 3)) == "characters.teleport"
       assert CommandPermissions.required(~w(loot pinatas)) == "loot.view"
       assert CommandPermissions.required(~w(loot pinatas on)) == "loot.manage"
@@ -249,6 +254,8 @@ defmodule BezgelorWorld.CommandPermissionsTest do
             "tp quest 5960",
             "teleport next",
             "tp npc 1234",
+            "teleport coordinates 1 2 3 4",
+            "teleport location 100",
             "character level 10",
             "character xp 500",
             "death revive",
@@ -269,8 +276,7 @@ defmodule BezgelorWorld.CommandPermissionsTest do
       end
 
       for line <- [
-            "teleport location 100",
-            "teleport coordinates 1 2 3 4",
+            "teleport transmat",
             "character resource 1 100",
             "death mode retail",
             "death cooldown",
@@ -301,13 +307,14 @@ defmodule BezgelorWorld.CommandPermissionsTest do
 
       Application.put_env(:bezgelor_world, :instance, name: "production", default_roles: "")
       refute may?(a["Player"], "quest setup 5960")
+      refute may?(a["Player"], "teleport coordinates 1 2 3 4")
       refute may?(a["Player"], "item add 1")
       refute may?(a["Player"], "item fill")
 
       Application.put_env(:bezgelor_world, :instance, name: "testing", default_roles: "Tester")
       assert may?(a["Player"], "quest setup 5960")
       assert may?(a["Player"], "tp quest 5960")
-      refute may?(a["Player"], "teleport location 100")
+      assert may?(a["Player"], "teleport coordinates 1 2 3 4")
       refute may?(a["Player"], "event start 1")
       assert may?(a["Player"], "item add 1")
       assert may?(a["Player"], "item fill")

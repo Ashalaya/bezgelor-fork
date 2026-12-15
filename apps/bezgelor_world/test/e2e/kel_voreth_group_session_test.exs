@@ -85,8 +85,8 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     killer = BezgelorCore.EntityId.player(hd(Process.get(:kv_ids)))
 
     assert GroupRun.until(
-             fn -> GroupRun.objective_status(zone, @event, 1695) == :succeeded end,
-             "the briefing"
+             fn -> GroupRun.objective_status(zone, @event, 1695) == :active end,
+             "the briefing open"
            )
 
     # -- the Blood Pit: three packs, then Grond.

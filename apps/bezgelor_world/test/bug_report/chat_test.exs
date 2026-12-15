@@ -50,6 +50,30 @@ defmodule BezgelorWorld.BugReport.ChatTest do
     assert hd(report.context["quest"]["objectives"])["progress"] == 2
   end
 
+  test "a challenge chosen in chat is named in the saved report after the run ends", ctx do
+    offers =
+      Map.put(ctx.offers, :challenges, fn ->
+        [%{id: 77, title: "Grinding Up Gronyx", active: true}]
+      end)
+
+    {_, session} = say(ctx.session, offers, ["", "8", "1", "My last kill did not count"])
+    [report] = BugReports.list_for_account(ctx.account.id)
+    assert %{area: "challenge", source: "chat", quest_id: nil} = report
+    assert %{"id" => 77, "title" => title} = report.context["challenge"]
+    assert title == "Grinding Up Gronyx"
+    assert [%{summary: ^title, target: ^title, category: "Challenges"}] = Chat.recent(session)
+    assert Chat.target(%{report | target_creature_id: 21_001}) == title
+  end
+
+  test "a challenge with no selection still files and an incidental target never names it", ctx do
+    {_, session} = say(ctx.session, ctx.offers, ["", "8", "The challenge never started"])
+    [report] = BugReports.list_for_account(ctx.account.id)
+    assert report.area == "challenge"
+    assert report.context["challenge"] == nil
+    assert [%{summary: "Challenges", target: nil}] = Chat.recent(session)
+    assert Chat.target(%{report | target_creature_id: 21_001}) == nil
+  end
+
   test "the conversation is per player: it lives in that player's session only", ctx do
     {_, other_session} = say(session(ctx.account, ctx.character), ctx.offers, [""])
     {_lines, mine} = say(ctx.session, ctx.offers, ["", "1"])
@@ -65,7 +89,7 @@ defmodule BezgelorWorld.BugReport.ChatTest do
   end
 
   test "the rate limit is checked when a report is started, with the time to wait", ctx do
-    {_, session} = say(ctx.session, ctx.offers, ["", "8", "first"])
+    {_, session} = say(ctx.session, ctx.offers, ["", "9", "first"])
     {lines, _} = say(session, ctx.offers, [""])
     assert Enum.join(lines, " ") =~ ~r/You can send another report in \d+ seconds/
     assert length(BugReports.list_for_account(ctx.account.id)) == 1
@@ -77,7 +101,7 @@ defmodule BezgelorWorld.BugReport.ChatTest do
     Application.put_env(:bezgelor_world, :bug_reports, min_gap_s: 0, max_per_hour: 20)
 
     # Start a report while allowed, then another report fills the limit before its words are in.
-    {_, session} = say(ctx.session, ctx.offers, ["", "8"])
+    {_, session} = say(ctx.session, ctx.offers, ["", "9"])
     Application.put_env(:bezgelor_world, :bug_reports, min_gap_s: 3600, max_per_hour: 20)
     assert {:ok, _} = Reports.file(ctx.session, %{area: :other, description: "meanwhile"}, context: %{})
 

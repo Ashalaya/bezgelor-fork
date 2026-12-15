@@ -432,6 +432,13 @@ defmodule BezgelorPortalWeb.CoreComponents do
   @doc """
   Renders a modal dialog using daisyUI.
 
+  The dialog is open while `show` is true: the server render sets the `open`
+  attribute and daisyUI's `modal-open` class. It closes when the caller stops
+  rendering it (`:if`, or `show` false), which `on_cancel` should cause by
+  pushing an event; the close button, the backdrop and Escape all run `on_cancel`.
+  (`JS.exec/2` runs the commands stored in an attribute; it does not call a DOM
+  method, so `JS.exec("showModal()")` opens nothing.)
+
   ## Examples
 
       <.modal id="confirm-modal" show>
@@ -450,9 +457,10 @@ defmodule BezgelorPortalWeb.CoreComponents do
     ~H"""
     <dialog
       id={@id}
-      class="modal"
-      phx-mounted={@show && show_modal(@id)}
-      phx-remove={hide_modal(@id)}
+      class={["modal", @show && "modal-open"]}
+      open={@show}
+      phx-window-keydown={@on_cancel}
+      phx-key="escape"
     >
       <div class="modal-box">
         <form method="dialog">
@@ -460,7 +468,7 @@ defmodule BezgelorPortalWeb.CoreComponents do
             type="button"
             class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
             aria-label="close"
-            phx-click={@on_cancel |> hide_modal(@id)}
+            phx-click={@on_cancel}
           >
             ✕
           </button>
@@ -471,18 +479,10 @@ defmodule BezgelorPortalWeb.CoreComponents do
         {render_slot(@inner_block)}
       </div>
       <form method="dialog" class="modal-backdrop">
-        <button phx-click={@on_cancel |> hide_modal(@id)}>close</button>
+        <button phx-click={@on_cancel}>close</button>
       </form>
     </dialog>
     """
-  end
-
-  defp show_modal(id) do
-    JS.exec("showModal()", to: "##{id}")
-  end
-
-  defp hide_modal(js \\ %JS{}, id) do
-    js |> JS.exec("close()", to: "##{id}")
   end
 
   @doc """
