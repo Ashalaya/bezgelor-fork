@@ -3317,6 +3317,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Exo-Lab 14 teleporter, whose arrival is on that marker), 15200 (Cleansing Station, 1 m marker), 9202 to
   9204 (Eldan power pods, 4.7 to 5.8 m markers) and the six primal energy cores of 14085 to 14480 (10 m
   markers, now 12 m). Where: `quest/objective_rules.ex` `marker_radius/2`. Status: designed.
+  An EnterArea whose marker is the exit location of a WorldZone (WorldZone `exitLocationId`) is done in that zone as
+  well, on entering it or at the next move inside it, as a designed zone is. "Locate the Western Embertree"
+  (Restoring the Balance 6677, objective 10387): marker 23810 at the tree's entrance is the exit of WorldZone 1641
+  "Western Embertree", the cave where the next step's Shrine of Protection stands 31 m below the marker, out of
+  its reach; a player in the cave who had not passed the entrance could not commune (report 425, which the client
+  placed in zone 1641). It applies to the 8 EnterArea rows whose marker is a zone's exit: the three Embertrees
+  (10387, 10589, 10590), Exo-Lab 22 (13526, 13533), the Phage Cannon (14473, 14534) and Bladesworn Caverns (14697);
+  each step's text names the zone or the way into it. Basis: the client's WorldZone table; the retail trigger
+  volume is a server table. Where: `quest/info.ex` `put_exit_zones/1`, `quest/objective_rules.ex` `zone_area?/2`.
+  Status: designed.
 - **An ActivateEntity objective whose `data` names no unit is a place, like EnterArea's trigger volume, when it has
   no marker of its own: it is placed at its QuestDirection's first entry and done there** (bez-33ji, 2026-10-23). The
   test (`ObjectiveRules.volume_data?/1`): type 5, no TargetGroup, `data` neither a Creature2 nor a TargetGroup of
