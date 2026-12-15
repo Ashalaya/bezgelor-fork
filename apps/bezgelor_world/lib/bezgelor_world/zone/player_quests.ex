@@ -1360,13 +1360,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   quest change or a level up, as `designed_calls/2` is. Call 2596 (Caretaker, WorldZone 1310) delivers
   "Automated Repairs" (5860) once "Seizing Control" (5859) is done: a player who finishes it inside the
   zone never met the call at a zone entry, so it never rang. A call is rung once per session (the
-  `rung_calls` set), so a call already sent or answered does not ring again. Switch:
-  `config :bezgelor_world, quest_change_calls: false` turns this off (the default is on).
+  `rung_calls` set), so a call already sent or answered does not ring again.
   """
   @spec zone_calls(map(), map()) :: {map(), outbound()}
   def zone_calls(info, ctx \\ %{}) do
-    with true <- quest_change_calls?(),
-         zone when is_integer(zone) and zone > 0 <- Map.get(info, :world_zone_id),
+    with zone when is_integer(zone) and zone > 0 <- Map.get(info, :world_zone_id),
          world_id when is_integer(world_id) and world_id > 0 <- Map.get(info, :world_id),
          zones = zone_and_parents(zone),
          # Cost guard: the player's facts are built only when a server-started row is in the zone.
@@ -1382,7 +1380,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   The zone's server-started calls (`zone_calls/2`), but only when a quest's state changed since
   `old_log` (accept, achieve, complete, abandon, and Mentioned or Ignored): an objective tick or a
   kill credit changes no state, so it checks nothing. A call held back by the call gap waits for
-  the next state change or zone entry (no timer). Switch: `quest_change_calls` (`zone_calls/2`).
+  the next state change or zone entry (no timer).
   """
   @spec quest_changed(map(), QuestLog.t() | nil, map()) :: {map(), outbound()}
   def quest_changed(info, old_log, ctx \\ %{}) do
@@ -1397,9 +1395,6 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     do: Map.new(quests, fn {id, quest} -> {id, Map.get(quest, :state)} end)
 
   defp quest_states(_log), do: %{}
-
-  defp quest_change_calls?,
-    do: Application.get_env(:bezgelor_world, :quest_change_calls, true) != false
 
   @doc """
   Ring the designed calls (`BezgelorWorld.Quest.DesignedCalls`) the player now meets: each quest they

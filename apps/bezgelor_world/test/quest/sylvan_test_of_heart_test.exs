@@ -30,10 +30,4 @@ defmodule BezgelorWorld.Quest.SylvanTestOfHeartTest do
   test "delivering at the roots achieves the quest" do
     assert %{state: 2, objectives: [1, 1, 10, 5, 5]} = deliver()
   end
-
-  test "switched off, the two hidden steps stay open" do
-    Application.put_env(:bezgelor_world, :sylvan_heart_tallies, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :sylvan_heart_tallies) end)
-    assert %{state: 1, objectives: [1, 1, _, 0, 0]} = deliver()
-  end
 end

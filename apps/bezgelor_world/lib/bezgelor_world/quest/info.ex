@@ -88,7 +88,7 @@ defmodule BezgelorWorld.Quest.Info do
   """
   @spec get(non_neg_integer()) :: {:ok, t()} | :error
   def get(quest_id) do
-    case kept() do
+    case :persistent_term.get({__MODULE__, :all}, %{}) do
       %{^quest_id => info} -> {:ok, info}
       _ -> build(quest_id)
     end
@@ -101,7 +101,7 @@ defmodule BezgelorWorld.Quest.Info do
   """
   @spec warm() :: :ok
   def warm do
-    if :persistent_term.get({__MODULE__, :all}, nil) == nil and event_direction_places?() do
+    if :persistent_term.get({__MODULE__, :all}, nil) == nil do
       infos =
         for row <- Store.list(:quests),
             id = Map.get(row, :id) || Map.get(row, :ID),
@@ -121,15 +121,6 @@ defmodule BezgelorWorld.Quest.Info do
     :persistent_term.erase({__MODULE__, :all})
     :ok
   end
-
-  # The kept infos were built with the event direction places on; with the switch off every
-  # info is built afresh.
-  defp kept do
-    if event_direction_places?(), do: :persistent_term.get({__MODULE__, :all}, %{}), else: %{}
-  end
-
-  defp event_direction_places?,
-    do: Application.get_env(:bezgelor_world, :event_direction_places, true) == true
 
   defp build(quest_id) do
     with {:ok, stored} <- Store.get_quest(quest_id) do
@@ -298,7 +289,7 @@ defmodule BezgelorWorld.Quest.Info do
   # Insurrection), whose events are another world's. An event of the marker's own world keeps the marker
   # only (13973, event 397). For an event that runs for the quest (a definition it is served by) the place
   # does nothing: the objective is then no place. The stand-in is designed (docs/design/designed-values.md,
-  # Quests); `config :bezgelor_world, event_direction_places: false` turns the added place off.
+  # Quests).
   @complete_event 25
 
   defp absent_event_place?(
@@ -306,8 +297,7 @@ defmodule BezgelorWorld.Quest.Info do
          row
        )
        when is_integer(event) and event > 0 do
-    with true <- Application.get_env(:bezgelor_world, :event_direction_places, true),
-         {:ok, direction} <- Store.get(:quest_directions, Map.get(row, :questDirectionId, 0)),
+    with {:ok, direction} <- Store.get(:quest_directions, Map.get(row, :questDirectionId, 0)),
          {:ok, entry} <-
            Store.get(:quest_direction_entries, Map.get(direction, :questDirectionEntryId00, 0)),
          zone when is_integer(zone) and zone > 0 <- Map.get(entry, :worldZoneId, 0),
@@ -593,16 +583,13 @@ defmodule BezgelorWorld.Quest.Info do
   quest's own text ("None of the dead surveyors have the data?", the Achieved line) is said once all
   five are searched, so 9039 is done when 9038 is (`QuestLog`, the way optional objectives follow).
   This is the only quest of the client data with such a pair (a SucceedCSI by TargetGroup, hidden
-  checklist of the same group with a larger count). A designed reading, switch
-  `config :bezgelor_world, checklist_followers: false` to give it up (docs/design/designed-values.md,
-  Quests).
+  checklist of the same group with a larger count). A designed reading (docs/design/designed-values.md, Quests).
   """
   @spec checklist_follower?(map(), [map()]) :: boolean()
   def checklist_follower?(%{type: @succeed_csi} = objective, objectives) do
     group = Map.get(objective, :target_group, 0)
 
-    Application.get_env(:bezgelor_world, :checklist_followers, true) == true and
-      not hidden?(objective) and Map.get(objective, :data, 0) == 0 and group > 0 and
+    not hidden?(objective) and Map.get(objective, :data, 0) == 0 and group > 0 and
       Enum.any?(objectives, fn o ->
         o.id != objective.id and hidden?(o) and o.type in @group_checklist_types and
           o.data == group and o.count > objective.count

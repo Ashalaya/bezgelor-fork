@@ -1105,7 +1105,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # reports stood 0.8 to 10.8 m from the unit (1844 at 10.8 m, the furthest), and the reports say the
   # construction fence stays in place. 12 m reaches every filed position with 1.2 m to spare. Our
   # choice, not retail evidence (docs/design/designed-values.md, Quests). No other objective or spawn
-  # names 36601. On unless `construction_wait_steps: false`.
+  # names 36601.
   @construction_units %{13_760 => {36_601, 12.0}}
 
   @designed_reaches Map.new(Map.values(@designed_approach_units))
@@ -1120,19 +1120,15 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       Map.has_key?(@designed_reaches, creature_id) ->
         Application.get_env(:bezgelor_world, :designed_approach_steps, true)
 
-      Map.has_key?(@construction_reaches, creature_id) ->
-        Application.get_env(:bezgelor_world, :construction_wait_steps, true)
-
       true ->
-        false
+        Map.has_key?(@construction_reaches, creature_id)
     end
   end
 
   # Steps done by standing in their unit, only while that step is the open one, by creature:
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is
   # sequential after lighting the same flames (40448), so moving into unlit flames must count nothing
-  # (reports 617, 936, 1839). Our choice (docs/design/designed-values.md, Quests); on unless
-  # `stand_in_steps: false`.
+  # (reports 617, 936, 1839). Our choice (docs/design/designed-values.md, Quests).
   #
   # "Return the Captive Honeysting Buzzbing to Mesmer Radu at his camp" (Show and Tell 4766, QuestObjective 7525, its
   # fourth step): an ActivateEntity whose TargetGroup 6360 is Radu's personal unit 22274, the unit the first step
@@ -1151,7 +1147,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   }
   @all_stand_in_steps Map.merge(@stand_in_steps, @stand_in_pickups)
 
-  # A stand-in step that has a switch of its own, beside `stand_in_steps` for all of them (default on).
+  # A stand-in step that has a switch of its own.
   @stand_in_switches %{22_274 => :show_and_tell_stand_in}
 
   @doc "The step `{quest_id, index}` done by standing in Creature2 `creature_id`, or nil."
@@ -1794,16 +1790,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   Deep Space Exploration's steps (10130, 10131) have markers in the instance and stay places. That the
   event's success is what did the step is a reading (designed-values.md, Quests); such a step is not a
   place (`location_objective?/1`), and `PlayerQuests.objective/4` credits it with the event's
-  CompleteEvent. Switch: `config :bezgelor_world, expedition_quest_on_event: false`.
+  CompleteEvent.
   """
   @spec event_success_objectives() :: %{non_neg_integer() => non_neg_integer()}
-  def event_success_objectives do
-    if Application.get_env(:bezgelor_world, :expedition_quest_on_event, true),
-      do: event_success_table(),
-      else: %{}
-  end
-
-  defp event_success_table,
+  def event_success_objectives,
     do: cached_table(:event_success_objectives, &build_event_success_objectives/2)
 
   @prime_expedition_quest_type 7
@@ -1821,14 +1811,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   so the step is done by the event's success in a veteran instance (`Zone.PublicEvents`), not in a normal one. That
   the event's success is what did the step is a reading (designed-values.md, Quests). Outpost M-13 (9915, 9916) and
   Rage Logic (9919, 9920) are not here: their quests' WorldZones (1184, 1642) are not their events' (1582; 1644 and
-  2395). The switch of `event_success_objectives/0` turns this off too.
+  2395).
   """
   @spec prime_event_success_objectives() :: %{non_neg_integer() => non_neg_integer()}
-  def prime_event_success_objectives do
-    if Application.get_env(:bezgelor_world, :expedition_quest_on_event, true),
-      do: cached_table(:prime_event_success_objectives, &build_prime_event_success_objectives/2),
-      else: %{}
-  end
+  def prime_event_success_objectives,
+    do: cached_table(:prime_event_success_objectives, &build_prime_event_success_objectives/2)
 
   defp cached_table(key, build) do
     case :persistent_term.get({__MODULE__, key}, nil) do
@@ -2006,14 +1993,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # "Sylvan Test of Heart" (7025): 12833 and 12834, hidden and required, no text, 5 each, at the two root
   # markers of the delivery before them (12891, 10). Their `data` 3975 and 3976, read as TargetGroups, are
   # Junction Zeta units some 600 m away, so the quest never completed (reports 1952 and 1953). Read as the
-  # delivery's two root tallies: done with it. Designed (docs/design/designed-values.md, Quests); switch
-  # `config :bezgelor_world, sylvan_heart_tallies: false`.
+  # delivery's two root tallies: done with it. Designed (docs/design/designed-values.md, Quests).
   @delivery_tallies [12_833, 12_834]
 
   @doc "A hidden tally that completes with the delivery step before it (see `@delivery_tallies`)."
   @spec delivery_tally?(map()) :: boolean()
   def delivery_tally?(%{id: id}),
-    do: id in @delivery_tallies and Application.get_env(:bezgelor_world, :sylvan_heart_tallies, true)
+    do: id in @delivery_tallies
 
   def delivery_tally?(_objective), do: false
 
@@ -2021,15 +2007,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # with the Dazed Mutation" (15813 / 15826) is an ActivateEntity step on the Loving Mutation (TargetGroup 6456: the
   # Dazed Mutation and a Tunneling Mutation effect unit) that nothing can use or press: retail's script played the
   # reunion once the recording had lured the Dazed Mutation (the lure step before it). Read as that scene: done with
-  # the lure. Designed (docs/design/designed-values.md, Quests); switch `config :bezgelor_world, lure_recording: false`.
+  # the lure. Designed (docs/design/designed-values.md, Quests).
   @lure_reunions [15_813, 15_826]
 
   @doc "The reunion step that completes with the lure before it (see `@lure_reunions`)."
   @spec lure_reunion?(map()) :: boolean()
-  def lure_reunion?(%{id: id}),
-    do:
-      id in @lure_reunions and
-        Application.get_env(:bezgelor_world, :lure_recording, true) != false
+  def lure_reunion?(%{id: id}), do: id in @lure_reunions
 
   def lure_reunion?(_objective), do: false
 
@@ -2037,14 +2020,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (ActivateEntity, `data` 2815 = TargetGroup of the A37 Augmentors 26194 and 26325, 3 of them; 8566 after it
   # has nothing to use and follows). The only Augmentors in the spawn data stand some 1200 m from the grove
   # (4 of 26194, Leviathan's Rest), so scouting left a blank step (GitHub #959; production: 17 of 21 holders at
-  # 1/0/0). Read as the tally of the scouting: done with it. Designed (docs/design/designed-values.md, Quests);
-  # switch `config :bezgelor_world, into_the_wild_tally: false`.
+  # 1/0/0). Read as the tally of the scouting: done with it. Designed (docs/design/designed-values.md, Quests).
   @scouting_tallies [8_565]
 
   @doc "A hidden tally that completes with the scouting step before it (see `@scouting_tallies`)."
   @spec scouting_tally?(map()) :: boolean()
   def scouting_tally?(%{id: id}),
-    do: id in @scouting_tallies and Application.get_env(:bezgelor_world, :into_the_wild_tally, true)
+    do: id in @scouting_tallies
 
   def scouting_tally?(_objective), do: false
 
@@ -2054,16 +2036,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # ActivateEntity step gives the client no prompt (`BezgelorWorld.Quest.ClientActivation`), so the step stayed
   # at 0/1 for every player (GitHub #972; production: the one character holding the quest after 1.2.0 had 9570
   # done and 9998 at 0). Retail's server script played the message; read as the message the hacked relay
-  # plays: done with the hack. Designed (docs/design/designed-values.md, Quests); switch
-  # `config :bezgelor_world, exile_communique_heard: false`.
+  # plays: done with the hack. Designed (docs/design/designed-values.md, Quests).
   @communique_steps [9_998]
 
   @doc "A visible step that hears the message of the relay hacked before it (see `@communique_steps`)."
   @spec communique_step?(map()) :: boolean()
-  def communique_step?(%{id: id}),
-    do:
-      id in @communique_steps and
-        Application.get_env(:bezgelor_world, :exile_communique_heard, true)
+  def communique_step?(%{id: id}), do: id in @communique_steps
 
   def communique_step?(_objective), do: false
 

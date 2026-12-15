@@ -14,7 +14,6 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
   player who took the quest inside the instance and finished the run got nothing, and one who walked past the Deradune
   transport had it done without going in. Production (read only, 2026-12-08): 127 characters hold 10126 at 0.
   """
-  # (not async: the switch test sets the application environment)
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
@@ -92,16 +91,6 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
 
     test "Deep Space Exploration's first step keeps its place in the instance" do
       assert ObjectiveRules.location_objective?(objective(10_130, 19_351))
-    end
-
-    test "the switch: with expedition_quest_on_event off, the marker does it again and the event does not" do
-      Application.put_env(:bezgelor_world, :expedition_quest_on_event, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :expedition_quest_on_event) end)
-
-      assert ObjectiveRules.event_success_objectives() == %{}
-      assert ObjectiveRules.location_objective?(objective(10_126, 19_344))
-      {info, _} = PlayerQuests.objective(info(10_126, [0]), @complete_event, 680)
-      assert progress(info, 10_126) == [0]
     end
   end
 end
