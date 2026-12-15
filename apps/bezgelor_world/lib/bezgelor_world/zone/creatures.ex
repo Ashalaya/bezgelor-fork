@@ -1103,8 +1103,13 @@ defmodule BezgelorWorld.Zone.Creatures do
       if is_integer(respawn_ms) and respawn_ms > 0,
         do: Process.send_after(self(), {:respawn_creature, guid}, respawn_ms)
 
-    # The corpse goes well before the respawn, so nobody sees it stand up.
-    Process.send_after(self(), {:despawn_corpse, guid}, corpse_ms(respawn_ms))
+    # The corpse goes well before the respawn, so nobody sees it stand up. A HarvestUnit leaves
+    # none: its model has no death animation, so its corpse stood as it was alive (A Fiery
+    # Escape's Fallen Trees kept blocking the Embertrees' entrances, #1022). It goes at once, as a
+    # pressed or gathered one does (Zone.Harvest), and comes back on its respawn timer.
+    corpse_ms = if spawn_def[:entity_type] == @harvest_unit, do: 0, else: corpse_ms(respawn_ms)
+
+    Process.send_after(self(), {:despawn_corpse, guid}, corpse_ms)
 
     %{creature_state | ai: AI.set_dead(creature_state.ai), respawn_timer: timer}
   end

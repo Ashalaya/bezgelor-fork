@@ -20,7 +20,9 @@ defmodule BezgelorWorld.Zone.Harvest do
   (`refused/4`). A pet or a creature never damages a node.
 
   Units of the same type without a gathering tradeskill (the Fallen Trees of "A
-  Fiery Escape") are quest objects: they are damaged and die as creatures do.
+  Fiery Escape") are quest objects: they are damaged and die as creatures do,
+  but leave no corpse: they go at once and come back on their respawn timer
+  (`Zone.Creatures`).
 
   A player who presses one (ClientActivateUnit, ClientActivateUnitCast or
   ClientEntityInteract; `used/4`) also gathers it, within reach
