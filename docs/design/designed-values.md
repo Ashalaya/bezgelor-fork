@@ -10002,6 +10002,37 @@ salvaged (Salvage and SalvageException) and the crit chance
 - **Counts: primary 1 or 2 (+1 for excellent items and better), secondary
   30% (1), rare 5% (1); a crit doubles every count.** Where:
   `Crafting.Salvage.roll/2`. Status: designed; to tune.
+- **Gear holds a power core: the tier's Basic core at 11% (average and good
+  items), 15% (excellent) or 18% (superb and better), and above that its
+  Advanced core at 1% (excellent) or 2% (superb and better).** At most one
+  core a salvage, on top of the materials; a crit doubles it like the rest.
+  Basis for the fact: the client's texts "Armor and weapons can be salvaged to
+  produce crafting materials, including Power Cores and Elements" (521656),
+  "Need Power Cores for making some awesome gear? Salvage weapons and armor
+  and you'll find some!" (521657) and "Power cores are mostly found by
+  salvaging items, though sometimes a vendor will carry some too!" (481383,
+  quest 7515). Basis for the rate: the "Salvaged from" tabs of the archived
+  Jabbithole pages of the cores of item levels 6 to 49 (Rough, plain, Dual and
+  the gem-named ones, e.g. `items/rough-sapphire-power-core-47642`,
+  `items/sapphire-power-core-31458`), joined to the quality of the salvaged
+  item. Good-quality cores were 11.6% of 1.17 million results for average
+  items, 11.1% of 1.2 million for good, 13 to 15% of 47,000 to 78,000 for
+  excellent and 17.8% of 66,000 for superb; excellent-quality cores 0.2%,
+  0.1%, 0.9% and 1.6%. The rate is the same at every level and for armour,
+  weapons, shields, implants and support systems. What we chose: (a) the
+  pages are of the cores from before the September 2015 update, which the
+  client has retired (flag 0x4000); their good-quality ones became the Basic
+  cores (82659, 82661, 82663, 82665, 82667) and the excellent ones the
+  Advanced cores (82660, 82662, 82664, 82666, 82668), because the update's
+  notes replace a Quartz core with a Basic one as a quest reward and the
+  qualities match; (b) the core's tier is the material's tier, where the old
+  cores changed at levels 15, 25, 35 and 45; (c) the core comes as well as our
+  always-given materials, while a retail salvage gave one result. The Primal
+  cores (82669, 82670) are not given: no source names where they came from.
+  Decor, cloth salvageables and containers give no core (the July 2014 patch
+  notes took the cores out of the cloth salvageables). Where:
+  `Crafting.Salvage.core/3`. Status: fact reference; rates derived; mapping to
+  the current cores designed.
 - **Salvaging a stack takes one item; materials go to the satchel while it
   has room, the rest to the bags, and a full bag cancels the whole order.**
   Where: `Crafting.Salvage.salvage/3`. Status: designed.
