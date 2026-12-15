@@ -2014,6 +2014,18 @@ Within each area the most gameplay-relevant entries come first.
   `SHARED_WEAPON_AUTO_ATTACKS`, `INVISIBLE_MODEL_ASSETS`); checked by
   `test/combat/creature_attack_damage_test.exs` and
   `test/bezgelor_world/zone/invisible_units_test.exs`. Status: designed.
+- **An object model with a listed auto-attack fires it.** Turrets are drawn with
+  models in the Prop asset folder, so the family rule makes them objects that never
+  fight. A creature whose model gives no attack (not the invisible model) swings the
+  first auto-attack its own reference ability list names (`creature_abilities.json`:
+  retail captures, else its archived Jabbithole page), with that spell's range and
+  pace. Basis: the Levian Bay Exile Turret (25993, "BigGuns - Auto-Attack Only",
+  creation type 13) lists "Turret - Auto-Attack - Tier 1" (Spell4 23121, 20 m) and
+  never attacked the players who hit it (issue 1065). On the current lists this
+  arms 25993, 17075, 32322, 47666, 57099, 62902 and 69095; prop-model turrets with
+  no listed auto-attack (17550, 22137, 25071, 40686, 40688 and others) stay objects.
+  Where: `CreatureCombat.model_attack/2`; checked by
+  `test/bezgelor_world/zone/turret_auto_attack_test.exs`. Status: designed.
 - **Creatures with no model info** (`creature_display_attacks.json`): 19,182
   Creature2 rows name no Creature2ModelInfo (creature2ModelInfoId 0). The client
   draws them from their display (Creature2DisplayGroup, its
