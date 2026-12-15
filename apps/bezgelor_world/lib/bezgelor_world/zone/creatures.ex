@@ -342,11 +342,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   # door (18671, BezgelorWorld.Scripts.ExoLab729Puzzle), and First Strike Mine's Explorer Door (17462,
   # BezgelorWorld.Scripts.ExplorerDoor), and the Explorer door of Celestion's Nanite
   # Repository (33455, opened by its controller, BezgelorWorld.Scripts.NaniteRepositoryDoor), Whitevale's
-  # Botcave Door (20359, opened by its two Door Control Panels, BezgelorWorld.Scripts.BotcaveDoor), the
-  # Deradune Rock Doors (10772: Witchrock Passage and Bloodtalon Perch, opened by their switches,
-  # BezgelorWorld.Scripts.DeraduneRockDoors), and the Star-Comm Station Door of Levian Bay's Elder Vault
-  # (48216, opened by the Platform Control Panel, BezgelorWorld.Scripts.ElderVaultDoor).
-  @scripted_doors [10_772, 11_276, 16_799, 17_462, 18_671, 20_359, 31_974, 33_455, 48_216, 59_086]
+  # Botcave Door (20359, opened by its two Door Control Panels, BezgelorWorld.Scripts.BotcaveDoor), the Deradune
+  # Rock Doors (10772: Witchrock Passage and Bloodtalon Perch, opened by their switches,
+  # BezgelorWorld.Scripts.DeraduneRockDoors), the Star-Comm Station Door of Levian Bay's Elder Vault (48216,
+  # opened by the Platform Control Panel, BezgelorWorld.Scripts.ElderVaultDoor), and Crimson Isle's Exo-Lab 22
+  # Dreg Room Door (33410, opened by its keypad and inner panel, BezgelorWorld.Scripts.ExoLab22Door).
+  @scripted_doors [10_772, 11_276, 16_799, 17_462, 18_671, 20_359, 31_974, 33_410, 33_455, 48_216, 59_086]
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
   # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit
