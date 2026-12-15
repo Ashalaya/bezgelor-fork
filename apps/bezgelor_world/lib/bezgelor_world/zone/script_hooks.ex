@@ -2186,7 +2186,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     positions = spawn_positions(state, key, where, count)
 
     Enum.reduce(positions, state, fn position, state ->
-      {x, y, z} = position
+      {x, y, z} = if opts[:ground], do: stand_on_ground(state, position), else: position
 
       spawn_def =
         %{
@@ -2401,6 +2401,19 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       end
     else
       _ -> []
+    end
+  end
+
+  # `ground: true`: a unit placed on a ring round an anchor stands on the terrain under its own point.
+  # The ring keeps the anchor's height, so on sloping ground a point can lie under the surface (a holdout
+  # attacker 2.6 m down in Chua Augmentation Gone Wrong, out of sight and out of reach). Where the map has
+  # no terrain, or its height is more than `@ground_snap` m from the point's (a cliff, a cave), the height stays.
+  @ground_snap 10.0
+
+  defp stand_on_ground(state, {x, y, z}) do
+    case BezgelorData.Terrain.height_at(state.zone_id, x, z) do
+      h when is_number(h) and abs(h - y) <= @ground_snap -> {x, h * 1.0, z}
+      _ -> {x, y, z}
     end
   end
 
