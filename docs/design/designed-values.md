@@ -2360,7 +2360,18 @@ Within each area the most gameplay-relevant entries come first.
   Creature2DisplayInfo, whose model is its asset path or its race's), so such a
   creature takes the attack of that model, by the family rule above, if players
   fight it: friendly to neither player faction (hostile or neutral to both), or a
-  unit some content asks to be killed. A unit of one side (friendly to its own
+  unit some content asks to be killed. A **guard of one side** fights too (owner
+  decision, 2026-12-14, issue 1015: the Fool's Hope SatCom Tech, report 1797): a
+  unit friendly to exactly one player faction that holds a weapon
+  (Creature2.itemIdDisplayItemRight), is of grunt rank or above
+  (Creature2Difficulty, as the loot tiers read it) and has no service role (quest
+  giver or receiver, vendor, flight master, innkeeper, trainer, banker) attacks the
+  other side's players on sight. Checked against the 3,203 captured model-less
+  spawns of one side that had no attack: 144 of them (51 creatures) become guards.
+  "Elite rank is enough" was tried and dropped (unarmed elites are holograms,
+  guild registrars, vehicles and story characters), as were armed fodder and
+  minions (mostly civilians); ten armed civilians are on the passive list below.
+  Any other unit of one side (friendly to its own
   side's players, hostile to the other's: townspeople, janitors, shoppers,
   wounded and caged characters) gets none and stays passive (owner decision,
   2026-12-05): hit by a player of the other side it stands where it is, in the

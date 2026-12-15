@@ -195,7 +195,10 @@ defmodule BezgelorWorld.Zone.SceneProps do
                # Things: parked bikes and a speeder, a war drum, a bloom and a gland to destroy,
                # an ore deposit, inactive power map visuals, a spark effect, a lava field, a caged captive.
                [30_872, 32_881, 37_926, 48_894, 49_984, 51_190, 52_037, 52_988] ++
-               [60_004, 60_005, 60_026, 60_027, 60_207, 60_217]
+               [60_004, 60_005, 60_026, 60_027, 60_207, 60_217] ++
+               # Armed civilians of one side that would count as guards (issue 1015): field medics,
+               # a pub patron, a receptionist, a builder, scientists and researchers, an event's speaker.
+               [31_299, 40_627, 42_178, 45_563, 45_582, 52_474, 60_260, 60_261, 62_448, 63_324]
            )
 
   @doc "Is Creature2 `creature_id` on the designed passive list?"

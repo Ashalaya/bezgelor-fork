@@ -73,7 +73,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorCore.AI
   alias BezgelorData.Store
   alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter}
-  alias BezgelorWorld.{CreatureViewers, Faction, Sight}
+  alias BezgelorData.Tradeskills
+  alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Sight, Taxi}
+  alias BezgelorWorld.Loot.Profile
   alias BezgelorWorld.Progress.ReputationOverrides
   alias BezgelorWorld.Spell.{Auras, Tether, Unit}
   alias BezgelorWorld.Zone.{ChaseTerrain, CorpseFall, CreatureAbilityRotation, CreatureTurn, SceneProps}
@@ -2211,12 +2213,50 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # Friendly to neither player faction (hostile or neutral to both), or a unit some content
   # asks to be killed. A unit of one side (townspeople, janitors, shoppers, wounded and caged
   # characters: friendly to its own side's players, hostile to the other's) gets no swing, nor
-  # does a unit friendly to both (a hazard, an ally).
+  # does a unit friendly to both (a hazard, an ally), unless it is a guard (`guard_of_one_side?/2`).
   defp fightable?(creature_state) do
     {faction, _} = ServerEntityCreate.creature_factions(creature_state)
 
     Enum.all?(@player_factions, &(Faction.disposition(faction, &1) != :friendly)) or
-      Faction.kill_target?(creature_state.entity.creature_id)
+      Faction.kill_target?(creature_state.entity.creature_id) or
+      guard_of_one_side?(creature_state, faction)
+  end
+
+  # A guard of one side: holds a weapon (Creature2.itemIdDisplayItemRight), is of grunt rank or above
+  # (Creature2Difficulty) and has no service role. It attacks the other side's players on sight (owner
+  # decision, issue 1015). Armed fodder and minions are mostly civilians, and unarmed elites mostly
+  # holograms, registrars and story characters, so neither is enough (docs/design/designed-values.md,
+  # "Creatures with no model info"). The few armed civilians left are on `SceneProps.passive?/1`.
+  @guard_ranks [:grunt, :challenger, :superior, :prime]
+
+  defp guard_of_one_side?(creature_state, faction) do
+    id = creature_state.entity.creature_id
+
+    is_integer(id) and
+      Enum.count(@player_factions, &(Faction.disposition(faction, &1) == :friendly)) == 1 and
+      armed?(id) and guard_rank?(id) and not service_role?(id)
+  end
+
+  defp armed?(id) do
+    case Store.get_creature_full(id) do
+      {:ok, %{itemIdDisplayItemRight: item}} when is_integer(item) -> item > 0
+      _ -> false
+    end
+  end
+
+  defp guard_rank?(id) do
+    case Store.get(:creatures, id) do
+      {:ok, %{difficulty_id: difficulty}} ->
+        elem(Profile.rank_group(difficulty), 0) in @guard_ranks
+
+      _ ->
+        false
+    end
+  end
+
+  defp service_role?(id) do
+    Faction.service_npc?(%{creature_id: id}) or Taxi.vendor_node(id) != nil or
+      BindPoint.for_creature(id) != nil or Tradeskills.trainer?(id) or Bank.banker?(id)
   end
 
   # Its abilities (Zone.CreatureAbilityRotation), looked up once, when it first fights
