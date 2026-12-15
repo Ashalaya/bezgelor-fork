@@ -284,8 +284,31 @@ defmodule BezgelorWorld.Zone.MovementQuestChainTest do
     refute hidden?(pid, guid, unit)
   end
 
+  # The data file holds no designed call since issue 986: the record 1.2.1 shipped for 8944, put in place for
+  # this test (BezgelorWorld.Quest.DesignedCallsTest).
   test "a designed call and a level that arrived without a quest update are noticed at the next step",
        %{zone: zone, pid: pid} do
+    from_file = fn ->
+      :persistent_term.erase({BezgelorWorld.Quest.DesignedCalls, :all})
+      BezgelorWorld.Quest.Info.reset()
+    end
+
+    :persistent_term.put({BezgelorWorld.Quest.DesignedCalls, :all}, [
+      %{
+        id: "designed-8944",
+        questIdDelivered: 8944,
+        worldZoneId: 35,
+        minLevel: 4,
+        factionId: 167,
+        quest00: 8944,
+        state00: 0,
+        questPrerequisiteId: 0
+      }
+    ])
+
+    BezgelorWorld.Quest.Info.reset()
+    on_exit(from_file)
+
     guid = enter(zone)
     walk(zone, guid, 1)
 

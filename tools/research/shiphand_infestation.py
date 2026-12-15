@@ -137,6 +137,13 @@ b.extra['shiphand'] = {
         'provenance': 'guess',
         'basis': ('Objective 228 "Close the ship vents on the Blue Sparrow" (3) and the spells "Toxic Fumes - Sky Change" (Spell4 30461) and "Bio Contamination - Infestation" (42376: damage every second, tooltip "Inflicts around ... damage every ...s") and '
                   '"Closing Vent" (42366: a 4 s cast within 2 m) (derived); the vents leak the contamination onto whoever stands within 12 m of an open one, every 3 s, until all three are closed: how far and how often are guesses')}],
+    'activate_spawns': [{
+        'id': 'vent', 'creatures': [22493], 'spawn': 22670, 'count': 3, 'radius': 3.0, 'aggro': True,
+        'provenance': 'guess',
+        'basis': ('Closing a vent ("Closing Vent", Spell4 42366) has a single Activate effect, and no SummonCreature effect of the client names a creature of world 1232 '
+                  '(derived: Spell4Effects); NexusForever\'s InfestationMapScript only runs the event, and no capture or archived page says what a closed vent does. A player recalls a few '
+                  'enemies coming out of a closed vent: three Virulent Parasites (Creature2 22670, "Horde", difficulty 2, level 19-20: the weak swarm creature of this ship) come out of it '
+                  'and attack (designed: how many, which and that they attack are guesses)')}],
     'waves': [{
         'id': 'medbay', 'creatures': [{'normal': 36506, 'veteran': 69870}, {'normal': 36505, 'veteran': 69870}], 'sites': [16400, 29168, 32901, 49452], 'pack': 3, 'cap': 9, 'radius': 6.0, 'every_ms': 14000, 'aggro': True,
         'start': {'event': EV, 'objective': 4698, 'status': 'active'}, 'stop': {'event': EV, 'objective': 4698, 'status': 'succeeded'},
@@ -145,7 +152,7 @@ b.extra['shiphand'] = {
                   'https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded; derived: the rows); the normal mission has no rows of its own, so Lashing Horrors and Shredders attack in packs of three every 14 s while fewer than nine stand, '
                   'until the fiend (a Lashing Terror on normal) is dead (guess)')}],
     'provenance': 'guess',
-    'basis': 'The vents\' fumes and the medical bay\'s waves; the rest of the mission is the event\'s own (the definition and the phases)',
+    'basis': 'The vents\' fumes and the parasites that come out of a closed vent, and the medical bay\'s waves; the rest of the mission is the event\'s own (the definition and the phases)',
 }
 
 b.trash = [

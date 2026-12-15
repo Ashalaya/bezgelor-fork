@@ -29,4 +29,25 @@ defmodule BezgelorPortalWeb.Admin.UserBanKickTest do
     assert Accounts.get_active_suspension(account)
     assert_receive {:disconnect, "Your account has been banned"}
   end
+
+  # The ban disconnects the banned account's website pages (BezgelorPortal.SessionEnd), never the
+  # admin's who issued it.
+  test "the ban ends the banned account's website pages and leaves the admin's", %{conn: conn, admin: admin} do
+    account = account_online()
+    BezgelorPortalWeb.Endpoint.subscribe(BezgelorPortal.Auth.live_socket_id(account.id))
+    BezgelorPortalWeb.Endpoint.subscribe(BezgelorPortal.Auth.live_socket_id(admin.id))
+    {:ok, view, _html} = live(conn, ~p"/admin/users/#{account.id}")
+
+    render_click(view, "show_ban_modal", %{})
+    render_submit(view, "ban_account", %{"reason" => "Cheating", "permanent" => "on", "duration" => "7"})
+
+    banned_topic = BezgelorPortal.Auth.live_socket_id(account.id)
+    assert_receive %Phoenix.Socket.Broadcast{topic: ^banned_topic, event: "disconnect"}
+    admin_topic = BezgelorPortal.Auth.live_socket_id(admin.id)
+    refute_received %Phoenix.Socket.Broadcast{topic: ^admin_topic}
+
+    # The admin's page and session go on.
+    assert render(view) =~ "Permanently Banned"
+    assert {:ok, _view, _html} = live(conn, ~p"/admin/users/#{account.id}")
+  end
 end

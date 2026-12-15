@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Quest.SurveySaysTest do
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Zone.PlayerQuests
 
   @quest 5970
   @units [
@@ -67,10 +68,25 @@ defmodule BezgelorWorld.Quest.SurveySaysTest do
     assert quest.state == 2
   end
 
-  test "a surveyor counts once" do
-    unit = hd(@units)
+  test "loading an old 4/5 save reopens the visible objective until the last search" do
+    log = Enum.reduce(Enum.take(@units, 4), new_log(), &search(&2, &1))
+    saved = %{log.quests[@quest] | objectives: [4, 1]}
+
+    loaded = QuestLog.new([saved])
+    assert [%{flags: 2, objectives: [0b01111, 0]}] = QuestLog.init_packet(loaded).active
+    assert search(loaded, hd(@units)) == log
+
+    finished = search(loaded, List.last(@units))
+    assert %{state: 2, objectives: [5, 1]} = finished.quests[@quest]
+    assert QuestLog.new([finished.quests[@quest]]) == finished
+  end
+
+  test "a searched surveyor is spent while another of the same kind is still usable" do
+    [{id, position, _} = unit, {id, other, _} | _] = @units
     log = new_log() |> search(unit) |> search(unit)
     assert log.quests[@quest].objectives == [1, 0]
+    assert PlayerQuests.unit_spent?(%{quests: log}, id, {{id, position}, 300_000})
+    assert PlayerQuests.unit_usable?(%{quests: log}, id, {{id, other}, 300_000})
   end
 
   test "with the switch off the first surveyor completes the visible objective, as before" do
@@ -79,5 +95,6 @@ defmodule BezgelorWorld.Quest.SurveySaysTest do
 
     log = search(new_log(), hd(@units))
     assert log.quests[@quest].objectives == [1, 1]
+    assert QuestLog.new([log.quests[@quest]]) == log
   end
 end

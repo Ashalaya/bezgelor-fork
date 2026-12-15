@@ -186,6 +186,18 @@
    "radius_basis": "Spell4 42715 targetMaxRange"
   },
   {
+   "quest_id": 8582,
+   "objective_id": 15351,
+   "spell4_id": 43117,
+   "provenance": "derived",
+   "basis": "Spell4 43117 is tagged Q8582, has a player tooltip, is granted by no table and only despawns units (DespawnUnit, Fluff, RavelSignal). Its cast group (TargetGroup 5708) holds Creature2 50558; KillCreature objective 15351 counts Creature2 50557 of TargetGroup 7728, the same group, and the cast units have no activate spell",
+   "radius": 25.0,
+   "radius_basis": "Spell4 43117 targetMaxRange",
+   "targets": [
+    50558
+   ]
+  },
+  {
    "quest_id": 9650,
    "objective_id": 18524,
    "spell4_id": 32661,

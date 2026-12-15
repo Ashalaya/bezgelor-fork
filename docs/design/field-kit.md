@@ -78,8 +78,8 @@ Error codes: `bad_request` (not JSON, a field missing or of the wrong type), `to
 |---|---|---|---|---|
 | `hello` | `version`, `protocols` | `protocol`, `versions`, `character`, `realm` (`id`, `name`, `instance`), `gm`, `ops`, `bug`, `retest_waiting`, `limits` | (none) | anyone |
 | `client.error` | `message`, `where`?, `stack`?, `step`?, `version`?, `count`?, `debug`?, `restored`?, `trimmed`? (ignored by the server) | `report_id` | (none) | anyone |
-| `bug.context` | | `quests`, `abilities`, `target` (what `/c bug` would offer) | `/c bug` | anyone |
-| `bug.submit` | `area`, `issue`?, `quest_id`?, `unit_id`?, `ability_id`?, `objective`?, `origin`?, `description` | `report_id`, `status`, `status_text` | `/c bug` | anyone |
+| `bug.context` | `area`? | `challenges` for `area: "challenge"`, otherwise `quests`, `abilities`, `target` | `/c bug` | anyone |
+| `bug.submit` | `area`, `issue`?, `quest_id`?, `challenge_id`?, `unit_id`?, `ability_id`?, `objective`?, `origin`?, `description` | `report_id`, `status`, `status_text` | `/c bug` | anyone |
 | `bug.status` | | `reports` (each with `id`, `summary`, `quest_id`, `status`, `status_text`, `retest`, `filed_at`, and the facts below) | `/c bug status` | anyone |
 | `bug.retest` | | `entries` (`kind` report or bead, `report_id`, `bead_id`, `quest_id`, `about`, `state`, `status_text`, `note`, `setup`, `setup_plan`; a report also has the facts below), `tester`, `teleport` | `/c bug retest` | anyone; beads and setups: quests.modify |
 | `bug.confirm` | `report_id` | `report_id`, `retest` | `/c bug confirm <n>` | anyone, own reports |
@@ -99,6 +99,9 @@ Error codes: `bad_request` (not JSON, a field missing or of the wrong type), `to
 | `death.revive`, `death.kill` | | | `/c death revive\|kill` | characters.revive, characters.kill |
 | `target.kill` | | | `/c loot pinata kill` | loot.pinata |
 | `store.coins` | `amount`? (1 to 10,000,000, the default) | `amount` | `/c store coins [<amount>]` (refused on production) | economy.grant_currency |
+| `tests.list` | | `plan`, `title`, `max_note`, `cases` (`key`, `title`, `priority`, `area`, `who`, `state`, `steps` with `label`, `commands`, `check`) | `/c test list` | quests.modify or tester.tools, on a world with a test plan ([field-kit-testing.md](field-kit-testing.md)) |
+| `tests.setup` | `case`, `step`, `line` | `key`, `step`, `line`, `command` | `/c test setup <case> <step> <line>` | as `tests.list`, and the line's own |
+| `tests.report` | `case`, `verdict` (pass, fail, comment), `note`? | `key`, `verdict`, `state`, `bug_report_id` | `/c test report <case> pass\|fail\|comment [words]` | as `tests.list` |
 
 Pushes:
 
@@ -114,10 +117,17 @@ Pushes:
 `target`, `why`) says where a report was started; with `tracker` or `why` the server files its
 own why answer for that quest and step in the report's context, never text from the add-on.
 
+The Challenge picker requests the character's unlocked Challenges only when opened. Each choice
+has `id`, `title` and `active`. The wizard sends the selected `challenge_id` or omits it. The server
+accepts a known 14-bit Challenge ID even if the run ends before submission. The description is
+required either way. Older add-ons that skip this step can still file under **Challenges**.
+If the connection drops, the native report uses **Other** (37) and starts the description with
+`[Challenge #77]` for a selection such as 77, or `[Challenge]` without one.
+
 The report rows (`bug.status`, `bug.retest`, `news`) carry the same facts as the chat lines, so a
 player can recall what they reported (`BezgelorWorld.BugReport.Chat.facts/1`, one map per report):
 
-* `target`: the quest title, else the creature's name (`target_creature_id`), else the ability's name
+* `target`: for Challenges, the chosen title or nil. Otherwise the quest title, else the creature's name (`target_creature_id`), else the ability's name
   (`ability_id`), from the client data; nil when none is known. A quest report with no title of its own
   is named by its quest.
 * `category`: the area's label (*A character in the world (NPC or creature)*), then the client
@@ -204,14 +214,14 @@ its recent setups, the window position and its hotkey in the client's own saved 
 
 `addons/BezgelorFieldKit/`: `toc.xml`, `Config.lua` (names, channel, timeouts: the one place to rename
 it, with the folder and the toc), `Json.lua`, `Link.lua` (the channel), `Tester.lua`, `Wizard.lua`,
-`Quests.lua` (the Quests page, Take me there), `Retest.lua` (fixes to check), `Tracker.lua` (the
+`Quests.lua` (the Quests page, Take me there), `Retest.lua` (fixes to check), `Testing.lua` (the test plan, for testers), `Tracker.lua` (the
 entries in the stock tracker and target menu, known issues), `FieldKit.lua` (the window, the tabs,
 the title logo, opening, saved settings), `FieldKit.xml`, `FieldKitSprites.xml` and `FieldKitLogo.tga`
 (the title logo). APIVersion 16, the client's own (`Apollo.GetAPIVersion`), and no `NoDefaultLoad`: the client
 loads an addon it has no setting for, so there is nothing to tick (the Addons entry of the options menu is
 greyed out until the player is in the world; docs/research/2026-10-22-addon-channel.md). Opened from the Interface
 Menu, `/fk` (`/fk bug`, `/fk quests`, `/fk why`, `/fk test`, `/fk retry`, `/fk key <letter>`) and
-Ctrl+Shift+F. The tabs are Tester (testers only), Quests, Report a bug, News and Settings. Until the server has answered the hello
+Ctrl+Shift+F. The tabs are Tester and Testing (testers only), Quests, Report a bug, News and Settings. Until the server has answered the hello
 the Tester tab shows disabled, its tooltip saying *Waiting for the server: testers' quest setup
 appears here once connected.*; it is enabled for an account the hello says may use it and hidden for
 the others. Other things that need the server say so in their place while it has not answered: the

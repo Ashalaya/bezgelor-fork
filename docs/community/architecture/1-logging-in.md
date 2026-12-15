@@ -18,13 +18,14 @@ Each login gets its own [process](../glossary.md#process), `BezgelorAuth.Sts.Con
 connects. `BezgelorAuth.Sts.Handler` routes each message by its path:
 
 1. **`/Auth/LoginStart`**: the client sends the email. `AuthHandler` looks the account up
-   (`BezgelorDb.Accounts.get_by_email`), checks it isn't suspended, and answers with the values the client
-   needs for the key exchange.
+   (`BezgelorDb.Accounts.get_by_email`) and answers with the values the client needs for the key exchange. It
+   answers the same way for every email, so the reply does not show which accounts exist or are suspended.
 2. **`/Auth/KeyData`**: the client proves it knows the password without ever sending it. This is
    [SRP6](../glossary.md#srp6), in `BezgelorCrypto.SRP6`: both sides compute the same secret key from the
    password's verifier and random numbers they exchange, and each proves to the other that it has it. From
    here on the conversation is encrypted with RC4 (`BezgelorCrypto.RC4`), keyed with that secret.
-3. **`/Auth/LoginFinish`**: if the account has two-step verification on, `BezgelorAuth.Sts.TwoStep` asks
+3. **`/Auth/LoginFinish`**: a banned or suspended account is refused here, after its password is proved, so
+   the client shows that the account is suspended. Otherwise, if the account has two-step verification on, `BezgelorAuth.Sts.TwoStep` asks
    the client to show its code keypad and checks the code (`BezgelorDb.TwoFactor`).
 4. **`/Auth/RequestGameToken`**: the server makes a random [game token](../glossary.md#game-token), stores
    it with the account (`Accounts.update_game_token`) and sends it to the client.

@@ -182,6 +182,10 @@ defmodule BezgelorWorld.Quest.Relations do
         members = for i <- 0..6, m = Map.get(group, :"data#{i}", 0), m != 0, do: m
 
         case Map.get(group, :type) do
+          # A type 9 group also holds the units recorded for it (BezgelorData.UnitNameGroups).
+          9 ->
+            members ++ BezgelorData.UnitNameGroups.recorded_units(id)
+
           type when type in @creature_id_groups ->
             members
 

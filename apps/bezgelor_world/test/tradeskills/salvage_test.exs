@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
   use BezgelorDb.DataCase
   use ExUnitProperties
 
+  alias BezgelorData.Loot
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorProtocol.Packets.World.ServerAccountCurrencyGrant
   alias BezgelorWorld.Account.{Currencies, Unlocks}
@@ -265,6 +266,106 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
                BezgelorWorld.Handler.TradeskillHandler.loot_bag_result(result, %{session: nil}, %{item_guid: guid})
 
       assert count(cid, @decor) == 2
+    end
+
+    test "every Challenger's bag and crate gives the promised slot, class and tier" do
+      # Equipped inventory indices in the order of the eleven named bags in each tier.
+      slots = [15, 7, 8, 10, 4, 5, 3, 2, 1, 0, 16]
+
+      for id <- 85_149..85_244, class <- [1, 2, 3, 4, 5, 7], roll <- [0.0, 1.0] do
+        assert %{gear: spec} = LootBags.contents(id)
+        bag = row(id)
+        crate = id >= 85_237
+        quality = if crate or roll == 1.0, do: bag.quality_id, else: bag.quality_id + 1
+        assert reward = LootBags.roll_gear(spec, class, fn -> roll end)
+        gear = row(reward)
+        assert gear.required_level == bag.power_level
+        assert gear.quality_id == quality
+        assert gear.power_level == bag.power_level + 2 * (quality - 3)
+
+        wearable = BezgelorWorld.DayOne.ScenarioKit.slots(class)
+        assert {_, slot} = List.keyfind(wearable, gear.type_id, 0)
+
+        if crate do
+          assert Loot.gear_item(reward)
+        else
+          assert slot == Enum.at(slots, rem(id - 85_149, 11))
+        end
+      end
+    end
+
+    test "Challenger's gear bags give one level-six item for the character's class" do
+      for class <- [1, 2, 3, 4, 5, 7] do
+        {_, character} = account_with_character(class: class, level: 6)
+        cid = character.id
+        c = %{id: cid, name: character.name, level: 6}
+
+        give(cid, 85_152, 4)
+
+        for {roll, quality} <- [{0.10, 3}, {0.09, 4}], variant <- [0.0, 0.99] do
+          rand = seq([roll, variant])
+          assert {:ok, _, [{id, 1}]} = Salvage.salvage(c, guid(cid, 85_152), rand: rand)
+          assert %{type_id: 301, required_level: 6, quality_id: ^quality} = row(id)
+          # In each Item2 set the class weapon immediately follows its matching implant.
+          assert %{q: ^quality, rl: 6} = weapon = Loot.gear_item(id + 1)
+          assert Loot.usable_by?(weapon, class)
+          assert count(cid, id) == 1
+        end
+
+        assert count(cid, 85_152) == 0
+        give(cid, 85_237)
+        assert {:ok, _, [{id, 1}]} = Salvage.salvage(c, guid(cid, 85_237), rand: fn -> 0.0 end)
+        assert %{required_level: 6, quality_id: 4} = row(id)
+        assert %{q: 4, rl: 6} = gear = Loot.gear_item(id)
+        assert Loot.usable_by?(gear, class)
+        assert count(cid, 85_237) == 0 and count(cid, id) == 1
+        assert SupplySatchel.load(cid) == %{}
+      end
+    end
+
+    test "repeating a bag's guid does not salvage the gear that replaced it", %{c: c, cid: cid} do
+      give(cid, 85_237)
+      request = %{location: 1, bag_index: 0, item_guid: guid(cid, 85_237)}
+
+      assert {:ok, _, [{gear, 1}]} = Salvage.use_item(c, request)
+      assert %{item_id: ^gear} = Inventory.get_item(Inventory.load(cid), 1, 0)
+      assert {:error, :no_item} = Salvage.use_item(c, request)
+      assert count(cid, gear) == 1
+      assert SupplySatchel.load(cid) == %{}
+    end
+
+    test "full bags leave a stack of Challenger's gear bags intact", %{c: c, cid: cid} do
+      give(cid, 85_152, 2)
+      for _ <- 1..15, do: give(cid, 1)
+      assert {:error, :item_inventory_full} = Salvage.salvage(c, guid(cid, 85_152))
+      assert count(cid, 85_152) == 2
+    end
+
+    test "ClientItemUseLootBag explains a refused daily reward and keeps it", %{c: c, cid: cid} do
+      alias BezgelorProtocol.PacketWriter
+      alias BezgelorWorld.Handler.TradeskillHandler
+
+      state = %{session_data: %{character: c, entity_guid: BezgelorCore.EntityId.player(cid)}}
+
+      for id <- [84_947, 83_615] do
+        give(cid, id)
+        item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == id))
+
+        payload =
+          PacketWriter.new()
+          |> PacketWriter.write_bits(item.location, 9)
+          |> PacketWriter.write_uint32(item.index)
+          |> PacketWriter.write_uint64(item.id)
+          |> PacketWriter.to_binary()
+
+        text = "Opening this item isn't enabled on this server. It's still in your inventory."
+        notice = BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)
+
+        assert {:reply_multi_world_encrypted, [BezgelorWorld.Housing.encode(notice)], state} ==
+                 TradeskillHandler.UseLootBag.handle(payload, state)
+
+        assert count(cid, id) == 1
+      end
     end
 
     # Daily Rewards (1.1.3 report): the login days give loot bags whose contents no client table holds. Opening

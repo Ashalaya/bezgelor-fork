@@ -24,6 +24,9 @@ defmodule BezgelorWorld.Progress do
       {:currency, currency_type, amount}      earned (loot, quests), never spent
       {:loot, item_id, count, quality}        an item looted (picked up, won, assigned, mailed)
       {:item_acquired, item_id}               an item entered the inventory, from any source
+      {:item_consumed, item_id}               an item was used up (BezgelorWorld.ItemUse; "You consumed ...")
+      {:achievement_completed, id}            an achievement completed (counts for those that list it)
+      {:achievement_sync}                     count every completed achievement once (at tracker start)
       {:taxi_node, taxi_node_id}
       {:group_joined}
       {:emote, creature_id, emote_id}         an emote aimed at a creature
@@ -32,8 +35,9 @@ defmodule BezgelorWorld.Progress do
       {:reputation_gain, faction_id, amount, source}
       {:public_event, event_id, reward_tier}  a public event completed (tier 0-3)
       {:challenge, challenge_id, tiers, first_gold?}  a challenge completed
-      {:craft, item_id, count}                items crafted (BezgelorWorld.Crafting)
+      {:craft, item_id, count}                crafts of a schematic that makes item_id (BezgelorWorld.Crafting)
       {:tradeskill_tier, tier_id}             a TradeskillTier reached (learning is tier 1)
+      {:tradeskill_tiers, tiers}              the character's tiers (`%{tradeskill_id => tier}`); every tier reached counts
 
   `achievement criteria` that no event feeds yet are listed in
   `BezgelorData.AchievementTypes` and the research doc.

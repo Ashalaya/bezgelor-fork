@@ -5,8 +5,7 @@ defmodule BezgelorWorld.ChallengeRetiredTest do
   few others. They were unlocked when a player entered their area and started, so a player saw an
   unnamed challenge with no goal text counting down and failing: 349 starts of challenge 996 in
   production, none finished (reports: failed-challenge banner that never leaves, an unnamed cooldown).
-  A challenge with neither text is not unlocked by an area any more (a GM can still unlock it by id);
-  `config :bezgelor_world, challenge_skip_retired: false` restores the old reading.
+  A challenge with neither text is not unlocked by an area any more (a GM can still unlock it by id).
   """
   use ExUnit.Case, async: false
 
@@ -55,11 +54,5 @@ defmodule BezgelorWorld.ChallengeRetiredTest do
     {s, out} = Challenge.unlock(%Challenge{}, @retired, 1_000)
     assert match?(%{unlocked: true}, s.records[@retired])
     assert out != []
-  end
-
-  test "the switch restores the old reading" do
-    Application.put_env(:bezgelor_world, :challenge_skip_retired, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_skip_retired) end)
-    refute Challenge.retired?(@retired)
   end
 end

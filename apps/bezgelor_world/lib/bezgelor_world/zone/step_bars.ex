@@ -1,0 +1,90 @@
+defmodule BezgelorWorld.Zone.StepBars do
+  @moduledoc """
+  The action bar a quest step shows its player while they stand near the unit the step is about.
+
+  Show and Tell (4766), step 1, "Use Radu's illusions on the Captured Crimson Airman" (QuestObjective 6583):
+  the illusions are the four threat spells of ActionBarShortcutSet 138 (26718 to 26721). No client table
+  grants that bar (no ActionBarSet effect names set 138), so the server shows it: a planned bar, sent with
+  ServerShowActionBar through `BezgelorWorld.Zone.PlayerAuras.action_bar/3`, the packet an ActionBarSet
+  aura sends.
+
+  A bar is wanted while its quest's step is open (`QuestLog.objective_active?/3`) and a unit of its
+  creature is within its reach. It is hidden again when the player leaves that reach, the step is done or
+  the quest is no longer held. `plan/3` is checked by the zone on each move of the player and after each
+  cast of theirs (`BezgelorWorld.Zone.Instance`). The zone keeps the bar it showed as `:step_bar` in the
+  player's info, so a bar is only sent when it changes, and a new session starts with none.
+
+  The reach (20 m) and the bar's slot (0) are designed, not client data (docs/design/designed-values.md,
+  "Show and Tell").
+  """
+
+  alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Zone.PlayerAuras
+
+  @bars [
+    %{
+      quest: 4_766,
+      index: 1,
+      creature: 17_621,
+      shortcut_set: 0,
+      set: 138,
+      reach: 20.0
+    }
+  ]
+
+  @doc """
+  The bar a player should see now, and the packets that change the one they see, as
+  `{bar_or_nil, outbound}`.
+
+  `near?.(creature_id, reach)` says whether a live unit of the creature is within `reach` of the player.
+  `occupied?.(slot)` says whether another source (a vehicle, an ActionBarSet aura, a bot) holds the
+  bar slot. The client shows one bar per slot, so a bar is never shown over another source's, and a
+  bar is hidden only while the slot is still ours: a source that took the slot after us has its own
+  bar up, and a hide would wipe it.
+  """
+  @spec plan(
+          non_neg_integer(),
+          map(),
+          (non_neg_integer(), float() -> boolean()),
+          (non_neg_integer() -> boolean())
+        ) ::
+          {map() | nil, [{:to_player, atom(), binary()}]}
+  def plan(guid, info, near?, occupied?) do
+    log = Map.get(info, :quests) || QuestLog.new()
+    want = Enum.find(@bars, &wanted?(&1, log, near?))
+    shown = if want && not occupied?.(want.shortcut_set), do: want
+    have = Map.get(info, :step_bar)
+
+    cond do
+      shown == have ->
+        {have, []}
+
+      true ->
+        hide =
+          if have && not occupied?.(have.shortcut_set),
+            do: [PlayerAuras.action_bar(guid, have.shortcut_set, 0)],
+            else: []
+
+        show =
+          if shown, do: [PlayerAuras.action_bar(guid, shown.shortcut_set, shown.set)], else: []
+
+        {shown, hide ++ show}
+    end
+  end
+
+  @doc """
+  The ActionBarShortcutSet the step bar shows in `slot`, or nil. Last of the sources a bar button is
+  read from (`Zone.Instance`, `bar_button`).
+  """
+  @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
+  def shown_bar(info, slot) do
+    case info && Map.get(info, :step_bar) do
+      %{shortcut_set: ^slot, set: set} -> set
+      _ -> nil
+    end
+  end
+
+  defp wanted?(bar, log, near?) do
+    QuestLog.objective_active?(log, bar.quest, bar.index) and near?.(bar.creature, bar.reach)
+  end
+end

@@ -18,6 +18,9 @@ defmodule BezgelorProtocol.Packets.World.ClientGroup do
   | 0x042E | ClientGroupLootRulesChange | group_id u64, rule 3, threshold rule 3, threshold 4, harvest 2 |
   | 0x044A | ClientGroupSendReadyCheck | group_id u64, message |
   | 0x0432 | ClientGroupMarkUnit | marker u32, unit_id u32 |
+  | 0x043E | ClientGroupMentor | group_id u64, mentee identity (`GroupLib.AcceptMentoring`) |
+  | 0x043B | ClientGroupCancelMentoring | group_id u64 (`GroupLib.CancelMentoring`) |
+  | 0x0439 | ClientGroupCloseMentoringDialog | group_id u64, identity (`GroupLib.CloseMentoringAOIDialog`) |
   | 0x0459 | ClientZoneMapPing | identity (the sender's own), position x, y, z (float32) |
   | 0x045F | ClientQuestShare | quest_id 15 bits |
   | 0x045E | ClientQuestShareResult | quest_id 15 bits (the client sends 0), accept 1 bit |
@@ -73,6 +76,22 @@ defmodule BezgelorProtocol.Packets.World.ClientGroup do
          {:ok, current, r} <- PacketReader.read_uint32(r),
          {:ok, changed, _r} <- PacketReader.read_uint32(r) do
       {:ok, %{group_id: group_id, target: target, current_flags: current, changed_flag: changed}}
+    end
+  end
+
+  # The mentoring messages aren't in NexusForever; their layouts are the client's pack
+  # functions (WildStar64 message table: 0x43E and 0x439 write 142 bits, a uint64 and an
+  # identity; 0x43B writes the uint64 alone).
+  defp do_read(op, r) when op in [:client_group_mentor, :client_group_close_mentoring_dialog] do
+    with {:ok, group_id, r} <- PacketReader.read_uint64(r),
+         {:ok, target, _r} <- read_identity(r) do
+      {:ok, %{group_id: group_id, target: target}}
+    end
+  end
+
+  defp do_read(:client_group_cancel_mentoring, r) do
+    with {:ok, group_id, _r} <- PacketReader.read_uint64(r) do
+      {:ok, %{group_id: group_id}}
     end
   end
 
