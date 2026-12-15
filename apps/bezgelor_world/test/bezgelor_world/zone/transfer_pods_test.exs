@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.TransferPodsTest do
   @moduledoc """
   Player reports 2377 and 2435 (#1797), "Reclaiming the Lower Levels" 5349 in the Abandoned XAS Research Cave:
-  the power controls the quest repairs stand behind a closed wall, and the Localized Matter Transfer Pods on its
+  the power controls the quest repairs stand in the sealed part, and the Localized Matter Transfer Pods on its
   two sides (Creature2 22819 and 22820, both captured) did nothing, as their activate spell is Activate only. Each
   pod now lands on the other's map marker (`objective_teleports.json`, WorldLocation2 16492 and 16491).
   """
