@@ -99,19 +99,4 @@ defmodule BezgelorWorld.Zone.ChallengePlainPressTest do
     _ = Instance.info(zone)
     assert count(zone, guid) == 1
   end
-
-  test "with challenge_event_starts off, a beacon counts nothing while Record Time is not running",
-       %{zone: zone, beacon: beacon} do
-    Application.put_env(:bezgelor_world, :challenge_event_starts, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_event_starts) end)
-
-    far = beside(beacon)
-    guid = join(zone, far, false)
-
-    Instance.activate_unit(zone, guid, beacon.entity.guid, :plain, 0)
-    Instance.player_moved(zone, guid, far, nil)
-    Instance.player_moved(zone, guid, beacon.entity.position, nil)
-    _ = Instance.info(zone)
-    assert count(zone, guid) == nil
-  end
 end
