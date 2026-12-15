@@ -400,12 +400,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   # `enter_zones` (designed reading of the client data, docs/design/designed-values.md, Public events):
-  # `config :bezgelor_world, event_enter_zones: false` leaves every `enter` objective to its place alone.
-  defp enter_zones(definition) do
-    if Application.get_env(:bezgelor_world, :event_enter_zones, true),
-      do: Map.get(definition, :enter_zones, %{}),
-      else: %{}
-  end
+  defp enter_zones(definition), do: Map.get(definition, :enter_zones, %{})
 
   defp idle_check(state, id, now, effect) do
     pe = get(state)
