@@ -222,7 +222,9 @@ b.definition = definition(
            # for nothing and never came back (reports 1720, 1859). Keep early credit for Project "Matron" (4417) as a fallback,
            # although her regular spawn now waits for the kill objective (report 2273). Designed; switch config
            # :bezgelor_world, event_early_kills: false.
-           'early_kills': [4423, 4449, 4450, 4417]})
+           # The Life-Overseer (4444) is the same: he stands from the Creche's step (4430) on, 35 m past the 1 m marker 48680
+           # of the search 4443 that opens his kill step; killed before a member stood on it, he never counted.
+           'early_kills': [4423, 4449, 4450, 4417, 4444]})
 
 # -- the encounters ---------------------------------------------------------------------------------------------------------
 # scale=1.0: retail damage on normal, not the dungeons' 0.08 (a bot-simulator stopgap, GitHub #169); the other shiphands keep 0.08.
