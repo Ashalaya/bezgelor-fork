@@ -1955,6 +1955,24 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @spec script_pose(map(), [{non_neg_integer(), {float(), float(), float()}, {float(), float(), float()}}], integer()) :: map()
   def script_pose(c, samples, now), do: script_pose(c, samples, now, [])
 
+  @doc """
+  Put a creature at `position` with the whole `rotation` (`{yaw, pitch, roll}`) at once (`/c place`). A unit
+  tipped over (pitch or roll) is put in the Free movement mode first: in the Walk mode the client applies the
+  yaw alone.
+  """
+  @spec place(map(), {float(), float(), float()}, {float(), float(), float()}) :: map()
+  def place(c, position, {_yaw, pitch, roll} = rotation) do
+    free = if abs(pitch) > 0.001 or abs(roll) > 0.001, do: [%{type: :set_mode, mode: @mode_free}], else: []
+
+    send_commands(c, free ++ [
+      %{type: :set_move_defaults, blend: false},
+      %{type: :set_position, position: position, blend: false},
+      %{type: :set_rotation, rotation: rotation, blend: false}
+    ])
+
+    c |> Map.put(:move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position, rotation: rotation}})
+  end
+
   @doc "`script_pose/3`; with `still: true` the unit is carried through the motion: its state is set to none, so it makes no movement of its own."
   def script_pose(c, [{_, position, look}], _now, opts) do
     rotation = look_rotation(position, look, c.entity.rotation)

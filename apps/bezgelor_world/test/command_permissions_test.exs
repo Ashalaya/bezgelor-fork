@@ -79,6 +79,8 @@ defmodule BezgelorWorld.CommandPermissionsTest do
       assert CommandPermissions.required(~w(loot pinata 10)) == "loot.pinata"
       assert CommandPermissions.required(~w(death)) == "characters.view"
       assert CommandPermissions.required(~w(death revive)) == "characters.revive"
+      assert CommandPermissions.required(~w(death god)) == "world.death_rules"
+      assert CommandPermissions.required(~w(death god off)) == "world.death_rules"
       assert CommandPermissions.required(~w(death mode retail)) == "world.death_rules"
       assert CommandPermissions.required(~w(death whatever)) == "world.death_rules"
       assert CommandPermissions.required(~w(item add 5)) == "characters.modify_items"

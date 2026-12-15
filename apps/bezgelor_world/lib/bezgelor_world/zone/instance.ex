@@ -2831,7 +2831,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_call({:death_admin, guid, action}, _from, state) do
     kill = fn s ->
-      damage_player(s, guid, (s.entities[guid] && s.entities[guid].health) || 0, nil)
+      apply_player_damage(s, guid, (s.entities[guid] && s.entities[guid].health) || 0, nil)
     end
 
     {reply, state} = DeathHooks.admin(state, guid, action, kill, &revive_fraction/4)
@@ -3088,7 +3088,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @impl true
   def handle_call({:leave, guid}, from, state) do
-    case handle_call({:leave_status, guid}, from, state) do
+    case handle_call({:leave_for_move, guid}, from, state) do
       {:reply, {:ok, entity, _airborne}, state} -> {:reply, {:ok, entity}, state}
       other -> other
     end
@@ -3101,7 +3101,16 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  def handle_call({:leave_status, guid}, _from, state) do
+  # `leave_status` is the logout and disconnect path (`BezgelorProtocol.Connection.leave_zone/1`), and where a
+  # player's god mode ends (`BezgelorWorld.GodMode`). A move to another zone is `leave/2`: the same drop
+  # (`leave_for_move`), which leaves god mode on, as it holds across zones.
+  def handle_call({:leave_status, guid}, from, state) do
+    reply = handle_call({:leave_for_move, guid}, from, state)
+    if match?({:reply, {:ok, _, _}, _}, reply), do: BezgelorWorld.GodMode.set(guid, false)
+    reply
+  end
+
+  def handle_call({:leave_for_move, guid}, _from, state) do
     case Map.get(state.entities, guid) do
       %Entity{type: :player} = entity ->
         airborne = BezgelorWorld.Zone.FallDamage.airborne?(state, guid)
@@ -3406,6 +3415,22 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_call({:activity, request}, _from, state) do
     {reply, state} = ActivityHooks.call(state, request, &script_effect/2)
     {:reply, reply, state}
+  end
+
+  # `/c script interrupt` (GM): the target's cast stops as if an interrupt got through its armor, whatever
+  # armor it has: the Moment of Opportunity, and a boss script hears it (a Protogames shield breaks).
+  def handle_call({:scripts, {:interrupt_target, guid}}, _from, state) do
+    with target when is_integer(target) <- get_in(state.player_info, [guid, :target]),
+         true <- Map.has_key?(state.zone_creatures.creatures, target) do
+      before = Map.get(state.creature_casters, target)
+      state = interrupt_creature_cast(state, target)
+
+      if Map.get(state.creature_casters, target) == before,
+        do: {:reply, {:error, :not_casting}, state},
+        else: {:reply, :ok, state}
+    else
+      _ -> {:reply, {:error, :no_target}, state}
+    end
   end
 
   def handle_call({:scripts, request}, _from, state) do
@@ -7520,7 +7545,19 @@ defmodule BezgelorWorld.Zone.Instance do
   defp fall_hit(state, guid, amount),
     do: damage_player(state, guid, amount, :falling, BezgelorWorld.Zone.FallDamage.health_mask())
 
+  # A player in god mode (`/c death god`, BezgelorWorld.GodMode) keeps its health whatever
+  # hits it: spells, swings, falls and scripted wipes. A GM's own `/c death kill` and the
+  # unstuck death go to apply_player_damage/6 and so still kill.
   defp damage_player(state, guid, amount, attacker, mask \\ 0, source \\ nil) do
+    if BezgelorWorld.GodMode.on?(guid) do
+      Logger.debug("[GodMode] #{guid} ignored #{amount} damage from #{inspect(attacker)}")
+      state
+    else
+      apply_player_damage(state, guid, amount, attacker, mask, source)
+    end
+  end
+
+  defp apply_player_damage(state, guid, amount, attacker, mask \\ 0, source \\ nil) do
     case Map.get(state.entities, guid) do
       %Entity{health: health} = entity when is_integer(health) and health > 0 ->
         case DuelHooks.health_after_hit(state, guid, attacker, max(health - amount, 0)) do
@@ -8572,7 +8609,7 @@ defmodule BezgelorWorld.Zone.Instance do
       # did not kill leaves nothing behind.
       state
       |> update_player_info(target, &Map.put(&1, :stuck_death, true))
-      |> damage_player(target, health, nil)
+      |> apply_player_damage(target, health, nil)
       |> update_player_info(target, &Map.delete(&1, :stuck_death))
     else
       {:error, reason} -> UnstuckHooks.refused(state, target, reason, landed: true)
