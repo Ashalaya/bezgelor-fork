@@ -988,6 +988,14 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # (`:all`) every unit in view range is marked, and at each tick (`:new`) a unit the player's client
   # has been sent (`CreatureViewers`) and was not marked since is: one that came into view, came
   # back into it, or that a mission opened since counts.
+  #
+  # Each marked unit is then made scannable (ServerPathScientistUnitScanParameters: the client's
+  # 0x1403ded30 sets the unit's scannable word +0x3754 and flags it for the activation rebuild). The
+  # Scientist scan activation (entry 89 or 90, 0x140570c90 through 0x140573dc0 and 0x140574b70) needs
+  # that word, and a unit whose Creature2 uiFlags has 0x80 with no AnimState prerequisite (the
+  # Celestion totems, #1016) is skipped by the mouse pick (0x1403a2290 through 0x14046c6a0) unless
+  # it has such a path activation: without it the player could not target it, and a scan takes the
+  # target. It goes after the scan info, which the rebuild reads and whose handler rebuilds nothing.
   defp mark_scannables(state, guid, mode) do
     with %{connection: connection} = info <- state.player_info[guid],
          %Entity{position: pos} <- state.entities[guid],
@@ -1005,6 +1013,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
         send_to(info, %W.ServerPathScientistAddCreatureInfoToCreature{
           unit_id: unit,
           path_scientist_creature_info_id: info_id
+        })
+
+        send_to(info, %W.ServerPathScientistUnitScanParameters{
+          unit_id: unit,
+          scan_reward_flags: 0,
+          scannable: true
         })
       end
 
