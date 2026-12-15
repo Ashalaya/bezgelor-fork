@@ -4532,6 +4532,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   quest; the tracker's `DrawQuestSpell`, "Use quest ability" under the quest),
   once for all its hidden objectives, and leaves with the last of them.
   Status: designed, client check pending.
+- **A quest step done in a form: Sylvan Test of Spirit (7023) puts the player
+  in vind form after the talk with Yaenna (#1075).** The quest text says "Speak
+  to Yaenna to be transformed" (step 12825, "Ask Yaenna to restore your vind
+  form"). The form is Spell4 36424 "Q7023 - Spirit Vind Disguise": a Disguise
+  as the Spirit Vind (33217) and an ActionBarSet of ActionBarShortcutSet 333,
+  which holds Sense (36715, the next step's SpellSuccess spell), Dig (38040)
+  and Jump Hover (37447). Nothing in the client data casts 36424; retail's
+  script did at the talk, so players kept their own look and had no vind bar.
+  The rule (`BezgelorWorld.Quest.StepForms`): a spell with a Disguise and an
+  ActionBarSet effect whose set holds the spell of a SpellSuccess objective `i` > 0 of a
+  quest is the quest's form from step `i` on; the player casts it on itself
+  when step `i - 1` is complete while the quest is Accepted, again on entering
+  a zone, and it is taken off when the quest is no longer Accepted (the last
+  dig makes it Achieved, or the quest is dropped). Over the client data the
+  rule finds this quest only. Designed: when the form goes (retail's "Leave
+  Vind", 38035, is only a RavelSignal to its script). Not modelled: Leave Vind,
+  and the Scent Trail units Sense summons (33496, 33498, 33499, one per open
+  dig) stay where they are put rather than lead to the Dig Spot.
+  Status: designed, client check pending.
 - **Designed link: Vital Harvest (6215), "Feed Famished Farmers at the Bingberry
   Distillery".** QuestObjective 9447 is ActivateEntity (data 0, count 6) on
   TargetGroup 3279, Famished Farmer 27490 and 27491, which have no activate

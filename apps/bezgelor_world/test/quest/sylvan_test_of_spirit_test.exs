@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Quest.SylvanTestOfSpiritTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog, ZoneAbilities}
+  alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog, StepForms, ZoneAbilities}
 
   @quest 7023
   @dig 38_040
@@ -30,6 +30,10 @@ defmodule BezgelorWorld.Quest.SylvanTestOfSpiritTest do
     {33_225, {2840.573, -920.4353, -2600.806}}
   ]
   @exile 167
+  # Spell4 36424 "Q7023 - Spirit Vind Disguise": Disguise as the Spirit Vind (33217) and
+  # ActionBarSet 333 (Sense, Dig, Jump Hover). Consort Yaenna (33221), where the talk step is done.
+  @vind_form 36_424
+  @yaenna_at {2671.258, -923.8444, -2436.083}
   # CastResult SpellPreRequisites.
   @prerequisites 0x11
 
@@ -115,6 +119,90 @@ defmodule BezgelorWorld.Quest.SylvanTestOfSpiritTest do
     end
   end
 
+  # Reports: "after Yaenna's transformation into a Vind the character's appearance does not
+  # change and the tracking spell is refused". The quest text says "Speak to Yaenna to be
+  # transformed"; the transformation is 36424, which nothing in the client data casts.
+  test "the Spirit Vind form is the form of the steps after the talk with Yaenna" do
+    assert [%{quest: @quest, index: 1, spell4_id: @vind_form, set: 333}] = StepForms.rules()
+
+    log = fn state, objectives ->
+      QuestLog.new([%{id: @quest, state: state, flags: 2, objectives: objectives, reset: nil}])
+    end
+
+    assert StepForms.wanted(log.(1, [0, 0, 0, 0, 0, 0])) == MapSet.new()
+    assert StepForms.wanted(log.(1, [1, 0, 0, 0, 0, 0])) == MapSet.new([@vind_form])
+    assert StepForms.wanted(log.(1, [1, 1, 1, 1, 0, 0])) == MapSet.new([@vind_form])
+    # The digs done (Achieved): the form goes.
+    assert StepForms.wanted(log.(2, [1, 1, 1, 1, 1, 1])) == MapSet.new()
+  end
+
+  describe "an Exile at Yaenna holding the quest, the talk not done" do
+    setup do
+      id = 74_000 + System.unique_integer([:positive])
+      MemoryStore.reset(id)
+      on_exit(fn -> MemoryStore.reset(id) end)
+
+      MemoryStore.save_quest(id, %{
+        id: @quest,
+        state: 1,
+        flags: 2,
+        objectives: [0, 0, 0, 0, 0, 0],
+        reset: nil
+      })
+
+      zone =
+        start_zone(world_id: 51, instance_id: 841_000 + System.unique_integer([:positive]))
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: @yaenna_at,
+          character: [level: 9, faction_id: @exile, race: 1]
+        )
+
+      collect_packets(200)
+      {:ok, id: id, zone: zone, guid: guid}
+    end
+
+    test "the talk with Yaenna puts the player in vind form with its bar, until the quest is dropped",
+         %{id: id, zone: zone, guid: guid} do
+      refute @vind_form in auras(zone, guid)
+
+      # TalkTo (QuestObjectiveType 3) Consort Yaenna.
+      Instance.quest_objective(zone, guid, 3, 33_221)
+
+      assert eventually(fn -> quest(id)[:objectives] == [1, 0, 0, 0, 0, 0] end, 2_000)
+
+      assert eventually(fn -> @vind_form in auras(zone, guid) end, 4_000),
+             "the talk step done puts the player under 36424"
+
+      # Its ActionBarSet: Sense, Dig and Jump Hover on the player's bar.
+      assert Enum.any?(collect_packets(300), &match?({:server_show_action_bar, _}, &1))
+
+      # Sense, the bar's first button (slot 0, index 0), casts and does the Sense step; its
+      # SummonCreature row for the first open dig puts that dig's Scent Trail unit (33496).
+      assert :cast ==
+               Instance.bar_button(zone, guid, %{
+                 set: 0,
+                 index: 0,
+                 target: 0,
+                 position: @yaenna_at,
+                 client_cast_id: 21
+               })
+
+      assert eventually(fn -> Enum.at(quest(id)[:objectives], 1) == 1 end, 5_000),
+             "Sense from the vind bar does the Sense step"
+
+      assert creatures_of(zone, 33_496, @yaenna_at, 10.0) != [],
+             "the Scent Trail of the first dig is put by the player"
+
+      Instance.quest_abandon(zone, guid, @quest)
+
+      assert eventually(fn -> @vind_form not in auras(zone, guid) end, 2_000),
+             "the form goes with the quest"
+    end
+  end
+
   describe "an Exile holding the quest with the three digs left" do
     setup do
       id = 74_000 + System.unique_integer([:positive])
@@ -184,6 +272,9 @@ defmodule BezgelorWorld.Quest.SylvanTestOfSpiritTest do
       assert quest(id)[:objectives] == [1, 1, 1, 0, 0, 0]
     end
   end
+
+  defp auras(zone, guid),
+    do: ((Instance.spell_state(zone, guid) || %{})[:auras] || []) |> Enum.map(& &1.spell4_id)
 
   defp press(zone, guid, client_cast_id) do
     Instance.cast_objective_ability(zone, guid, %{
