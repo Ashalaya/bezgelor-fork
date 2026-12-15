@@ -7231,12 +7231,23 @@ messages; everything below is ours.
   and modes Inactive 0 ... Active 3 are read from the client's Lua enum
   registration (`0x67ac55`, `0x67b1ae`); Success = 9 is inferred from the
   register holding it. Status: derived (Success to confirm in client).
-- **Scan targets:** creatures tagged `M<mission id>` that spawn in the
-  episode's world, else creatures within 600 units of the mission place whose
-  name holds the title's first capitalised word (then the summary's).
-  Where: `path_mission_targets.py`. Status: derived / guess per mission
-  (labelled in the JSON).
-- **Scanning:** with the scanbot (a passive pet that follows) out, the
+- **Scan targets:** creatures tagged `M<mission id>` in the client's table that spawn
+  in the episode's world (derived), plus the archived ones. With no tag, the archived
+  list takes the place of the name guess: where Jabbithole's database recorded a
+  mission's creatures (`scan_targets_reference.json`), every one of them has a spawn in
+  our data, and enough of them for the mission's scans (five for a Scan, the
+  checklist's entries for the other kinds; a unit is scanned once a visit) stand within
+  600 units of the mission place, the mission counts exactly that list (reference). The
+  distance is there because the archive names a creature by name, so its id can be a
+  namesake's elsewhere: 709's list is three control panels a kilometre or more away,
+  not its four puzzle buttons. Otherwise the list is the name guess plus the archived
+  ones: creatures within 600 units of the mission place whose name holds the title's
+  first capitalised word (then the summary's). Result: 113 of 245 scan missions use the
+  archive alone, 60 of them change, and 390 name-guessed targets no longer count; 41
+  with an archive keep the guess. Moodie Mojo (1725) counts only its Darkloam Totem
+  (31161), not the Moodie drums, masks and corpses. Where: `path_mission_targets.py`
+  (the rule). Status: reference, derived or guess per mission (labelled in the JSON).
+- **Scanning** (which units count: Scan targets above): with the scanbot (a passive pet that follows) out, the
   player's target is scanned when it is a scan target within the profile's
   maxSeekDistance (30), taking scanTimeMS (3.2 s), then minCooldownTimeMs
   (5 s) cooldown; each unit once per player per session; Scan missions +20%

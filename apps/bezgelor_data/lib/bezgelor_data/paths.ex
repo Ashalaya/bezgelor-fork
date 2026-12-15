@@ -373,9 +373,11 @@ defmodule BezgelorData.Paths do
   end
 
   @doc """
-  Creature2 ids a scan-type mission (Scan, ScanChecklist, FieldStudy, SpecimenSurvey) counts: the
-  derived targets (`path_mission_targets.json`) and the ones Jabbithole recorded for the mission
-  (`scan_targets_reference.json`, `tools/ground_truth/jabbithole_scan_targets.py`).
+  Creature2 ids a scan-type mission (Scan, ScanChecklist, FieldStudy, SpecimenSurvey) counts. The
+  generator (`tools/tbl_extractor/path_mission_targets.py`) decides them: the creatures the client's
+  table tags with the mission; with no tag, the ones Jabbithole recorded for it
+  (`scan_targets_reference.json`, `tools/ground_truth/jabbithole_scan_targets.py`) exactly, when enough of
+  them stand near the mission; otherwise a name guess. A tagged or guessed list gains the recorded ones.
   """
   @spec scan_targets(non_neg_integer()) :: [non_neg_integer()]
   def scan_targets(mission_id), do: get_in(targets(), [:scans, mission_id, :creatures]) || []
@@ -385,9 +387,9 @@ defmodule BezgelorData.Paths do
   def scan_reference(mission_id), do: Map.get(scan_references(), mission_id, [])
 
   @doc """
-  How a scan mission's derived targets were found (`derived`, or `guess (name holds 'X')`: the tables
-  link no creature to a scan mission, see `tools/tbl_extractor/path_mission_targets.py`), or nil. The
-  creatures Jabbithole recorded for it (`scan_reference/1`) are reference.
+  How a scan mission's targets were found: `reference (Jabbithole archive)` (the archived list, see
+  `scan_targets/1`), `derived`, or `guess (name holds 'X')` (the tables link no creature to a scan
+  mission, see `tools/tbl_extractor/path_mission_targets.py`), or nil.
   """
   @spec scan_basis(non_neg_integer()) :: String.t() | nil
   def scan_basis(mission_id), do: get_in(targets(), [:scans, mission_id, :basis])
@@ -478,13 +480,12 @@ defmodule BezgelorData.Paths do
           scans:
             Map.new(data["scans"], fn {k, v} ->
               id = String.to_integer(k)
-              reference = scan_reference(id)
 
               {id,
                %{
                  type: v["type"],
                  object: v["object"],
-                 creatures: Enum.uniq(v["creatures"] ++ reference),
+                 creatures: v["creatures"],
                  basis: v["basis"]
                }}
             end),
