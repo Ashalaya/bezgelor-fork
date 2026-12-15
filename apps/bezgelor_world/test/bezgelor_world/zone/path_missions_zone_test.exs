@@ -474,6 +474,34 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert ending_reason(ending) == {169, 9}, inspect(hit)
       assert %{completed: true} = await_mission(@chua)
     end
+
+    @tag :terrain
+    test "the attackers of wave one stand on the terrain, none under it" do
+      id = 9_101_105
+
+      {zone, guid} =
+        start(0, id, 483, position: @chua_place, faction_id: @dominion, level: 13)
+
+      Instance.path_mission(zone, guid, {:start_holdout, @chua})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      attackers =
+        for c <- Instance.creatures_in_range(zone, @chua_place, 60.0),
+            c.entity.creature_id not in [nil, 0, @koree],
+            BezgelorData.Paths.holdout_for_beacon(c.entity.creature_id) == nil,
+            do: c.entity.position
+
+      assert attackers != []
+
+      under =
+        for {x, y, z} <- attackers,
+            h = BezgelorData.Terrain.height_at(483, x, z),
+            is_number(h),
+            y < h - 0.5,
+            do: {Float.round(y * 1.0, 1), Float.round(h * 1.0, 1)}
+
+      assert under == [], "attackers stand under the ground (y, terrain): #{inspect(under)}"
+    end
   end
 
   describe "Soldier beacons: Assassinate, Demolition, Rescue, SWAT (PathHooks)" do

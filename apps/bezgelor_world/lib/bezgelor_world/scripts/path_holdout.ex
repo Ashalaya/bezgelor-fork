@@ -240,7 +240,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       spawns =
         for {creature, pos} <- Enum.zip(creatures, positions),
-            do: {:spawn, creature, pos, own_level(%{tag: :wave, aggro: true}, creature)}
+            do: {:spawn, creature, pos, own_level(%{tag: :wave, aggro: true, ground: true}, creature)}
 
       boss = Holdout.boss_wave?(s.plan, s.wave)
       s = %{s | wave: s.wave + 1, mode: :active, wave_at: now}
