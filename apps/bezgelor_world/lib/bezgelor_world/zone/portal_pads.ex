@@ -104,7 +104,8 @@ defmodule BezgelorWorld.Zone.PortalPads do
   Throg's Lair In and Out, 14032 and 17855: retest F1 round 2, walked through and not used); so does
   an instance portal whose entrance in the instance data names one (Stormtalon's Lair In, 23700, the
   same portal model). A `wide_trigger_radius` is taken before both while `wide_portal_triggers` is on
-  (`wide_triggers?/0`): Morek Throg's Lair Out (17855), report 1809, walked through 2.6-3.6 m from its centre.
+  (`wide_triggers?/0`): Morek Throg's Lair Out (17855), report 1809, walked through 2.6-3.6 m from its centre, and
+  In (14032), report 2690, used from 2.8 m.
   """
   @spec radius_of(non_neg_integer()) :: float()
   def radius_of(creature_id) do

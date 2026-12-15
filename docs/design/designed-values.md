@@ -5975,10 +5975,15 @@ script.
   2.6, 3.4 and 3.6 m from the centre and never used it (the reporter twice at 3.6 m, two minutes before the
   report). 4.0 m takes every logged pass. The drawn size is still not decoded (display 23695,
   Instance_Vortex_BLU.m3): 4.0 m is a guess sized to the players' own steps. The arrival in the lair (28399) is 48 m away; nothing else stands
-  within 20 m. The way in (14032) keeps 1.5 m: its players all got through on a later step. A pass is now logged
+  within 20 m. The way in (14032) kept 1.5 m until report 2690 (next entry). A pass is now logged
   up to 2 m outside a trigger wider than 4 m. Switch: `config :bezgelor_world, :wide_portal_triggers, false` puts
   the way out back to 1.5 m. Where: transport_ships.json `wide_trigger_radius`, `PortalPads.radius_of/1`.
   Status: designed (guess, from production steps).
+- **Morek Throg's Lair In (14032) takes the way out's 4.0 m trigger** (2026-12-15, report 2690 on 1.2.3, "The Final
+  Showdown" 3930: the portal does nothing). The reporter stood 2.8 m from its centre, outside the 1.5 m above; the portal
+  is the way out's model (display 26282). Arriving players are not caught: the way out lands 17 m away (13038). The same
+  switch puts it back to 1.5 m. Where: transport_ships.json `wide_trigger_radius`, `morek_lair_out_test.exs`.
+  Status: designed (guess, from one report and the way out's).
 - **Stormtalon's Lair In (23700) is used from where players stand, 2.5 m round (5592.87, -1005.37, -1783.6),
   as well as within 1.5 m of its unit's centre** (2026-12-06, reports 418 and 837: "You cannot walk into
   Stormtalon's Lair from the portal"). The unit stands at the retail capture's place (5597.3, -997.7, -1787.3);
