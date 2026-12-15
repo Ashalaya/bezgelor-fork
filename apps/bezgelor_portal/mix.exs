@@ -77,6 +77,7 @@ defmodule BezgelorPortal.MixProject do
       {:bezgelor_auth, in_umbrella: true},
       {:bezgelor_realm, in_umbrella: true},
       {:bezgelor_world, in_umbrella: true},
+      {:bezgelor_bots, in_umbrella: true},
       {:bezgelor_data, in_umbrella: true},
 
       # Authentication & Security

@@ -187,6 +187,7 @@ defmodule BezgelorPortalWeb.Layouts do
                 <hr class="my-1 border-base-300" />
                 <li><a href="/settings">Account Settings</a></li>
                 <li><a href="/settings/totp/setup">Two-Factor Auth</a></li>
+                <li><a href="/settings/bots">Bot Programs</a></li>
                 <hr class="my-1 border-base-300" />
                 <li><a href="/logout">Log out</a></li>
               </ul>
@@ -287,6 +288,7 @@ defmodule BezgelorPortalWeb.Layouts do
           links={[
             %{href: "/admin/server", label: "Server Operations", permission: "server.view_logs"},
             %{href: "/admin/notices", label: "Login Notices", permission: "events.broadcast_message"},
+            %{href: "/admin/bots", label: "Player Bots", permission: "bots.manage"},
             %{href: "/admin/instances", label: "Zone Instances", permission: "server.view_logs"},
             %{href: "/admin/matching", label: "Group Finder", permission: "server.view_logs"},
             %{href: "/admin/scripts", label: "Zone Scripts", permission: "server.view_logs"},

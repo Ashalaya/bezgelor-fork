@@ -1,0 +1,228 @@
+defmodule BezgelorPortalWeb.Admin.BotsLive do
+  @moduledoc """
+  Admin LiveView for player bots (`BezgelorBots`, docs/design/bot-link.md): the switch that sends them all home, who is
+  in the world and for whom, what one bot's program says it is doing, and the keys that work. Every action is audit
+  logged. Refreshes every 5 s.
+  """
+  use BezgelorPortalWeb, :live_view
+
+  alias BezgelorDb.{Authorization, BotKeys}
+
+  @shown 200
+
+  @impl true
+  def mount(_params, _session, socket) do
+    if connected?(socket), do: :timer.send_interval(5_000, self(), :refresh)
+    {:ok, socket |> assign(page_title: "Player Bots", selected: nil) |> refresh(), layout: {BezgelorPortalWeb.Layouts, :admin}}
+  end
+
+  @impl true
+  def handle_info(:refresh, socket), do: {:noreply, refresh(socket)}
+
+  defp refresh(socket) do
+    status = BezgelorBots.status()
+    online = if status, do: Enum.sort_by(status.online, & &1.name), else: []
+    selected = socket.assigns.selected
+
+    assign(socket,
+      status: status,
+      online: Enum.take(online, @shown),
+      tiers: Enum.frequencies_by(online, & &1.tier),
+      count: length(online),
+      owners: online |> Enum.uniq_by(& &1.owner) |> length(),
+      keys: BotKeys.list_active(BezgelorCore.Realm.id()),
+      detail: selected && BezgelorBots.bot(selected)
+    )
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold">Player Bots</h1>
+          <p class="text-base-content/70">
+            Characters played by programs over Bot Link. Everybody sees [bot] after their names.
+          </p>
+        </div>
+        <button
+          :if={@status && @status.on}
+          id="switch-off"
+          type="button"
+          class="btn btn-error"
+          phx-click="switch"
+          phx-value-to="off"
+          data-confirm="Log every bot out now, and let none in until switched on again?"
+        >
+          Switch all bots off
+        </button>
+        <button :if={@status && !@status.on} id="switch-on" type="button" class="btn btn-primary" phx-click="switch" phx-value-to="on">
+          Let bots in again
+        </button>
+      </div>
+
+      <div :if={@status == nil} id="no-bots" class="alert">
+        This server runs without bots (BOTS is not on in its settings).
+      </div>
+
+      <div :if={@status && !@status.on} id="switched-off" class="alert alert-warning">
+        Bots are switched off until somebody lets them in again, or the server restarts.
+      </div>
+
+      <div :if={@status} class="card bg-base-100 shadow">
+        <div class="card-body">
+          <h2 class="card-title">In the world</h2>
+          <p id="counts">
+            {@count} of {@status.limits.total} bots, of {@owners} owners; {@status.waiting} wait to enter.
+            Near people: {@tiers["hot"] || 0}, awake alone: {@tiers["warm"] || 0}, parked: {@tiers["parked"] || 0}.
+          </p>
+          <p :if={@count > length(@online)} class="text-sm text-base-content/70">The first {length(@online)} by name are shown.</p>
+          <div :if={@online != []} class="overflow-x-auto">
+            <table id="online-bots" class="table table-sm">
+              <thead>
+                <tr>
+                  <th>Bot</th>
+                  <th>Owner</th>
+                  <th>World</th>
+                  <th>Activity</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr :for={bot <- @online}>
+                  <td><a href={"/admin/characters/#{bot.character_id}"} class="link link-hover">{bot.name}</a></td>
+                  <td><a href={"/admin/users/#{bot.owner}"} class="link link-hover">Account {bot.owner}</a></td>
+                  <td>{bot.world || "entering"}</td>
+                  <td><span class="badge badge-sm">{bot.tier}</span></td>
+                  <td class="text-right">
+                    <button type="button" class="btn btn-ghost btn-xs" phx-click="show" phx-value-id={bot.character_id}>Details</button>
+                    <button type="button" class="btn btn-ghost btn-xs text-error" phx-click="log_out" phx-value-id={bot.character_id}>
+                      Log out
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div :if={@detail} id="bot-detail" class="card bg-base-100 shadow">
+        <div class="card-body">
+          <div class="flex justify-between">
+            <h2 class="card-title">{@detail.self.name}</h2>
+            <button type="button" class="btn btn-ghost btn-sm" phx-click="hide">Close</button>
+          </div>
+          <p>
+            Level {@detail.self.level} {@detail.self.class}, {health(@detail.self)}, at {position(@detail.self.pos)} in world {@detail.self.world}.
+            In the world for {div(@detail.online_s, 60)} min; its program is {if @detail.attached, do: "connected", else: "gone"}.
+          </p>
+          <h3 class="font-semibold">What its program says it is doing</h3>
+          <p :if={@detail.traces == []} class="text-base-content/50">Nothing</p>
+          <ul :if={@detail.traces != []} id="traces" class="text-sm font-mono">
+            <li :for={line <- @detail.traces}>{line}</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card bg-base-100 shadow">
+        <div class="card-body">
+          <h2 class="card-title">Keys that work</h2>
+          <p :if={@keys == []} class="text-base-content/50">None</p>
+          <div :if={@keys != []} class="overflow-x-auto">
+            <table id="keys" class="table table-sm">
+              <thead>
+                <tr>
+                  <th>Program</th>
+                  <th>Owner</th>
+                  <th>Last used</th>
+                  <th>Until</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr :for={key <- @keys}>
+                  <td>{key.name}</td>
+                  <td><a href={"/admin/users/#{key.account_id}"} class="link link-hover">Account {key.account_id}</a></td>
+                  <td>{time(key.last_used_at)}</td>
+                  <td>{time(key.expires_at)}</td>
+                  <td class="text-right">
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs text-error"
+                      phx-click="revoke"
+                      phx-value-id={key.id}
+                      data-confirm={"Revoke the key #{key.name}? Its bots leave the world at once."}
+                    >
+                      Revoke
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  @impl true
+  def handle_event("show", %{"id" => id}, socket), do: {:noreply, with_id(id, socket, &(socket |> assign(selected: &1) |> refresh()))}
+  def handle_event("hide", _params, socket), do: {:noreply, socket |> assign(selected: nil) |> refresh()}
+
+  def handle_event("switch", %{"to" => to}, socket) when to in ["on", "off"] do
+    case BezgelorBots.switch(to == "on") do
+      :ok ->
+        log(socket, "bots.switch_#{to}", "server", nil)
+        {:noreply, socket |> put_flash(:info, if(to == "on", do: "Bots may enter again", else: "Every bot is logging out")) |> refresh()}
+
+      {:error, :not_running} ->
+        {:noreply, socket |> put_flash(:error, "This server runs without bots") |> refresh()}
+    end
+  end
+
+  def handle_event("log_out", %{"id" => id}, socket) do
+    {:noreply,
+     with_id(id, socket, fn id ->
+       BezgelorBots.kick(id)
+       log(socket, "bots.log_out", "character", id)
+       socket |> put_flash(:info, "The bot is logging out") |> refresh()
+     end)}
+  end
+
+  def handle_event("revoke", %{"id" => id}, socket) do
+    {:noreply,
+     with_id(id, socket, fn id ->
+       case BotKeys.revoke(:any, id) do
+         {:ok, key} ->
+           log(socket, "bots.revoke_key", "account", key.account_id, %{key_id: id, name: key.name})
+           socket |> put_flash(:info, "Key revoked") |> refresh()
+
+         {:error, :not_found} ->
+           socket |> put_flash(:error, "That key is gone already") |> refresh()
+       end
+     end)}
+  end
+
+  defp with_id(id, socket, fun) do
+    case Integer.parse(id) do
+      {id, ""} -> fun.(id)
+      _ -> socket
+    end
+  end
+
+  defp log(socket, action, type, id, details \\ %{}),
+    do: Authorization.log_action(socket.assigns.current_account, action, type, id, details)
+
+  defp health(%{dead: true}), do: "dead"
+  defp health(%{hp: hp}) when is_number(hp), do: "#{round(hp * 100)}% health"
+  defp health(_self), do: "health unknown"
+
+  defp position([x, y, z]), do: "#{round(x)}, #{round(y)}, #{round(z)}"
+  defp position(_), do: "an unknown place"
+
+  defp time(nil), do: "never"
+  defp time(at), do: Calendar.strftime(at, "%Y-%m-%d %H:%M UTC")
+end
