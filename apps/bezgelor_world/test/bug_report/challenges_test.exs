@@ -74,7 +74,7 @@ defmodule BezgelorWorld.BugReport.ChallengesTest do
     zone = start_zone()
     player = session(zone)
     now = System.system_time(:millisecond)
-    # Two steps of 0.4, as weighted kills make (`Challenge`, `step/4`).
+    # Two steps with a fraction, as weighted kills make (`Challenge`, `step/4`).
     {s, _} = Challenge.activate(%Challenge{}, @gronyx, now, %{force: true})
     {s, _} = Challenge.progress(s, @gronyx, 0.4, now)
     {s, _} = Challenge.progress(s, @gronyx, 0.4, now)

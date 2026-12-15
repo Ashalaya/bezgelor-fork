@@ -146,7 +146,7 @@ defmodule BezgelorWorld.PublicEvent.Commands do
 
   def challenge(_args, _zone, _guid), do: @challenge_usage
 
-  # A Combat challenge's count is weighted (a Fodder kill 0.4): whole numbers without ".0".
+  # A Combat challenge's count is weighted (a Fodder kill 0.38 at the default scale): whole numbers without ".0".
   defp count_text(n) when is_float(n) and n == trunc(n), do: Integer.to_string(trunc(n))
   defp count_text(n) when is_float(n), do: :erlang.float_to_binary(n, decimals: 2)
   defp count_text(n), do: to_string(n)

@@ -27,9 +27,10 @@ defmodule BezgelorWorld.CreatureProperties do
   and Aethros (137,250) exactly. The 14 is in no client table; it is fitted from
   the captures (docs/design/semantic-registry.md, "Creature max health").
 
-  Only BaseHealth and Stamina take their override: the other override
-  properties (interrupt armor, move speed, recharge times, ...) are not yet
-  checked against retail and keep the default (#240).
+  Of these defaults only BaseHealth and Stamina take their override: the other
+  override properties (interrupt armor, move speed, recharge times, ...) are not
+  yet checked against retail and keep the default (#240). `own_value/2` gives
+  any override; a Combat challenge kill reads XpMultiplier (131) with it.
   """
 
   alias BezgelorData.{Derived, Store}

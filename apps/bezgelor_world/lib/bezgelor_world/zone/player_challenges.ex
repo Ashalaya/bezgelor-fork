@@ -167,10 +167,11 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   The weight of a kill of `creature_id` at `level` for a Combat challenge: the creature's XpMultiplier
   (UnitProperty2 131: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2, from
   its Creature2Difficulty, Tier and ArcheType), or its own value in Creature2OverrideProperties: a
-  Vishal-Dagh Alpha, a Superior with 0.4 of its own, counted 0.4 in a retail recording of Bleeder of the
+  Vishal-Dagh Alpha, a Superior with 0.4 of its own, weighed 0.4 in a retail recording of Bleeder of the
   Pack (docs/design/designed-values.md). `Challenge.weight_per_count/1` is the challenge's scale and
   `Challenge`, `step/4`, says what it counts. nil when the creature is unknown, has difficulty 0 (no
-  Creature2Difficulty row) or an XpMultiplier of 0 (Creature2ArcheType 3, critters, and 27).
+  Creature2Difficulty row) or an XpMultiplier of 0 (Creature2ArcheType 3, critters, and 27, or its own
+  value).
   """
   @spec kill_weight(non_neg_integer(), pos_integer() | nil) :: float() | nil
   def kill_weight(creature_id, level) do

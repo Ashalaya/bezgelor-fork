@@ -1,13 +1,16 @@
 {
  "_comment": [
   "The XpMultiplier (UnitProperty2 131) that is one of a Combat challenge's count (BezgelorWorld.Challenge.weight_per_count/1).",
-  "A kill counts the creature's XpMultiplier over this number. The retail server had a goal of its own for each challenge,",
-  "and no client table gives it: the HUD of retail recordings shows it, as a percentage of the medal being worked on.",
+  "A kill counts the creature's XpMultiplier over this number. In retail recordings it differs from challenge to challenge,",
+  "and no client table was found that gives it: it is fitted to the HUD, which shows the percentage of the medal being worked on.",
   "A challenge not listed here has 0.52 (docs/design/designed-values.md, Challenges).",
   "Each number is fitted to the percentages one recording shows kill by kill, with the creatures named by the target frame or",
-  "the name plate, through the client's own arithmetic (WildStar64.exe 0x14048f9f0) and the tiers of Challenge.tbl: so it is",
-  "derived, not read. `basis` gives the readings and the range that fits.",
-  "Add a challenge when a retail recording shows its percentage after kills of known creatures."
+  "the name plate, through the client's own arithmetic (WildStar64.exe 0x14048f9f0) and the tiers of ChallengeTier.tbl: so it is",
+  "derived, not read. `basis` gives the readings and the range that fits. The client cannot draw the readings of 77, 211, 459",
+  "and 487 from those tiers, which points to other goals on the retail server; their numbers are the nearest.",
+  "tools/research/challenge_kill_scales.py holds the runs and finds the ranges; its --check fails when a number is outside its range.",
+  "BezgelorWorld.ChallengeKillWeightsTest replays one run of each challenge with the number kept. Add a challenge, with its run",
+  "there, when a retail recording shows its percentage after kills of known creatures."
  ],
  "challenges": [
   {
@@ -78,7 +81,7 @@
    "name": "Snoglug Squasher",
    "weight_per_count": 0.605,
    "provenance": "derived",
-   "basis": "Retail recording: Mirta, 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=6165. The HUD showed 21% on a Marshgrass Snoglug (Challenger), 56% on a Marshgrass Slimer (Superior), 75% on three Marshpond Snoglugs (Minion) at once. Of the scales tried in steps of 0.005, 0.595 to 0.605 give the last two, with 19% to 21% for the first."
+   "basis": "Retail recording: Mirta, 2018-11-26, https://www.youtube.com/watch?v=7PPZYyBOtfk&t=6165. The HUD showed 21% on a Marshgrass Snoglug (Challenger), 56% on a Marshgrass Slimer (Superior), 75% on three Marshpond Snoglugs (Minion) at once. Of the scales tried in steps of 0.005, 0.605 gives the last two, with 19% for the first."
   },
   {
    "id": 459,
@@ -92,7 +95,7 @@
    "name": "Fell the Forge Thralls",
    "weight_per_count": 0.785,
    "provenance": "derived",
-   "basis": "Retail recording: FlamingGnats, 2018-10-24, https://www.youtube.com/watch?v=ClWySlrnkuU&t=1913. The HUD showed 12% of bronze on one Forge Thrall (Minion). Of the scales tried in steps of 0.005, one reading: 0.715 to 0.855 come nearest (11%). Mirta, 2018-10-07, https://www.youtube.com/watch?v=ton8YvqSm3g&t=2446, shows 17 to 19 points of silver on single Thralls, 0.79 to 0.88."
+   "basis": "Retail recording: FlamingGnats, 2018-10-24, https://www.youtube.com/watch?v=ClWySlrnkuU&t=1913. The HUD showed 12% of bronze on one Forge Thrall (Minion). Of the scales tried in steps of 0.005, one reading: 0.615 to 0.855 come nearest (11% or 13%). Mirta, 2018-10-07, https://www.youtube.com/watch?v=ton8YvqSm3g&t=2446, shows 17 to 19 points of silver on single Thralls, 0.79 to 0.88. The number kept lies in the first range, just under the second."
   },
   {
    "id": 520,
@@ -113,7 +116,7 @@
    "name": "Face Off",
    "weight_per_count": 0.525,
    "provenance": "derived",
-   "basis": "Retail recording: FlamingGnats, 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=836. The HUD showed 16% of bronze on two Derelict Silo Squirgs (Fodder) at once, 32% on an Overseer (Grunt), 39% on another Squirg. Of the scales tried in steps of 0.005, 0.505 to 0.545 give the last two, with 12% for the first."
+   "basis": "Retail recording: FlamingGnats, 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=836. The HUD showed 16% of bronze on two Derelict Silo Squirgs (Fodder, levels 33 and 34) at once, 32% on an Overseer (Grunt), 39% on another Squirg. Of the scales tried in steps of 0.005, 0.505 to 0.55 give the last two, with 12% for the first."
   }
  ]
 }

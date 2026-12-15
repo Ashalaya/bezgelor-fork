@@ -146,9 +146,9 @@ defmodule BezgelorWorld.Challenge do
   end
 
   @doc """
-  The XpMultiplier that is one of Combat challenge `id`'s count. The retail server had a goal of its
-  own for each challenge, which no client table gives: those that a recording shows are in
-  `apps/bezgelor_data/priv/data/designed_challenge_kill_scales.json`; any other has #{@weight_per_count}.
+  The XpMultiplier that is one of Combat challenge `id`'s count. In retail recordings it differs from
+  challenge to challenge, and no client table was found that gives it: those that a recording shows are
+  in `apps/bezgelor_data/priv/data/designed_challenge_kill_scales.json`; any other has #{@weight_per_count}.
   """
   @spec weight_per_count(non_neg_integer()) :: float()
   def weight_per_count(id), do: Map.get(kill_scales(), id, @weight_per_count)
@@ -242,7 +242,7 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
-  @doc "Build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
+  @doc "Read the kill scales and build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
   @spec warm() :: :ok
   def warm do
     durations()
@@ -251,6 +251,7 @@ defmodule BezgelorWorld.Challenge do
     area_index()
     creature_groups(0)
     activate_index()
+    kill_scales()
     :ok
   end
 
@@ -673,7 +674,8 @@ defmodule BezgelorWorld.Challenge do
           id: id,
           type: info.type,
           target_group_id: info.target,
-          current_count: if(run, do: trunc(run.count), else: 0),
+          # (Not above the goal sent: a kill can pass it, and the next medal takes another kill.)
+          current_count: if(run, do: min(trunc(run.count), goal(info, tier)), else: 0),
           goal_count: goal(info, tier),
           objective_completion: objective_completion(info, run),
           current_tier: tier,
@@ -940,7 +942,7 @@ defmodule BezgelorWorld.Challenge do
 
   defp step(_info, _run, _what, _ctx), do: 1
 
-  # A kill gives a Combat challenge one medal at most, also when its count passes two goals: the next
+  # A weighted kill gives one medal at most, also when the count passes two goals: the next
   # kill gives the next one, and the HUD stays at 100% until then (Lifeglade Kills 520 and Bleeder of
   # the Pack 50 in retail recordings, docs/design/designed-values.md).
   defp medals(%{type: @type_combat}, {:kill, _, _}), do: 1
@@ -1255,9 +1257,9 @@ defmodule BezgelorWorld.Challenge do
       run ->
         info = info(id)
 
-        # (Weighted kills add fractions: rounded so that a float error does not hold back a tier, as
-        # ten steps of 0.4 make 4 and not 3.9999999999999996.)
-        count = if is_float(run.count + n), do: Float.round(run.count + n, 6), else: run.count + n
+        # (Weighted kills add fractions such as 0.5 / 3.75. A sum next to a whole number is that number,
+        # so that a float error does not hold back a tier: thirty Grunts make 4 of Arachnicide's 4.)
+        count = whole(run.count + n)
 
         if info.time_tiered do
           if count >= goal(info, 0) do
@@ -1287,6 +1289,10 @@ defmodule BezgelorWorld.Challenge do
         end
     end
   end
+
+  # The goals are whole numbers.
+  defp whole(n) when is_float(n) and abs(n - round(n)) < 1.0e-6, do: round(n) / 1
+  defp whole(n), do: n
 
   defp run_tier(s, id), do: s.active[id].tier
 

@@ -1,9 +1,10 @@
 defmodule BezgelorWorld.ChallengeKillWeightsTest do
   @moduledoc """
   A kill counts for a Combat challenge that is not time-tiered by the creature's XpMultiplier over the
-  challenge's own scale (`designed_challenge_kill_scales.json`), and gives one medal at most. The runs
-  below are retail recordings read kill by kill: what the HUD showed after each kill, with the creatures
-  the target frame or the name plate named. A challenge with flags 0x20 and 0x80 counts every kill as 1,
+  challenge's own scale (`designed_challenge_kill_scales.json`), and gives one medal at most. The
+  recorded runs below are retail recordings read kill by kill, with the creatures the target frame or
+  the name plate named. The values expected are what the client draws from this server's numbers; a
+  comment gives the recording's reading where it differs. A challenge with flags 0x20 and 0x80 counts every kill as 1,
   as five recorded runs show, and one whose HUD draws CurrentCount (flag 0x40 or 0x100, or a goal of 1)
   gains at least 1 per kill (docs/design/designed-values.md).
   """
@@ -66,9 +67,9 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
 
   # WildStar64.exe 0x14048f9f0, in single precision and cut.
   defp drawn(%{objective_completion: oc, goal_count: goal, current_tier: t, tier_goals: goals}) do
-    final = List.last(goals)
-    before = f(if(t == 0, do: 0, else: Enum.at(goals, t - 1)) / final)
-    part = f(f(f(oc * f(0.01)) - before) / f(f(goal / final) - before))
+    inverse = f(1 / List.last(goals))
+    before = f(if(t == 0, do: 0, else: Enum.at(goals, t - 1)) * inverse)
+    part = f(f(f(oc * f(0.01)) - before) / f(f(goal * inverse) - before))
     trunc(f(min(max(part, 0.0), 1.0) * 100))
   end
 
@@ -144,6 +145,14 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
     end
   end
 
+  test "kills that make exactly a goal give its medal" do
+    # Arachnicide (goal 4, a Grunt counts 0.5 / 3.75): the thirtieth Grunt, not the thirty-first.
+    assert [{0, 96}, :done] = 252 |> hud(List.duplicate(24_057, 30)) |> Enum.take(-2)
+
+    # Blackheart Annihilator (430, 5/10/20, default scale): a Challenger, two Grunts and two Minions make 5.
+    assert List.last(hud(430, [27_456, 27_461, 27_461, 27_669, 27_669])) == {1, 0}
+  end
+
   test "a kill that passes a goal sends TierAchieved once, for the next medal" do
     {s, _} = slay(running(520), 520, @glider)
     {s, out} = slay(s, 520, @glider)
@@ -153,9 +162,43 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
     assert Enum.filter(results(out), &match?({9, _}, &1)) == [{9, 1}]
   end
 
+  test "the count sent does not pass the goal sent" do
+    # 274 "Greystone Rumble": its goals are all 0, so each kill gives a medal and the goal sent is 1.
+    {s, _} = slay(running(274), 274, 13_008)
+    {s, _} = slay(s, 274, 13_008)
+    assert %{current_tier: 2, current_count: 1, goal_count: 1} = Challenge.entry(s, 274, 1_000)
+  end
+
   test "the GM command still passes several tiers at once" do
     {s, _} = Challenge.progress(running(520), 520, 5, 1_000)
     assert s.active[520].tier == 2
+  end
+
+  test "every other listed scale: what the client draws in its recorded run" do
+    # What the client draws from this server's numbers; the recording's readings in the comments.
+    runs = [
+      # 14, 45 on two more; bronze and 64 of silver; silver and 77 of gold.
+      {178, [19_892, 19_892, 19_892, 61_869, 61_869],
+       [{0, 14}, {0, 29}, {0, 45}, {1, 64}, {2, 70}]},
+      # 6, 9, 13, 16, 19 and 22 from the second kill on.
+      {252, List.duplicate(24_057, 7),
+       [{0, 3}, {0, 6}, {0, 9}, {0, 13}, {0, 16}, {0, 19}, {0, 22}]},
+      # 33.
+      {268, [24_073], [{0, 33}]},
+      # 21, 56, and 75 on three at once.
+      {454, [45_491, 61_533, 30_268, 30_268, 30_268],
+       [{0, 19}, {0, 56}, {0, 63}, {0, 69}, {0, 75}]},
+      # 10.
+      {459, [31_434], [{0, 9}]},
+      # 12.
+      {487, [30_339], [{0, 11}]},
+      # 6 to 7 points each.
+      {1044, List.duplicate(51_596, 4), [{0, 6}, {0, 13}, {0, 19}, {0, 26}]},
+      # 16 on two at once, 32, 39.
+      {1086, [27_376, 27_376, 44_766, 27_376], [{0, 4}, {0, 12}, {0, 32}, {0, 39}]}
+    ]
+
+    for {id, creatures, drawn} <- runs, do: assert({id, hud(id, creatures)} == {id, drawn})
   end
 
   test "a challenge no recording shows has the default scale" do
