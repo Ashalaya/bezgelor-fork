@@ -186,12 +186,18 @@ defmodule BezgelorWorld.Zone.Instance do
   # (ClientVehicleDisembark) is the same toggle, not a new summon. Designed value.
   @mount_key_toggle_ms 1_000
   @idle_ticks 4
-  # Class resources (Focus, Suit Power, Spell Power, Endurance, Dash; builder drains) refill every
+  # Class resources (Focus, Suit Power, Spell Power, Dash; builder drains) refill every
   # @resource_ticks ticks, 500 ms, in half-size steps: the per-second totals are unchanged and the bar
   # moves twice a second, as shields do (ShieldTickTime, property 177: 500 ms). Designed (GitHub #2012):
   # the client tables give no interval for class resources, and a once-a-second step made Suit Power
   # look slow.
   @resource_ticks 2
+
+  # Endurance (the sprint meter) refills on its own shorter step: the client shows each value it
+  # is sent and does not regenerate between them, so an update every 500 ms fills the meter
+  # in jumps (GitHub #1646). The step runs only while a player's Endurance is below its maximum and not blocked
+  # (`arm_endurance_tick/1`). Designed value; docs/research/2026-10-13-sprint-and-dash.md.
+  @endurance_tick_ms 100
 
   # ResurrectionType
   @rez_spell_caster_location 0x04
@@ -1655,6 +1661,8 @@ defmodule BezgelorWorld.Zone.Instance do
       zone_creatures: Creatures.new(zone_id),
       creature_casters: %{},
       players_in_combat: MapSet.new(),
+      # Whether the Endurance step's timer is running (`arm_endurance_tick/1`).
+      endurance_tick: false,
       # The zone's hoverboard speed pads and holorings (Zone.SpeedPads), indexed
       # once its spawns are loaded.
       speed_pads: [],
@@ -3908,6 +3916,22 @@ defmodule BezgelorWorld.Zone.Instance do
       else: run_creature_tick(n, started_us, state)
   end
 
+  # The Endurance step, due at monotonic millisecond `due`: the players whose sprint meter is
+  # refilling gain @endurance_tick_ms of it. The next step is due one period after this one was
+  # (not after it ran), so the steps keep their rate; a step that is a whole period late is not
+  # made up. With nobody left refilling the timer stops, until the creature tick starts it again.
+  def handle_info({:endurance_tick, due}, state) do
+    {state, more?} = regenerate_endurance(state)
+
+    if more? do
+      next = max(due + @endurance_tick_ms, now())
+      Process.send_after(self(), {:endurance_tick, next}, next, abs: true)
+      {:noreply, state}
+    else
+      {:noreply, Map.put(state, :endurance_tick, false)}
+    end
+  end
+
   # A creature's cast time elapsed.
   def handle_info({:creature_spell_execute, guid, cast_id}, state) do
     now = now()
@@ -5794,6 +5818,7 @@ defmodule BezgelorWorld.Zone.Instance do
       |> update_players_in_combat()
       |> regenerate_players()
       |> regenerate_shields(now)
+      |> arm_endurance_tick()
 
     if rem(n, @idle_ticks) == 0, do: GroupHooks.report(state)
     state = if rem(n, @resource_ticks) == 0, do: regenerate_resources(state), else: state
@@ -8312,8 +8337,40 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # Focus, Suit Power and Spell Power refill, builder resources drain out of
-  # combat (every @resource_ticks ticks, 500 ms).
+  # Start the Endurance step (`{:endurance_tick, due}`) when a player's sprint meter has something
+  # to regain and the timer is not running. Looked at every creature tick, so a refill starts up
+  # to @creature_tick_ms after it may.
+  defp arm_endurance_tick(%{endurance_tick: true} = state), do: state
+
+  defp arm_endurance_tick(state) do
+    if Enum.any?(state.player_info, fn {_guid, info} -> endurance_regenerating?(info) end) do
+      due = now() + @endurance_tick_ms
+      Process.send_after(self(), {:endurance_tick, due}, due, abs: true)
+      Map.put(state, :endurance_tick, true)
+    else
+      state
+    end
+  end
+
+  defp endurance_regenerating?(info),
+    do: info.ghost == nil and PlayerResources.endurance_regenerating?(info)
+
+  # One Endurance step for every player whose meter is refilling, sent to that player only.
+  # `{state, whether any of them has more to regain}`.
+  defp regenerate_endurance(state) do
+    Enum.reduce(state.player_info, {state, false}, fn {guid, info}, {state, more?} ->
+      if endurance_regenerating?(info) do
+        {info, outbound} = PlayerResources.regen_endurance(info, guid, @endurance_tick_ms)
+        deliver(state, guid, outbound)
+        {put_in(state.player_info[guid], info), more? or endurance_regenerating?(info)}
+      else
+        {state, more?}
+      end
+    end)
+  end
+
+  # Focus, Suit Power, Spell Power and Dash refill, builder resources drain out of
+  # combat (every @resource_ticks ticks, 500 ms). Endurance has its own step (`regenerate_endurance/1`).
   defp regenerate_resources(state) do
     now = now()
 
@@ -8329,7 +8386,8 @@ defmodule BezgelorWorld.Zone.Instance do
             guid,
             in_combat?,
             @creature_tick_ms * @resource_ticks,
-            now
+            now,
+            [BezgelorWorld.Spell.Vital.endurance()]
           )
 
         deliver(state, guid, outbound)
