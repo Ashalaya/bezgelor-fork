@@ -137,16 +137,6 @@ case String.trim(System.get_env("CHAT_LOG_RETENTION_DAYS", "")) do
     end
 end
 
-# CROSS_FACTION_GROUPS: whether groups, join requests and PvE group finder teams may hold both
-# factions. On unless set to false (or 0, off, no).
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CROSS_FACTION_GROUPS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, matching_cross_faction: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, matching_cross_faction: false
-  value -> raise "CROSS_FACTION_GROUPS is not true or false: #{inspect(value)}"
-end
-
 # CREATURE_ABILITIES: whether unscripted creatures cast abilities besides their auto-attack
 # (BezgelorWorld.Zone.CreatureAbilityRotation). On unless set to false (or 0, off, no).
 case config_env() != :test &&
@@ -322,15 +312,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("PLAYER
   value when value in ~w(1 true on yes) -> config :bezgelor_world, player_self_cc: true
   value when value in ~w(0 false off no) -> config :bezgelor_world, player_self_cc: false
   value -> raise "PLAYER_SELF_CC is not true or false: #{inspect(value)}"
-end
-
-# QUEST_CHANGE_CALLS: false checks server-started communicator calls on zone entry only, not also when
-# a quest changes state (BezgelorWorld.Zone.PlayerQuests). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("QUEST_CHANGE_CALLS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, quest_change_calls: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, quest_change_calls: false
-  value -> raise "QUEST_CHANGE_CALLS is not true or false: #{inspect(value)}"
 end
 
 # FRAGMENT_ZERO_EXIT: false leaves the exit ship of Fragment Zero out (BezgelorWorld.Scripts.Shiphand.exit_ship/1). Unset

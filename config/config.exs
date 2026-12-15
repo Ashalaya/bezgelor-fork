@@ -185,9 +185,6 @@ config :bezgelor_world,
   # the client's, BezgelorWorld.Harvest.Tools). GATHERING_TOOL_DAMAGE_MULTIPLIER overrides it
   # when the server starts (config/runtime.exs).
   gathering_tool_damage_multiplier: 1.0,
-  # Groups and PvE group finder teams may hold both factions (docs/design/designed-values.md,
-  # "Groups"). CROSS_FACTION_GROUPS overrides it when the server starts (config/runtime.exs).
-  matching_cross_faction: true,
   # Unscripted creatures cast their listed abilities (creature_abilities.json) in a fight; false:
   # they only auto-attack. CREATURE_ABILITIES overrides it when the server starts (config/runtime.exs).
   creature_abilities: true,
@@ -284,11 +281,6 @@ config :bezgelor_world,
   # yet checked. PLAYER_SELF_CC overrides it at the start (config/runtime.exs). false restores the
   # hostile-target rule.
   player_self_cc: true,
-  # A server-started communicator call of the player's zone is also checked when one of the player's
-  # quests changes state, not only on zone entry (BezgelorWorld.Zone.PlayerQuests.zone_calls/2): the
-  # Caretaker's Automated Repairs call after Seizing Control. Designed. QUEST_CHANGE_CALLS overrides it at
-  # the start (config/runtime.exs). false restores zone-entry calls only.
-  quest_change_calls: true,
   # Fragment Zero puts the client's exit object (Creature2 69013, "Transport from Fragment Zero", InstancePortal 185)
   # on the surface when the mission's event has ended (BezgelorWorld.Scripts.Shiphand.exit_ship/1); the client has
   # the object but no spawn of it survives, so the place is ours. Designed. FRAGMENT_ZERO_EXIT overrides it at the
