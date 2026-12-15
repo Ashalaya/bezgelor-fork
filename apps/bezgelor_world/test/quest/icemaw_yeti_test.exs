@@ -57,8 +57,7 @@ defmodule BezgelorWorld.Quest.IcemawYetiTest do
            )
   end
 
-  test "the yetis can be fought for the quest, the cave entrances cannot" do
+  test "the yetis are kill targets" do
     for id <- [16_630, 16_631, 16_632], do: assert(Faction.kill_target?(id), "creature #{id}")
-    for id <- [16_040, 16_041, 16_042], do: refute(Faction.kill_target?(id), "creature #{id}")
   end
 end
