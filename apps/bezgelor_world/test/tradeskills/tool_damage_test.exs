@@ -124,7 +124,7 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
     assert damage == List.duplicate(trunc(380 * 0.95), 3)
   end
 
-  test "the tools' channels are known as tool spells, so their beam names the node" do
+  test "the tools' channels are known as tool spells" do
     for {spells, _pulses} <- @tool_spells, spell <- spells, do: assert(Tools.tool_spell?(spell), "#{spell}")
     refute Tools.tool_spell?(18_309)
   end
