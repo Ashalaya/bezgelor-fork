@@ -63,6 +63,9 @@ config :bezgelor_auth, start_server: false
 config :bezgelor_realm, start_server: false
 config :bezgelor_world, start_server: false
 
+# No dug-in node digs itself out and runs unless a test asks (Zone.Creatures.scurry_chance/0).
+config :bezgelor_world, ore_node_scurry_chance: 0
+
 # Designed quest links that ship off (the tests of Outing the Mole need its scan).
 config :bezgelor_world, mole_reading: true
 

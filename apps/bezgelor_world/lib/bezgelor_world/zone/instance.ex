@@ -3678,6 +3678,10 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:harvest_respawn, spawn_def}, state),
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
 
+  # A dug-in node that dug itself out starts running (Zone.Creatures.maybe_scurry/3).
+  def handle_info({:node_scurry_run, guid}, state),
+    do: {:noreply, %{state | zone_creatures: Creatures.scurry_run(state.zone_creatures, guid, now())}}
+
   # The death dialog's auto-release timer (Zone.DeathHooks).
   def handle_info({:death, msg}, state),
     do: {:noreply, DeathHooks.info(state, msg, &revive_fraction/4)}
@@ -8269,7 +8273,15 @@ defmodule BezgelorWorld.Zone.Instance do
     with %{spawn_def: spawn_def, entity: %Entity{} = node} <- Harvest.target(state, unit_id) do
       case Harvest.can_gather(state, guid, node, spawn_def) do
         {:ok, info} ->
+          # A dug-in node may dig itself out and run instead (Zone.Creatures.maybe_scurry/3): then it is
+          # fought, not pressed.
+          {scurried?, zone_creatures} = Creatures.maybe_scurry(state.zone_creatures, node.guid, now())
+          state = %{state | zone_creatures: zone_creatures}
+
           case info && Harvest.harvest_spell(info.tradeskill_id) do
+            _ when scurried? ->
+              state
+
             spell4_id when is_integer(spell4_id) ->
               request =
                 ClientSideInteractions.request(

@@ -119,6 +119,10 @@ defmodule BezgelorProtocol.CreatureView do
         _ -> create
       end
 
+    # One that dug itself out and ran (BezgelorWorld.Zone.Creatures.maybe_scurry/3) stands as a crab.
+    scurried? = Map.get(creature_state, :scurried) == true
+    create = if scurried?, do: %{create | stats: List.keydelete(create.stats, 12, 0)}, else: create
+
     {:ok, writer} = ServerEntityCreate.write(create, PacketWriter.new())
     create_packet = {:server_entity_create, PacketWriter.to_binary(writer)}
     ai = creature_state.ai
@@ -150,7 +154,7 @@ defmodule BezgelorProtocol.CreatureView do
     # A mining or relic node (BezgelorData.BurrowedNodes): the create carries its StandState; this
     # emote picks the dug-in loop, so only its stone shows above the ground.
     pose =
-      if ai.state == :dead,
+      if ai.state == :dead or scurried?,
         do: [],
         else: node_pose_packet(create)
 

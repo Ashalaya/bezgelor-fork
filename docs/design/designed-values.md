@@ -10244,6 +10244,14 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   breaking hit tells the client no 0 health, no kill and no death state: the model has
   no dug-in death, and the client stood the crab up and let it fall over. Status:
   measured (shares, rounded), derived (stages); client check.
+- **A dug-in node rarely digs itself out and runs** (`Zone.Creatures.maybe_scurry/3`,
+  `scurry_run/3`). At its first hit or press a dug-in ore or relic node rolls once: with
+  `ORE_NODE_SCURRY_CHANCE` percent (default 2; 0 in tests) it plays Emotes 165
+  (Default_Cast_Burrow_Up), stands as a crab, runs 15 m in a random direction after 1.2 s
+  and stays there; it is fought and mined on, and its last hit is an ordinary death
+  (Default_Death). A press then starts no gathering cast. Basis: a retail recording
+  (youtu.be/3bTTZ3HxRVE at 6:06-6:16) shows such a crab standing and mined on; the chance,
+  distance and direction are designed. Status: designed; client check.
 - **Pressing F on a node needs the tool of its tradeskill, of its tier** (1.2.2, the
   rule of the contributor's gathering change, owner decision of 2026-12-09). A node of
   Mining, Survivalist or Relic Hunter is gathered by a press only with a matching tool in

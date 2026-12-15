@@ -5177,8 +5177,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # A dug-in mining or relic node (BezgelorData.BurrowedNodes) broken by the hit is not told to the client as
   # killed: its model has no dug-in death, and the client stood the crab up and let it fall over. The node is
   # gathered and removed instead (Zone.Harvest.destroyed/4, Zone.Creatures).
-  defp quiet_node_break(d, %{entity_type: 5, creature_id: creature_id}) do
-    if BezgelorData.BurrowedNodes.burrowed?(creature_id) do
+  defp quiet_node_break(d, %{entity_type: 5, creature_id: creature_id} = victim) do
+    if BezgelorData.BurrowedNodes.burrowed?(creature_id) and not Map.get(victim, :scurried?, false) do
       d = %{d | killed_target: false}
 
       case d do

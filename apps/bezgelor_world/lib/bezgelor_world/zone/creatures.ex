@@ -832,7 +832,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     # A dug-in node's stone steps down as it is hit, and its last hit shows no 0 (the client would play
     # the crab's Default_Death): it is gathered and goes (`node_stage/2`, `quiet_death?/1`).
-    creature_state = node_stage(creature_state, health)
+    creature_state = creature_state |> node_stage(health) |> scurry_roll(health, now)
     unless health == 0 and quiet_death?(creature_state), do: broadcast_to_viewers(guid, health_update(guid, health))
 
     info = %{
@@ -942,7 +942,9 @@ defmodule BezgelorWorld.Zone.Creatures do
               ability_ready: nil,
               ability_last_at: nil,
               # A node comes back with its whole stone (`node_stage/2`).
-              node_display: nil
+              node_display: nil,
+              scurry_rolled: nil,
+              scurried: nil
             }
           )
         )
@@ -2940,6 +2942,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # A mining or relic node that sits dug in (BezgelorData.BurrowedNodes). Its model has no dug-in death: the
   # client stood the crab up and let it fall over. Such a node broken by a hit is gathered and destroyed
   # (Zone.Harvest.destroyed/4), so the client is not told it died; it is only removed.
+  # (One that dug itself out and ran, `scurry_roll/3`, dies as a crab: Default_Death.)
+  defp quiet_death?(%{scurried: true}), do: false
+
   defp quiet_death?(%{spawn_def: %{entity_type: @harvest_unit}, entity: %{creature_id: creature_id}}),
     do: BezgelorData.BurrowedNodes.burrowed?(creature_id)
 
@@ -3007,6 +3012,89 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
 
     Map.put(creature_state, :node_display, display)
+  end
+
+  # -- a node that runs away ---------------------------------------------------------------------------------
+
+  # Rarely a dug-in node is a crab that digs itself out when it is first hit or pressed, and runs (retail: a
+  # tester's recording, youtu.be/3bTTZ3HxRVE at 6:06-6:16; the crab stood up and was mined on where it stopped).
+  # `config :bezgelor_world, :ore_node_scurry_chance` is the chance in percent (designed, default
+  # 2); the roll is made once per spawn.
+  @scurry_chance 2
+  # Emotes 165: Default_Cast_Burrow_Up (821, 1.17 s in the model), then the crab stands.
+  @burrow_up_emote 165
+  @burrow_up_ms 1_200
+  # How far it runs (metres, designed).
+  @scurry_distance 15.0
+
+  @doc "The configured chance (percent) that a dug-in node runs away when first hit or pressed."
+  @spec scurry_chance() :: number()
+  def scurry_chance do
+    case Application.get_env(:bezgelor_world, :ore_node_scurry_chance, @scurry_chance) do
+      x when is_number(x) and x >= 0 -> x
+      _ -> @scurry_chance
+    end
+  end
+
+  @doc """
+  A dug-in node `guid` is first hit or pressed: roll once whether it digs itself out and runs
+  (`scurry_chance/0`). Returns `{true, cs}` when it does (its viewers see it stand up, and the zone gets
+  `{:node_scurry_run, guid}` to start it running), else `{false, cs}`.
+  """
+  @spec maybe_scurry(t(), non_neg_integer(), integer()) :: {boolean(), t()}
+  def maybe_scurry(%__MODULE__{} = cs, guid, now) do
+    case Map.get(cs.creatures, guid) do
+      nil ->
+        {false, cs}
+
+      creature_state ->
+        creature_state = scurry_roll(creature_state, creature_state.entity.health || 1, now)
+        {Map.get(creature_state, :scurried) == true, put(cs, creature_state)}
+    end
+  end
+
+  defp scurry_roll(%{scurry_rolled: true} = creature_state, _health, _now), do: creature_state
+
+  defp scurry_roll(%{spawn_def: %{entity_type: @harvest_unit}, entity: entity} = creature_state, health, _now)
+       when health > 0 do
+    creature_state = Map.put(creature_state, :scurry_rolled, true)
+
+    if BezgelorData.BurrowedNodes.burrowed?(entity.creature_id) and :rand.uniform() * 100 < scurry_chance() do
+      broadcast_to_viewers(
+        entity.guid,
+        {:server_entity_stand_state,
+         encode_packet(%BezgelorProtocol.Packets.World.ServerEntityStandState{
+           unit_id: entity.guid,
+           stand_state: 0,
+           emote_id: @burrow_up_emote
+         })}
+      )
+
+      Process.send_after(self(), {:node_scurry_run, entity.guid}, @burrow_up_ms)
+      Map.put(creature_state, :scurried, true)
+    else
+      creature_state
+    end
+  end
+
+  defp scurry_roll(creature_state, _health, _now), do: creature_state
+
+  @doc """
+  A node that dug itself out (`maybe_scurry/3`) runs 15 m in a random direction at its run
+  speed, and stays standing where it stops. Nothing for a unit that is gone or dead.
+  """
+  @spec scurry_run(t(), non_neg_integer(), integer()) :: t()
+  def scurry_run(%__MODULE__{} = cs, guid, now) do
+    case Map.get(cs.creatures, guid) do
+      %{scurried: true, ai: %{state: state}} = creature_state when state != :dead ->
+        {x, y, z} = CreatureCombat.current_position(creature_state, now)
+        angle = :rand.uniform() * 2 * :math.pi()
+        to = {x + @scurry_distance * :math.sin(angle), y, z + @scurry_distance * :math.cos(angle)}
+        put(cs, CreatureCombat.script_move(creature_state, to, nil, now))
+
+      _ ->
+        cs
+    end
   end
 
   defp encode_packet(%module{} = packet) do

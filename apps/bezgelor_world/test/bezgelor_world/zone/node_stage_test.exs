@@ -97,4 +97,64 @@ defmodule BezgelorWorld.Zone.NodeStageTest do
     refute :server_entity_death_state in opcodes
     refute :server_entity_health_update in opcodes
   end
+
+  describe "a node that digs itself out and runs (scurry)" do
+    setup do
+      previous = Application.get_env(:bezgelor_world, :ore_node_scurry_chance)
+      Application.put_env(:bezgelor_world, :ore_node_scurry_chance, 100)
+
+      on_exit(fn ->
+        if previous,
+          do: Application.put_env(:bezgelor_world, :ore_node_scurry_chance, previous),
+          else: Application.delete_env(:bezgelor_world, :ore_node_scurry_chance)
+      end)
+    end
+
+    # The {stand_state, emote} of each ServerEntityStandState sent (UnitId u32, StandState 4, EmoteId 14).
+    defp stand_states(packets) do
+      for {:server_entity_stand_state, payload} <- packets do
+        reader = PacketReader.new(payload)
+        {:ok, _unit, reader} = PacketReader.read_uint32(reader)
+        {:ok, state, reader} = PacketReader.read_bits(reader, 4)
+        {:ok, emote, _reader} = PacketReader.read_bits(reader, 14)
+        {state, emote}
+      end
+    end
+
+    test "it stands up at the first hit, runs, stands as a crab for later viewers and dies as one" do
+      {guid, max, cs} = loaded_node()
+      start = Map.fetch!(cs.creatures, guid).entity.position
+
+      cs = hit(cs, guid, 10)
+      # Emotes 165 (Default_Cast_Burrow_Up), then the default stand.
+      assert {0, 165} in stand_states(sent())
+      assert Map.fetch!(cs.creatures, guid).scurried == true
+      assert_receive {:node_scurry_run, ^guid}, 2_000
+
+      cs = Creatures.scurry_run(cs, guid, now())
+      node = Map.fetch!(cs.creatures, guid)
+      assert node.move != nil
+      {x0, _, z0} = start
+      {x1, _, z1} = node.move.to
+      assert :math.sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)) > 10.0
+
+      # A player who comes later sees it standing: no dug-in StandState, no pose.
+      packets = CreatureView.packets_for(node)
+      refute Enum.any?(packets, &match?({:server_entity_stand_state, _}, &1))
+
+      # Its last hit is a death the client is told of (Default_Death).
+      {{:ok, :killed, _}, _cs} = Creatures.damage(cs, guid, @attacker, max, now())
+      assert :server_entity_death_state in Enum.map(sent(), &elem(&1, 0))
+    end
+
+    test "the roll is made once: a node that did not run never runs later" do
+      Application.put_env(:bezgelor_world, :ore_node_scurry_chance, 0)
+      {guid, _max, cs} = loaded_node()
+      cs = hit(cs, guid, 10)
+      Application.put_env(:bezgelor_world, :ore_node_scurry_chance, 100)
+      cs = hit(cs, guid, 10)
+      assert Map.fetch!(cs.creatures, guid)[:scurried] != true
+      refute {0, 165} in stand_states(sent())
+    end
+  end
 end

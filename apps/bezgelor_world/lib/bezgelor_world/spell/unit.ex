@@ -223,6 +223,8 @@ defmodule BezgelorWorld.Spell.Unit do
       corpse?: spawn_def[:corpse] == true,
       # A ground cast's invisible unit at its point (Spell.FieldUnit): never a telegraph's target.
       field_unit?: spawn_def[:field_unit] != nil,
+      # A dug-in node that dug itself out and ran (Zone.Creatures.maybe_scurry/3): it dies as a crab.
+      scurried?: Map.get(creature_state, :scurried) == true,
       faction: faction,
       level: entity.level || 1,
       health: entity.health || 0,
