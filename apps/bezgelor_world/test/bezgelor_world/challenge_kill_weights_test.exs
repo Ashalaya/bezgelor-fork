@@ -1,11 +1,11 @@
 defmodule BezgelorWorld.ChallengeKillWeightsTest do
   @moduledoc """
-  A kill counts for a Combat challenge that is not time-tiered by the creature's weight, its
-  XpMultiplier over a Grunt's: retail recordings show a Whimwood Barbtail (Superior) taking Buzz Off
-  to 82% of bronze at once and Whimwood Stingers (Grunts) adding about a quarter each, and Fresh
-  Hatchlings (Fodder) adding 6-7% of Skittering Slaughter's bronze each. A challenge with flags 0x20
-  and 0x80 counts every kill as 1, as five recorded runs show, and one whose HUD draws CurrentCount
-  (flag 0x40 or 0x100, or a goal of 1) gains at least 1 per kill (docs/design/designed-values.md).
+  A kill counts for a Combat challenge that is not time-tiered by the creature's XpMultiplier over the
+  challenge's own scale (`designed_challenge_kill_scales.json`), and gives one medal at most. The runs
+  below are retail recordings read kill by kill: what the HUD showed after each kill, with the creatures
+  the target frame or the name plate named. A challenge with flags 0x20 and 0x80 counts every kill as 1,
+  as five recorded runs show, and one whose HUD draws CurrentCount (flag 0x40 or 0x100, or a goal of 1)
+  gains at least 1 per kill (docs/design/designed-values.md).
   """
   use ExUnit.Case, async: true
 
@@ -24,7 +24,14 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
   @hatchling 51_596
   @birther 45_809
   @barbtail 61_754
-  @swarmer 17_089
+  @stinger 17_088
+  @pup 35_699
+  @mongrel 35_613
+  @mutilator 61_755
+  @alpha 35_614
+  @glider 32_756
+  @scientist 19_900
+  @slammer 21_001
 
   defp running(id) do
     {s, _} = Challenge.unlock(%Challenge{}, id, 0)
@@ -32,13 +39,42 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
     s
   end
 
-  defp kill(s, cid, groups, credit),
-    do: Challenge.event(s, {:kill, cid, groups}, 1_000, %{kill_credit: credit})
+  defp kill(s, cid, groups, weight),
+    do: Challenge.event(s, {:kill, cid, groups}, 1_000, %{kill_weight: weight})
 
-  defp completion(out) do
-    for {:send, %ServerChallengeUpdate{challenges: cs}} <- out,
-        c <- cs,
-        do: c.objective_completion
+  # A creature of the challenge's target group dies to the player.
+  defp slay(s, id, cid),
+    do: kill(s, cid, [Challenge.info(id).target], PlayerChallenges.kill_weight(cid, nil))
+
+  # `{tiers achieved, percent of the next medal as the client draws it}` after each kill.
+  defp hud(id, creatures) do
+    {_, seen} =
+      Enum.reduce(creatures, {running(id), []}, fn cid, {s, seen} ->
+        {s, _} = slay(s, id, cid)
+        {s, [shown(s, id) | seen]}
+      end)
+
+    Enum.reverse(seen)
+  end
+
+  defp shown(s, id) do
+    case Challenge.entry(s, id, 1_000) do
+      %{activated: false} -> :done
+      e -> {e.current_tier, drawn(e)}
+    end
+  end
+
+  # WildStar64.exe 0x14048f9f0, in single precision and cut.
+  defp drawn(%{objective_completion: oc, goal_count: goal, current_tier: t, tier_goals: goals}) do
+    final = List.last(goals)
+    before = f(if(t == 0, do: 0, else: Enum.at(goals, t - 1)) / final)
+    part = f(f(f(oc * f(0.01)) - before) / f(f(goal / final) - before))
+    trunc(f(min(max(part, 0.0), 1.0) * 100))
+  end
+
+  defp f(x) do
+    <<y::float-32>> = <<x::float-32>>
+    y
   end
 
   defp results(out),
@@ -48,53 +84,109 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
         do: {ServerChallengeResult.result(r), d}
       )
 
-  test "a kill is worth the creature's XpMultiplier over a Grunt's" do
-    assert PlayerChallenges.kill_credit(@spiderbot, 16) == 1.0
-    assert PlayerChallenges.kill_credit(@hatchling, 12) == 0.4
-    assert PlayerChallenges.kill_credit(@birther, 24) == 2.0
-    assert PlayerChallenges.kill_credit(@barbtail, 20) == 3.5
+  test "a kill weighs the creature's XpMultiplier" do
+    assert PlayerChallenges.kill_weight(@spiderbot, 16) == 0.5
+    assert_in_delta PlayerChallenges.kill_weight(@hatchling, 12), 0.2, 1.0e-6
+    assert PlayerChallenges.kill_weight(@birther, 24) == 1.0
+    assert PlayerChallenges.kill_weight(@barbtail, 20) == 1.75
   end
 
-  test "an unknown creature, one of difficulty 0 or one with an XpMultiplier of 0 counts 1" do
-    assert PlayerChallenges.kill_credit(999_999_999, 10) == 1
+  test "a creature with an XpMultiplier of its own weighs that: Vishal-Dagh Alpha, a Superior" do
+    assert BezgelorWorld.CreatureProperties.property(@alpha, 22, 131) == 1.75
+    assert_in_delta PlayerChallenges.kill_weight(@alpha, 22), 0.4, 1.0e-6
+  end
+
+  test "an unknown creature, one of difficulty 0 or one with an XpMultiplier of 0 has no weight and counts 1" do
+    assert PlayerChallenges.kill_weight(999_999_999, 10) == nil
     # 258 "Ancient Eldan Chest": difficulty 0, no XpMultiplier of its own.
-    assert PlayerChallenges.kill_credit(258, 10) == 1
+    assert PlayerChallenges.kill_weight(258, 10) == nil
     # 46412 "Dunbeak Shrieker": a critter (archetype 3), XpMultiplier 0.
     assert BezgelorWorld.CreatureProperties.property(46_412, 10, 131) == 0.0
-    assert PlayerChallenges.kill_credit(46_412, 10) == 1
+    assert PlayerChallenges.kill_weight(46_412, 10) == nil
+
+    {s, _} = kill(running(@buzz_off), 258, [@buzz_off_tg], nil)
+    assert s.active[@buzz_off].count == 1
   end
 
-  test "a Superior and a Grunt take Buzz Off past bronze; the HUD percentage is rounded down" do
-    s = running(@buzz_off)
+  describe "recorded runs, kill by kill" do
+    test "Bot Basher: 24, 48, 72, 96% of bronze; the fifth Grunt makes bronze with 39% of silver" do
+      assert hud(206, List.duplicate(@spiderbot, 5)) ==
+               [{0, 24}, {0, 48}, {0, 72}, {0, 96}, {1, 39}]
+    end
 
-    {s, out} = kill(s, @barbtail, [@buzz_off_tg], 3.5)
-    assert s.active[@buzz_off].count == 3.5
-    assert s.active[@buzz_off].tier == 0
-    # 3.5 of a final 8: 43 (the client draws 85% of bronze from it).
-    assert completion(out) == [43]
+    test "Lifeglade Kills: 88%, then one medal a kill with the HUD at 100% of the next" do
+      assert hud(520, List.duplicate(@glider, 4)) == [{0, 88}, {1, 100}, {2, 100}, :done]
+    end
 
-    {s, out} = kill(s, @spiderbot, [@buzz_off_tg], 1.0)
-    assert s.active[@buzz_off].count == 4.5
-    assert s.active[@buzz_off].tier == 1
-    assert {9, 0} in results(out)
-    assert completion(out) == [56]
+    test "Bleeder of the Pack: the Mutilator passes silver and gives bronze, the Alpha counts its own 0.4" do
+      # The recording's first reading is 24.
+      assert hud(50, [@pup, @mongrel, @mutilator, @alpha, @pup, @pup, @pup]) ==
+               [{0, 21}, {0, 93}, {1, 100}, {2, 51}, {2, 72}, {2, 93}, :done]
+    end
+
+    test "Subvert the Scientists: the third Challenger makes bronze" do
+      # The recording shows 31 and 63.
+      assert hud(211, List.duplicate(@scientist, 3)) == [{0, 30}, {0, 65}, {1, 0}]
+    end
+
+    test "Rootbrute Slayer: 34 and 68%, done on the third" do
+      assert hud(105, List.duplicate(12_212, 3)) == [{0, 34}, {0, 68}, :done]
+    end
+
+    test "Grinding Up Gronyx: three Challengers are not yet bronze" do
+      # The recording shows 25, 51 and 76.
+      assert [{0, 24}, {0, 50}, {0, 77}, {1, _}] = hud(77, List.duplicate(@slammer, 4))
+    end
+
+    test "Buzz Off: a Superior, then a Grunt for bronze" do
+      # The recording shows 82, then 15 of silver.
+      assert hud(@buzz_off, [@barbtail, @stinger]) == [{0, 84}, {1, 15}]
+    end
   end
 
-  test "Fodder counts 0.4: five make 2 of Buzz Off's 4" do
-    s =
-      Enum.reduce(1..5, running(@buzz_off), fn _, s ->
-        {s, _} = kill(s, @hatchling, [@buzz_off_tg], 0.4)
-        s
-      end)
-
-    assert_in_delta s.active[@buzz_off].count, 2.0, 1.0e-9
-    assert s.active[@buzz_off].tier == 0
+  test "a kill that passes a goal sends TierAchieved once, for the next medal" do
+    {s, _} = slay(running(520), 520, @glider)
+    {s, out} = slay(s, 520, @glider)
+    assert s.active[520].tier == 1
+    assert Enum.filter(results(out), &match?({9, _}, &1)) == [{9, 0}]
+    {_, out} = slay(s, 520, @glider)
+    assert Enum.filter(results(out), &match?({9, _}, &1)) == [{9, 1}]
   end
 
-  test "ten Whimwood Swarmers (Fodder, 0.4 each) make exactly 4: Buzz Off's bronze" do
+  test "the GM command still passes several tiers at once" do
+    {s, _} = Challenge.progress(running(520), 520, 5, 1_000)
+    assert s.active[520].tier == 2
+  end
+
+  test "a challenge no recording shows has the default scale" do
+    # 111 "Grubling Gluttony".
+    assert Challenge.weight_per_count(111) == 0.52
+    {s, _} = kill(running(111), 0, [Challenge.info(111).target], 0.52)
+    assert s.active[111].count == 1.0
+  end
+
+  test "every listed scale is a positive number of a Combat challenge, with its source" do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/designed_challenge_kill_scales.json")
+    %{"challenges" => rows} = path |> File.read!() |> Jason.decode!()
+    assert rows != []
+
+    for row <- rows do
+      assert row["weight_per_count"] > 0
+      assert Challenge.weight_per_count(row["id"]) == row["weight_per_count"]
+      assert %{type: 0, time_tiered: false, flags: flags} = Challenge.info(row["id"])
+      # With both flags every kill counts 1 and the scale would do nothing.
+      assert Bitwise.band(flags, 0xA0) != 0xA0
+      assert row["provenance"] in ["reference", "derived", "guess"]
+      assert row["basis"] =~ "https://www.youtube.com/watch?v="
+    end
+  end
+
+  test "ten steps of 0.4 make exactly 4: Buzz Off's bronze" do
+    weight = 0.4 * Challenge.weight_per_count(@buzz_off)
+
     s =
       Enum.reduce(1..10, running(@buzz_off), fn _, s ->
-        {s, _} = kill(s, @swarmer, [@buzz_off_tg], PlayerChallenges.kill_credit(@swarmer, nil))
+        {s, _} = kill(s, 17_089, [@buzz_off_tg], weight)
         s
       end)
 
@@ -102,75 +194,70 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
     assert s.active[@buzz_off].tier == 1
   end
 
-  test "a Superior then a Minion make 4.1 of a final 10: the HUD percentage is 41" do
+  test "a count of 4.1 of a final 10 is 41%" do
     # 178 "Pummel the Pumera": Combat, flag 0x20, TargetGroup 5186, tiers 4/6/10.
-    s = running(178)
-    {s, _} = kill(s, 0, [5186], 3.5)
-    {s, out} = kill(s, 0, [5186], 0.6)
+    {s, _} = Challenge.progress(running(178), 178, 3.5, 1_000)
+    {s, out} = Challenge.progress(s, 178, 0.6, 1_000)
     assert s.active[178].count == 4.1
-    assert [oc] = completion(out)
+
+    assert [oc] =
+             for(
+               {:send, %ServerChallengeUpdate{challenges: cs}} <- out,
+               c <- cs,
+               do: c.objective_completion
+             )
+
     assert oc == 41
   end
 
   test "flags 0x20 and 0x80: every kill counts 1, a Challenger in Guardian Crusher too" do
     # 400 "Guardian Crusher": flags 0xa0, TargetGroup 3206 (Grove Guardian 28002), tier 4.
-    credit = PlayerChallenges.kill_credit(28_002, nil)
-    assert credit == 2.0
+    assert PlayerChallenges.kill_weight(28_002, nil) == 1.0
 
     s =
       Enum.reduce(1..3, running(400), fn _, s ->
-        {s, _} = kill(s, 28_002, [3206], credit)
+        {s, _} = slay(s, 400, 28_002)
         s
       end)
 
     assert s.active[400].count == 3
 
-    {s, _} = kill(s, 28_002, [3206], credit)
+    {s, _} = slay(s, 400, 28_002)
     refute Map.has_key?(s.active, 400)
     assert s.records[400].completion_count == 1
   end
 
   test "flags 0x20 and 0x80: a Fodder counts 1 in Up in the Air" do
     # 1010 "Up in the Air": flags 0xa0, TargetGroup 8029 (Primal Essence of Air 53069), 10/15/20.
-    credit = PlayerChallenges.kill_credit(53_069, nil)
-    assert credit == 0.4
-    {s, _} = kill(running(1010), 53_069, [8029], credit)
+    {s, _} = slay(running(1010), 1010, 53_069)
     assert s.active[1010].count == 1
-  end
-
-  test "flag 0x80 without 0x20 keeps the weight: a Challenger counts 2 in Subvert the Scientists" do
-    # 211 "Subvert the Scientists": flag 0x80, TargetGroup 2275 (Snowshadow Scientist 19900), 7/12/24.
-    {s, _} = kill(running(211), 19_900, [2275], PlayerChallenges.kill_credit(19_900, nil))
-    assert s.active[211].count == 2.0
   end
 
   test "where the HUD draws CurrentCount a kill adds at least 1" do
     # 375 "Weed Whacker": flags 0x180, TargetGroup 3037 (Wildroot Celery 27219, Fodder), 6/12/24.
-    {s, _} = kill(running(375), 27_219, [3037], PlayerChallenges.kill_credit(27_219, nil))
+    {s, _} = slay(running(375), 375, 27_219)
     assert s.active[375].count == 1
 
     # 1023 "IMBUEMENT: Highland Beef": flag 0x10, TargetGroup 8154 (Highland Calf 31583, Minion),
     # a goal of 1: one calf completes it.
-    credit = PlayerChallenges.kill_credit(31_583, nil)
-    assert credit == 0.6
-    {s, _} = kill(running(1023), 31_583, [8154], credit)
+    {s, _} = slay(running(1023), 1023, 31_583)
     refute Map.has_key?(s.active, 1023)
     assert s.records[1023].completion_count == 1
 
-    # A heavier kill keeps its weight: a Superior is 3.5 of Weed Whacker's 6.
-    {s, _} = kill(running(375), 0, [3037], 3.5)
-    assert s.active[375].count == 3.5
+    # A heavier kill keeps its weight.
+    {s, _} = kill(running(375), 0, [3037], 1.75)
+    assert_in_delta s.active[375].count, 1.75 / 0.52, 1.0e-5
   end
 
   test "a time-tiered Combat challenge counts a kill as 1" do
     # 244: Combat, flag 0x08 (time-tiered), TargetGroup 2494, goal 10000.
-    {s, _} = kill(running(244), 0, [2494], 0.4)
+    {s, _} = kill(running(244), 0, [2494], 0.2)
     assert s.active[244].count == 1
   end
 
   test "a challenge of another type counts the kill as 1" do
     s = running(@feathers)
-    {s, _} = kill(s, @barbtail, [@feathers_pane], 3.5)
+    {s, _} = kill(s, @barbtail, [@feathers_pane], 1.75)
     assert s.active[@feathers].count == 1
   end
 end

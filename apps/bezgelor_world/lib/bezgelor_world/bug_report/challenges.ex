@@ -97,8 +97,8 @@ defmodule BezgelorWorld.BugReport.Challenges do
     end
   end
 
-  # The run's own count: a Combat challenge's is weighted (a Fodder kill 0.4), and CurrentCount,
-  # whole, reads 0 after two such kills. A whole count is written without ".0".
+  # The run's own count: a Combat challenge's is weighted (a Fodder kill adds a part of 1), and
+  # CurrentCount, whole, can read 0 after two kills. A whole count is written without ".0".
   defp run_count(%{count: n}, _current) when is_float(n) and n == trunc(n), do: trunc(n)
   defp run_count(%{count: n}, _current) when is_number(n), do: n
   defp run_count(_run, current), do: current

@@ -124,6 +124,14 @@ defmodule BezgelorWorld.CreatureProperties do
 
   defp with_stamina(_creature_id, base_health, stamina), do: base_health + @health_per_stamina * stamina
 
+  @doc """
+  The creature's own value for a property as its Creature2OverrideProperties row has it, nil when it has
+  none. `property/3` takes only the verified ones (see the moduledoc); a caller with retail evidence for
+  another property asks here.
+  """
+  @spec own_value(non_neg_integer(), non_neg_integer()) :: float() | nil
+  def own_value(creature_id, property), do: Map.get(overrides(creature_id), property)
+
   # The creature's own value for a property (Creature2OverrideProperties), nil
   # when it has none or the property's override is not honoured yet.
   defp own(property, overrides) when property in @verified_overrides, do: Map.get(overrides, property)

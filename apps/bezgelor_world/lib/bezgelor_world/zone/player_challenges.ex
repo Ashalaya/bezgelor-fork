@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   alias BezgelorCore.{Entity, EntityId, Fall}
   alias BezgelorProtocol.{Connection, PacketWriter}
-  alias BezgelorWorld.Challenge
+  alias BezgelorWorld.{Challenge, CreatureProperties}
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Quest.Relations
@@ -25,11 +25,6 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   @share_range 60.0
   # UnitProperty2 131 (XpMultiplier).
   @xp_multiplier 131
-  # The challenges' own scale: the XpMultiplier that is one of a Combat challenge's count, a
-  # Grunt's 0.5, read on retail challenge HUDs. Other uses of XpMultiplier keep their own scales
-  # (`BezgelorWorld.KillExperience`, quest item drops in `Zone.PlayerQuests`); this one is not
-  # shared with them.
-  @challenge_weight_per_count 0.5
 
   defp players(state), do: Map.get(state, :player_challenges) || %{}
   defp put_players(state, players), do: Map.put(state, :player_challenges, players)
@@ -162,41 +157,40 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
     case here do
       [] -> state
-      guids -> credit_kill(state, guids, cid, kill_credit(cid, creature.level), effect)
+      guids -> credit_kill(state, guids, cid, kill_weight(cid, creature.level), effect)
     end
   end
 
   def killed(state, _credited, _creature, _effect), do: state
 
   @doc """
-  The weight of a kill of `creature_id` at `level` (`Challenge`, `step/4`, says what a Combat
-  challenge counts for it): the creature's XpMultiplier (UnitProperty2 131: Fodder 0.2, Minion 0.3,
-  Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2, from its Creature2Difficulty, Tier and
-  ArcheType) over a Grunt's, so a Grunt counts 1, a Challenger 2, a Superior 3.5 and a Fodder 0.4.
-  Retail recordings show steps of about these sizes for Grunts, Fodder and a Superior on the
-  challenge HUD (docs/design/designed-values.md). The client tables give the weights; the scale, a
-  Grunt's 0.5 per count, is the challenges' own and comes from those recordings. 1 when the
-  creature is unknown, has difficulty 0 (no Creature2Difficulty row) or an XpMultiplier of 0
-  (Creature2ArcheType 3, critters, and 27).
+  The weight of a kill of `creature_id` at `level` for a Combat challenge: the creature's XpMultiplier
+  (UnitProperty2 131: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2, from
+  its Creature2Difficulty, Tier and ArcheType), or its own value in Creature2OverrideProperties: a
+  Vishal-Dagh Alpha, a Superior with 0.4 of its own, counted 0.4 in a retail recording of Bleeder of the
+  Pack (docs/design/designed-values.md). `Challenge.weight_per_count/1` is the challenge's scale and
+  `Challenge`, `step/4`, says what it counts. nil when the creature is unknown, has difficulty 0 (no
+  Creature2Difficulty row) or an XpMultiplier of 0 (Creature2ArcheType 3, critters, and 27).
   """
-  @spec kill_credit(non_neg_integer(), pos_integer() | nil) :: number()
-  def kill_credit(creature_id, level) do
+  @spec kill_weight(non_neg_integer(), pos_integer() | nil) :: float() | nil
+  def kill_weight(creature_id, level) do
     # (Difficulty 0 has no Creature2Difficulty row: the property would fall back to its plain
-    # default, so such a creature, mostly an object such as the Ancient Eldan Chest 258, has no
-    # weight and counts 1. Archetypes 3 (critters) and 27 have an XpMultiplier of 0 and count 1 below.)
-    weight =
-      case BezgelorData.Store.get(:creatures, creature_id) do
-        {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 ->
-          BezgelorWorld.CreatureProperties.property(creature_id, level || 1, @xp_multiplier)
-
-        _ ->
-          0
-      end
-
-    if is_number(weight) and weight > 0, do: weight / @challenge_weight_per_count, else: 1
+    # default, so such a creature, mostly an object such as the Ancient Eldan Chest 258, has no weight.)
+    with {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 <-
+           BezgelorData.Store.get(:creatures, creature_id),
+         weight when is_number(weight) and weight > 0 <- xp_multiplier(creature_id, level) do
+      weight
+    else
+      _ -> nil
+    end
   end
 
-  defp credit_kill(state, guids, cid, credit, effect) do
+  defp xp_multiplier(creature_id, level) do
+    CreatureProperties.own_value(creature_id, @xp_multiplier) ||
+      CreatureProperties.property(creature_id, level || 1, @xp_multiplier)
+  end
+
+  defp credit_kill(state, guids, cid, weight, effect) do
     groups =
       Enum.uniq(
         Relations.target_groups(cid) ++
@@ -205,7 +199,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
     Enum.reduce(guids, state, fn guid, state ->
       update(state, guid, effect, fn p, now ->
-        ctx = state |> ctx(guid, p) |> Map.put(:kill_credit, credit)
+        ctx = state |> ctx(guid, p) |> Map.put(:kill_weight, weight)
         {s, out} = Challenge.event(p.challenges, {:kill, cid, groups}, now, ctx)
         {%{p | challenges: s}, out}
       end)
