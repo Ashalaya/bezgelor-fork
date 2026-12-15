@@ -357,6 +357,13 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Tideborn (30885, prerequisite 13048: Knock Knock 6734 taken), in front of the quest's teleporter
   # into the tower (#996), is the one such door of the captures. Designed
   # (docs/design/designed-values.md, "Research Station Tideborn").
+  # Doors whose frame holds a portal of the map, spawned open: the Eldan Door on the bed of Lake Larallen (31358,
+  # "Q6785"), whose frame holds the map's instance_portal_flat_GRY prop (1608899), the way into the Water Temple of
+  # "Boon of Hydris" (6785) and "The Sunken Temple" (6794), issue 1029. Nothing in the client's data opens it (no
+  # activate spell, no prerequisite) and it is the one captured door with a portal in its frame; the portal is the
+  # designed teleporter "water-temple:in" (eldan_teleporters.json). Designed (docs/design/designed-values.md,
+  # "The Water Temple's way in").
+  @portal_doors [31_358]
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
   # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit
@@ -402,7 +409,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           @instance_portal,
           @harvest_unit
         ] or
-          scripted_door?(s) or quest_door?(s) or crafting_station?(s) or open_state_prop?(s),
+          scripted_door?(s) or quest_door?(s) or portal_door?(s) or crafting_station?(s) or open_state_prop?(s),
         not MapSet.member?(known, {s.creature_id, rounded(s.position)}),
         do: plain(s)
   end
@@ -413,6 +420,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       # Kept where the map's prop stands, as the lifts are: not lowered onto the terrain.
       open_state_prop?(s) -> Map.merge(s, %{plain: true, keep_height: true})
       quest_door?(s) -> Map.put(s, :door_open, true)
+      portal_door?(s) -> Map.put(s, :door_open, true)
       true -> s
     end
   end
@@ -434,6 +442,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp quest_door?(_), do: false
+
+  defp portal_door?(%{entity_type: @door, creature_id: id}), do: id in @portal_doors
+  defp portal_door?(_), do: false
 
   defp open_state_prop?(%{entity_type: @platform, creature_id: id}), do: id in @open_state_props
   defp open_state_prop?(_), do: false

@@ -100,6 +100,102 @@
    }
   },
   {
+   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table moved a player through either (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned open (Zone.Creatures @portal_doors). The way in: the trigger is the portal, 4 units round the prop's centre, at the height of the door's marker 24552 (the default pad radius; the trigger is a guess), and a player arrives on the exit marker 24295 (derived, as tools/teleporters/generate.py reads zone exits), 5 units from the Drain Exit pad, the way out, inside its trigger.",
+   "from": {
+    "position": [
+     -2648.986,
+     -858.142,
+     -3146.133
+    ],
+    "rotation": [
+     -2.8531,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 77
+   },
+   "from_marker": 24552,
+   "id": "water-temple:in",
+   "name": "The Water Temple: in through the lake-bed door",
+   "provenance": "guess",
+   "quests": [
+    6785,
+    6794
+   ],
+   "radius": 4.0,
+   "reverse": "water-temple:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -2525.122,
+     -858.983,
+     -2942.663
+    ],
+    "position": [
+     -2526.502,
+     -861.012,
+     -2947.482
+    ],
+    "rotation": [
+     -2.8681,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 402
+   },
+   "to_marker": 24295
+  },
+  {
+   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table moved a player through either (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned open (Zone.Creatures @portal_doors). The way out: the trigger is the Drain Exit pad (31719, captured at -2526.502, -861.012, -2947.482), 11.25 units round it, the pad display's hitRadius (26221: 15.0) times the unit's modelScale (0.75), the rule of the temple's other pads (the trigger is a guess); the exit marker 24295, where the way in lands, is 5 units from it. A player arrives on the door's marker 24552, in the portal's trigger, which an arrival does not fire.",
+   "from": {
+    "position": [
+     -2526.502,
+     -861.012,
+     -2947.482
+    ],
+    "rotation": [
+     0.2742,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 402
+   },
+   "from_marker": 24295,
+   "id": "water-temple:out",
+   "name": "The Water Temple: out through the drain",
+   "provenance": "guess",
+   "quests": [
+    6785,
+    6794
+   ],
+   "radius": 11.25,
+   "reverse": "water-temple:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -2649.159,
+     -858.142,
+     -3147.411
+    ],
+    "position": [
+     -2648.986,
+     -858.142,
+     -3146.133
+    ],
+    "rotation": [
+     0.2114,
+     0.0,
+     0.0
+    ],
+    "world_id": 22,
+    "zone_id": 77
+   },
+   "to_marker": 24552
+  },
+  {
    "basis": "QuestDirection 30 lists a door (WorldLocation2 24941, zone 1772 Exo-Lab A37) after the entries of Exo-Lab A37 - Main Augmentation Area; WorldZone 1352 exits at WorldLocation2 20223 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. A player arrives on its map marker.",
    "from": {
     "position": [
