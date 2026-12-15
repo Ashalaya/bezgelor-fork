@@ -147,7 +147,7 @@ defmodule BezgelorWorld.Spell.Caster do
   alias BezgelorProtocol.{PacketWriter, Teleport}
   alias BezgelorWorld.Zone.HealThreat
   alias BezgelorWorld.Faction
-  alias BezgelorWorld.Zone.{ClientSideInteractions, Pets, SpecHooks}
+  alias BezgelorWorld.Zone.{ClientSideInteractions, Pets}
 
   alias BezgelorWorld.Spell.{
     AoeTargets,
@@ -6584,8 +6584,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # "Warrior - Kinetic Drive - Add Cell" (40931) is for a Warrior in combat (24579): without the
   # check every class gained Resource1 from it (#2208). With no caster unit (the caster has left the
   # zone) the tick is not held back, as before, nor by a caster prerequisite with a condition
-  # `Spell.Prerequisite` has no rule for (types 24, 27, 47 and 50: 14 rows, among them Avatus's Raging
-  # Rapid 47327 and the Spellslinger series 56718), which ticked before the check and would never tick again.
+  # `Spell.Prerequisite` has no rule for (types 24, 27 and 47: 12 rows, among them Avatus's Raging
+  # Rapid 47327), which ticked before the check and would never tick again.
   defp periodic_proxy_holds?(_effect, _victim, nil), do: true
 
   defp periodic_proxy_holds?(effect, victim, caster_unit) do
