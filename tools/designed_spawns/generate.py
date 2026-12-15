@@ -27,6 +27,8 @@ where the quest says they are, from the client's own tables:
     objective's point marker: a second spawn of the giver there (Lightreach Mission 6603);
   * a quest with no receiver location of its own: a receiver at each alternate
     receiver location that has none within 50 m (Getting a Head 5863);
+  * an alternate receiver location under a prerequisite (the client marks it while the
+    prerequisite holds) with no receiver within 50 m: a receiver there (Soulrot Survivor 7907);
   * a giver whose quest's accept prerequisite is an InSubZone (type 26, Equal)
     condition on a zone the giver does not stand in: a second spawn inside that
     zone, at the quest's receiver location (when it is the receiver too), else
@@ -1632,6 +1634,43 @@ def main():
         return len(out) - before
 
     place_far_receivers()
+
+    # A quest with a receiver location of its own and an alternate one under a prerequisite: the client marks the
+    # alternate while its prerequisiteIdAltReceiver0N holds, so the receiver has moved there for that part of the
+    # story, and a receiver at the quest's own location does not stand in for it. When no receiver of the quest
+    # stands within MARKER_RANGE of such an alternate, the receiver the client shows there (no visibility
+    # prerequisite, or one naming the quest) gets a spawn on it. Soulrot Survivor (7907, report 2512): Adventurer
+    # Kiyai 37927 is captured at the camp (31409, the quest's own location); once 7904 is completed and while 7909 is
+    # neither achieved nor completed (prerequisite 15671) the hand-in is 30729 on the Ulgar Skybridge in Kel Ulgar,
+    # where the completion text sends the player ("Return to Kiyai on the Ulgar Skybridge", WorldLocation2 29914),
+    # and nobody stood there. An alternate with no prerequisite is left to the rules above: those are mostly the
+    # places of an NPC's quest-state copies (Into Augment Facility X426 5823), which have their own gates.
+    def place_gated_alternate_receivers():
+        before = len(out)
+        for qid in sorted(quests):
+            q = quests[qid]
+            if (beyond_band(q) or q['type'] == 5 or repeats(q)
+                    or (q.get('flags', 0) & 0x80000) or (q.get('flags', 0) & 0x0008)
+                    or not in_scope_with_designed(qid, q)):
+                continue
+            primary = wl.get(q.get('WorldLocation2IdReceiver', 0))
+            if primary is None or primary['worldId'] not in spawn_worlds:
+                continue
+            qrec = [c for c in receivers.get(qid, []) if c in creatures and c not in TRAINING_ROOM]
+            shown = [c for c in qrec if not creatures[c].get('prerequisiteIdVisibility') or gate_names_quest(c, qid)]
+            if not shown:
+                continue
+            for i in range(3):
+                w = wl.get(q.get('worldLocation2IdAltReceiver0%d' % i, 0))
+                prereq = q.get('prerequisiteIdAltReceiver0%d' % i, 0)
+                if not w or not prereq or w['worldId'] not in spawn_worlds or receiver_in_view(qrec, w, MARKER_RANGE):
+                    continue
+                place_on(w['worldId'], receiver_for(qid, shown), [w], 0, 1, qid, 'receiver',
+                         'quest %d alternate receiver location (WorldLocation2 %d), marked while prerequisite %d '
+                         'holds: no receiver of the quest within %d m of it' % (qid, w['ID'], prereq, MARKER_RANGE), 0)
+        return len(out) - before
+
+    place_gated_alternate_receivers()
 
     # A quest handed in where its last step is done, deep inside a place whose way in is the receiver location. The
     # quest's completion direction (Quest2 questDirectionIdCompletion, the client's arrow to the hand-in) is the
