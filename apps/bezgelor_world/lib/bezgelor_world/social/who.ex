@@ -10,18 +10,24 @@ defmodule BezgelorWorld.Social.Who do
 
   | Parameter | Matches |
   |---|---|
-  | Level (min, max) | min <= level < max (as NexusForever: the maximum is exclusive; **to check in the client**) |
+  | Level (min, max) | min <= level < max (the client sends `max + 1` for `/who 10` and `/who 10-20`) |
   | Race, Class, Path, Faction | equal |
-  | Zone | the WorldZone the player is in |
+  | Zone | the WorldZone the player is in, or a zone that contains it |
   | Player | name contains the text (case-insensitive) |
   | Guild | guild name contains the text |
   | Combo | the first of race, path, class, zone that is set, else the name contains the search text (NexusForever) |
 
+  A player's presence holds the subzone they stand in (Celestial Falls), but
+  the client names a zone by a top-level WorldZone: its zone lookup for
+  `zone <name>` and the search text only considers WorldZone rows without a
+  parent zone (`FUN_140647340`). So a zone matches a player when it is the
+  player's WorldZone or one of its parents (`parentZoneId`).
+
   Designed (NexusForever leaves both open): with no parameters the answer is
-  the players in the asker's own zone (NexusForever's comment on the message:
-  "if no parameters are sent, send a who response for the current zone"); a
-  truncated answer is `Partial`; players who set themselves invisible are not
-  listed.
+  the players in the asker's own top-level zone (NexusForever's comment on the
+  message: "if no parameters are sent, send a who response for the current
+  zone"); a truncated answer is `Partial`; players who set themselves
+  invisible are not listed.
   """
 
   alias BezgelorProtocol.Packets.World.Who, as: Packet
@@ -62,7 +68,8 @@ defmodule BezgelorWorld.Social.Who do
   where the next group starts; no parameters means "my zone".
   """
   @spec groups(map(), map()) :: [[tuple()]]
-  def groups(%{parameters: [], group_counts: _}, asker), do: [[{:zone, asker.world_zone_id}]]
+  def groups(%{parameters: [], group_counts: _}, asker),
+    do: [[{:zone, List.last(zone_chain(asker.world_zone_id)) || asker.world_zone_id}]]
 
   def groups(%{parameters: parameters, group_counts: counts}, _asker) do
     {groups, offset} =
@@ -84,15 +91,31 @@ defmodule BezgelorWorld.Social.Who do
   defp parameter?(r, {:class, class}), do: r.class == class
   defp parameter?(r, {:path, path}), do: r.path == path
   defp parameter?(r, {:faction, faction}), do: r.faction == faction
-  defp parameter?(r, {:zone, zone}), do: r.world_zone_id == zone
+  defp parameter?(r, {:zone, zone}), do: in_zone?(r, zone)
   defp parameter?(r, {:player, text}), do: contains?(r.name, text)
   defp parameter?(r, {:guild, text}), do: contains?(r[:guild_name] || "", text)
 
   defp parameter?(r, {:combo, %{race: race}}) when race != 0, do: r.race == race
   defp parameter?(r, {:combo, %{path: path}}) when path != 4, do: r.path == path
   defp parameter?(r, {:combo, %{class: class}}) when class != 0, do: r.class == class
-  defp parameter?(r, {:combo, %{zone: zone}}) when zone != 0, do: r.world_zone_id == zone
+  defp parameter?(r, {:combo, %{zone: zone}}) when zone != 0, do: in_zone?(r, zone)
   defp parameter?(r, {:combo, %{text: text}}), do: contains?(r.name, text)
+
+  defp in_zone?(r, zone), do: zone in zone_chain(r.world_zone_id)
+
+  # The WorldZone and the zones it is in, the zone itself first; without the
+  # zone table, the zone alone.
+  defp zone_chain(zone_id), do: zone_chain(zone_id, [], 0)
+
+  defp zone_chain(id, acc, depth) when not is_integer(id) or id <= 0 or depth > 12,
+    do: Enum.reverse(acc)
+
+  defp zone_chain(id, acc, depth) do
+    case BezgelorData.get_zone(id) do
+      {:ok, zone} -> zone_chain(Map.get(zone, :parent_zone_id), [id | acc], depth + 1)
+      :error -> Enum.reverse([id | acc])
+    end
+  end
 
   defp contains?(name, text), do: String.contains?(String.downcase(name), String.downcase(text))
 
