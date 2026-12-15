@@ -231,17 +231,21 @@ defmodule BezgelorWorld.Why.Objective do
   end
 
   defp waiting(o, progress, max, units) do
-    # A dynamic step counts in per mille (Info.dynamic?/1): back to the count the tracker shows,
-    # rounded as QuestLog counts a kill.
-    {done, goal} =
-      if Info.dynamic?(o),
-        do: {div(progress * o.count + 500, 1000), o.count},
-        else: {progress, max}
-
+    # A dynamic step counts in per mille (Info.dynamic?/1) and the tracker shows it as a
+    # percentage; a kill is worth more or less by the creature's difficulty
+    # (BezgelorWorld.Quest.KillCredit), so there is no count of kills left to name.
     left =
-      if goal > 1,
-        do: "Still to do: #{goal - done} more (#{done} of #{goal} so far).",
-        else: "Still to do."
+      cond do
+        Info.dynamic?(o) ->
+          done = div(progress, 10)
+          "Still to do: #{100 - done}% more (#{done}% so far; tougher enemies count for more)."
+
+        max > 1 ->
+          "Still to do: #{max - progress} more (#{progress} of #{max} so far)."
+
+        true ->
+          "Still to do."
+      end
 
     statuses = Enum.map(units, & &1.status)
 

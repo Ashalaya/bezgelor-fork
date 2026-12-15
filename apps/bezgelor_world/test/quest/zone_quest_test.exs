@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
   alias BezgelorCore.{Entity, EntityId, Telegraph}
   alias BezgelorProtocol.{ClientOracle, PacketReader, PacketRegistry, PacketWriter}
   alias BezgelorWorld.CreatureManager
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Quest.{Info, KillCredit, MemoryStore}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @character_id 4242
@@ -244,20 +244,41 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     Instance.quest_accept(zone, guid, @quest)
     refute_receive {:sent, :server_quest_state_change, _}, 200
 
-    # Off to the yetis. Seven die from spell damage (the zone's damage path)...
+    # Off to the yetis. They die from spell damage (the zone's damage path), each adding its
+    # XpMultiplier's share of the per-mille step (KillCredit), until one more Snowstalker would
+    # complete it...
     move(zone, guid, @yeti_pos)
+    {:ok, %{objectives: objectives}} = Info.get(@quest)
+    yetis = Enum.at(objectives, 1)
+    snowstalker = KillCredit.permille(yetis, @yeti_snowstalker)
+    frostclaw = KillCredit.permille(yetis, @yeti_frostclaw)
+    assert is_integer(snowstalker) and is_integer(frostclaw)
 
-    for n <- 1..7 do
-      yeti = spawn_creature(w, Enum.random([@yeti_snowstalker, @yeti_frostclaw]), @yeti_pos, 30)
-      {:ok, :killed, _} = CreatureManager.damage_creature(w, yeti, guid, 30)
+    done =
+      Enum.reduce_while(Stream.iterate(1, &(&1 + 1)), 0, fn n, done ->
+        if done + snowstalker >= 1000 do
+          {:halt, done}
+        else
+          # Both kinds, Frostclaw first, never one that would complete the step.
+          {kind, permille} =
+            if rem(n, 2) == 1 and done + frostclaw < 1000,
+              do: {@yeti_frostclaw, frostclaw},
+              else: {@yeti_snowstalker, snowstalker}
 
-      assert %{quest_id: @quest, index: 1, completed: completed} =
-               receive_packet(:server_quest_objective_update)
+          yeti = spawn_creature(w, kind, @yeti_pos, 30)
+          {:ok, :killed, _} = CreatureManager.damage_creature(w, yeti, guid, 30)
 
-      assert completed == n * 125
-    end
+          assert %{quest_id: @quest, index: 1, completed: completed} =
+                   receive_packet(:server_quest_objective_update)
 
-    # ...and the eighth to a Kick cast by the player (spell pipeline end to end).
+          assert completed == done + permille
+          {:cont, completed}
+        end
+      end)
+
+    assert done > 0 and done < 1000
+
+    # ...and the last to a Kick cast by the player (spell pipeline end to end).
     yeti_pos = Telegraph.point_for_telegraph(@yeti_pos, :math.pi() / 2, 4.0)
     # (A level 1 Warrior's Kick does only a few points of damage.)
     spawn_creature(w, @yeti_snowstalker, yeti_pos, 1)
