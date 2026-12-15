@@ -290,6 +290,16 @@ defmodule BezgelorData.Paths do
   @spec area_nodes(non_neg_integer()) :: [map()]
   def area_nodes(area_id), do: Map.get(grouped(:explorer_node, :pathExplorerAreaId), area_id, [])
 
+  @doc "PathScientistExperimentationPattern rows of an experiment, by id."
+  @spec experimentation_patterns(non_neg_integer()) :: [map()]
+  def experimentation_patterns(experiment_id),
+    do:
+      Map.get(
+        grouped(:experimentation_pattern, :pathScientistExperimentationId),
+        experiment_id,
+        []
+      )
+
   @doc "PathSoldierEventWave rows of a holdout event, by wave index."
   @spec event_waves(non_neg_integer()) :: [map()]
   def event_waves(event_id) do

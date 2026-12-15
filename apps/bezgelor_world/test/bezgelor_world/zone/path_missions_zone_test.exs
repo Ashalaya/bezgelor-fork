@@ -49,6 +49,14 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   @fray_beacon 26_129
   @sky_beacon 26_715
 
+  # Ellevar (zone 37): Dominion Scientist episode 251. Experimentation mission 1808 is
+  # PathScientistExperimentation 8, at the Collegium Microscope (Creature2 33072); its patterns are
+  # PathScientistExperimentationPattern 22, 23, 24 and 29.
+  @ellevar 37
+  @primal_engineering 1808
+  @collegium_microscope 33_072
+  @experiment_8_patterns [22, 23, 24, 29]
+
   setup do
     previous = Application.get_env(:bezgelor_world, :holdout_time_scale)
     Application.put_env(:bezgelor_world, :holdout_time_scale, 0.02)
@@ -736,6 +744,45 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       BezgelorWorld.CreatureViewers.add(unit, conn)
       assert await_marker(unit, 10_000), "the crystal was not marked again on its return"
     end
+
+    # #1013: ServerPathScientistExperimentationInvoke's 16 bytes are the code, four
+    # PathScientistExperimentationPattern ids (handler 0x140618ed0 keeps them, then fills the choices
+    # up to four with the experiment's other patterns). The server sent zeros: id 0 is no pattern, so
+    # one of the four choices had no data (the Lua error at PathScientistExperimentation.lua:182) and
+    # the code could never be matched. The client scores attempts itself and sends
+    # ClientPathMissionAttemptScientistExperimentation only when all four match (0x140619220).
+    test "the experiment window gets a code of the experiment's patterns, and that code completes it" do
+      # Mission 1808 (Ellevar, Dominion episode 251), experiment 8 at the Collegium Microscope.
+      {zone, guid} = start(2, 9_101_024, @ellevar, faction_id: @dominion)
+      microscope = spawn_beacon(zone, @collegium_microscope, {4158.0, -744.0, -5536.0})
+      Instance.activate_unit(zone, guid, microscope, :plain)
+
+      invoke = await_packet(:server_path_scientist_experimentation_invoke, 30_000)
+      {:ok, ^microscope, r} = PacketReader.read_bits(PacketReader.new(invoke), 32)
+      {:ok, code, _} = PacketReader.read_bytes(r, 16)
+      ids = for <<id::little-32 <- code>>, do: id
+
+      assert length(ids) == 4
+      assert Enum.all?(ids, &(&1 in @experiment_8_patterns)), "code #{inspect(ids)}"
+
+      # Choices that are not the code complete nothing.
+      wrong = for id <- ids, into: <<>>, do: <<rotate(id)::little-32>>
+      Instance.path_mission(zone, guid, {:attempt_experiment, wrong})
+      refute_packet(:server_path_mission_update, 2_000)
+
+      Instance.activate_unit(zone, guid, microscope, :plain)
+      invoke = await_packet(:server_path_scientist_experimentation_invoke, 30_000)
+      {:ok, _, r} = PacketReader.read_bits(PacketReader.new(invoke), 32)
+      {:ok, code, _} = PacketReader.read_bytes(r, 16)
+
+      Instance.path_mission(zone, guid, {:attempt_experiment, code})
+      assert %{completed: true} = await_mission(@primal_engineering)
+    end
+  end
+
+  defp rotate(id) do
+    i = Enum.find_index(@experiment_8_patterns, &(&1 == id))
+    Enum.at(@experiment_8_patterns, rem(i + 1, length(@experiment_8_patterns)))
   end
 
   # ServerPathScientistAddCreatureInfoToCreature for `unit` within `timeout` ms.

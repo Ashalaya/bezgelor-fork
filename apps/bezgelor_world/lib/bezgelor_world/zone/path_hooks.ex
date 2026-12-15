@@ -1183,25 +1183,32 @@ defmodule BezgelorWorld.Zone.PathHooks do
              {row, _} <- PlayerPaths.open_missions(info, [Scientist.experimentation_type()]),
              row.objectId == experiment,
              do: row
-           ) do
+           ),
+         [_ | _] = code <- Scientist.experiment_code(experiment) do
       h = hooks(state)
 
       send_to(info, %W.ServerPathScientistExperimentationInvoke{
         unit_id: unit_id,
-        current_pattern: :binary.copy(<<0>>, 16)
+        current_pattern: Scientist.code_bytes(code)
       })
 
-      put(state, %{h | experiments: Map.put(h.experiments, guid, experiment)})
+      put(state, %{h | experiments: Map.put(h.experiments, guid, {experiment, code})})
     else
       _ -> state
     end
   end
 
-  @doc "ClientPathMissionAttemptScientistExperimentation: the experiment the player opened is done."
-  def attempt_experiment(state, guid, effect) do
+  @doc """
+  ClientPathMissionAttemptScientistExperimentation: the client sends it only when
+  an attempt matches the whole code (0x140619220 scores attempts itself), so
+  choices equal to the code the player was given complete the experiment; any
+  other choices are refused.
+  """
+  def attempt_experiment(state, guid, choices, effect) do
     h = hooks(state)
 
-    with experiment when is_integer(experiment) <- Map.get(h.experiments, guid),
+    with {experiment, code} <- Map.get(h.experiments, guid),
+         true <- choices == Scientist.code_bytes(code),
          %{} = info <- state.player_info[guid] do
       state = put(state, %{h | experiments: Map.delete(h.experiments, guid)})
 
@@ -1215,7 +1222,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
         end
       )
     else
-      _ -> state
+      false ->
+        Logger.warning("[Path] #{guid} sent experiment choices that are not its code; refused")
+        state
+
+      _ ->
+        state
     end
   end
 
@@ -1397,7 +1409,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   A path mission request from the player's client or a GM command
   (`BezgelorWorld.Zone.Instance.path_mission/3`): `{:progress_report, mission,
   index}`, `{:power_map_progress, mission}`, `{:search, clue_id}`,
-  `{:request_scanbot, profile}`, `:dismiss_scanbot`, `:scan_with_scanbot`, `:attempt_experiment`,
+  `{:request_scanbot, profile}`, `:dismiss_scanbot`, `:scan_with_scanbot`, `{:attempt_experiment, choices}`,
   `{:build_tier, group, tier}`, `{:start_holdout, mission}`, `{:cancel_holdout, mission}`.
   """
   def client(state, guid, request, effect) do
@@ -1420,8 +1432,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
       :scan_with_scanbot ->
         scan_with_scanbot(state, guid)
 
-      :attempt_experiment ->
-        attempt_experiment(state, guid, effect)
+      {:attempt_experiment, choices} ->
+        attempt_experiment(state, guid, choices, effect)
 
       {:build_tier, group, tier} ->
         build(state, guid, group, tier, effect)
