@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ServerCombatReward,
     ServerCommunicatorMessage,
     ServerEntityStatUpdateInteger,
+    ServerExperienceGained,
     ServerGenericError,
     ServerLootGrant,
     ServerQuestStateChange
@@ -1981,6 +1982,30 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
         {info, level_out} = levels_gained(info, levels)
         {info, [player(packet) | level_out]}
+    end
+  end
+
+  @doc """
+  A ModifyRestedXP spell effect: `levels` levels' worth of rest experience for the player's pool, up
+  to its cap (`BezgelorProtocol.RestedXp.modify/3`), saved and told to the client.
+  """
+  @spec modify_rested_xp(map(), float()) :: {map(), outbound()}
+  def modify_rested_xp(%{character: character} = info, levels) do
+    level = Map.get(character, :level) || 1
+    pool = Map.get(character, :rest_bonus_xp) || 0
+
+    case BezgelorProtocol.RestedXp.modify(pool, level, levels) do
+      ^pool ->
+        {info, []}
+
+      new_pool ->
+        total = Map.get(character, :total_xp) || 0
+
+        if is_integer(Map.get(character, :id)),
+          do: Store.impl().save_experience(character.id, total, level, new_pool)
+
+        {%{info | character: Map.put(character, :rest_bonus_xp, new_pool)},
+         [player(ServerExperienceGained.rest_gained(new_pool - pool))]}
     end
   end
 

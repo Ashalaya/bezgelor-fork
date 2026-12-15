@@ -16986,8 +16986,8 @@
     },
     "134": {
       "name": "ModifyRestedXP",
-      "meaning": "Named ModifyRestedXP by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Changes the rest experience pool of the player it hits by dataBits00 levels' worth, within the pool's cap.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -17005,19 +17005,28 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "3 rows in 3 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-table",
+          "source": "Spell4 82271 and 71362 descriptions; en-US text 719977 (the Flask of R&R login reward)",
+          "note": "\"MTX Store - Restorative Flask - Fills Rest XP Bar\" has 5.0, \"Primal Elixir- Bonus Rest XP\" 1.5; the text says the flask \"instantly refill[s] your rested experience bar\"."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.Caster",
+        "BezgelorWorld.Zone.PlayerQuests.modify_rested_xp/2"
+      ],
       "tests": [
-        "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+        "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+        "apps/bezgelor_world/test/spell/experience_flask_zone_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 3 spells.",
+      "next_experiment": "A retail capture of one of its 3 spells, to settle the unit of dataBits00.",
       "columns": {
         "dataBits00": {
-          "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "levels",
+          "meaning": "A float: rest experience in levels' worth (the level's experience span), added to the pool. Both items reach or pass the pool's cap of 1.5 levels; the debug spell's -1.4999 empties it.",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {

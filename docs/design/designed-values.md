@@ -14734,6 +14734,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   aura and are not applied yet. PathXpModify (93, 5 rows) gives dataBits00 path experience ("Uncovering Discovery" 1,
   battleground reward 10, "PTR Path Level Up" 30, the experience the second level asks). Status: derived from the rows;
   dataBits05 of the stations (60) is not read.
+- **ModifyRestedXP** (2026-12-15, GitHub #2259). Spell4Effects 134 (3 rows) adds dataBits00, a float, levels' worth of rest
+  experience to the player's pool, up to the cap of 1.5 levels ("Rested XP"): the Flask of R&R 5.0 ("Fills your rest xp
+  bar, up to your maximum amount of available rest experience for your current level"), the Primal Elixir 1.5 ("Bonus
+  Rest XP"), a debug spell -1.5. A pool already above the cap is not cut; nothing at level 50. The client is told with a
+  ServerExperienceGained of 0 experience whose rest amount is negative: its handler (0x1403c8760) takes the amount off
+  its rest pool and shows no number when the experience is 0. Where: `bezgelor_protocol/rested_xp.ex` `modify/3`,
+  `zone/player_quests.ex` `modify_rested_xp/2`. Status: derived from the rows and the store and item texts; the unit
+  (levels' worth) is inferred, and both items fill an empty pool under it.
 - **ReputationModify** (2026-12-06). Spell4Effects 37 (70 rows): dataBits00 a Faction2, dataBits01 a float amount.
   With dataBits02 1 (13 rows, "Add Reputation - Gallow" +100, "Reputation - Q418 - The Bloodied - Add Reputation"
   +32000) the player gains that reputation through the tracker (source `{:spell, spell4}`). The 56 lasting rows
