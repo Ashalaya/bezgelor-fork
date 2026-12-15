@@ -1846,11 +1846,14 @@ defmodule BezgelorData.Store do
   @spec get_unit_vehicle(non_neg_integer()) :: {:ok, map()} | :error
   def get_unit_vehicle(id), do: get(:unit_vehicles, id)
 
+  @doc "Spell4 ids for every rank of a base ability, without loading the spell records."
+  @spec spell4_ids_for_base(non_neg_integer()) :: [non_neg_integer()]
+  def spell4_ids_for_base(base_id), do: lookup_index(:spells_by_base, base_id)
+
   @doc "The Spell4 entry for a Spell4Base id at a tier (TierIndex), if any."
   @spec get_spell4_for_tier(non_neg_integer(), non_neg_integer()) :: {:ok, map()} | :error
   def get_spell4_for_tier(spell4_base_id, tier) do
-    :spells_by_base
-    |> lookup_index(spell4_base_id)
+    spell4_ids_for_base(spell4_base_id)
     |> then(&fetch_by_ids(:spells, &1))
     |> Enum.find(&(&1.tier_index == tier))
     |> case do

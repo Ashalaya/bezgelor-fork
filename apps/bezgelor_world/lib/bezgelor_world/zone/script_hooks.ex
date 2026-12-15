@@ -1951,10 +1951,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           {caster, ended} = BezgelorWorld.Spell.Caster.reset_cooldowns(caster, now)
           state = put_in(state.player_info[guid], %{info | caster: caster})
 
-          for id <- ended,
+          for {id, group} <- ended,
               do:
                 send_packet(state, guid, %World.ServerSpellCooldownStart{
                   spell4_id: id,
+                  shared_cooldown_id: group,
                   time_remaining_ms: 0
                 })
 
