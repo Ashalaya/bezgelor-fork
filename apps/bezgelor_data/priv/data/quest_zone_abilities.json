@@ -248,6 +248,24 @@
    "basis": "Spell4 33426 is tagged Q6410, has a player tooltip, is granted by no table and has an Activate effect; SucceedCSI objective 18527 names Creature2 28530, which has no activate spell and is the unit of Q6410's own SucceedCSI objective",
    "radius": 6.0,
    "radius_basis": "Spell4 33426 targetMaxRange"
+  },
+  {
+   "quest_id": 5061,
+   "objective_id": 7231,
+   "spell4_id": 28356,
+   "provenance": "derived",
+   "basis": "Spell4 28356 is tagged Q5061, has a player tooltip, is granted by no table and only sends RavelSignals; its cast group (TargetGroup 2023) holds the creatures of ActivateEntity objective 7231 (TargetGroup 4127), which names no unit of its own",
+   "radius": 10.0,
+   "radius_basis": "Spell4 28356 targetMaxRange"
+  },
+  {
+   "quest_id": 5924,
+   "objective_id": 8920,
+   "spell4_id": 31756,
+   "provenance": "derived",
+   "basis": "Spell4 31756 is tagged Q5924, has a player tooltip, is granted by no table and only sends RavelSignals; its cast group (TargetGroup 2797) holds the creatures of ActivateEntity objective 8920 (TargetGroup 4121), which names no unit of its own",
+   "radius": 16.0,
+   "radius_basis": "Spell4 31756 targetMaxRange"
   }
  ]
 }
