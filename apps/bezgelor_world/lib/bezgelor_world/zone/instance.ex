@@ -9980,9 +9980,10 @@ defmodule BezgelorWorld.Zone.Instance do
          %{} = info <- state.player_info[guid],
          %Entity{position: position} <- state.entities[guid],
          log = Map.get(info, :quests) || QuestLog.new(),
+         linked = BezgelorWorld.Quest.ZoneAbilities.link_spell(spell4_id),
          wanted =
            for(
-             {^spell4_id, id} <- BezgelorWorld.Quest.Abilities.wanted(log),
+             {^linked, id} <- BezgelorWorld.Quest.Abilities.wanted(log),
              id in objective_ids,
              do: id
            ),

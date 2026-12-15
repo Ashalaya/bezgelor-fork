@@ -85,7 +85,14 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # use; Spell4 41170 "Cleansing Fireball - Q7782" (0.6 s, 20 m) is granted by no table, and its one row is an
   # Activate on its target 1.9 s after the cast, so the corruption it is cast at is the cast's. Reach: its
   # targetMaxRange, 20 m.
+  # "Demonstrate proper weapon skills to the XAS Researchers" (Training the XAS 4621, QuestObjective 6342:
+  # ActivateEntity, data 0, count 5, TargetGroup 1624 = XAS Researcher 16950, 16951, no activate spell, gossip or
+  # prompt; GitHub #966). The demonstrations are the three buttons of ActionBarShortcutSet 131 (`Zone.StepBars`):
+  # 26541 Cleaning, 26542 Loading, 26543 Aiming, each a RavelSignal to retail's script, range 10 m. Any of them
+  # cast at a researcher counts that researcher (`@alike`); the tracker's button is Cleaning. Reach: their
+  # targetMaxRange, 10 m. A researcher is not used up (`@aimed`): it stays in view and counts once.
   @designed %{
+    6_342 => {26_541, 10.0},
     6_583 => {26_720, 20.0},
     7_032 => {26_606, 35.0},
     9_447 => {32_541, 5.0},
@@ -99,7 +106,11 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     18_322 => {72_901, 20.0},
     18_324 => {72_901, 20.0}
   }
-  @aimed [40_662, 29_062, 26_720, 26_606]
+  @aimed [40_662, 29_062, 26_720, 26_606, 26_541]
+
+  # Spells that count for a link as its own spell does (spell => the link's spell): the other buttons of a
+  # step's bar that do the same step (Training the XAS: Demonstrate Loading and Aiming do what Cleaning does).
+  @alike %{26_542 => 26_541, 26_543 => 26_541}
 
   # The Shade's Eve effigy quests (9588 Exile, 9589 Dominion: 18322, 18324) are ActivateEntity with
   # `data` Spell4 72901 "Q9588/9589 Throw Torch" on the Sinister Effigy 63228 (TargetGroup 10889), 15 of
@@ -123,7 +134,14 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   for the Flingatrons), else #{@default_radius}.
   """
   @spec radius(non_neg_integer()) :: float()
-  def radius(spell4_id), do: Map.get(data().radii, spell4_id, @default_radius)
+  def radius(spell4_id), do: Map.get(data().radii, link_spell(spell4_id), @default_radius)
+
+  @doc """
+  The linked spell a cast of Spell4 `spell4_id` counts as: itself, or the link's spell when it is another
+  button that does the same step (`@alike`: Demonstrate Loading and Aiming count as Demonstrate Cleaning).
+  """
+  @spec link_spell(non_neg_integer()) :: non_neg_integer()
+  def link_spell(spell4_id), do: Map.get(@alike, spell4_id, spell4_id)
 
   defp data do
     case :persistent_term.get({__MODULE__, :data}, nil) do
@@ -144,7 +162,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   the cast's unit is one its objective counts an activation of.
   """
   @spec targets(non_neg_integer()) :: [non_neg_integer()] | nil
-  def targets(spell4_id), do: Map.get(data().targets, spell4_id)
+  def targets(spell4_id), do: Map.get(data().targets, link_spell(spell4_id))
 
   @doc "The ability of QuestObjective `objective_id`, or nil."
   @spec spell_for(non_neg_integer()) :: non_neg_integer() | nil
@@ -152,7 +170,10 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
 
   @doc "The objectives Spell4 `spell4_id` is the ability of."
   @spec objectives_of(non_neg_integer()) :: [non_neg_integer()]
-  def objectives_of(spell4_id), do: for({o, ^spell4_id} <- all(), do: o)
+  def objectives_of(spell4_id) do
+    spell = link_spell(spell4_id)
+    for({o, ^spell} <- all(), do: o)
+  end
 
   @doc """
   Does a cast of Spell4 `spell4_id` use its unit up (the zone then takes the unit out of the
@@ -161,7 +182,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   at it, and the Elder Brood-Mother it is kicked at last is the one the quest is handed in to.
   """
   @spec spends_unit?(non_neg_integer()) :: boolean()
-  def spends_unit?(spell4_id), do: not MapSet.member?(data().aimed, spell4_id)
+  def spends_unit?(spell4_id), do: not MapSet.member?(data().aimed, link_spell(spell4_id))
 
   @doc false
   def parse(%{"abilities" => abilities}) do
