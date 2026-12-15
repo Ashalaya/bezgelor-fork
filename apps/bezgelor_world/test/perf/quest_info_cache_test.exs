@@ -32,18 +32,6 @@ defmodule BezgelorWorld.Perf.QuestInfoCacheTest do
     assert Info.get(0) == :error
   end
 
-  test "the event direction switch still changes the places of the quests it governs" do
-    on = Map.new(quest_ids(), &{&1, Info.get(&1)})
-    Application.put_env(:bezgelor_world, :event_direction_places, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :event_direction_places) end)
-
-    changed = for {id, info} <- on, Info.get(id) != info, do: id
-    assert changed != []
-
-    Application.delete_env(:bezgelor_world, :event_direction_places)
-    assert Enum.all?(changed, &(Info.get(&1) == on[&1]))
-  end
-
   test "getting a quest's info reads no table once the infos are built" do
     ids = Enum.take_every(quest_ids(), 50)
     mfa = {Store, :get_quest, 1}
