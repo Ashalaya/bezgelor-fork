@@ -11374,7 +11374,7 @@ Nexus Survival Kit, had been salvaged into materials).
   267 named items) roll the generic materials yield by item family, as in
   1.2.0. **No client table says what these hold: the yield is the designed
   roll below, not their contents.** Any other item SalvageException names (PvP
-  and tradeskill kits 447/448, dye collections 349, rune sacks 531/535,
+  and tradeskill kits 447/448, rune sacks 531/535,
   lockboxes and coffers 562/563) answers `not_openable` and stays in the bags.
   Where: `Crafting.Salvage.rolls_materials?/1`. Status: derived for the types
   (the client's list), designed for the yield (the owner's call, 2026-12-09).
@@ -11406,6 +11406,19 @@ Nexus Survival Kit, had been salvaged into materials).
   `roll_dye/2`, `Crafting.Salvage`, `Account.Unlocks.dye_weight/1`. Status:
   named crates derived; the weights and the generic bags designed. Replaces the
   first rule (one dye the account lacks, box kept when none was left).
+
+- **A dye collection rolls one learnable dye of its quality.** The owner's
+  call (2026-12-14), for report 1331 (a Protostar dye collection gave Iron
+  Chunks). The 62 dye collections (Item2Type 349, "Right-click to unlock
+  instructions for dyeing one of five colors.") name none of their five dyes,
+  and a DyeColorRamp has no quality column. Its `costMultiplier` has four steps
+  and the collections four qualities, so the quality picks the step: average
+  0.35, good 0.55, excellent 0.75, superb 1.0. The roll inside the step is the
+  dye box's weighted pick, and it may land on a dye the account knows. The
+  Damaged Protostar Dye Collection (34057) is a quest's salvage item instead.
+  Where: `Crafting.LootBags.dye_collection/1`,
+  `Account.Unlocks.learnable_entry_ids/1`, `Crafting.Salvage`. Status: designed
+  (the quality-to-price mapping and the single dye).
 
 - **Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next
   rucksack and 25 x the bag's required level squared copper** (225 copper at

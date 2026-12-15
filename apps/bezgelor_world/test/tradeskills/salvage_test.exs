@@ -389,9 +389,9 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     # Production's journal shows 1,099 such salvage events by 422 characters. Every container below is named by
     # SalvageException or is a loot-bag type and has no contents the client holds: refuse it and keep it.
     @containers [
-      # PvP gear kit (447), tradeskill loot bag (448), dye collection (349), rune sack (531), lockbox (562),
-      # coffer (563)
-      27_493, 38_292, 29_666, 74_048, 91_285, 91_331
+      # PvP gear kit (447), tradeskill loot bag (448), rune sack (531), lockbox (562), coffer (563). (A dye
+      # collection, 349, opens now: it rolls a dye of its quality.)
+      27_493, 38_292, 74_048, 91_285, 91_331
     ]
 
     # The client lists these as salvageable containers (owner's call, 2026-12-09): they roll the generic
@@ -498,6 +498,40 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       give(cid, 83_632)
       assert {:ok, _, []} = Salvage.salvage(c, guid(cid, 83_632))
       assert count(cid, 83_632) == 0
+    end
+
+    # Report 1331: a Protostar dye collection gave 2 Iron Chunks "instead of 5 dyes". The owner's call (2026-12-14,
+    # option B on the issue): a dye collection ("Right-click to unlock instructions for dyeing one of five colors.")
+    # rolls one learnable dye of its quality. Its quality picks the DyeColorRamp price step: average 0.35, good
+    # 0.55, excellent 0.75, superb 1.0.
+    test "a dye collection rolls one dye of its quality", %{c: c, cid: cid} do
+      account_id = BezgelorDb.Characters.get_character(cid).account_id
+      cost_of = fn entry ->
+        {:ok, %{unlockObject: ramp}} = BezgelorData.Store.get_generic_unlock_entry(entry)
+        {:ok, %{costMultiplier: cost}} = BezgelorData.Store.get_dye_color_ramp(ramp)
+        cost
+      end
+
+      # 33856 Protostar Promotional Collection (average), 30413 Stonebreaker (good), 30403 Antevian (excellent),
+      # 29666 Abraxas (superb)
+      for {box, cost} <- [{33_856, 0.35}, {30_413, 0.55}, {30_403, 0.75}, {29_666, 1.0}] do
+        assert %{dye: {:cost, ^cost}} = LootBags.dye_collection(box), "collection #{box}"
+        pool = Unlocks.learnable_entry_ids(cost)
+        assert length(pool) >= 5, "collection #{box} has at least five dyes to give"
+        assert Enum.all?(pool, &(cost_of.(&1) == cost))
+
+        before = Unlocks.list(account_id)
+        give(cid, box)
+        assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, box), rand: fn -> 0.5 end), "collection #{box}"
+        assert count(cid, box) == 0
+        assert [entry] = Unlocks.list(account_id) -- before
+        assert cost_of.(entry) == cost, "collection #{box} gave a dye of its quality"
+        assert Enum.any?(packets, &match?(%BezgelorProtocol.Packets.World.ServerGenericUnlockAccount{entry_id: ^entry}, &1))
+      end
+
+      assert SupplySatchel.load(cid) == %{}
+      # The Damaged Protostar Dye Collection is the quest's salvage item, not a collection to roll
+      assert LootBags.dye_collection(34_057) == nil
     end
 
     test "the dye roll is weighted by rarity: a cheap ramp is likelier than a full-price one" do

@@ -150,6 +150,19 @@ defmodule BezgelorWorld.Account.Unlocks do
   end
 
   @doc """
+  Every learnable dye entry whose ramp's `costMultiplier` is `cost` (0.35, 0.55, 0.75 or 1.0): what a dye
+  collection of that quality can give (`Crafting.LootBags.dye_collection/1`).
+  """
+  @spec learnable_entry_ids(float()) :: [integer()]
+  def learnable_entry_ids(cost) when is_number(cost) do
+    for id <- learnable_entry_ids(),
+        {:ok, %{unlockObject: ramp_id}} <- [Store.get_generic_unlock_entry(id)],
+        {:ok, %{costMultiplier: c}} when is_number(c) <- [Store.get_dye_color_ramp(ramp_id)],
+        abs(c - cost) < 1.0e-6,
+        do: id
+  end
+
+  @doc """
   The weight of a dye entry in a dye box's roll: 1 / the ramp's `costMultiplier` (0.35 for the cheap ramps, up
   to 1.0 for the full-price ones). The client has no rarity column for a dye; the price multiplier is the
   nearest data (designed, see designed-values.md "Loot bags").
