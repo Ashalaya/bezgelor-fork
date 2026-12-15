@@ -407,6 +407,9 @@ defmodule BezgelorWorld.DayOne.Bot do
     s = send_msg(s, :client_character_select, Wire.character_select(s.character_id))
     {s, _} = expect!(s, :server_player_create, 120_000)
     character = BezgelorDb.Characters.get_character(s.character_id)
+    # This answers the login's own ServerChangeWorld: left pending, the next settle_world_change would answer
+    # it again, and the server ignores a second ClientEnteredWorld for a map the player has joined.
+    Process.delete(:day_one_change_world)
     s = send_msg(s, :client_entered_world, Wire.entered_world(character.world_zone_id || 0))
     {s, _} = expect!(s, :server_player_entered_world, 300_000)
 
