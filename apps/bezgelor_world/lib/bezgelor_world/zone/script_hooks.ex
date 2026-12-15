@@ -1938,6 +1938,33 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  # Every running spell cooldown of players ends: `{:reset_cooldowns, who}` (Invulnotron's
+  # throw). The client is told each one is over with a ServerSpellCooldownStart of 0 ms, as a
+  # ModifySpellCooldown that ends one is.
+  defp apply_action(state, key, {:reset_cooldowns, who}, _e) do
+    now = System.monotonic_time(:millisecond)
+
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      case state.player_info[guid] do
+        %{caster: caster} = info ->
+          {caster, ended} = BezgelorWorld.Spell.Caster.reset_cooldowns(caster, now)
+          state = put_in(state.player_info[guid], %{info | caster: caster})
+
+          for id <- ended,
+              do:
+                send_packet(state, guid, %World.ServerSpellCooldownStart{
+                  spell4_id: id,
+                  time_remaining_ms: 0
+                })
+
+          state
+
+        _ ->
+          state
+      end
+    end)
+  end
+
   defp apply_action(state, key, {:award, who, achievement_id, bit}, effect) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       if Map.has_key?(state.player_info, guid),
@@ -2173,6 +2200,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id])
           )
         )
+        # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.
+        # Marked `add_of`, not `summon`: a SummonCreature spell's `summon` also changes how a unit fights
+        # (`Zone.CreatureCombat`: a summon drawn as an object still fights; one with no attack still chases),
+        # and a script's props and hazards keep fighting as before.
+        |> then(
+          &case {key, opts[:loot]} do
+            {{:creature, owner, _module}, loot} when loot != true -> Map.put(&1, :add_of, owner)
+            _ -> &1
+          end
+        )
         # `only_for`: the player the unit is for, shown to no one else (`CreatureView.shown_to?/2`).
         |> then(&if(opts[:only_for], do: Map.put(&1, :only_for, opts[:only_for]), else: &1))
         |> then(
@@ -2222,12 +2259,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       else: BezgelorWorld.CreatureProperties.faction(creature_id)
   end
 
+  defp hazard_tag?({name, n}) when is_atom(name) and is_integer(n), do: String.starts_with?(Atom.to_string(name), "hazard_")
+  defp hazard_tag?(_tag), do: false
+
   defp tag_spawn(instance, nil, _guid), do: instance
 
   defp tag_spawn(instance, tag, guid),
     do: %{instance | spawned: Map.update(instance.spawned, tag, [guid], &(&1 ++ [guid]))}
 
-  # Forget spawned unit ids that are gone (despawned, or a script spawn's corpse removed).
+  # Forget spawned unit ids that are gone (despawned, or a script spawn's corpse removed), and an encounter's
+  # one-unit hazard tags (`{:hazard_<i>, n}`, a new one per hazard) once their unit is gone.
   defp prune_spawned(state) do
     creatures = state.zone_creatures.creatures
 
@@ -2238,9 +2279,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           %{
             i
             | spawned:
-                Map.new(i.spawned, fn {tag, guids} ->
-                  {tag, Enum.filter(guids, &Map.has_key?(creatures, &1))}
-                end)
+                i.spawned
+                |> Map.new(fn {tag, guids} -> {tag, Enum.filter(guids, &Map.has_key?(creatures, &1))} end)
+                |> Map.reject(fn {tag, guids} -> guids == [] and hazard_tag?(tag) end)
           }
         end)
       end)
@@ -2302,6 +2343,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp despawn(state, guid, effect) do
     if Map.has_key?(state.zone_creatures.creatures, guid) do
       view = player_view_of_creature(state, guid)
+
+      # A player seated in the unit gets down before it goes (Instance `release_riders/2`).
+      state = effect.(state, {:release_riders, guid})
 
       state =
         Enum.reduce(Scripts.creature_keys(scripts(state), guid), state, &unload(&2, &1, effect))
@@ -2401,7 +2445,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # How long a creature stands for a spell: its cast bar (a channel's max time, else the cast
   # time; the channel columns of a spell that does not channel are not read, #293), but not
-  # the phases of a Multiphase spell without a cast time (`CastMethod.stand_ms/1`).
+  # the phases of a Multiphase spell without a cast time, or its NpcExecutionDelay when longer
+  # (`CastMethod.stand_ms/1`).
   defp spell_busy_ms(spell4_id) do
     case BezgelorData.Store.get(:spells, spell4_id) do
       {:ok, spell} -> BezgelorWorld.Spell.CastMethod.stand_ms(spell)

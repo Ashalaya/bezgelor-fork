@@ -126,7 +126,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   def run(ctx, :client_tradeskill_reset_talents, %{tradeskill_id: ts}),
     do: Tradeskills.reset_talents(ctx.character, ts)
 
-  def run(ctx, :client_crafting_craft_item_auto_craft, message), do: Crafting.auto_craft(ctx, message)
+  def run(ctx, :client_crafting_craft_item_auto_craft, message), do: ctx |> Crafting.auto_craft(message) |> or_fail_work_order(message)
   def run(ctx, :client_crafting_craft_item, message), do: Crafting.start(ctx, message)
   def run(ctx, :client_crafting_additive, message), do: Crafting.add_additive(ctx, message)
   def run(ctx, :client_crafting_simple_craft, message), do: ctx |> Crafting.complete(:grid, station(message)) |> or_fail(ctx, message)
@@ -166,6 +166,16 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   defp or_fail({:error, reason}, ctx, message),
     do: {:ok, Crafting.refused_completion(ctx.character.id, message.schematic_id, reason)}
 
+  # A refused work order (an auto-craft or rune craft, whose bar filled) ends the client's craft too
+  # (reports 2463, 2462); a refused circuit or grid start is unchanged.
+  defp or_fail_work_order({:error, reason} = error, %{schematic_id: schematic_id}) do
+    if Crafting.work_order?(schematic_id),
+      do: {:ok, Crafting.refused_auto_craft(schematic_id, reason)},
+      else: error
+  end
+
+  defp or_fail_work_order(ok, _message), do: ok
+
   # Rune messages answer with ServerTradeskillSigilResult (the refusal's reason, or Success after the
   # item's new state); a changed equipped item changes the character's properties.
   defp rune_reply({:ok, packets, equipped?}, ctx) do
@@ -196,5 +206,11 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
 
   defp reply({:ok, []}, state), do: {:ok, state}
   defp reply({:ok, packets}, state), do: {:reply_multi_world_encrypted, Enum.map(packets, &Housing.encode/1), state}
+
+  defp reply({:error, :not_openable}, state) do
+    text = "Opening this item isn't enabled on this server. It's still in your inventory."
+    reply({:ok, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)]}, state)
+  end
+
   defp reply({:error, _reason}, state), do: {:ok, state}
 end

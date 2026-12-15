@@ -28,9 +28,9 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   It also holds back (`unwarned?/1`) every ability that would hit as its
   telegraph appears, or within 250 ms of it, as the spell pipeline runs it
-  today: there is no time to step out. A spell's NpcExecutionDelay effect
-  (Spell4Effects type 35, the wait between a creature's telegraph and its hit)
-  is not supported yet (#273); the abilities that rely on it come back with it.
+  today: there is no time to step out (#273). A spell's NpcExecutionDelay
+  (Spell4Effects type 35) is how long its caster waits before acting again
+  (`CastMethod.stand_ms/1`): it does not delay the hit.
 
   `config :bezgelor_world, :creature_abilities, false` turns the feature off
   (every creature only auto-attacks, as before); it is off in the test config,

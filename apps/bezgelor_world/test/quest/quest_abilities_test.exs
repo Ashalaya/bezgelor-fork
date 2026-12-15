@@ -82,6 +82,41 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesTest do
       refute PlayerQuests.quest_ability?(info, 34448)
     end
 
+    test "a finished objective's shortcut goes before its update, the next one's comes after (#1954)" do
+      # Unnatural Selection (6918): Kill Snoglugs (10), Collect Spotted Splorg (10), Speak with
+      # (1), then three sequential SpellSuccess steps: 13076 Spell4 38224 "Spawn Mash", 13080
+      # 38222, 13081 38223. The stock QuestLog redraws the selected quest on every
+      # QuestObjectiveUpdated; an objective it lists as done whose spell the client still holds
+      # makes a SpellItem row with no text above it, and ResizeRight (QuestLog.lua line 758)
+      # adds to a nil height.
+      info = info(log_with([quest(6918, [10, 10, 1, 0, 0, 0])]))
+      assert PlayerQuests.quest_ability?(info, 38224)
+
+      {_info, out} = PlayerQuests.spell_succeeded(info, 38224, [])
+
+      seq =
+        for {:player, opcode, data} <- out,
+            opcode in [:server_quest_spell_shortcut, :server_quest_objective_update] do
+          case opcode do
+            :server_quest_spell_shortcut ->
+              s = decode_shortcut(data)
+              {:shortcut, s.spell4_id, s.source_id, s.add}
+
+            :server_quest_objective_update ->
+              {:ok, quest_id, r} = PacketReader.read_bits(PacketReader.new(data), 15)
+              {:ok, index, r} = PacketReader.read_uint32(r)
+              {:ok, completed, _} = PacketReader.read_uint32(r)
+              {:update, quest_id, index, completed}
+          end
+        end
+
+      assert seq == [
+               {:shortcut, 38224, 13076, false},
+               {:update, 6918, 3, 1},
+               {:shortcut, 38222, 13080, true}
+             ]
+    end
+
     test "abandoning the quest removes it" do
       {info, _} = PlayerQuests.push(info(), 6674)
       {_info, out} = PlayerQuests.abandon(info, 6674)

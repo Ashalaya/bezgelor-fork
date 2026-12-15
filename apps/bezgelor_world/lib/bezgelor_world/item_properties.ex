@@ -50,19 +50,24 @@ defmodule BezgelorWorld.ItemProperties do
   Summed properties (`%{property_id => value}`) of equipped items: Item2 ids,
   or stored items (`%{item_id, circuit}`; crafted gear's circuit choices and
   the power level of the core it was made with count).
+
+  `max_power_level` caps every item's power level (a player scaled down to a
+  lower level, `BezgelorWorld.LevelScaling`); nil leaves them as they are.
   """
-  @spec sum([non_neg_integer() | map()]) :: %{non_neg_integer() => float()}
-  def sum(items) do
+  @spec sum([non_neg_integer() | map()], pos_integer() | nil) :: %{non_neg_integer() => float()}
+  def sum(items, max_power_level \\ nil) do
     items
     |> Enum.map(fn
       %{item_id: id} = item ->
         circuit = Map.get(item, :circuit)
+        progress = Map.get(item, :imbuement_progress)
 
-        properties(id, circuit)
-        |> merge(rune_properties(Map.get(item, :runes)))
-        |> merge(imbuement_properties(id, circuit, Map.get(item, :imbuement_progress)))
+        properties(id, circuit, max_power_level)
+        |> merge(rune_properties(Map.get(item, :runes), max_power_level))
+        |> merge(imbuement_properties(id, circuit, progress, max_power_level))
 
-      id -> properties(id)
+      id ->
+        properties(id, nil, max_power_level)
     end)
     |> Enum.reduce(%{}, fn props, acc -> Map.merge(acc, props, fn _k, a, b -> a + b end) end)
   end
@@ -70,11 +75,14 @@ defmodule BezgelorWorld.ItemProperties do
   defp merge(a, b), do: Map.merge(a, b, fn _k, x, y -> x + y end)
 
   # The properties of the runes installed in an item (set bonuses are not modelled).
-  defp rune_properties(%{"installed" => installed}) do
-    installed |> Enum.reject(&(&1 == 0)) |> Enum.map(&properties/1) |> Enum.reduce(%{}, &merge/2)
+  defp rune_properties(%{"installed" => installed}, max_power_level) do
+    installed
+    |> Enum.reject(&(&1 == 0))
+    |> Enum.map(&properties(&1, nil, max_power_level))
+    |> Enum.reduce(%{}, &merge/2)
   end
 
-  defp rune_properties(_), do: %{}
+  defp rune_properties(_, _max_power_level), do: %{}
 
   @doc """
   The rune set bonuses of equipped items, as `{offsets, scalars}`
@@ -159,11 +167,12 @@ defmodule BezgelorWorld.ItemProperties do
   (`BezgelorWorld.Crafting.Circuit.crafted_data/3`): its sockets give the
   properties the maker chose, scaled by their charge, at the power level of
   the core it was made with, and its Assault/Support split replaces the
-  item's own.
+  item's own. `max_power_level` caps its power level (see `sum/2`).
   """
-  @spec properties(non_neg_integer(), map() | nil) :: %{non_neg_integer() => float()}
-  def properties(item_id, circuit \\ nil) do
-    case item_info(item_id, circuit) do
+  @spec properties(non_neg_integer(), map() | nil, pos_integer() | nil) ::
+          %{non_neg_integer() => float()}
+  def properties(item_id, circuit \\ nil, max_power_level \\ nil) do
+    case item_info(item_id, circuit, max_power_level) do
       nil ->
         %{}
 
@@ -175,11 +184,11 @@ defmodule BezgelorWorld.ItemProperties do
 
   # What an item's done imbuements add: each reward is a stat budget, scaled like the
   # item's own (client FUN_14040ce50: item power x valuePerPoint x reward value).
-  defp imbuement_properties(item_id, circuit, progress) do
+  defp imbuement_properties(item_id, circuit, progress, max_power_level) do
     budgets = BezgelorWorld.Imbuements.budgets(item_id, progress)
 
     with true <- budgets != %{},
-         %{} = info <- item_info(item_id, circuit) do
+         %{} = info <- item_info(item_id, circuit, max_power_level) do
       property_values(budgets, info)
     else
       _ -> %{}
@@ -187,7 +196,7 @@ defmodule BezgelorWorld.ItemProperties do
   end
 
   # What the stat formulas need to know of an item, or nil for an unknown one.
-  defp item_info(item_id, circuit) do
+  defp item_info(item_id, circuit, max_power_level) do
     with {:ok, item} <- Store.get(:items, item_id),
          {:ok, family} <- Store.get(:item_families, item.family_id),
          {:ok, category} <- Store.get(:item_categories, item.category_id),
@@ -206,7 +215,7 @@ defmodule BezgelorWorld.ItemProperties do
         family_id: family.id,
         category: category,
         slot: slot,
-        power_level: circuit_level(circuit) || item.power_level || 0,
+        power_level: capped(circuit_level(circuit) || item.power_level || 0, max_power_level),
         secondary_flags:
           Bitwise.bor(
             Bitwise.bor(Map.get(family, :flags, 0), Map.get(category, :flags, 0)),
@@ -291,6 +300,9 @@ defmodule BezgelorWorld.ItemProperties do
       info -> {info, data}
     end
   end
+
+  defp capped(power_level, nil), do: power_level
+  defp capped(power_level, max_power_level), do: min(power_level, max_power_level)
 
   defp circuit_level({_info, %{"level" => level}}) when is_integer(level) and level > 0, do: level
   defp circuit_level(_), do: nil

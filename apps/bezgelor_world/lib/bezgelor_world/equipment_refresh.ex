@@ -41,7 +41,12 @@ defmodule BezgelorWorld.EquipmentRefresh do
 
         info = %{
           info
-          | properties: PlayerProperties.for_character(character, equipped),
+          | properties:
+              PlayerProperties.for_character(
+                character,
+                equipped,
+                BezgelorWorld.LevelScaling.level(info)
+              ),
             default_attack: DefaultAttack.spell4_id(character, equipped)
         }
 
