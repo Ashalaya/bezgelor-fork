@@ -16,7 +16,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 |---|---|---:|---:|---|
 | `no-spawn` | 62 blocker, 3 note | 65 | 48 | No creature of the objective has a spawn |
 | `no-target` | 6 blocker, 2 note | 8 | 8 | The objective names no creature |
-| `marker-world` | 6 warning | 6 | 5 | The map marker is in a world where the creatures do not stand |
+| `marker-world` | 5 warning | 5 | 4 | The map marker is in a world where the creatures do not stand |
 | `named-no-spawn` | 2 warning | 2 | 2 | The creature the text names has no spawn |
 | `zone-split` | 2 warning | 2 | 2 | Another zone lies inside the place the objective enters |
 | `text-names-other` | 38 warning | 38 | 33 | The text names a creature the objective does not credit |
@@ -26,7 +26,7 @@ Severities: **blocker** is a required objective, or a quest, that no player can 
 | `no-giver` | 61 blocker | 61 | 61 | Nobody can give the quest |
 | `prerequisite-other-side` | 3 blocker | 3 | 3 | The quest needs a quest of another faction or class |
 | `prerequisite-unmet` | 44 blocker | 44 | 44 | The quest's prerequisite cannot be met |
-| **Total** | | 249 | 212 | |
+| **Total** | | 248 | 211 | |
 
 ## `no-spawn`: No creature of the objective has a spawn
 
@@ -123,7 +123,6 @@ The objective's map marker (`worldLocationsIdIndicator00-03`, a WorldLocation2) 
 |---|---:|---|---|
 | 3770 Finish Him! | 4869 | warning | marker 9714 in world 930 (`world_locations.json`); creatures 13147 stand in world 51 (`creature_spawns.json`, `designed_spawns.json`) |
 | 3770 Finish Him! | 4871 | warning | marker 9424 in world 930 (`world_locations.json`); creatures 13306 stand in world 51 (`creature_spawns.json`, `designed_spawns.json`) |
-| 6734 Knock Knock | 10438 | warning | marker 24571 in world 2161 (`world_locations.json`); creatures 30896 stand in world 22 (`creature_spawns.json`, `designed_spawns.json`) |
 | 10108 Cryo Awakening Protocol | 19320 | warning | marker 50633, 50634 in world 1634 (`world_locations.json`); creatures 47436 stand in world 1537 (`creature_spawns.json`, `designed_spawns.json`) |
 | 10540 Lots in Store! | 21372 | warning | marker 51709 in world 3460 (`world_locations.json`); creatures 27856, 27857, 27859, 27860, 29200, 35446 stand in world 22 (`creature_spawns.json`, `designed_spawns.json`) |
 | 10541 Lots in Store! | 21374 | warning | marker 51709 in world 3460 (`world_locations.json`); creatures 27856, 27857, 27859, 27860, 29200, 35446 stand in world 22 (`creature_spawns.json`, `designed_spawns.json`) |
