@@ -40,6 +40,15 @@ defmodule BezgelorWorld.Items.OpenabilityTest do
     assert %{mechanism: :item_spell, kind: :give_loot_table, openable: false, cause: :unhandled_effect} = class(44_346)
   end
 
+  test "a quest's salvage item opens into what the quest collects" do
+    # 32895 Unusable Crafting Prototype (pushed by Breaking it Down), 34057 Damaged Protostar Dye Collection
+    # (Chromatic Magnificence tells the player to salvage it)
+    assert %{mechanism: :salvage_container, openable: true} = class(32_895)
+    assert %{mechanism: :salvage_container, kind: :dye_collection, openable: true} = class(34_057)
+    # the quest's reward names no dyes: still blocked
+    assert %{kind: :dye_collection, openable: false, cause: :no_contents} = class(33_856)
+  end
+
   test "gear is not a box" do
     assert class(1463) == nil
   end
