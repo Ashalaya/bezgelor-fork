@@ -440,7 +440,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   defp fight(creature_id, spec, boss_at, player_at, opts \\ []) do
     scripts = [{:map, :all, Spawner, nil}, {:creature, [creature_id], module_of(creature_id), spec}] ++ Keyword.get(opts, :extra, [])
     zone = start_zone(scripts: scripts)
-    player = join(zone, position: player_at, health: Keyword.get(opts, :health, @sturdy))
+    # (`luck: false`: the player never deflects, for a test that waits for one hit to hurt: ScriptCase.enter/3)
+    player = join(zone, position: player_at, health: Keyword.get(opts, :health, @sturdy), luck: Keyword.get(opts, :luck, true))
     Instance.scripts(zone, {:signal_maps, :spawn, {creature_id, boss_at, Keyword.get(opts, :level, 10)}})
 
     guid =
@@ -2718,7 +2719,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     # (the real perch left out too: his spawn point in the test's room)
     spec = update_in(spec.extra["transitions"]["leap_target"], &Map.drop(&1, ["at", "yaw"]))
     extra = [{:creature, [67_977], Flameling, nil}, {:creature, [68_095], Shrapnel, nil}]
-    fight(@wrathbone, spec, {0.0, 0.0, 0.0}, Keyword.get(opts, :player_at, {4.0, 0.0, 0.0}), extra: extra, health: Keyword.get(opts, :health, @sturdy)) |> pull()
+    fight(@wrathbone, spec, {0.0, 0.0, 0.0}, Keyword.get(opts, :player_at, {4.0, 0.0, 0.0}), extra: extra, health: Keyword.get(opts, :health, @sturdy), luck: Keyword.get(opts, :luck, true)) |> pull()
   end
 
   # A transition begun: its cast under way (the leap is over).
@@ -3124,7 +3125,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     # 77006) are gated on the Difficulty prerequisite (14409 / 14893), and the units the script spawns had no difficulty)
     test "Magma Rock and its shards hurt: the units his script spawns are in his difficulty" do
       alias BezgelorWorld.Spell.Unit
-      {zone, player, _guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => 1_000}, player_at: {10.0, 0.0, 0.0}, health: 1_000_000)
+      # (on the spot no shard hits: the impact is the one hit, and a deflect, 5% of hits, would leave the player untouched)
+      {zone, player, _guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => 1_000}, player_at: {10.0, 0.0, 0.0}, health: 1_000_000, luck: false)
       assert eventually(fn -> creatures_of(zone, 68_086, {10.0, 0.0, 0.0}, 0.5) != [] end, 4_000), "no spot"
       [spot] = creatures_of(zone, 68_086, {10.0, 0.0, 0.0}, 0.5)
       assert Unit.from_creature(Instance.get_creature(zone, spot.entity.guid)).difficulty == 0
@@ -3194,7 +3196,8 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     # (a tester, 2026-12-11: the rock seemed to do no damage. It took 16 with the spot's own Assault Power, 60 with his)
     test "Magma Rock's impact strikes with his power: as hard as his own spell, not the spot's" do
       alias BezgelorWorld.Spell.{DamageCalculator, Unit}
-      {zone, player, guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => 1_000}, player_at: {10.0, 0.0, 0.0}, health: 1_000_000)
+      # (one hit, the impact: a deflect, 5% of hits, would leave the player untouched)
+      {zone, player, guid} = wrathbone_fight(abilities: ["Magma Rock"], rock: %{"follow_ms" => 600, "land_ms" => 1_000}, player_at: {10.0, 0.0, 0.0}, health: 1_000_000, luck: false)
       assert eventually(fn -> creatures_of(zone, 68_086, {10.0, 0.0, 0.0}, 0.5) != [] end, 4_000), "no spot"
       [spot] = creatures_of(zone, 68_086, {10.0, 0.0, 0.0}, 0.5)
       row = Enum.find(BezgelorData.Store.get_spell4_effects(77_003), &(&1.effectType == 8 and &1.prerequisiteIdTargetApply == 14_409))
@@ -3338,15 +3341,20 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       wrathbone_transition(zone, guid, player, 65, 76_975)
       trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :storm}, nil])
       wrathbone_transition(zone, guid, player, 32, 76_982)
-      assert eventually(fn -> creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) != [] end, 3_000), "no Flamelings"
+      assert eventually(fn -> length(creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0)) == 6 end, 3_000), "not six Flamelings"
+      # (two left alive: their 25% each leaves the player standing. All six took 150%, the player died, and he reset to
+      # full health within 2 s, sometimes before the check below)
+      for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) |> Enum.drop(2), do: damage(zone, c.entity.guid, player, 1_000_000_000)
+      assert eventually(fn -> length(creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0) |> Enum.filter(&(&1.entity.health > 0))) == 2 end, 3_000)
       before = player_health(zone, player)
       trigger(zone, script_name(zone, guid), :on_timer, [{:transition_end, :swarm}, nil])
       assert eventually(fn -> not untouchable?(zone, guid) end, 2_000)
       boss_health = Instance.get_creature(zone, guid).entity.health
-      assert eventually(fn -> 76_781 in casts(zone) end, 3_000), "the Flamelings do not detonate"
+      assert eventually(fn -> Enum.count(casts(zone), &(&1 == 76_781)) == 2 end, 3_000), "the two Flamelings left do not detonate: #{Enum.count(casts(zone), &(&1 == 76_781))}"
       # (a tester, 2026-12-11: the detonations did no damage. 76781 has no telegraph and no area constraints: its 25% of
       # maximum health reaches every player in the instance, not him)
       assert eventually(fn -> player_health(zone, player) < before end, 2_000), "the detonations did no damage"
+      assert player_health(zone, player) > 0, "the player died, and he resets"
       assert Instance.get_creature(zone, guid).entity.health == boss_health, "the detonations hurt him"
     end
 
@@ -3417,9 +3425,11 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       {world_id, instance_id} = zone
       :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state -> put_in(state.player_info[player][:auras], %{{1, 1} => saved_from_death(player)}) end)
       _ = capture_creature_spells()
-      bombs = length(creatures_of(zone, 68_079, @wrathbone_middle, 21.0))
       boss_health = Instance.get_creature(zone, guid).entity.health
       trigger(zone, script_name(zone, guid), :on_timer, [:doom, nil])
+      # (counted once it has completed: the cast's own ring timers run beside the ones this test fires, and a ring that
+      # came between a count before and the completion detonated uncounted. None comes after it; they stay 2.5 s here)
+      bombs = length(creatures_of(zone, 68_079, @wrathbone_middle, 21.0))
       hits = Stream.repeatedly(fn -> receive do: ({:creature_spell, 76_994, hit} -> player in hit), after: (1_000 -> nil) end) |> Enum.take_while(&(&1 != nil)) |> Enum.count(& &1)
       assert hits == bombs, "#{hits} detonations hit the player, of #{bombs} fireballs"
       # (a tester, 2026-12-11: the detonations killed him instead)
