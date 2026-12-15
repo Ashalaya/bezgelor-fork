@@ -173,6 +173,25 @@ defmodule BezgelorWorld.Progress.EngineTest do
       assert state.character.level == 12
     end
 
+    test "the Hijunga Village training dummies are used, not fought (2465 Lopp Guru, Exile)" do
+      # Creature2 37765/37770/37771 "Training Dummy": an "Achievement Object" with an activate
+      # spell (1817, "Demonstrating Attack", 1 s, range 5); AchievementChecklist rows of 2465 hold
+      # the three ids (type 16, interact). Report 493 expected to attack them.
+      {state, _} = handle(state(), {:activate, 37_765, 0, :activate})
+      {state, _} = handle(state, {:activate, 37_770, 0, :activate})
+      refute Achievements.completed?(state.achievements, 2465)
+      {state, effects} = handle(state, {:activate, 37_771, 0, :activate})
+      assert Achievements.completed?(state.achievements, 2465)
+      assert 2465 in saved_ids(effects)
+
+      {dominion, _} =
+        Enum.reduce([37_765, 37_770, 37_771], {state(faction: @dominion), []}, fn id, {s, _} ->
+          handle(s, {:activate, id, 0, :activate})
+        end)
+
+      refute Achievements.completed?(dominion.achievements, 2465)
+    end
+
     test "a zone entry ticks a zone checklist" do
       # 1386 The Lost Caverns: zone 1321, Dominion
       {state, _} = handle(state(faction: @dominion), {:zone_entered, [1321, 1], 426})
