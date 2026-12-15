@@ -266,6 +266,15 @@ SWITCHED_QUESTS = {
     8818: 'fezar_units',
 }
 
+# Quests whose activation units stand beside the units the client table names for the quest (`place_beside_named`) rather
+# than on the objective's marker centres. Run on every quest the rule moves 14 other units (3160, 6584, 6634, 4799, 5372,
+# 5390, 5578, 6805, 6979, 6982), each placed and played as it stood, so only a quest with a player report is listed.
+# Quest -> why.
+BESIDE_NAMED_QUESTS = {
+    7911: 'Firebomb the Forges (Wilderrun, report 666): the three 150 m markers of objective 14310 hold 19 Kel Ulgar Forges '
+          '(38061, "Q7911"); the marker centres are 25 to 160 m from the nearest, and a Plant Timed Explosive has a 5 m reach',
+}
+
 # Quests whose objective units stand at the quest's own markers even though the creature already stands elsewhere
 # in the world: the rules take a creature that has a spawn in the world as placed, which suits a quest and its
 # faction twin standing at one place, not a twin whose giver and markers are 90 m away. "An All-Consuming Passion"
@@ -975,6 +984,40 @@ def main():
         first = areas[0][0]
         return sorted(found, key=lambda e: (math.dist(e[1], first), e[0], e[1]))
 
+    def quest_named_places(world, o, ids, mk, qid):
+        """Captured spawns, within the objective's markers, of creatures the client's own table names for the same quest
+        (Creature2 description "... Q7911 - Firebomb the Forges - Kel Ulgar Forge"), other than the objective's own
+        units and the quest's givers and receivers. An object the quest needs that no capture saw (the invisible
+        "Plant Timed Explosive" box) stands beside each of them. Nearest the first marker first."""
+        areas = [((m['position0'], m['position1'], m['position2']), m['radius']) for m in mk]
+        if not areas:
+            return []
+        tag = re.compile(r'\bQ%d\b' % qid)
+        named = [cid for cid in live_in_world[world]
+                 if cid not in ids and tag.search(creatures.get(cid, {}).get('description') or '')
+                 and not ids_of(creatures[cid], 'questIdGiven') and not ids_of(creatures[cid], 'questIdReceive')]
+        found = [(cid, tuple(p)) for cid in named for p in live_in_world[world][cid]
+                 if any(math.dist(tuple(p), c) <= r for c, r in areas)]
+        first = areas[0][0]
+        return sorted(found, key=lambda e: (math.dist(e[1], first), e[0], e[1]))
+
+    def place_beside_named(world, o, role, ids, mk, n, qid, respawn):
+        """An activation objective none of whose units stands in this world, in markers that hold units the table names
+        for the same quest (`quest_named_places`): one unit beside each of them, not on the marker's centre, which can be
+        25 to 160 m from any of them (Firebomb the Forges 7911, report 666). True when the rule applied."""
+        if role != 'activate' or qid not in BESIDE_NAMED_QUESTS or o.get('targetGroupIdRewardPane', 0):
+            return False
+        places = quest_named_places(world, o, ids, mk, qid)
+        if not places:
+            return False
+        zone = mk[0].get('worldZoneId', 0)
+        for j in range(max(n, len(places))):
+            nid, (x, y, z) = places[j % len(places)]
+            place_on(world, ids[j % len(ids)], [point_marker((x + HIDE_OFFSET, y, z), 0.0, zone)], 0, 1, qid, role,
+                     'objective %d: beside a spawn of %d, which the client table names for quest %d (%s of %d)'
+                     % (o['ID'], nid, qid, role, n), respawn)
+        return True
+
     def place_hiding(world, o, role, ids, mk, n, qid, respawn):
         """A kill objective whose targets hide in other units (`hiding_places`): one target beside
         each hiding place in turn, rather than a ring on the marker. The ring put the five
@@ -1085,6 +1128,8 @@ def main():
                     n = max(spawn_target(o, count), len(ids)) if role != 'talk' else len(ids)
                     respawn = 0 if role == 'talk' else RESPAWN_MS
                     if mk and place_hiding(world, o, role, ids, mk, n, qid, respawn):
+                        continue
+                    if mk and '_direction' not in mk[0] and place_beside_named(world, o, role, ids, mk, n, qid, respawn):
                         continue
                     for j in range(n):
                         cid = ids[j % len(ids)]

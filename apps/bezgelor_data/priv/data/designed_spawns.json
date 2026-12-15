@@ -9342,9 +9342,9 @@
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3283.371,
-    -802.586,
-    -4390.494
+    3242.087,
+    -819.072,
+    -3942.542
    ],
    "rotation": [
     0.0,
@@ -9359,7 +9359,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310 marker WorldLocation2 44913 (activate of 4)",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
    "provenance": "derived"
   },
   {
@@ -9367,9 +9367,9 @@
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3288.232,
-    -802.586,
-    -3925.884
+    3244.299,
+    -819.072,
+    -3835.74
    ],
    "rotation": [
     0.0,
@@ -9384,7 +9384,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310 marker WorldLocation2 44912 (activate of 4)",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
    "provenance": "derived"
   },
   {
@@ -9392,9 +9392,9 @@
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3352.253,
-    -665.513,
-    -4160.694
+    3266.065,
+    -817.995,
+    -3888.9
    ],
    "rotation": [
     0.0,
@@ -9409,7 +9409,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 14310 (marker WorldLocation2 44911)",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
    "provenance": "derived"
   },
   {
@@ -9417,9 +9417,9 @@
    "creature_id": 38957,
    "entity_type": 10,
    "position": [
-    3376.253,
-    -665.513,
-    -4160.694
+    3267.0,
+    -819.072,
+    -3975.261
    ],
    "rotation": [
     0.0,
@@ -9434,7 +9434,282 @@
    "respawn_time_ms": 60000,
    "quest_id": 7911,
    "role": "activate",
-   "basis": "objective 14310 marker WorldLocation2 44911 (activate of 4)",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3267.692,
+    -798.415,
+    -4352.41
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3288.686,
+    -819.072,
+    -3835.709
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3290.38,
+    -798.415,
+    -4527.817
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3290.512,
+    -819.072,
+    -3942.157
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3317.262,
+    -804.725,
+    -3980.484
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3341.442,
+    -802.171,
+    -4462.294
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3341.527,
+    -802.169,
+    -4398.28
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3346.679,
+    -804.078,
+    -3890.033
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3405.67,
+    -794.043,
+    -3890.467
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3465.983,
+    -656.764,
+    -4099.914
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 38957,
+   "entity_type": 10,
+   "position": [
+    3466.764,
+    -656.764,
+    -4221.115
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2071,
+   "display_info": 27794,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7911,
+   "role": "activate",
+   "basis": "objective 14310: beside a spawn of 38061, which the client table names for quest 7911 (activate of 4)",
    "provenance": "derived"
   },
   {
