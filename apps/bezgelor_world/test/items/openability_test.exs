@@ -45,8 +45,13 @@ defmodule BezgelorWorld.Items.OpenabilityTest do
     # (Chromatic Magnificence tells the player to salvage it)
     assert %{mechanism: :salvage_container, openable: true} = class(32_895)
     assert %{mechanism: :salvage_container, kind: :dye_collection, openable: true} = class(34_057)
-    # the quest's reward names no dyes: still blocked
-    assert %{kind: :dye_collection, openable: false, cause: :no_contents} = class(33_856)
+  end
+
+  test "a dye collection opens: it rolls one dye of its quality" do
+    # 33856 Protostar Promotional Collection (Chromatic Magnificence's reward, average), 29666 The Abraxas
+    # Collection (superb)
+    assert %{mechanism: :salvage_container, kind: :dye_collection, openable: true} = class(33_856)
+    assert %{mechanism: :salvage_container, kind: :dye_collection, openable: true} = class(29_666)
   end
 
   test "gear is not a box" do
