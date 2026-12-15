@@ -1414,6 +1414,11 @@ defmodule BezgelorWorld.Spell.Caster do
       index > 0 and (node_broken?(cast, world) or target_gone?(cast, unit, world)) ->
         drop(caster, cast_id, cast, [finish_packet(cast_id)])
 
+      # A gathering tool's channel ends when its player has walked out of reach of the node: its
+      # pulses no longer land (`primary_reach/4`), and the client kept the tool's beam going.
+      index > 0 and tool_out_of_reach?(cast, unit, world) ->
+        drop(caster, cast_id, cast, [finish_packet(cast_id)])
+
       true ->
         execute_paid_step(
           caster,
@@ -1436,6 +1441,18 @@ defmodule BezgelorWorld.Spell.Caster do
          lookup when is_function(lookup, 1) <- Map.get(world, :unit),
          %{entity_type: 5, alive?: false} <- lookup.(id) do
       true
+    else
+      _ -> false
+    end
+  end
+
+  defp tool_out_of_reach?(cast, unit, world) do
+    with %{type: :player} <- unit,
+         true <- BezgelorWorld.Harvest.Tools.tool_spell?(cast.spell4.id),
+         id when is_integer(id) and id != 0 <- Map.get(cast, :target_id),
+         lookup when is_function(lookup, 1) <- Map.get(world, :unit),
+         %{} = target <- lookup.(id) do
+      primary_reach(cast, unit, target, world) != :ok
     else
       _ -> false
     end
@@ -3169,6 +3186,14 @@ defmodule BezgelorWorld.Spell.Caster do
   defp primary_target(%{guid: guid}, %{user_initiated: false, target_id: target})
        when is_integer(target) and target > 0 and target != guid,
        do: target
+
+  # A player's gathering tool names the node it is aimed at: the tool's beam (a pickaxe's laser, a
+  # chainsaw's) is drawn from the caster to the primary target, and with the caster named it went
+  # straight ahead, short of the node (a community tester's screenshot).
+  defp primary_target(%{type: :player} = unit, %{target_id: target, spell4_id: spell4_id})
+       when is_integer(target) and target > 0 and is_integer(spell4_id) do
+    if target != unit.guid and BezgelorWorld.Harvest.Tools.tool_spell?(spell4_id), do: target, else: unit.guid
+  end
 
   defp primary_target(unit, _request), do: unit.guid
 
@@ -5180,13 +5205,16 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # A gathering tool's pulse on its node lands the client's own share of the node's health, times
-  # the configured multiplier (Harvest.Tools).
+  # the configured multiplier, rolled for spread, crit and Multi-Hit; the share is of the node kind's base
+  # health, not of this node's own (Harvest.Tools.base_health/1, DamageCalculator).
   defp tool_pulse(opts, victim, caster_unit, spell4) do
     if BezgelorWorld.Harvest.Tools.node_pulse?(victim, caster_unit, spell4.id),
       do:
         Keyword.merge(opts,
           exact: true,
-          share: BezgelorWorld.Harvest.Tools.configured_multiplier()
+          rolls: true,
+          share: BezgelorWorld.Harvest.Tools.configured_multiplier(),
+          target_max_health: BezgelorWorld.Harvest.Tools.base_health(victim)
         ),
       else: opts
   end
