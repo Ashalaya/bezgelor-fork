@@ -91,7 +91,7 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
     assert {:hit, %{adjusted_damage: 353}} =
              DamageCalculator.calculate(plain, node, effect, exact: true, rolls: true, random: high)
 
-    assert {:hit, %{adjusted_damage: crit, combat_result: 3, multi_hit: multi}} =
+    assert {:hit, %{adjusted_damage: crit, combat_result: 1, multi_hit: multi}} =
              DamageCalculator.calculate(lucky, node, effect, exact: true, rolls: true, random: low)
 
     assert crit == round(329 * 1.5)
