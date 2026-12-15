@@ -3894,8 +3894,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the honey is cleared), and the player within **40 m** of the route's start
   (`escort_start_range`; a watch: within **250 m** of its end,
   `escort_watch_range`); (2) the unit **waits** at its next point while the
-  player is more than **25 m** from it (`escort_wait_range`); (3) it
-  **fails** and goes when the player is more than **100 m** from it
+  player is more than **25 m** from it (`escort_wait_range`) and behind it:
+  the route's point nearest the player (sideways) is one the unit has
+  passed. A player nearest a point it has not yet passed, within 100 m of
+  it, has gone on ahead, often to the objective's marker where the walk ends
+  ("Follow Sera Melfield to the Hologram Base", 5014; player report 1546
+  stood by the marker with the step at 0/1: she had waited behind, then
+  gone), and the unit goes on to them; (3) it **fails** and goes when the
+  player is more than **100 m** from it and not ahead of it
   (`escort_fail_range`; a watch: leaves 250 m of its end), dies, logs out or
   leaves the zone, or drops the quest, or the unit dies; the objective stays
   open and the escort starts again when the player comes back; (4) at the
