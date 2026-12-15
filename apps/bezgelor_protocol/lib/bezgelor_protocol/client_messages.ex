@@ -59,10 +59,10 @@ defmodule BezgelorProtocol.ClientMessages do
       |> PacketWriter.to_binary()
 
   @doc "ClientQuestAccept: ItemLocation (Location 9 bits, 300 = none; BagIndex u32), QuestId 15."
-  def quest_accept(quest_id) do
+  def quest_accept(quest_id, location \\ 300, bag_index \\ 0) do
     PacketWriter.new()
-    |> PacketWriter.write_bits(300, 9)
-    |> PacketWriter.write_uint32(0)
+    |> PacketWriter.write_bits(location, 9)
+    |> PacketWriter.write_uint32(bag_index)
     |> PacketWriter.write_bits(quest_id, 15)
     |> PacketWriter.to_binary()
   end
@@ -303,7 +303,8 @@ defmodule BezgelorProtocol.ClientMessages do
   end
 
   @doc "ClientEmote: EmoteId 14, Seed u32, TargetUnitId u32, Targeted 1, Silent 1."
-  def emote(id, target \\ 0), do: bits([{id, 14}, {0, 32}, {target, 32}, {if(target == 0, do: 0, else: 1), 1}, {0, 1}])
+  def emote(id, target \\ 0),
+    do: bits([{id, 14}, {0, 32}, {target, 32}, {if(target == 0, do: 0, else: 1), 1}, {0, 1}])
 
   @doc "ClientQuestAbandon: QuestId 15."
   def quest_abandon(quest_id), do: bits([{quest_id, 15}])
@@ -317,7 +318,8 @@ defmodule BezgelorProtocol.ClientMessages do
   end
 
   @doc "ClientGroupInviteResponse: GroupId u64, accept 1, u32."
-  def group_invite_response(group_id, accept?), do: bits([{group_id, 64}, {if(accept?, do: 1, else: 0), 1}, {0, 32}])
+  def group_invite_response(group_id, accept?),
+    do: bits([{group_id, 64}, {if(accept?, do: 1, else: 0), 1}, {0, 32}])
 
   @doc "ClientGroupLeave: GroupId u64, disband 1."
   def group_leave(group_id), do: bits([{group_id, 64}, {0, 1}])

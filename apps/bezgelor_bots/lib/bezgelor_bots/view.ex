@@ -314,9 +314,7 @@ defmodule BezgelorBots.View do
        [["looted", m.looter_id, %{type: m.item.type, item: m.item.item_id, count: m.item.amount}]]}
 
   def apply(view, :server_item_add, %{item: item}),
-    do:
-      {put_in(view.items[item.guid], item),
-       [["item", %{item: item.item_id, count: item.count, at: [item.location, item.index]}]]}
+    do: {put_in(view.items[item.guid], item), [["item", item_shown(item)]]}
 
   def apply(view, :server_item_delete, m),
     do: {%{view | items: Map.delete(view.items, m.guid)}, []}
@@ -444,7 +442,7 @@ defmodule BezgelorBots.View do
         for(
           {_, i} <- view.items,
           i.location != 4,
-          do: %{item: i.item_id, count: i.count, at: [i.location, i.index]}
+          do: item_shown(i)
         ),
       money: Map.new(view.money, fn {id, amount} -> {to_string(id), amount} end),
       abilities: Map.new(view.abilities, fn {slot, id} -> {to_string(slot), id} end),
@@ -588,6 +586,17 @@ defmodule BezgelorBots.View do
 
       _ ->
         {view, []}
+    end
+  end
+
+  # An item as a program sees it; `starts_quest` when using it offers a quest (accept it with `accept_quest` and
+  # the item's `at`).
+  defp item_shown(item) do
+    shown = %{item: item.item_id, count: item.count, at: [item.location, item.index]}
+
+    case BezgelorBots.Intents.starts_quest(item) do
+      0 -> shown
+      quest -> Map.put(shown, :starts_quest, quest)
     end
   end
 

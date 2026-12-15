@@ -3,7 +3,9 @@
 A bot is a character in the world whose player is a program. The server runs the **body**: a game client without a
 picture, held to the same rules as every player's. The program is the **brain**: it runs anywhere, in any language,
 and talks to the server over one WebSocket, **Bot Link**. This page is the reference. The reasons are in the
-[specification](../plans/2026-12-14-player-bots-spec.md); a small working program is `tools/botlink/`.
+[specification](../plans/2026-12-14-player-bots-spec.md). `tools/botlink/` has working programs in Python: `hunter.py`,
+the smallest, and a commented sample (`launcher.py`, `brain.py`, `botlink.py`) whose `tour` uses every request and
+intent on this page and reports each as passed, failed or skipped.
 
 The server's half is the app `bezgelor_bots`. It is off unless the configuration turns it on.
 
@@ -85,7 +87,7 @@ without making twice as many bots. For that it names its earlier session in `hel
 | `hello` | `protocol`, `token`, `client`, `session` | `welcome`, or the connection closes |
 | `ping` | `ref` | `pong` |
 | `create` | `ref`, `bots`: up to 100 of `{class, faction, race, sex, path, start, level}` | `created`, a result for each, in order |
-| `delete` | `ref`, `bots`: names | `deleted`. An online bot is not deleted. Names are never given out again |
+| `delete` | `ref`, `bots`: names | `deleted`. An online bot is not deleted (`online`); one still leaving is waited for, up to 5 s. Names are never given out again |
 | `list` | `ref` | `list`: the owner's bots |
 | `attach` | `ref`, `bots`: up to 100 of `{character, level}` | `queued`, then `attached` or `not_attached` for each |
 | `detach` | `ref`, `bots`: ids | `detaching`, then `detached` for each |
@@ -135,7 +137,7 @@ Ten wrong tokens in a minute from one address: the address waits a minute.
 | `cast` | `slot`, `target` (none: itself), `release` | `ok` once the cast began. `release: true` lets a charging ability go |
 | `interact` | `target`, `as: "vendor"` | Talk to it, or open its shop |
 | `activate` | `target` | Use an object, a node, a quest thing |
-| `accept_quest`, `turn_in`, `abandon` | `quest`, `reward` | `ok` once the server changed the quest |
+| `accept_quest`, `turn_in`, `abandon` | `quest`, `reward`; for a quest an item starts, `at` (the item's place) | `ok` once the server changed the quest |
 | `loot` | | Take everything near that is the bot's |
 | `buy`, `sell`, `equip`, `use_item` | `index` and `count`; `at`; `at` and `slot`; `at` and `target` | |
 | `resurrect` | | |
@@ -159,6 +161,8 @@ Refused: `"ok":false` and a `reason`.
 | `cast_refused` | The server refused the cast; `why`: `cooldown`, `no_resource`, `no_target`, `no_line_of_sight`, `no_charges`, `prerequisite`, `controlled` (a stun, a root), `moving`, `already_casting`, `unknown_spell`, `cancelled`, `dead`, `other`; `code` is the game's own number |
 | `replaced` | A later press took this one's place while both waited for the global cooldown |
 | `no_answer` | The server said nothing within 3 s, as for a press while an ability charges |
+| `starts_quest` | `use_item` on an item that starts a quest (`quest`): accept it with `accept_quest` and the item's `at` |
+| `not_a_quest_item` | `accept_quest` with an `at` whose item starts no quest |
 | `casting`, `loading`, `dead`, `not_dead`, `not_in_view`, `too_far`, `empty_slot`, `no_vendor`, `no_such_item`, `no_such_quest`, `quest_not_achieved`, `no_invitation`, `no_group`, `not_a_bot`, `not_spoken_to`, `channel_off`, `invalid`, `unknown_intent` | |
 
 ## Percepts
@@ -176,7 +180,7 @@ in metres, `hp` a share from 0 to 1.
 | `["cooldown", spell, ms]`, `["abilities", {slot: id}]` | |
 | `["arrived", id]`, `["stopped", id, why]` | Of the `move_to` with this `id`; `why`: `stop`, `new_move`, `moved`, `dead`, `world_change` |
 | `["quest", id, state]`, `["objective", quest, index, progress]` | |
-| `["loot", guid, items]`, `["looted", guid, item]`, `["item", {item, count, at}]`, `["xp", n]` | |
+| `["loot", guid, items]`, `["looted", guid, item]`, `["item", {item, count, at}]`, `["xp", n]` | An item that starts a quest also has `starts_quest`, the quest's id |
 | `["vendor", guid, items]`, `["dialog", guid]`, `["refused", code]`, `["resurrect", {cost, wait_ms, wake_here_ms}]` | `refused`: the game's error message number |
 | `["chat", channel, {from, unit, text}]` | `say`, `yell`, `whisper`, `party` |
 | `["invited", name]`, `["group", {leader, members} or null]`, `["ready_check", character]` | |

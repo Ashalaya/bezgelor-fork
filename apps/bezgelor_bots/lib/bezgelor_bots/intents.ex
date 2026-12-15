@@ -132,6 +132,23 @@ defmodule BezgelorBots.Intents do
     end)
   end
 
+  # A quest an item starts ("Use to start quest"): the client accepts it with the item's place, and the server
+  # checks the item is there. Using the item casts nothing (BezgelorWorld.Handler.ItemUseHandler).
+  defp intent("accept_quest", view, %{"at" => [@inventory, index]} = i, _) do
+    with_item(view, index, fn item ->
+      case {starts_quest(item), i["quest"]} do
+        {0, _} ->
+          refuse(:not_a_quest_item)
+
+        {id, asked} when asked in [nil, id] ->
+          {:send, [client_quest_accept: quest_accept(id, @inventory, index)], await: {:quest, id}}
+
+        _ ->
+          refuse(:invalid, %{field: "quest"})
+      end
+    end)
+  end
+
   defp intent("accept_quest", _view, %{"quest" => id}, _) when id in 1..32_767,
     do: {:send, [client_quest_accept: quest_accept(id)], await: {:quest, id}}
 
@@ -182,9 +199,16 @@ defmodule BezgelorBots.Intents do
          end)
 
   defp intent("use_item", view, %{"at" => [@inventory, index]} = i, cast_id) do
-    with_item(view, index, fn _ ->
-      {:send, [client_item_use: item_use(cast_id, index, i["target"] || view.guid)],
-       await: {:cast, cast_id}}
+    with_item(view, index, fn item ->
+      case starts_quest(item) do
+        0 ->
+          {:send, [client_item_use: item_use(cast_id, index, i["target"] || view.guid)],
+           await: {:cast, cast_id}}
+
+        # The server refuses to use it (it casts nothing): say what to do instead.
+        quest ->
+          refuse(:starts_quest, %{quest: quest})
+      end
     end)
   end
 
@@ -278,6 +302,11 @@ defmodule BezgelorBots.Intents do
       nil -> refuse(:no_such_item)
     end
   end
+
+  @doc "The quest an item in the bot's bags starts when used; 0 when it starts none."
+  @spec starts_quest(map()) :: non_neg_integer()
+  def starts_quest(%{starts_quest: id}), do: id
+  def starts_quest(%{item_id: item_id}), do: BezgelorData.Store.item_quest_activation(item_id)
 
   defp yielding(view, guid, unit, fun),
     do: if(yields?(view, guid, unit), do: refuse(:yield_to_player), else: fun.())

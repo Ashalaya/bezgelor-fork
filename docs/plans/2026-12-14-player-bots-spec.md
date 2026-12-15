@@ -1,11 +1,12 @@
-# Player bots: specification (2026-12-14, revision 2.9)
+# Player bots: specification (2026-12-14, revision 2.10)
 
 Status: **approved 2026-12-14.** Implementation starts with the 1.2.4 milestone, in the phases of section 13.3.
 Brains run **out of process** and connect over a low-latency JSON link, so anyone can run their own bots. The
 server has no test features: the bot launcher runs tests and the bots report their own results. Revision 2.8
 settles how a program signs in (R7): with a token copied from the website. Revision
 2.9 adds the statistics on the user's bot page and the staff page (13.1). Revision 2.7 corrected what section 3 says
-exists today and describes the body as built: a real connection without a socket.
+exists today and describes the body as built: a real connection without a socket. Revision 2.10 adds quests
+that an item starts (4.4) and gives the basis for the warm share (11.1).
 
 Scope: the bot system of Bezgelor: bots that play with and against each other, bots that play with people, and
 bots that engineers test with. The module system has its own design
@@ -593,7 +594,7 @@ open several connections, for example to split 500 bots into groups so that one 
 | `target` | set target |
 | `cast` (`slot`, `target`), `cast_item`, `stop_cast` | `ClientCastSpell` by bag index (the client never names a spell) |
 | `interact`, `activate` | interact, activate unit |
-| `accept_quest`, `turn_in` (`reward`), `abandon` | quest messages |
+| `accept_quest` (`quest`, or `at` for a quest an item starts), `turn_in` (`reward`), `abandon` | quest messages |
 | `loot`, `roll` (`need`, `greed`, `pass`) | loot messages |
 | `vendor` (`buy`, `sell`, `repair`) | vendor messages |
 | `equip`, `use_item`, `las`, `amp` | inventory and builder messages |
@@ -602,6 +603,13 @@ open several connections, for example to split 500 bots into groups so that one 
 | `taxi`, `transmat`, `recall`, `resurrect`, `mount`, `dismount` | travel and death |
 | `harvest`, `craft` | tradeskill messages (phase 5) |
 | `duel`, `pvp` | PvP messages (phase 5) |
+
+- **Quests an item starts** (the item's tooltip says "Use to start quest", such as A Lurking Threat in Everstar
+  Grove). Such an item carries `starts_quest` (the quest id) in the inventory percepts and in `state`.
+  - A brain accepts the quest with `accept_quest` and the item's `at`: the body sends the quest accept with the
+    item's place, as the client does, and the server checks that the item is there.
+  - `use_item` on such an item is refused with `starts_quest` and the quest id. For a player, using it casts
+    nothing: the client opens the quest offer itself.
 
 **Percepts** (server to brain). They are batched per bot, at most one frame per bot per 50 ms unless urgent:
 
@@ -892,7 +900,7 @@ bezgelor_fleet run levelling/warrior_exile_1_15 --seed 42 --server ws://localhos
     one a player has: log out, log back in and compare.
   - A stuck bot may be the bot's own fault, so a quest is called broken only when the failure repeats.
 - **Quest coverage** is the launcher comparing those outcomes with the full quest list in the guide pack. Quests
-  no bot tried are listed as not tested, with the reason where known (group, tradeskill, path, item-started).
+  no bot tried are listed as not tested, with the reason where known (group, tradeskill, path).
 - **The launcher keeps the results**: the seed, the server build, the brain version, the guide pack version, the
   start and end times, and the decision traces around each blocker. Our launcher writes a format that
   `tools/day_one/publish_report.py` and `compare_runs.py` can read through an adapter.
@@ -1110,6 +1118,13 @@ given. Phase 1 replaces guesses with measurements before phase 4 scales anything
 
 - **Active share.** The server keeps the share of warm bots at a level the measured headroom allows. The
   mod-playerbots default is about 10% of the alone population (`BotActiveAlone 10`), throttled by update time.
+  - The starting values are `max_warm_share: 0.15` and `min_warm: 20`: at most 15% of the bots online are warm,
+    but never fewer than 20, so a small server still has bots about.
+  - Both are guesses: 15% is a little above the mod-playerbots default, and 20 is a floor for small servers. Phase
+    1 measures what a warm bot costs and replaces them. The throttle below, which watches the real tick time, is
+    the guard; the share only caps the work before it is measured.
+  - A load test sets `max_warm_share: 1.0` and `throttle: false`, or the parked bots make the server look faster
+    than it is.
 - **Throttling.** Here it is throttled by the zone tick p95 of the zones the bots are in, against the existing
   alert threshold (125 ms, `Telemetry.Alerts`):
   - above 60% of it: no new warm bots in that zone;
@@ -1146,7 +1161,7 @@ bots: [
   enabled: true,
   link: [port: 4510, external: false],
   limits: [total: 600, per_owner: 5, owned: 20, logins_per_s: 2, intents_per_s: 20],
-  activity: [max_hot: 150, max_warm_share: 0.15, throttle: true],
+  activity: [max_hot: 150, max_warm_share: 0.15, min_warm: 20, throttle: true],
   companions: [enabled: true, per_group: 4, per_world: 100],
   chat: :quiet, allow_seed: false
 ]
