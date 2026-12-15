@@ -185,9 +185,12 @@ defmodule BezgelorWorld.Spell.Procs do
         {auras, fired_events} = Auras.proc_fired(auras, aura, now)
         target = proc_target(aura, holder, other)
 
+        # Always at the unit it names, the caster itself included: a cast with no target hits only the
+        # rows aimed at the caster (targetFlags 1), so Sprint's Daze (40364, its rows aimed at the
+        # target) found no one when the holder was the caster (#2206).
         request =
           %{spell4_id: proc.spell4_id, user_initiated: false}
-          |> Map.merge(if target && target != aura.caster_guid, do: %{target_id: target}, else: %{})
+          |> Map.merge(if target, do: %{target_id: target}, else: %{})
 
         {auras, events ++ fired_events, casts ++ [{aura.caster_guid, request}]}
       else

@@ -231,8 +231,10 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert [_] = Auras.procs(auras, 12)
     end
 
+    # The holder is named too, even when it is the caster: a cast without a target reaches only the rows
+    # aimed at the caster, and Sprint's Daze (40364) is aimed at its target (#2206).
     test "targets 4 and 12 are the event's other unit, others the holder" do
-      for {target, expected} <- [{4, @mob}, {12, @mob}, {9, nil}, {1, nil}] do
+      for {target, expected} <- [{4, @mob}, {12, @mob}, {9, @me}, {1, @me}] do
         {auras, _} = add(%{}, proc_aura(12, target: target, spell: 69138))
         {_, [], [{@me, request}]} = Procs.fire(auras, :dealt_damage, @me, @mob, 0)
         assert Map.get(request, :target_id) == expected, "target #{target}: #{inspect(request)}"
