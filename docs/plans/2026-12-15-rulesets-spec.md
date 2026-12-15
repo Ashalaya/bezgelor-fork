@@ -1,6 +1,6 @@
 # Rulesets: the OctoWoW challenges as a Bezgelor module (2026-12-15)
 
-Status: **design settled.** It covers eleven of the twelve challenges on OctoWoW's page (read 2026-12-15); Brewmaster is
+Status: **design settled.** Built in six stages, issues #2309 to #2314. It covers eleven of the twelve challenges on OctoWoW's page (read 2026-12-15); Brewmaster is
 left out. It assumes the module framework (`docs/plans/2026-12-14-modules-design.md`, issues #2252 to #2255) and builds on
 PR #894. Code and client data were **read, not run**, at `origin/main` on 2026-12-15.
 
@@ -524,12 +524,12 @@ moves over.
 
 | Stage | What | Needs |
 |---|---|---|
-| 0 | Checks, the wider `xp_award`, `player_death`, `rest_accrual`, `mail_reward`, `character_deleted` | #2252 |
-| 1 | The module, with Hardcore, Slow & Steady, Exhaustion, Vagrant, Lunatic | Stage 0 |
-| 2 | Trial of Heroism, Boaring Adventure, Way of the Samurai, with their data lists | Stage 1 |
-| 3 | `crafted_by`, then Traveling Craftsman | Stage 1 |
-| 4 | Together Forever: fellowships, shared XP, then the summon and its core calls (3.6) | Stage 1 |
-| 5 | War Mode, if its client test passed (run right after 1.2.4) | Stage 1; #1974 |
+| 0 (#2309) | Checks, the wider `xp_award`, `player_death`, `rest_accrual`, `mail_reward`, `character_deleted` | #2252 |
+| 1 (#2310) | The module, with Hardcore, Slow & Steady, Exhaustion, Vagrant, Lunatic | Stage 0 |
+| 2 (#2311) | Trial of Heroism, Boaring Adventure, Way of the Samurai, with their data lists | Stage 1 |
+| 3 (#2312) | `crafted_by`, then Traveling Craftsman | Stage 1 |
+| 4 (#2313) | Together Forever: fellowships, shared XP, then the summon and its core calls (3.6) | Stage 1 |
+| 5 (#2314) | War Mode, if its client test passed (run right after 1.2.4) | Stage 1; #1974 |
 
 Stages 2 to 5 don't depend on each other. `crafted_by` is worth adding early, even alone: items crafted before it exists can
 never count.
