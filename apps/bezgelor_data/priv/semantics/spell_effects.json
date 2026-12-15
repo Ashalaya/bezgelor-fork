@@ -6362,20 +6362,6 @@
           "ids": [210304],
           "issue": "#550",
           "reason": "A collected Augmented Blade stack tick cannot build Rage after the strict low-energy cutoff or after the Blade-on aura is gone."
-        },
-        {
-          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
-          "match": "id: 217_944",
-          "ids": [217944],
-          "issue": "#618",
-          "reason": "Augmented Blade's off helper only starts while the Warrior has Kinetic Rage stacks from itself."
-        },
-        {
-          "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_auras.ex",
-          "match": "effect_id: 217_944",
-          "ids": [217944],
-          "issue": "#618",
-          "reason": "The off helper's persistence check counts the Warrior's own Rage stacks and clears the helper when the last one is gone."
         }
       ],
       "next_experiment": "Read the 111 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
