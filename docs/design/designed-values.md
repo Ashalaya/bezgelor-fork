@@ -4976,6 +4976,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `quest/objective_rules.ex` `offers_nothing?/2`, `inert_step?/2`, `marker_step?/1`, `approach_radius/1`,
   `approach_height/1`; `zone/instance.ex` `index_inert_units/1`. Test: `test/quest/inert_steps_test.exs` fails
   for any step of levels 1-15 of this shape left without a way. Status: designed, not yet checked in the client.
+- **Strange Idol's ambush** (2026-12-14, GitHub #2148). "Survive an ambush by the Stormwing Falkrin at the Windy
+  Hollow" (Strange Idol 5323, Galeras, QuestObjective 8098) is the CompleteEvent of public event 139, which
+  PublicEvent.tbl does not have, so its marker stood in for the event and the quest was achieved on arrival. A
+  holder who comes within 20 m of the Falkrin Idol (22320, on the marker) is now ambushed by three Stormwing Falkrin
+  of Galeras' Tract 4 at the quest's level: Stormwing Butcher 14609 twice (levels 19-21) and Stormwing Warrior 14613
+  (20-22), 10 m around the idol, attacking. When the last falls, the step is done for every holder within 40 m; a
+  holder leaving that range sends the ambush away, so it can be tried again. Basis: the quest's text; the captured
+  "Q5323 Holdout Flag Unit" (35363) 15 m from the idol. The units, their number and the ranges are ours (guess).
+  Where: `scripts/strange_idol.ex`, `ObjectiveRules.event_stand_in?/1`. Test:
+  `test/bezgelor_world/script/strange_idol_test.exs`. Status: guess, not checked in a client.
 - **Friendly To All units a quest asks you to free or use are not kill targets** (2026-12-01, reports 84, 168). A
   Faction2 219 creature with an activate spell that an ActivateEntity (5) objective names is left out of the quest
   kill targets, whatever other objective names it, and is never turned as a quest foe. Its activation still
