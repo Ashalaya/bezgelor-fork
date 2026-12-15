@@ -100,6 +100,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_vital_modifier 0x01
   @effect_heal_shields 0x76
   @effect_cc_state_set 0x04
+  # CCState Taunt 13 and Detaunt 14: they land on a unit immune to crowd control too.
+  @cc_taunts [13, 14]
   @effect_heal 0x0A
   @effect_unit_property_modifier 0x0B
   @effect_proc 0x0E
@@ -369,8 +371,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       # Immune to crowd control (a script's `cc_immune`: Wrathbone): an interrupting state that got past the armor
       # interrupts his cast, which earns his Moment of Opportunity, and is not shown; nothing else lands. A Kick laid
       # him down and a Grapple rooted and pulled him; the reference videos show only the Moment of Opportunity's
-      # standing pose (a tester, 2026-12-11).
-      Map.get(t.unit, :cc_immune?, false) and not self_cc?(t.unit, caster) ->
+      # standing pose (a tester, 2026-12-11). A Taunt and a Detaunt always land, through this and through interrupt
+      # armor: they say whom he fights, they do not control him (a tester, 2026-12-15).
+      Map.get(t.unit, :cc_immune?, false) and cc not in @cc_taunts and not self_cc?(t.unit, caster) ->
         if InterruptArmor.interrupt?(cc), do: add_action(acc, {:interrupt_cast, t.unit.guid}), else: acc
 
       lasting?(effect) ->

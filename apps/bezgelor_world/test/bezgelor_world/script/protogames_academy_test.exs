@@ -2772,6 +2772,20 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       end
     end
 
+    # (a tester, 2026-12-15: taunts and detaunts always land, through interrupt armor and immunity both)
+    for {name, spell, cc} <- [{"Taunt (Plasma Blast)", 32_342, 13}, {"Detaunt (Calm)", 41_603, 14}] do
+      test "his immunity and his interrupt armor let a #{name} through, and it does not interrupt him" do
+        {zone, player, guid} = wrathbone_fight(abilities: ["Ground and Pound"], player_at: {2.0, 0.0, 0.0})
+        assert eventually(fn -> 76_742 in casts(zone) end, 4_000), "no Ground and Pound"
+        assert armor_of(zone, guid) == 2
+        Instance.cast_spell(zone, player, %{spell4_id: unquote(spell), target_id: guid, client_cast_id: 2})
+        cc = fn -> for(%{cc_state: s} <- Map.values(Map.get(Instance.get_creature(zone, guid), :auras, %{})), s != nil, do: s) end
+        assert eventually(fn -> unquote(cc) in cc.() end, 2_000), "the state did not land: #{inspect(cc.())}"
+        assert Enum.uniq(cc.()) == [unquote(cc)], "states on him: #{inspect(cc.())}"
+        assert armor_of(zone, guid) == 2, "it took interrupt armor"
+      end
+    end
+
     test "Ground and Pound is a 30 s channel with 2 points of armor for its length only; an interrupt that gets through stops it" do
       capture_events()
       spec = spec(@wrathbone, abilities: ["Ground and Pound"], first: 150, every: 60_000)

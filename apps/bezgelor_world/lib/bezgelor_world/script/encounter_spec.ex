@@ -148,7 +148,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
     * `"cc_immune": true` (Protogames Academy, Wrathbone): crowd control from others does not land on the boss. An
       interrupting one that gets past his interrupt armor still interrupts his cast, and that earns his Moment of
       Opportunity; the state itself (a Kick's Knockdown, a Grapple's Root and Pull) and forced moves do not (the
-      script flag `cc_immune`, `Spell.AuraEffects`).
+      script flag `cc_immune`, `Spell.AuraEffects`). A Taunt and a Detaunt still land, so a tank can hold him.
     * `"interrupt_armor_recharge": false` (Protogames Academy): armor that an interrupt took does not come back
       on the timer or when a crowd control ends; it stays taken until the script sets the armor again or the boss
       resets. The script flag `armor_recharge` (`{"flags": {"armor_recharge": false}}`) does the same for the
