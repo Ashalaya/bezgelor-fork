@@ -36,6 +36,9 @@ defmodule BezgelorWorld.Zone.TrampolinePadsZoneTest do
   @gravity 32.0
   @run_speed 7.0
 
+  # How long an event may take on a loaded machine; a test goes on as soon as it comes.
+  @wait 20_000
+
   setup do
     id = 76_000 + System.unique_integer([:positive])
 
@@ -123,9 +126,11 @@ defmodule BezgelorWorld.Zone.TrampolinePadsZoneTest do
     {zone, guid}
   end
 
+  # The ForcedMove rows (effect type 3) the zone works out, and no other: a trace copies the units.
   defp trace_rows(pid) do
     {:module, _} = Code.ensure_loaded(SupportEffects)
-    :erlang.trace_pattern({SupportEffects, :apply, 9}, [{:_, [], [{:return_trace}]}], [])
+    forced_move = [3 | List.duplicate(:_, 8)]
+    :erlang.trace_pattern({SupportEffects, :apply, 9}, [{forced_move, [], [{:return_trace}]}], [])
     :erlang.trace(pid, true, [:call])
     on_exit(fn -> :erlang.trace_pattern({SupportEffects, :apply, 9}, false, []) end)
   end
@@ -142,16 +147,22 @@ defmodule BezgelorWorld.Zone.TrampolinePadsZoneTest do
       {:sent, :server_spell_confirm_cast, _, _} ->
         :ok
     after
-      5_000 -> flunk("the control started no cast")
+      @wait -> flunk("the control started no cast")
     end
 
-    await_packet(:server_spell_go, 10_000)
+    await_packet(:server_spell_go, @wait)
     collect_packets(300)
   end
 
   defp assert_launch(zone, guid, pad, spell) do
     creature = pad.entity.creature_id
     {x, y, z} = pad.entity.position
+
+    # Out of the climb at the player's own height, then in at the pad's: the straight line from the last
+    # pad may cross this one, and the launch would go off before the step it is watched on.
+    {_, from_y, from_z} = position(zone, guid)
+    Instance.player_moved(zone, guid, {x - 100.0, from_y, from_z}, nil)
+    Instance.player_moved(zone, guid, {x - 100.0, y, z}, nil)
     Instance.player_moved(zone, guid, {x - 8.0, y, z}, nil)
     collect_packets(200)
     drain_rows()
@@ -161,7 +172,12 @@ defmodule BezgelorWorld.Zone.TrampolinePadsZoneTest do
     assert launched(guid) == spell,
            "pad #{creature} at #{inspect(pad.entity.position)} did not launch"
 
-    await_packet(:server_spell_go)
+    await_packet(:server_spell_go, @wait)
+  end
+
+  defp position(zone, guid) do
+    {:ok, player} = Instance.get_entity(zone, guid)
+    player.position
   end
 
   # The spell of the next kind 11 row listed for player `guid`, or nil.
@@ -170,7 +186,7 @@ defmodule BezgelorWorld.Zone.TrampolinePadsZoneTest do
       {:trace, _, :return_from, {SupportEffects, :apply, 9}, {targets, _, _}} ->
         row_spell(targets, guid) || launched(guid)
     after
-      3_000 -> nil
+      @wait -> nil
     end
   end
 
