@@ -1258,7 +1258,14 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp hidden?(objective), do: Bitwise.band(Map.get(objective, :flags) || 0, 0x08) != 0
 
-  defp unit_matches?(objective, {kind, creature_id}, groups) do
+  # The unit an objective names as its means ("Collect Bingberries using a Gravitic Destabilizer")
+  # is not one of its targets, whatever the event (`means_unit?/2`).
+  defp unit_matches?(objective, {_kind, creature_id} = event, groups) do
+    not means_unit?(Map.get(objective, :target_group, 0), creature_id) and
+      unit_names?(objective, event, groups)
+  end
+
+  defp unit_names?(objective, {kind, creature_id}, groups) do
     data = objective.data
     tg = Map.get(objective, :target_group, 0)
     in_group? = fn group -> group != 0 and group in groups end
@@ -1683,7 +1690,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     case :persistent_term.get({__MODULE__, :pass_through_units}, nil) do
       nil ->
         objectives = Store.list(:quest_objectives)
-        units = objectives |> build_pass_through_units() |> MapSet.put(@tower_loftite_crystal)
+
+        units =
+          objectives
+          |> build_pass_through_units()
+          |> MapSet.union(means_targets())
+          |> MapSet.put(@tower_loftite_crystal)
+
         # Static data not loaded yet (a test without the Store): don't cache.
         if objectives != [], do: :persistent_term.put({__MODULE__, :pass_through_units}, units)
         units
@@ -1715,6 +1728,81 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         Enum.any?(objectives, &advanced_by_activation?(&1, id, groups)),
         into: MapSet.new(),
         do: id
+  end
+
+  # -- the means an objective names --------------------------------------------------
+
+  # "Collect Bingberries using a $(creature=25167) in the Bingberry Orchard"
+  @using ~r/\busing (?:a|an|the)\s+\$m?\(creature=(\d+)\)/i
+
+  @doc """
+  Is `creature_id` the means, not a target, of the objectives of TargetGroup `group`? It is when an
+  objective of that group says to do it "using a $(creature=X)" for X in the group, and the group also
+  holds inert scenery (`inert_scenery?/1`: nothing to press, cast at or fight), the targets the means
+  reaches. "Bringing in the Harvest" (2581, QuestObjective 3050, and the Exile twin 3892, 5061):
+  "Collect Bingberries using a Gravitic Destabilizer in the Bingberry Orchard", TargetGroup 7556 = the
+  Gravitic Destabilizer 25167 (activate spell 24580, two 45 s unit property modifiers on the player:
+  the low gravity) and the Ripe Bingberry 25214, a Simple entity high in the orchard trees. The quest
+  text: "Use the Gravitic Destabilizer to jump into the trees and harvest bingberries." The hidden
+  VirtualCollect of the same quest (14706, 14705) names the same group. Using the Destabilizer counts
+  for none of them; the berries are collected by moving into them (`means_targets/0`, player reports
+  227, 962, 1043, 1114). Of the client's objectives only these two say "using a" unit of their own
+  group beside inert scenery; "after using $m(creature=66267)" (18558, 18642), whose group holds the
+  means alone, keeps counting its use. Designed reading (docs/design/designed-values.md, Quests).
+  """
+  @spec means_unit?(non_neg_integer() | nil, non_neg_integer()) :: boolean()
+  def means_unit?(group, creature_id) when is_integer(group) and group > 0,
+    do: creature_id in Map.get(means_units(), group, [])
+
+  def means_unit?(_group, _creature_id), do: false
+
+  @doc "TargetGroup => the units `means_unit?/2` names in it, built once from the client tables."
+  @spec means_units() :: %{non_neg_integer() => [non_neg_integer()]}
+  def means_units do
+    case :persistent_term.get({__MODULE__, :means_units}, nil) do
+      nil ->
+        objectives = Store.list(:quest_objectives)
+        units = build_means_units(objectives)
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if objectives != [], do: :persistent_term.put({__MODULE__, :means_units}, units)
+        units
+
+      units ->
+        units
+    end
+  end
+
+  defp build_means_units(rows) do
+    for row <- rows,
+        group = Map.get(row, :targetGroupIdRewardPane) || 0,
+        group != 0,
+        means = text_means(row),
+        means != [],
+        units = BezgelorData.Paths.target_group_creatures(group),
+        named = Enum.filter(means, &(&1 in units)),
+        named != [],
+        Enum.any?(units -- named, &inert_scenery?/1),
+        reduce: %{} do
+      acc -> Map.update(acc, group, named, &Enum.uniq(&1 ++ named))
+    end
+  end
+
+  defp text_means(row) do
+    for key <- [:localizedTextIdFull, :localizedTextIdShort],
+        {:ok, text} when is_binary(text) <- [BezgelorData.get_text(Map.get(row, key) || 0)],
+        [_, id] <- Regex.scan(@using, text),
+        uniq: true,
+        do: String.to_integer(id)
+  end
+
+  # The inert scenery of a group whose objective names its means (`means_unit?/2`): the targets the
+  # means reaches, used by moving into them (`pass_through_unit?/1`).
+  defp means_targets do
+    for {group, means} <- means_units(),
+        unit <- BezgelorData.Paths.target_group_creatures(group) -- means,
+        inert_scenery?(unit),
+        into: MapSet.new(),
+        do: unit
   end
 
   # The objective an activation of the creature advances (as `matches?/3`), or the quest item
