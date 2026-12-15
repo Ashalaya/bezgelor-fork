@@ -54,14 +54,17 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   spell's self-target kind 11 row is the jump. The telegraph trampoline of the spout (38247, 36349) is not used:
   its telegraph flags exclude the caster. A record with `activates: true` also has its launch counted as the
   activation of its unit for the quest log: `moved/7`'s `launched` callback runs after the cast
-  (`Zone.Instance.launched_by_spout/3`, through `use_unit/3`, so the unit must be in the rider's view). Only the
-  Big Waterspout 34306 has it, its TargetGroup being the only one 7028's step 13659 names. The re-trigger cooldown
+  (`Zone.Instance.launched_by_spout/3`, through `use_unit/3`, so the unit must be in the rider's view). The
+  Big Waterspout 34306 has it, its TargetGroup being the only one 7028's step 13659 names, and so do the Eldan
+  Power Sources of If It Ain't Broke, Break It (below). The re-trigger cooldown
   of a spout is its spell's longest effect duration (`cooldown/1`).
 
   **On foot.** A pad whose record says `on_foot: true` fires for a player who is not mounted too:
   the Loftite Crystals of Algoroc's Loftite Cliffs (Creature2 13120), which give the cliffs' jump
   buff (Spell4 29931, JumpHeight) to a player who jumps through one (a guess, see the record's
-  basis). Every other pad needs a mount.
+  basis), and the Eldan Power Sources of the Skywind Ruins in Galeras (23739, 23741, 23742), the
+  "Eldan Power Converters" of If It Ain't Broke, Break It (4908), which give the quest's jump boost
+  (27050) and do its step 7140. Every other pad needs a mount.
 
   A pad fires at most once per `cooldown/1` per player, so one crossing casts
   once (a player who stops on a pad doesn't get a cast per movement packet).
