@@ -8,6 +8,32 @@
 # LiveView websockets. The portal sets its own security headers.
 @HOST@ {
 	encode zstd gzip
+# BEGIN grafana
+
+	# Grafana in the admin area (docs/observability.md), written when the instance's settings name
+	# GRAFANA_UPSTREAM. Before each request Caddy asks the portal whether the visitor's session may
+	# see Grafana (forward_auth to /admin/grafana-auth, the cookie included); on a 2xx answer it
+	# passes the request on with the X-Webauth-* headers of that answer, which Grafana trusts
+	# (auth.proxy); any other answer (the sign-in redirect, 403) goes back to the visitor. The
+	# X-Webauth-* headers the visitor sent are removed first: before Caddy 2.11.2, copy_headers left
+	# them in place when the portal's answer did not carry them. This block comes before the portal's
+	# reverse_proxy below (Caddy runs handle before reverse_proxy), so the portal never sees these paths.
+	@grafana path /admin/grafana /admin/grafana/*
+	handle @grafana {
+		route {
+			request_header -X-Webauth-User
+			request_header -X-Webauth-Email
+			request_header -X-Webauth-Name
+			request_header -X-Webauth-Role
+			forward_auth 127.0.0.1:@PORTAL_PORT@ {
+				uri /admin/grafana-auth
+				copy_headers X-Webauth-User X-Webauth-Email X-Webauth-Name X-Webauth-Role
+			}
+			reverse_proxy @GRAFANA_UPSTREAM@
+		}
+	}
+
+# END grafana
 	reverse_proxy 127.0.0.1:@PORTAL_PORT@
 
 	# Access logs leave out query strings, in the address and in the headers that carry one.

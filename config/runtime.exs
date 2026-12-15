@@ -77,6 +77,32 @@ case config_env() != :test && String.trim(System.get_env("SESSION_MAX_AGE_DAYS",
     end
 end
 
+# SESSION_COOKIE_SECURE: whether the website's session cookie is marked Secure. Unset: when the
+# request came over HTTPS (BezgelorPortalWeb.Endpoint.secure_cookie?/1); true: always; false: never.
+case config_env() != :test && String.downcase(String.trim(System.get_env("SESSION_COOKIE_SECURE", ""))) do
+  value when value in [false, ""] -> :ok
+  value when value in ["true", "1", "on", "yes"] -> config :bezgelor_portal, session_cookie_secure: true
+  value when value in ["false", "0", "off", "no"] -> config :bezgelor_portal, session_cookie_secure: false
+  value -> raise "SESSION_COOKIE_SECURE is not true or false: #{inspect(value)}"
+end
+
+# GRAFANA_PATH: where Grafana is served on this website (docs/observability.md, "Grafana in the
+# admin area"), usually /admin/grafana/. Set, the admin sidebar links to it for accounts with
+# server.view_metrics. Unset: no link.
+case config_env() != :test && String.trim(System.get_env("GRAFANA_PATH", "")) do
+  value when value in [false, ""] ->
+    :ok
+
+  "//" <> _ = value ->
+    raise "GRAFANA_PATH is not a path on this website (it starts with one /): #{inspect(value)}"
+
+  "/" <> _ = path ->
+    config :bezgelor_portal, grafana_path: path
+
+  value ->
+    raise "GRAFANA_PATH is not a path on this website (it starts with one /): #{inspect(value)}"
+end
+
 # ACTIVITY_EXPORT_MAX_ROWS and ACTIVITY_EXPORT_PER_HOUR: a player's own activity download
 # (/activity/export) holds at most this many events (and as many combat rollups; 1 to 100000) and
 # may be asked for this many times an hour per account (1 to 100). Unset: 100000 and 3
