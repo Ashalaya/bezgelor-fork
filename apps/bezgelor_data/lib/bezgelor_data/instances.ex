@@ -152,7 +152,8 @@ defmodule BezgelorData.Instances do
   @doc """
   Spawns of an instance at a difficulty (`:normal` or `:veteran`):
   `%{id, creature_id, position: {x, y, z}, yaw: radians, role, encounter}`.
-  Veteran uses the veteran Creature2 row where the data has one.
+  Veteran uses the veteran Creature2 row where the data has one; a spawn whose
+  `"normal"` is null stands only in the veteran document.
   """
   @spec spawns(instance() | nil, :normal | :veteran) :: [map()]
   def spawns(nil, _difficulty), do: []
@@ -260,6 +261,8 @@ defmodule BezgelorData.Instances do
   end
 
   defp creature(%{} = ids, :veteran), do: ids["veteran"] || ids["normal"]
+  # `"normal": null` names a veteran-only spawn: the client has no normal row (Fragment Zero's X-825 Exploder)
+  defp creature(%{"normal" => nil}, _), do: nil
   defp creature(%{} = ids, _), do: ids["normal"] || ids["veteran"]
   defp creature(id, _) when is_integer(id), do: id
   defp creature(_, _), do: nil

@@ -149,6 +149,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     })
 
     combat_stance(creature_state, true)
+    pre_fight_look(creature_state, false)
 
     creature_state
     |> Map.put(:leash_position, position)
@@ -1768,6 +1769,24 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     })
   end
 
+  # A unit whose lasting effects are its look before a fight (BezgelorData.CreatureVisualEffects.until_combat?/1) loses them as
+  # it enters combat and gets them back as it leaves (evades); the Life-Overseer of Fragment Zero stands in his green
+  # barrier until the fight.
+  defp pre_fight_look(c, on?) do
+    creature_id = get_in(c, [Access.key(:entity), Access.key(:creature_id)])
+
+    if BezgelorData.CreatureVisualEffects.until_combat?(creature_id) do
+      packets =
+        if on?,
+          do: BezgelorProtocol.CreatureView.visual_effects_packet(guid(c), creature_id),
+          else: BezgelorProtocol.CreatureView.visual_effects_remove_packet(guid(c), creature_id)
+
+      for {opcode, data} <- packets, pid <- CreatureViewers.viewers(guid(c)), do: Connection.send_packet(pid, opcode, data)
+    end
+
+    :ok
+  end
+
   # -- evade ------------------------------------------------------------------------
 
   defp start_evade(c, position, now) do
@@ -1775,6 +1794,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     send_threat(c, 0, 0)
     send_to_viewers(c, %ServerUnitEnteredCombat{unit_id: guid(c), in_combat: false})
     combat_stance(c, false)
+    pre_fight_look(c, true)
 
     ai = %{AI.start_evade(c.ai) | threat_table: %{}, combat_participants: MapSet.new()}
 

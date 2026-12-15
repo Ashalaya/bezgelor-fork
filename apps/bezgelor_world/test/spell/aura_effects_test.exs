@@ -129,13 +129,14 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     assert guid == medic.guid
 
     hurt = %{medic | health: 100}
-    # The tick also gives the healer's procs on a heal their turn (Spell.Procs trigger 20).
+    # The tick also gives the healer's procs on a heal their turn (Spell.Procs trigger 20). No crit (`crit: false`): a
+    # player's 5% base crit chance would add a {:dealt_crit, ...} before {:dealt_heal, ...} in one run of twenty.
     [
       {:to_all, :server_combat_log, log},
       {:heal, ^guid, amount},
       {:heal_threat, ^guid, ^guid, threat},
       {:dealt_heal, ^guid, ^guid, %{spell4_id: 41334}}
-    ] = Caster.periodic_tick(aura, hurt)
+    ] = Caster.periodic_tick(aura, hurt, crit: false)
 
     assert amount > 0
     if ClientOracle.available?(), do: assert(:ok = ClientOracle.accepts?(:server_combat_log, log))
@@ -148,11 +149,13 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     [{_, aura}] = auras(run(%{spell4_id: 41334}, medic))
     full = %{medic | health: medic.max_health}
 
-    # No heal and no threat at full health; the heal still landed (Spell.Procs trigger 20).
-    assert [{:to_all, :server_combat_log, _}, {:dealt_heal, _, _, _}] = Caster.periodic_tick(aura, full)
+    # No heal and no threat at full health; the heal still landed (Spell.Procs trigger 20). No crit (`crit: false`): the
+    # medic's 5% base crit chance would add a {:dealt_crit, ...} to either tick, so the test failed in about one run of ten,
+    # as the run's seed fell.
+    assert [{:to_all, :server_combat_log, _}, {:dealt_heal, _, _, _}] = Caster.periodic_tick(aura, full, crit: false)
 
     nearly = %{medic | health: medic.max_health - 1}
-    ticks = Caster.periodic_tick(aura, nearly)
+    ticks = Caster.periodic_tick(aura, nearly, crit: false)
     assert [{:heal, _, 1}, {:heal_threat, _, _, threat}, {:dealt_heal, _, _, _}] = Enum.drop(ticks, 1)
     assert threat <= 4
   end

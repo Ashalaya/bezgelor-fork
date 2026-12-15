@@ -34,4 +34,25 @@ defmodule BezgelorWorld.CreatureVisualEffectsTest do
     # 32 bits of count; then 32 + 32 + 3 * 17 + 32 + 3 * 32 = 243 bits for one record.
     assert byte_size(write.([effect])) == 4 + 31
   end
+
+  test "the Life-Overseer's effects are his look before a fight; a unit without the mark keeps its own" do
+    assert CreatureVisualEffects.until_combat?(67_522) and CreatureVisualEffects.until_combat?(69_635)
+    refute CreatureVisualEffects.until_combat?(9598)
+    refute CreatureVisualEffects.until_combat?(nil)
+  end
+
+  test "taking them off names the handles they were put on with (ServerSpellVisualEffectRemoveList: a count, then uint32s)" do
+    alias BezgelorProtocol.CreatureView
+    guid = 0x2000_0123
+    [{:server_spell_visual_list_add, add}] = CreatureView.visual_effects_packet(guid, 67_522)
+    [{:server_spell_visual_effect_remove_list, remove}] = CreatureView.visual_effects_remove_packet(guid, 67_522)
+
+    <<6::little-32, handles::binary>> = remove
+    handles = for <<h::little-32 <- handles>>, do: h
+    assert length(handles) == 6
+    # the add's first record starts with its handle, right after the count
+    <<6::little-32, first::little-32, ^guid::little-32, _::bitstring>> = add
+    assert first == hd(handles)
+    assert CreatureView.visual_effects_remove_packet(guid, 1) == []
+  end
 end

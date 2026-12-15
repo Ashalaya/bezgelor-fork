@@ -5978,7 +5978,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
     hit = Enum.uniq(for %{unit: %{guid: g}} <- targets, g != unit.guid, do: g)
 
-    Logger.info(
+    # A fire that takes nobody is logged at debug: a held cast fires every few hundred ms (Fragment Zero's defence beams).
+    Logger.log(
+      if(hit == [], do: :debug, else: :info),
       "[Telegraph] fire creature #{unit.guid} cast #{cast_id} spell4 #{cast.spell4.id} at #{tfmt(unit.position)}: " <>
         "targets #{inspect(hit)}; target #{target_id} at #{tfmt(target && target.position)} #{Enum.join(frames, "; ")}"
     )

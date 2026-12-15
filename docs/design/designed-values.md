@@ -2277,6 +2277,13 @@ Within each area the most gameplay-relevant entries come first.
   the creature a few seconds after its create, so a capture taken as it despawned made it invisible. The server keeps no record of them. Basis: ids reported by a contributor from retail captures, not
   published or checked. Where: `CreatureView.packets_for/1`. Status: reference (on the contributor's account), not
   tried in a client.
+- **Creature look before a fight** (ServerSpellVisualEffectRemoveList): a creature named in `creature_pre_fight_look.json`
+  loses its listed effects when it enters combat and gets them back when it evades; one in combat is created without
+  them. Fragment Zero's Life-Overseer (67522, veteran 69635) is the one: his captured effects are a barrier bubble and a
+  green life-drain glow (VisualEffect 45786-45790, 45822, 46519), which retail shows before his cinematic, not in the
+  fight. Basis: the VisualEffect rows (derived), a player's recollection of retail (guess). Where:
+  `BezgelorData.CreatureVisualEffects.until_combat?/1`, `Zone.CreatureCombat` `pre_fight_look/2`. Status: designed, not
+  tried in a client.
 - **Creature ambient emotes:** a creature listed in `creature_ambient_emotes.json` that is idle, patrolling or
   wandering with a player near plays one of its emotes (by weight, silent) every `gap_ms`, 75-125 % of it. The first
   comes at a random point of the first gap, and a time overdue by more than a gap is drawn again. Not a scripted or

@@ -3976,7 +3976,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # ServerEntityCreate for a player as other players see it, at its current position.
   # A dead one is created dead (health 0), so a player who arrives later sees the
-  # corpse lying, not standing.
+  # corpse lying, not standing. A DisguiseOutfit it wears is worn in the create too (Zone.OutfitAuras).
   # The player's create for a viewer, with the visuals it has in the zone now: a rider's hoverboard is its item
   # visual in ItemSlot.Mount (`Mounts.pilot_visual/1`), kept in the player's visual set while it rides (NexusForever
   # MountEntity.OnPassengerAdd, AddVisual; WorldEntity.BuildEntityCreatePacket sends the set), so a player who
@@ -3992,6 +3992,7 @@ defmodule BezgelorWorld.Zone.Instance do
         dead: entity.health == 0
       })
       |> Map.put(:group_id, GroupHooks.group_id(character))
+      |> Map.update!(:visible_items, &BezgelorWorld.Zone.OutfitAuras.overlay(&1, info))
 
     packet =
       case Mounts.pilot_visual(Map.get(info, :mount)) do
@@ -5728,6 +5729,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # A Subdue drops the weapon; the last one gone gives it back (Zone.SubdueHooks).
     state = SubdueHooks.aura_events(state, guid, Map.get(changes, :events, []), subdue_ops())
+    # A DisguiseOutfit came or went: the zone sees the player's visuals again (Zone.OutfitAuras).
+    state = BezgelorWorld.Zone.OutfitAuras.aura_events(state, guid, Map.get(changes, :events, []))
     # A creature's Tether that ended takes its placed anchor away (Zone.TetherAnchors).
     state = TetherAnchors.aura_events(state, guid, Map.get(changes, :events, []))
 

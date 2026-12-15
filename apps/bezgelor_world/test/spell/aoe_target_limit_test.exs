@@ -376,7 +376,8 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
       spells =
         encounter |> Enum.flat_map(&with_proxies/1) |> Enum.uniq() |> Enum.filter(&limited?/1)
 
-      assert length(spells) == 266
+      # (267 with Fragment Zero's security beam, Spell4 78327: Spell4AoeTargetConstraints 357, at most 20 units)
+      assert length(spells) == 267
       for id <- spells, do: assert_limit_applied(id)
     end
   end
