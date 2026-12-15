@@ -624,6 +624,23 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @doc """
+  The client put player `guid` in movement mode `mode` (SetMode: 0 Walk, 1 Swim, 2 Slide, 3 Free;
+  SetModeDefault is 0). Swimming starts the breath meter (`Zone.Breath`).
+  """
+  @spec player_mode(
+          pid() | {non_neg_integer(), instance_id()},
+          non_neg_integer(),
+          non_neg_integer()
+        ) :: :ok
+  def player_mode({zone_id, instance_id}, guid, mode) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:player_mode, guid, mode})
+  end
+
+  def player_mode(instance, guid, mode) when is_pid(instance) do
+    GenServer.cast(instance, {:player_mode, guid, mode})
+  end
+
+  @doc """
   The player was carried within this zone by a teleport (`BezgelorProtocol.Teleport`,
   no world change): a move that arrives the way a world entry would (it starts
   disarmed in an Eldan Teleporter pad it lands on).
@@ -2143,6 +2160,9 @@ defmodule BezgelorWorld.Zone.Instance do
         {:noreply, state}
     end
   end
+
+  def handle_cast({:player_mode, guid, mode}, state),
+    do: {:noreply, BezgelorWorld.Zone.Breath.mode(state, guid, mode)}
 
   def handle_cast({:player_turned, guid, facing}, state) do
     ghost = get_in(state.player_info, [guid, :ghost])
@@ -5216,6 +5236,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
     if rem(n, @idle_ticks) == 0, do: GroupHooks.report(state)
     state = if rem(n, @idle_ticks) == 0, do: regenerate_resources(state), else: state
+    # Swimmers' breath, once a second (Zone.Breath): only players in the water or with a meter.
+    state =
+      if rem(n, @idle_ticks) == 0,
+        do: BezgelorWorld.Zone.Breath.tick(state, &damage_player(&1, &2, &3, nil, &4)),
+        else: state
     t6 = TickPhases.now_us()
     state = if rem(n, @idle_ticks) == 0, do: Loot.tick(state, now), else: state
     t7 = TickPhases.now_us()

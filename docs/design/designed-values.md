@@ -2250,6 +2250,24 @@ Within each area the most gameplay-relevant entries come first.
   catch the player disarming it. Where: `Zone.Hazards`; checked by
   `test/bezgelor_world/zone/hazards_test.exs`. Status: designed.
 
+- **Breath under water.** Swimmers lose breath, an empty meter hurts, and the
+  meter refills at the surface (`Zone.Breath`, `BezgelorCore.Breath`; research:
+  `docs/research/2026-12-14-breath-under-water.md`). The client fixes the shape
+  (the meter is float stat 19, 0 to 100, hidden at 100; an empty meter's damage
+  is a health update with the Suffocate flag; the decay is the unit property
+  BreathDecay, default 0.8, which 20 spell effects change) and not the numbers:
+  the decay is read as 0.8 points a second (125 s of air), the meter refills at
+  25 points a second (4 s), and an empty meter costs 5 % of the maximum health
+  each second (20 s to die). A swimmer counts as submerged for as long as the
+  client reports the Swim movement mode, at the surface or below: the server
+  has no water surface heights, so diving and floating are not told apart.
+  A mounted rider, a vehicle's pilot or passenger, a taxi passenger, a ghost and
+  a dead player are exempt; a modifier of BreathDecay that brings it to 0 (the
+  "Permanent Breath" spells) needs no air, and the Explorer's Enduring Breath
+  (x0.7, x0.55, x0.4) slows the drain. No game-master flag exists to exempt.
+  Where: `BezgelorCore.Breath` (`@refill_per_second`, `@damage_fraction`).
+  Checked by `bezgelor_core/test/breath_test.exs`. Status: designed, to tune.
+
 ## Death, corpses, respawn
 
 - **Respawn by rank when the spawn has the importer's 300 s placeholder**
