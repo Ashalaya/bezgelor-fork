@@ -141,6 +141,41 @@ defmodule BezgelorWorld.Quest.InertStepsTest do
     assert Enum.any?(units, &ObjectiveRules.approach_unit?/1)
   end
 
+  test "checklists of units a client offers nothing on: Tourist Trap (9056) is the one nothing else does" do
+    # ActivateTargetGroupChecklist (14) of any level. The others of this shape are done by a thing the text
+    # says to use (rockets, grenades, a flare), by moving through the unit, or are hidden and counted by a script.
+    covered =
+      for q <- Store.list(:quests),
+          {:ok, info} <- [Info.get(q.id)],
+          o <- info.objectives,
+          o.type == 14,
+          ObjectiveRules.inert_step?(o, ObjectiveRules.quest_factions(q)),
+          do: {q.id, o.id}
+
+    assert covered == [{9056, 16_307}]
+    assert ObjectiveRules.approach_unit?(52_632)
+
+    for {creature, why} <- [
+          {17_333, "Murgh Hut: rockets (4670)"},
+          {17_397, "Cartel Slaver Shack: incendiary grenades (4743)"},
+          {17_076, "Stormwing Catapult: the targeting flare (4675)"},
+          {31_645, "Fire: a hidden count (6673)"},
+          {32_742, "Strange Panel: checked off by an escort (6878)"},
+          {39_082, "Surface Corruption: a named tool (7782)"},
+          {45_720, "Power Conduit: a hidden count (8785)"},
+          {51_952, "Gale: an elemental to fight (9537)"},
+          {52_989, "Weave Knot: jumped through (9073)"},
+          {73_500, "Primal Manifestation: jumped through (10520)"}
+        ],
+        do: refute(ObjectiveRules.approach_unit?(creature), why)
+  end
+
+  test "a text that names its unit by a creature of the same name names no tool (Terror in the Sky 9686)" do
+    # "Gather $m(creature=65425)" in both cities; Thayd's Will o' Whims are 65430.
+    assert ObjectiveRules.approach_unit?(65_425)
+    assert ObjectiveRules.approach_unit?(65_430)
+  end
+
   test "the column: a click's reach past the unit's own hit radius, as tall as the unit" do
     # Cadet Catian: hit radius 1.0, the 5 m the brawl was designed with, 8 m high.
     assert ObjectiveRules.approach_radius(31_007) == 5.0
