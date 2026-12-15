@@ -24,11 +24,13 @@ defmodule BezgelorWorld.Spell.HarvestFactionPrerequisiteTest do
     end
   end
 
-  test "a faction condition on any other faction stays unhandled" do
-    # 62 of the type 4 rows name a player faction (166, 167, ...): not changed here.
-    {:ok, _flags, conditions} = Prerequisite.trace(first_faction_prerequisite(167), %{faction: 167})
-    assert Enum.any?(conditions, &match?({{4, _, _, 167}, :unhandled}, &1))
-    refute Prerequisite.handled?(first_faction_prerequisite(167))
+  test "a faction condition on any other faction reads the unit's current faction too" do
+    # 62 of the type 4 rows name a player faction (166, 167, ...): the client compares the current
+    # faction whatever the value (0x14049c620).
+    id = first_faction_prerequisite(167)
+    {:ok, _flags, conditions} = Prerequisite.trace(id, %{faction: 167})
+    assert Enum.any?(conditions, &match?({{4, _, _, 167}, true}, &1))
+    assert Prerequisite.handled?(id)
   end
 
   test "the tools' target groups hold their node factions and plants" do

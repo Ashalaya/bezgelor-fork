@@ -97,6 +97,16 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     assert info.path.episode == 8
   end
 
+  test "unit_view/1: the active path's level and the current episode's missions (path prerequisites)" do
+    {info, _out} = PlayerPaths.entered(info(), @northern_wilds_sub)
+    view = PlayerPaths.unit_view(info)
+
+    assert view.path_level == 1
+    assert map_size(view.path_missions) == 3
+    assert Enum.all?(view.path_missions, fn {id, %{row: row, progress: p}} -> row.id == id and p.mission_id == id end)
+    assert PlayerPaths.unit_view(%{}) == %{}
+  end
+
   test "a zone without an episode clears the current episode" do
     {info, out} = PlayerPaths.entered(info(), 0)
     assert opcodes(out) == [:server_path_set_current_episode]

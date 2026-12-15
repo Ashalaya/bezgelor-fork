@@ -52,6 +52,21 @@ defmodule BezgelorWorld.WhyTest do
       assert is_integer(type)
     end
 
+    test "a path mission count (61) names the missions and the episode" do
+      # 33835: five or more missions of path episode 285 done.
+      [reason] = Prereq.explain(33_835, %{level: 5, quests: QuestLog.new(), path_episode: 0, path_completed: MapSet.new()})
+      assert reason.kind == :known
+      assert reason.text =~ ~r/^needs 5 missions of the path episode '.+' done$/
+    end
+
+    test "a type the server decides with no sentence of its own gives the client's wording as known" do
+      # PetFlair (190), NotEqual: the player has already unlocked the flair.
+      {id, {190, 2, flair, _}} = single_condition_prerequisite(fn t, c, _o, _v, _ -> t == 190 and c == 2 end)
+      [reason] = Prereq.explain(id, %{type: :player, level: 5, quests: QuestLog.new(), pet_flairs: [flair]})
+      assert reason.kind == :known
+      assert reason.text =~ ~r/^the game says ".+"$/
+    end
+
     test "the client's own wording is quoted when the registry has it" do
       {id, _} = single_condition_prerequisite(fn t, _c, _o, _v, _ -> t == 4 end)
       [reason] = Prereq.explain(id, %{level: 5, quests: QuestLog.new()})

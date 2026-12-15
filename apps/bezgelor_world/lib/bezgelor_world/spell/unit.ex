@@ -91,6 +91,8 @@ defmodule BezgelorWorld.Spell.Unit do
       amps: Map.get(spells, :amps, []),
       # The ids of those AMPs (EldanAugmentation227 gates)
       amp_ids: Map.get(spells, :amp_ids, []),
+      # The AMPs unlocked (UnlockedAmp, prerequisite 231).
+      unlocked_amp_ids: Map.get(spells, :unlocked_amp_ids, []),
       vitals: vitals,
       auras: [],
       aura_stacks: %{},
@@ -139,11 +141,14 @@ defmodule BezgelorWorld.Spell.Unit do
       path: Map.get(character, :active_path) || 0,
       quests: QuestLog.new(),
       achievements: facts.achievements,
+      achievement_data: Map.get(facts, :achievement_data, %{}),
       titles: facts.titles,
       tradeskills: Map.get(character, :tradeskills) || facts.tradeskills,
       world_id: Map.get(character, :world_id),
       world_zone_id: Map.get(character, :world_zone_id),
-      character_id: Map.get(character, :id)
+      character_id: Map.get(character, :id),
+      # The account's dyes and costumes (prerequisites 245, 275).
+      account_id: Map.get(character, :account_id)
     }
     |> Map.merge(extra)
   end
@@ -217,6 +222,8 @@ defmodule BezgelorWorld.Spell.Unit do
       display_info: Map.get(entity, :display_info),
       # A vendor spawn (the designed service-NPC protection, Faction.units_hostile?/2).
       vendor?: spawn_def[:vendor] == true,
+      # Its QuestChecklistIdx: its bit in a checklist objective (prerequisite 94).
+      quest_checklist_idx: spawn_def[:quest_checklist_idx],
       # A quest scene's prop (a projection, the dead): never attackable (Zone.SceneProps).
       scene_prop?: spawn_def[:scene_prop] == true,
       # A corpse a quest uses: it never starts a fight (Zone.SceneProps, Zone.CreatureCombat).
@@ -238,6 +245,8 @@ defmodule BezgelorWorld.Spell.Unit do
           &Store.unit_property_default/1
         ),
       creature_difficulty: creature_field(entity.creature_id, :difficulty_id),
+      # Its UnitRace (Creature2 unitRaceId; prerequisite 196).
+      unit_race: creature_field(entity.creature_id, :race_id),
       alive?: (entity.health || 0) > 0 and not (ai && ai.state == :dead),
       # Leashed and running home: immune to everything (Spell.Caster).
       evading?: (ai && ai.state == :evade) || false,

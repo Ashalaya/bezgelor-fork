@@ -1063,12 +1063,14 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   client knows exactly the events it was told about (it reads a status of 0 for
   an objective of any other event). Type 120 reads `:public_event_teams`, event
   id => the team the player joined (the `PublicEventTeamId` of its
-  ServerPublicEventStart), for the active events the player is in.
+  ServerPublicEventStart), for the active events the player is in; type 123 reads
+  `:public_event_objective_counts`, objective id => its count, for those active events.
   """
   @spec unit_view(map(), non_neg_integer()) :: %{
           public_events: MapSet.t(),
           public_event_objectives: map(),
-          public_event_teams: %{non_neg_integer() => non_neg_integer()}
+          public_event_teams: %{non_neg_integer() => non_neg_integer()},
+          public_event_objective_counts: %{non_neg_integer() => non_neg_integer()}
         }
   def unit_view(state, guid) do
     mine = for {id, e} <- get(state).events, PublicEvent.member?(e, guid), do: {id, e}
@@ -1078,7 +1080,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       public_event_objectives:
         for({_id, e} <- mine, {oid, o} <- e.objectives, into: %{}, do: {oid, status_code(o.status)}),
       public_event_teams:
-        for({id, e} <- mine, PublicEvent.active?(e), team = PublicEvent.team_of(e, guid), into: %{}, do: {id, team})
+        for({id, e} <- mine, PublicEvent.active?(e), team = PublicEvent.team_of(e, guid), into: %{}, do: {id, team}),
+      # Type 123: the count of each objective of the active events the player is in.
+      public_event_objective_counts:
+        for({_id, e} <- mine, PublicEvent.active?(e), {oid, o} <- e.objectives, into: %{}, do: {oid, o.count})
     }
   end
 

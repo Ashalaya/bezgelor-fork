@@ -24,10 +24,11 @@ defmodule BezgelorWorld.Progress.PlayerCache do
   @type facts :: %{
           achievements: MapSet.t(non_neg_integer()),
           titles: MapSet.t(non_neg_integer()),
-          tradeskills: %{non_neg_integer() => non_neg_integer()}
+          tradeskills: %{non_neg_integer() => non_neg_integer()},
+          achievement_data: %{non_neg_integer() => {non_neg_integer(), non_neg_integer()}}
         }
 
-  @empty %{achievements: MapSet.new(), titles: MapSet.new(), tradeskills: %{}}
+  @empty %{achievements: MapSet.new(), titles: MapSet.new(), tradeskills: %{}, achievement_data: %{}}
 
   @doc "Create the table (once, at application start)."
   @spec init() :: :ok
@@ -77,7 +78,10 @@ defmodule BezgelorWorld.Progress.PlayerCache do
     %{
       achievements: MapSet.new(BezgelorWorld.Progress.Achievements.completed_ids(engine.achievements)),
       titles: MapSet.new(BezgelorWorld.Progress.Titles.owned_ids(engine.titles)),
-      tradeskills: Map.get(engine.character, :tradeskills) || %{}
+      tradeskills: Map.get(engine.character, :tradeskills) || %{},
+      # Each achievement's data0/data1 (a checklist's bits; prerequisite type 201).
+      achievement_data:
+        for({id, row} <- engine.achievements.rows, into: %{}, do: {id, {row.data0 || 0, row.data1 || 0}})
     }
   end
 end
