@@ -15370,3 +15370,121 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   the server uses at most); a file regenerated under a running server is read after a restart or `ZoneMap.reload/0`.
   Basis: our choice; a lookup that found no file used to retry on every call, and the files are generated once, by
   hand. Where: `BezgelorData.ZoneMap`. Status: designed.
+
+## Headless walking tests
+
+- **Static walking estimate** in `tools/traversal/walk.py` and `sweep.py`. A 0.5 m half-width and 2 m
+  height approximate a standing player. A square cross section includes the corners for conservative clearance.
+  A 0.60 m step allowance covers the estimated rises at the Exo-Lab Prime ramps. It also bounds the difference
+  between a reported foot height and the supporting floor. The upper body sweeps continuously above that step.
+  Check support at the center every 0.10 m or less on slopes up to 45 degrees (one metre rise per metre run).
+  Follow the highest reachable tread to account for overlapping floor pieces. Finer gaps can be missed.
+  These estimates have no effect on the game server. Status is **to tune** outside the measured walks.
+- **Edges and ramps** in `tools/traversal/walk.py`. The [Windows walks](../../tools/traversal/README.md#windows-calibration-on-2026-12-12)
+  crossed short steep edges at the entrance and pad. Bridge a steep patch only between stable treads
+  within one step of total elevation range and one body diameter of travel. Keep sampling the surface
+  throughout. Against upward ramps, taper the lower box from the center at step height to full width
+  one radius higher. This avoids catching the forward corner on an incline while retaining full width
+  against walls. Interpolated heights above a step can use a reachable tread within one radius along
+  the same segment. The recorded positions still need support at their centers. Status is **designed**.
+- **Lab geometry** in `tools/traversal/exolab.py`. Exclude apparent sector boundary faces (low flag byte 8)
+  and use the first collision state of each placed prop as a static estimate. The character's current quest
+  phase and live door states are unknown. Status is **to tune**.
+- **Exo-Lab Prime crossing** in `tools/traversal/check_walk.py`. The XZ plans isolate the ramp mouths and
+  center consoles between Z −215 and −50. Points near X ±30 follow the two apparent ramp centers. The
+  upper-lab bounds exclude side rooms and the lower chamber. Initial heights approximate the standing
+  surfaces. The 0.50 m comparison exercises the model's sensitivity to the ramp lips. Windows walks
+  confirmed contact on the direct lines and passage over the ramps, entrance and pad separately.
+  The diagonal connections remain untested. Status is **to tune**.
+- **Offline Bot Kit comparison** in `tools/traversal/botkit_walk.py`. Request arrival within 1 cm to
+  keep short control walks comparable and allow another 1 mm for encoding coordinates as 32-bit floats.
+  The two test lines at X 0 and −30 cross a monitor and open floor respectively. Status is **designed**.
+- **Day One comparison** in `apps/bezgelor_world/test/e2e/exolab_prime_walk_test.exs` and
+  `tools/traversal/check_walk.py`. Use the same two Bot Kit lines from Z −168 to −160 at Y −151.9.
+  Day One walks at 9.6 m/s in 125 ms steps. Require forward progress of at most 1.2 m per message
+  and allow 1 mm for float32 error in the steps and positions. The test pumps messages for 500 ms
+  after each walk as in the existing bot walk session test. Allow 10 s for logout and the same
+  ten-minute test timeout as the Exo-Lab session test. Status is **designed**.
+- **Bot Kit route selection** in `tools/traversal/crossing.py`. Try the direct path first and break
+  the tie between ramps by trying west before east. Apply Douglas-Peucker simplification to the XYZ
+  samples with 0.10 m tolerance, matching the floor sampling interval. Require the destination floor
+  to be within a step of its expected height and replay every proposed route through Bot Kit before
+  returning it. The three candidates come from the lab pilot. Status is **designed**.
+- **Connected round trip** in `tools/traversal/roundtrip.py` and the Exo-Lab Prime walk test.
+  Use the outbound ramp waypoints in both directions to keep the two halves comparable.
+  Require each endpoint and intermediate position to agree with its planned leg within 1 mm,
+  allowing for float32 encoding. The nominal pad height is rounded, so the plan can start its
+  return within 1 cm of that reference. Use the server's movement budget distance, which includes
+  ascent and horizontal travel. Check the actual descending path against geometry too.
+  Status is **designed**.
+- **Explorer Door comparison** in `tools/traversal/door_check.py`. Test the standing body between
+  the two lever tests' positions in First Strike Mine. Require both endpoints to be free of the
+  door. For prop 884629 only, map stand states 3 and 4 to collision meshes 0 and 1. The server's
+  `ServerEntityStandState` names them State0 and State1. The second mesh of the local rock model
+  is about 46 m lower. Check the initial closed state, the open state after lever use and the
+  closed state after triggering the timer. Allow three seconds for a viewer update, matching the
+  existing close assertion. The [Windows mine walks](../../tools/traversal/README.md#windows-mine-walks-on-2026-12-13)
+  support the two settled states. The state mapping remains **derived**.
+- **First Strike Mine walk** in `tools/traversal/mine.py` and `mine_check.py`. Pick a straight
+  line clear of other rocks through the opening of 884629 from XZ (3937.5, −3844.5) to
+  (3920, −3850). Starting heights come from the supporting triangles. Allow 1 cm of lateral
+  error for wire rounding and only the default body. Keep the geometry inside X 3919 to
+  3938.5, Y −1046 to −1042 and Z −3851 to −3843.5 to cover the floor and body along this line.
+  A build 16042 survey of Eastern tile 3847 found only layout 318454 and the door reaching
+  the line. Pin the inventory by hashing sorted lowercase paths, a zero byte and the archive
+  digest of each file (one area, eight dressings, 39 sectors and 606 models). Use interior
+  sectors 1 and 2, dressing 1 with the lab's static prop rules, and the two settled door
+  states. For a prop whose quaternion squared length differs from one by more than 0.001,
+  require clearance even at the larger of the raw and normalized rotation bounds.
+  The four Windows approaches agreed on contact or passage. Sliding and movement away from the line
+  remain outside this check. Status is **derived** for this line only.
+- **Mine approach regression** in `tools/traversal/test_mine.py`. Check the first blocked
+  sample on the straight plan against forward travel between the first two changed positions
+  of each closed Windows walk. Round the measured intervals outwards to centimetres, giving
+  0.06–1.70 m from the chamber and 0.91–2.07 m from the mine. Also check a segment from each
+  open walk, rounded to millimetres, against both door meshes in isolation. These observations
+  constrain contact on the intended approach. They do not establish a sliding model.
+  Status is **designed**.
+- **Connected mine walks** in `tools/traversal/mine_check.py` and the Day One mine test.
+  Compare a round trip with the door shut and another with it open. Use one setup teleport.
+  Day One formats its coordinates to two decimal places, so only the first start uses the
+  rounded floor height of −1044.88 m. Start on the chamber side because lever 20371 is
+  within activation range there. Lever 17463 is 8.1 m from the mine endpoint and the
+  client offers it within 5 m according to `Zone.ReachLog`. Check the actual distance
+  before activation without logging slack. Check every position against Day One's equal steps
+  of up to 1.2 m, allowing 1 mm for wire rounding as in the lab. This takes 16 movement
+  messages per leg. Allow eight seconds for the lever as in the scripted quest test, then
+  process packets for a second to drain the lever updates before recording the next walk.
+  Status is **designed**.
+- **Connected Bot Kit checks** in `tools/traversal/checked_bot.py`. Preview at most 4096
+  moving frames plus the stationary stop per leg to bound memory and work at low speeds.
+  At 7 m/s and the usual 125 ms interval this covers over 3.5 km, well beyond the lab.
+  Keep each leg inside one modeled area and require a clear sweep before sending it.
+  Use the default body and the existing mine corridor tolerance. Invalidate the leg on
+  a door transition, even when a second transition restores the original state between
+  steps. Repeating the same open state renews the lever timer and allows the walk to continue.
+  Give the stationary stop one second to finish, eight normal update intervals, so a
+  blocked socket cannot hold up timeout cleanup indefinitely.
+  Status is **designed**.
+- **World geometry lookup** in `tools/traversal/world_tiles.py`, `ground.py`,
+  `placements.py` and `structures.py`. Resolve `World.tbl` asset paths to the full
+  512 m area tiles using the same ZZXX coordinates as the terrain extractor. Use
+  the server terrain interpolator's diagonal on each 2 m square. As in the floor
+  survey, omit heights at or below −2047 m. Also omit triangles touching a vertex
+  with the high bit set, whose meaning is uncertain. The four 16-bit values at
+  placement offset 0x3C bound the object in 32 m cells. Resolve parent transforms
+  by record key, and load the structure's declared sectors and dressing. Type 4
+  groups have child records. Unnamed type 2 records appear to be sound emitters.
+  In the Eastern map all 84 with an event ID matched its radius in `SoundEvent.tbl`.
+  These records supply no model. Status is **derived** for file interpretation
+  and **designed** for conservative terrain exclusions.
+- **General walk checks** in `tools/traversal/world_geometry.py`. Load each area touched
+  by the moving footprint, up to 16 tiles per leg. This bounds diagonal and long-distance
+  requests, which can load many structures. Cache up to 192 MiB of area data and local
+  collision arrays plus the 16 most recent structure manifests. Clip to the body radius,
+  height and two steps above and below the encoded feet for the floor interpolation check.
+  Add 1 mm to the clipping window for numerical roundoff. For a two-state door interpret
+  server stand states 3 and 4 as mesh indices 0 and 1. This convention follows State0
+  and State1 and agrees with the four mine walks. Its use for other doors is an estimate.
+  Without a usable state, return unknown if any alternative could meet the walk.
+  Status is **designed**.
