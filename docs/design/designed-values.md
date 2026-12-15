@@ -6310,6 +6310,17 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   own Settler's Campfire buff "Back in Action" (Spell4 32766, UnitPropertyModifier property 7 x1.03 for an hour)
   when it is lit and every 30 s. Where: `Scripts.SettlerFirePits` (`burn_ms/0`, `pulse_ms/0`, `reach/0`); logs
   `[FirePit]`. Status: designed (duration, reach, buff choice), derived (the units and the buff spell).
+- **Settler repairs: a Settler repairs a broken or unbuilt object** (2026-12-14, issue 993, the owner's call:
+  option A). The broken objects ("Generic Minfrastructure - Settler": Broken Banner Exile 26306 and Dominion 26293,
+  Broken Science Bot 26320, unbuilt street lamps, wayfinder pylons and others) cast only Activate (Spell4 1817), and
+  no client table, spell effect or path mission names what each becomes. A Settler's use swaps the object for its
+  repaired form for 10 minutes, then the broken object comes back, as with the fire pits. The 42 pairs come from the
+  Creature2 descriptions alone ("Broken Science Bot" and "Repaired Science Bot"); an object with no single named
+  counterpart (some fences, the Draken shrine, the dining sets, the sofa) is left out. The spawned form's entity type
+  follows its CreationTypeEnum as the captures show it (20 as SimpleCollidable 32, else Simple 10). The Eldan Fuel
+  Rod (51324) and the Minebots (37515 and others) are not broken objects (a quest door and a scan target) and are not
+  covered. Where: `Scripts.SettlerRepairs` (`pairs/0`, `repaired_ms/0`); logs `[Repair]`. Status: guess (the
+  pairs), designed (the duration and the Settler-only rule).
 - **The Eldan Information Construct of Exo-Lab 71** (2026-12-04). The construct of the Everstar Grove's Exo-Lab 71
   (Creature2 25040, world 990) is named by no mission of the zone, so a scanbot never scanned it. A walkthrough video
   of the zone's Scientist missions shows the scan: the Caretaker reads the lab's progress report in the chat and
