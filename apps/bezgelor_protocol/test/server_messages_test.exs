@@ -172,6 +172,22 @@ defmodule BezgelorProtocol.ServerMessagesTest do
       assert %{unit_id: 101, hits: [%{damage: 60, killed: true}]} = b
     end
 
+    test "hits that land after the cast" do
+      hit = %{adjusted_damage: 13, shield_absorb_amount: 2, killed_target: true, multi_hit: %{adjusted_damage: 4}}
+
+      announced =
+        written(%W.ServerSpellEffectResultAnnounce{
+          server_unique_id: 9,
+          spell4_effect_id: 500,
+          target_id: 100,
+          results: [hit, %{adjusted_damage: 7}]
+        })
+
+      assert %{cast_id: 9, targets: [%{unit_id: 100, hits: [a, b]}]} = announced
+      assert %{damage: 13, shield: 2, killed: true} = a
+      assert %{damage: 7, killed: false} = b
+    end
+
     test "a cast and its telegraphs" do
       start =
         written(%W.ServerSpellStart{

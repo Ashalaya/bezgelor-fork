@@ -19,6 +19,7 @@ defmodule BezgelorProtocol.ServerMessages do
     server_unit_entered_combat server_entity_target_unit server_quest_init server_quest_state_change
     server_quest_objective_update server_combat_log server_chat server_spell_cast_result server_spell_start
     server_spell_confirm_cast server_spell_finish server_spell_go server_loot_notify server_loot_grant
+    server_spell_effect_result_announce
     server_dialog_start server_experience_gained server_action_set server_item_add server_item_delete
     server_item_move server_item_swap server_item_stack_count_update server_generic_error server_resurrection_show
     server_spell_cooldown_start server_vendor_items_updated server_group_invite_received server_group_join
@@ -250,6 +251,13 @@ defmodule BezgelorProtocol.ServerMessages do
     {[cast, count], r} = B.take(r, [32, {:skip, 1 + 96}, 8])
     {targets, _} = B.many(r, count, &spell_target/1)
     %{cast_id: cast, targets: targets}
+  end
+
+  # A hit that lands after the cast went off: a damage-over-time tick, a creature's hit at its impact.
+  defp message(:server_spell_effect_result_announce, r) do
+    {[cast, unit, count], r} = B.take(r, [32, {:skip, 19}, 32, 8])
+    {hits, _} = B.many(r, count, &effect_result/1)
+    %{cast_id: cast, targets: [%{unit_id: unit, hits: hits}]}
   end
 
   defp message(:server_spell_cooldown_start, r) do
@@ -570,24 +578,28 @@ defmodule BezgelorProtocol.ServerMessages do
     {[kind], r} = B.take(r, [{:skip, 19 + 32 + 32 + 32}, 2])
 
     if kind == 1 do
-      {[_raw, _scaled, absorbed, shield, damage, _overkill, _glance, killed, result, type, more],
-       r} =
-        B.take(r, [32, 32, 32, 32, 32, 32, 32, :flag, 4, 3, 8])
-
-      {_, r} = B.take(r, [{:skip, more * (7 * 32 + 3)}])
-
-      {%{
-         damage: damage,
-         shield: shield,
-         absorbed: absorbed,
-         killed: killed,
-         result: result,
-         type: type
-       }, r}
+      effect_result(r)
     else
       {_, r} = B.read(r, 1)
       {nil, r}
     end
+  end
+
+  # SpellTargetInfo.write_effect_result/2
+  defp effect_result(r) do
+    {[_raw, _scaled, absorbed, shield, damage, _overkill, _glance, killed, result, type, more], r} =
+      B.take(r, [32, 32, 32, 32, 32, 32, 32, :flag, 4, 3, 8])
+
+    {_, r} = B.take(r, [{:skip, more * (7 * 32 + 3)}])
+
+    {%{
+       damage: damage,
+       shield: shield,
+       absorbed: absorbed,
+       killed: killed,
+       result: result,
+       type: type
+     }, r}
   end
 
   defp telegraph(r) do

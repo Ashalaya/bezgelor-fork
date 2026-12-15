@@ -221,20 +221,11 @@ defmodule BezgelorBots.View do
   # A hit on every target, then nothing of the cast is left to wait for: the bot may move.
   def apply(view, :server_spell_go, m) do
     view = if view.casting == m.cast_id, do: %{view | casting: nil}, else: view
-
-    by = with {_, caster} <- List.keyfind(view.casts, m.cast_id, 0), do: caster
-
-    hits =
-      for t <- m.targets, hit <- t.hits do
-        [
-          "damage",
-          t.unit_id,
-          %{cast: m.cast_id, by: by, amount: hit.damage, shield: hit.shield, killed: hit.killed}
-        ]
-      end
-
-    {view, hits}
+    {view, hits(view, m)}
   end
+
+  # What lands later, of a cast the client has seen.
+  def apply(view, :server_spell_effect_result_announce, m), do: {view, hits(view, m)}
 
   def apply(view, :server_combat_log, %{kind: kind} = m) when kind in [:damage, :heal] do
     what = if kind == :damage, do: "damage", else: "heal"
@@ -492,6 +483,18 @@ defmodule BezgelorBots.View do
   def point(nil), do: nil
 
   # -- parts -------------------------------------------------------------------------------------------------
+
+  defp hits(view, m) do
+    by = with {_, caster} <- List.keyfind(view.casts, m.cast_id, 0), do: caster
+
+    for t <- m.targets, hit <- t.hits do
+      [
+        "damage",
+        t.unit_id,
+        %{cast: m.cast_id, by: by, amount: hit.damage, shield: hit.shield, killed: hit.killed}
+      ]
+    end
+  end
 
   defp cast_by(view, cast, caster),
     do: %{view | casts: Enum.take([{cast, caster} | view.casts], @casts)}
