@@ -7835,6 +7835,19 @@ stated.
   sends one). Where: `zone/instance.ex` `@mount_key_toggle_ms`,
   `mount_key_dismounts?/1`, `handler/cast_spell_handler.ex` `kind/1`. Status:
   designed (the bit: client code read; the 1 s window and the toggle: ours).
+- **The tutorial hoverboard holds its rider's abilities for the ride** (Navigating Nexus, 2026-12-14).
+  The Hoverboard Projector's 86744 casts "Hoverboard Equip - NPEU - Part 1" (85562): a SummonMount,
+  then a Proxy on the rider of "Ability Disable - NPEU - Part 1" (85563), whose rows are CCStateSet
+  AbilityRestriction (27) and a FallingDamageMultiplier modifier, both until removed (flags 0x2, no
+  duration). It is the only one of the 244 SummonMount spells with such a proxy. The restriction did
+  not land (a player's own CC row lands only when timed), so an ability press dismounted the rider and
+  the rest of the course was on foot. Now the spells a ride's summoning spell casts on its rider land
+  on it, timed or until removed, and the ride's end removes them; a cast the rider's own state refuses
+  (as the restriction refuses abilities, Spell4CCConditions) leaves the rider mounted, since it starts
+  nothing. The client tables name nothing that removes 85563: removing it with the ride is our choice.
+  Where: `zone/mounts.ex` `ride_spells/1`, `spell/aura_effects.ex` `own_cc?/4`,
+  `spell/caster.ex` `refused_by_state?/2`, `zone/instance.ex` `dismount_player/3` and the cast path.
+  Status: client (the restriction), designed (its end with the ride).
 ## Inventory and vendors
 
 - **The U-Craft vendbots also sell the ten basic reagents** (wiring, framework,

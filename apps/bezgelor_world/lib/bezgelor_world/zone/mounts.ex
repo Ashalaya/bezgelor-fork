@@ -70,6 +70,7 @@ defmodule BezgelorWorld.Zone.Mounts do
   @hoverboard_type 4
 
   @combat_result_hit 2
+  @effect_proxy 0x1A
 
   # The vehicle action bar (ActionSetLib.CodeEnumShortcutSet 0) of a quest vehicle: Creature2 => the
   # ActionBarShortcutSet its pilot's client shows. No client table links them (no ActionBarSet effect
@@ -152,6 +153,25 @@ defmodule BezgelorWorld.Zone.Mounts do
   @spec vehicle_bar(map() | nil) :: non_neg_integer() | nil
   def vehicle_bar(%{creature_id: creature_id}), do: Map.get(@vehicle_bars, creature_id)
   def vehicle_bar(_mount), do: nil
+
+  @doc """
+  The spells the summoning spell of `mount` casts on its rider (its Proxy rows aimed at the caster,
+  Spell4Effects targetFlags 1): they belong to the ride, so their until-removed rows land on the
+  rider (`BezgelorWorld.Spell.AuraEffects`) and end with the ride. Of the 244 spells with a
+  SummonMount effect only the tutorial's hoverboard, "Hoverboard Equip - NPEU - Part 1" (85562),
+  has one: "Ability Disable - NPEU - Part 1" (85563), AbilityRestriction and a
+  FallingDamageMultiplier modifier on the rider. [] for no mount.
+  """
+  @spec ride_spells(map() | nil) :: [non_neg_integer()]
+  def ride_spells(%{spell4_id: spell4_id}) when is_integer(spell4_id) do
+    for row <- Store.get_spell4_effects(spell4_id),
+        Map.get(row, :effectType) == @effect_proxy and Map.get(row, :targetFlags) == 1,
+        id = Map.get(row, :dataBits00, 0),
+        is_integer(id) and id > 0,
+        do: id
+  end
+
+  def ride_spells(_mount), do: []
 
   @doc """
   Does a cast the rider starts take them off `mount`? Yes for an ordinary ride (NexusForever

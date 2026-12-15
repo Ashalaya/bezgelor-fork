@@ -2495,6 +2495,19 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
+  @doc """
+  Does the caster's own state refuse `request` (`check_caster_state/3`: a state it must or must not
+  be in, a crowd control that blocks the spell, such as AbilityRestriction)? Such a cast starts
+  nothing, so nothing it does before it starts, such as taking its caster off a mount, happens.
+  """
+  @spec refused_by_state?(map(), map()) :: boolean()
+  def refused_by_state?(request, unit) do
+    case fetch_spell4(request, Map.get(request, :tier, 1)) do
+      {:ok, spell4} -> check_caster_state(spell4, request, unit) != :ok
+      _ -> false
+    end
+  end
+
   # CCState (Unit.CodeEnumCCState) -> the CastResult the client has for a caster
   # in that state.
   @cc_caster_results %{
