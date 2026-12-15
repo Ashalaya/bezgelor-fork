@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Spell.FalseRetreatTest do
   Proxy" 39254 (60298-60305: ForcedMove kind 9, to its target), which casts "Damage Proxy" 39255
   (60306-60313; Spell4AoeTargetConstraints 299: 5 targets, 0-8 m) 500 ms later: damage and a 2 s
   Knockdown. That the Return's target is the caster's own marker, and that the damage is centred
-  on it, is not in the data (designed, `:false_retreat_marker`, on).
+  on it, is not in the data (designed).
   """
   use ExUnit.Case, async: false
 
@@ -24,20 +24,6 @@ defmodule BezgelorWorld.Spell.FalseRetreatTest do
   @false_retreat 23_587
   @marker 35_444
   @player 0x2000_0001
-
-  setup do
-    previous = Application.get_env(:bezgelor_world, :false_retreat_marker)
-
-    on_exit(fn ->
-      if previous == nil,
-        do: Application.delete_env(:bezgelor_world, :false_retreat_marker),
-        else: Application.put_env(:bezgelor_world, :false_retreat_marker, previous)
-    end)
-
-    :ok
-  end
-
-  defp switch(on?), do: Application.put_env(:bezgelor_world, :false_retreat_marker, on?)
 
   defp flat({x, _, z}, {px, _, pz}), do: :math.sqrt((x - px) ** 2 + (z - pz) ** 2)
 
@@ -159,9 +145,8 @@ defmodule BezgelorWorld.Spell.FalseRetreatTest do
   defp knocked_down(timed),
     do: for({_t, {:apply_aura, guid, %{cc_state: 8}}} <- timed, uniq: true, do: guid)
 
-  describe "the second press (switch on, the default)" do
+  describe "the second press" do
     test "leaps back to the marker, and knocks down the foes within 8 m of it (reports 672, 1715)" do
-      switch(true)
       near = creature(1, along(@pos, 3.0), %{})
       far = creature(2, along(@pos, 12.0), %{})
       {first, second, back} = both_presses([marker(), near, far])
@@ -181,7 +166,6 @@ defmodule BezgelorWorld.Spell.FalseRetreatTest do
     end
 
     test "tier 9 returns through its own Return Proxy (60305) and Damage Proxy (60313)" do
-      switch(true)
       {_first, second, _back} = both_presses([marker()], 9)
 
       assert [{_t, to}] = moves(second)
@@ -191,17 +175,10 @@ defmodule BezgelorWorld.Spell.FalseRetreatTest do
     end
 
     test "control: another player's marker is not returned to" do
-      switch(true)
       {_first, second, _back} = both_presses([marker(0x2000_0002)])
       assert moves(second) == []
     end
 
-    test "control: with the switch off the second press moves nothing, as in 1.1.5" do
-      switch(false)
-      {_first, second, _back} = both_presses([marker()])
-      assert moves(second) == []
-      refute 39_254 in successes(second)
-    end
   end
 
   # -- the marker, in Zone.Pets ---------------------------------------------------------------
@@ -233,7 +210,6 @@ defmodule BezgelorWorld.Spell.FalseRetreatTest do
 
   describe "the marker" do
     test "is dropped at the Stalker's feet and stays there while the Stalker moves (report 1715)" do
-      switch(true)
       state = summon(zone_state(), 39_246, @marker, 5_000)
       [guid] = Map.keys(state.player_info[@player].pets)
       assert_in_delta flat(state.zone_creatures.creatures[guid].entity.position, @pos), 0.0, 0.01
@@ -243,7 +219,6 @@ defmodule BezgelorWorld.Spell.FalseRetreatTest do
     end
 
     test "control: a class pet (a Spectral Swarm Phantom) still follows its owner" do
-      switch(true)
       state = summon(zone_state(), 55_674, 52_772, 10_000)
       [guid] = Map.keys(state.player_info[@player].pets)
 

@@ -48,12 +48,4 @@ defmodule BezgelorWorld.Spell.EngineerVolatilityGainTest do
   test "Bio Shell builds 30, from the first shell", ctx do
     assert built(ctx, @bio_shell) == 30
   end
-
-  test "the switch leaves the two abilities as their rows have them", _ctx do
-    Application.put_env(:bezgelor_world, :engineer_volatility_links, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :engineer_volatility_links) end)
-
-    assert DesignedLinks.on_finish(%{id: @ricochet, base_spell_id: 25_626}) == []
-    assert DesignedLinks.on_finish(%{id: @bio_shell, base_spell_id: 25_538}) == []
-  end
 end

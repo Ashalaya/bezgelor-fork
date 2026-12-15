@@ -225,13 +225,11 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
 
   # The client made its own spell object for a ClientCastSpell (it carries the object's id,
   # ClientSpellCastUniqueId): the cast is answered with ServerSpellConfirmCast
-  # (`BezgelorWorld.Spell.Caster`, #393). ClientCastSpellContinuous carries no id. Turned off
-  # with `config :bezgelor_world, confirm_own_casts: false` (ServerSpellStart, as NexusForever).
+  # (`BezgelorWorld.Spell.Caster`, #393). ClientCastSpellContinuous carries no id.
   @doc false
   # Shared with ClientCastObjectiveAbility (`BezgelorWorld.Handler.QuestHandler`), whose press
   # makes the same client spell object (0x1403988d0).
-  def confirm_cast?(%{client_cast_id: id}) when is_integer(id) and id > 0,
-    do: Application.get_env(:bezgelor_world, :confirm_own_casts, true) == true
+  def confirm_cast?(%{client_cast_id: id}) when is_integer(id) and id > 0, do: true
 
   def confirm_cast?(_cast), do: false
 
