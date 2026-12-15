@@ -240,11 +240,6 @@ config :bezgelor_world,
   # SummonMount does (BezgelorWorld.Spell.Caster.summon_vehicle_ok?/1; designed-values.md). false: the
   # effect is ignored, as before. SUMMON_VEHICLE_EFFECT overrides it at the start (config/runtime.exs).
   summon_vehicle_effect: true,
-  # Outpost M-13's bridge door (reports 1575, 1810): true spawns the door unit on the bridge's map
-  # prop, open from the start (BezgelorData.Instances, outpost-m-13.json spawn p0-5). Derived place,
-  # designed opening; whether the client draws it open needs a client look, so it is off until then
-  # and the test server turns it on. M13_BRIDGE_DOOR overrides it at the start (config/runtime.exs).
-  m13_bridge_door: false,
   # A player's ability that proxies its hit at the unit it took (Esper Crush: the closest foe of the cone,
   # then "the 4 closest foes within 4 m" of it) casts a spell whose AoE target constraints are a circle
   # and that has no telegraph: the circle is round the unit it was cast at (BezgelorWorld.Spell.Caster).
