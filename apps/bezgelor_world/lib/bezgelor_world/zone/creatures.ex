@@ -346,8 +346,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Rock Doors (10772: Witchrock Passage and Bloodtalon Perch, opened by their switches,
   # BezgelorWorld.Scripts.DeraduneRockDoors), the Star-Comm Station Door of Levian Bay's Elder Vault (48216,
   # opened by the Platform Control Panel, BezgelorWorld.Scripts.ElderVaultDoor), and Crimson Isle's Exo-Lab 22
-  # Dreg Room Door (33410, opened by its keypad and inner panel, BezgelorWorld.Scripts.ExoLab22Door).
-  @scripted_doors [10_772, 11_276, 16_799, 17_462, 18_671, 20_359, 31_974, 33_410, 33_455, 48_216, 59_086]
+  # Dreg Room Door (33410, opened by its keypad and inner panel, BezgelorWorld.Scripts.ExoLab22Door), and the
+  # Unstable Ground of Flamedancer Enclave (36236, "A Great Discovery", opened by its own activation,
+  # BezgelorWorld.Scripts.UnstableGround).
+  @scripted_doors [10_772, 11_276, 16_799, 17_462, 18_671, 20_359, 31_974, 33_410, 33_455, 36_236, 48_216, 59_086]
   @platform 11
   # Platform units that are a world prop's open look: Creature2 26859 "Q5866 - Gate - Levian Bay -
   # ACT III", the gate in front of the Exile transport ship of "A Daring Escape" (5866). The unit
