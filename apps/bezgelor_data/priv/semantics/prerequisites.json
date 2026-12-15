@@ -11303,7 +11303,9 @@
    "tests": []
   },
   "92": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11324,23 +11326,19 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 92"
-     ],
-     "statement": "The condition tests what the failure text names ('Spell conditions not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "client-decompile",
+     "note": "The condition reads the Spell4Prerequisites row objectId and walks the player's recent events (kind, time): flags 0x20/0x40/0x100/0x80/0xc00 select kinds 4/5/6/7/8; one within value ms (0: GameFormula 100 dataint0, 4000) makes Equal true, NotEqual false. Kind 8 is recorded when the player's own ServerSpellGo has targets, kind 6 when one of them is a critical (combat result 1); kind 4 comes from ServerSpellRemove, which Bez does not send; kinds 5 and 7 have no source.",
+     "source": "Prerequisite type 92 handler; recent-event list writer; ServerSpellGo handler"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Spell conditions not met'.",
-   "name": "SpellCondition92",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "hypotheses": [],
+   "meaning": "An event of a kind the Spell4Prerequisites row objectId selects happened to the player within value ms (0: GameFormula 100): kind 8 the player's spell going off on targets, kind 6 a critical of it; kinds 4, 5 and 7 never recorded. The client checks it itself for the action bar runner glow (Spell4.prerequisiteIdRunner).",
+   "name": "RecentEvent",
+   "next_experiment": "",
    "special_cases": [],
-   "status": "hypothesis",
+   "status": "probable",
    "tests": []
   },
   "93": {

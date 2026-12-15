@@ -270,6 +270,8 @@ defmodule BezgelorData.Store do
     :spell4_telegraphs,
     :telegraph_damage,
     :spell4_thresholds,
+    # Spell4Prerequisites flags (the event kinds of spell prerequisite 92)
+    :spell4_prerequisites,
     # Spell innate costs / flags (Spell4Casting.json) and multiphase phases (SpellPhase)
     :spell4_casting,
     :spell_phases,
@@ -3431,6 +3433,9 @@ defmodule BezgelorData.Store do
         load_client_table(:spell4_thresholds, "Spell4Thresholds.json", "spell4thresholds")
       end,
       fn -> load_client_table(:spell4_casting, "Spell4Casting.json", "spell4casting") end,
+      fn ->
+        load_client_table(:spell4_prerequisites, "Spell4Prerequisites.json", "spell4prerequisites")
+      end,
       fn -> load_client_table(:spell_phases, "SpellPhase.json", "spellphase") end,
       fn -> load_client_table(:spell4_auras, "Spell4Aura.json", "spell4aura") end,
       fn ->

@@ -4139,6 +4139,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:pet_cast, _, _, _}), do: true
   defp state_action?({:modify_cooldown_of, _, _, _, _, _}), do: true
   defp state_action?({:dealt_crit, _, _, _}), do: true
+  defp state_action?({:recent_event, _, _}), do: true
   defp state_action?({:dealt_heal, _, _, _}), do: true
   defp state_action?({:damage, _, _, _}), do: true
   defp state_action?({:node_refused, _, _, _}), do: true
@@ -4612,6 +4613,18 @@ defmodule BezgelorWorld.Zone.Instance do
       )
     end)
     |> hide_spent_unit(target, unit_id)
+  end
+
+  # Prerequisite 92: the player's recent events, kind => time.
+  defp apply_state_action(state, _guid, {:recent_event, guid, kind}) do
+    case state.player_info do
+      %{^guid => info} ->
+        events = Map.put(info[:recent_events] || %{}, kind, System.monotonic_time(:millisecond))
+        put_in(state.player_info[guid], Map.put(info, :recent_events, events))
+
+      _ ->
+        state
+    end
   end
 
   # A critical hit: the attacker's procs on a critical hit (Spell.Procs).
@@ -7222,6 +7235,7 @@ defmodule BezgelorWorld.Zone.Instance do
     extra =
       %{
         quests: Map.get(info, :quests) || QuestLog.new(),
+        recent_events: info[:recent_events],
         world_zone_id: info[:world_zone_id] || Map.get(info.character, :world_zone_id),
         # A hoverboard rider's movement (prerequisite 87, Zone.BoardTrail); nil for anyone else.
         moving?: info[:board_moving?],

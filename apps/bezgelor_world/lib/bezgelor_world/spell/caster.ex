@@ -1727,18 +1727,20 @@ defmodule BezgelorWorld.Spell.Caster do
             end
           end)
 
+        infos =
+          target_infos(
+            empty_point_target(targets, cast),
+            spell4,
+            unit.guid,
+            Map.get(cast, :go_shift, 0),
+            Map.get(cast, :target_visuals, true)
+          )
+
         go =
           encode(%ServerSpellGo{
             server_unique_id: cast_id,
             primary_destination: Map.get(cast, :ground_position) || unit.position,
-            target_infos:
-              target_infos(
-                empty_point_target(targets, cast),
-                spell4,
-                unit.guid,
-                Map.get(cast, :go_shift, 0),
-                Map.get(cast, :target_visuals, true)
-              ),
+            target_infos: infos,
             initial_positions: go_initial_positions(unit, Map.get(cast, :aimed_at), aim),
             telegraph_positions: go_telegraph_positions(telegraphs, cast, unit),
             phase: step.phase
@@ -1785,6 +1787,7 @@ defmodule BezgelorWorld.Spell.Caster do
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
            cooldown_changes ++
            [{:spell_success, spell4.id, hit}] ++
+           recent_events(unit, infos) ++
            completed_action(last?, unit, spell4, hit) ++ teleports ++ proxy_actions ++ next}
     end
   end
@@ -5350,6 +5353,14 @@ defmodule BezgelorWorld.Spell.Caster do
     do: [{:dealt_crit, caster_unit.guid, victim.guid, source}]
 
   defp crit_procs(_d, _caster_unit, _victim, _source), do: []
+
+  # Prerequisite 92: kind 8 the player's SpellGo has targets, kind 6 one of them is a critical.
+  defp recent_events(%{type: :player, guid: guid}, [_ | _] = infos) do
+    crit? = Enum.any?(infos, &(Map.get(&1, :combat_result, @combat_result_hit) == @combat_result_critical))
+    [{:recent_event, guid, 8}] ++ if(crit?, do: [{:recent_event, guid, 6}], else: [])
+  end
+
+  defp recent_events(_unit, _infos), do: []
 
   # A Multi-Hit: the attacker's procs on a Multi-Hit (trigger 251; Atomize becomes usable).
   defp multi_procs(%{multi_hit: %{}}, caster_unit, victim, source),

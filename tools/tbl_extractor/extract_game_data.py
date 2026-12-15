@@ -581,6 +581,13 @@ TABLE_CONFIG = {
         'compact': True
     },
     # Threshold (multi-tap) spells: the spell each further press casts
+    # Spell4Prerequisites: the event-kind flags of spell prerequisite 92
+    'Spell4Prerequisites.tbl': {
+        'output': 'Spell4Prerequisites.json',
+        'key': 'spell4prerequisites',
+        'transform': lambda records: records,
+        'compact': True
+    },
     'Spell4Thresholds.tbl': {
         'output': 'Spell4Thresholds.json',
         'key': 'spell4thresholds',

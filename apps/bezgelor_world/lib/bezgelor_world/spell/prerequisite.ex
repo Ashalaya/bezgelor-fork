@@ -272,6 +272,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_spell_stack_by_other 60
   @type_positional 108
   @type_eldan_augmentation 227
+  @type_recent_event 92
   @type_is_player 39
   @type_cc_state 56
   @type_any_cc_state 77
@@ -347,6 +348,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_quest_objective,
                    @type_spell_effect,
                    @type_eldan_augmentation,
+                   @type_recent_event,
                    @type_is_player,
                    @type_cc_state,
                    @type_any_cc_state,
@@ -599,6 +601,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :dueling?,
         :zone_residence,
         :hunt_units,
+        :recent_events,
         :script_counters,
         :checklist_idx
       ]
@@ -689,6 +692,38 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
   defp condition_met?({@type_eldan_augmentation, comparison, amp_id, _value}, unit),
     do: compare_membership(comparison, amp_id, Map.get(unit, :amp_ids) || [])
+
+  # RecentEvent92: Spell4Prerequisites flag => recent event kind.
+  @recent_event_kinds [{0x20, 4}, {0x40, 5}, {0x100, 6}, {0x80, 7}, {0xC00, 8}]
+  @formula_recent_event_window 100
+
+  defp condition_met?({@type_recent_event, comparison, row_id, value}, unit) do
+    flags =
+      case Store.get(:spell4_prerequisites, row_id) do
+        {:ok, %{flags: flags}} -> flags
+        _ -> 0
+      end
+
+    window =
+      case {value, Store.get_game_formula(@formula_recent_event_window)} do
+        {0, {:ok, %{dataint0: ms}}} -> ms
+        _ -> value
+      end
+    events = Map.get(unit, :recent_events) || %{}
+    now = System.monotonic_time(:millisecond)
+
+    recent? =
+      Enum.any?(@recent_event_kinds, fn {bit, kind} ->
+        at = Map.get(events, kind)
+        Bitwise.band(flags, bit) != 0 and is_integer(at) and now - at <= window
+      end)
+
+    case comparison do
+      @equal -> recent?
+      @not_equal -> not recent?
+      _ -> false
+    end
+  end
 
   # 241: the player owns a house (the housing portal's Report Home, the house
   # account items). A lookup in the database; only casts and items name it.

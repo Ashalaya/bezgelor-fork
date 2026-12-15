@@ -192,6 +192,8 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
              :impact,
              :to_all,
              :spell_success,
+             # the player's spell went off on a target (prerequisite 92's kind 8)
+             :recent_event,
              # ServerSpellFinish once the Knockdown is gone (#392)
              :schedule_finish
            ]
@@ -279,6 +281,7 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
     assert [
              {:to_all, :server_spell_go, _},
              {:spell_success, 32078, []},
+             {:recent_event, _player, 8},
              {:delayed_cast, 266, %{spell4_id: 70033} = request},
              # its ServerSpellFinish waits for the threshold window and for 70033 (#392)
              {:schedule_finish, _hold, _}
