@@ -10688,13 +10688,13 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp show_unit_to(state, guid, unit_id) do
-    with %{connection: connection} = info <- Map.get(state.player_info, guid),
+    with %{connection: _} = info <- Map.get(state.player_info, guid),
          true <- script_hidden?(info, unit_id) do
       info = Map.update!(info, :script_hidden, &MapSet.delete(&1, unit_id))
 
       unless MapSet.member?(Map.get(info, :hidden_units, MapSet.new()), unit_id) or
                gated?(info, unit_id),
-             do: send(connection, {:unhide_creature, unit_id})
+             do: unhide_for(state, guid, info, unit_id)
 
       %{state | player_info: Map.put(state.player_info, guid, info)}
     else
@@ -10846,7 +10846,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Show the player's hidden units that are no longer done with: their quest log or
   # path changed (accept, abandon, complete) or the unit's next life began.
   defp refresh_hidden(state, guid) do
-    with %{connection: connection, hidden_units: hidden} = info <-
+    with %{connection: _, hidden_units: hidden} = info <-
            Map.get(state.player_info, guid),
          true <- MapSet.size(hidden) > 0 do
       # A captive's trap (`captive_freed/4`) is decided by its captive, after it.
@@ -10866,7 +10866,7 @@ defmodule BezgelorWorld.Zone.Instance do
             end
 
           unless done? or gated?(info, unit_id) or script_hidden?(info, unit_id),
-            do: send(connection, {:unhide_creature, unit_id})
+            do: unhide_for(state, guid, unused(info, unit_id), unit_id)
 
           done?
         end)
@@ -10874,7 +10874,8 @@ defmodule BezgelorWorld.Zone.Instance do
       still_traps =
         Enum.filter(traps, fn unit_id ->
           done? = held[unit_id] in still
-          unless done? or gated?(info, unit_id), do: send(connection, {:unhide_creature, unit_id})
+          unless done? or gated?(info, unit_id),
+            do: unhide_for(state, guid, unused(info, unit_id), unit_id)
           done?
         end)
 
@@ -10953,35 +10954,20 @@ defmodule BezgelorWorld.Zone.Instance do
     spent = Map.get(info, :hidden_units, MapSet.new())
 
     # A unit out by its own checklist bit with a look of its own for done (the freed scanbot) goes
-    # once that look has played, as a spent one does (`hide_spent_unit/4`). Another goes now; if it
-    # was in view, its replacement is introduced at once (a live swap: the museum's exhibits).
-    replaces_viewed_unit? =
-      for unit_id <- gone, reduce: false do
-        replaced? ->
-          if done_look_gate?(state, unit_id) do
-            Process.send_after(self(), {:done_look_over, info.guid, unit_id}, @done_look_ms)
-            replaced?
-          else
-            viewed? = connection in BezgelorWorld.CreatureViewers.viewers(unit_id)
-            hide_from_view(connection, unit_id)
-            replaced? or viewed?
-          end
-      end
+    # once that look has played, as a spent one does (`hide_spent_unit/4`). Another goes now.
+    for unit_id <- gone do
+      if done_look_gate?(state, unit_id),
+        do: Process.send_after(self(), {:done_look_over, info.guid, unit_id}, @done_look_ms),
+        else: hide_from_view(connection, unit_id)
+    end
 
+    # A unit that comes back is sent at once when it is in view (`unhide_for/4`), without waiting
+    # for the player to move: a live swap (the museum's exhibits), a lit hut's flames, Horizon's
+    # construction.
     for unit_id <- back,
         not MapSet.member?(spent, unit_id),
-        not script_hidden?(info, unit_id) do
-      # Finish a live swap without waiting for movement. When no old unit was in view,
-      # leave discovery to the normal view sync, including the initial world view.
-      # Queue the introduction before clearing the hidden flag to avoid rediscovery.
-      if replaces_viewed_unit?, do: introduce_creature(state, unit_id, [{info.guid, info}])
-      send(connection, {:unhide_creature, unit_id})
-
-      # Lighting a hut shows its fire even if the player doesn't move afterward.
-      if not replaces_viewed_unit? and
-           match?(%{entity: %{creature_id: 16_726}}, state.zone_creatures.creatures[unit_id]),
-         do: introduce_creature(state, unit_id)
-    end
+        not script_hidden?(info, unit_id),
+        do: unhide_for(state, info.guid, info, unit_id)
 
     if MapSet.size(gone) + MapSet.size(back) > 0 do
       Logger.debug(
@@ -11025,6 +11011,18 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp gated?(info, unit_id),
     do: MapSet.member?(Map.get(info, :gated_units, MapSet.new()), unit_id)
+
+  # A unit is the player's to see again (its gate opened, a script showed it, its use no longer keeps
+  # it from them): when it is in their view it is sent to them now (`introduce_creature/3`), not at
+  # their next view sync, which only runs as they move; then it leaves their connection's hidden set.
+  # The introduction is queued first, so the view sync does not find it again. `info` is the player's
+  # record as it stands once the unit is theirs to see.
+  defp unhide_for(state, player_guid, %{connection: connection} = info, unit_id) do
+    introduce_creature(state, unit_id, [{player_guid, info}])
+    send(connection, {:unhide_creature, unit_id})
+  end
+
+  defp unused(info, unit_id), do: Map.update(info, :hidden_units, MapSet.new(), &MapSet.delete(&1, unit_id))
 
   # How long a unit's used record holds, when it is not killed: a unit that is used up
   # comes back for the player after its respawn time (retail: it is gone for everyone and

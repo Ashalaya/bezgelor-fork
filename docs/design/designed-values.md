@@ -4040,6 +4040,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   not in the client data, so no wait is imposed, and no construction animation or teleporter appearance is played.
   Switch `construction_wait_steps: false`. Where: `Quest.ObjectiveRules.approach_unit?/1`, `approach_reach/1`.
   Status: designed, not checked in a client.
+- **The wait for Horizon's teleporter** (2026-12-08, reports 1151, 1844, 1935, 1983, 1995, 2113, 2131; 2026-12-11,
+  #931): "Wait as the Teleporter is constructed" (6959, 13760, sequential after the materials) is an ActivateEntity
+  of the invisible Building Teleporter 36601, which gives the player nothing to use: retail's server script did it.
+  The step is done **5 s** after the materials are in, wherever the player stands; a player held at the step gets
+  the same wait on entering a zone of the map, which a login does too. Basis: a recording of the quest on the
+  retail servers ([Let's Play WildStar Part 13, 8:41 to 8:50](https://www.youtube.com/watch?v=XWprdIABrT4&t=521s)):
+  the player uses the materials, the step turns to the wait while the construction plays, and 4.5 to 5 s later it
+  is done and the teleporter stands there; the player does not move. The client draws the construction and the
+  teleporter from the quest state: 36601 is a build animation prop (PRP_BuildAnim_Generic_1x1) that plays its
+  Default_Death (3.3 s) once 6959 is achieved or completed (prerequisite 14224), and the Teleporter 36596 shows
+  from then on (visibility 14224); it stands where the construction does (`designed_scenery.json`). The
+  construction shows from the wait on (`Zone.VisibilityGates`, `{:from_step, 6959, 4}`: in the recording there is
+  none before the materials are used, and it stands in their place, with its smoke, until the teleporter is
+  built) and goes **3 s** after the quest is achieved, once its Default_Death has played down to its smoke (the
+  client starts that animation again after 3.3 s for as long as the prop stands). A unit a quest change shows is
+  sent to the player at once, not at their next view sync, which only runs as they move. From 2026-12-08 to
+  2026-12-11 the step was done by coming within 12 m of 36601 instead (the reports stood 0.8 to 10.8 m from it), which a player who waited without moving never got. Switch
+  `construction_wait_steps: false`. Where: `Scripts.HorizonTeleporter`. Status: reference (the 5 s and that no
+  move is needed: the recording); designed (the zone entry).
 - **The mount quests' second receiver** (2026-12-08, reports 710, 1758, 1919, 1931): Crankshaft 75901 (10611) and
   Throttle 75902 (10613) also stand on their quest's alternate receiver location (Quest2
   `worldLocation2IdAltReceiver00`: WorldLocation2 53249 and 53263), beside the course of the last step, in

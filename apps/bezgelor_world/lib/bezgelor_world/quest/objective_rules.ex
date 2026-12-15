@@ -1106,8 +1106,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   `inert_units_moved/4`, the column of `BezgelorWorld.Zone.PassThrough`), or nil when coming near
   it does nothing: a unit of an `inert_step?/1` that is not a `marker_step?/1`. The column's radius is
   the unit's hit radius (`BezgelorWorld.Spell.Unit.hit_radius/1`) plus the approach reach
-  (`#{@approach_reach}` m by default, 5.8 m for the wedding caravan and 12 m for the Horizon
-  construction). Its height is `approach_height/1`.
+  (`#{@approach_reach}` m by default, 5.8 m for the wedding caravan). Its height is
+  `approach_height/1`.
 
   The first such step was designed by hand: "Break up the fighting at The Emperor's Blessing"
   (Vigilance 6604, Dominion, level 6), QuestObjective 11553: ActivateEntity (5), `data` 0, TargetGroup
@@ -1162,35 +1162,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # from him near report 2261. On unless `designed_approach_steps: false`.
   @designed_approach_units %{8_204 => {24_218, 5.8}}
 
-  # "Wait as the Teleporter is constructed" (Horizon 6959, 13760): retail's wait was a server script.
-  # Its one unit, the invisible Building Teleporter 36601 beside the materials, gives the player nothing
-  # to press, so being at the construction does the step (reports 1151, 1844, 1935, 1983, 1995, 2113,
-  # 2131). Objective => {unit, reach in metres}. The reach is wider than the approach reach: the seven
-  # reports stood 0.8 to 10.8 m from the unit (1844 at 10.8 m, the furthest), and the reports say the
-  # construction fence stays in place. 12 m reaches every filed position with 1.2 m to spare. Our
-  # choice, not retail evidence (docs/design/designed-values.md, Quests). No other objective or spawn
-  # names 36601. On unless `construction_wait_steps: false`.
-  @construction_units %{13_760 => {36_601, 12.0}}
+  # ("Wait as the Teleporter is constructed", Horizon 6959, 13760, is done by its construction's script,
+  # `BezgelorWorld.Scripts.HorizonTeleporter`, not by coming up to the invisible Building Teleporter 36601.)
 
   @designed_reaches Map.new(Map.values(@designed_approach_units))
-  @construction_reaches Map.new(Map.values(@construction_units))
 
-  defp approach_reach(creature_id) do
-    @designed_reaches[creature_id] || @construction_reaches[creature_id] || @approach_reach
-  end
+  defp approach_reach(creature_id), do: @designed_reaches[creature_id] || @approach_reach
 
-  defp designed_approach_unit?(creature_id) do
-    cond do
-      Map.has_key?(@designed_reaches, creature_id) ->
+  defp designed_approach_unit?(creature_id),
+    do:
+      Map.has_key?(@designed_reaches, creature_id) and
         Application.get_env(:bezgelor_world, :designed_approach_steps, true)
-
-      Map.has_key?(@construction_reaches, creature_id) ->
-        Application.get_env(:bezgelor_world, :construction_wait_steps, true)
-
-      true ->
-        false
-    end
-  end
 
   # Steps done by standing in their unit, only while that step is the open one, by creature:
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is

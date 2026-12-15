@@ -2709,6 +2709,31 @@
    "role": "scenery",
    "basis": "XAS Scientist held in an Eldan Cage of Caged Science (5261) in Exo-Lab 14: Creature2 23437 ('XAS Scientist - ... - Algoroc - Tract 3 ExoLab', shown until 5261 is done: prerequisiteIdVisibility 7760), in the cage at (5168, -4232) where Jabbithole's users saw an XAS Scientist (Jabbithole creature 8499); which of the three scientists stands in which cage is not known; place and facing measured in a client test at the cage (5168.57, -1226.63, -4233.61, yaw 147.99 degrees), 1.7 m from the Jabbithole sighting",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36596,
+   "entity_type": 10,
+   "position": [
+    1891.673,
+    -737.044,
+    -3406.384
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2942,
+   "display_info": 27559,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "quest_id": 6959,
+   "role": "scenery",
+   "basis": "The Teleporter (Creature2 36596, 'Q6959 Teleporter - Celestion T3E1', PRP_Quest_Teleporter_000) of 'Horizon' (6959), built at the end of the quest: its visibility prerequisite 14224 is 6959 achieved or completed (BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it. It stands where the construction stands: the Building Teleporter 36601 (designed_spawns.json, at objective 13760's marker WorldLocation2 28756), the build animation prop that plays its last animation when the quest is achieved (prerequisite 14224); a recording of the quest on the retail servers shows the teleporter there once the wait is done. Display from its Creature2DisplayGroup 29887 (27559). Facing: not in the data (0).",
+   "provenance": "derived"
   }
  ]
 }

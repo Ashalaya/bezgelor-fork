@@ -717,16 +717,6 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@construction_units",
-     "ids": [
-      13760,
-      36601
-     ],
-     "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): being at the Building Teleporter 36601 finishes the wait 13760 (Horizon 6959). Switch construction_wait_steps."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@stand_in_steps",
      "ids": [
       40448,
