@@ -37,17 +37,6 @@ defmodule BezgelorWorld.Spell.StartCasterPositionTest do
   }
   @creature %{@player | guid: 0x4000_0001, type: :creature, entity_type: 0, faction: 171, properties: %{}}
 
-  setup do
-    previous = Application.fetch_env(:bezgelor_world, :player_start_caster_position)
-
-    on_exit(fn ->
-      case previous do
-        {:ok, value} -> Application.put_env(:bezgelor_world, :player_start_caster_position, value)
-        :error -> Application.delete_env(:bezgelor_world, :player_start_caster_position)
-      end
-    end)
-  end
-
   defp world do
     %{
       units_near: fn _position, _radius -> [] end,
@@ -131,14 +120,5 @@ defmodule BezgelorWorld.Spell.StartCasterPositionTest do
     {_caster, actions} = start(@creature, %{spell4_id: @telekinetic_strike})
     [bin] = for {_, :server_spell_start, bin} <- actions, do: bin
     assert [%{flags: 0x3}] = SpellPacketDecode.start(bin).initial_positions
-  end
-
-  test "the switch names the player as caster again" do
-    Application.put_env(:bezgelor_world, :player_start_caster_position, true)
-    {_caster, actions} = start(@player, %{spell4_id: @telekinetic_strike})
-    packet = own_start(actions)
-
-    assert [%{flags: 0x3}] = packet.initial_positions
-    assert pinned_while_casting(@telekinetic_strike, packet.initial_positions) == [133]
   end
 end

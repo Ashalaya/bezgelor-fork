@@ -30,19 +30,6 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
   ]
 
   setup tags do
-    # A zone reads the switch when it starts.
-    if tags[:switch_off] do
-      previous = Application.fetch_env(:bezgelor_world, :designed_approach_steps)
-      Application.put_env(:bezgelor_world, :designed_approach_steps, false)
-
-      on_exit(fn ->
-        case previous do
-          {:ok, value} -> Application.put_env(:bezgelor_world, :designed_approach_steps, value)
-          :error -> Application.delete_env(:bezgelor_world, :designed_approach_steps)
-        end
-      end)
-    end
-
     id = 70_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
@@ -129,7 +116,7 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
     assert %{objectives: [1, 4, 1, 1, 1, 1], state: 2} = quest(id)
   end
 
-  test "by default, arriving at the caravan finds it, then the groomsmen can be found", ctx do
+  test "arriving at the caravan finds it, then the groomsmen can be found", ctx do
     %{id: id, zone: zone, guid: guid} = ctx
     [_] = creatures_of(zone, 24_218, @caravan, 2.0)
 
@@ -154,11 +141,5 @@ defmodule BezgelorWorld.Zone.WeddingCaravanTest do
 
     walk(zone, guid, outside, {x - 6.9, y, z})
     assert quest(id).objectives == [1, 0, 1, 1, 1, 1]
-  end
-
-  @tag :switch_off
-  test "an explicit opt-out disables proximity credit", %{id: id, zone: zone, guid: guid} do
-    walk(zone, guid, @way_in, @report_spot)
-    assert quest(id).objectives == [0, 0, 1, 1, 1, 1]
   end
 end

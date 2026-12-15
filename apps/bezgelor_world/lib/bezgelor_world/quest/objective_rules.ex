@@ -1159,7 +1159,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # party caravan" (Where Have All the Groomsmen Gone? 5539, 8204): Lopp Groomsman 24218 alone, on the
   # step's marker, with no activate spell or gossip; players can attack him, so he is not an
   # `inert_step?/1` unit. His 1.2 m hit radius plus 5.8 m covers the walk that passed 6.3 m
-  # from him near report 2261. On unless `designed_approach_steps: false`.
+  # from him near report 2261.
   @designed_approach_units %{8_204 => {24_218, 5.8}}
 
   # ("Wait as the Teleporter is constructed", Horizon 6959, 13760, is done by its construction's script,
@@ -1171,8 +1171,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp designed_approach_unit?(creature_id),
     do:
-      Map.has_key?(@designed_reaches, creature_id) and
-        Application.get_env(:bezgelor_world, :designed_approach_steps, true)
+      Map.has_key?(@designed_reaches, creature_id)
 
   # Steps done by standing in their unit, only while that step is the open one, by creature:
   # `{quest id, objective index}`. "Stand in the Flames of the Righteous" (Trial of Purity 6341, 9749) is
