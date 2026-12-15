@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Spell.EngineerVolatilityGainTest do
 
   import BezgelorWorld.CombatCase
 
-  alias BezgelorWorld.Spell.{DesignedLinks, Vital}
+  alias BezgelorWorld.Spell.Vital
 
   @pos {1000.0, 10.0, 1000.0}
   @ricochet 41_429
