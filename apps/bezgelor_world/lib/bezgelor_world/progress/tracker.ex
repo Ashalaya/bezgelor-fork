@@ -27,7 +27,8 @@ defmodule BezgelorWorld.Progress.Tracker do
   # Timed titles (CharacterTitle lifeTimeSeconds) count down once a minute.
   @title_tick_ms 60_000
 
-  defstruct [:engine, :connection, :monitor, :zone, :guid, :timer, :ticked_at]
+  # `listed_to`: the connection that has had the achievement list (`list_once/1`).
+  defstruct [:engine, :connection, :monitor, :zone, :guid, :timer, :ticked_at, :listed_to]
 
   # Client API
 
@@ -89,6 +90,7 @@ defmodule BezgelorWorld.Progress.Tracker do
 
   @impl true
   def handle_info({:progress, event}, state) do
+    state = list_once(state)
     started = System.monotonic_time()
 
     try do
@@ -144,22 +146,17 @@ defmodule BezgelorWorld.Progress.Tracker do
   def handle_cast({:attach_zone, zone, guid}, state), do: {:noreply, %{state | zone: zone, guid: guid}}
   def handle_cast(:detach_zone, state), do: {:noreply, %{state | zone: nil, guid: nil}}
 
+  # Every world entry asks for this; the achievement list goes out on the first one only.
   def handle_cast(:send_initial, state) do
-    packet = %ServerAchievementList{
-      achievements:
-        for({id, row} <- Enum.sort(state.engine.achievements.rows), do: Achievements.client_entry(id, row))
-    }
-
-    if is_pid(state.connection) do
-      send_to(state.connection, packet)
-      send_lore(state.connection, state.engine.lore)
-    end
-
+    state = list_once(state)
+    if is_pid(state.connection), do: send_lore(state.connection, state.engine.lore)
     {:noreply, state}
   end
 
   @impl true
   def handle_call({:command, command}, _from, state) do
+    state = list_once(state)
+
     {engine, result, effects} = Engine.command(state.engine, command, DateTime.utc_now() |> DateTime.truncate(:second))
     run(effects, state)
     cache(state.engine, engine)
@@ -167,6 +164,23 @@ defmodule BezgelorWorld.Progress.Tracker do
   end
 
   def handle_call(:state, _from, state), do: {:reply, state.engine, state}
+
+  # The achievement list, once per client connection and ahead of any update. The client adds the
+  # points of every completed row it is sent, in the list and in updates alike, to a total it
+  # resets only with a new connection, and lists the row under Recent Updates again: a list per
+  # world entry, or one that repeats an update, inflates the points until a relog (#2211).
+  defp list_once(%{connection: connection, listed_to: connection} = state), do: state
+
+  defp list_once(%{connection: connection} = state) when is_pid(connection) do
+    send_to(connection, %ServerAchievementList{
+      achievements:
+        for({id, row} <- Enum.sort(state.engine.achievements.rows), do: Achievements.client_entry(id, row))
+    })
+
+    %{state | listed_to: connection}
+  end
+
+  defp list_once(state), do: state
 
   # A zone/connection is told through effects; the tracker only supplies its identity.
   # The zones read the amounts from Progress.ReputationCache (faction checks) and the

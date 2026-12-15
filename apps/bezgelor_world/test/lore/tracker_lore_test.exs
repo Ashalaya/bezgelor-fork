@@ -33,11 +33,15 @@ defmodule BezgelorWorld.Lore.TrackerLoreTest do
   end
 
   setup do
+    # Starting a tracker reads the character's tradeskills: on this test's own connection, not one
+    # another test is about to close.
+    owner = Ecto.Adapters.SQL.Sandbox.start_owner!(BezgelorDb.Repo, shared: true)
     MemoryStore.reset(@character_id)
 
     on_exit(fn ->
       Progress.stop(@character_id)
       MemoryStore.reset(@character_id)
+      Ecto.Adapters.SQL.Sandbox.stop_owner(owner)
     end)
 
     {:ok, conn: fake_connection()}
@@ -66,15 +70,17 @@ defmodule BezgelorWorld.Lore.TrackerLoreTest do
     Progress.publish(@character_id, {:quest_complete, 3780})
     Progress.publish(@character_id, {:position, @pod})
     Progress.state(@character_id)
+    # ahead of the first update, and not again at `send_initial` (#2211)
+    assert_receive {:sent, :server_achievement_list, _}, 1_000
     flush()
 
     Progress.send_initial(@character_id)
-    assert_receive {:sent, :server_achievement_list, _}, 1_000
     assert_receive {:sent, :server_datacube_update_list, list}, 1_000
     # one datacube, no volumes
     assert {:ok, 1, _} = BezgelorProtocol.PacketReader.read_bits(BezgelorProtocol.PacketReader.new(list), 32)
     assert_receive {:sent, :server_galactic_archive_update, _}, 1_000
     assert_receive {:sent, :server_zone_map, <<1, 0, 0, 0, _::binary>>}, 1_000
+    refute_received {:sent, :server_achievement_list, _}
   end
 
   test "movement and zone entry are saved", %{conn: conn} do

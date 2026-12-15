@@ -823,8 +823,10 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert [%{type: 0, character_id: 3972}] = events(e)
 
       # a completed achievement does not move again
-      {s2, _} = Core.member_probes(s, 7, [{:kill_group, 7806, 0, 1}], now())
+      {s2, e2} = Core.member_probes(s, 7, [{:kill_group, 7806, 0, 1}], now())
       assert guild_in(s2).achievements[3972] == guild_in(s).achievements[3972]
+      # nor is it sent again: the client would add its points twice (#2211)
+      refute 3972 in for(%{achievements: entries} <- broadcast(e2), entry <- entries, do: entry.achievement_id)
     end
 
     test "quests by any member advance the quest achievement" do
