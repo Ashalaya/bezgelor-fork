@@ -1,8 +1,9 @@
 defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
   @moduledoc """
-  A gathering tool's damage to its nodes is the client's own (its spell's share of the node's
-  health, ignoring the node's armor and the damage rolls), scaled by `:gathering_tool_damage_multiplier` (1.0 unless configured). The yield does
-  not depend on it.
+  A gathering tool's damage to its nodes is the client's own: its spell's share of the node
+  kind's base health (not of the spawn's own, so a bigger rock takes more pulses), ignoring the
+  node's armor, rolled for spread, crit and Multi-Hit, and scaled by
+  `:gathering_tool_damage_multiplier` (1.0 unless configured). The yield does not depend on it.
   """
   use ExUnit.Case, async: false
 
@@ -96,6 +97,31 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
     assert multi.raw_scaled_damage == round(329 * 0.5)
   end
 
+  test "an iron node's base health puts a Novice pulse near retail's 383-410" do
+    base = Tools.base_health(%{creature_id: @iron_node, level: 10})
+    assert base in 2400..2800
+    assert round(base * 0.15) in 360..420
+    assert Tools.base_health(%{creature_id: nil}) == nil
+  end
+
+  test "a pulse takes its share of the base health given, whatever the node's own" do
+    effect = 42_389 |> BezgelorData.Store.get_spell4_effects() |> hd()
+    caster = %{guid: 1, type: :player, level: 10, properties: %{}}
+    low = fn low, _high -> low end
+
+    # Small, middle and big iron nodes (2, 3 and 4 steps of 770): the same pulse on each.
+    damage =
+      for health <- [1540, 2310, 3080] do
+        node = %{guid: 2, type: :creature, level: 10, max_health: health, health: health, properties: %{}}
+        opts = [exact: true, rolls: true, random: low, target_max_health: 2530]
+        assert {:hit, d} = DamageCalculator.calculate(caster, node, effect, opts)
+        d.adjusted_damage
+      end
+
+    # 15% of 2530 (379.5, rounded up to 380), at the lowest spread (95%, truncated).
+    assert damage == List.duplicate(trunc(380 * 0.95), 3)
+  end
+
   test "the multiplier is 1.0 unless configured", %{character: c} do
     equip_pickaxe(c)
     assert Tools.damage_multiplier(node_view(@iron_node), attacker(c), @pickaxe_spell) == 1.0
@@ -159,31 +185,53 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
 
   defp health(ctx, node), do: Instance.get_creature(ctx.zone, node)
 
-  test "a Novice pickaxe breaks an iron node in the client's seven pulses, about 6.5 s", ctx do
+  # A Novice pulse unrolled: 15% of the node kind's base health at the node's level.
+  defp novice_pulse(ctx, node) do
+    %{entity: n} = health(ctx, node)
+    ceil(Tools.base_health(%{creature_id: @iron_node, level: n.level}) * 0.15)
+  end
+
+  test "a Novice pickaxe breaks a middle iron node (2310) in six or seven pulses, about 6 s", ctx do
     equip_pickaxe(ctx.character)
     {guid, node} = stand_at_node(ctx, 2310)
+    pulse = novice_pulse(ctx, node)
     started = System.monotonic_time(:millisecond)
     pickaxe(ctx, guid, node)
 
     BezgelorWorld.TestHelpers.wait_until(fn -> health(ctx, node).entity.health < 2310 end, 3_000)
-    # 15% of 2310, rounded up (347), rolled 95-103% (329-357), maybe a crit (x1.5) and a Multi-Hit
-    # (half); one more while the spell's farm-plant row (a flat 1) also lands.
-    assert (2310 - health(ctx, node).entity.health) in 329..(round(357 * 1.5) + round(357 * 0.5) + 1)
+    # One pulse rolled 95-103%, maybe a crit (x1.5) and a Multi-Hit (half); one more while the
+    # spell's farm-plant row (a flat 1) also lands.
+    lo = trunc(pulse * 0.95)
+    hi = round(pulse * 1.03)
+    assert (2310 - health(ctx, node).entity.health) in lo..(round(hi * 1.5) + round(hi * 0.5) + 1)
 
     BezgelorWorld.TestHelpers.wait_until(fn -> health(ctx, node) == nil end, 10_000)
-    assert System.monotonic_time(:millisecond) - started in 5_500..8_500
+    assert System.monotonic_time(:millisecond) - started in 4_000..8_500
+  end
+
+  test "a bigger node takes more pulses of the same size", ctx do
+    equip_pickaxe(ctx.character)
+    {guid, node} = stand_at_node(ctx, 3080)
+    pulse = novice_pulse(ctx, node)
+    pickaxe(ctx, guid, node)
+
+    BezgelorWorld.TestHelpers.wait_until(fn -> health(ctx, node).entity.health < 3080 end, 3_000)
+    hi = round(pulse * 1.03)
+    # The same pulse as on the middle node, not 15% of this one's 3080 (462).
+    assert (3080 - health(ctx, node).entity.health) in trunc(pulse * 0.95)..(round(hi * 1.5) + round(hi * 0.5) + 1)
   end
 
   test "a configured multiplier scales the pickaxe's pulse on an iron node", ctx do
     Application.put_env(:bezgelor_world, :gathering_tool_damage_multiplier, 4.0)
     equip_pickaxe(ctx.character)
     {guid, node} = stand_at_node(ctx, 10_000)
+    pulse = novice_pulse(ctx, node)
     pickaxe(ctx, guid, node)
 
     # (A crit with a Multi-Hit can break it at once.)
     hp = fn -> if c = health(ctx, node), do: c.entity.health, else: 0 end
     BezgelorWorld.TestHelpers.wait_until(fn -> hp.() < 10_000 end, 3_000)
-    # Four times 15%, rolled as above (and four times the farm-plant row's 1, while it also lands).
-    assert (10_000 - hp.()) in 5_700..10_000
+    # Four times the pulse, rolled as above (and four times the farm-plant row's 1, while it also lands).
+    assert (10_000 - hp.()) in trunc(4 * (pulse - 1) * 0.95)..10_000
   end
 end

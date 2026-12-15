@@ -10259,10 +10259,15 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   `refused/4`. Status: designed; sources wanted.
 - **A gathering tool's damage to a node is the client's own**: its channel's
   pulses (first at 500 ms, then every second) each take 15 / 18 / 20 / 22 /
-  25% of the node's maximum health by tool tier, the same for pickaxe,
+  25% of health by tool tier, of the node kind's base health at its level
+  (Creature2 with CreatureLevel, archetype, difficulty and tier: an Iron Node at
+  level 10 has about 2530, so a Novice pulse lands about 380), not of the
+  spawn's own (retail nodes of one kind spawn with 2-4 steps of health and a
+  bigger one took more pulses of the same size: about 383-410 on Iron of any
+  size, a community tester's retail readings, 2026-12-15), the same for pickaxe,
   chainsaw and relic blaster, over a channel of 10 / 9 / 8 / 7.5 / 6.5 s. The
   worn tool's pulse on a node of its tradeskill lands that share, rounded up,
-  with no node armor, dodge or glance, so a node breaks in about 7 / 6 / 5 / 5 /
+  with no node armor, dodge or glance, so a node of its base health breaks in about 7 / 6 / 5 / 5 /
   4 pulses (6.5 / 5.5 / 4.5 / 4.5 / 3.5 s). Ordinary attacks and creatures are
   unchanged. Basis for ignoring armor: the owner's decision that the timings be
   the client's. The share is rolled as a hit is (since the community tester's

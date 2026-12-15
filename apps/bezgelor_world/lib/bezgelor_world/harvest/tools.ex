@@ -27,9 +27,12 @@ defmodule BezgelorWorld.Harvest.Tools do
   nodes up to its tier (its power level / 10; the Multi-Tool tier 5; `check/2`).
   The rule can be switched off with `config :bezgelor_world, :require_gathering_tool, false`.
   A tool's own damage is the client's: each pulse of the 500 ms / 1 s channel
-  takes a share of the node's health that rises with the tool's tier (15, 18,
-  20, 22, 25%). Such a pulse (`node_pulse?/3`) lands that share without the
-  node's armor, so a node breaks in about 7, 6, 5, 5 or 4 pulses by tier; it is
+  takes a share of health that rises with the tool's tier (15, 18, 20, 22,
+  25%). The share is of the node kind's base health at its level
+  (`base_health/1`), not of the spawn's own: retail nodes of one kind spawn with
+  2-4 steps of health, and a bigger one took more pulses of the same size. Such
+  a pulse (`node_pulse?/3`) lands that share without the node's armor, so a
+  node of its base health breaks in about 7, 6, 5, 5 or 4 pulses by tier; it is
   rolled as retail showed it, 95-103% spread, the player's critical hit and
   Multi-Hit (half the hit; `BezgelorWorld.Spell.DamageCalculator`, `rolls:`). `damage_multiplier/3` scales it by
   `config :bezgelor_world, gathering_tool_damage_multiplier: x` (1.0: as the
@@ -78,6 +81,28 @@ defmodule BezgelorWorld.Harvest.Tools do
   end
 
   def node_pulse?(_victim, _attacker, _spell4_id), do: false
+
+  @doc """
+  The health a tool's pulse takes its share of: the node kind's base health at
+  the node's level (Creature2 with its level, archetype, difficulty and tier,
+  `BezgelorWorld.CreatureProperties`), not the spawn's own. Retail nodes of one
+  kind spawn with 2-4 times a step of health (bigger rocks give more chunks),
+  yet a pulse of one tool takes the same amount off each: an Iron Node at level
+  10 has a base of about 2530, so a Novice pulse (15%) lands about 380, as
+  retail did (383-410 a pulse on Iron of any size). Nil when the creature has
+  no base health; the pulse then takes its share of the node's own.
+  """
+  @spec base_health(map()) :: pos_integer() | nil
+  def base_health(%{creature_id: id} = node) when is_integer(id) do
+    case BezgelorWorld.CreatureProperties.max_health(id, Map.get(node, :level) || 1) do
+      n when is_integer(n) and n > 0 -> n
+      _ -> nil
+    end
+  rescue
+    _ -> nil
+  end
+
+  def base_health(_node), do: nil
 
   @doc "The configured multiplier on such a pulse (`node_pulse?/3`), 1.0 for any other hit."
   @spec damage_multiplier(map(), map(), non_neg_integer()) :: float()

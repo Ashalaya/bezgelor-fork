@@ -167,7 +167,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   tool's pulse on its node (`BezgelorWorld.Harvest.Tools`), whose timing is the
   client's share of health a pulse.
 
-  With `opts[:rolls]` too, that share is rolled as a hit is: the usual spread
+  `opts[:target_max_health]` replaces the target's maximum health in a share of
+  it. With `opts[:rolls]` too, that share is rolled as a hit is: the usual spread
   (95-103%), the attacker's critical hit (its severity, 1.5 at base) and its
   Multi-Hit chance, whose extra hit is half the hit (`@tool_multi_hit_share`).
   Armor, deflect, glance and the shield's share still do not apply. Retail
@@ -182,10 +183,20 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
         rolled(attacker, victim, effect, opts)
 
       Keyword.get(opts, :rolls, false) ->
+        victim = exact_victim(victim, opts)
         {:hit, exact_rolled(attacker, victim, effect, Keyword.get(opts, :share, 1.0), opts)}
 
       true ->
-        {:hit, exact(attacker, victim, effect, Keyword.get(opts, :share, 1.0))}
+        {:hit, exact(attacker, exact_victim(victim, opts), effect, Keyword.get(opts, :share, 1.0))}
+    end
+  end
+
+  # `opts[:target_max_health]`: the maximum health a share of the target's is taken of, in place of the
+  # target's own (a gathering tool's pulse: the node kind's base health, Harvest.Tools.base_health/1).
+  defp exact_victim(victim, opts) do
+    case Keyword.get(opts, :target_max_health) do
+      n when is_number(n) and n > 0 -> Map.put(victim, :max_health, n)
+      _ -> victim
     end
   end
 
