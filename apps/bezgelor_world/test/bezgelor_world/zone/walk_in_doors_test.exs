@@ -1,0 +1,144 @@
+defmodule BezgelorWorld.Zone.WalkInDoorsTest do
+  @moduledoc """
+  Doors the client offers no press for (issue 922).
+
+  Reports 2491 and 2640 (1.2.2, "Top Tier Taste", 5973): the Necrohive Entrance at Protostar Honeyworks (Creature2
+  26655) still did nothing, with the exit unit of reports 1732 and 1967 in the build. The server would move the
+  player on a press (explorer_prompt_doors_test.exs), but the client never sends one. It offers "Interact" on a
+  unit with no activate spell only when the unit's `prerequisiteIdAnimState` names a prerequisite that holds
+  (WildStar64.exe 1.7.8.16042, 0x140479560), or a quest objective asks for the unit. The Necrohive Entrance and
+  the door inside (26672) have neither; the Prosperity Caverns 'Tunnel' (45987) has prerequisite 1050 and works.
+
+  So such a door is used by walking into it, as the portals the client offers no click for are
+  (`BezgelorWorld.Zone.PortalPads`).
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorWorld.{Instances, ObjectiveTeleports}
+  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Zone.{Instance, PortalPads}
+
+  setup do
+    id = 72_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    {:ok, id: id}
+  end
+
+  defp start(id, at) do
+    zone = start_zone(world_id: 22, instance_id: 820_000 + System.unique_integer([:positive]))
+
+    MemoryStore.save_quest(id, %{
+      id: 5973,
+      state: 1,
+      flags: 2,
+      objectives: [0, 0, 0, 0, 0, 0],
+      reset: nil
+    })
+
+    guid =
+      enter(zone, connection(), id: id, position: at, character: [level: 20], health: 1_000_000)
+
+    collect_packets(200)
+    {zone, guid}
+  end
+
+  defp walk(zone, guid, points) do
+    for p <- points, do: Instance.player_moved(zone, guid, p, nil)
+    _ = Instance.info(zone)
+  end
+
+  defp unit(zone, creature_id, near) do
+    assert [creature | _] = creatures_of(zone, creature_id, near, 10.0)
+    creature.entity.guid
+  end
+
+  defp marker(id) do
+    {:ok, l} = BezgelorData.Store.get_world_location(id)
+    {l.position0 / 1, l.position1 / 1, l.position2 / 1}
+  end
+
+  # What the player's connection does with `{:use_portal, unit}`.
+  defp use_portal(zone, unit, at) do
+    {world, instance} = zone
+
+    session = %{
+      character_name: "Walker",
+      character: %{level: 20, faction_id: 166},
+      entity: %{position: at},
+      world_id: world,
+      zone_id: world,
+      instance_id: instance
+    }
+
+    Instances.portal_interact(%{session_data: session}, unit)
+  end
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+
+  # {name, unit, where it stands, the WorldLocation2 it leads to}
+  @doors [
+    {"into the Necrohive", 26_655, {-1315.078, -895.669, -2041.118}, 31_963},
+    {"out of the Necrohive", 26_672, {-1217.0, -1014.1, -2073.3}, 31_587}
+  ]
+
+  for {name, creature, at, to} <- @doors do
+    test "reports 2491 and 2640: walking up to the door takes the player #{name}", %{id: id} do
+      {x, y, z} = unquote(Macro.escape(at))
+      {zone, guid} = start(id, {x - 12.0, y, z})
+      door = unit(zone, unquote(creature), {x, y, z})
+
+      walk(zone, guid, [{x - 12.0, y, z}, {x - 8.0, y, z}])
+      refute_receive {:connection_message, {:use_portal, _}}, 300
+
+      # 1.0 m from it, where the player of one report stood.
+      walk(zone, guid, [{x - 1.0, y, z}])
+      assert_receive {:connection_message, {:use_portal, ^door}}, 3_000
+
+      assert {[], _} = use_portal(zone, door, {x - 1.0, y, z})
+      assert_receive {:teleport_to, location}, 1_000
+      assert location.world_id == 22
+      assert distance(location.position, marker(unquote(to))) < 0.5
+    end
+
+    test "a player who arrives beside the door (#{creature}) stays until they leave it and come back",
+         %{id: id} do
+      {x, y, z} = unquote(Macro.escape(at))
+      {zone, guid} = start(id, {x - 1.0, y, z})
+      _ = unit(zone, unquote(creature), {x, y, z})
+
+      walk(zone, guid, [{x - 1.0, y, z}, {x - 0.5, y, z}, {x - 2.0, y, z}])
+      refute_receive {:connection_message, {:use_portal, _}}, 500
+    end
+  end
+
+  test "the doors walked into are exactly the exit units for anyone that a client cannot press" do
+    doors =
+      for {{creature_id, nil}, _} <- ObjectiveTeleports.all().units,
+          PortalPads.walk_in?(creature_id),
+          do: creature_id
+
+    for id <- [26_655, 26_672, 19_149, 21_134, 35_319], do: assert(id in doors)
+    # A press works: an activation prompt with its prerequisite, an activate spell.
+    for id <- [45_987, 24_827, 24_834], do: refute(id in doors)
+
+    # Each has a way back: another exit unit for anyone stands near the place it leads to.
+    for id <- doors do
+      %{to: to} = ObjectiveTeleports.exit_unit(id, nil)
+
+      assert Enum.any?(back_doors(to), &(&1 != id)),
+             "door #{id} leads to #{inspect(to.position)}, with no way back"
+    end
+  end
+
+  defp back_doors(to) do
+    zone =
+      start_zone(world_id: to.world_id, instance_id: 830_000 + System.unique_integer([:positive]))
+
+    for creature <- Instance.creatures_in_range(zone, to.position, 25.0, true),
+        id = creature.entity.creature_id,
+        ObjectiveTeleports.exit_unit(id, nil) != nil,
+        do: id
+  end
+end
