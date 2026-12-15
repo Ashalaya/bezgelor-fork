@@ -26,8 +26,9 @@ defmodule BezgelorWorld.Quest.CosmolingChaserTest do
   @objective 9848
   @cryoflash 33_426
   @cosmoling 28_530
-  # The Cryoflash's caster prerequisite 36541 (type 26, InSubZone): WorldZone 1482.
-  @halon_ring 1_482
+  # The Cryoflash's caster prerequisite 36541 (type 26, InSubZone, NotEqual) refuses it in WorldZone 1482;
+  # the player stands in the quest's own WorldZone, 1480.
+  @halon_ring 1_480
 
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
