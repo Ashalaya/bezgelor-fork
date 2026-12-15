@@ -5915,14 +5915,6 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   in the Exile world; here a step has exactly its count, so one lost to a respawn wait costs a minute. Zaari stands at
   her receiver location 46893. The entries carry the switch `mixing_mayhem_dominion`
   (`config :bezgelor_world, mixing_mayhem_dominion: false`). Status: designed (spawn, switched), derived (positions).
-- **Firebomb the Forges: the Plant Timed Explosive units stand beside the Kel Ulgar Forges** (2026-12-14, production report
-  666, Wilderrun, quest 7911). Objective 14310 activates four "Plant Timed Explosive" units (38957, 2 s, 5 m reach). No capture
-  shows where they stood, and the rule put them on the centres of the objective's three 150 m markers (WorldLocation2
-  44911-44913), 25 to 160 m from the nearest of the 19 Kel Ulgar Forges (38061, whose client description names "Q7911"), so a
-  player at a forge found nothing to use. `BESIDE_NAMED_QUESTS` (`place_beside_named`) stands one unit 2 m beside each captured
-  creature inside the markers whose Creature2 description names the same quest (other than the objective's own units and
-  the quest's givers and receivers): 19 units, four needed. Run on every quest the rule would move 14 other units, so only
-  7911 is listed. Status: designed (rule), derived (positions: the forges are captured, the 2 m side is ours).
 - **The Shindig Hollow festival group stands on the ground** (2026-12-10, client test of release 1.2.1: Lyratha, the
   menu, Doctor Pryzraka and the object beside him "float about a meter"). The capture stands Doctor Pryzraka (62909),
   Lyratha Pricklethorn (63140), the Festive Drinks Menu (68354), the Holotable (63321), Eroad (68032) and the Jack Shade
