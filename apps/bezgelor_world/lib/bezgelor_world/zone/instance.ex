@@ -2853,13 +2853,22 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @impl true
   def handle_call({:leave, guid}, from, state) do
-    case handle_call({:leave_status, guid}, from, state) do
+    case handle_call({:leave_for_move, guid}, from, state) do
       {:reply, {:ok, entity, _airborne}, state} -> {:reply, {:ok, entity}, state}
       other -> other
     end
   end
 
-  def handle_call({:leave_status, guid}, _from, state) do
+  # `leave_status` is the logout and disconnect path (`BezgelorProtocol.Connection.leave_zone/1`), and where a
+  # player's god mode ends (`BezgelorWorld.GodMode`). A move to another zone is `leave/2`: the same drop
+  # (`leave_for_move`), which leaves god mode on, as it holds across zones.
+  def handle_call({:leave_status, guid}, from, state) do
+    reply = handle_call({:leave_for_move, guid}, from, state)
+    if match?({:reply, {:ok, _, _}, _}, reply), do: BezgelorWorld.GodMode.set(guid, false)
+    reply
+  end
+
+  def handle_call({:leave_for_move, guid}, _from, state) do
     case Map.get(state.entities, guid) do
       %Entity{type: :player} = entity ->
         airborne = BezgelorWorld.Zone.FallDamage.airborne?(state, guid)

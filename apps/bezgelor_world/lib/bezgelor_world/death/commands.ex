@@ -7,8 +7,8 @@ defmodule BezgelorWorld.Death.Commands do
       /c death revive          wake up where you lie, at full health, free
       /c death cooldown        end your Wake Here cooldown
       /c death god [on|off]    god mode for you: incoming damage leaves your health as it is
-                               (scripted wipes too; `/c death kill` still kills), until the
-                               server restarts
+                               (scripted wipes too; `/c death kill` still kills), until you log
+                               out or the server restarts
       /c death mode gentle     switch the whole server to the gentle values
       /c death mode retail     ... or to the retail ones (until the next restart)
       /c death fall            fall damage's mode (`BezgelorWorld.Zone.FallDamage`)
@@ -28,8 +28,8 @@ defmodule BezgelorWorld.Death.Commands do
   @spec run([String.t()], map()) :: [String.t()]
   def run(args, session) do
     case args do
-      [] -> admin(session, :status)
-      ["status"] -> admin(session, :status)
+      [] -> status(session)
+      ["status"] -> status(session)
       ["kill"] -> admin(session, :kill)
       ["revive"] -> admin(session, :revive)
       ["cooldown" | _] -> admin(session, :clear_cooldown)
@@ -72,6 +72,16 @@ defmodule BezgelorWorld.Death.Commands do
     :exit, _ -> {:error, :no_answer}
   end
 
+  # The death rules, and a line when this player is in god mode (a state that outlives the zone, so
+  # `status` is where a GM looks to find out).
+  defp status(session) do
+    lines = admin(session, :status)
+
+    if is_integer(session[:entity_guid]) and GodMode.on?(session[:entity_guid]),
+      do: lines ++ ["God mode: on (/c death god off ends it; logging out does too)."],
+      else: lines
+  end
+
   # God mode (a test tool): `on` nil toggles. Keyed by the player's entity guid, which comes
   # from its character id and so holds across zones and instances.
   defp god(session, on) do
@@ -82,8 +92,8 @@ defmodule BezgelorWorld.Death.Commands do
         Logger.info("[Death] GM #{session[:character_name]} god mode #{if on, do: "on", else: "off"}")
 
         if on,
-          do: ["God mode on: damage leaves your health as it is (/c death god off to end it)."],
-          else: ["God mode off."]
+          do: ["God mode on (GM): damage leaves your health as it is, until /c death god off or you log out."],
+          else: ["God mode off (GM)."]
 
       _ ->
         ["/c death: you are not in the world"]

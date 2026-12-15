@@ -48,7 +48,7 @@ defmodule BezgelorWorld.GmGodModeZoneTest do
     assert player(zone, guid).health == max
     refute dead?(zone, guid)
 
-    assert ["God mode off."] = Commands.run(["god", "off"], session)
+    assert ["God mode off (GM)."] = Commands.run(["god", "off"], session)
     refute GodMode.on?(guid)
 
     Instance.fall_landed(zone, guid, 60.0)
@@ -73,5 +73,40 @@ defmodule BezgelorWorld.GmGodModeZoneTest do
 
     assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
     assert dead?(zone, guid)
+  end
+
+  test "`/c death status` says when god mode is on", %{zone: zone} do
+    guid = enter_player(zone, 4, health: 1_000)
+
+    session = %{
+      entity_guid: guid,
+      character_name: "Tester",
+      world_id: elem(zone, 0),
+      instance_id: 1
+    }
+
+    on_exit(fn -> GodMode.set(guid, false) end)
+
+    refute Enum.any?(Commands.run(["status"], session), &(&1 =~ "God mode"))
+    GodMode.set(guid, true)
+    assert Enum.any?(Commands.run(["status"], session), &(&1 =~ "God mode: on"))
+    assert Enum.any?(Commands.run([], session), &(&1 =~ "God mode: on"))
+  end
+
+  test "logging out or disconnecting ends god mode; moving to another zone does not", %{
+    zone: zone
+  } do
+    guid = enter_player(zone, 5, health: 1_000)
+    on_exit(fn -> GodMode.set(guid, false) end)
+
+    GodMode.set(guid, true)
+    assert {:ok, _entity} = Instance.leave(zone, guid)
+    assert GodMode.on?(guid), "a zone change must keep god mode"
+
+    guid = enter_player(zone, 6, health: 1_000)
+    on_exit(fn -> GodMode.set(guid, false) end)
+    GodMode.set(guid, true)
+    assert {:ok, _entity, _airborne} = Instance.leave_status(zone, guid)
+    refute GodMode.on?(guid), "logout and disconnect end god mode"
   end
 end

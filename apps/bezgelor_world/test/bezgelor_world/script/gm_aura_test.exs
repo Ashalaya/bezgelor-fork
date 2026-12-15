@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Script.GmAuraTest do
   @moduledoc """
   `/c script aura [off] <spell id>`: a spell's aura on the typing player, as a script's `aura` / `unaura` puts it
-  on, and off again. A word that is no spell id gets the usage line.
+  on, and off again. A word that is no spell id gets the aura usage line.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -29,6 +29,6 @@ defmodule BezgelorWorld.Script.GmAuraTest do
   test "a word that is no spell id answers with the usage" do
     zone = start_zone()
     player = enter(zone, connection(), position: @at, id: 9_117)
-    assert Commands.run(["aura", "soon"], zone, player) =~ "Usage: /c script"
+    assert Commands.run(["aura", "soon"], zone, player) =~ "Usage: /c script aura"
   end
 end

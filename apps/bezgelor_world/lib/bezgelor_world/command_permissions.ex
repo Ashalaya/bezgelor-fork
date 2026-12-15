@@ -69,7 +69,7 @@ defmodule BezgelorWorld.CommandPermissions do
        {["kill"], "characters.kill"},
        {["revive"], "characters.revive"},
        {["cooldown"], "characters.revive"},
-       {["god"], "characters.revive"}
+       {["god"], "world.death_rules"}
      ]},
     {"mount", "collections.grant_mounts", []},
     {"achievement", "collections.grant_achievements",
