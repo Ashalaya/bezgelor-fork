@@ -49,8 +49,11 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
   defp samples(%{samples: samples}, _day), do: Enum.chunk_every(samples, 15)
 
   defp points(runtime, span, value) do
-    for chunk <- samples(runtime, span),
-        do: {Calendar.strftime(hd(chunk).at, "%H:%M UTC"), Enum.sum(Enum.map(chunk, value)) / length(chunk)}
+    for chunk <- samples(runtime, span) do
+      values = Enum.map(chunk, value)
+      mean = if match?([_], values), do: hd(values), else: Enum.sum(values) / length(values)
+      {Calendar.strftime(hd(chunk).at, "%H:%M UTC"), mean}
+    end
   end
 
   defp kills(stats), do: for(s <- stats.series, do: {Calendar.strftime(s.at, "%H:00 UTC"), s.kills})
@@ -120,7 +123,7 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
         <div class="card-body">
           <h2 class="card-title">In the world</h2>
           <p id="counts">
-            {@count} of {@status.limits.total} bots, of {@owners} owners; {@status.waiting} wait to enter.
+            {@count} of {@status.limits.total} bots, of {@owners} {if @owners == 1, do: "owner", else: "owners"}; {@status.waiting} wait to enter.
             Near people: {@tiers["hot"] || 0}, awake alone: {@tiers["warm"] || 0}, parked: {@tiers[
               "parked"
             ] || 0}.
@@ -195,7 +198,7 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
           <p>
             Level {@detail.self.level} {@detail.self.class}, {health(@detail.self)}, at {position(
               @detail.self.pos
-            )} in world {@detail.self.world}.
+            )} in {GameData.world_name(@detail.self.world)}.
             In the world for {div(@detail.online_s, 60)} min; its program is {if @detail.attached,
               do: "connected",
               else: "gone"}.

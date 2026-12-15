@@ -7,7 +7,7 @@ defmodule BezgelorPortalWeb.BotTokensLive do
   use BezgelorPortalWeb, :live_view
 
   alias Bezgelor.Events.BotStats
-  alias BezgelorDb.{Authorization, BotNames, Bots, BotTokens}
+  alias BezgelorDb.{Authorization, Bots, BotTokens}
   alias BezgelorPortal.GameData
   alias BezgelorPortalWeb.StreamCharts
 
@@ -39,7 +39,7 @@ defmodule BezgelorPortalWeb.BotTokensLive do
     {_, {_, seconds, unit}} = List.keyfind!(@ranges, socket.assigns.range, 0)
     from = DateTime.add(DateTime.utc_now(), -seconds)
     stats = BotStats.summary(Enum.map(bots, & &1.character_id), from, unit)
-    hunted = for {id, kills} <- stats.hunted, do: {BezgelorData.Names.name(:creature, id), kills}
+    hunted = by_name(stats.hunted)
 
     assign(socket,
       allowed?: allowed?(socket),
@@ -51,6 +51,14 @@ defmodule BezgelorPortalWeb.BotTokensLive do
       now: DateTime.utc_now()
     )
     |> live()
+  end
+
+  # Several creatures of the game data share a name: one bar for each name.
+  defp by_name(hunted) do
+    hunted
+    |> Enum.group_by(fn {id, _} -> BezgelorData.Names.name(:creature, id) end, &elem(&1, 1))
+    |> Enum.map(fn {name, kills} -> {name, Enum.sum(kills)} end)
+    |> Enum.sort_by(&{-elem(&1, 1), &1})
   end
 
   defp live(socket) do
@@ -227,7 +235,7 @@ defmodule BezgelorPortalWeb.BotTokensLive do
           </thead>
           <tbody>
             <tr :for={bot <- @bots} id={"bot-#{bot.character_id}"}>
-              <td>{BotNames.label(bot.character.name)}</td>
+              <td>{bot.character.name}</td>
               <td>{level(bot, @online)}</td>
               <td>{now_doing(@online[bot.character_id])}</td>
               <td class="max-w-xs truncate">

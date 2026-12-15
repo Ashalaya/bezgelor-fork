@@ -53,7 +53,7 @@ defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
       {:ok, _view, html} = live(conn, ~p"/admin/bots")
       assert html =~ "Brenis Ashford"
       assert html =~ "/admin/users/#{admin.id}"
-      assert html =~ "1 of 600 bots, of 1 owners"
+      assert html =~ "1 of 600 bots, of 1 owner;"
       assert html =~ "fighting"
       assert html =~ "hunts a Yeti Snowstalker"
     end

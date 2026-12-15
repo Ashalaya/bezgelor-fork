@@ -119,7 +119,11 @@ defmodule BezgelorPortalWeb.BotTokensLiveTest do
              "#{mine.name} leads the hunt with 3 kills."
 
     assert view |> element("#highlights") |> render() =~ "3.0 kills for each death."
-    assert view |> element("#bot-#{mine.id}") |> render() =~ "not in the world"
+    row = view |> element("#bot-#{mine.id}") |> render()
+    assert row =~ mine.name
+    assert row =~ "not in the world"
+    assert view |> element("#deaths") |> render() =~ "peak 1"
+    assert view |> element("#quests") |> render() =~ "peak 0"
 
     view |> form("#range", range: "week") |> render_change()
     assert view |> element("#highlights") |> render() =~ "leads the hunt with 4 kills."
