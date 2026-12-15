@@ -54285,6 +54285,106 @@
   },
   {
    "world_id": 1387,
+   "creature_id": 26756,
+   "entity_type": 10,
+   "position": [
+    -1779.485,
+    -1054.525,
+    -5933.929
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 26157,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "top-up to count 6 for scan checklist path mission 1365, whose area the capture never saw (WorldLocation2 19383)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26756,
+   "entity_type": 10,
+   "position": [
+    -1773.485,
+    -1054.525,
+    -5944.322
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 26157,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "top-up to count 6 for scan checklist path mission 1365, whose area the capture never saw (WorldLocation2 19383)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26756,
+   "entity_type": 10,
+   "position": [
+    -1773.485,
+    -1054.525,
+    -5923.537
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 26157,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "top-up to count 6 for scan checklist path mission 1365, whose area the capture never saw (WorldLocation2 19383)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26756,
+   "entity_type": 10,
+   "position": [
+    -1761.485,
+    -1054.525,
+    -5944.322
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 26157,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "top-up to count 6 for scan checklist path mission 1365, whose area the capture never saw (WorldLocation2 19383)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
    "creature_id": 25986,
    "entity_type": 0,
    "position": [

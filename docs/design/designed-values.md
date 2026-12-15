@@ -5709,6 +5709,19 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   them; now seven. Seizing Control (5859, 8787: count 5, the remains of Eldan
   Constructs in Security Hub Sigma) had none in Sigma at all and gets five.
   Status: designed.
+- **A Scientist scan checklist whose area the capture never saw is topped up to its count** (2026-12-14, GitHub
+  #1018, player reports 1159, 1470 and 1876): a ScanChecklist path mission (14) counts one bit per scanned unit,
+  each unit once, so it needs PathScientistCreatureInfo `checklistCount` of its scan targets standing. Where no
+  captured creature stands within its area (a PathMission location with a radius, not a pin, plus the 40 m
+  margin), the capture's density says nothing, and, as for a kill objective in an unseen area, the targets are
+  placed on the area's ring until `count` of them stand in it: the targets the capture saw there first, else the
+  ones Jabbithole recorded for the mission. ARCHAEOLOGY: Eldan Enigma (1365, checklist 6, WorldLocation2 19383,
+  Security Hub Sigma, radius 220) had the two captured Eldan Signal Relays (26756) on the area's edge, and players
+  stopped at 33%; four more stand 12 m from the area's centre. It is the only mission the rule changes (two
+  others with an unseen location have only a pin, radius 1, and their targets stand elsewhere). Basis: the
+  location is where the client draws the mission; the relays' exact places in retail are not in any table or
+  capture (Jabbithole saw two more near Star-Comm Station in an earlier release). Where:
+  `tools/designed_spawns/generate.py`, `test/bezgelor_world/eldan_enigma_relays_test.exs`. Status: designed.
 - **An instance's boss is never placed in the open world** (2026-12-03, PR 820; one rule since 2026-12-07): a
   quest objective with no marker in the giver's world puts its target beside the quest giver, a guess. "[Dungeon]
   Academic Excellence" (9798, objective 18782, given in Algoroc) names Wrathbone (67944), so the Protogames
