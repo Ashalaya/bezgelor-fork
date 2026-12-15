@@ -5930,12 +5930,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A player's cast executed: its procs on casting, which name their spells (Spell.EsperProcs).
   defp cast_procs(state, guid, spell4_id) do
-    if BezgelorWorld.Spell.EsperProcs.cast_procs?() do
-      source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
-      fire_player_procs(state, guid, :spell_cast, guid, source: source)
-    else
-      state
-    end
+    source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
+    fire_player_procs(state, guid, :spell_cast, guid, source: source)
   end
 
   # A stack of Psi Charge landed on its Esper: its proc is due (Spell.EsperProcs).

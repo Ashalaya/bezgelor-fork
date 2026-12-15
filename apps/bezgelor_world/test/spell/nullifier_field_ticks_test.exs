@@ -40,16 +40,6 @@ defmodule BezgelorWorld.Spell.NullifierFieldTicksTest do
     assert [%{next_tick_at: 2_000, expires_at: 2_990}] = Map.values(auras)
   end
 
-  test "the switch brings back the tick that starts over" do
-    Application.put_env(:bezgelor_world, :refresh_keeps_tick, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :refresh_keeps_tick) end)
-
-    {auras, _} = Auras.add(Auras.new(), affliction(1, 10), 0)
-    {auras, _} = Auras.add(auras, affliction(2, 11), 990)
-
-    assert {_, []} = Auras.advance_ticks(auras, 1_000)
-  end
-
   test "a first application still waits one tick" do
     {auras, _} = Auras.add(Auras.new(), affliction(1, 10), 500)
     assert [%{next_tick_at: 1_500}] = Map.values(auras)

@@ -825,14 +825,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # row names its state (`dataBits00`) and it is timed (`durationTime` > 0: an until-removed row
   # would hold the player until something removed it). The other 408 spells with such a row are
   # class abilities (Savage Strike's Grounded), action bar sets (gourds, Disable 60 s), toys,
-  # disguises and titles: those stay as before. `:player_self_cc` (PLAYER_SELF_CC, default on)
-  # off restores the hostile-target rule.
+  # disguises and titles: those stay as before.
   defp own_cc?(t, effect, spell4, caster),
     do:
       t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
         Map.get(effect, :targetFlags) == 1 and Map.has_key?(effect, :dataBits00) and
         (Map.get(effect, :durationTime) || 0) > 0 and
-        Application.get_env(:bezgelor_world, :player_self_cc, true) == true and
         activate_spell?(Map.get(spell4, :id))
 
   @doc """
@@ -841,12 +839,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   cast? The row's window is its `delayTime` to `delayTime + durationTime`. A held unit's own client
   does not make the ForcedMove of a row due in that window (the XAS cannon's launch, 108600, at
   7000 ms in the Disable of 100 to 7600 ms), so the zone moves the player (`Spell.SupportEffects`).
-  Off with `:player_self_cc`, which also stops the hold.
   """
   @spec holds_caster_at?(term(), non_neg_integer()) :: boolean()
   def holds_caster_at?(spell4_id, delay_ms) do
-    Application.get_env(:bezgelor_world, :player_self_cc, true) == true and
-      activate_spell?(spell4_id) and
+    activate_spell?(spell4_id) and
       Enum.any?(BezgelorData.Store.get_spell4_effects(spell4_id), fn row ->
         from = Map.get(row, :delayTime) || 0
         lasts = Map.get(row, :durationTime) || 0
@@ -924,12 +920,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # Illusionary Blades' "Proc" (Spell4Base 58437, every tier) names trigger 13, whose meaning
   # no source gives. Its tooltip (text 406167) says what this one does: extra damage with each
   # hit of Psychic Frenzy or Blade Dance, the spells of the group the row names, so it fires as
-  # dealt damage (12). Other trigger-13 rows are left alone. `config :bezgelor_world,
-  # :illusion_extra_hits, false` turns it off.
+  # dealt damage (12). Other trigger-13 rows are left alone.
   @illusion_proc_base 58_437
-  defp proc_trigger(13, %{base_spell_id: @illusion_proc_base}) do
-    if Application.get_env(:bezgelor_world, :illusion_extra_hits, true), do: 12, else: 13
-  end
+  defp proc_trigger(13, %{base_spell_id: @illusion_proc_base}), do: 12
 
   defp proc_trigger(trigger, _spell4), do: trigger
 

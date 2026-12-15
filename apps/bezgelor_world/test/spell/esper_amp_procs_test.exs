@@ -158,11 +158,4 @@ defmodule BezgelorWorld.Spell.EsperAmpProcsTest do
     Process.sleep(2_200)
     refute 57_787 in starts()
   end
-
-  test "the switch: esper_amp_procs off fires none of them", ctx do
-    Application.put_env(:bezgelor_world, :esper_amp_procs, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :esper_amp_procs) end)
-    take_amp(ctx, @follow_through)
-    refute casts?(ctx, @mind_burst, @follow_through_empower, 2)
-  end
 end

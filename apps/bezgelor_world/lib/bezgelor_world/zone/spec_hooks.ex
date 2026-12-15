@@ -94,16 +94,9 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   # would get it). The Spellslinger's 69704 is cast for its crit row (175756): it gives Flame
   # Burst's Crit Fluff 69706 on a critical while Flame Burst is on the action set, which the
   # ability's cast prerequisite (29143) asks for (reports 1354, 1469, 1588, 1635); its rows on
-  # trigger 214 do not fire (`Spell.Procs`). `config :bezgelor_world, :spellslinger_on_start,
-  # false` leaves it out. Esper 75261 and Stalker 70634 are not cast.
+  # trigger 214 do not fire (`Spell.Procs`). Esper 75261 and Stalker 70634 are not cast.
   # Designed values: "Class On Start passives".
   @class_start %{1 => 46_707, 2 => 58_450, 4 => 52_081, 7 => 69_704}
-
-  defp class_start(7) do
-    if Application.get_env(:bezgelor_world, :spellslinger_on_start, true),
-      do: [Map.fetch!(@class_start, 7)],
-      else: []
-  end
 
   defp class_start(class) do
     case Map.get(@class_start, class) do

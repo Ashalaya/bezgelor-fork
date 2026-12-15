@@ -89,14 +89,6 @@ defmodule BezgelorWorld.Spell.PsiChargeTest do
     assert {psi(ctx), stacks(ctx)} == {3.0, 0}
   end
 
-  test "the switch: psi_charge_point off leaves the three stacks standing", ctx do
-    Application.put_env(:bezgelor_world, :psi_charge_point, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :psi_charge_point) end)
-
-    for n <- 1..3, do: press(ctx, @telekinetic_strike_t8, n)
-    assert {psi(ctx), stacks(ctx)} == {3.0, 3}
-  end
-
   test "the full resource still gives nothing past five", ctx do
     Instance.change_vital(ctx.zone, ctx.player, @psi_points, 5)
     for n <- 1..3, do: press(ctx, @telekinetic_strike_t8, n)

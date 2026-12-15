@@ -130,14 +130,14 @@ defmodule BezgelorWorld.Spell.Auras do
   # A renewal keeps the tick that is already waiting, so a periodic aura renewed as often as
   # it ticks still ticks (Nullifier's Affliction: applied every second, damaging every second,
   # tooltip text 574032). Only the same effect row at the same rate; never a later tick than a
-  # fresh one. `config :bezgelor_world, :refresh_keeps_tick, false` starts the tick over.
+  # fresh one.
   defp keep_waiting_tick(%{periodic: %{tick_ms: tick}, next_tick_at: fresh} = aura, replaced) do
     waiting =
       for %{effect_id: effect, periodic: %{tick_ms: ^tick}, next_tick_at: at} <- replaced,
           effect == aura.effect_id,
           do: at
 
-    if waiting != [] and Application.get_env(:bezgelor_world, :refresh_keeps_tick, true),
+    if waiting != [],
       do: %{aura | next_tick_at: min(fresh, Enum.min(waiting))},
       else: aura
   end
