@@ -26,10 +26,6 @@ defmodule BezgelorWorld.Zone.NoAttackChaseTest do
   @celestion 51
   @player 10
 
-  setup do
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :no_attack_stands) end)
-  end
-
   # The captured spawn of `creature_id` in `world_id`, as a creature that a player of `faction`
   # has just hit from `distance` m away (in combat with them, on its threat list).
   defp hit_from(world_id, creature_id, faction, distance) do
@@ -113,12 +109,6 @@ defmodule BezgelorWorld.Zone.NoAttackChaseTest do
     assert creature.ai.threat_table == %{}
   end
 
-  test "switched off (no_attack_stands false), the one-side unit runs after the player as before" do
-    Application.put_env(:bezgelor_world, :no_attack_stands, false)
-    {creature, players} = hit_from(@celestion, 31_138, @dominion, 10.0)
-    assert moves?(creature, players)
-  end
-
   # Controls: units that can hit still chase.
   test "a hostile creature with no model info (Tideborn Shellback 30149) still runs after the player who hits it" do
     {creature, players} = hit_from(@ellevar, 30_149, @dominion, 10.0)
@@ -174,13 +164,8 @@ defmodule BezgelorWorld.Zone.NoAttackChaseTest do
     assert Faction.disposition(219, @dominion) == :friendly
   end
 
-  # Creature abilities on (production; config/test.exs turns them off): the abilities half of the rule.
-  describe "with creature abilities on" do
-    setup do
-      Application.put_env(:bezgelor_world, :creature_abilities, true)
-      on_exit(fn -> Application.put_env(:bezgelor_world, :creature_abilities, false) end)
-    end
-
+  # The abilities half of the rule.
+  describe "with creature abilities" do
     defp casts_spell?(creature, players) do
       Enum.reduce_while(0..40, creature, fn i, c ->
         {c, casts} = CreatureCombat.tick(c, players, 100_000 + i * 1_000)
@@ -209,11 +194,6 @@ defmodule BezgelorWorld.Zone.NoAttackChaseTest do
       assert creature.profile.abilities == []
       refute moves?(creature, far)
     end
-  end
-
-  test "with abilities off, the one-side unit with listed abilities (38510) has nothing to hit with and stands" do
-    {creature, far} = hit_from(1061, 38_510, @exile, 10.0)
-    refute moves?(creature, far)
   end
 
   test "a scripted unit with no attack of its own is left to its script: it still runs after its target" do

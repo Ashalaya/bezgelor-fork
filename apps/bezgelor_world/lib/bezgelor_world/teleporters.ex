@@ -100,33 +100,16 @@ defmodule BezgelorWorld.Teleporters do
     do: Application.get_env(:bezgelor_world, :teleporter_carry_delay_ms, @carry_delay_ms)
 
   @doc """
-  Is a record's designed arrival used in place of its captured one? `config :bezgelor_world,
-  :teleporter_designed_arrivals, false` keeps the captured arrivals. Read when the data loads (`all/0` is cached),
-  so a change takes effect on the next start. Default on: a record's `designed_arrival` (tools/teleporters/generate.py,
-  `DESIGNED_ARRIVALS`) is where the player lands. Designed (docs/design/designed-values.md, "Teleporters").
-  """
-  @spec designed_arrivals?() :: boolean()
-  def designed_arrivals?,
-    do: Application.get_env(:bezgelor_world, :teleporter_designed_arrivals, true)
-
-  @doc "Is the whole feature on? `config :bezgelor_world, :teleporters, false` turns it off."
-  @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :teleporters, true)
-
-  @doc """
   The triggers whose `from` end is in `world_id`: every teleporter, and for each door whose map
   marker (`from_marker`) stands more than `@marker_gap` from the trigger's own position a second
   trigger on the marker (`marker_triggers/0`).
   """
   @spec for_world(non_neg_integer()) :: [t()]
   def for_world(world_id) do
-    if enabled?(),
-      do:
-        Enum.reject(
-          Map.get(all(), world_id, []) ++ Map.get(marker_triggers(), world_id, []),
-          &switched_off?/1
-        ),
-      else: []
+    Enum.reject(
+      Map.get(all(), world_id, []) ++ Map.get(marker_triggers(), world_id, []),
+      &switched_off?/1
+    )
   end
 
   # Pads off unless configured: none. (The whirlwind down from Bride Vultura's nest, `cr25652-nest:down`, was
@@ -387,12 +370,10 @@ defmodule BezgelorWorld.Teleporters do
   end
 
   # A captured arrival under the floor a player stands on is replaced by the record's designed one (generate.py
-  # `DESIGNED_ARRIVALS`), while `designed_arrivals?/0` is on.
-  defp designed_arrival(loc, %{"position" => [x, y, z]}) do
-    if designed_arrivals?(),
-      do: %{loc | position: {x * 1.0, y * 1.0, z * 1.0}},
-      else: loc
-  end
+  # `DESIGNED_ARRIVALS`). A record's `designed_arrival` is where the player lands. Designed
+  # (docs/design/designed-values.md, "Teleporters").
+  defp designed_arrival(loc, %{"position" => [x, y, z]}),
+    do: %{loc | position: {x * 1.0, y * 1.0, z * 1.0}}
 
   defp designed_arrival(loc, _), do: loc
 

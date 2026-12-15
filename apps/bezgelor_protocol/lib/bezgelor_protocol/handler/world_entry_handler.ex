@@ -223,7 +223,11 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     # ("Lua event handler has exceeded 6090 ms", 1.2.1).
     state =
       state
-      |> then(&update_in(&1.session_data, fn s -> hold_entry_calls(Map.put(s, :entered_at_entry, false)) end))
+      |> then(
+        &update_in(&1.session_data, fn s ->
+          BezgelorProtocol.HeldCalls.start(Map.put(s, :entered_at_entry, false))
+        end)
+      )
       |> BezgelorProtocol.WorldZone.moved(spawn.position)
       |> BezgelorProtocol.WorldZone.arrived(zone_id)
       |> BezgelorProtocol.WorldZone.entry_complete()
@@ -249,14 +253,6 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
         [{:server_player_entered_world, encode(%ServerPlayerEnteredWorld{})}]
 
     {:reply_multi_world_encrypted, final_packets, state}
-  end
-
-  # Switch: `config :bezgelor_world, hold_calls_at_entry: false` sends a world entry's calls at once,
-  # as 1.2.1 did.
-  defp hold_entry_calls(session) do
-    if Application.get_env(:bezgelor_world, :hold_calls_at_entry, true) != false,
-      do: BezgelorProtocol.HeldCalls.start(session),
-      else: session
   end
 
   # The connection is still in another zone instance: leave it. Same instance:

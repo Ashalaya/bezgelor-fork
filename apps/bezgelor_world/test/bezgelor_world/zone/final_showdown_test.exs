@@ -285,7 +285,7 @@ defmodule BezgelorWorld.Zone.FinalShowdownTest do
     assert_receive {:connection_message, {:use_portal, ^portal}}, 3_000
   end
 
-  # The way out is 4.0 m since report 1809 (morek_lair_out_test; switch wide_portal_triggers).
+  # The way out is 4.0 m since report 1809 (morek_lair_out_test).
   test "the lair portals' triggers: the way in 1.5 m round its centre, the way out 4.0 m" do
     assert PortalPads.radius_of(@lair_in) == 1.5
     assert PortalPads.radius_of(@lair_out) == 4.0

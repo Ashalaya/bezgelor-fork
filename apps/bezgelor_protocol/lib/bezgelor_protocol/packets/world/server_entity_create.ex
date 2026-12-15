@@ -1348,15 +1348,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   0x14046e5f0: 2 Default_Hover_Death 621, 0 Default_Death 165). A hover model such as the Eeklu
   (Iruki Boldbeard) has only the hover set: in mode 0 its death resolves to Default_Stand and the
   corpse stays standing. Retail's mode for these units is not captured: designed
-  (docs/design/designed-values.md, "Hover creatures"); `config :bezgelor_world,
-  :hover_creature_mode, false` turns it off. The row is `creature_state[:creature_row]` when given,
+  (docs/design/designed-values.md, "Hover creatures"). The row is `creature_state[:creature_row]` when given,
   else the Creature2 row.
   """
   @spec creature_mode(map(), non_neg_integer()) :: non_neg_integer() | nil
   def creature_mode(creature_state, creature_id) do
     row = Map.get(creature_state, :creature_row) || creature_row(creature_id)
 
-    if Application.get_env(:bezgelor_world, :hover_creature_mode, true) and hover_row?(row),
+    if hover_row?(row),
       do: @mode_hover
   end
 

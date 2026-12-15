@@ -8254,12 +8254,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # 455 Artifact; a 2 s cast, 5 m) cast as the player's own, and the node gathered when it completes
   # (`harvest_cast_done/3`). The press that starts it is checked first (`Harvest.can_gather/4`), so a
   # press that would be refused casts nothing and says why. A tradeskill without such a spell (farming)
-  # is gathered at once. Off with `config :bezgelor_world, :harvest_cast, false` (the default is on).
+  # is gathered at once.
   @harvest_cast_wait_ms 10_000
-
-  defp harvest_cast? do
-    Application.get_env(:bezgelor_world, :harvest_cast, true) != false
-  end
 
   defp start_harvest_cast(state, guid, unit_id, client_cast_id) do
     with %{spawn_def: spawn_def, entity: %Entity{} = node} <- Harvest.target(state, unit_id) do
@@ -8339,11 +8335,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp activate_unit_cast(state, guid, unit_id, client_cast_id) do
     cond do
-      harvest_node?(state, unit_id) and harvest_cast?() ->
-        {:noreply, start_harvest_cast(state, guid, unit_id, client_cast_id)}
-
       harvest_node?(state, unit_id) ->
-        {:noreply, Harvest.used(state, guid, unit_id, &unit_activated/3)}
+        {:noreply, start_harvest_cast(state, guid, unit_id, client_cast_id)}
 
       true ->
         unit = activator_unit(state, guid, unit_id)

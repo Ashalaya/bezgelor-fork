@@ -504,9 +504,8 @@ Within each area the most gameplay-relevant entries come first.
   the row the Snare names; Chill's tooltip, text 405870, prints it as the Movement Speed it takes off). Ours: the
   strongest Snare counts (they do not add up), never under 0.5 m a second. The chase of a fight is slowed, and a snared
   pet's follow of its owner too, which goes through the same chase; a patrol, a wander, the walk home and a script's
-  move are not. A Snare with no row slows nothing. On by default (the owner's decision, 2026-12-08). Where:
-  `BezgelorWorld.Zone.CreatureCombat`, `Spell.AuraEffects`. Switch: `CREATURE_SNARE=off`, or `config :bezgelor_world,
-  :creature_snare, false`. Status: client (the share), designed (the rest), not checked in a client.
+  move are not. A Snare with no row slows nothing. The owner's decision, 2026-12-08. Where:
+  `BezgelorWorld.Zone.CreatureCombat`, `Spell.AuraEffects`. Status: client (the share), designed (the rest), not checked in a client.
 
 - **Proc trigger 249 is an attack on the holder glancing** (2026-12-08). No source names the trigger; the tooltips of
   its rows do: Feedback and Atomic Spear are "Usable after Glancing an attack" (texts 369389, 231502), Plasma Wall's
@@ -1018,10 +1017,8 @@ Within each area the most gameplay-relevant entries come first.
   old one's place), and anchors the Tether on it as a cast's `origin_unit` anchors it (PR 864). It
   goes, and the Tether ends, when it is destroyed, when the Tether ends, when the caster dies or
   leaves the fight, and when the player dies or leaves the zone (checked each creature tick). Scripted
-  casts that name their unit (Invulnotron) are not changed. `config :bezgelor_world,
-  :creature_tether_anchors, false` (`CREATURE_TETHER_ANCHORS`, `/c creature tether stopgap`)
-  brings back the stopgap of 1.1.5: such an ability is held back
-  (`CreatureAbilityRotation.anchor_missing?/1`), as it is either way when the unit is no Creature2.
+  casts that name their unit (Invulnotron) are not changed. Such an ability is held back
+  (`CreatureAbilityRotation.anchor_missing?/1`) when the unit is no Creature2.
   Basis: the table rows (the unit, its length and faction) and Spell4Missile 53275 (a 30 m/s client
   missile to the target) for the place; the place at the target with no offset, the level, the
   flags, the one-per-player cap and the ends are guesses; how retail placed and ended it is not
@@ -1208,8 +1205,7 @@ Within each area the most gameplay-relevant entries come first.
   not evading, that the faction rules let the owner fight), not the faction rule alone. Before, a bot fired at
   the objects a player clicks to use: the Exile Supply Crates of Scattered Supplies (reports 1711, 1510), Transmat
   Terminals, mailboxes, bank Depositrons and invisible field units (2,236 spawn keys, 14,373 spawns, of every
-  captured spawn and both player factions). Switch: `config :bezgelor_world, pets_attack_only_damageable: false`.
-  Where: `zone/pets.ex` `owner_may_hurt?/2`. Status: designed (owner's call).
+  captured spawn and both player factions). Where: `zone/pets.ex` `owner_may_hurt?/2`. Status: designed (owner's call).
 - **A creature's spell with no telegraph whose effects target "telegraph"
   hits its primary target** (the Bruiser Bot's Crush channel, targetFlags 4,
   no Spell4Telegraph row). NF would hit nothing; players keep the strict
@@ -1746,10 +1742,6 @@ Within each area the most gameplay-relevant entries come first.
   of their own reach and a melee player's. Where:
   `Script.EncounterSpec.engage_range/1`, script flag `engage_range`. Status:
   designed.
-- **The creature chase and reach are switchable** (`config :bezgelor_world, :creature_chase_reach`, env
-  `CREATURE_CHASE_REACH=on|off`, default on). Off restores the chase, the reach and the keep-pace from before PR 865
-  (whole hit radii, the model's attack range, the aim led whatever way the target walks); the snare applies either
-  way. Basis: the owner's decision to take PR 865 for the 1.2.0 release with a way back. Status: designed.
 - **A chase leg follows rising ground** (`config :bezgelor_world, :creature_chase_terrain`, env
   `CREATURE_CHASE_TERRAIN=on|off`, default off). A straight leg runs inside a hill; with the switch on, the line is
   sampled about every 3 m (at most 12 heights a leg) and lifted onto the terrain where the ground is higher, as a
@@ -1862,8 +1854,7 @@ Within each area the most gameplay-relevant entries come first.
   dropped loot and, hit by an area attack, fought back), three Grim Slave Pen
   fence walls, an Auroria forge door, an Augmentor, a Celestion Science Bot and
   three Drusera Apparitions. The three Eldan floor pod spawners of 4987 are path
-  scan units and are left alone. Setting `:scene_props_unit_objects` (default
-  true, SCENE_PROPS_UNIT_OBJECTS); false keeps the old rule. Status: designed.
+  scan units and are left alone. Status: designed.
 - **Quest NPCs and guessed kill stand-ins do not start fights.** A service NPC
   (it gives or receives quests, or sells) and a designed spawn of role "kill"
   placed by a guess (its objective has no marker: beside the quest giver, or in
@@ -1979,8 +1970,8 @@ Within each area the most gameplay-relevant entries come first.
   fight while it is hit, and does not run after them (an unscripted, unsummoned
   unit of one side with no swing and no ability; on 1.1.5 that is 2,049 captured
   spawns and 81 designed quest NPCs; summons and units hostile to both keep the
-  chase, retail's movement for them not being known; reports 913 and 1238;
-  switch: `config :bezgelor_world, no_attack_stands: false`). A display that draws an object makes it an object, except a
+  chase, retail's movement for them not being known; reports 913 and 1238).
+  A display that draws an object makes it an object, except a
   summoned unit, which still joins its summoner's fight. The link was
   checked against the rows that name both: 31,449 of 33,947 (92.6 %) give the
   same attack. Which creatures retail armed is not in the client tables. Its run
@@ -2208,9 +2199,6 @@ Within each area the most gameplay-relevant entries come first.
   spell with no telegraph in its chain is not an area to step out of and is
   cast. A multiphase spell's phases run from the start of the cast in this
   server, whatever its cast time, so some with a cast bar are held too.
-  **Feature switch:** `CREATURE_ABILITIES=false` when the server starts, or
-  `config :bezgelor_world, :creature_abilities, false`, turns the feature off
-  (every creature only auto-attacks); off in the test config.
   Status: designed.
 
 ## Hazards
@@ -2856,19 +2844,18 @@ table or NF data has drop rates) and **to tune**.
 
 Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 
-- **Hoverboard flame trail only** (`hoverboard_trail`, on): the server casts Hoverboard Sprint Visual
+- **Hoverboard flame trail only**: the server casts Hoverboard Sprint Visual
   82298 itself, and neither board sprint (56621, 80531). A board keeps the permanent Mount Sprint:
   same speed, no Endurance cost, in every mode and in combat. The trail runs where the client would
   be sprinting (Sprint mode out of combat, or the sprint key held) and, unlike 56621's own visual,
   only while moving. Owner's decision, 2026-12-08. Where: `zone/board_trail.ex`. Status: designed.
-- **A sprint key held through a fight sprints again when combat ends** (`sprint_resume_after_combat`,
-  on; `SPRINT_RESUME_AFTER_COMBAT`). In Run and Sprint mode, a sprint key still down when combat ends
+- **A sprint key held through a fight sprints again when combat ends**. In Run and Sprint mode, a sprint key still down when combat ends
   casts the free sprint (Sprint - Tier 2 80529) again; in Walk it does not. The key goes up on release,
   on focus loss, options, riding and death, and on a sprint cast cancel that names no sprint aura (the
   sprint may have expired from empty Endurance). Basis: designed (guess). The client is inferred to
   send ClientSetSprintState only on key down and key up: the handlers at 0x1403980a0 and 0x1403981c0 are
   not decompiled, so whether the client re-sends on combat end is unverified; if it does, the server's
-  cast is a duplicate. With the switch off the behaviour is as before the change. Where:
+  cast is a duplicate. Where:
   `zone/mobility.ex` `key_down_out_of_combat?/2`, `decide/4` (`{:stop_cast, _}`), `release_key/1`.
   Status: designed (guess), report #1304.
 - **A board rider has stopped after 500 ms** without a change of position, and the trail goes; each
@@ -2926,8 +2913,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   was cast with every mount, so Run mode rode at the sprint speed (MountSpeedMultiplier 1.5
   instead of 1.0). Basis: the client picks column 3 of those rows when mounted
   (0x1403982a0, docs/research/2026-10-13-sprint-and-dash.md); NexusForever casts it at summon
-  with a FIXME. Setting `:mount_sprint_follows_mode` (default true; false restores the
-  permanent sprint). Where: `zone/mobility.ex`, `zone/mounts.ex` `sprint_follows_mode?/1`.
+  with a FIXME. Where: `zone/mobility.ex`, `zone/mounts.ex` `sprint_follows_mode?/1`.
   Status: derived (the spells and the rule), designed (the in-combat mount sprint is the
   client's, not seen in play).
 - **The server picks the sprint spell by combat state only.** The client also
@@ -3507,8 +3493,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   of the two the client does is not seen: only a client run can show it. The reward pane of an Item
   or Collect challenge that holds only such units names a challenge one, collected the same way and
   counted for the challenge as a press is: the Data Beacon 33085 of "Record Time" (315, pane 5336),
-  the one such (issue #982, reports 887, 1620, 1664). Switch:
-  `config :bezgelor_world, :touch_collectables, false`. Where: `quest/objective_rules.ex`,
+  the one such (issue #982, reports 887, 1620, 1664). Where: `quest/objective_rules.ex`,
   `zone/instance.ex`. Status: designed.
 - **Boarding a world vehicle uses it** (bez-c57): a spawn whose Creature2 is a
   Vehicle or Taxi (CreationTypeEnum 3 or 9) with a UnitVehicle that has a seat
@@ -3983,8 +3968,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`WorldZone.entry_complete/1`), before the client has settled in; a player's Datachron reported "Lua event
   handler has exceeded 6090 ms" in `Communicator_ShowSpamMsg`. The calls now wait for the client's zone
   report or the same 5 s. Basis: the client's limit and our test of the entry; the hold is ours. Where:
-  `handler/world_entry_handler.ex`, `held_calls.ex`. Switch: `config :bezgelor_world, hold_calls_at_entry:
-  false` (default on). Status: designed.
+  `handler/world_entry_handler.ex`, `held_calls.ex`. Status: designed.
 - **Communicator: after an in-world teleport, calls wait until the client reports the zone the server has
   it in, for at most 5 s** (2026-12-02, reports 297, 403, 517, 518). The server places the player at the
   destination and rings the new zone's calls before the client has moved. The client re-checks a call's
@@ -4861,8 +4845,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the Spatial Anomaly (4526: 12535, 23393, 51201), Pack Kurg's second unit 56492 (4749), Sera Melfield 19720 (5014),
   the Stormseeker Arcanist 31223 (6588) and Myyn Longweed 46664 (8816). Only 19720 and 31223 change: the other five
   could not be hurt before. Walkers of other factions are unchanged. Basis: ours; the client shows a 219 unit
-  as neutral, so it may still offer the attack. Switch: `config :bezgelor_world, :escorts_protected, false`.
-  Where: `faction.ex` `protected_escort?/1`. Status: designed.
+  as neutral, so it may still offer the attack. Where: `faction.ex` `protected_escort?/1`. Status: designed.
 - **Coldburrow Cavern prisoners** (2026-12-01, reports 73, 81, 223; quest 3668, objective 4745): the three top-up
   Imprisoned Survivors stand 1.5 m from captured units (Skeech Scratcher 11910, Xenobite 15728, Xenobite Egg 12836)
   at their height, not on the 12 m ring round marker 8858, whose units players found inside the cave walls. Where:
@@ -5946,8 +5929,7 @@ script.
   report). 4.0 m takes every logged pass. The drawn size is still not decoded (display 23695,
   Instance_Vortex_BLU.m3): 4.0 m is a guess sized to the players' own steps. The arrival in the lair (28399) is 48 m away; nothing else stands
   within 20 m. The way in (14032) keeps 1.5 m: its players all got through on a later step. A pass is now logged
-  up to 2 m outside a trigger wider than 4 m. Switch: `config :bezgelor_world, :wide_portal_triggers, false` puts
-  the way out back to 1.5 m. Where: transport_ships.json `wide_trigger_radius`, `PortalPads.radius_of/1`.
+  up to 2 m outside a trigger wider than 4 m. Where: transport_ships.json `wide_trigger_radius`, `PortalPads.radius_of/1`.
   Status: designed (guess, from production steps).
 - **Stormtalon's Lair In (23700) is used from where players stand, 2.5 m round (5592.87, -1005.37, -1783.6),
   as well as within 1.5 m of its unit's centre** (2026-12-06, reports 418 and 837: "You cannot walk into
@@ -6350,8 +6332,7 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   in-world teleports is our reading of the client (nothing else would need it). Applies to
   Recall, `!teleport` in the same world, `!stuck`, the Holo-Crypt, the Eldan Teleporters, the
   taxi's teleport fallback and spell teleports. Where: `BezgelorProtocol.Teleport.in_world?/2`,
-  `relocate/2`; `config :bezgelor_world, in_world_teleport: false` restores the full world
-  change. Status: designed (client behaviour read from the binary; to confirm in the client).
+  `relocate/2`. Status: designed (client behaviour read from the binary; to confirm in the client).
 - **After an in-world teleport the client's movement is ignored until it acknowledges the
   control, at most 5 s.** The client answers ServerMovementControl with 0x0635 carrying its
   ticket (its handler 0x14057a630, the message switch's case at 0x1403ec7c9; NexusForever names it
@@ -6508,8 +6489,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   captured teleporter pad: for Exo-Lab 83, WorldLocation2 16000 (zone 1118) on the captured "Eldan Teleporter -
   Galeras Tract 2 - Exo-Lab 83" (Creature2 36301). The player lands on that marker, 0.84 above the unit, as on any
   marker that stands on its pad; the same pad is the way out. Of the ways in that land on a zone's exit marker, only
-  Exo-Lab 83's stood outside its zone. The designed arrival is withdrawn (`DESIGNED_ARRIVALS` is empty; the switch
-  `:teleporter_designed_arrivals` stays, with nothing to act on). Where: `tools/teleporters/generate.py`
+  Exo-Lab 83's stood outside its zone. The designed arrival is withdrawn (`DESIGNED_ARRIVALS` is empty). Where: `tools/teleporters/generate.py`
   `pad_inside`, `eldan_teleporters.json` records `wl16051-wl16000:in` and `:out`. Basis: derived (client
   WorldLocation2 and WorldZone, the captured pad unit); the pad's height in the client is unverified (the same
   display stands 4.66 under its marker elsewhere). Status: derived, to confirm in a client (does the player stand
@@ -6559,7 +6539,6 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   (config `:teleporter_depart_spell`, `:teleporter_arrive_spell`, `:teleporter_carry_delay_ms`),
   `Zone.TeleporterHooks`. Status: derived (spells, delay) / designed (their use by the pads).
 - **No combat check.** Retail may have refused a teleporter in combat; nothing says so. Status: designed gap.
-- **Feature switch:** `config :bezgelor_world, :teleporters, false` turns every pad off. Status: designed.
 - **The pairs: three rules, each record says its own provenance** (`docs/design/provenance.md`).
   (1) `quest_direction`, derived: the client's QuestDirection lists a door (WorldLocation2) after the
   entries of the zone it leads into, and that zone's WorldZone exit marker is the pad inside; used for the
@@ -7568,14 +7547,14 @@ stated.
   credits x `ceil(BuyPriceMultiplier)` (NF ItemInfo / GameFormula 1078, 1026).
   Status: NF-default.
 - **ServerEntityVisualUpdate on every equipment change** (NF only on a visual
-  slot change); visual slots 0-5 and 16, and 6 (Tool) behind `gathering_tool_visual` (below). Where:
+  slot change); visual slots 0-5 and 16, and 6 (Tool) (below). Where:
   `BezgelorProtocol.EquippedSlot.visual?/1`. Status: NF deviation (harmless).
 - **The gathering tool is a visual item (Tool slot 6, ItemSlot 7 WeaponTool)** (1.2.1, report 1340). NF
   sends the visual slots 0-5 and 16 only, so a Laser Pickaxe or Relic Blaster in the Tool slot was never
   sent to anyone, at entry or on a refresh, and was not held in the hand. Now the Tool slot is a visual
   slot too, one predicate (`BezgelorProtocol.EquippedSlot.visual?/1`, read by `Inventory.visual_slot?/1`).
-  Switch: `config :bezgelor_protocol, gathering_tool_visual: true` (false: as NF; or `GATHERING_TOOL_VISUAL=false`). Basis: the client's
-  WeaponTool item slot (Item2Type 201, 272, 273, 538). Status: designed (switch); client check of the look.
+  Basis: the client's
+  WeaponTool item slot (Item2Type 201, 272, 273, 538). Status: designed; client check of the look.
 - **ServerItemError.ErrorCode is u32** (NF writes 64 bits). Status: NF
   deviation (the client reads 32).
 - **Quest additions don't merge stacks** (callers pass no `max_stack`) and
@@ -8890,8 +8869,8 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   player who arrives on it; again after stepping off), and not while the player's
   quest state hides it (71103 shows only with 10037 or 10069). The radius is half the unit's hit radius
   (see "Walk-in pad trigger radius" under "Instanced maps"; it was 3.0, the WorldLocation2 radius, until 2026-10-23). Test report
-  2026-10-21 (10037: "it didn't take me anywhere"). Where: `Zone.PortalPads`
-  (config `:portal_pads`), `Connection` `{:use_portal, unit}`.
+  2026-10-21 (10037: "it didn't take me anywhere"). Where: `Zone.PortalPads`,
+  `Connection` `{:use_portal, unit}`.
   Status: derived (no click) / designed (walking in, the radius).
 - **A walk-in pad the client shows dim does not take the player in.** Creature2 gives a
   unit up to five animation priorities (`modelSequenceIdAnimationPriority00`-`04`), each
@@ -10213,8 +10192,7 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   the client shows it), so a refused press casts nothing and the player is told why. The
   starter tool of `Harvest.StarterTools` is the Novice one. Basis: the client's tips say the
   tool is the better way, not the only one, so breaking stays free; this rule for the press
-  is our choice. Switch: `config :bezgelor_world, :require_gathering_tool, false`; the cast
-  itself: `:harvest_cast, false` (the press then gathers at once; default on). Where:
+  is our choice. Where:
   `Zone.Harvest` (`press_check/3`, `can_gather/4`), `Harvest.Tools.check/2`. Status: designed.
 - **The player who deals the killing blow gathers the node** (nodes are not
   tagged by the first hit). A 2014 patch note says "only the first player to
@@ -11178,7 +11156,7 @@ as choices; only what we picked is here.
   or sprints leaves it behind with nothing that brings it back. A pet in combat, or one that holds a spot (a stay stance,
   a marker), never jumps. The placed pet's AI path is cleared, so it is not put back on the old path. Where: the public
   `BezgelorWorld.Zone.Pets.tick/2` and `BezgelorWorld.Zone.CreatureCombat.pet_tick/5` (module `zone/pets.ex`,
-  `zone/creature_combat.ex`); config `combat_pet_catch_up` (COMBAT_PET_CATCH_UP) and `combat_pet_catch_up_distance` (40.0). Status:
+  `zone/creature_combat.ex`); config `combat_pet_catch_up_distance` (40.0). Status:
   designed, to tune.
 - **A pet summoned before a teleport is summoned again in the new map**; it does
   not survive a relog or logout (NF the same). Where: `Connection` `{:vanity_pet, _}`,
@@ -11591,8 +11569,7 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   there) and for rows without one; the 2 s grace after the row's limit
   (latency; the client fails the window itself at the limit); a cancel ends the
   cast with SpellCancelled, a failure with ClientSideInteractionFail.
-  `config :bezgelor_world, :client_side_interactions, false` restores the old
-  behaviour. Where: `Zone.ClientSideInteractions`,
+  Where: `Zone.ClientSideInteractions`,
   `Caster.client_side_interaction/6`. Status: designed (codes and limits from
   the decompile), to verify in the client.
 - **Character creation: disabled CharacterCreation rows (every Arkship row)
@@ -14362,7 +14339,7 @@ Convention in `docs/design/provenance.md`; report `docs/community/wildstar-delta
   rider's client to perform; the server moves nothing. The trigger is 4 m round the spawn point, the half width of the
   single ramp (`PRP_Racing_JumpPad_002.m3`, 3.16 m by its header bounds, times modelScale 1.25); the edges of the
   double and triple ramps are outside it. The Knock to Target jumps of quests 10115 to 10117 are not built. Where:
-  `speed_pads.json` (kind `jump_pad`), `Zone.SpeedPads`, `Spell.SupportEffects`; switch `jump_pads` / `JUMP_PADS`.
+  `speed_pads.json` (kind `jump_pad`), `Zone.SpeedPads`, `Spell.SupportEffects`.
   Status: derived (pairs, arc height, trigger), designed (the crossing), not checked in a client.
 
 Hoverboard speed pads and holorings (bez-wb7). The pads are ordinary captured creatures with no activate
@@ -14470,7 +14447,6 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   (300 s). Where: `speed_pads.json`, `SpeedPads.moved/6`, `Zone.Instance` (`apply_state_action/3`). Status:
   derived (critter, spells, boost), designed (touch, one player per critter, the despawn).
 
-- **Feature switch:** `config :bezgelor_world, :speed_pads, false` turns every pad off. Status: designed.
 - **A server outside dev and test refuses to start with `gm_commands_for_all` on.** Everyone being an
   administrator is a development convenience; a public server with it on is a mistake, so the boot stops with an
   error naming the setting. `BEZGELOR_ALLOW_GM_FOR_ALL=1` allows it for a private test server and logs a warning
@@ -15028,7 +15004,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   Default_Death; read from the model's sequence table), so in mode 0 his death resolved to Default_Stand and he
   stayed standing over his loot (owner, vm1). Retail's mode for these units is not captured (the capture has no
   movement type): **designed**, keyed on the client's flag. Owner memory: in retail he is a floating mob that
-  explodes at death. Turn off with `config :bezgelor_world, :hover_creature_mode, false`. Where:
+  explodes at death. Where:
   `ServerEntityCreate.creature_mode/2`. Status: designed. Affects 1,858 Creature2 rows (of 5,101 with 0x1000),
   of which 530 ids are referenced by our spawn data (4,514 spawn records); a ground model flagged 0x1000 falls back
   from the hover sequences to its ground ones (ModelSequence `FallBackID`), but it loses the client's Walk-mode
@@ -15044,8 +15020,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   instance runs on every tick. What waits: a lift with nobody aboard going back down and anything else the tick
   checks against the clock, at most 750 ms, with nobody there. Respawns, casts and every other timer are their own
   messages and are not touched. Why: on production (1.1.4, 2026-12-07) zone 1061/1 ticked 22,500 creatures four
-  times a second with no player, at a p95 of 54 ms, about a fifth of a core. `config :bezgelor_world,
-  :empty_zone_rest, false` turns it off.
+  times a second with no player, at a p95 of 54 ms, about a fifth of a core.
 
 ## Creature range queries (2026-12-09)
 
