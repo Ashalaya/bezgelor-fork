@@ -109,4 +109,21 @@ defmodule BezgelorWorld.GmGodModeZoneTest do
     assert {:ok, _entity, _airborne} = Instance.leave_status(zone, guid)
     refute GodMode.on?(guid), "logout and disconnect end god mode"
   end
+
+  test "GMs switching god mode at the same moment keep each change" do
+    guids = Enum.map(1..200, fn i -> 953_000_000 + i end)
+    on_exit(fn -> Enum.each(guids, &GodMode.set(&1, false)) end)
+
+    guids
+    |> Task.async_stream(&GodMode.set(&1, true), max_concurrency: 50, ordered: false)
+    |> Stream.run()
+
+    assert Enum.all?(guids, &GodMode.on?/1)
+
+    guids
+    |> Task.async_stream(&GodMode.set(&1, false), max_concurrency: 50, ordered: false)
+    |> Stream.run()
+
+    refute Enum.any?(guids, &GodMode.on?/1)
+  end
 end
