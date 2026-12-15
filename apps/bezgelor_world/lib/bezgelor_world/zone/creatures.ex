@@ -134,7 +134,18 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:ok, defs, designed} ->
         # A designed spawn on a captured one of its creature, or a capture twice, would be two
         # units in one place (SpawnOverlap): the data test keeps the files clean, this is the net.
-        {defs, overlaps} = SpawnOverlap.reject_overlapping(defs)
+        {defs, overlaps} = SpawnOverlap.reject_overlapping(defs, variant_lookup(defs))
+        {variants, overlaps} = Enum.split_with(overlaps, &variant_pair?/1)
+
+        if variants != [] do
+          dropped =
+            variants |> Enum.map(&elem(&1, 1).creature_id) |> Enum.uniq() |> Enum.join(", ")
+
+          Logger.info(
+            "[Spawns] world #{world_id}: #{length(variants)} captured spawn point(s) held " <>
+              "two copies of one NPC (#{dropped} dropped, one kept)"
+          )
+        end
 
         for {kept, dropped, distance} <- overlaps do
           Logger.warning(
@@ -158,6 +169,54 @@ defmodule BezgelorWorld.Zone.Creatures do
       :error ->
         Logger.debug("No spawn data found for world #{world_id}")
         {0, %{cs | loaded: true}}
+    end
+  end
+
+  defp variant_pair?({kept, dropped, _distance}), do: kept.creature_id != dropped.creature_id
+
+  # `variant_key/1` of each creature of the world's spawns, looked up once per creature.
+  defp variant_lookup(defs) do
+    keys =
+      defs
+      |> Enum.map(& &1.creature_id)
+      |> Enum.uniq()
+      |> Map.new(&{&1, variant_key(&1)})
+
+    &Map.get(keys, &1)
+  end
+
+  @giver_receiver_keys for kind <- ["questIdGiven", "questIdReceive"],
+                           i <- 0..24,
+                           do: :"#{kind}#{String.pad_leading(Integer.to_string(i), 2, "0")}"
+  @activate_keys [
+    :spell4IdActivate00,
+    :spell4IdActivate01,
+    :spell4IdActivate02,
+    :spell4IdActivate03
+  ]
+
+  @doc """
+  The key under which captured spawns of different creatures at one spot are copies of one NPC
+  (`BezgelorWorld.Zone.SpawnOverlap`): the creature's name, when it has a name from the client's
+  text, no visibility gate (its own Creature2 `prerequisiteIdVisibility` or a server gate,
+  `Zone.VisibilityGates`), gives or takes in no quest and has no activate spell. Else nil: a
+  quest-state copy of an NPC, a unit to use or talk to, or a unit without client text is never
+  merged with another. The Levian Bay soldiers of "Q5865 - Moving Dominion Soldier", Human 47165
+  and Mechari 47167, are captured three times on one spot and one patrol path each (report 2003,
+  #1300): both are "Levian Expedition Soldier", with none of these roles.
+  """
+  @spec variant_key(non_neg_integer()) :: String.t() | nil
+  def variant_key(creature_id) do
+    with {:ok, row} <- Store.get_creature_full(creature_id),
+         0 <- Map.get(row, :prerequisiteIdVisibility) || 0,
+         nil <- BezgelorWorld.Zone.VisibilityGates.gate(creature_id),
+         false <-
+           Enum.any?(@giver_receiver_keys ++ @activate_keys, &((Map.get(row, &1) || 0) > 0)),
+         text_id when is_integer(text_id) and text_id > 0 <- Map.get(row, :localizedTextIdName),
+         name when is_binary(name) and name != "" <- BezgelorData.Names.text(text_id) do
+      name
+    else
+      _ -> nil
     end
   end
 

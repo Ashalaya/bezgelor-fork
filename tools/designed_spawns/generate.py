@@ -168,7 +168,7 @@ WAY_IN_MARKER_OBJECTIVES = {
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
 # 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why), or (list of positions, why) for
-# a creature the rules placed several times for the quest, with an optional third element, the rotation. A correction that matches a different number of placed units
+# a creature the rules placed several times for the quest, with an optional third element, the rotation (a yaw alone, or yaw, pitch and roll). A correction that matches a different number of placed units
 # stops the run. Captured units are moved in designed_spawn_moves.json instead.
 CORRECTED_PLACES = {
     # "The Storm's Power" (6576), objective 10373 "Disable the storm emitters" (ActivateTargetGroupChecklist, 13): of the
@@ -223,6 +223,16 @@ CORRECTED_PLACES = {
                         "stands on the Warhammer objective 16499's QuestDirection 2163 entry, WorldLocation2 42356 in the museum "
                         "(zone 4380), on the museum floor; the rule put it beside the giver 53840, 1.7 km away (reports 2103, 2119, "
                         "2144; Jabbithole sightings at (-3372, -1032, -1685))"),
+    # "Organic Dismemberment" (5905): its giver, The Caretaker B (26204, "Deradune - 3 - Quest Giver - Caretaker B - Exo-Lab
+    # A37"), never captured, stood by the rule at the receiver location of 5992 (WorldLocation2 20130), 3 m beside the
+    # capture's Caretaker A (26203), who gives and takes in 5992 and 5993. B takes those in too and gives 5905, which needs
+    # both: the later copy of the same NPC. Jabbithole's users saw The Caretaker at one place only, (-5147, -1150, 410),
+    # A's. B stands on A's spot; the server shows one of the two by quest state (BezgelorWorld.Zone.VisibilityGates,
+    # production report 1614: "several copies of The Caretaker", #1300).
+    (22, 26204, 5905): ((-5147.28, -1150.422, 410.0751),
+                        "stood where the capture saw The Caretaker A (26203), the earlier copy of the same NPC, facing "
+                        "as A does; Jabbithole's users saw The Caretaker only there; the server shows one copy by quest "
+                        "state (production report 1614)", 1.570795),
     (51, 53813, 9139): ((22, (-3390.033, -1033.205, -1673.228)),
                         "stands on the Chip objective 16493's QuestDirection 2159 entry, WorldLocation2 42307 in the museum "
                         "(zone 4380, world 22), on the museum floor; the rule put it in world 51 beside the giver 53812 (report 2145; "
@@ -741,6 +751,18 @@ def main():
             givers[q].append(cid)
         for q in ids_of(c, 'questIdReceive'):
             receivers[q].append(cid)
+
+    # A giver that is only the face of the communicator call that delivers its quests: a CommunicatorMessages row
+    # with questIdDelivered = the quest and creatureId = the giver, for every quest it gives, and no quest it takes
+    # in. The call offers the quest (BezgelorWorld.Quest.Communicator). Such a giver is not placed where the capture
+    # has the NPC itself (`drop_call_faces` below).
+    call_faces = collections.defaultdict(set)
+    for m in load('CommunicatorMessages.json'):
+        if m.get('questIdDelivered') and m.get('creatureId'):
+            call_faces[m['creatureId']].add(m['questIdDelivered'])
+    call_only_givers = {cid for cid, qs in call_faces.items() if cid in creatures
+                        and set(ids_of(creatures[cid], 'questIdGiven')) <= qs
+                        and not ids_of(creatures[cid], 'questIdReceive')}
 
     def receiver_for(qid, rec):
         """The one receiver of quest `qid` that stands at its receiver location.
@@ -2455,13 +2477,37 @@ def main():
 
     out = [e for e in out if not redundant_receiver(e)]
 
+    # A call's face placed within STACK_RADIUS of a captured unit of the same name is a second copy of that NPC
+    # beside it. "Vectra's Distress" (6005): its giver 26779 ("Auroria - 2 - Q6005 - Vectra - Comm Call - Quest Giver
+    # - TWH") is the face of call 2643; the place_sighted rule stood it 1 m from the captured Explorer Vectra 26654,
+    # who takes the quest in (production report 1727: "an extra Explorer Vectra", #1300). Elsewhere the face stays
+    # where the rules put it: there it is the only copy of the NPC a player meets.
+    def drop_call_faces():
+        kept = []
+        for e in out:
+            cid = e['creature_id']
+            twin = None
+            if e['role'] == 'giver' and cid in call_only_givers and name(cid):
+                twin = next((o for o, ps in live_in_world[e['world_id']].items() if o != cid and name(o) == name(cid)
+                             and any(math.dist(p, e['position']) <= STACK_RADIUS for p in ps)), None)
+            if twin is None:
+                kept.append(e)
+                continue
+            mark_unplaced(cid, 'giver', e['quest_id'],
+                          'the face of the communicator call that delivers the quest, which gives it; the capture has '
+                          'the NPC (%d) within %d m of where a rule placed it' % (twin, STACK_RADIUS))
+        out[:] = kept
+
+    drop_call_faces()
+
     def correct_places():
         """Stand the units of CORRECTED_PLACES where the table says, once every rule has placed its units.
-        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world.
+        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world;
+        a third item, when given, is the yaw it faces.
         A key of (world, creature, quest, (x, z)) picks, of several units of one creature, the one the rules stood within
         1 m of (x, z).
         A list of positions stands that many units of the creature, in the order the rules placed them. An optional third
-        element is the unit's rotation (yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
+        element is the unit's rotation (a yaw alone, or yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
         a list of rotations, one for each position of a list."""
         for key, (target, why, *turn) in sorted(CORRECTED_PLACES.items()):
             world, cid, qid = key[:3]
@@ -2471,6 +2517,8 @@ def main():
             if len(hits) != len(targets):
                 sys.exit('CORRECTED_PLACES: creature %d of quest %d in world %d matches %d placed units, not %d'
                          % (cid, qid, world, len(hits), len(targets)))
+            # (a yaw alone turns about the vertical only)
+            turn = [(turn[0], 0.0, 0.0)] if turn and isinstance(turn[0], (int, float)) else turn
             turns = turn[0] if turn and isinstance(turn[0], list) else [turn[0] if turn else None] * len(targets)
             for e, t, rotation in zip(hits, targets, turns):
                 to_world, pos = t if len(t) == 2 else (world, t)
