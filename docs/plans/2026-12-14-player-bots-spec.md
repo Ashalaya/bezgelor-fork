@@ -70,6 +70,29 @@ reject where bots run.
 
 ---
 
+### 0.1 What is built (1.2.4)
+
+The server's half: accounts, keys and the two roles; the ` [bot]` label wherever a name is sent; a connection without a
+socket; Bot Link with its door, limits, activity tiers and kill switch; the body with the intents and percepts in
+[bot-link.md](../design/bot-link.md), which is the reference for the protocol as it is; the pages for keys and for staff; and
+an example program, `tools/botlink/hunter.py`. A bot enters, walks, fights, loots, dies, gets up and talks within the rules.
+
+Where it differs from the sections below:
+
+- `hello` may name an earlier `session`, so that a repeated `ref` is known after a lost connection.
+- Telegraphs come with `cast_start` at once; there is no separate `urgent` message. A hot bot's frame waits 50 ms.
+- At least 20 bots away from people are awake, whatever the share says, so that one person's few bots play.
+- A bot that could not enter is reported with `not_attached`.
+- `seed` is refused with `seed_not_allowed` everywhere: the server's dice per bot are not built.
+- The body steps a straight line with the terrain's height; choosing a way is the program's.
+- Nameplate labels other than the name, the map and headroom on the admin page, and the `!bots` chat commands are not built.
+- No JSON Schemas or conformance kit yet.
+
+Not built: our own brain (`bezgelor_fleet`), companions and group fill, the launcher, the living world, level gear, and every
+measurement of section 11. No number there has been confirmed.
+
+---
+
 ## 1. Goals and non-goals
 
 ### 1.1 The three uses (equal weight)
@@ -1062,7 +1085,7 @@ Sociability sets how much a bot lingers in public places between goals.
 - **Who list, portal and counts.** `/who`, the portal's who's-online and the realm population count humans and
   bots separately. The realm list shows humans only.
 - **The labelled reply.** A whisper to a bot that is not a command gets one line, from the server if the brain
-  does not answer within 2 s: "I'm a bot. Type !bots help for what I can do." At most once per sender per hour.
+  does not answer within 2 s: "I'm a bot: a program plays this character." At most once per sender per hour.
 - **Data.** Bot characters' events carry `actor_kind: bot`. Bots count for game rules (O13). Leaderboards,
   portal achievements, "first to" records and the open data mark or exclude them.
 
