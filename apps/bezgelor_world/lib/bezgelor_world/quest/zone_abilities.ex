@@ -58,7 +58,6 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # "Play Recording", Spell4Base 29316 / 29388, zone Whitevale, one RavelSignal effect) is tagged with the quest and
   # granted by no table. The cast counts for the Dazed Mutation within reach and sends it off (`spends_unit?/1`: it
   # leaves the player's view, as if it had gone to its mate). Reach: 25 m, ours (the spell has no range of its own).
-  # Switch `config :bezgelor_world, lure_recording: false`, which takes both links (and the step after) away.
   #
   # "Use Gambler's Glue to slow Ric Longchanks" (You Can Run... 5257, 7722) has no unit activation.
   # Its spell (29062) is granted by no table. Both the objective and the spell's cast group name
@@ -181,12 +180,6 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
           Application.get_env(:bezgelor_world, key, default) != true,
           id <- ids,
           do: id
-
-    # `config :bezgelor_world, lure_recording: false` takes the Play Recording links of An All-Consuming Passion out.
-    off =
-      if Application.get_env(:bezgelor_world, :lure_recording, true) == false,
-        do: off ++ [15_812, 15_825],
-        else: off
 
     # `config :bezgelor_world, :effigy_torch, true` turns on the Shade's Eve torch (18322, 18324). Off by
     # default: a designed ability the client has not been seen to use (docs/design/designed-values.md).

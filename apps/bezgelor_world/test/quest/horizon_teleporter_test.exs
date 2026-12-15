@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Quest.HorizonTeleporterTest do
   constructed" (QuestObjective 13760, sequential after the materials, 13759). Its only unit is the
   invisible "Building Teleporter" 36601 beside the materials; retail's wait was a server script. The
   step is done by being within 12 m of the construction (designed, docs/design/designed-values.md,
-  Quests; switch `construction_wait_steps`).
+  Quests).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -87,14 +87,6 @@ defmodule BezgelorWorld.Quest.HorizonTeleporterTest do
     # Jayna 16595 (Taken Away 6159), a listed approach unit.
     assert ObjectiveRules.approach_radius(16_595) == Unit.hit_radius(16_595) + 4.0
     assert ObjectiveRules.approach_radius(@unit) == Unit.hit_radius(@unit) + 12.0
-  end
-
-  test "the switch takes it out" do
-    assert ObjectiveRules.approach_unit?(@unit)
-    Application.put_env(:bezgelor_world, :construction_wait_steps, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :construction_wait_steps) end)
-    refute ObjectiveRules.approach_unit?(@unit)
-    assert ObjectiveRules.approach_radius(@unit) == nil
   end
 
   defp seed(id, progress),

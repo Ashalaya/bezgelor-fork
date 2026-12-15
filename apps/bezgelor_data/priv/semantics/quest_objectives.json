@@ -723,7 +723,7 @@
       36601
      ],
      "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): being at the Building Teleporter 36601 finishes the wait 13760 (Horizon 6959). Switch construction_wait_steps."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): being at the Building Teleporter 36601 finishes the wait 13760 (Horizon 6959)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -737,7 +737,7 @@
       4766
      ],
      "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Switch stand_in_steps. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in. Coming to Radu's personal unit 22274 counts the return of the captive 7525 of Show and Tell 4766 while that step is open (GitHub #1585). Switch show_and_tell_stand_in."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): moving into the lit Flames of the Righteous 40448 counts the open step of Trial of Purity 6341. Standing at the totem 33624 counts the demonstration 12905 of A Meeting in Darkness 5925 once the holdout is done (reports 1476, 1804, 1833). Switch laveka_totem_stand_in. Coming to Radu's personal unit 22274 counts the return of the captive 7525 of Show and Tell 4766 while that step is open (GitHub #1585). Switch show_and_tell_stand_in."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -750,7 +750,7 @@
       16448
      ],
      "issue": "#1581",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): walking up to supplies 26429, 26667 and 26668 counts for Dominion Special Delivery 9105 (objective 16448) because the client gates their activate spell on Exile quest 5837. Switch stand_in_steps."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): walking up to supplies 26429, 26667 and 26668 counts for Dominion Special Delivery 9105 (objective 16448) because the client gates their activate spell on Exile quest 5837."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -809,7 +809,7 @@
       12834
      ],
      "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden tallies of Sylvan Test of Heart 7025 complete with the delivery 12891 (reports 1952 and 1953; switch sylvan_heart_tallies)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden tallies of Sylvan Test of Heart 7025 complete with the delivery 12891 (reports 1952 and 1953)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -818,7 +818,7 @@
       8565
      ],
      "issue": "#959",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden Augmentor tally of Into the Wild 5633 completes with the scouting 8329 (GitHub 959; switch into_the_wild_tally)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the hidden Augmentor tally of Into the Wild 5633 completes with the scouting 8329 (GitHub 959)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -827,7 +827,7 @@
       9998
      ],
      "issue": "#972",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the step 'Listen to the Exile communique' of Cracking the Code 6269 completes with the hack of the relay 9570 (GitHub 972; switch exile_communique_heard)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the step 'Listen to the Exile communique' of Cracking the Code 6269 completes with the hack of the relay 9570 (GitHub 972)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -837,7 +837,7 @@
       15826
      ],
      "issue": "#969",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the reunion step of An All-Consuming Passion 8806 and 8818 completes with the lure 15812 / 15825 before it (GitHub 969; switch lure_recording)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the reunion step of An All-Consuming Passion 8806 and 8818 completes with the lure 15812 / 15825 before it (GitHub 969)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",

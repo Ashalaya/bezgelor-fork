@@ -2991,8 +2991,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `zone_calls/2`). An objective tick or a kill credit changes no state and rings nothing. Applies to the 114
   server-started rows with a WorldZone (51 zones, 110 quests); the 146 rows without one keep the zone entry of
   their quest (`Communicator.call_zone/1`). A call held back by the 10 s call gap (`:communicator_call_gap_ms`)
-  waits for the next state change or zone entry; there is no timer. Switch: `config :bezgelor_world,
-  quest_change_calls: false` (or `QUEST_CHANGE_CALLS=false`) restores entry-only (default on). Status: guess, to test on vm1 and in a live zone.
+  waits for the next state change or zone entry; there is no timer. Status: guess, to test on vm1 and in a live zone.
 - **Quest-state copies of an NPC: a player sees only the copy their quest state shows** (2026-10-21, report 52,
   bez-95d). Creature2 `prerequisiteIdVisibility` names the quest state a unit is for: Artemis Zin of the Levian
   Bay Exo-Lab is 26072 until "The Elder Cube" (8826) and 50949 ("Post Q8826") from then on, whose prerequisite
@@ -3248,7 +3247,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   completes in game and the next one is offered.
 - **Show and Tell: the return to Radu counts from talk distance** (2026-12-12). Basis: talk range against the bug
   reports. The return to Mesmer Radu (7525, Show and Tell 4766) is a stand-in: coming to his personal unit 22274
-  counts while the step is open (`stand_in_steps`). The column of his model is 3.2 m (hit radius 1.2 plus 2.0 m),
+  counts while the step is open. The column of his model is 3.2 m (hit radius 1.2 plus 2.0 m),
   but players who talked to him stood 3.9 to 4.2 m from him when they filed their reports, so a stop to talk never
   entered it. The column is widened to 5.0 m for this NPC return only, which covers those stops. The flames of
   Trial of Purity (40448) and the totem of A Meeting in Darkness (33624) are not talk steps, and a wider column
@@ -3279,9 +3278,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   and the Exile twin had placed the three creatures 90 m away at Varill: 46429, 46525 and 56504 now stand at Fezar's
   marker (WorldLocation2 37974), derived from the objective markers (`tools/designed_spawns/generate.py`
   `OWN_MARKER_QUESTS`). Not done: the walk of the Dazed Mutation to Varill or Fezar (the quest's retail script;
-  the "leash too short" of the report has no counterpart here, the unit simply leaves). Switches: `config
-  :bezgelor_world, lure_recording: false` takes the links and the reunion rule out (on by default, as the quest
-  cannot be finished otherwise); the Dominion units carry their own switch, `fezar_units`, off in
+  the "leash too short" of the report has no counterpart here, the unit simply leaves). Switch: the Dominion units carry their own switch, `fezar_units`, off in
   `config/config.exs`: the Loving Mutation is a hostile level 25 boss with no visibility gate and would stand
   2.5 m from Fezar for every player (the Exile twin's units already stand so beside Varill). Where: `quest/zone_abilities.ex`, `quest/objective_rules.ex`,
   `quest/quest_log.ex`, `designed_spawns.ex`; test `test/quest/all_consuming_passion_test.exs`. Status: designed;
@@ -3576,7 +3573,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`Quest.ObjectiveRules`); no other objective or spawn names 36601. There is no wall or level check: the rule is the
   distance alone, so a player can finish it from the far side of the fence. Retail ran a script; how long it waited is
   not in the client data, so no wait is imposed, and no construction animation or teleporter appearance is played.
-  Switch `construction_wait_steps: false`. Where: `Quest.ObjectiveRules.approach_unit?/1`, `approach_reach/1`.
+  Where: `Quest.ObjectiveRules.approach_unit?/1`, `approach_reach/1`.
   Status: designed, not checked in a client.
 - **The mount quests' second receiver** (2026-12-08, reports 710, 1758, 1919, 1931): Crankshaft 75901 (10611) and
   Throttle 75902 (10613) also stand on their quest's alternate receiver location (Quest2
@@ -3587,7 +3584,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Standing in the Flames of the Righteous** (2026-12-08, reports 617, 936, 1839): while "Stand in the Flames"
   (Trial of Purity 6341, 9749) is the open step, moving into the column of the Flames 40448 (the pass-through
   radius and height) counts it. A player already inside when ignition (18108) succeeds gets credit then.
-  Movement before ignition counts nothing. A second use still counts. Switch `stand_in_steps: false`. Where:
+  Movement before ignition counts nothing. A second use still counts. Where:
   `Quest.ObjectiveRules.stand_in_step/1`, `Zone.Instance`. Status: designed, not checked in a client.
 - **Standing at the totem of Laveka's demonstration** (2026-12-09, reports 1665, 1476, 1790, 1804, 1833): while
   "Survive Apprentice Laveka's demonstration" (A Meeting in Darkness 5925, 12905, sequential after the holdout 8924) is
@@ -3602,7 +3599,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   open step, a movement into the column of Radu's personal unit 22274 counts it. The step is an ActivateEntity whose
   TargetGroup 6360 is that unit; the captive (Creature2 18400) has no spawn or summon in our data, and on the live
   server 13 characters stood at the step with none past it and no activation of Radu logged. Before the step is open,
-  coming to Radu counts nothing. Switch `show_and_tell_stand_in: false` (and `stand_in_steps: false` for all). Where:
+  coming to Radu counts nothing. Switch `show_and_tell_stand_in: false`. Where:
   `Quest.ObjectiveRules` (`@stand_in_steps`, `@stand_in_switches`), `Zone.Instance`. Status: designed, not checked in
   a client.
 - **The illusions of Show and Tell: the bar and the airman's fear** (2026-12-12, GitHub #925): "Use Radu's illusions on
@@ -4363,23 +4360,21 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Sylvan Test of Heart (7025): the two hidden tallies complete with the delivery** (2026-12-08, reports 1952,
   1953). QuestObjectives 12833 and 12834 are hidden, required, without text, 5 each, at the two root markers of
   12891 (deliver 10). Their `data` read as TargetGroups are Junction Zeta units far from the glade. Our choice: they
-  complete when 12891 does. Code: `quest/objective_rules.ex` `@delivery_tallies`. Switch: `config :bezgelor_world,
-  sylvan_heart_tallies: false`. Status: designed, not checked in a client.
+  complete when 12891 does. Code: `quest/objective_rules.ex` `@delivery_tallies`. Status: designed, not checked in a client.
 - **Into the Wild (5633): the Augmentor tally is done with the scouting** (2026-12-10, GitHub #959). QuestObjective
   8565 is hidden, required, without text: ActivateEntity, `data` 2815 (a TargetGroup of the A37 Augmentors 26194 and
   26325), count 3; 8566 after it has nothing to use. The only Augmentors in the spawn data (4 of 26194, Leviathan's
   Rest) stand some 1200 m from Wildwood Grove, so after "Scout Wildwood Grove" the quest sat at a blank step (17 of 21
   characters holding it in production). The quest's own texts end at the scouting ("Report to ..."). Our choice: 8565
   completes when the scouting step does, and 8566 with it; killing Augmentors still counts if done first. Code:
-  `quest/objective_rules.ex` `@scouting_tallies`. Switch: `config :bezgelor_world, into_the_wild_tally: false`.
+  `quest/objective_rules.ex` `@scouting_tallies`.
   Status: designed, not checked in a client.
 - **Cracking the Code (6269): the communique is heard with the hack** (2026-12-10, GitHub #972). QuestObjective 9570
   "Hack the Communications Relay" is a SucceedCSI on Creature2 27996 (activate spell 32662, CSI), and 9998 "Listen to
   the Exile communique" after it is an ActivateEntity with `data` 0 and TargetGroup 8873 = 27996 alone. The relay has
   no second activate spell and the client offers nothing for an ActivateEntity step, so no player could do it (the
   one character holding the quest in production had 9570 done, 9998 at 0). Our choice: 9998 completes when the hack
-  does, as the message the relay plays. Code: `quest/objective_rules.ex` `@communique_steps`. Switch: `config
-  :bezgelor_world, exile_communique_heard: false`. Status: designed, not checked in a client.
+  does, as the message the relay plays. Code: `quest/objective_rules.ex` `@communique_steps`. Status: designed, not checked in a client.
 - **Designed link: Fire Brigade (4757), the Fire Extinguisher** (2026-12-08, report 1985). QuestObjective 6619
   counts citizens 20404 and 20405 (TargetGroup 2074), which have nothing to press. Spell4 26731 "Q4757 -
   Extinguishing Fire" (2 s cast) is granted by no table. Designed: 26731 is the ability of 6619 (`@designed` in
@@ -4463,8 +4458,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   of another world); an event of the marker's own world keeps the marker
   only (13973, event 397). Basis: client data (QuestDirection, zone 19);
   that the event would run there is our reading. Where: `quest/info.ex`
-  `absent_event_place?/2`; switch `config :bezgelor_world,
-  event_direction_places: false`. Status: designed stand-in; client check: in
+  `absent_event_place?/2`. Status: designed stand-in; client check: in
   Exo-Lab 14, after each console, the step completes beside it. Since 2026-12-12 the two Exo-Lab defences
   (6751, 6852) are no stand-ins: `Scripts.ExoLab14Defence` sends two waves at the console used (an Augmented XAS
   Scientist and two Eldan Probes, then an Eldan Augmentor: the quest's "Q4853 - Holdout" rows 23993/22291, 22290,
@@ -4497,8 +4491,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   quests (asserted). Basis: client data (the prerequisites, the objective
   order); that the use gives S is our reading. Not done: removing S when the
   quest is handed in (it ends at logout). Where: `quest/tag_auras.ex`,
-  `zone/instance.ex` `tag_auras/4`; switch `config :bezgelor_world,
-  quest_tag_auras: false`. Reports 1048, 1135, 1137, 1492, 1493, 1567 (5646);
+  `zone/instance.ex` `tag_auras/4`. Reports 1048, 1135, 1137, 1492, 1493, 1567 (5646);
   406, 731, 1842 (5343). Status: designed reading; client check: after the
   generator a Lowborn Citizen offers "Initiating Scan" and the scan counts;
   after a suit stand the player wears the suit and the station is offered.
@@ -4525,8 +4518,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   marker as well while event 95 has no success in production (6 runs, all reset, 2026-12-08: the walk-past is the
   only route that ever completed 10127; review 8), `@event_success_keeps_marker`. No retail script survives: that
   the success did it is our reading. Where: `ObjectiveRules.event_success_objectives/0`, `PlayerQuests.objective/4`,
-  `ObjectiveRules.location_objective?/1`. Switch: `config :bezgelor_world, expedition_quest_on_event: false` (the
-  marker again). Status: designed (client-derived reading).
+  `ObjectiveRules.location_objective?/1`. Status: designed (client-derived reading).
 - **The "Expedition: Prime" quests are done by their expedition's event succeeding on veteran difficulty.** A quest
   of type 7 whose WorldZone is the WorldZone of exactly one public event of type 19, and its ActivateEntity
   objectives with no TargetGroup and no marker: Prime They Came from Fragment Zero! 9909, 9912 (event 680), Prime
@@ -4539,8 +4531,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   difficulty. A normal run does not do the step. Outpost M-13 (9915, 9916) and Rage Logic (9919, 9920) have the same
   step but their quests' WorldZones (1184, 1642) are not their events' (1582; 1644 and 2395), so they are not
   covered. No retail script survives: that the veteran success did it is our reading. Where:
-  `ObjectiveRules.prime_event_success_objectives/0`, `Zone.PublicEvents` (the reward). Switch: the one above,
-  `expedition_quest_on_event`. Status: designed (client-derived reading).
+  `ObjectiveRules.prime_event_success_objectives/0`, `Zone.PublicEvents` (the reward). Status: designed (client-derived reading).
 - **The rookie challenge** (2026-12-07): "Guide the rookie through the dungeon / adventure for
   extra rewards!" (15 Script objectives, 5177-5188, 5196 and 5197; optional, not initial) becomes
   active once the event has a member who has never finished it successfully (the event history,
@@ -5791,8 +5782,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   surveyor searched completed 9039 and left the log with no objective text; players stopped at 4 of 5. 9039 now
   completes when 9038 does, as an optional step follows (`Info.checklist_follower?/2`, `QuestLog`). Basis: the quest's
   Achieved line ("None of the dead surveyors have the data?") is spoken once all five are searched; that retail did it
-  this way is our reading (no capture). It is the only such pair in the client data. Where: `quest/info.ex`; switch
-  `config :bezgelor_world, checklist_followers: false`. Status: designed stand-in; client check: in the Howling Hills,
+  this way is our reading (no capture). It is the only such pair in the client data. Where: `quest/info.ex`. Status: designed stand-in; client check: in the Howling Hills,
   the objective text stays after the first surveyor and the quest is achieved after the fifth.
 - **The unit a SpellSuccess photograph or cast is aimed at stands on its marker** (2026-12-12, issue 1053, three
   reports, corrected 2026-12-13; Everpool Escapade 6372, Dominion, Wilderrun). Objective 9771 "Take
@@ -7236,12 +7226,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
 
 ## Groups
 
-- **Mixed-faction groups are on by default, as a server setting** (2026-12-04). Groups, join requests and PvE
-  finder teams may hold both factions (the rules below). It is there because the player population is low, and it
-  needs testing: heals, damage and the view from both clients have not all been tried. `config :bezgelor_world,
-  matching_cross_faction: false`, or CROSS_FACTION_GROUPS=false at start, turns off all three: an invite or join
-  request across factions is refused (WrongFaction, 22) and the group finder keeps teams to one faction. Where:
-  `Matching.Rules.cross_faction?/0`. Status: designed.
+- **Mixed-faction groups** (2026-12-04). Groups, join requests and PvE finder teams may hold both factions (the
+  rules below). It is there because the player population is low, and it needs testing: heals, damage and the view
+  from both clients have not all been tried. Where: `Matching.Rules.single_faction?/1`. Status: designed.
 
 - **`/roll` is shown to the roller and the whole group, wherever they are.** The server draws
   the number, both ends included (`/roll` 1-100, `/roll max` 1 to max, `/roll min max`), and
@@ -9113,8 +9100,8 @@ it is designed.
 - `Pressing the key on a unit with no activate spell counts for events and challenges, as an activation by spell does` — the quest and path credit already did; an event's click objective on such a unit could not be completed — `Zone.Instance.plain_activation_credit/3` — designed
 - `An event resting after a run starts again for a player in its area (or zone) whose quest has an unfinished CompleteEvent objective naming it` — a quest must not wait out the 5 minutes another player's run started — `Zone.PublicEvents.quest_waiting?/2`, `QuestLog.waiting_for_event?/2` — designed
 - `Events are not generated when the tables give no anchor (no WorldLocation2 on the event, its objectives or its zone), name no creature for a unit objective, or leave a required Script objective without a verb the rules above read` — 46 of the 115 open-world events wait for a script or a design decision (44 need a script, 2 a mechanic); the inventory lists each with its reason — `docs/research/2026-10-14-open-world-events.md` — open
-- `An "enter" objective listed in a definition's enter_zones is also done by a member inside that WorldZone (or a sub-zone), as its client last reported it (ClientZoneChange); Fragment Zero's 4421 "Search inside the Incubation Complex for Crewmate Jo" (WorldZone 4625) and 4420 "Search inside the Biomatics Chamber for Crewmate Syrus" (WorldZone 4622) are listed` — 4421's WorldLocation2 48521 is a 1 m marker in WorldZone 4625 "Incubation Complex", outside the airlock's outer door, and the step before (4426) is done at 48711 inside the airlock, 28 m further in, so the group had passed the marker when 4421 opened: the prototypes and Crewmate Jo's corpse never opened (reports 1361, 1430, 1609, 1749, 1766, 1798, 1335, 1536, 1720; 47 of 67 production runs past the airlock stuck there). Of the 50 `enter` objectives of the expedition and dungeon definitions, 4421 is the only one whose area lies behind the place where the step before leaves the group (`tools/research/shiphand_fragment_zero.py`). That retail's script did the step on entering the zone is a reading of the client data (the marker is on the zone's edge, the text says "inside the Incubation Complex"); no retail script survives. 4420's WorldLocation2 48732 is a 1 m marker in WorldZone 4629, the Biomatics Chamber's last room, at its door 72 m from Crewmate Syrus; the area is the marker's 5 m, which the server samples once a second, so a group that walked or fought round it reached Syrus with 4420 open, and his corpse (4432 "Search Crewmate Syrus's corpse", which opens after 4420) could not be used for the search (report 2301). Being in any room of the Biomatics Chamber (WorldZone 4622, the parent of its rooms 4626-4631) does 4420; its step before (4429) is done in the chamber's airlock (4630), so the search is done as the group enters and Project "Matron" and the corpse open together, as Crewmate Jo's corpse does in the Incubation Complex. The parent rather than the marker's room, because the report shows the client naming a Biomatics Chamber zone at Syrus but not which room. Switch: `config :bezgelor_world, event_enter_zones: false` (the marker alone, as before) — definition 680 `enter_zones`, `Zone.PublicEvents.presence/2` — designed (client-derived reading)
-- `A kill of a unit of an objective listed in a definition's early_kills, made while that objective is still closed, is kept and counts when it opens; only Fragment Zero's four objectives are listed: the three prototype objectives (4423, 4449, 4450) and Project "Matron" (4417)` — the prototypes stand from the airlock on and their objectives open after the search 4421; a prototype killed before then counted for nothing and does not come back, so the step was lost (report 1720: "you're essentially softlocked"; 1859; in production 30 runs ended with the search done and a prototype objective open, the prototypes dead). Matron used to spawn with phase 4 (on 4429), two steps before her kill objective opened (after 4420). A kill before that counted for nothing and left 4417 with no unit to kill (report 2273, live 528e8b0dca). The client gives her no visibility prerequisite, and whether retail kept the kill is not recorded. Matron now spawns in phase 8 when 4417 opens, in parallel with the Syrus search. The early-credit rule for 4417 remains as a fallback. Switch: `config :bezgelor_world, event_early_kills: false` — definition 680 `early_kills`, `PublicEvent.keep_early_kills/4` — designed
+- `An "enter" objective listed in a definition's enter_zones is also done by a member inside that WorldZone (or a sub-zone), as its client last reported it (ClientZoneChange); Fragment Zero's 4421 "Search inside the Incubation Complex for Crewmate Jo" (WorldZone 4625) and 4420 "Search inside the Biomatics Chamber for Crewmate Syrus" (WorldZone 4622) are listed` — 4421's WorldLocation2 48521 is a 1 m marker in WorldZone 4625 "Incubation Complex", outside the airlock's outer door, and the step before (4426) is done at 48711 inside the airlock, 28 m further in, so the group had passed the marker when 4421 opened: the prototypes and Crewmate Jo's corpse never opened (reports 1361, 1430, 1609, 1749, 1766, 1798, 1335, 1536, 1720; 47 of 67 production runs past the airlock stuck there). Of the 50 `enter` objectives of the expedition and dungeon definitions, 4421 is the only one whose area lies behind the place where the step before leaves the group (`tools/research/shiphand_fragment_zero.py`). That retail's script did the step on entering the zone is a reading of the client data (the marker is on the zone's edge, the text says "inside the Incubation Complex"); no retail script survives. 4420's WorldLocation2 48732 is a 1 m marker in WorldZone 4629, the Biomatics Chamber's last room, at its door 72 m from Crewmate Syrus; the area is the marker's 5 m, which the server samples once a second, so a group that walked or fought round it reached Syrus with 4420 open, and his corpse (4432 "Search Crewmate Syrus's corpse", which opens after 4420) could not be used for the search (report 2301). Being in any room of the Biomatics Chamber (WorldZone 4622, the parent of its rooms 4626-4631) does 4420; its step before (4429) is done in the chamber's airlock (4630), so the search is done as the group enters and Project "Matron" and the corpse open together, as Crewmate Jo's corpse does in the Incubation Complex. The parent rather than the marker's room, because the report shows the client naming a Biomatics Chamber zone at Syrus but not which room. — definition 680 `enter_zones`, `Zone.PublicEvents.presence/2` — designed (client-derived reading)
+- `A kill of a unit of an objective listed in a definition's early_kills, made while that objective is still closed, is kept and counts when it opens; only Fragment Zero's four objectives are listed: the three prototype objectives (4423, 4449, 4450) and Project "Matron" (4417)` — the prototypes stand from the airlock on and their objectives open after the search 4421; a prototype killed before then counted for nothing and does not come back, so the step was lost (report 1720: "you're essentially softlocked"; 1859; in production 30 runs ended with the search done and a prototype objective open, the prototypes dead). Matron used to spawn with phase 4 (on 4429), two steps before her kill objective opened (after 4420). A kill before that counted for nothing and left 4417 with no unit to kill (report 2273, live 528e8b0dca). The client gives her no visibility prerequisite, and whether retail kept the kill is not recorded. Matron now spawns in phase 8 when 4417 opens, in parallel with the Syrus search. The early-credit rule for 4417 remains as a fallback. — definition 680 `early_kills`, `PublicEvent.keep_early_kills/4` — designed
 
 ## Challenges
 
@@ -9842,8 +9829,7 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   (report 1871). Basis: the client's Commodities Exchange lists commodity items from the inventory
   and the supply satchel on its Sell tabs (MarketplaceCommodity.lua, `Unit:GetSupplySatchelItems`),
   so it offers orders for satchel stock; the order is ours, as for the CollectItem turn-in (an order
-  the bags fill alone is unchanged). Switch: `config :bezgelor_world, commodity_sell_from_satchel:
-  false`. Where: `Marketplace.escrow_items/4`. Status: designed (the order).
+  the bags fill alone is unchanged). Where: `Marketplace.escrow_items/4`. Status: designed (the order).
 - **A grid additive lands at a uniformly random point of its radius around
   the estimate.** The client draws the circle; the server owns the cursor.
   Where: `Crafting.Grid.apply_additive/3`. Status: designed; client check.
@@ -11799,8 +11785,7 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   are of its own); the retail game added cross-faction grouping in 1.6.2. A
   battleground's two teams are the factions and an arena's are built of one
   faction each, and a team's temporary faction would clash with the group's.
-  Where: `Rules.single_faction?/1` (`:matching_cross_faction` false makes PvE
-  single-faction again), `Core.validate/3`. Status: NF deviation; a mixed run
+  Where: `Rules.single_faction?/1`, `Core.validate/3`. Status: NF deviation; a mixed run
   is to be confirmed in the client.
 - **Roles (one tank, one healer, three damage dealers) are enforced for
   dungeons and adventures and their prime and scaled-prime variants** (NF: the

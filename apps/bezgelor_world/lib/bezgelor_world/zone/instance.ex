@@ -9468,8 +9468,7 @@ defmodule BezgelorWorld.Zone.Instance do
         true
 
       {quest_id, index} ->
-        Application.get_env(:bezgelor_world, :stand_in_steps, true) and
-          ObjectiveRules.stand_in_on?(creature_id) and
+        ObjectiveRules.stand_in_on?(creature_id) and
           QuestLog.objective_active?(
             get_in(state.player_info, [guid, :quests]) || QuestLog.new(),
             quest_id,

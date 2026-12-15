@@ -29,10 +29,4 @@ defmodule BezgelorWorld.Quest.IntoTheWildTest do
   test "scouting Wildwood Grove achieves the quest" do
     assert %{state: 2, objectives: [1, 3, 2]} = scout()
   end
-
-  test "switched off, the hidden step stays open" do
-    Application.put_env(:bezgelor_world, :into_the_wild_tally, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :into_the_wild_tally) end)
-    assert %{state: 1, objectives: [1, 0, 0]} = scout()
-  end
 end

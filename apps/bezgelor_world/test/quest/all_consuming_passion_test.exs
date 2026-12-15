@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Quest.AllConsumingPassionTest do
 
   Designed (docs/design/designed-values.md, Quests): the recording is the quest ability of the lure step, cast
   within reach of the Dazed Mutation; the reunion completes with the lure; the Dominion units stand at the
-  Dominion markers. Switch `config :bezgelor_world, lure_recording: false`; the Dominion units carry
+  Dominion markers. The Dominion units carry
   `fezar_units`, off in config/config.exs.
   """
   use BezgelorWorld.ScriptCase, async: false
@@ -52,14 +52,6 @@ defmodule BezgelorWorld.Quest.AllConsumingPassionTest do
       refute {@dominion_recording, @dominion_lure} in Abilities.wanted(
                log(@dominion_quest, [1, 1, 1, 0])
              )
-    end
-
-    test "the switch takes the links out" do
-      Application.put_env(:bezgelor_world, :lure_recording, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :lure_recording) end)
-      off = ZoneAbilities.with_designed(ZoneAbilities.parse(nil))
-      refute Map.has_key?(off.links, @exile_lure)
-      refute Map.has_key?(off.links, @dominion_lure)
     end
   end
 
