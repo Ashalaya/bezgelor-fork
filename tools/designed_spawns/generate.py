@@ -650,6 +650,8 @@ def main():
         if t == 32 and tg != 0:
             ms = members(tg)
             return ('activate', ms) if any(has_activate(m) for m in ms) else ('kill', ms)
+        if t == 32:
+            return virtual_collect_text_units(o)
         if t == 3:
             return 'talk', named(data, tg)
         if t == 18:
@@ -657,6 +659,25 @@ def main():
         if t == 4 and tg != 0:
             return 'activate', members(tg)
         return None, []
+
+    def virtual_collect_text_units(o):
+        """(role, creature ids) of a VirtualCollect (32) with no TargetGroup: the creatures its text names, where its
+        virtual item comes from, as the server counts them (ObjectiveRules.virtual_collect_text_units/1). The short
+        text names the unit the step is done on, the full text the rest of the sentence too, so the short text's
+        creatures come first: "Jump through $m(creature=58900)" (Tresayne's Late Arrival 7759, objective 18016) is
+        done on the Eldan Energy Shards, which the capture never saw (they are shown only to a player on the quest);
+        the full text's Primal Capacitor (58867, captured) is what the shards charge. A text that says to kill the
+        unit ("Collect $vitem=1173 by killing $(creature=27743)", 18496) makes it a kill target."""
+        found = {}
+        for key in ('localizedTextIdShort', 'localizedTextIdFull'):
+            text = texts.get(str(o.get(key) or 0)) or ''
+            ids = [cid for cid in map(int, re.findall(r'\$[mp]?\(?creature=(\d+)', text)) if cid in creatures]
+            if ids:
+                found[key] = list(dict.fromkeys(ids))
+        ids = found.get('localizedTextIdShort') or found.get('localizedTextIdFull') or []
+        full = texts.get(str(o.get('localizedTextIdFull') or 0)) or ''
+        kill = re.search(r'\b(?:kill|killing|defeat|defeating|slay|slaying)\b', full, re.I)
+        return ('kill' if kill else 'activate'), ids
 
     def linked_vehicles(o):
         """Vehicles (Creature2 CreationTypeEnum 3 or 9 with a UnitVehicle) the objective's text names: boarding

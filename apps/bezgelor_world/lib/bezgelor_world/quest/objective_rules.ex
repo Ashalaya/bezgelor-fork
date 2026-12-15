@@ -1741,7 +1741,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         }
       end
 
-    named = MapSet.new(Enum.flat_map(objectives, &[&1.data, &1.target_group]))
+    # A VirtualCollect with no TargetGroup names its unit only in its text ("Jump through
+    # $m(creature=58900)", Tresayne's Late Arrival 7759, objective 18016: `data` is the virtual item).
+    named =
+      MapSet.new(
+        Enum.flat_map(objectives, &[&1.data, &1.target_group | virtual_collect_text_units(&1)])
+      )
 
     for creature <- Store.list(:creatures_full),
         id = Map.get(creature, :ID) || Map.get(creature, :id),
