@@ -2728,7 +2728,6 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp start(caster, spell4, request, unit, now, cast_id) do
     spell4 = with_activate_cast_time(spell4, request)
-    request = tool_aim(request, spell4)
 
     global_cooldown =
       case user_initiated?(request) && not ignores_global_cooldown?(request) &&
@@ -6080,15 +6079,6 @@ defmodule BezgelorWorld.Spell.Caster do
   @initial_primary_target 0x2
   @initial_caster 0x1
 
-  # A player's gathering tool (`tool_aim/2`): the caster (0x1) and the node (0x2) where it stands, so
-  # the tool's beam (a pickaxe's laser, a chainsaw's) is drawn to the node. Its primary target stays the
-  # caster: with the node named as primary target, the beam reached it but the client played the
-  # tool's hit reaction (Spell4Visual 13399, Default_Wound_D2U) on it at every pulse, and a dug-in
-  # node stood its crab up out of the ground (a community tester's report).
-  defp start_initial_positions(%{type: :player} = unit, %{tool_aim: {_, _, _} = position, target_id: target})
-       when is_integer(target) and target > 0,
-       do: aimed_initial_positions(unit, target, position)
-
   defp start_initial_positions(unit, request) do
     case aimed_at(unit, request) do
       nil ->
@@ -6142,15 +6132,6 @@ defmodule BezgelorWorld.Spell.Caster do
       %{unit_id: target, target_flags: @initial_primary_target, position: position, yaw: yaw(unit)}
     ]
   end
-
-  # Where a gathering tool's beam goes (`start_initial_positions/2`): the node's position, which the zone
-  # puts in a player's cast at a harvest node (`:tool_aim`), kept only for a tool's spell
-  # (Harvest.Tools.tool_spell?/1).
-  defp tool_aim(%{tool_aim: {_, _, _}} = request, spell4) do
-    if BezgelorWorld.Harvest.Tools.tool_spell?(spell4.id), do: request, else: Map.delete(request, :tool_aim)
-  end
-
-  defp tool_aim(request, _spell4), do: request
 
   # ServerSpellGo's InitialPositions: the caster (0x3), or for a player's cast at another unit
   # (`aimed_at/2`) the caster and that unit where it now stands.
