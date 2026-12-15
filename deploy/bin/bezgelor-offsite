@@ -1,30 +1,61 @@
 #!/usr/bin/env bash
-# Off-server copies of the Bezgelor database dumps, in a restic repository on an S3-compatible
-# object store (installed to /usr/local/sbin by deploy/provision.sh; run as root). The dumps are
-# made by bezgelor-backup; this tool copies them off the server. docs/deploy/README.md, "Backups".
+# Off-server copies of the Bezgelor database dumps, in a restic repository on a Storage Box reached by
+# SFTP over SSH, or on an S3-compatible object store, or on both while moving from one to the other
+# (installed to /usr/local/sbin by deploy/provision.sh; run as root). The dumps are made by
+# bezgelor-backup; this tool copies them off the server. docs/deploy/README.md, "Backups".
 #
 #   bezgelor-offsite init              create the repository (once; safe to run again)
 #   bezgelor-offsite put FILE          copy one dump, then apply the retention (bezgelor-backup runs this
-#                                      after each good dump, through BACKUP_COPY_COMMAND)
-#   bezgelor-offsite prune             keep 7 daily and 4 weekly snapshots per instance, delete the rest
+#                                      after each good dump, through BACKUP_COPY_COMMAND); with both
+#                                      backends set up it copies to both
+#   bezgelor-offsite prune             keep 7 daily, 4 weekly and 12 monthly snapshots per instance,
+#                                      delete the rest (dump snapshots only: those tagged bezgelor)
 #   bezgelor-offsite list              the snapshots, newest last
 #   bezgelor-offsite check             check the repository (reads a sample of the data)
 #   bezgelor-offsite fetch INSTANCE DIR  restore the newest dump of INSTANCE into DIR (mode 0700) and
 #                                      print its path, for bezgelor-backup restore
 #   bezgelor-offsite verify INSTANCE   fetch the newest dump into a scratch directory and restore it
 #                                      with bezgelor-backup verify: a tested restore
+#   bezgelor-offsite copy-from-s3      copy every snapshot of the S3 repository into the Storage Box one
+#                                      (creates it first if needed); snapshots already copied are
+#                                      skipped, so it is safe to run again. Needs both backends set up.
+#   bezgelor-offsite archive TAG FILE  copy one file off the server for good, as a snapshot tagged TAG
+#                                      (a lowercase name, never "bezgelor"): prune never forgets it
+#                                      (bezgelor-chat-archive runs this for each day of the chat log)
+#   bezgelor-offsite archive-list TAG  the snapshots tagged TAG, newest last
+#   bezgelor-offsite check-box         whether the Storage Box answers over SSH with this key and a
+#                                      known host key, and how many snapshots its repository holds
+#
+#   --backend s3|sftp (anywhere on the line) picks the repository. Without it every command uses the
+#   Storage Box when it is set up, else S3, except put, which writes to every backend set up.
 #
 # Encryption and deduplication are restic's: the repository password is the only key, so keep a
-# copy of it outside the server (a password manager). Losing it loses every copy.
+# copy of it outside the server (a password manager). Losing it loses every copy. Both repositories
+# use the same password file, so copy-from-s3 needs no second password.
 #
-# Settings: /etc/bezgelor/offsite.env (root:root, 0600), KEY=value lines:
-#   OFFSITE_S3_ENDPOINT   the object store's S3 API address, e.g. https://s3.example.net (TODO: vaults3)
+# Settings: /etc/bezgelor/offsite.env (root:root, 0600), KEY=value lines.
+# The Storage Box (SFTP):
+#   OFFSITE_SFTP_HOST     the box's host name (setting it turns this backend on)
+#   OFFSITE_SFTP_USER     the box's user
+#   OFFSITE_SFTP_PORT     the SSH port (default 22; a Hetzner Storage Box answers SFTP on 23)
+#   OFFSITE_SFTP_KEY      the private key authorised on the box (absolute path, readable by root only)
+#   OFFSITE_SFTP_PATH     the repository's directory on the box (default restic-bezgelor)
+#   OFFSITE_SFTP_KNOWN_HOSTS  optional known-hosts file holding the box's host key (default: root's
+#                         own). The host key is always checked (StrictHostKeyChecking=yes), never
+#                         learned on first use, so put it there before the first copy.
+#   The repository is sftp:USER@HOST:PATH, reached through
+#   ssh -p PORT -i KEY -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes
+#       [-o UserKnownHostsFile=FILE] USER@HOST -s sftp
+# The object store (S3), used alone when no OFFSITE_SFTP_HOST is set:
+#   OFFSITE_S3_ENDPOINT   the object store's S3 API address, e.g. https://s3.example.net
 #   OFFSITE_S3_BUCKET     the bucket (created by the operator in the store)
 #   OFFSITE_S3_PREFIX     optional path inside the bucket (default bezgelor)
-#   AWS_ACCESS_KEY_ID     the store's access key for this bucket (TODO: vaults3)
+#   AWS_ACCESS_KEY_ID     the store's access key for this bucket
 #   AWS_SECRET_ACCESS_KEY the matching secret
+#   The repository is s3:OFFSITE_S3_ENDPOINT/OFFSITE_S3_BUCKET/OFFSITE_S3_PREFIX.
+# Both:
 #   RESTIC_PASSWORD_FILE  the file with the repository password (default /etc/bezgelor/restic.pass)
-# The repository is s3:OFFSITE_S3_ENDPOINT/OFFSITE_S3_BUCKET/OFFSITE_S3_PREFIX.
+#   OFFSITE_KEEP_DAILY, OFFSITE_KEEP_WEEKLY, OFFSITE_KEEP_MONTHLY  the retention (default 7, 4, 12)
 #
 # Snapshots are grouped by host and by the instance's tag, so the retention applies to each
 # instance's dumps separately.
@@ -32,8 +63,7 @@ set -euo pipefail
 
 CONF_DIR="${CONF_DIR:-/etc/bezgelor}"
 RESTIC="${RESTIC:-restic}"
-KEEP_DAILY="${OFFSITE_KEEP_DAILY:-7}"
-KEEP_WEEKLY="${OFFSITE_KEEP_WEEKLY:-4}"
+SSH="${SSH:-ssh}"
 BEZGELOR_BACKUP="${BEZGELOR_BACKUP:-/usr/local/sbin/bezgelor-backup}"
 HOST_TAG="$(hostname -s 2>/dev/null || echo bezgelor)"
 
@@ -43,33 +73,139 @@ die() {
 }
 
 usage() {
-  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+  awk 'NR > 1 && /^# Settings/ { exit } NR > 1 && /^#/ { sub(/^# ?/, ""); print }' "$0"
   exit 2
 }
+
+# --backend may come anywhere on the line.
+BACKEND=""
+args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --backend)
+      [ $# -ge 2 ] || die "--backend needs s3 or sftp"
+      BACKEND="$2"
+      shift 2
+      ;;
+    --backend=*)
+      BACKEND="${1#--backend=}"
+      shift
+      ;;
+    *)
+      args+=("$1")
+      shift
+      ;;
+  esac
+done
+set -- ${args[@]+"${args[@]}"}
+case "$BACKEND" in
+  "" | s3 | sftp) ;;
+  *) die "--backend is s3 or sftp, not $BACKEND" ;;
+esac
 
 settings="$CONF_DIR/offsite.env"
 [ -f "$settings" ] || die "no $settings (see the header of this script and docs/deploy/production-go-live.md)"
 # shellcheck disable=SC1090
 . "$settings"
 
-: "${OFFSITE_S3_ENDPOINT:?set OFFSITE_S3_ENDPOINT in $settings}"
-: "${OFFSITE_S3_BUCKET:?set OFFSITE_S3_BUCKET in $settings}"
-: "${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID in $settings}"
-: "${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY in $settings}"
-OFFSITE_S3_PREFIX="${OFFSITE_S3_PREFIX:-bezgelor}"
+KEEP_DAILY="${OFFSITE_KEEP_DAILY:-7}"
+KEEP_WEEKLY="${OFFSITE_KEEP_WEEKLY:-4}"
+KEEP_MONTHLY="${OFFSITE_KEEP_MONTHLY:-12}"
+for keep in "$KEEP_DAILY" "$KEEP_WEEKLY" "$KEEP_MONTHLY"; do
+  [[ "$keep" =~ ^[0-9]{1,4}$ ]] || die "OFFSITE_KEEP_DAILY, _WEEKLY and _MONTHLY must be whole numbers"
+done
 RESTIC_PASSWORD_FILE="${RESTIC_PASSWORD_FILE:-$CONF_DIR/restic.pass}"
 
-case "$OFFSITE_S3_ENDPOINT" in
-  https://* | http://*) ;;
-  *) die "OFFSITE_S3_ENDPOINT must start with https:// (or http:// for a store on this network only)" ;;
-esac
-[[ "$OFFSITE_S3_BUCKET" =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]] || die "OFFSITE_S3_BUCKET is not a valid bucket name"
-[[ "$OFFSITE_S3_PREFIX" =~ ^[A-Za-z0-9_./-]+$ ]] || die "OFFSITE_S3_PREFIX has characters restic cannot use"
+# Which backends are set up. The Storage Box is on when its host is set. S3 is on when any of its
+# settings is present, or when the Storage Box is not set up (exactly as before the Storage Box).
+HAVE_SFTP=0
+[ -n "${OFFSITE_SFTP_HOST:-}" ] && HAVE_SFTP=1
+HAVE_S3=0
+if [ "$HAVE_SFTP" = 0 ] ||
+  [ -n "${OFFSITE_S3_ENDPOINT:-}${OFFSITE_S3_BUCKET:-}${AWS_ACCESS_KEY_ID:-}${AWS_SECRET_ACCESS_KEY:-}" ]; then
+  HAVE_S3=1
+fi
+
+if [ "$HAVE_S3" = 1 ]; then
+  : "${OFFSITE_S3_ENDPOINT:?set OFFSITE_S3_ENDPOINT in $settings}"
+  : "${OFFSITE_S3_BUCKET:?set OFFSITE_S3_BUCKET in $settings}"
+  : "${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID in $settings}"
+  : "${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY in $settings}"
+  OFFSITE_S3_PREFIX="${OFFSITE_S3_PREFIX:-bezgelor}"
+  case "$OFFSITE_S3_ENDPOINT" in
+    https://* | http://*) ;;
+    *) die "OFFSITE_S3_ENDPOINT must start with https:// (or http:// for a store on this network only)" ;;
+  esac
+  [[ "$OFFSITE_S3_BUCKET" =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]] || die "OFFSITE_S3_BUCKET is not a valid bucket name"
+  [[ "$OFFSITE_S3_PREFIX" =~ ^[A-Za-z0-9_./-]+$ ]] || die "OFFSITE_S3_PREFIX has characters restic cannot use"
+  S3_REPO="s3:$OFFSITE_S3_ENDPOINT/$OFFSITE_S3_BUCKET/$OFFSITE_S3_PREFIX"
+  export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+fi
+
+if [ "$HAVE_SFTP" = 1 ]; then
+  : "${OFFSITE_SFTP_USER:?set OFFSITE_SFTP_USER in $settings}"
+  : "${OFFSITE_SFTP_KEY:?set OFFSITE_SFTP_KEY in $settings (the private key authorised on the box)}"
+  OFFSITE_SFTP_PORT="${OFFSITE_SFTP_PORT:-22}"
+  OFFSITE_SFTP_PATH="${OFFSITE_SFTP_PATH:-restic-bezgelor}"
+  [[ "$OFFSITE_SFTP_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || die "OFFSITE_SFTP_HOST is not a host name"
+  [[ "$OFFSITE_SFTP_USER" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || die "OFFSITE_SFTP_USER is not a user name"
+  [[ "$OFFSITE_SFTP_PORT" =~ ^[0-9]{1,5}$ ]] && [ "$OFFSITE_SFTP_PORT" -ge 1 ] && [ "$OFFSITE_SFTP_PORT" -le 65535 ] ||
+    die "OFFSITE_SFTP_PORT is not a port number"
+  [[ "$OFFSITE_SFTP_PATH" =~ ^[A-Za-z0-9_./-]+$ ]] || die "OFFSITE_SFTP_PATH has characters restic cannot use"
+  # restic splits the ssh command at spaces, so the paths in it must have none.
+  [[ "$OFFSITE_SFTP_KEY" =~ ^/[A-Za-z0-9_./-]+$ ]] || die "OFFSITE_SFTP_KEY must be an absolute path without spaces"
+  [ -f "$OFFSITE_SFTP_KEY" ] && [ -r "$OFFSITE_SFTP_KEY" ] ||
+    die "OFFSITE_SFTP_KEY: no readable key file at $OFFSITE_SFTP_KEY"
+  SSH_OPTS=(-p "$OFFSITE_SFTP_PORT" -i "$OFFSITE_SFTP_KEY" -o IdentitiesOnly=yes -o BatchMode=yes
+    -o StrictHostKeyChecking=yes)
+  if [ -n "${OFFSITE_SFTP_KNOWN_HOSTS:-}" ]; then
+    [[ "$OFFSITE_SFTP_KNOWN_HOSTS" =~ ^/[A-Za-z0-9_./-]+$ ]] ||
+      die "OFFSITE_SFTP_KNOWN_HOSTS must be an absolute path without spaces"
+    [ -f "$OFFSITE_SFTP_KNOWN_HOSTS" ] && [ -r "$OFFSITE_SFTP_KNOWN_HOSTS" ] ||
+      die "OFFSITE_SFTP_KNOWN_HOSTS: no readable file at $OFFSITE_SFTP_KNOWN_HOSTS"
+    SSH_OPTS+=(-o "UserKnownHostsFile=$OFFSITE_SFTP_KNOWN_HOSTS")
+  fi
+  BOX="$OFFSITE_SFTP_USER@$OFFSITE_SFTP_HOST"
+  SFTP_REPO="sftp:$BOX:$OFFSITE_SFTP_PATH"
+  SFTP_COMMAND="ssh ${SSH_OPTS[*]} $BOX -s sftp"
+fi
+
 [ -r "$RESTIC_PASSWORD_FILE" ] || die "cannot read the repository password file $RESTIC_PASSWORD_FILE"
 command -v "$RESTIC" >/dev/null 2>&1 || die "restic is not installed (apt-get install restic)"
+export RESTIC_PASSWORD_FILE
 
-export RESTIC_REPOSITORY="s3:$OFFSITE_S3_ENDPOINT/$OFFSITE_S3_BUCKET/$OFFSITE_S3_PREFIX"
-export RESTIC_PASSWORD_FILE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+# Point restic at one backend: RESTIC_REPOSITORY, plus the ssh command for the Storage Box.
+RESTIC_OPTS=()
+use_backend() {
+  case "$1" in
+    sftp)
+      [ "$HAVE_SFTP" = 1 ] || die "the Storage Box is not set up (OFFSITE_SFTP_HOST in $settings)"
+      RESTIC_REPOSITORY="$SFTP_REPO"
+      RESTIC_OPTS=(-o "sftp.command=$SFTP_COMMAND")
+      ;;
+    s3)
+      [ "$HAVE_S3" = 1 ] || die "S3 is not set up (OFFSITE_S3_ENDPOINT in $settings)"
+      RESTIC_REPOSITORY="$S3_REPO"
+      RESTIC_OPTS=()
+      ;;
+  esac
+  export RESTIC_REPOSITORY
+}
+
+# restic SUBCOMMAND ARGS..., with the backend's options.
+r() {
+  local sub="$1"
+  shift
+  "$RESTIC" "$sub" ${RESTIC_OPTS[@]+"${RESTIC_OPTS[@]}"} "$@"
+}
+
+if [ -n "$BACKEND" ]; then
+  use_backend "$BACKEND"
+elif [ "$HAVE_SFTP" = 1 ]; then
+  use_backend sftp
+else
+  use_backend s3
+fi
 
 # The instance a dump belongs to: NAME in NAME-<UTC time>.dump (bezgelor-backup's file names).
 instance_of() {
@@ -79,20 +215,33 @@ instance_of() {
   printf '%s\n' "${BASH_REMATCH[1]}"
 }
 
+# A Storage Box repository made while S3 is set up takes S3's chunker parameters, so that
+# copy-from-s3 deduplicates against what it already holds.
 cmd_init() {
-  if "$RESTIC" cat config >/dev/null 2>&1; then
+  if r cat config >/dev/null 2>&1; then
     echo "repository $RESTIC_REPOSITORY already exists"
+  elif [ "$RESTIC_REPOSITORY" = "${SFTP_REPO:-}" ] && [ "$HAVE_S3" = 1 ]; then
+    r init --from-repo "$S3_REPO" --from-password-file "$RESTIC_PASSWORD_FILE" --copy-chunker-params
   else
-    "$RESTIC" init
+    r init
   fi
 }
 
-# Copy one dump, then apply the retention, so the repository never grows past it.
+# Copy one dump, then apply the retention, so the repository never grows past it. With both backends
+# set up and no --backend, each gets its own run (and its own retention); a failure of one does not
+# stop the other, and fails the whole.
 cmd_put() {
-  local file="${1:-}" instance
+  local file="${1:-}" instance b failed=""
   [ -n "$file" ] && [ -f "$file" ] || die "usage: bezgelor-offsite put FILE"
   instance="$(instance_of "$file")"
-  "$RESTIC" backup --host "$HOST_TAG" --tag bezgelor --tag "instance-$instance" "$file"
+  if [ -z "$BACKEND" ] && [ "$HAVE_SFTP" = 1 ] && [ "$HAVE_S3" = 1 ]; then
+    for b in sftp s3; do
+      "$0" --backend "$b" put "$file" || failed="$failed $b"
+    done
+    [ -z "$failed" ] || die "the copy to$failed failed (see above)"
+    return 0
+  fi
+  r backup --host "$HOST_TAG" --tag bezgelor --tag "instance-$instance" "$file"
   echo "copied $(basename "$file") off the server"
   cmd_prune
 }
@@ -103,22 +252,39 @@ cmd_fetch() {
   [[ "$instance" =~ ^[a-z][a-z0-9-]{0,30}$ ]] && [ -n "$target" ] || die "usage: bezgelor-offsite fetch INSTANCE DIR"
   install -d -m 0700 "$target"
   # restic's progress goes to stderr: stdout carries only the path of the dump.
-  "$RESTIC" restore latest --tag "instance-$instance" --target "$target" >&2
+  r restore latest --tag "instance-$instance" --target "$target" >&2
   dump="$(find "$target" -type f -name "$instance-*.dump" | sort | tail -n1)"
   [ -n "$dump" ] || die "the newest snapshot of $instance holds no dump"
   echo "$dump"
 }
 
 cmd_prune() {
-  "$RESTIC" forget --group-by host,tags --keep-daily "$KEEP_DAILY" --keep-weekly "$KEEP_WEEKLY" --prune
+  r forget --tag bezgelor --group-by host,tags --keep-daily "$KEEP_DAILY" --keep-weekly "$KEEP_WEEKLY" \
+    --keep-monthly "$KEEP_MONTHLY" --prune
+}
+
+# Copy FILE off the server as a snapshot tagged TAG and nothing else. Not a dump: no bezgelor or
+# instance- tag, so prune leaves it and fetch never restores it as a dump.
+cmd_archive() {
+  local tag="${1:-}" file="${2:-}"
+  [[ "$tag" =~ ^[a-z][a-z0-9-]{0,40}$ ]] && [ "$tag" != bezgelor ] && [[ "$tag" != instance-* ]] &&
+    [ -n "$file" ] && [ -f "$file" ] || die "usage: bezgelor-offsite archive TAG FILE"
+  r backup --host "$HOST_TAG" --tag "$tag" "$file"
+  echo "archived $(basename "$file") off the server ($tag)"
+}
+
+cmd_archive_list() {
+  local tag="${1:-}"
+  [[ "$tag" =~ ^[a-z][a-z0-9-]{0,40}$ ]] || die "usage: bezgelor-offsite archive-list TAG"
+  r snapshots --tag "$tag"
 }
 
 cmd_list() {
-  "$RESTIC" snapshots --tag bezgelor
+  r snapshots --tag bezgelor
 }
 
 cmd_check() {
-  "$RESTIC" check --read-data-subset=5%
+  r check --read-data-subset=5%
 }
 
 # Restore the newest snapshot of INSTANCE and check the dump it holds.
@@ -133,6 +299,33 @@ cmd_verify() {
   "$BEZGELOR_BACKUP" --instance "$instance" verify "$dump"
 }
 
+# Every snapshot of the S3 repository into the Storage Box one. restic copy skips the snapshots it
+# copied before, so running it again copies only what is new.
+cmd_copy_from_s3() {
+  [ "$HAVE_SFTP" = 1 ] && [ "$HAVE_S3" = 1 ] ||
+    die "copy-from-s3 needs both the Storage Box (OFFSITE_SFTP_*) and S3 (OFFSITE_S3_*) settings"
+  use_backend sftp
+  cmd_init
+  r copy --from-repo "$S3_REPO" --from-password-file "$RESTIC_PASSWORD_FILE"
+  echo "copied the S3 snapshots into $SFTP_REPO (those already there were skipped)"
+}
+
+# Can this server reach the box (key accepted, host key known)? How many snapshots does it hold?
+cmd_check_box() {
+  local rc=0 count
+  [ "$HAVE_SFTP" = 1 ] || die "the Storage Box is not set up (OFFSITE_SFTP_HOST in $settings)"
+  use_backend sftp
+  "$SSH" -o ConnectTimeout=15 "${SSH_OPTS[@]}" "$BOX" -s sftp </dev/null >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 0 ] || die "$BOX port $OFFSITE_SFTP_PORT is not reachable over SSH (exit $rc): the network, the key, or a host key missing from the known-hosts file"
+  echo "$BOX port $OFFSITE_SFTP_PORT: reachable (key accepted, host key known)"
+  if ! r cat config >/dev/null 2>&1; then
+    echo "no repository at $OFFSITE_SFTP_PATH yet (bezgelor-offsite init or copy-from-s3 creates it)"
+    return 0
+  fi
+  count="$(r snapshots --json | grep -o '"short_id"' | wc -l | tr -d ' ')"
+  echo "repository $OFFSITE_SFTP_PATH: $count snapshots"
+}
+
 case "${1:-}" in
   init) cmd_init ;;
   put) cmd_put "${2:-}" ;;
@@ -141,5 +334,9 @@ case "${1:-}" in
   check) cmd_check ;;
   fetch) cmd_fetch "${2:-}" "${3:-}" ;;
   verify) cmd_verify "${2:-}" ;;
+  copy-from-s3) cmd_copy_from_s3 ;;
+  check-box) cmd_check_box ;;
+  archive) cmd_archive "${2:-}" "${3:-}" ;;
+  archive-list) cmd_archive_list "${2:-}" ;;
   *) usage ;;
 esac

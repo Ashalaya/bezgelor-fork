@@ -45,6 +45,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       killed: MapSet.new(),
       defend_dead: MapSet.new(),
       started_at: now,
+      wave_at: now,
       next_wave_at: now + Holdout.initial_delay_ms(plan),
       mode: :initial_delay,
       done: false
@@ -242,7 +243,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
             do: {:spawn, creature, pos, own_level(%{tag: :wave, aggro: true}, creature)}
 
       boss = Holdout.boss_wave?(s.plan, s.wave)
-      s = %{s | wave: s.wave + 1, mode: :active}
+      s = %{s | wave: s.wave + 1, mode: :active, wave_at: now}
       more? = s.wave < count
       between = Holdout.between_waves_ms(s.plan)
       s = %{s | next_wave_at: if(more?, do: now + between, else: 0)}
@@ -257,7 +258,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
               {:packet, p,
                %ServerPathSoldierHoldOutNextWave{
                  path_soldier_event_id: s.plan.event,
-                 wave_index: s.wave,
+                 wave_index: wave_index(s),
                  is_boss: if(boss, do: 1, else: 0)
                }}
 
@@ -347,13 +348,38 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       unit_id: Map.get(args(ctx), :beacon) || 0,
       is_boss: if(Holdout.boss_wave?(s.plan, max(s.wave - 1, 0)) and s.wave > 0, do: 1, else: 0),
       mode: Holdout.mode(s.mode),
-      delay_time: max(s.next_wave_at - now, 0),
-      wave_index: s.wave,
+      delay_time: elapsed_ms(s, now),
+      wave_index: wave_index(s),
       max_defend_health: 0.0,
       max_auxiliary_health: 0.0,
       start_time_offset: max(now - s.started_at, 0)
     }
   end
+
+  # What the client reads in the status (WildStar64.exe; GitHub #1823, #1501). The handler
+  # 0x1406163a0 keeps `delay_time` as time already run, not time left: a timed kind in Active
+  # (PathSoldierEventType 2, 3, 6, 8: the 0x14c mask) takes `now - delay_time` as the clock's start,
+  # any other status takes `delay_time` as run at receipt (+4) from that moment (+8). Its
+  # `GetElapsedTime` (0x140682f40) is +4 - +8 + now, capped at `GetMaxTime` (0x140616b80): a timed
+  # kind's maxEventTime; else initialSpawnTime in InitialDelay, maxTimeBetweenWaves between waves,
+  # and from the last wave on (types 0, 1, 5) maxEventTime counted from `start_time_offset` instead.
+  # The window shows max - elapsed. So a timed holdout's run is since its start, matching the
+  # `:time_up` timer here; another kind's is since its last wave (or its start, before the first).
+  # Sending the time to the next wave restarted a timed holdout's clock at every wave and put its
+  # zero apart from the real end.
+  defp elapsed_ms(s, now) do
+    since =
+      if Holdout.timed?(s.plan) or s.wave == 0,
+        do: s.started_at,
+        else: Map.get(s, :wave_at, s.started_at)
+
+    max(now - since, 0)
+  end
+
+  # `wave_index` is the index of the last wave released, from 0: the client counts the
+  # PathSoldierEventWave indexes up to it for `GetWavesReleased` (0x140616cf0) and for "last wave"
+  # (equal to the event's wave count, +0x90). Sent as the count it made the last wave come one early.
+  defp wave_index(s), do: max(s.wave - 1, 0)
 
   defp offset({x, y, z}, d), do: {x + d, y, z}
 

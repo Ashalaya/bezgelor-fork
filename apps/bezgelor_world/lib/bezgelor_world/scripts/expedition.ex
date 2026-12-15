@@ -43,7 +43,9 @@ defmodule BezgelorWorld.Scripts.Expedition do
           |> put_unless_nil(:display_info, s.display_info)
           |> put_unless_nil(:outfit_info, s.outfit_info)
           |> put_unless_nil(:faction, s.faction1)
-          |> put_unless_nil(:level, level)
+          # a spawn's own level wins over the instance's (Fragment Zero's eggs: Creature2 level 1), as in the
+          # standing spawns (Zone.InstanceHooks.spawn_def/2)
+          |> put_unless_nil(:level, s.level || level)
           |> put_unless_nil(:quest_checklist_idx, Map.get(s, :quest_checklist_idx))
           |> put_unless_nil(:active_prop_id, Map.get(s, :active_prop_id))
           |> put_unless_nil(:stand_state, Map.get(s, :stand_state))

@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Group.ZoneHooksTest do
-  # Uses the application's Group.Manager (membership comes from its ETS table).
-  use ExUnit.Case, async: false
-  @moduletag :no_client_data
+  # Uses the application's Group.Manager (membership comes from its ETS table). Group.Manager.request/2
+  # asks Moderation.shadowed?, which looks the account up in the database when Presence has none.
+  use BezgelorDb.DataCase
+  @moduletag no_client_data: :database
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorWorld.Group.{Manager, ZoneHooks}

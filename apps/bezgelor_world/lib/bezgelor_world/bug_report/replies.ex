@@ -13,7 +13,7 @@ defmodule BezgelorWorld.BugReport.Replies do
 
   alias BezgelorCore.Realm
   alias BezgelorDb.Schema.BugReport
-  alias BezgelorWorld.BugReport.Categories
+  alias BezgelorWorld.BugReport.{Categories, Challenges}
 
   require Logger
 
@@ -65,6 +65,9 @@ defmodule BezgelorWorld.BugReport.Replies do
     body = if note in [nil, ""], do: body, else: body <> "\n\n" <> note
     {subject, body}
   end
+
+  defp about(%BugReport{context: %{"challenge" => %{} = c}}),
+    do: "the challenge \"#{Challenges.label(c)}\""
 
   defp about(%BugReport{context: ctx, area: area}) do
     case get_in(ctx || %{}, ["quest", "title"]) do

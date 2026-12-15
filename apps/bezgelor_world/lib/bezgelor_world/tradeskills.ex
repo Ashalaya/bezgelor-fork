@@ -354,8 +354,10 @@ defmodule BezgelorWorld.Tradeskills do
   end
 
   @doc """
-  Hand the character's tradeskill tiers (`tiers/1`) to its progression tracker, which keeps them in
-  its player facts (`BezgelorWorld.Progress.PlayerCache`) for the Prerequisite type 19 checks: a quest
+  Hand the character's tradeskill tiers (`tiers/1`) to its progression tracker. It keeps them in
+  its player facts (`BezgelorWorld.Progress.PlayerCache`) for the Prerequisite type 19 checks, and counts
+  every tier they reach as a TradeskillTier reached (achievement type 37), so a tier the character
+  already holds completes its achievement (`BezgelorWorld.Progress.Engine`). A quest
   accept reads them there. "Beginner Tailor Materials" (10296, Tailor Wildspring in Thayd) needs
   Tailor tier 1 (prerequisite 8860, TradeskillTier 66). Before this ran at world entry and after a
   tradeskill was learned, granted or gained a tier, the facts held no tiers (only a salvage sent
