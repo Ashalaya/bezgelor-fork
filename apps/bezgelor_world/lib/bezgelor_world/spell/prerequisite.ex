@@ -1325,7 +1325,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # progress has the bit of the unit's QuestChecklistIdx (+0x35f8, below 32) set. NotEqual is
   # the negation. A Signal Flare of "Lighting the Way" stops offering itself once lit
   # (11686). Reads the player's `:quests` and the other unit's `:quest_checklist_idx`.
-  defp condition_met?({@type_checklist_unit, comparison, quest_id, index}, unit) do
+  # A unit's own gate is asked with `:checklist_idx` instead (Zone.VisibilityGates): that is the
+  # QuestChecklistBit clause below.
+  defp condition_met?({@type_checklist_unit, comparison, quest_id, index}, unit)
+       when not is_map_key(unit, :checklist_idx) do
     other = Map.get(unit, :prerequisite_other_unit)
 
     cond do
