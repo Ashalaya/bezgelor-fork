@@ -326,6 +326,17 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @doc """
+  `leave_status/2` for the player `connection` entered: `:error` when a newer
+  connection has entered the zone as the same player since (the player is back in
+  the game before the server saw the closed game's connection drop), which stays.
+  """
+  @spec leave_status({non_neg_integer(), instance_id()}, non_neg_integer(), pid()) ::
+          {:ok, Entity.t(), boolean()} | :error
+  def leave_status({zone_id, instance_id}, guid, connection) do
+    GenServer.call(via_tuple(zone_id, instance_id), {:leave_status, guid, connection}, @call_timeout)
+  end
+
+  @doc """
   A player cast an ability (resolved to its Spell4Base id and tier by the
   connection). Non-blocking; results go to the players as spell packets.
   """
@@ -2879,6 +2890,13 @@ defmodule BezgelorWorld.Zone.Instance do
     case handle_call({:leave_status, guid}, from, state) do
       {:reply, {:ok, entity, _airborne}, state} -> {:reply, {:ok, entity}, state}
       other -> other
+    end
+  end
+
+  def handle_call({:leave_status, guid, connection}, from, state) do
+    case state.player_info[guid] do
+      %{connection: other} when other != connection -> {:reply, :error, state}
+      _ -> handle_call({:leave_status, guid}, from, state)
     end
   end
 

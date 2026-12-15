@@ -16,13 +16,11 @@ defmodule BezgelorWorld.Lore.TrackerLoreTest do
   defp character,
     do: %{id: @character_id, name: "Reader", level: 3, race: 1, class: 1, faction_id: 167, active_path: 0, world_id: 426, world_zone_id: 35}
 
-  defp fake_connection do
-    test = self()
-
+  defp fake_connection(test \\ self(), tag \\ :sent) do
     spawn(fn ->
       loop = fn loop ->
         receive do
-          {:"$gen_cast", {:send_packet, opcode, data}} -> send(test, {:sent, opcode, data})
+          {:"$gen_cast", {:send_packet, opcode, data}} -> send(test, {tag, opcode, data})
         end
 
         loop.(loop)
@@ -75,6 +73,31 @@ defmodule BezgelorWorld.Lore.TrackerLoreTest do
     assert {:ok, 1, _} = BezgelorProtocol.PacketReader.read_bits(BezgelorProtocol.PacketReader.new(list), 32)
     assert_receive {:sent, :server_galactic_archive_update, _}, 1_000
     assert_receive {:sent, :server_zone_map, <<1, 0, 0, 0, _::binary>>}, 1_000
+  end
+
+  test "a new connection takes the tracker over; the old one's logout leaves it running", %{conn: old} do
+    {:ok, pid} = Progress.start_tracker(old, character())
+    Progress.publish(@character_id, {:position, @pod})
+    Progress.state(@character_id)
+    flush()
+
+    # Back in the game on a new connection before the old one dropped.
+    new = fake_connection(self(), :new)
+    assert {:ok, ^pid} = Progress.start_tracker(new, character())
+    Progress.send_initial(@character_id)
+    assert_receive {:new, :server_zone_map, <<1, 0, 0, 0, _::binary>>}, 1_000
+    refute_receive {:sent, :server_zone_map, _}, 200
+
+    # The old connection leaves the world: the tracker is the new one's and stays.
+    assert :ok = Progress.stop(@character_id, old)
+    assert Progress.whereis(@character_id) == pid
+    Process.exit(old, :kill)
+    Process.sleep(50)
+    assert Progress.whereis(@character_id) == pid
+
+    # The new connection leaves: it stops.
+    assert :ok = Progress.stop(@character_id, new)
+    assert Progress.whereis(@character_id) == nil
   end
 
   test "movement and zone entry are saved", %{conn: conn} do
