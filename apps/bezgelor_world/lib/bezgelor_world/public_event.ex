@@ -1481,7 +1481,19 @@ defmodule BezgelorWorld.PublicEvent do
         e.objectives
         |> Map.values()
         |> Enum.sort_by(&{&1.def.display_order, &1.id})
-        |> Enum.map(&%{id: &1.id, status: &1.status, count: &1.count, required: required(&1), owner: Map.get(&1, :owner), type: &1.def.type, category: &1.def.category}),
+        |> Enum.map(
+          &%{
+            id: &1.id,
+            status: &1.status,
+            count: &1.count,
+            required: required(&1),
+            owner: Map.get(&1, :owner),
+            type: &1.def.type,
+            category: &1.def.category,
+            # a checklist objective's entries done, by their own bits (`credit/6`): 0 where none had one
+            entries: Map.get(&1, :entries, 0)
+          }
+        ),
       contributions: Map.new(e.participants, fn {cid, p} -> {cid, trunc(Map.get(p.stats, :contributions, 0))} end),
       medals: if(e.status == :success, do: Map.new(e.participants, fn {cid, p} -> {cid, medal_tier(e, trunc(Map.get(p.stats, :contributions, 0)))} end), else: %{}),
       bonus:

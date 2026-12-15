@@ -356,6 +356,8 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     BossWire.assert_created(seen, [56_572], "Splattering Slime's landing")
     BossWire.assert_hurt(seen, p_guid, group, "the Cyclopean Parasite", BossWire.autos(@parasite))
 
+    # (the six Lumbering Parasites of the way back, 229, are a main objective too: counted here, not fought)
+    advance(zone, 229, 6)
     advance(zone, 4699, 6)
 
     for c <- GroupRun.alive(zone, @parasite),
