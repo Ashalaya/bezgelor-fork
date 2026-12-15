@@ -1,10 +1,11 @@
 defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
   @moduledoc """
-  Scientist scan missions whose targets the tables do not name were given creatures by a name guess
-  (`tools/tbl_extractor/path_mission_targets.py`), and some creatures a mission counted on retail were
-  left out: "BIOLOGY: Skeech Physiology" (648) did not count the Coldburrow Xenobreeder (36884).
-  Jabbithole recorded each mission's creatures; `scan_targets_reference.json`
-  (`tools/ground_truth/jabbithole_scan_targets.py`) adds them, and a mission keeps every target it had.
+  Scientist scan missions have an archived list of their targets: the creatures Jabbithole's database
+  recorded for each mission (`scan_targets_reference.json`, `tools/ground_truth/jabbithole_scan_targets.py`).
+  Where every creature on it spawns in our data, the archived list is the mission's list, exactly; the name
+  guess of `tools/tbl_extractor/path_mission_targets.py` is kept only where it is not. Before, the guess was
+  always counted, so Moodie Mojo (1725) counted any Moodie object, and "BIOLOGY: Skeech Physiology" (648) did
+  not count the Coldburrow Xenobreeder (36884), which the archive names and no spawn in our data places.
   """
   use ExUnit.Case, async: true
 
@@ -16,36 +17,45 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
       |> File.read!()
       |> Jason.decode!()
 
-  test "Skeech Physiology counts the Coldburrow Xenobreeder, and the Skeech it counted before" do
+  test "Skeech Physiology counts the Coldburrow Xenobreeder (36884) and the Skeech it counted before" do
+    # 36884 has no spawn in our data, so this mission keeps its name guess and gains the archived creature
     targets = Paths.scan_targets(648)
     assert 36_884 in targets
-
-    assert Enum.all?(
-             file("path_mission_targets.json")["scans"]["648"]["creatures"],
-             &(&1 in targets)
-           )
-
+    assert 11_067 in targets
     assert 36_884 in Paths.scan_reference(648)
   end
 
-  test "every mission keeps its derived targets and gains the recorded ones" do
-    derived = file("path_mission_targets.json")["scans"]
-    reference = file("scan_targets_reference.json")
+  test "an archived list is the mission's list, exactly" do
+    archived =
+      for {mission, _} <- file("scan_targets_reference.json")["missions"],
+          id = String.to_integer(mission),
+          Paths.scan_basis(id) == "reference (Jabbithole archive)",
+          do: id
 
-    assert reference["provenance"] == "reference"
+    assert length(archived) > 100
 
-    for {mission, entry} <- derived do
-      targets = MapSet.new(Paths.scan_targets(String.to_integer(mission)))
-      recorded = get_in(reference, ["missions", mission, "creatures"]) || []
-
-      assert MapSet.subset?(MapSet.new(entry["creatures"]), targets),
-             "mission #{mission} lost a target"
-
-      assert MapSet.subset?(MapSet.new(recorded), targets),
-             "mission #{mission} misses a recorded target"
+    for id <- archived do
+      assert Enum.sort(Paths.scan_targets(id)) == Enum.sort(Paths.scan_reference(id)),
+             "mission #{id} does not count its archived list"
     end
+  end
 
-    for mission <- Map.keys(reference["missions"]), do: assert(Map.has_key?(derived, mission))
+  test "Moodie Mojo (1725) counts the Darkloam Totem its archive names, not the Moodie objects" do
+    assert Paths.scan_targets(1725) == [31_161]
+    assert Paths.scan_basis(1725) == "reference (Jabbithole archive)"
+  end
+
+  test "a mission whose archive is not used keeps its derived targets and gains the archived ones" do
+    derived = file("path_mission_targets.json")["scans"]
+
+    for {mission, entry} <- file("scan_targets_reference.json")["missions"],
+        Map.has_key?(derived, mission),
+        id = String.to_integer(mission),
+        Paths.scan_basis(id) != "reference (Jabbithole archive)" do
+      targets = MapSet.new(Paths.scan_targets(id))
+      assert MapSet.subset?(MapSet.new(derived[mission]["creatures"]), targets), "mission #{mission} lost a target"
+      assert MapSet.subset?(MapSet.new(entry["creatures"]), targets), "mission #{mission} misses a recorded target"
+    end
   end
 
   test "the file holds ids only: no creature names are carried" do

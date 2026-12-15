@@ -325,6 +325,15 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Scientist.scan_step(checklist, p, target) == {:bit, 1}
     end
 
+    test "Moodie Mojo (1725) counts a Darkloam Totem scan, not a Moodie drum, mask or corpse" do
+      mojo = row(1725)
+      assert Scientist.scan_step(mojo, Missions.new(mojo), 31_161) == {:add, 20}
+
+      for moodie <- [30_671, 30_808, 30_992, 31_017, 73_092, 73_093] do
+        assert Scientist.scan_step(mojo, Missions.new(mojo), moodie) == nil, "creature #{moodie}"
+      end
+    end
+
     test "datacube discovery counts the zone's datacubes held by creatures" do
       cubes = Scientist.zone_datacubes(6)
       assert length(cubes) == 15
