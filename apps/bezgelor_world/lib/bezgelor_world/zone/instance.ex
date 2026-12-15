@@ -8839,6 +8839,7 @@ defmodule BezgelorWorld.Zone.Instance do
     cond do
       ObjectiveRules.scenery_object?(creature_id) or
         ObjectiveRules.touch_collectable?(creature_id) or
+        ObjectiveRules.gathered_unit?(creature_id) or
         ObjectiveRules.tower_loftite_crystal?(creature_id) or
           ObjectiveRules.stand_in_pickup?(creature_id) ->
         hide_spent_unit(state, guid, unit_id)

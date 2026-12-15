@@ -174,6 +174,16 @@ defmodule BezgelorWorld.Quest.InertStepsTest do
     # "Gather $m(creature=65425)" in both cities; Thayd's Will o' Whims are 65430.
     assert ObjectiveRules.approach_unit?(65_425)
     assert ObjectiveRules.approach_unit?(65_430)
+
+    # The units gathered by coming up to them: these, the Harmonious Essences of 9527, the Fresh Sourhive Honey of
+    # 9531 and the Failed Deliveries of 10432 (none of those three stands in a world yet).
+    assert Enum.sort(ObjectiveRules.inert_steps().gathered) == [
+             61_828,
+             62_288,
+             65_425,
+             65_430,
+             72_283
+           ]
   end
 
   test "the column: a click's reach past the unit's own hit radius, as tall as the unit" do

@@ -4884,6 +4884,27 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   could not be hurt before. Walkers of other factions are unchanged. Basis: ours; the client shows a 219 unit
   as neutral, so it may still offer the attack. Switch: `config :bezgelor_world, :escorts_protected, false`.
   Where: `faction.ex` `protected_escort?/1`. Status: designed.
+- **Checklists of units the client offers nothing on are done by walking up to each** (GitHub #1199, "Tourist
+  Trap" 9056, level 50). The rule of "Steps on units the client offers nothing on" above, for ActivateTargetGroupChecklist (14) steps of any level: when every unit
+  of the step's TargetGroup offers nothing, entering the unit's column (hit radius + 4 m) sets that unit's bit. No
+  level limit, since a checklist counts the very unit. Not for a step whose full text begins with "Use" (a tool does
+  it: 4670, 4675, 4743, 7782), a hidden step (a script counts it: 6673, 6878, 8785), a step with no text, or any step
+  another rule does (jumping through: 9073, 10520, 10523). Of the client's quests only 16307 of 9056 is left: the
+  five Tourist Traps 52632. Retail had the player escort Grandpa Oda (52623) and Granny Ness (52624) past them; no
+  client table or capture holds the walk, so the couple stay at their spot and the player visits the five places alone.
+  Basis: guess (the escort is not built). Where: `quest/objective_rules.ex` `inert_step?/2`. Test:
+  `zone/daily_quest_units_test.exs`, `quest/inert_steps_test.exs`. Status: designed, not yet checked in the client.
+- **Will o' Whims are gathered by coming up to them** (GitHub #1194, "Terror in the Sky" 9686 and 9687, level 15).
+  The whims have no activate spell or prompt, so a client sends nothing for one. Of the two rules we have for such
+  units, jumping through (3 m, for texts that say "through") and walking up (5 m), the walk-up applies: the text only says
+  "Gather". Two things kept it from them: 9686's text names the other city's creature of the same name, which read as a
+  tool, and the whims counted as units to fight, only because the kill of such a step's unit counts too. A step that says
+  to gather or collect now accepts a namesake of its unit, and a Friendly To All (219) unit with nothing to use. Killing
+  one still counts, as before. A unit of a walk-up step that says to gather or
+  collect goes from that player's view once counted, as a Whimfiber does (also 61828 of 9527, 62288 of 9531 and 72283 of
+  10432, which stand in no world yet). Basis: guess (how retail took one is not in the client tables). Where:
+  `quest/objective_rules.ex` `tool_named?/2`, `gathered_unit?/1`; `zone/instance.ex` `passed_unit_spent/5`. Status:
+  designed, not yet checked in the client.
 - **Coldburrow Cavern prisoners** (2026-12-01, reports 73, 81, 223; quest 3668, objective 4745): the three top-up
   Imprisoned Survivors stand 1.5 m from captured units (Skeech Scratcher 11910, Xenobite 15728, Xenobite Egg 12836)
   at their height, not on the 12 m ring round marker 8858, whose units players found inside the cave walls. Where:
@@ -5091,6 +5112,17 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   Greenbreath (67980, 4.2 m over the terrain at 3725 -1727) and the other units of the area 0.7 to 1.5 m over it are not
   moved. The Festive Drinks Menu (68354) is a journal object (datacube volume 391, "JRNL - Shades Eve - Festive Drinks
   Menu"): opening a lore page is what it does. Status: designed (moves), derived (heights).
+- **"Terror in the Sky" (9686, 9687) and "Assemble Your Crew" (9318, 9323) have their units** (GitHub #1194, #1210).
+  All four repeat daily, so no rule placed them: they join `PLACED_REPEATABLES`, and the level 50 pair of The Defile
+  joins `EXTRA_QUESTS` (world 1061), which is no levelling zone. Terror in the Sky: eight Will o' Whims 65430 at the Arborian
+  Gardens markers 47585-47587 and eight 65425 at the Legion's Way markers 47185-47188, and Sergeant Akida 65409 (giver and
+  receiver, never captured) at 9687's receiver location 47588. Assemble Your Crew: six Crisis Crew (56969, 56971-56975)
+  and eight Striketeam (56976-56981) at the Havoc's Threshold markers 44019-44022; the twins share them, one side
+  rescues whom the other kills. Units respawn after 60 s, as all designed targets do. The markers are areas 70 to 155 m
+  in radius and the units stand on the usual ring of at most 12 m round the centre, on the terrain where the centre is off
+  it (`TERRAIN_MARKERS` 47586, 47186, 47187, 44019, 44021). The quest text ties Assemble Your Crew to the "Siege of
+  the Lightspire" public event (528), which the server does not run: its units stand all the time, as the whims do
+  outside Shade's Eve. Status: designed (positions on the ring, standing all the time), derived (markers).
 - **The Deathwood Ranch chain is not placed** (2026-11-04, bez-krfn): quests 4626, 4629, 4638-4640, 4645,
   4647-4649, 4651 and 4652 (Mammy and Pappy Yockum 17035/17044, Omah Verris 17036, the Wounded Farmhand 17031 and the
   test creature 17422) have every receiver location and objective marker in World 825,

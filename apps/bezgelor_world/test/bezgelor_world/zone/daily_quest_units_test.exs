@@ -79,8 +79,8 @@ defmodule BezgelorWorld.Zone.DailyQuestUnitsTest do
         walk(zone, guid, beside(trap.entity.position, 15.0), beside(trap.entity.position, 2.0))
         # Standing at a trap that is checked checks nothing more.
         walk(zone, guid, beside(trap.entity.position, 2.0), beside(trap.entity.position, 1.0))
-        [progress] = objectives(id, 9056)
-        assert progress |> Integer.digits(2) |> Enum.sum() == n, "trap #{n}: progress #{progress}"
+        # (kept as a count; the client is sent the mask of the traps' bits)
+        assert objectives(id, 9056) == [n], "trap #{n}"
         assert state(id, 9056) == if(n == 5, do: @achieved, else: @accepted)
       end
     end
