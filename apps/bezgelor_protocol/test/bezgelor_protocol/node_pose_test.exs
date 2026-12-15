@@ -10,7 +10,7 @@ defmodule BezgelorProtocol.NodePoseTest do
   @guid 0x4000_0010
   @stand_state 12
 
-  defp node(creature_id, entity_type \\ 5) do
+  defp harvest_node(creature_id, entity_type \\ 5) do
     position = {3606.116, -844.536, -2145.469}
 
     %{
@@ -56,7 +56,7 @@ defmodule BezgelorProtocol.NodePoseTest do
   end
 
   test "an Iron Node is created dug in: StandState 7, then Emotes 80 (Default_Cast_Burrow_Loop)" do
-    iron = node(18_563)
+    iron = harvest_node(18_563)
     assert stand_state(iron) == {@stand_state, 2, 7}
     assert pose_packets(iron) == [{@guid, 7, 80}]
   end
@@ -64,25 +64,25 @@ defmodule BezgelorProtocol.NodePoseTest do
   test "ore and relic nodes of every tier sit dug in, also the underground Iron Node" do
     # Titanium, Platinum, Xenocite, Galactium, Standard Relic Node, Kinetic Relic Node
     for id <- [24_518, 20_408, 24_681, 32_041, 32_043, 26_369, 31_816] do
-      assert pose_packets(node(id)) == [{@guid, 7, 80}], "creature #{id}"
+      assert pose_packets(harvest_node(id)) == [{@guid, 7, 80}], "creature #{id}"
     end
   end
 
   test "an Active Relic Node, an Ore Wurm and a plant keep their own pose" do
     # (their models have no Default_Cast_Burrow_Loop)
     for id <- [26_456, 22_763, 23_294] do
-      assert stand_state(node(id)) == nil, "creature #{id}"
-      assert pose_packets(node(id)) == [], "creature #{id}"
+      assert stand_state(harvest_node(id)) == nil, "creature #{id}"
+      assert pose_packets(harvest_node(id)) == [], "creature #{id}"
     end
   end
 
   test "only a harvest unit: the same creature as another entity type is left alone" do
-    assert stand_state(node(18_563, 0)) == nil
-    assert pose_packets(node(18_563, 0)) == []
+    assert stand_state(harvest_node(18_563, 0)) == nil
+    assert pose_packets(harvest_node(18_563, 0)) == []
   end
 
   test "a node killed in view is not sent the pose" do
-    iron = node(18_563)
+    iron = harvest_node(18_563)
     dead = %{iron | ai: %{iron.ai | state: :dead}}
     assert pose_packets(dead) == []
   end
