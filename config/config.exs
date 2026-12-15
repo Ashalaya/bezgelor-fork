@@ -279,12 +279,7 @@ config :bezgelor_world,
   # on the surface when the mission's event has ended (BezgelorWorld.Scripts.Shiphand.exit_ship/1); the client has
   # the object but no spawn of it survives, so the place is ours. Designed. FRAGMENT_ZERO_EXIT overrides it at the
   # start (config/runtime.exs). false: no exit ship (`/c leave` still works).
-  fragment_zero_exit: true,
-  # The Dominion units of "An All-Consuming Passion" (8818) at Fezar's marker (designed_spawns.json, switch
-  # fezar_units; BezgelorWorld.DesignedSpawns). Off: the Loving Mutation among them is a hostile level 25
-  # boss with no visibility gate and would stand 2.5 m from Fezar for everyone; the units placed for the
-  # Exile twin stand 90 m away. true: stand them at Fezar. Designed, not checked in a client.
-  fezar_units: false
+  fragment_zero_exit: true
 
 # Loot rates and rules: any key of BezgelorWorld.Loot.Config.defaults/0 (tiers
 # merge per tier and key); documented in docs/design/designed-values.md (Loot).

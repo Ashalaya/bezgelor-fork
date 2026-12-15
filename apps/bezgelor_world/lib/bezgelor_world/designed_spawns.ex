@@ -37,8 +37,9 @@ defmodule BezgelorWorld.DesignedSpawns do
   #     or table places it). `config :bezgelor_world, museum_displays: false` takes the displays out; the pedestals stay.
   #   * fezar_units: the Dominion units of "An All-Consuming Passion" (8818), stood at the quest's own markers
   #     (Fezar's, and the kill marker) where the rules had found the creatures already placed beside the Exile twin
-  #     8806 (#969). Off in config/config.exs: the Loving Mutation is a hostile level 25 boss with no visibility
-  #     gate and would stand 2.5 m from Fezar for every player. `config :bezgelor_world, fezar_units: true` adds them.
+  #     8806 (#969). The Loving Mutation among them is shown only on the quests' kill step
+  #     (`Zone.VisibilityGates`), so it no longer stands beside Fezar for every player. `config :bezgelor_world,
+  #     fezar_units: false` takes them away again.
   #     The quest ability and the reunion step of both quests are `lure_recording` (`Quest.ZoneAbilities`).
   @switches %{
     "fezar_units" => :fezar_units,

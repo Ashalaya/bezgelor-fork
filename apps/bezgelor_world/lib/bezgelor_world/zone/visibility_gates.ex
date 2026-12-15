@@ -134,6 +134,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       while the kill is the player's current step: the attack comes when the player has fallen back. No other
       spawn has these creatures. `step_gates_off: [17359, ...]` turns each off.
 
+    * 46525, the Loving Mutation of "An All-Consuming Passion" (Exile 8806, Dominion 8818, #969): what the
+      Dazed Mutation becomes once she has devoured her mate ("Once there, she lovingly devoured him before
+      mutating again and turning on you", the quest's summary, text 427048), the target of the kill step
+      (index 3, 15817 / 15827) after the reunion. Its row has no visibility prerequisite, and its designed
+      spawns stood beside Varill Goldwood and Fezar from the start, a hostile level 25 unit in front of every
+      player who came by. One creature serves both quests, so its gate is either quest's kill
+      step (`{:any, gates}`). `config :bezgelor_world, step_gates_off: [46525]` turns it off.
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -193,7 +201,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     22_313 => {:objective_active, 4733, 1},
     22_318 => {:objective_active, 4733, 1},
     # The construction of Horizon's teleporter: from the wait (13760, index 4) on.
-    36_601 => {:from_step, 6959, 4}
+    36_601 => {:from_step, 6959, 4},
+    # The Loving Mutation of An All-Consuming Passion: on the kill step of either quest (#969).
+    46_525 => {:any, [{:objective_active, 8806, 3}, {:objective_active, 8818, 3}]}
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]
@@ -207,6 +217,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           | {:from_step, non_neg_integer(), non_neg_integer()}
           | {:all_completed, [non_neg_integer()]}
           | {:not, non_neg_integer() | {:all_completed, [non_neg_integer()]}}
+          | {:any, [gate()]}
 
   @doc "Is `creature_id` a unit with a designed gate (`@designed` in the moduledoc)?"
   @spec designed?(non_neg_integer() | nil) :: boolean()
@@ -529,6 +540,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @spec shown?(gate(), struct()) :: boolean()
   # The earlier copy of a unit, shown while the later copy's prerequisite is not met.
   def shown?({:not, prerequisite}, log), do: not shown?(prerequisite, log)
+
+  # One creature for the twin quests of the two factions: shown when either gate is met.
+  def shown?({:any, gates}, log), do: Enum.any?(gates, &shown?(&1, log))
 
   def shown?({:objective_active, quest_id, index}, log),
     do: match?(%QuestLog{}, log) and QuestLog.objective_active?(log, quest_id, index)
