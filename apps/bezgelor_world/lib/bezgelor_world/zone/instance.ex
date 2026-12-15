@@ -4213,6 +4213,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # visual in ItemSlot.Mount (`Mounts.pilot_visual/1`), kept in the player's visual set while it rides (NexusForever
   # MountEntity.OnPassengerAdd, AddVisual; WorldEntity.BuildEntityCreatePacket sends the set), so a player who
   # comes into view of a rider sees the board under them (issue 1817).
+  # A DisguiseOutfit it wears is worn in the create too (Zone.OutfitAuras).
   defp player_create_packet(entity, character, info) do
     packet =
       character

@@ -2200,10 +2200,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         # its entity type, display and outfit.
         # `active_prop_id`: the prop of the client's own map the unit stands for (a door's gate,
         # ServerEntityCreate's WorldPlacement type 1); the client draws and animates that prop as the unit.
+        # `keep_height`: sent at its own height (a console on a wall), not set down on the terrain.
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :keep_height])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.

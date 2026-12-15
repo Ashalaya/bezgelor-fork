@@ -46,6 +46,8 @@ defmodule BezgelorWorld.Scripts.Expedition do
           # a spawn's own level wins over the instance's (Fragment Zero's eggs: Creature2 level 1), as in the
           # standing spawns (Zone.InstanceHooks.spawn_def/2)
           |> put_unless_nil(:level, s.level || level)
+          # (a console on a wall, sent at its own height: the client would set it on the floor)
+          |> then(&if(s.keep_height, do: Map.put(&1, :keep_height, true), else: &1))
 
         {:spawn, s.creature_id, s.position, opts}
       end

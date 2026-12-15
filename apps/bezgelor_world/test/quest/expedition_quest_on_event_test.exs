@@ -53,7 +53,27 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
     test "blast radius: the in-instance expedition quests whose step has no place in the event's world" do
       # Infestation (10127, event 95: marker 16586 in world 51) and Space Madness (10128, event 390: no marker) are the
       # same shape; Deep Space Exploration's steps (10130, 10131) have markers in the instance's world 2188 and stay places.
-      assert ObjectiveRules.event_success_objectives() == %{19_344 => 680, 19_346 => 95, 19_348 => 390}
+      assert ObjectiveRules.event_success_objectives() == %{
+               19_343 => 108,
+               19_344 => 680,
+               19_346 => 95,
+               19_348 => 390
+             }
+    end
+  end
+
+  # "Expedition: Outpost M-13" (10125) did not move when the run was won: its WorldZone 1184 lies inside 2014, inside
+  # 1582 (Asteroid Surface), event 108's, so the zones never matched. Its one step, 19343 "Save Outpost M-13", is an
+  # ActivateEntity with no data and markers only in Deradune (world 22: 22151, 41092), the same shape as 19344.
+  describe "Expedition: Outpost M-13 (10125)" do
+    test "event 108 succeeding does 19343" do
+      {info, _out} = PlayerQuests.objective(info(10_125, [0]), @complete_event, 108)
+      assert progress(info, 10_125) == [1]
+    end
+
+    test "another expedition's success does not" do
+      {info, _out} = PlayerQuests.objective(info(10_125, [0]), @complete_event, 680)
+      assert progress(info, 10_125) == [0]
     end
   end
 

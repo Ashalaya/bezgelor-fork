@@ -5084,7 +5084,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   world.** A quest of type 11 whose WorldZone is the WorldZone of exactly one public event of type 19, and its
   ActivateEntity objectives with no data, no TargetGroup and no marker in that event's world: "Expedition: They Came
   from Fragment Zero!" 10126 (19344, event 680), Infestation 10127 (19346, event 95), Space Madness 10128 (19348,
-  event 390). Basis: 19344's only marker, WorldLocation2 49362, is the Deradune transport in world 22 (the one
+  event 390), "Expedition: Outpost M-13" 10125 (19343, event 108; markers 22151 and 41092 in world 22). A quest's
+  WorldZone matches the event's, or lies inside it (the nearest zone up the parentZoneId chain with an event): 10125
+  is in 1184, inside 2014, inside 1582 = event 108's, and never moved when the run was won (2026-12-13, a community
+  tester); no other type-11 quest changes by the chain. Basis: 19344's only marker, WorldLocation2 49362, is the Deradune transport in world 22 (the one
   "Lost in the Ring" 9837 sends players to), so reading it as the place did the step for a player walking past it
   and never for one who finished the run (reports 1511, 1513, 1543, 756; production 2026-12-08: 127 characters at
   0). The instance's Lola (71762) gives and receives 10126 and its completed summary tells the whole run. Deep Space
@@ -5107,6 +5110,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   covered. No retail script survives: that the veteran success did it is our reading. Where:
   `ObjectiveRules.prime_event_success_objectives/0`, `Zone.PublicEvents` (the reward). Status: designed
   (client-derived reading).
+  covered: the parent-zone chain of the normal quests above is not used here (1184 lies inside 1582, and the Prime
+  rule stays on the quest's own WorldZone until a veteran M-13 run is shown to do 9915/9916). No retail script survives: that the veteran success did it is our reading. Where:
+  `ObjectiveRules.prime_event_success_objectives/0`, `Zone.PublicEvents` (the reward). Switch: the one above,
+  `expedition_quest_on_event`. Status: designed (client-derived reading).
 - **The rookie challenge** (2026-12-07): "Guide the rookie through the dungeon / adventure for
   extra rewards!" (15 Script objectives, 5177-5188, 5196 and 5197; optional, not initial) becomes
   active once the event has a member who has never finished it successfully (the event history,
@@ -12838,23 +12845,30 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   AI, with its Creature2ActionText 1103 lines and the encounter events.** Basis:
   no Spell4 row names the Zarkhov crew and no Mordesh engineer kit exists in the
   tables. Where: crew_chief. Status: designed.
-- **"Ransacker" Rorgh uses the old "[Juggernaut] Grund" kit (the D4-7 rows, for
-  a difficulty 5 creature): Sunder Armor (first 4 s, then its 15 s cooldown),
-  Crushing Blow (9 s, 30 s), Bash (16 s, 30 s); from 50% health also Grab at
-  the player furthest away (6 s, 30 s) and Sweeping Strike (12 s, 25 s);
-  leash 50 m.** Basis: Rorgh is a Grund with a two-handed sword ("Boss - 2H
-  Sword") and that is the kit for it; nothing links the creature to the spells.
-  The Spell4 "W1319 - Encounter Scaling Buff" (34359: health x2.25, assault and
-  support power x4) is not applied: what it was applied to is not in the tables.
-  Where: rorgh. Status: designed (to tune; the kit is a guess).
-- **The Hive Queen uses the old "[Brawler] Skug Queen" kit (D4-7 rows): Belly
-  Flop (first 8 s, 20 s cooldown), Toxic Spew (14 s, 30 s); from 66% health
-  Toxic Sludge (10 s, 45 s) and three Infected Miners (Creature2 23500, faction
-  513, level 14, attacking); from 33% Royal Flop (12 s, 40 s) and three more
-  miners; the miners go when she resets or dies; leash 60 m.** Basis: her
-  model is the Skug Queen; the miners are what the mine's Hive Pods grow into
-  (Spell4 30225). Thirds and cadences are guesses. Where: hive_queen. Status:
-  designed (to tune).
+- **"Ransacker" Rorgh uses the kit the retail captures saw on him: Double
+  Strike (first 2 s, then every 12 s), Onslaught (6 s, 16 s), Hack and Slash
+  (11 s, 16 s), Overpower (15 s, 20 s), all at his target; Slice and Slash are
+  his swings; one phase; leash 50 m.** Basis: the Jabbithole captures
+  (https://datacube.nexus/#/creatures/4416) list Hack and Slash 34131, Slice
+  32867, Bleed (from Double Strike), Onslaught 35727, Overpower 49410, Slash
+  32868 and Double Strike 49350 on him, with his health, shield and assault
+  power as the server has them; retail footage
+  (https://youtu.be/Apu-KKkyl9w?t=164) and screenshots show Onslaught and
+  Double Strike as his opener. Cadences are guesses (the spells have no cooldown
+  but Double Strike's 7 s). It replaces the old "[Juggernaut] Grund" kit, which
+  was a guess. The Spell4 "W1319 - Encounter Scaling Buff" (34359) is not
+  applied. Where: rorgh. Status: designed (to tune the cadence).
+- **The Hive Queen casts Creeping Poison (first 4 s, every 14 s, at a random
+  player), Sticky Spit (9 s, 15 s, at her target) and Royal Offense (14 s, 20 s,
+  at her target), has 10489 health on normal, calls no adds and has one phase;
+  leash 60 m.** Basis: the Jabbithole captures
+  (https://datacube.nexus/#/creatures/20204, https://datacube.nexus/#/creatures/4440)
+  list Creeping Poison 53868, Sticky Spit 53425 and Royal Offense 53424 (4.4 s,
+  a 90 degree cone to 15 m) on her at level 14 with 10489 health (the creature
+  formula gives 15528); in retail she called no Infected Miners (a community
+  tester), so the earlier adds at 66% and 33% are gone. It replaces the old
+  "[Brawler] Skug Queen" kit, which was a guess. Cadences are guesses. Where:
+  hive_queen. Status: designed (to tune).
 - **No expedition boss has an enrage.** Basis: no source gives a time limit
   (the 20 minute medal is the clock). The format supports one (`enrage`). Where:
   `EncounterSpec`. Status: designed.
@@ -12870,6 +12884,120 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   the boss (`name`, `creature_id`), where (`world_id`, `instance_id`) and the
   fight (`phase`, `health_pct`, `fight_ms`, `players`; the phase event also
   `from_phase`).** Where: `Script.Encounter.emit/3`. Status: designed.
+- **Outpost M-13 on normal skips the gathering outside the mine (4701), the
+  raiders' camp (4697) and its leader (4700): the map script completes each as
+  it opens, and phase 3 (the camp) is not spawned; on veteran they run as
+  before.** Basis: the retail objective tracker of a normal run went from the
+  datachrons to "Search the mine" (a community tester); the steps are in the
+  client tables. Where: `Scripts.OutpostM13` (`veteran_only/0`),
+  `Scripts.OutpostM13.Event`. Status: reference (a tester's account).
+- **Outpost M-13's cargo hold (2026-12-12): 17 Accelerite Shards (Creature2
+  23451) where a retail screenshot shows them (fitted to three points measured
+  in the client), each moved up to 1.5 m at random per run and never within
+  2.5 m of another; two Novaburn marauders come
+  in at each of the west and east exits when the hold opens, then pairs (1 to
+  5 s apart) alternately east and west, the first after 16 to 24 s, then every
+  6 to 12 s (retail footage https://youtu.be/UXxj9Q5NgyA?t=115: 20, 31, 40,
+  46, 58, 67 s), at most 8 about; between an exit and the floor they (and
+  Rorgh) walk by the bends where the Jabbithole captures saw them change
+  height; each (7 m/s) to the nearest free shard, casts Stealing Accelerite (30191),
+  and carries the shard at 0.6 of its pace (the spell's own modifier) to the
+  nearest of three exits, where it vanishes; a thief killed with a shard drops
+  it where it died; with no shard left on the floor the newcomers attack the
+  group; the shards cannot be hurt; "Defend the Accelerite Shards" (252) fails
+  when the last shard has left, and its tracker count shows the shards left;
+  the gold medal's 20 minutes (4702) open when the group reaches the hold (1442),
+  not on the bridge (the client flags 4702 and 252 initial; `script_activates`
+  now also holds back such objectives for the scripts); Rorgh comes in at the lower exit when 253 succeeds (phase 7) and walks up to
+  the middle of the hold, the other marauders go, and 254 opens only then;
+  when Rorgh dies, 252 succeeds with the count it has.** Basis: retail screenshots and
+  footage (17 and 15 shards, thieves carrying them to the exits, Rorgh at the
+  lower exit after the kills, 8 % per kill), the client tables (23451, 30191,
+  objective 253 counts 12, 252 has no count), the exits measured in the client.
+  The number of shards, their places, the wave timing and the failure rule are
+  ours. Where: `Scripts.OutpostM13Shards`, `outpost-m-13.json` phases 1 and 7,
+  `expedition_definitions.py`. Status: designed.
+- **Outpost M-13's surface.** The Exit Panel sets the group down where retail did
+  (-121.55 -520.33 -158.35, measured in the client), not on Foreman Krause's marker
+  (WorldLocation2 33042); every player then wears the mission's flashlight helmet
+  (Spell4 34077, a DisguiseOutfit 9286, shown by `Zone.OutfitAuras`) and the asteroid's low gravity (30398),
+  given again to each player who comes into the map once the group is on the surface (the teleport down drops
+  them: a community tester saw neither; `Scripts.OutpostM13.on_add_to_map`). The
+  Space Fraz (23626), Space Frizlets (23539),
+  M-13 Security Guards and Miners stand at the Jabbithole archive's retail sightings in
+  Outpost M-13 (level 13, merged within 4 m; the Fraz within 15 m, 11 of them: they roam, so
+  nearby sightings are the same animal, and a retail minimap shows about ten; ten more Space Frizlets
+  stand in pairs beside five Fraz groups, for the about fourteen yellow dots of that minimap: a guess), and the 16 dead miners at its sightings of
+  "Dead M-13 Miner" (10 datachrons are needed). Asteroids fall: while a living player is
+  outside the mine (north of z 290), every 2 to 4 s on a random spot of the surface (x -420 to -110, z -170 to 285,
+  never in the outpost hall), aimed at no one (a community tester: "only chance, not on the player"); Creature2
+  30936 casts Spell4 34578 and goes 6 s later. Basis: the client tables (34077, 30398, 30936,
+  34578), the Jabbithole sightings, retail play by a community tester. The facings, the
+  strike's timing and area and the mine's edge are ours. Searching a dead miner
+  wakes one to three Infector Embryos (29703, 69085 on veteran) around it, each miner once
+  (retail, a community tester); the number is chance (ours). Larval Infectors (29612) and
+  Infector Embryos stand in groups at the archive's sightings (merged within 7 m; embryos
+  seen within 6 m of a dead miner are left out, they hatched from it, and only the embryos inside
+  the hatching ground a community tester marked in the client stand there: x/z -234.43/120.41,
+  -294.89/75.19, -325.44/118.31, -285.96/131.50, 11 of them). Where: `Scripts.OutpostM13.Event`,
+  `Scripts.OutpostM13Asteroids`, `outpost-m-13.json` phase 2, `expedition_definitions.py`.
+  The Steady Traveler Mercenaries (23560/23511) are left out for now: the archive saw them
+  at the dead miners and the larvae, and the step of the run they belong to is not known.
+  Status: designed.
+- **Outpost M-13's barracks gate.** The way from the barracks to the mine is the map's door prop
+  2502137 (PRP_Shiphand_Door_000), held shut by a door unit bound to it (Creature2 41224
+  "W1319 - Barracks Door (Controller Unit)"). The Door Controls (41221, measured in the client at
+  -335.29 -503.54 152.06, yaw -47.69, seen there 2 m higher and half a metre south-west on the wall:
+  `keep_height`, now also for an expedition's phase spawns; the archive's sighting agrees) appear when "search the mine"
+  (1439) opens, after the ten datachrons (phase 8, retail per a community tester), and open the gate;
+  it stays open (ours). Where: `Scripts.OutpostM13`, `outpost-m-13.json` p0-7 and p8-1, event 108
+  `phase_on`. Status: designed.
+- **Outpost M-13's hive.** The Abandoned Space Mine's Infected Miners (23500), Hive Pods (23514) and Hive
+  Infectors (23536) stand where the Jabbithole archive's retail captures saw them (normal rows 4429, 4432,
+  4438): 12 miners and 11 infectors (sightings merged within 8 m, infector spots seen once left out), the 17
+  pods where each was seen. Objective 256's 30 weigh by creature (retail, a community tester): a Hive Pod
+  counts 3 (10 %), a Hive Infector 5 (17 %), an Infected Miner 1 (four about 13 %); the veteran rows the same
+  (event credit `amounts`, new). A broken pod lets out a Rescued Miner (23571, 69126 on veteran, faction 219)
+  where it stood (retail), who runs out of the mine (see the hall's young below). The hive now stands from the
+  landing on (phase 2, placed in the client; phase 4 is gone). Where: `outpost-m-13.json` phase 2,
+  `public_event_expeditions.json` event 108 credit 256, `Scripts.OutpostM13`, `expedition_definitions.py`.
+  Status: reference (places, weights), designed (the rescued miner's run).
+- **Outpost M-13's Lonely Lost Larvae.** Three Lonely Lost Larvae (Creature2 29718, friendly to all, activate
+  spell 31722) stand where a community tester measured them in the client (-466.58 -504.69 434.60, -478.99 -504.78
+  437.44, -479.85 -504.73 424.88), from the landing on (phase 2); activating one counts for achievement 1922 "Love of
+  the Larva" (type 15, interact with 29718). Where: `outpost-m-13.json` phase 2, `expedition_definitions.py`.
+  Status: reference.
+- **Outpost M-13's outpost hall and its end** (2026-12-13). A community tester marked the hall between the barracks
+  gate and the way down to the field on the client's map, between two places measured in the client (-332.44/158.16
+  and -203.77/-28.08); its outline is read off that map within a few metres (M13_OUTPOST_HALL,
+  `Scripts.OutpostM13Asteroids`). Retail: no Space Fraz inside it (five of the eleven Fraz groups and the frizlet
+  pairs beside them are gone; the four frizlet pairs moved to the Fraz groups outside, a guess) and no asteroid
+  strikes in it (a strike point inside is drawn again, up to twelve times, else the strike is skipped).
+  "Head to Captain Milo's shuttle" (5134) completes at a blue ring beside the shuttle, measured in the client
+  (-382.42 -500.52 136.91, radius 5 m: the event's new `centers` key), not on WorldLocation2 51261; the ring is
+  Creature2 69886, the map's only ring unit (its use here is a guess). The shuttle's ladder out is Creature2 36660, named
+  "Return to Nexus" in the client (a ladder model, InstancePortal 16; Jabbithole 4439) at about -403.39 -487.69 114.59 facing yaw 173.12, standing from phase 6 on (guess); the extra
+  Shiphand Shuttle unit (11470) is gone (retail shows none).
+- **Outpost M-13's hive and hall from the landing on** (2026-12-13, a community tester). The hive stands from the
+  landing (phase 2), not from "Defeat Hive Pods..." (256), so `early_kills` keeps a kill made before that step opens.
+  Its Hive Pods stay where the captures saw each; its Infected Miners and Hive Infectors are one infector, or four
+  infected miners 2 m round the place (the spread is a guess), at each of five places measured in the client; the
+  other sightings are gone. The hall's young are no document spawns: `Scripts.OutpostM13.Event` puts by each of
+  seven dead miners marked on the client's map a group drawn at random each run (three Larval Infectors, two and
+  two Infector Embryos, one and three, or four embryos), 2.5 m round the corpse (guess). A Rescued Miner jogs
+  (8 m/s, twice a jog as a community tester asked) towards the mine's mouth (-340/300, guess) and is gone once there, at most 15 s later. The M-13
+  Miners stand on each of their five sightings (Jabbithole 6106), the guards on the two of the level 50 rows
+  (28523), and the two northern Steady Traveler Mercenary sightings (11697) have one each.
+- **Outpost M-13's creature abilities** (2026-12-13). The Jabbithole pages of this map's Hive Infector (4438), Larval
+  Infector (4415), Space Fraz (12022) and Space Frizlet (11872) list more than the generic list had for their
+  Creature2 rows (and nothing for the veteran rows): designed records in creature_abilities.json give each row, normal
+  and veteran, the page's spells without its auto-attacks.
+- **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at
+  the place measured in the client (9687.39 -926.88 5035.08, on the wall: `keep_height`, new for instance spawns; the Jabbithole
+  archive's one retail sighting, 9687 -926 5035, agrees); using it completes 262 "Go to the asteroid surface" and the
+  group goes down to the outpost.** Basis: retail screenshot (a green wall console,
+  "Exit"), the event's credit for 262, the Jabbithole sighting. Where:
+  `outpost-m-13.json` phase 0, `expedition_definitions.py`. Status: reference.
 - **Outpost M-13's spawns carry the Creature2 faction (Novaburn Corsair 448,
   Plunderer 395, Rorgh 383, hive 513/514/245, crew and miners 466).** Basis: a
   spawn with no faction stands neutral (219) and the pirates did not fight;
@@ -12901,13 +13029,14 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   area prop's own id as for the captured Explorer Door 884629). Designed: open
   from the start, the expeditions' door rule (no door can lock a group in), as
   Fragment Zero's iris doors; when retail opened it (after Captain Milo, 1441,
-  most likely) is not in the data. Switch: off by default (`config
-  :bezgelor_world, m13_bridge_door: false` in config.exs; instance spawn
-  `"switch"`, `BezgelorData.Instances`); `M13_BRIDGE_DOOR=true` turns it on at
-  the start. Whether the client draws the door open needs a client look, so
-  only the test server (Arboria, vm1) turns it on until then (review 9).
-  Where: `outpost-m-13.json` spawn p0-5. Status: derived (place), designed
-  (open).
+  most likely) is not in the data. Always spawned since issue #965 (it
+  was behind a switch while it was untested). Client test (2026-12-12, 1.2.2): the door is
+  drawn open and the player walks through it from the bridge to the cargo hold
+  (zones 1540 -> 1183 -> 1541). Before, it was on only on the test server
+  (review 9) and the group could not leave the bridge (issue #965, reports
+  1575, 1810, 2199 on Veteran, 2233). Where: `outpost-m-13.json` spawn p0-5.
+  Status: derived (place), designed (open), checked in the client (drawn
+  open).
 
 ## Ruins of Kel Voreth (dungeon, Level 1 and 2)
 
@@ -15573,6 +15702,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   Status: derived (the achievement from the lily's description, visibility prerequisite and the achievement text); the
   activation's 2 s cast bar is not played (the unit has no spell to cast).
 
+  2026-12-12, Outpost M-13: achievement 1937 ("Bug Hunt: Save Outpost M-13 from alien parasites", type 12, zone
+  1582, title "The Bug Hunter") was never awarded (a community tester's run); `ScriptedAwards` awards it when the
+  Hive Queen (23513, 69078 on veteran), the run's last boss, dies. Status: derived (the achievement's text).
 - **Public event units from Jabbithole** (2026-12-06). An open-world event's Exterminate or KillEventObjectiveUnit
   objective whose text names no creature ("Wipe out your Enemies", "Destroy the strange Meteorite Creatures") takes
   the creatures Jabbithole's players recorded in that event (`public_event_units_reference.json`, written by

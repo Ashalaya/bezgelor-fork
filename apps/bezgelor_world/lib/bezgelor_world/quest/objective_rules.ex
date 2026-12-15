@@ -1929,7 +1929,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @doc """
   The in-instance expedition quests' steps that the expedition's public event does when it succeeds:
   `%{objective id => PublicEvent id}`. A quest of type 11 whose WorldZone is the WorldZone of exactly
-  one public event of type 19 (the expeditions' events), and its ActivateEntity objectives with no
+  one public event of type 19 (the expeditions' events), or whose WorldZone lies inside such an event's
+  (the nearest zone up the parentZoneId chain that has any: "Expedition: Outpost M-13" 10125 is in
+  1184, inside 2014, inside event 108's 1582; no other type-11 quest changes by that), and its ActivateEntity objectives with no
   `data`, no TargetGroup and no marker in that event's world. "Expedition: They Came from Fragment
   Zero!" (10126, WorldZone 4618 = event 680's): its step 19344 "Find out what happened to Lola's crew"
   has only the marker 49362 in Deradune (world 22, the transport "Lost in the Ring" sends players to),
@@ -2001,7 +2003,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   # The ActivateEntity objectives with no TargetGroup of the quests of `quest_type` whose WorldZone is the WorldZone
-  # of exactly one expedition event: `{objective id, objective row, event}`.
+  # of exactly one expedition event (type 11: or lies inside it, `quest_zone_events/3`): `{objective id, objective
+  # row, event}`.
   defp expedition_steps(quests, events, quest_type) do
     by_zone =
       events
@@ -2010,13 +2013,38 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
     for quest <- quests,
         Map.get(quest, :type) == quest_type,
-        [event] <- [Map.get(by_zone, Map.get(quest, :worldZoneId) || 0, [])],
+        [event] <- [quest_zone_events(by_zone, Map.get(quest, :worldZoneId) || 0, quest_type)],
         key <- @quest_objective_keys,
         (oid = Map.get(quest, key) || 0) != 0,
         {:ok, row} <- [Store.get_quest_objective(oid)],
         Map.get(row, :type) == @activate_entity,
         (Map.get(row, :targetGroupIdRewardPane) || 0) == 0,
         do: {oid, row, event}
+  end
+
+  # The expedition events of a quest's WorldZone. A type-11 quest also takes those of the nearest zone its WorldZone
+  # is inside (parentZoneId): "Expedition: Outpost M-13" (10125) is in WorldZone 1184, inside 2014, inside 1582,
+  # event 108's. The Prime rule keeps to the quest's own WorldZone (Outpost M-13's 9915/9916 and Rage Logic's are
+  # not in it: `prime_event_success_objectives/0`).
+  defp quest_zone_events(by_zone, zone_id, @expedition_quest_type), do: zone_events(by_zone, zone_id, 0)
+  defp quest_zone_events(by_zone, zone_id, _quest_type), do: Map.get(by_zone, zone_id, [])
+
+  defp zone_events(_by_zone, zone_id, depth) when zone_id in [0, nil] or depth >= 16, do: []
+
+  defp zone_events(by_zone, zone_id, depth) do
+    case Map.get(by_zone, zone_id) do
+      nil ->
+        case Store.get(:zones, zone_id) do
+          {:ok, %{parent_zone_id: parent}} when is_integer(parent) and parent > 0 ->
+            zone_events(by_zone, parent, depth + 1)
+
+          _ ->
+            []
+        end
+
+      events ->
+        events
+    end
   end
 
   defp marker_world(id) when is_integer(id) and id > 0 do

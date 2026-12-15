@@ -22,8 +22,12 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
   defp efte_zone,
     do: start_zone(scripts: [{:map, :all, EvilFromTheEther, nil}, {:public_event, [781], EvilFromTheEther.Event, nil}])
 
-  defp m13_zone,
-    do: start_zone(scripts: [{:map, :all, OutpostM13, nil}, {:public_event, [108], OutpostM13.Event, nil}])
+  defp m13_zone(difficulty \\ 0),
+    do:
+      start_zone(
+        scripts: [{:map, :all, OutpostM13, nil}, {:public_event, [108], OutpostM13.Event, nil}],
+        instance: %{kind: :expedition, owner: nil, difficulty: difficulty, defeated: []}
+      )
 
   # A hook of the expedition's map script (found by module).
   defp map_trigger(zone, hook, args) do
@@ -287,50 +291,92 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
 
       assert eventually(fn -> event(zone, 108) end, 3_000)
       assert %{status: :active} = objective(zone, 108, 1441)
-      for id <- [4702, 252], do: assert(%{status: :active} = objective(zone, 108, id))
+      # The gold medal's timer (4702) and the shards (252: Scripts.OutpostM13Shards, not loaded here)
+      # open with the cargo hold, not on the bridge.
+      for id <- [4702, 252], do: assert(%{status: :inactive} = objective(zone, 108, id))
+      # The Exit Panel (262, to the asteroid surface) stands in the ship from the start: a phase-0 spawn,
+      # which the instance loads with the map (this test zone starts without them).
+      m13 = BezgelorData.Instances.for_world(1319)
+      assert [_] = Enum.filter(BezgelorWorld.Zone.InstanceHooks.spawn_defs(m13, :normal), &(&1.creature_id == 23_470))
 
       advance(zone, 108, 1441)
       await_status(zone, 108, 1442, :active)
       move(zone, player, wl(33_115))
       await_status(zone, 108, 1442, :succeeded)
+      await_status(zone, 108, 4702, :active)
 
-      # The raiders aboard and their captain (phase 1).
-      assert eventually(fn -> count_of(zone, 23_453) + count_of(zone, 23_454) == 12 and count_of(zone, 23_455) == 1 end, 10_000)
+      # The cargo hold (phase 1): the shards on the floor; the marauders come in at the exits
+      # (Scripts.OutpostM13Shards, not loaded here). Rorgh only after the twelfth kill (phase 7).
+      assert eventually(fn -> count_of(zone, 23_451) == 17 end, 10_000)
+      assert count_of(zone, 23_455) == 0
       advance(zone, 108, 253, 12)
+      await_status(zone, 108, 254, :active)
+      assert eventually(fn -> count_of(zone, 23_455) == 1 end, 10_000)
       advance(zone, 108, 254)
       await_status(zone, 108, 262, :active)
 
       # The Exit Panel: through the airlock to the outpost (phase 2).
       advance(zone, 108, 262)
       outpost = await_teleport(zone)
-      assert_in_delta elem(outpost.position, 0), elem(wl(33_042), 0), 1.0
+      # (set down where retail set the group down, not on Foreman Krause's marker 33042)
+      assert_in_delta elem(outpost.position, 0), -121.55, 1.0
+      assert_in_delta elem(outpost.position, 2), -158.35, 1.0
       assert eventually(fn -> count_of(zone, 29_468) == 1 end, 10_000)
       advance(zone, 108, 1440)
       advance(zone, 108, 656, 10)
 
-      # Gather outside the mine, the second set of raiders (phase 3).
+      # Normal: no gathering and no raiders' camp outside the mine (veteran steps, done as they open).
+      for id <- [4701, 4697, 4700], do: await_status(zone, 108, id, :succeeded)
+      assert count_of(zone, 23_453) == 0, "the raiders' camp (phase 3) is veteran only"
+
+      # Search the mine by standing in it; the hive (phase 4) and its queen (5).
+      move(zone, player, wl(17_282))
+      await_status(zone, 108, 1439, :succeeded)
+      assert eventually(fn -> count_of(zone, 23_500) + count_of(zone, 23_514) + count_of(zone, 23_536) == 31 end, 10_000)
+      advance(zone, 108, 256, 30)
+      assert eventually(fn -> count_of(zone, 23_513) == 1 end, 10_000)
+      advance(zone, 108, 257)
+
+      # Back to Milo's shuttle: the blue ring beside it (measured in the client; the event's `centers`).
+      move(zone, player, {-382.42, -500.52, 136.91})
+      await_status(zone, 108, 5134, :succeeded)
+      assert %{status: :success} = event(zone, 108)
+      # both bonus objectives held: gold
+      assert event(zone, 108).medals == %{7_701 => 3}
+      assert_action(zone, {:match, :finish, :success})
+    end
+
+    test "veteran: the gathering outside the mine and the raiders' camp are steps of their own" do
+      zone = m13_zone(1)
+      conn = connection()
+      player = enter(zone, conn, position: wl(16_970), id: 7_701, health: 100_000_000)
+      flush()
+
+      assert eventually(fn -> event(zone, 108) end, 3_000)
+
+      advance(zone, 108, 1441)
+      # (1442 "go to the cargo hold" is done by being there)
+      await_status(zone, 108, 1442, :active)
+      move(zone, player, wl(33_115))
+
+      for {id, n} <- [{253, 12}, {254, 1}, {262, 1}] do
+        await_status(zone, 108, id, :active)
+        advance(zone, 108, id, n)
+      end
+
+      _ = await_teleport(zone)
+      await_status(zone, 108, 1440, :active)
+      advance(zone, 108, 1440)
+      advance(zone, 108, 656, 10)
+
+      await_status(zone, 108, 4701, :active)
       move(zone, player, wl(49_538))
       await_status(zone, 108, 4701, :succeeded)
       await_status(zone, 108, 4697, :active)
       assert eventually(fn -> count_of(zone, 23_453) >= 8 end, 10_000)
       advance(zone, 108, 4697, 8)
       advance(zone, 108, 4700)
-
-      # Search the mine by standing in it; the hive (phase 4) and its queen (5).
-      move(zone, player, wl(17_282))
-      await_status(zone, 108, 1439, :succeeded)
-      assert eventually(fn -> count_of(zone, 23_500) + count_of(zone, 23_514) + count_of(zone, 23_536) == 30 end, 10_000)
-      advance(zone, 108, 256, 30)
-      assert eventually(fn -> count_of(zone, 23_513) == 1 end, 10_000)
-      advance(zone, 108, 257)
-
-      # Back to Milo's shuttle.
-      move(zone, player, wl(51_261))
-      await_status(zone, 108, 5134, :succeeded)
-      assert %{status: :success} = event(zone, 108)
-      # both bonus objectives held: gold
-      assert event(zone, 108).medals == %{7_701 => 3}
-      assert_action(zone, {:match, :finish, :success})
+      await_status(zone, 108, 1439, :active)
     end
   end
 end
