@@ -304,6 +304,11 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     # 600 of the 655 experience level 2 needs.
     guid = enter(zone, conn, %{total_xp: 600})
 
+    # Entering a zone that does not rally clears the player's mentor level (Stat 11), for a client
+    # coming out of a rallied run (`rally_on_entry`). Taken here, so that the next integer stat is the level up's.
+    assert %{unit_id: ^guid, stat: 11, value: 0} =
+             receive_packet(:server_entity_stat_update_integer)
+
     Instance.quest_accept(zone, guid, @quest)
     assert %{state: 1} = receive_packet(:server_quest_state_change, 5_000)
 
