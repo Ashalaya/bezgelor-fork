@@ -78,8 +78,11 @@ defmodule BezgelorWorld.Zone.Mounts do
   # hit the Mudraker units and the Murgh huts' script units of "Storm the Gates"), and the quest's
   # text says the Mark IX Rocket Bike's rockets do the killing and the destroying
   # (docs/design/designed-values.md, "Storm the Gates: the rocket bike's bar").
+  # Set 249 holds one button, Spell4 31757 "Q5835 - Plushie Cannon", the `data` of "Use the Protostar
+  # B.L.I.M.P. ... to airdrop promotional plushies" (QuestObjective 8930): the blimp 26359's, whose rider
+  # is a passenger on its tour (`info.taxi`; "Creative Marketing: the blimp's plushie cannon").
   @vehicle_slot 0
-  @vehicle_bars %{22_404 => 320}
+  @vehicle_bars %{22_404 => 320, 26_359 => 249}
 
   @type mount :: %{
           guid: non_neg_integer(),

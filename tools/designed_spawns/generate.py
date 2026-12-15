@@ -1940,6 +1940,10 @@ def main():
         k = base % len(ranked)
         return ranked[-k:] + ranked[:-k] if k else ranked
 
+    # The Spell4 ids on an action bar a vehicle, aura or pet shows (ActionBarShortcutSet, types 6 and 7: spells).
+    bar_spells = {s['objectId%02d' % i] for s in load('ActionBarShortcutSet.json') for i in range(12)
+                  if s['shortcutType%02d' % i] in (6, 7) and s['objectId%02d' % i]}
+
     def place_top_ups():
         before = len(out)
         for qid in sorted(quests):
@@ -1974,6 +1978,14 @@ def main():
                 else:
                     needed = target - sum(live_count(i) for i in ids)
                 if needed <= 0:
+                    continue
+                if (role == 'activate' and o.get('data') in bar_spells and set(ids) <= set(linked_vehicles(o))
+                        and any(live_count(i) for i in ids)):
+                    # A vehicle to board that the text names, and an objective whose `data` is an ability of
+                    # an action bar (ActionBarShortcutSet): one vehicle stands for every rider (a ride flies
+                    # in a copy), and the count is what is done with that ability from its seat. Creative Marketing (5835, objective 8930:
+                    # 22 plushies dropped from one Protostar B.L.I.M.P.) had 12 blimps, 5.6 m wide and
+                    # 1.5 m apart, on a 3 m ring round its marker (GitHub #1792).
                     continue
                 if not mk and role == 'activate':
                     # No marker and no direction: the one place the client data does give is the

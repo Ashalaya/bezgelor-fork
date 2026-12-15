@@ -276,6 +276,13 @@ defmodule BezgelorWorld.Why.Objective do
        "Use Bingberry Toss on the quest tracker.", false}
   end
 
+  # Creative Marketing: the blimp is the ride, its bar's Plushie Cannon is what counts.
+  defp counts_text(%{id: 8930}, _ids) do
+    {"Board the Protostar B.L.I.M.P. in Prosperity Junction. On its flight over Augment Facility " <>
+       "X426, use Plushie Cannon on the vehicle bar and aim at the Ascendancy: each one your " <>
+       "plushies land on counts. Board it again if the flight ends before you are done.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->

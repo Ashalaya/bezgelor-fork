@@ -2880,7 +2880,8 @@ defmodule BezgelorWorld.Zone.Instance do
     # bar's, whichever the client showed last; keep the shown set per slot if that ever matters.
     with set_id when is_integer(set_id) <-
            Pets.shown_bar(info, b.set) || PlayerAuras.shown_bar(info, b.set) ||
-             Mounts.shown_bar(info[:mount], b.set) || StepBars.shown_bar(info, b.set),
+             Mounts.shown_bar(info[:mount], b.set) || Mounts.shown_bar(info[:taxi], b.set) ||
+             StepBars.shown_bar(info, b.set),
          {type, spell4_id} when type in [6, 7, 10] and spell4_id > 0 <-
            BezgelorData.Store.action_bar_shortcut(set_id, b.index) do
       request = %{
@@ -8149,7 +8150,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Another source holds bar slot `slot`: a pet's bar, an ActionBarSet aura's or a vehicle's.
   defp bar_occupied?(info, slot) do
     Pets.shown_bar(info, slot) != nil or PlayerAuras.shown_bar(info, slot) != nil or
-      Mounts.shown_bar(info[:mount], slot) != nil
+      Mounts.shown_bar(info[:mount], slot) != nil or Mounts.shown_bar(info[:taxi], slot) != nil
   end
 
   # Quest events that only need the player (see the quest_event casts).
@@ -10520,6 +10521,8 @@ defmodule BezgelorWorld.Zone.Instance do
       {taxi, outbound} = TaxiVehicle.board(player, vehicle, WorldManager.generate_guid(:vehicle))
       send_mount_outbound(state, guid, outbound)
       state = put_in(state.player_info[guid].taxi, taxi)
+      # A vehicle with an ability shows its bar to its rider (the blimp's Plushie Cannon).
+      deliver(state, guid, Mounts.bar_packets(taxi, guid, :mount))
       Logger.info("Player #{guid} boarded taxi #{taxi.guid} (creature #{taxi.creature_id})")
 
       state =
@@ -10592,6 +10595,7 @@ defmodule BezgelorWorld.Zone.Instance do
         send_mount_outbound(state, guid, TaxiVehicle.land(taxi))
         Process.send_after(self(), {:taxi_vanish, taxi_guid}, TaxiVehicle.vanish_ms(taxi))
         state = put_in(state.player_info[guid].taxi, nil)
+        deliver(state, guid, Mounts.bar_packets(taxi, guid, :dismount))
         spell4_id = taxi.passenger_spell4_id
 
         state =

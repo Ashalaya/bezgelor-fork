@@ -43,6 +43,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   A spell with no row, or a count of 0, takes every unit as before.
 
+  A spell whose base names an AoE TargetGroup of factions is for the units of those
+  (`@aoe_faction_groups`), whatever its mechanic's flags.
+
   A cast placed at a point with no telegraph (a ground cast, the casts it proxies at its point, a
   trap's spell: the cast's `ground_position`) takes its telegraph targets from the constraints
   alone (`select/4`): Tether Mine's tether (38861, constraints 108: 360 degrees, 1 target, 0-5 m)
@@ -86,8 +89,14 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   @mechanic_foes 0x10
   @mechanic_allies 0x08
 
+  # Spell4 => the faction TargetGroup (type 3) its Spell4Base `targetGroupIdAoeGroup` names. The
+  # extracted Spell4Base has no such column, so the one read here is written out: Plushie Cannon
+  # 31757 ("Drop Protostar advertisement plushies on the Ascendancy", base 18088), whose ally
+  # mechanic would leave out the Ascendancy it is for.
+  @aoe_faction_groups %{31_757 => 2329}
+
   @typedoc "Whom an area spell's limit counts."
-  @type disposition :: :foes | :allies | :any
+  @type disposition :: :foes | :allies | :any | {:factions, [non_neg_integer()]}
 
   @doc """
   The units (Spell.Unit snapshots) a cast placed at a point takes by its spell's AoE target
@@ -165,6 +174,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # A foe running home (evading) is still one: the damage rows show it immune (Spell.Caster).
   defp for?(:foes, unit, caster, can_hurt), do: can_hurt.(Map.put(unit, :evading?, false), caster)
   defp for?(:allies, unit, caster, _can_hurt), do: SupportEffects.healable?(unit, caster)
+  defp for?({:factions, ids}, unit, _caster, _can_hurt), do: Map.get(unit, :faction) in ids
   defp for?(:any, _unit, _caster, _can_hurt), do: true
 
   @doc """
@@ -193,14 +203,27 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   @doc """
   Whom a spell's AoE limit counts: `:foes` when its rows aimed at telegraph targets (and the
   rows aimed at the primary target of the spells they proxy) only harm, `:allies` when they only
-  heal, else by its base's target mechanic flags (0x10 foes, 0x8 allies), else `:any`.
+  heal, else by its base's target mechanic flags (0x10 foes, 0x8 allies), else `:any`. A spell of
+  `@aoe_faction_groups` is for the units of its group's factions.
   """
   @spec disposition(map()) :: disposition()
+  def disposition(%{id: id}) when is_map_key(@aoe_faction_groups, id),
+    do: {:factions, aoe_factions(id)}
+
   def disposition(spell4) do
     case effect_kinds(spell4.id, @target_telegraph, 0) do
       [:harm] -> :foes
       [:heal] -> :allies
       _ -> mechanic_disposition(spell4)
+    end
+  end
+
+  @doc "The Faction2 ids of the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_faction_groups`); `[]` for any other."
+  @spec aoe_factions(non_neg_integer()) :: [non_neg_integer()]
+  def aoe_factions(spell4_id) do
+    case Store.get_target_group(Map.get(@aoe_faction_groups, spell4_id, 0)) do
+      {:ok, group} -> for(i <- 0..6, id = Map.get(group, :"data#{i}") || 0, id > 0, do: id)
+      :error -> []
     end
   end
 
