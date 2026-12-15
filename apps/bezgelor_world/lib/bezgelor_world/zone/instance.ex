@@ -100,7 +100,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.VisibilityGates
   alias BezgelorWorld.Quest.ObjectiveRules
   alias BezgelorWorld.Zone.Arrival
-  alias BezgelorWorld.Quest.{QuestLog, Relations}
+  alias BezgelorWorld.Quest.{PrimalLifeEnergy, QuestLog, Relations}
   alias BezgelorWorld.Zone.PathHooks
   alias BezgelorWorld.Zone.QuestFoes
   alias BezgelorWorld.Progress.{ReputationCache, ReputationOverrides}
@@ -2303,6 +2303,7 @@ defmodule BezgelorWorld.Zone.Instance do
                 &launched_by_spout(&1, guid, &2)
               )
               |> inert_units_moved(guid, entity.position, position)
+              |> primal_energy_moved(guid, entity.position, position)
               |> motion_procs_moved(guid, entity.position, position),
             else: state
 
@@ -9628,7 +9629,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     state.inert_units
     |> Enum.filter(fn {unit_position, {unit_id, creature_id, trigger}} ->
-      not MapSet.member?(hidden, unit_id) and
+      not PrimalLifeEnergy.anomaly?(creature_id) and
+        not MapSet.member?(hidden, unit_id) and
         touch_open?(creature_id) and
         stand_in_open?(state, guid, creature_id) and
         crossed_inert_unit?(
@@ -9683,6 +9685,72 @@ defmodule BezgelorWorld.Zone.Instance do
           state
       end
     end)
+  end
+
+  # Sylvan Test of Heart (7025, `Quest.PrimalLifeEnergy`; invented, needs confirmation): moving through a
+  # Primal Life Anomaly puts the energy (Spell4 36774) on the player and does the collection step, every
+  # time while the quest wants energy, as the anomaly is never spent; standing at the roots with it delivers
+  # it, once, and it is gone.
+  defp primal_energy_moved(state, guid, from, to) do
+    case Map.get(state.player_info, guid) do
+      %{} = info ->
+        if PrimalLifeEnergy.wanted?(Map.get(info, :quests)),
+          do:
+            state |> primal_energy_collected(guid, from, to) |> primal_energy_delivered(guid, to),
+          else: state
+
+      _ ->
+        state
+    end
+  end
+
+  defp primal_energy_collected(state, guid, from, to) do
+    crossed? =
+      Enum.any?(Map.get(state, :inert_units) || [], fn {position, {unit_id, creature_id, trigger}} ->
+        PrimalLifeEnergy.anomaly?(creature_id) and
+          crossed_inert_unit?(state, unit_id, position, trigger, from, to)
+      end)
+
+    if crossed? do
+      Logger.debug("[Quest] #{guid} collected Primal Life Energy")
+
+      state
+      |> primal_energy_cast(guid)
+      |> update_quests(guid, &PlayerQuests.energy_collected/1)
+    else
+      state
+    end
+  end
+
+  # Not while the player holds it: every step inside an anomaly would cast it again, the global cooldown
+  # holds such a cast back, and one that lands after the delivery is energy nobody collected.
+  defp primal_energy_cast(state, guid) do
+    if PrimalLifeEnergy.carrying?(state.player_info[guid]),
+      do: state,
+      else:
+        cast_for(
+          state,
+          guid,
+          %{spell4_id: PrimalLifeEnergy.energy(), target_id: guid, user_initiated: false},
+          now()
+        )
+  end
+
+  defp primal_energy_delivered(state, guid, position) do
+    with %{} = info <- Map.get(state.player_info, guid),
+         true <- PrimalLifeEnergy.carrying?(info),
+         true <- PrimalLifeEnergy.at_roots?(state.zone_id, position) do
+      Logger.debug("[Quest] #{guid} delivered Primal Life Energy")
+
+      state
+      |> change_player_auras(
+        guid,
+        &PlayerAuras.remove(&1, guid, {:spell4, PrimalLifeEnergy.energy()}, :consumed)
+      )
+      |> update_quests(guid, &PlayerQuests.energy_delivered/1)
+    else
+      _ -> state
+    end
   end
 
   # A stand-in unit's column is read now, not at zone load, so its switch takes effect in a running zone
@@ -10597,6 +10665,7 @@ defmodule BezgelorWorld.Zone.Instance do
         {PassThrough.hit_radius(creature_id) + 1.0, 1.5}
 
       ObjectiveRules.pass_through_unit?(creature_id) or
+        PrimalLifeEnergy.anomaly?(creature_id) or
         ObjectiveRules.stand_in_step(creature_id) != nil or
           MapSet.member?(ObjectiveRules.touch_collectables(), creature_id) ->
         {PassThrough.radius(creature_id), PassThrough.height()}

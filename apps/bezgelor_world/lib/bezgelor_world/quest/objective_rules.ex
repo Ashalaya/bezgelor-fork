@@ -1585,6 +1585,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       is_nil(scripted_purchase(objective)) and
       not MapSet.member?(anim_unit_steps(), Map.get(objective, :id)) and
       not BezgelorWorld.Quest.Abilities.spell_advanced?(Map.get(objective, :id)) and
+      not BezgelorWorld.Quest.PrimalLifeEnergy.objective?(Map.get(objective, :id)) and
       (objective.type == @enter_area or
          (objective.type == @enter_zone and destination_zone(objective) == nil) or
          (objective.type == @activate_entity and

@@ -5106,6 +5106,23 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   12891 (deliver 10). Their `data` read as TargetGroups are Junction Zeta units far from the glade. Our choice: they
   complete when 12891 does. Code: `quest/objective_rules.ex` `@delivery_tallies`. Switch: `config :bezgelor_world,
   sylvan_heart_tallies: false`. Status: designed, not checked in a client.
+- **Sylvan Test of Heart (7025): Primal Life Energy is collected from anomalies by the tree and carried to the
+  roots** (2026-12-14, GitHub #1092, owner decision; **invented, needs confirmation**). The data names the
+  steps ("Jump through Primal Life Energy to collect it", 12888, marker 25910; "Deliver Primal Life Energy to
+  the Elder Wisdom Tree's Roots", 12891, count 10, markers 25522 and 25523), the Primal Life Anomaly (Creature2
+  33564) and the energy (Spell4 36774 "Q7025 Primal Life Energy", 15 s), but no capture places the
+  anomaly and nothing casts the spell: retail's server script did. Ours: **four anomalies** stand on the corners
+  of a 10 m square about marker 25910, 1 m above it, and never die (`designed_scenery.json`); moving through one
+  (its pass-through column, `Zone.PassThrough`) puts 36774 on the player and does 12888, every time, as it is
+  never spent (a player who holds the energy gets no second one, and its 15 s are not renewed); standing within **5 m** of a root marker (8 m above or below) while holding 36774 makes **one
+  delivery** of 12891 and removes it. (Not the 15 m a marker is widened to: two anomalies stand 12 and 14 m
+  from the first root, so the energy would be delivered as it is collected.)
+  Neither step is done by walking to its marker any more (it made progress look random, reports 1952 and 1953).
+  The Greater anomaly (51857) and its energy (53068) are not used. Basis: the quest and objective texts and the
+  creature and spell names; the count, the spots, the 5 m, that the anomalies stay and that one energy is one delivery
+  are guesses. Evidence that would settle it: footage or a clear memory of the energy Yaenna summoned. Where:
+  `quest/primal_life_energy.ex`, `zone/instance.ex` `primal_energy_moved/4`. Status: guess, invented by us, needs confirmation from footage or
+  players' memory of the original game.
 - **Into the Wild (5633): the Augmentor tally is done with the scouting** (2026-12-10, GitHub #959). QuestObjective
   8565 is hidden, required, without text: ActivateEntity, `data` 2815 (a TargetGroup of the A37 Augmentors 26194 and
   26325), count 3; 8566 after it has nothing to use. The only Augmentors in the spawn data (4 of 26194, Leviathan's

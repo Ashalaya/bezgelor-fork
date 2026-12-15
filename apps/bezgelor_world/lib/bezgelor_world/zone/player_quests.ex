@@ -37,6 +37,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     Foes,
     Info,
     ObjectiveRules,
+    PrimalLifeEnergy,
     QuestLog,
     Relations,
     StarterItems,
@@ -1267,6 +1268,19 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         else: moved(info, world_id, position, out ++ more, rounds - 1)
     end
   end
+
+  @doc """
+  The player collected Primal Life Energy (`BezgelorWorld.Quest.PrimalLifeEnergy`): its collection step is
+  done.
+  """
+  @spec energy_collected(map()) :: {map(), outbound()}
+  def energy_collected(info),
+    do: run(info, :location, PrimalLifeEnergy.quest_id(), PrimalLifeEnergy.collect(log(info)))
+
+  @doc "The player delivered the Primal Life Energy it carried at the roots: one delivery."
+  @spec energy_delivered(map()) :: {map(), outbound()}
+  def energy_delivered(info),
+    do: run(info, :location, PrimalLifeEnergy.quest_id(), PrimalLifeEnergy.deliver(log(info)))
 
   # A marker objective that a designed zone also completes (`Quest.DesignedAreas`, `"also": true`) is
   # done anywhere in that zone, as an EnterZone is: a step reached in the zone it asks for (#1609).
