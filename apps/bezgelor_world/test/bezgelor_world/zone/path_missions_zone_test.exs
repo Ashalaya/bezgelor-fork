@@ -87,7 +87,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   defp start(path, id, world_zone_id \\ @northern_wilds, opts \\ []) do
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    world_id = 961_000 + System.unique_integer([:positive])
+    world_id = opts[:world_id] || 961_000 + System.unique_integer([:positive])
     zone = start_zone(world_id: world_id, scripts: [{:map, [world_id], Spawner, nil}])
     conn = connection()
 
@@ -450,6 +450,8 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     @chua 1116
     @chua_place {-4618.85, -912.09, -1269.61}
     @koree 24_527
+    # Deradune, the world of WorldZone 483: the terrain heights are looked up by world.
+    @deradune 22
 
     test "Chua Augmentation Gone Wrong: the protected unit lives, every attacker dies, the holdout is won" do
       id = 9_101_104
@@ -480,22 +482,31 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       id = 9_101_105
 
       {zone, guid} =
-        start(0, id, 483, position: @chua_place, faction_id: @dominion, level: 13)
+        start(0, id, 483,
+          position: @chua_place,
+          faction_id: @dominion,
+          level: 13,
+          world_id: @deradune
+        )
 
       Instance.path_mission(zone, guid, {:start_holdout, @chua})
       _ = await_packet(:server_path_soldier_holdout_status, 30_000)
 
       attackers =
-        for c <- Instance.creatures_in_range(zone, @chua_place, 60.0),
-            c.entity.creature_id not in [nil, 0, @koree],
-            BezgelorData.Paths.holdout_for_beacon(c.entity.creature_id) == nil,
-            do: c.entity.position
+        Enum.find_value(1..100, [], fn _ ->
+          found =
+            for c <- Instance.creatures_in_range(zone, @chua_place, 60.0),
+                c.entity.creature_id in [24_795, 25_737, 38_565],
+                do: c.entity.position
+
+          if found == [], do: Process.sleep(200) && nil, else: found
+        end)
 
       assert attackers != []
 
       under =
         for {x, y, z} <- attackers,
-            h = BezgelorData.Terrain.height_at(483, x, z),
+            h = BezgelorData.Terrain.height_at(@deradune, x, z),
             is_number(h),
             y < h - 0.5,
             do: {Float.round(y * 1.0, 1), Float.round(h * 1.0, 1)}
