@@ -9023,6 +9023,38 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   Remove) once a second while it changes. `BezgelorWorld.Hazard`,
   `BezgelorWorld.Scripts.EverstarRadioactivePools`. Status: designed.
 
+## Proximity hazards (Wigwalli Treasure, #1111)
+
+- **The meter** (Hazard 116, "Wigwalli Treasure Proximity", 2026-12-14): shown
+  while the player's quest step is open (Wigwalli Treasure 9212, step 17651
+  "Find a Wigwalli Buried Shiny") and a live Wigwalli Treasure (Creature2
+  45442, 28 spawns in Whitevale) is nearer than the meter's maximum in metres
+  (`meterMaxValue` 75); its value is that maximum less the distance to the
+  nearest treasure, so it fills as the player closes in. Basis: HazardType 3 is
+  Proximity, and Hazard 85 ("Proximity", "Find the buried treasure.") has no
+  threshold spell, so a Proximity meter only makes sense as a gauge of
+  nearness. Retail's server script, which filled it, is not in the client.
+  `meterChangeRate` and `minDistanceToUnit` are not used. Status: guess.
+- **The dig bar**: the threshold's spell (50, Spell4 44477, ActionBarSet 410,
+  the one button "Dig for Treasure!" 44479) is on the player while the meter is
+  at or above 50 (within 25 m of a treasure), and taken off below it, when the
+  step is done, or when the player dies. Status: derived (the threshold and its
+  spell are the table's).
+- **The dig** (Spell4 44479, ClientSideInteraction 807, its only effect a
+  RavelSignal to retail's script): when the cast completes, a player within
+  5 m of a treasure gets one Wigwalli Buried Shiny (Item2 27373, the item the
+  step collects); farther away the dig finds nothing. The 5 m is a choice: near
+  enough that the meter guides the last steps. Status: guess.
+- **Which hazards**: one table (`BezgelorWorld.Hazard.Proximity`) links a
+  hazard to its quest step, its target creature and its dig spell; the zone
+  side is `BezgelorWorld.Scripts.ProximityHazards` (the meter, once a second,
+  ServerHazardList and ServerHazardAction as for the Everstar pools) and
+  `BezgelorWorld.Scripts.ProximityDig`. Only 116 is linked. Other Proximity
+  rows (74-76 and 86 "Heat Signature Detected", 85, 126 and 128 "Drop Location
+  Detected", 149 and 150 "Weapon Cache Detected", 202 "Eldan Salvage Detected")
+  have not been researched; each needs its quest step and target creature found
+  before it is added. Status: designed.
+
 ## Zone scripting (F3) and encounters
 
 The scripting layer's own choices (`BezgelorWorld.Script`, `Zone.Scripts`,
