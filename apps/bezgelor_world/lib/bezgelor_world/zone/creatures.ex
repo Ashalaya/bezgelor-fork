@@ -3023,8 +3023,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # Rarely a dug-in node is a crab that digs itself out when it is first hit or pressed, and runs (retail: a
   # tester's recording, youtu.be/3bTTZ3HxRVE at 6:06-6:16; the crab stood up and was mined on where it stopped).
-  # `config :bezgelor_world, :ore_node_scurry_chance` is the chance in percent (designed, default
-  # 2); the roll is made once per spawn.
+  # The chance is 2 % (designed, not a setting); the roll is made once per spawn.
   @scurry_chance 2
   # Emotes 165: Default_Cast_Burrow_Up (821, 1.17 s in the model), then the crab stands.
   @burrow_up_emote 165
@@ -3043,14 +3042,27 @@ defmodule BezgelorWorld.Zone.Creatures do
   @scurry_bump 1.0
   @scurry_on_ground 2.0
 
-  @doc "The configured chance (percent) that a dug-in node runs away when first hit or pressed."
+  @doc "The chance (percent) that a dug-in node runs away when first hit or pressed: 2, designed."
   @spec scurry_chance() :: number()
-  def scurry_chance do
-    case Application.get_env(:bezgelor_world, :ore_node_scurry_chance, @scurry_chance) do
-      x when is_number(x) and x >= 0 -> x
-      _ -> @scurry_chance
+  def scurry_chance, do: @scurry_chance
+
+  @doc """
+  The draw (0.0 to 100.0) a dug-in node's scurry roll is made with. A test fixes it with
+  `put_scurry_roll/1`: 0.0 makes every dug-in node run, 100.0 none (test/test_helper.exs, so that no
+  other test meets a running node by chance). Not a server setting.
+  """
+  @spec scurry_draw() :: float()
+  def scurry_draw do
+    case :persistent_term.get({__MODULE__, :scurry_roll}, nil) do
+      nil -> :rand.uniform() * 100
+      fixed -> fixed
     end
   end
+
+  @doc false
+  # Test seam (`scurry_draw/0`): a fixed draw, or nil for a random one again.
+  def put_scurry_roll(nil), do: :persistent_term.erase({__MODULE__, :scurry_roll})
+  def put_scurry_roll(roll) when is_number(roll), do: :persistent_term.put({__MODULE__, :scurry_roll}, roll * 1.0)
 
   @doc """
   A dug-in node `guid` is first hit or pressed: roll once whether it digs itself out and runs
@@ -3075,7 +3087,7 @@ defmodule BezgelorWorld.Zone.Creatures do
        when health > 0 do
     creature_state = Map.put(creature_state, :scurry_rolled, true)
 
-    if BezgelorData.BurrowedNodes.burrowed?(entity.creature_id) and :rand.uniform() * 100 < scurry_chance() do
+    if BezgelorData.BurrowedNodes.burrowed?(entity.creature_id) and scurry_draw() < @scurry_chance do
       broadcast_to_viewers(
         entity.guid,
         {:server_entity_stand_state,

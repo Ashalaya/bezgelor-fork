@@ -139,14 +139,9 @@ defmodule BezgelorWorld.Zone.NodeStageTest do
 
   describe "a node that digs itself out and runs (scurry)" do
     setup do
-      previous = Application.get_env(:bezgelor_world, :ore_node_scurry_chance)
-      Application.put_env(:bezgelor_world, :ore_node_scurry_chance, 100)
-
-      on_exit(fn ->
-        if previous,
-          do: Application.put_env(:bezgelor_world, :ore_node_scurry_chance, previous),
-          else: Application.delete_env(:bezgelor_world, :ore_node_scurry_chance)
-      end)
+      # Every dug-in node runs (`Creatures.scurry_draw/0`); test_helper.exs fixes the draw at none.
+      Creatures.put_scurry_roll(0.0)
+      on_exit(fn -> Creatures.put_scurry_roll(100.0) end)
     end
 
     # The {stand_state, emote} of each ServerEntityStandState sent (UnitId u32, StandState 4, EmoteId 14).
@@ -197,10 +192,10 @@ defmodule BezgelorWorld.Zone.NodeStageTest do
     end
 
     test "the roll is made once: a node that did not run never runs later" do
-      Application.put_env(:bezgelor_world, :ore_node_scurry_chance, 0)
+      Creatures.put_scurry_roll(100.0)
       {guid, _max, cs} = loaded_node()
       cs = hit(cs, guid, 10)
-      Application.put_env(:bezgelor_world, :ore_node_scurry_chance, 100)
+      Creatures.put_scurry_roll(0.0)
       cs = hit(cs, guid, 10)
       assert Map.fetch!(cs.creatures, guid)[:scurried] != true
       refute {0, 165} in stand_states(sent())

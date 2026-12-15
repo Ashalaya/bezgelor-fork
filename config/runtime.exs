@@ -205,19 +205,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("GATHER
   value -> raise "GATHERING_TOOL_VISUAL is not true or false: #{inspect(value)}"
 end
 
-# ORE_NODE_SCURRY_CHANCE: the chance in percent (0 to 100) that a dug-in ore or relic node digs itself out
-# and runs when it is first hit or pressed (BezgelorWorld.Zone.Creatures.scurry_chance/0). Unset: 2.
-case config_env() != :test && String.trim(System.get_env("ORE_NODE_SCURRY_CHANCE", "")) do
-  value when value in [false, ""] ->
-    :ok
-
-  value ->
-    case Float.parse(value) do
-      {x, ""} when x >= 0 and x <= 100 -> config :bezgelor_world, ore_node_scurry_chance: x
-      _ -> raise "ORE_NODE_SCURRY_CHANCE is not a number from 0 to 100: #{inspect(value)}"
-    end
-end
-
 # HOVERBOARD_TRAIL: false turns the hoverboard flame trail off (BezgelorWorld.Zone.BoardTrail).
 # Unset keeps config.exs (on).
 case config_env() != :test && String.downcase(String.trim(System.get_env("HOVERBOARD_TRAIL", ""))) do

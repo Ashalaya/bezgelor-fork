@@ -10267,8 +10267,9 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   captured spawns all carry the whole display, so which stone each size showed is designed.
   Status: designed; client check.
 - **A dug-in node rarely digs itself out and runs** (`Zone.Creatures.maybe_scurry/3`,
-  `scurry_run/3`). At its first hit or press a dug-in ore or relic node rolls once: with
-  `ORE_NODE_SCURRY_CHANCE` percent (default 2; 0 in tests) it plays Emotes 165
+  `scurry_run/3`). At its first hit or press a dug-in ore or relic node rolls once: with a
+  2 % chance (`@scurry_chance`, not a setting; tests fix the draw with
+  `Creatures.put_scurry_roll/1`, none in other tests) it plays Emotes 165
   (Default_Cast_Burrow_Up), stands as a crab, after 1.2 s runs away from the nearest
   player (15 m, else 10 or 6 m, else turned aside in sixteenths of a turn) and stays there;
   it is fought and mined on, and its last hit is an ordinary death (Default_Death). A press

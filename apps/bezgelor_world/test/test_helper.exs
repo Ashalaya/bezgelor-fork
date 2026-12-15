@@ -24,6 +24,10 @@ Application.put_env(:bezgelor_world, :storefront_catalog, :designed)
 # `mix test test/combat/soak_test.exs --include soak` (SOAK_SECONDS sets its length).
 # Spell effects land after their Spell4Effects delayTime (Kick: 166 ms).
 # The encounter simulator's published runs (real-time boss fights): `--include encounter_sim`.
+# No dug-in ore or relic node digs itself out and runs unless a test asks for it
+# (BezgelorWorld.Zone.Creatures.scurry_draw/0, a 2 % roll).
+BezgelorWorld.Zone.Creatures.put_scurry_roll(100.0)
+
 BezgelorDb.DataCase.start_exunit(
   exclude: client_exclude ++ oracle_exclude ++ [:soak, :encounter_sim],
   include: client_include,
