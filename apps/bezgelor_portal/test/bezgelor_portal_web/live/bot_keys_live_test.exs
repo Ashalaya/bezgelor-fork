@@ -7,14 +7,24 @@ defmodule BezgelorPortalWeb.BotKeysLiveTest do
 
   defp person(role) do
     Authorization.Sync.run()
-    {:ok, account} = Accounts.create_account("bots#{System.unique_integer([:positive])}@test.local", "password")
-    if role, do: {:ok, _} = Authorization.assign_role(account, Authorization.get_role_by_name(role))
+
+    {:ok, account} =
+      Accounts.create_account("bots#{System.unique_integer([:positive])}@test.local", "password")
+
+    if role,
+      do: {:ok, _} = Authorization.assign_role(account, Authorization.get_role_by_name(role))
+
     account
   end
 
-  defp open(account), do: live(init_test_session(build_conn(), %{current_account_id: account.id}), ~p"/settings/bots")
+  defp open(account),
+    do:
+      live(init_test_session(build_conn(), %{current_account_id: account.id}), ~p"/settings/bots")
+
   defp realm, do: BezgelorCore.Realm.id()
-  defp make(view, name, days), do: view |> form("#new-key-form", key: %{name: name, days: days}) |> render_submit()
+
+  defp make(view, name, days),
+    do: view |> form("#new-key-form", key: %{name: name, days: days}) |> render_submit()
 
   test "a key is shown once, and works" do
     me = person("Bot User")
@@ -60,9 +70,15 @@ defmodule BezgelorPortalWeb.BotKeysLiveTest do
 
   test "a wrong name or time is said" do
     {:ok, view, _} = open(person("Bot User"))
-    assert render_hook(view, "issue", %{"key" => %{"name" => " ", "days" => "30"}}) =~ "Give the program a name"
-    assert render_hook(view, "issue", %{"key" => %{"name" => "x", "days" => "9999"}}) =~ "1 to 365 days"
-    assert render_hook(view, "issue", %{"key" => %{"name" => "x", "days" => "many"}}) =~ "1 to 365 days"
+
+    assert render_hook(view, "issue", %{"key" => %{"name" => " ", "days" => "30"}}) =~
+             "Give the program a name"
+
+    assert render_hook(view, "issue", %{"key" => %{"name" => "x", "days" => "9999"}}) =~
+             "1 to 365 days"
+
+    assert render_hook(view, "issue", %{"key" => %{"name" => "x", "days" => "many"}}) =~
+             "1 to 365 days"
   end
 
   test "signed out, it is not there" do

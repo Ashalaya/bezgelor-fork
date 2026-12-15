@@ -24,7 +24,17 @@ defmodule BezgelorBots.Session do
   def init(%{address: address}) do
     Process.send_after(self(), :sign_in_over, Config.get(:sign_in_ms))
     Process.send_after(self(), :heartbeat, Config.get(:heartbeat_ms))
-    {:ok, %{address: address, owner: nil, id: nil, bots: %{}, client: nil, heard_at: now(), errors: {0, 0}}}
+
+    {:ok,
+     %{
+       address: address,
+       owner: nil,
+       id: nil,
+       bots: %{},
+       client: nil,
+       heard_at: now(),
+       errors: {0, 0}
+     }}
   end
 
   # -- from the program --------------------------------------------------------------------------------------
@@ -39,7 +49,8 @@ defmodule BezgelorBots.Session do
     end
   end
 
-  def handle_in({_binary, _opcode}, state), do: error(%{state | heard_at: now()}, "malformed", nil)
+  def handle_in({_binary, _opcode}, state),
+    do: error(%{state | heard_at: now()}, "malformed", nil)
 
   @impl true
   def handle_control(_frame, state), do: {:ok, %{state | heard_at: now()}}
@@ -62,13 +73,19 @@ defmodule BezgelorBots.Session do
 
         c
         |> Roster.describe()
-        |> Map.merge(%{character: c.name, level: c.level, online: Body.whereis(c.id) != nil, assigned_level: profile.assigned_level})
+        |> Map.merge(%{
+          character: c.name,
+          level: c.level,
+          online: Body.whereis(c.id) != nil,
+          assigned_level: profile.assigned_level
+        })
       end
 
     reply(state, %{op: "list", ref: message["ref"], bots: bots})
   end
 
-  defp handle_op("attach", %{"bots" => entries} = message, state) when is_list(entries) and length(entries) in 1..@max_list do
+  defp handle_op("attach", %{"bots" => entries} = message, state)
+       when is_list(entries) and length(entries) in 1..@max_list do
     if Enum.all?(entries, &is_map/1) do
       answer = Manager.attach(state.owner, entries, message["ref"], self())
       reply(state, Map.merge(%{op: "queued", ref: message["ref"]}, answer))
@@ -77,7 +94,8 @@ defmodule BezgelorBots.Session do
     end
   end
 
-  defp handle_op("detach", %{"bots" => ids} = message, state) when is_list(ids) and length(ids) <= @max_list do
+  defp handle_op("detach", %{"bots" => ids} = message, state)
+       when is_list(ids) and length(ids) <= @max_list do
     {known, unknown} = Enum.split_with(ids, &Map.has_key?(state.bots, &1))
     Manager.detach(Enum.map(known, &state.bots[&1].character_id), :asked)
     reply(state, %{op: "detaching", ref: message["ref"], bots: known, unknown: unknown})
@@ -91,8 +109,9 @@ defmodule BezgelorBots.Session do
     with_bot(state, bot, message, fn body -> Body.ask(body, self(), message) end)
   end
 
-  defp handle_op(op, message, state) when op in ~w(create delete attach detach do) or op in @bot_ops,
-    do: error(state, "invalid", message["ref"])
+  defp handle_op(op, message, state)
+       when op in ~w(create delete attach detach do) or op in @bot_ops,
+       do: error(state, "invalid", message["ref"])
 
   defp handle_op(_op, message, state), do: error(state, "unknown_op", message["ref"])
 
@@ -118,8 +137,12 @@ defmodule BezgelorBots.Session do
       Registry.register(BezgelorBots.Sessions, {:key, key.id}, nil)
       Registry.register(BezgelorBots.Sessions, {:owner, owner.id}, nil)
       client = text(message["client"])
+
       # A program that lost its connection names its earlier one, so that a request it repeats is known.
-      id = text(message["session"]) || "s-" <> Base.url_encode64(:crypto.strong_rand_bytes(9), padding: false)
+      id =
+        text(message["session"]) ||
+          "s-" <> Base.url_encode64(:crypto.strong_rand_bytes(9), padding: false)
+
       Logger.info("[Bots] account #{owner.id} signed in with key #{key.id} (#{client})")
       limits = Config.get(:limits)
 
@@ -147,7 +170,12 @@ defmodule BezgelorBots.Session do
     with %{kind: "human", deleted_at: nil} = account <- Accounts.get_by_id(key.account_id),
          :ok <- Accounts.check_suspension(account),
          true <- Authorization.has_permission?(account.id, "bots.run") do
-      {:ok, %{id: account.id, key: key.id, operator: Authorization.has_permission?(account.id, "bots.companions")}}
+      {:ok,
+       %{
+         id: account.id,
+         key: key.id,
+         operator: Authorization.has_permission?(account.id, "bots.companions")
+       }}
     else
       _ -> :error
     end
@@ -157,8 +185,11 @@ defmodule BezgelorBots.Session do
 
   defp created(owner, spec) do
     case Roster.create(owner, spec) do
-      {:ok, %{character: c}} -> Map.merge(%{ok: true, character: c.name, level: c.level}, Roster.describe(c))
-      {:error, reason, details} -> Map.merge(%{ok: false, reason: reason}, details)
+      {:ok, %{character: c}} ->
+        Map.merge(%{ok: true, character: c.name, level: c.level}, Roster.describe(c))
+
+      {:error, reason, details} ->
+        Map.merge(%{ok: false, reason: reason}, details)
     end
   end
 
@@ -253,10 +284,17 @@ defmodule BezgelorBots.Session do
   end
 
   def handle_info({:body, character_id, pid}, state),
-    do: {:ok, put_in(state.bots[Body.bot_id(character_id)], %{character_id: character_id, pid: pid})}
+    do:
+      {:ok,
+       put_in(state.bots[Body.bot_id(character_id)], %{character_id: character_id, pid: pid})}
 
   def handle_info({:detached, bot, reason}, state),
-    do: reply(%{state | bots: Map.delete(state.bots, bot)}, %{op: "detached", bot: bot, reason: reason})
+    do:
+      reply(%{state | bots: Map.delete(state.bots, bot)}, %{
+        op: "detached",
+        bot: bot,
+        reason: reason
+      })
 
   def handle_info({:not_attached, ref, name, reason}, state),
     do: reply(state, %{op: "not_attached", ref: ref, character: name, reason: reason})
@@ -305,7 +343,9 @@ defmodule BezgelorBots.Session do
   end
 
   defp close(state, reason),
-    do: {:stop, :normal, {1008, reason}, [{:text, Jason.encode!(%{op: "error", reason: reason})}], state}
+    do:
+      {:stop, :normal, {1008, reason}, [{:text, Jason.encode!(%{op: "error", reason: reason})}],
+       state}
 
   defp text(value) when is_binary(value) and byte_size(value) in 1..100, do: value
   defp text(_), do: nil

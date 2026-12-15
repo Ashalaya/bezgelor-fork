@@ -26,7 +26,10 @@ defmodule BezgelorBots.RulesTest do
       assert {false, _} = ChatRules.label(rules, "Ann", 3_599_999)
       assert {true, _} = ChatRules.label(rules, "Ann", 3_600_000)
       assert {true, _} = ChatRules.label(rules, "Ben", 1)
-      {:ok, answered} = ChatRules.allow(ChatRules.heard(%ChatRules{}, "Ann", 0), :whisper, {"Ann", "hi"}, 1)
+
+      {:ok, answered} =
+        ChatRules.allow(ChatRules.heard(%ChatRules{}, "Ann", 0), :whisper, {"Ann", "hi"}, 1)
+
       assert {false, _} = ChatRules.label(answered, "Ann", 2)
     end
   end
@@ -38,7 +41,12 @@ defmodule BezgelorBots.RulesTest do
 
     test "near people hot, up to a number; the rest warm, up to a share; the others parked" do
       online = Map.new(1..10, &{&1, bot(near: &1 <= 3)})
-      assert count(Manager.tiers(online, @activity, %{})) == %{"hot" => 2, "warm" => 5, "parked" => 3}
+
+      assert count(Manager.tiers(online, @activity, %{})) == %{
+               "hot" => 2,
+               "warm" => 5,
+               "parked" => 3
+             }
     end
 
     test "a few bots without people are all awake" do
@@ -76,7 +84,15 @@ defmodule BezgelorBots.RulesTest do
     defp seen(view, name, message), do: View.apply(view, name, message)
 
     test "a hit says whose cast it was" do
-      start = %{cast_id: 5, caster_id: 9, spell4_id: 1, target_id: 1, telegraphs: [], pressed: true}
+      start = %{
+        cast_id: 5,
+        caster_id: 9,
+        spell4_id: 1,
+        target_id: 1,
+        telegraphs: [],
+        pressed: true
+      }
+
       {view, _} = seen(%View{guid: 1}, :server_spell_start, start)
       go = %{cast_id: 5, targets: [%{unit_id: 1, hits: [%{damage: 4, shield: 0, killed: false}]}]}
       assert {_, [["damage", 1, %{by: 9, amount: 4}]]} = seen(view, :server_spell_go, go)
@@ -85,7 +101,9 @@ defmodule BezgelorBots.RulesTest do
 
     test "the action set of another specialisation does not replace the one it plays" do
       {view, _} = seen(%View{}, :server_action_set, %{spec: 0, abilities: %{0 => 900}})
-      assert {%{abilities: %{0 => 900}}, []} = seen(view, :server_action_set, %{spec: 1, abilities: %{}})
+
+      assert {%{abilities: %{0 => 900}}, []} =
+               seen(view, :server_action_set, %{spec: 1, abilities: %{}})
     end
 
     test "only a person near it, or in its group, makes it hot" do
@@ -94,7 +112,11 @@ defmodule BezgelorBots.RulesTest do
       assert at.(player, 150.0)
       refute at.(player, 50.0)
       refute at.(%{player | bot: true}, 150.0)
-      group = fn name -> %{id: 1, leader: 1, members: %{11 => %{name: "Me"}, 12 => %{name: name}}} end
+
+      group = fn name ->
+        %{id: 1, leader: 1, members: %{11 => %{name: "Me"}, 12 => %{name: name}}}
+      end
+
       assert View.near_person?(%View{character_id: 11, group: group.("Ann")}, 50.0)
       refute View.near_person?(%View{character_id: 11, group: group.("Ann [bot]")}, 50.0)
     end

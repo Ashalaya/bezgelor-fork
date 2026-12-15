@@ -27,15 +27,23 @@ defmodule BezgelorBots.ChatRules do
   @spec allow(t(), atom(), term(), integer()) :: {:ok, t()} | {:wait, non_neg_integer()} | :no
   def allow(rules, :whisper, {to, _text}, now) do
     case rules.heard[key(to)] do
-      at when is_integer(at) and now - at <= @conversation -> {:ok, put_in(rules.labelled[key(to)], now)}
-      _ -> :no
+      at when is_integer(at) and now - at <= @conversation ->
+        {:ok, put_in(rules.labelled[key(to)], now)}
+
+      _ ->
+        :no
     end
   end
 
   def allow(rules, channel, _text, now) do
     case rules.last[channel] do
-      at when is_integer(at) -> if now - at >= @every[channel], do: said(rules, channel, now), else: {:wait, @every[channel] - (now - at)}
-      nil -> said(rules, channel, now)
+      at when is_integer(at) ->
+        if now - at >= @every[channel],
+          do: said(rules, channel, now),
+          else: {:wait, @every[channel] - (now - at)}
+
+      nil ->
+        said(rules, channel, now)
     end
   end
 

@@ -21,7 +21,10 @@ defmodule BezgelorBots.Endpoint do
   def call(%{path_info: ["botlink"], method: "GET"} = conn, _opts) do
     forwarded = conn |> get_req_header("x-forwarded-for") |> List.last()
     # The proxy appends the address it saw, so the last one is the one to trust.
-    address = if forwarded, do: forwarded |> String.split(",") |> List.last() |> String.trim(), else: "local"
+    address =
+      if forwarded,
+        do: forwarded |> String.split(",") |> List.last() |> String.trim(),
+        else: "local"
 
     cond do
       forwarded != nil and not Config.get(:link, :external) ->

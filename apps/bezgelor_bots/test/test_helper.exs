@@ -7,4 +7,8 @@ Application.put_env(:bezgelor_world, :path_store, BezgelorWorld.Path.MemoryStore
 Application.put_env(:bezgelor_world, :progress_store, BezgelorWorld.Progress.MemoryStore)
 Application.put_env(:bezgelor_world, :ability_store, :memory)
 
-BezgelorDb.DataCase.start_exunit(exclude: client_exclude, include: client_include, assert_receive_timeout: 1_000)
+BezgelorDb.DataCase.start_exunit(
+  exclude: client_exclude,
+  include: client_include,
+  assert_receive_timeout: 1_000
+)

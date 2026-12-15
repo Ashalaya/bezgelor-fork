@@ -49,7 +49,8 @@ defmodule BezgelorBots.Intents do
 
   # -- moving ------------------------------------------------------------------------------------------------
 
-  defp intent("move_to", view, %{"pos" => [x, y, z]} = i, _) when is_number(x) and is_number(y) and is_number(z) do
+  defp intent("move_to", view, %{"pos" => [x, y, z]} = i, _)
+       when is_number(x) and is_number(y) and is_number(z) do
     to = {x / 1, y / 1, z / 1}
 
     cond do
@@ -60,7 +61,9 @@ defmodule BezgelorBots.Intents do
   end
 
   defp intent("stop", _view, _i, _), do: :stop
-  defp intent("face", _view, %{"yaw" => yaw}, _) when is_number(yaw) and abs(yaw) < 100, do: {:face, yaw / 1}
+
+  defp intent("face", _view, %{"yaw" => yaw}, _) when is_number(yaw) and abs(yaw) < 100,
+    do: {:face, yaw / 1}
 
   defp intent("face", view, %{"target" => guid}, _) do
     with_unit(view, guid, fn unit -> {:face, yaw(view.position, unit.position)} end)
@@ -68,31 +71,49 @@ defmodule BezgelorBots.Intents do
 
   # -- fighting ----------------------------------------------------------------------------------------------
 
-  defp intent("target", _view, %{"target" => nil}, _), do: send_one(:client_entity_select, entity_select(0))
-  defp intent("target", view, %{"target" => guid}, _), do: with_unit(view, guid, fn _ -> send_one(:client_entity_select, entity_select(guid)) end)
+  defp intent("target", _view, %{"target" => nil}, _),
+    do: send_one(:client_entity_select, entity_select(0))
+
+  defp intent("target", view, %{"target" => guid}, _),
+    do: with_unit(view, guid, fn _ -> send_one(:client_entity_select, entity_select(guid)) end)
 
   defp intent("cast", view, %{"slot" => slot} = i, cast_id) when slot in @slots do
     target = i["target"] || view.guid
     index = View.book_index(view, slot)
 
     cond do
-      index == nil -> refuse(:empty_slot)
-      view.casting != nil -> refuse(:casting)
-      target == view.guid -> cast(cast_id, index, target, i)
-      true -> with_unit(view, target, fn unit -> yielding(view, target, unit, fn -> cast(cast_id, index, target, i) end) end)
+      index == nil ->
+        refuse(:empty_slot)
+
+      view.casting != nil ->
+        refuse(:casting)
+
+      target == view.guid ->
+        cast(cast_id, index, target, i)
+
+      true ->
+        with_unit(view, target, fn unit ->
+          yielding(view, target, unit, fn -> cast(cast_id, index, target, i) end)
+        end)
     end
   end
 
   defp intent("attack", view, %{"target" => guid}, _) do
     with_unit(view, guid, fn unit ->
       yielding(view, guid, unit, fn ->
-        {:send, [client_entity_select: entity_select(guid), client_cast_default_attack: default_attack()], []}
+        {:send,
+         [
+           client_entity_select: entity_select(guid),
+           client_cast_default_attack: default_attack()
+         ], []}
       end)
     end)
   end
 
   defp intent("resurrect", view, _i, _) do
-    if view.dead, do: send_one(:client_resurrect_accept, resurrect_accept(view.ghost || view.guid)), else: refuse(:not_dead)
+    if view.dead,
+      do: send_one(:client_resurrect_accept, resurrect_accept(view.ghost || view.guid)),
+      else: refuse(:not_dead)
   end
 
   # -- people, things and quests -----------------------------------------------------------------------------
@@ -105,7 +126,8 @@ defmodule BezgelorBots.Intents do
   defp intent("activate", view, %{"target" => guid}, cast_id) do
     with_unit(view, guid, fn unit ->
       yielding(view, guid, unit, fn ->
-        {:send, [client_activate_unit_cast: activate_unit(cast_id, guid)], await: {:cast, cast_id}}
+        {:send, [client_activate_unit_cast: activate_unit(cast_id, guid)],
+         await: {:cast, cast_id}}
       end)
     end)
   end
@@ -115,9 +137,14 @@ defmodule BezgelorBots.Intents do
 
   defp intent("turn_in", view, %{"quest" => id} = i, _) when id in 1..32_767 do
     case {view.quests[id], i["reward"] || 0} do
-      {nil, _} -> refuse(:no_such_quest)
-      {%{state: 2}, reward} when reward in 0..32_767 -> {:send, [client_quest_complete: quest_complete(id, reward)], await: {:quest, id}}
-      _ -> refuse(:quest_not_achieved)
+      {nil, _} ->
+        refuse(:no_such_quest)
+
+      {%{state: 2}, reward} when reward in 0..32_767 ->
+        {:send, [client_quest_complete: quest_complete(id, reward)], await: {:quest, id}}
+
+      _ ->
+        refuse(:quest_not_achieved)
     end
   end
 
@@ -133,18 +160,31 @@ defmodule BezgelorBots.Intents do
 
   defp intent("buy", _view, %{"index" => index} = i, _) when index in 0..10_000 do
     count = i["count"] || 1
-    if count in 1..250, do: send_one(:client_vendor_purchase, vendor_purchase(index, count)), else: refuse(:invalid, %{field: "count"})
+
+    if count in 1..250,
+      do: send_one(:client_vendor_purchase, vendor_purchase(index, count)),
+      else: refuse(:invalid, %{field: "count"})
   end
 
   defp intent("sell", %{vendor: nil}, _i, _), do: refuse(:no_vendor)
-  defp intent("sell", view, %{"at" => [@inventory, index]}, _), do: with_item(view, index, fn _ -> send_one(:client_sell_item_to_vendor, vendor_sell({@inventory, index})) end)
 
-  defp intent("equip", view, %{"at" => [@inventory, index], "slot" => slot}, _) when slot in 0..60,
-    do: with_item(view, index, fn _ -> send_one(:client_item_move, item_move({@inventory, index}, {@equipped, slot})) end)
+  defp intent("sell", view, %{"at" => [@inventory, index]}, _),
+    do:
+      with_item(view, index, fn _ ->
+        send_one(:client_sell_item_to_vendor, vendor_sell({@inventory, index}))
+      end)
+
+  defp intent("equip", view, %{"at" => [@inventory, index], "slot" => slot}, _)
+       when slot in 0..60,
+       do:
+         with_item(view, index, fn _ ->
+           send_one(:client_item_move, item_move({@inventory, index}, {@equipped, slot}))
+         end)
 
   defp intent("use_item", view, %{"at" => [@inventory, index]} = i, cast_id) do
     with_item(view, index, fn _ ->
-      {:send, [client_item_use: item_use(cast_id, index, i["target"] || view.guid)], await: {:cast, cast_id}}
+      {:send, [client_item_use: item_use(cast_id, index, i["target"] || view.guid)],
+       await: {:cast, cast_id}}
     end)
   end
 
@@ -159,31 +199,50 @@ defmodule BezgelorBots.Intents do
     end
   end
 
-  defp intent("whisper", _view, %{"to" => to, "text" => text}, _) when is_binary(to) and is_binary(text),
-    do: if(text?(text) and byte_size(to) < 100, do: {:chat, :whisper, {to, text}}, else: refuse(:invalid, %{field: "text"}))
+  defp intent("whisper", _view, %{"to" => to, "text" => text}, _)
+       when is_binary(to) and is_binary(text),
+       do:
+         if(text?(text) and byte_size(to) < 100,
+           do: {:chat, :whisper, {to, text}},
+           else: refuse(:invalid, %{field: "text"})
+         )
 
   defp intent("emote", _view, %{"emote" => id} = i, _) when id in 1..16_383 do
     target = i["target"] || 0
-    if target in 0..0xFFFFFFFF, do: send_one(:client_emote, emote(id, target)), else: refuse(:invalid, %{field: "target"})
+
+    if target in 0..0xFFFFFFFF,
+      do: send_one(:client_emote, emote(id, target)),
+      else: refuse(:invalid, %{field: "target"})
   end
 
   defp intent("accept_invite", %{invite: nil}, _i, _), do: refuse(:no_invitation)
 
   defp intent("accept_invite", view, i, _),
-    do: send_one(:client_group_invite_response, group_invite_response(view.invite, i["accept"] != false))
+    do:
+      send_one(
+        :client_group_invite_response,
+        group_invite_response(view.invite, i["accept"] != false)
+      )
 
   # Only other bots: a bot does not ask people into its group.
-  defp intent("invite", view, %{"name" => name}, _) when is_binary(name) and byte_size(name) < 100 do
+  defp intent("invite", view, %{"name" => name}, _)
+       when is_binary(name) and byte_size(name) < 100 do
     cond do
-      BezgelorDb.BotNames.bot?(BezgelorDb.BotNames.bare(name)) -> send_one(:client_group_invite, group_invite(name))
-      view -> refuse(:not_a_bot)
+      BezgelorDb.BotNames.bot?(BezgelorDb.BotNames.bare(name)) ->
+        send_one(:client_group_invite, group_invite(name))
+
+      view ->
+        refuse(:not_a_bot)
     end
   end
 
   defp intent("leave_group", %{group: nil}, _i, _), do: refuse(:no_group)
-  defp intent("leave_group", view, _i, _), do: send_one(:client_group_leave, group_leave(view.group.id))
 
-  defp intent(name, _view, _i, _) when name in ~w(move_to face target cast attack interact activate accept_quest turn_in
+  defp intent("leave_group", view, _i, _),
+    do: send_one(:client_group_leave, group_leave(view.group.id))
+
+  defp intent(name, _view, _i, _)
+       when name in ~w(move_to face target cast attack interact activate accept_quest turn_in
                                                   abandon buy sell equip use_item say whisper emote invite),
        do: refuse(:invalid, %{field: "arguments"})
 
@@ -193,13 +252,18 @@ defmodule BezgelorBots.Intents do
 
   # `release` lets a charging ability go: the same press with its button up.
   defp cast(cast_id, index, target, i),
-    do: {:send, [client_cast_spell: cast_spell(cast_id, index, target, i["release"] != true)], await: {:cast, cast_id}}
+    do:
+      {:send, [client_cast_spell: cast_spell(cast_id, index, target, i["release"] != true)],
+       await: {:cast, cast_id}}
 
   defp send_one(opcode, payload), do: {:send, [{opcode, payload}], []}
   defp refuse(reason, details \\ %{}), do: {:refuse, reason, details}
 
   # Chat commands are for people: a bot's line starting with one is not sent.
-  defp text?(text), do: String.trim(text) != "" and String.length(text) <= 200 and String.first(String.trim(text)) not in ["!", "/"]
+  defp text?(text),
+    do:
+      String.trim(text) != "" and String.length(text) <= 200 and
+        String.first(String.trim(text)) not in ["!", "/"]
 
   defp with_unit(view, guid, fun) do
     case view.units do
@@ -215,21 +279,32 @@ defmodule BezgelorBots.Intents do
     end
   end
 
-  defp yielding(view, guid, unit, fun), do: if(yields?(view, guid, unit), do: refuse(:yield_to_player), else: fun.())
+  defp yielding(view, guid, unit, fun),
+    do: if(yields?(view, guid, unit), do: refuse(:yield_to_player), else: fun.())
 
   @doc "Whether the bot must leave this unit to a person."
   @spec yields?(View.t(), integer(), map()) :: boolean()
   def yields?(_view, _guid, %{kind: "player"}), do: false
 
   def yields?(view, guid, unit) do
-    others = for {id, person} <- View.people(view), not View.group_mate?(view, person), do: {id, person}
+    others =
+      for {id, person} <- View.people(view), not View.group_mate?(view, person), do: {id, person}
 
     cond do
-      others == [] -> false
+      others == [] ->
+        false
+
       # What is already fighting the bot is the bot's.
-      unit.target == view.guid -> false
-      unit.kind == "creature" -> Enum.any?(others, &after?(&1, guid, unit))
-      true -> Enum.any?(others, fn {_, person} -> View.distance(person.position, unit.position) <= @node_range end)
+      unit.target == view.guid ->
+        false
+
+      unit.kind == "creature" ->
+        Enum.any?(others, &after?(&1, guid, unit))
+
+      true ->
+        Enum.any?(others, fn {_, person} ->
+          View.distance(person.position, unit.position) <= @node_range
+        end)
     end
   end
 

@@ -15,7 +15,17 @@ defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
   defp bot_online(id, owner) do
     pid = spawn(fn -> Process.sleep(:infinity) end)
     on_exit(fn -> Process.exit(pid, :kill) end)
-    bot = %{pid: pid, name: "Brenis Ashford", owner: owner, key: 1, tier: "hot", near: true, world: 426}
+
+    bot = %{
+      pid: pid,
+      name: "Brenis Ashford",
+      owner: owner,
+      key: 1,
+      tier: "hot",
+      near: true,
+      world: 426
+    }
+
     :sys.replace_state(BezgelorBots.Manager, &put_in(&1.online[id], bot))
   end
 
@@ -52,7 +62,9 @@ defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
   end
 
   test "staff revoke any key, and it is logged", %{conn: conn} do
-    {:ok, owner} = Accounts.create_account("owner#{System.unique_integer([:positive])}@test.local", "password")
+    {:ok, owner} =
+      Accounts.create_account("owner#{System.unique_integer([:positive])}@test.local", "password")
+
     {:ok, row, key} = BotKeys.issue(owner.id, BezgelorCore.Realm.id(), "their hunter")
     {:ok, view, html} = live(conn, ~p"/admin/bots")
     assert html =~ "their hunter"

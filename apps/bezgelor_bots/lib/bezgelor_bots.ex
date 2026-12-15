@@ -15,7 +15,8 @@ defmodule BezgelorBots do
 
   @doc "One bot in the world in detail, by character id."
   @spec bot(integer()) :: map() | nil
-  def bot(character_id), do: if(pid = running?() && Body.whereis(character_id), do: Body.info(pid))
+  def bot(character_id),
+    do: if(pid = running?() && Body.whereis(character_id), do: Body.info(pid))
 
   @doc "Send every bot home, or let them in again."
   @spec switch(boolean()) :: :ok | {:error, :not_running}
@@ -23,5 +24,6 @@ defmodule BezgelorBots do
 
   @doc "Log one bot out."
   @spec kick(integer()) :: :ok | {:error, :not_running}
-  def kick(character_id), do: if(running?(), do: Manager.detach([character_id], :kicked), else: {:error, :not_running})
+  def kick(character_id),
+    do: if(running?(), do: Manager.detach([character_id], :kicked), else: {:error, :not_running})
 end

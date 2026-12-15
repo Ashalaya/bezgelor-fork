@@ -22,7 +22,29 @@ defmodule BezgelorBots.CastResult do
   @resources [0xA7, 0xAF, 0xB1] ++ Enum.to_list(0x32..0x38)
 
   # A stun, a root, a fear ... on the caster
-  @controlled [73, 75, 77, 79, 81, 85, 158, 159, 200, 204, 208, 212, 216, 220, 224, 228, 232, 236, 240, 244, 248] ++
+  @controlled [
+                73,
+                75,
+                77,
+                79,
+                81,
+                85,
+                158,
+                159,
+                200,
+                204,
+                208,
+                212,
+                216,
+                220,
+                224,
+                228,
+                232,
+                236,
+                240,
+                244,
+                248
+              ] ++
                 [260, 266, 271, 292, 297, 302]
 
   @doc "The word for a code; `other` for one without its own."

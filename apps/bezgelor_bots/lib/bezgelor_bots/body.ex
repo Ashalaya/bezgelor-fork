@@ -84,7 +84,8 @@ defmodule BezgelorBots.Body do
   @spec bot_id(integer()) :: String.t()
   def bot_id(character_id), do: "b-#{character_id}"
 
-  def start_link(profile), do: GenServer.start_link(__MODULE__, profile, name: via(profile.character_id))
+  def start_link(profile),
+    do: GenServer.start_link(__MODULE__, profile, name: via(profile.character_id))
 
   defp via(character_id), do: {:via, Registry, {BezgelorBots.Bodies, character_id}}
 
@@ -131,9 +132,22 @@ defmodule BezgelorBots.Body do
 
     case Connection.start_local(profile.account_id) do
       {:ok, conn} ->
-        state = %__MODULE__{profile: profile, conn: conn, view: View.new(profile.character), started_at: now(), tokens_at: now()}
+        state = %__MODULE__{
+          profile: profile,
+          conn: conn,
+          view: View.new(profile.character),
+          started_at: now(),
+          tokens_at: now()
+        }
+
         send_client(state, :client_character_list, <<>>)
-        send_client(state, :client_character_select, ClientMessages.character_select(profile.character_id))
+
+        send_client(
+          state,
+          :client_character_select,
+          ClientMessages.character_select(profile.character_id)
+        )
+
         Process.send_after(self(), :ping, @ping_ms)
         Process.send_after(self(), :check, @check_ms)
         {:ok, state}
@@ -146,17 +160,29 @@ defmodule BezgelorBots.Body do
   # -- calls -------------------------------------------------------------------------------------------------
 
   @impl true
-  def handle_call({:attach, _session, _request}, _from, %{session: session} = state) when is_pid(session),
-    do: {:reply, {:error, :already_attached}, state}
+  def handle_call({:attach, _session, _request}, _from, %{session: session} = state)
+      when is_pid(session),
+      do: {:reply, {:error, :already_attached}, state}
 
   def handle_call({:attach, session, request}, _from, state) do
     if state.grace, do: Process.cancel_timer(state.grace)
-    state = %{state | session: session, session_ref: Process.monitor(session), request: request, grace: nil}
+
+    state = %{
+      state
+      | session: session,
+        session_ref: Process.monitor(session),
+        request: request,
+        grace: nil
+    }
+
     state = clear_backlog(%{state | in_flight: false, subscribed: :all})
-    {:reply, :ok, if(state.phase == :playing, do: state |> attached() |> look_around(), else: state)}
+
+    {:reply, :ok,
+     if(state.phase == :playing, do: state |> attached() |> look_around(), else: state)}
   end
 
-  def handle_call({:log_out, reason}, _from, state), do: {:stop, {:shutdown, reason}, :ok, detached(state, reason)}
+  def handle_call({:log_out, reason}, _from, state),
+    do: {:stop, {:shutdown, reason}, :ok, detached(state, reason)}
 
   def handle_call(:info, _from, state) do
     {:reply,
@@ -176,17 +202,26 @@ defmodule BezgelorBots.Body do
   # -- from the program --------------------------------------------------------------------------------------
 
   @impl true
-  def handle_cast({:intent, session, message}, %{session: session} = state), do: {:noreply, intend(state, message)}
+  def handle_cast({:intent, session, message}, %{session: session} = state),
+    do: {:noreply, intend(state, message)}
 
-  def handle_cast({:ask, session, message}, %{session: session} = state), do: {:noreply, answer(state, message)}
-  def handle_cast({kind, _session, _message}, state) when kind in [:intent, :ask], do: {:noreply, state}
+  def handle_cast({:ask, session, message}, %{session: session} = state),
+    do: {:noreply, answer(state, message)}
 
-  def handle_cast(:written, state), do: {:noreply, schedule(%{state | in_flight: false, waiting_since: nil})}
+  def handle_cast({kind, _session, _message}, state) when kind in [:intent, :ask],
+    do: {:noreply, state}
+
+  def handle_cast(:written, state),
+    do: {:noreply, schedule(%{state | in_flight: false, waiting_since: nil})}
 
   def handle_cast({:tier, tier}, %{tier: tier} = state), do: {:noreply, state}
 
   def handle_cast({:tier, tier}, state) do
-    :telemetry.execute([:bezgelor, :bots, :tier_change], %{count: 1}, %{from: state.tier, to: tier})
+    :telemetry.execute([:bezgelor, :bots, :tier_change], %{count: 1}, %{
+      from: state.tier,
+      to: tier
+    })
+
     state = %{state | tier: tier}
     {:noreply, push(state, %{op: "tier", bot: id(state), tier: tier})}
   end
@@ -204,7 +239,11 @@ defmodule BezgelorBots.Body do
       :error ->
         # A reader that no longer fits the server's message: a bug of ours, never the bot's end.
         Logger.warning("[Bots] could not read #{ServerMessages.name(opcode)}")
-        :telemetry.execute([:bezgelor, :bots, :unreadable], %{count: 1}, %{message: ServerMessages.name(opcode)})
+
+        :telemetry.execute([:bezgelor, :bots, :unreadable], %{count: 1}, %{
+          message: ServerMessages.name(opcode)
+        })
+
         {:noreply, state}
 
       message ->
@@ -220,15 +259,20 @@ defmodule BezgelorBots.Body do
 
   # The connection ended: kicked, banned, refused, or the server stops.
   def handle_info({:EXIT, conn, reason}, %{conn: conn} = state) do
-    {:stop, :normal, detached(%{state | conn: nil}, if(reason == :normal, do: :disconnected, else: :crashed))}
+    {:stop, :normal,
+     detached(%{state | conn: nil}, if(reason == :normal, do: :disconnected, else: :crashed))}
   end
 
   def handle_info({:EXIT, _other, _reason}, state), do: {:noreply, state}
 
-  def handle_info({:DOWN, ref, :process, _pid, _reason}, %{session_ref: ref} = state), do: {:noreply, alone(state)}
+  def handle_info({:DOWN, ref, :process, _pid, _reason}, %{session_ref: ref} = state),
+    do: {:noreply, alone(state)}
+
   def handle_info({:DOWN, _ref, :process, _pid, _reason}, state), do: {:noreply, state}
 
-  def handle_info(:grace_over, %{session: nil} = state), do: {:stop, {:shutdown, :grace_over}, state}
+  def handle_info(:grace_over, %{session: nil} = state),
+    do: {:stop, {:shutdown, :grace_over}, state}
+
   def handle_info(:grace_over, state), do: {:noreply, state}
 
   def handle_info(:ping, state) do
@@ -243,15 +287,22 @@ defmodule BezgelorBots.Body do
 
   def handle_info({:no_answer, key}, state) do
     case Map.pop(state.awaited, key) do
-      {nil, _} -> {:noreply, state}
-      {id, awaited} -> {:noreply, result(%{state | awaited: awaited}, id, false, %{reason: "no_answer"})}
+      {nil, _} ->
+        {:noreply, state}
+
+      {id, awaited} ->
+        {:noreply, result(%{state | awaited: awaited}, id, false, %{reason: "no_answer"})}
     end
   end
 
   # Nobody answered a whisper: the server says what this is.
   def handle_info({:label, name}, state) do
     {say?, chat} = ChatRules.label(state.chat, name, now())
-    if say?, do: send_client(state, :client_chat_whisper, ClientMessages.whisper(name, ChatRules.reply()))
+
+    if say?,
+      do:
+        send_client(state, :client_chat_whisper, ClientMessages.whisper(name, ChatRules.reply()))
+
     {:noreply, %{state | chat: chat}}
   end
 
@@ -260,10 +311,18 @@ defmodule BezgelorBots.Body do
     {:message_queue_len, waiting} = Process.info(self(), :message_queue_len)
 
     if waiting > @max_mailbox do
-      Logger.warning("[Bots] #{state.profile.character.name} logs out: #{waiting} messages wait for it")
+      Logger.warning(
+        "[Bots] #{state.profile.character.name} logs out: #{waiting} messages wait for it"
+      )
+
       {:stop, {:shutdown, :overloaded}, detached(state, :overloaded)}
     else
-      send(BezgelorBots.Manager, {:seen, state.profile.character_id, View.near_person?(state.view, @person_range), state.view.world})
+      send(
+        BezgelorBots.Manager,
+        {:seen, state.profile.character_id, View.near_person?(state.view, @person_range),
+         state.view.world}
+      )
+
       {:noreply, state |> free_stuck_cast() |> bound_backlog()}
     end
   end
@@ -297,16 +356,24 @@ defmodule BezgelorBots.Body do
     state
   end
 
-  defp told(state, :server_spell_confirm_cast, m), do: cast_began(%{state | cast_since: now()}, m.client_cast_id, m.cast_id)
+  defp told(state, :server_spell_confirm_cast, m),
+    do: cast_began(%{state | cast_since: now()}, m.client_cast_id, m.cast_id)
 
   defp told(state, :server_spell_cast_result, m),
-    do: answered(state, {:cast, m.client_cast_id}, false, %{reason: "cast_refused", why: CastResult.name(m.result), code: m.result})
+    do:
+      answered(state, {:cast, m.client_cast_id}, false, %{
+        reason: "cast_refused",
+        why: CastResult.name(m.result),
+        code: m.result
+      })
 
-  defp told(state, :server_quest_state_change, m), do: answered(state, {:quest, m.quest_id}, true, %{})
+  defp told(state, :server_quest_state_change, m),
+    do: answered(state, {:quest, m.quest_id}, true, %{})
 
   # A further tap of a multi-tap ability and the shot of a charged one are other spells than the one pressed: the
   # server answers those presses with the start of the spell, without the client's number.
-  defp told(state, :server_spell_start, %{pressed: true, caster_id: caster} = m) when caster == state.view.guid do
+  defp told(state, :server_spell_start, %{pressed: true, caster_id: caster} = m)
+       when caster == state.view.guid do
     state = %{state | cast_since: now()}
 
     case for {{:cast, id}, _} <- state.awaited, do: id do
@@ -325,8 +392,9 @@ defmodule BezgelorBots.Body do
     %{state | chat: ChatRules.heard(state.chat, m.from, now())}
   end
 
-  defp told(state, :server_entity_death_state, %{unit_id: guid, dead: true}) when guid == state.view.guid,
-    do: stopped(state, "dead")
+  defp told(state, :server_entity_death_state, %{unit_id: guid, dead: true})
+       when guid == state.view.guid,
+       do: stopped(state, "dead")
 
   defp told(state, _name, _message), do: state
 
@@ -341,8 +409,11 @@ defmodule BezgelorBots.Body do
   end
 
   # Pushed, pulled, carried: the bot is where the server says, and its walk is over.
-  defp moved_by_server(state, :server_entity_command, %{guid: guid, position: {_, _, _}}, before) when guid == before.guid do
-    if View.distance(before.position, state.view.position) > 1.0, do: stopped(state, "moved"), else: state
+  defp moved_by_server(state, :server_entity_command, %{guid: guid, position: {_, _, _}}, before)
+       when guid == before.guid do
+    if View.distance(before.position, state.view.position) > 1.0,
+      do: stopped(state, "moved"),
+      else: state
   end
 
   defp moved_by_server(state, _name, _message, _before), do: state
@@ -350,7 +421,9 @@ defmodule BezgelorBots.Body do
   defp free_stuck_cast(%{view: %{casting: nil}} = state), do: state
 
   defp free_stuck_cast(state) do
-    if now() - (state.cast_since || 0) > @stuck_cast_ms, do: put_in(state.view.casting, nil), else: state
+    if now() - (state.cast_since || 0) > @stuck_cast_ms,
+      do: put_in(state.view.casting, nil),
+      else: state
   end
 
   # -- intents -----------------------------------------------------------------------------------------------
@@ -362,7 +435,10 @@ defmodule BezgelorBots.Body do
          :ok <- awake(state, message),
          {:ok, state} <- spend(state) do
       cast_id = state.cast_id + 1
-      state |> Map.put(:cast_id, cast_id) |> carry_out(id, message, Intents.plan(state.view, message, cast_id))
+
+      state
+      |> Map.put(:cast_id, cast_id)
+      |> carry_out(id, message, Intents.plan(state.view, message, cast_id))
     else
       {:refuse, reason, details} -> refused(state, id, message, reason, details)
     end
@@ -371,7 +447,9 @@ defmodule BezgelorBots.Body do
   defp ready(%{phase: :playing}), do: :ok
   defp ready(_state), do: {:refuse, :loading, %{}}
 
-  defp awake(%{tier: "parked"}, %{"intent" => intent}) when intent not in ["move_to", "stop"], do: {:refuse, :parked, %{}}
+  defp awake(%{tier: "parked"}, %{"intent" => intent}) when intent not in ["move_to", "stop"],
+    do: {:refuse, :parked, %{}}
+
   defp awake(_state, _message), do: :ok
 
   # So many intents a second, saved up for one second.
@@ -441,15 +519,24 @@ defmodule BezgelorBots.Body do
     end
   end
 
-  defp carry_out(state, id, message, {:refuse, reason, details}), do: refused(state, id, message, reason, details)
+  defp carry_out(state, id, message, {:refuse, reason, details}),
+    do: refused(state, id, message, reason, details)
 
   defp refused(state, id, message, reason, details) do
-    :telemetry.execute([:bezgelor, :bots, :refused], %{count: 1}, %{intent: message["intent"], reason: reason})
+    :telemetry.execute([:bezgelor, :bots, :refused], %{count: 1}, %{
+      intent: message["intent"],
+      reason: reason
+    })
+
     result(state, id, false, Map.put(details, :reason, to_string(reason)))
   end
 
   defp done(message, result),
-    do: :telemetry.execute([:bezgelor, :bots, :intent], %{count: 1}, %{intent: message["intent"], result: result})
+    do:
+      :telemetry.execute([:bezgelor, :bots, :intent], %{count: 1}, %{
+        intent: message["intent"],
+        result: result
+      })
 
   defp await(state, key, id) do
     Process.send_after(self(), {:no_answer, key}, @answer_ms)
@@ -463,7 +550,8 @@ defmodule BezgelorBots.Body do
     end
   end
 
-  defp result(state, id, ok?, details), do: push(state, Map.merge(%{op: "result", bot: id(state), id: id, ok: ok?}, details))
+  defp result(state, id, ok?, details),
+    do: push(state, Map.merge(%{op: "result", bot: id(state), id: id, ok: ok?}, details))
 
   # -- questions ---------------------------------------------------------------------------------------------
 
@@ -505,7 +593,13 @@ defmodule BezgelorBots.Body do
       else
         part = stride / left
         velocity = {(x2 - x1) / left * speed, 0.0, (z2 - z1) / left * speed}
-        to = ground(view.world, {x1 + (x2 - x1) * part, y1 + (y2 - y1) * part, z1 + (z2 - z1) * part})
+
+        to =
+          ground(
+            view.world,
+            {x1 + (x2 - x1) * part, y1 + (y2 - y1) * part, z1 + (z2 - z1) * part}
+          )
+
         state = %{state | view: %{view | position: to, yaw: yaw}}
         walk(state, to, velocity)
         perceive(state, [["pos", view.guid, View.point(to)]])
@@ -524,9 +618,15 @@ defmodule BezgelorBots.Body do
   end
 
   defp walk(state, position, velocity),
-    do: send_client(state, :client_entity_command, ClientMessages.walk(now() - state.started_at, position, velocity, state.view.yaw))
+    do:
+      send_client(
+        state,
+        :client_entity_command,
+        ClientMessages.walk(now() - state.started_at, position, velocity, state.view.yaw)
+      )
 
-  defp speed(state, walk?), do: @run_speed * max(state.view.speed, 0.1) * if(walk?, do: @walk_factor, else: 1.0)
+  defp speed(state, walk?),
+    do: @run_speed * max(state.view.speed, 0.1) * if(walk?, do: @walk_factor, else: 1.0)
 
   defp stopped(%{move: nil} = state, _why), do: state
 
@@ -571,7 +671,8 @@ defmodule BezgelorBots.Body do
     clear_backlog(state)
   end
 
-  defp clear_backlog(state), do: %{state | events: [], event_count: 0, positions: %{}, waiting_since: nil}
+  defp clear_backlog(state),
+    do: %{state | events: [], event_count: 0, positions: %{}, waiting_since: nil}
 
   defp push(%{session: nil} = state, _message), do: state
 
@@ -590,14 +691,22 @@ defmodule BezgelorBots.Body do
 
   defp keep([kind | _] = percept, state) do
     cond do
-      state.subscribed != :all and kind not in state.subscribed -> state
-      kind == "pos" -> put_in(state.positions[Enum.at(percept, 1)], percept)
-      kind == "leave" -> add(%{state | positions: Map.delete(state.positions, Enum.at(percept, 1))}, percept)
-      true -> add(state, percept)
+      state.subscribed != :all and kind not in state.subscribed ->
+        state
+
+      kind == "pos" ->
+        put_in(state.positions[Enum.at(percept, 1)], percept)
+
+      kind == "leave" ->
+        add(%{state | positions: Map.delete(state.positions, Enum.at(percept, 1))}, percept)
+
+      true ->
+        add(state, percept)
     end
   end
 
-  defp add(state, percept), do: %{state | events: [percept | state.events], event_count: state.event_count + 1}
+  defp add(state, percept),
+    do: %{state | events: [percept | state.events], event_count: state.event_count + 1}
 
   defp schedule(%{flush: nil, in_flight: false} = state) do
     if state.events == [] and state.positions == %{},
@@ -613,7 +722,15 @@ defmodule BezgelorBots.Body do
 
   defp flush(state) do
     events = Enum.reverse(state.events, Map.values(state.positions))
-    frame = Jason.encode_to_iodata!(%{op: "see", bot: id(state), t: now() - state.started_at, ev: events})
+
+    frame =
+      Jason.encode_to_iodata!(%{
+        op: "see",
+        bot: id(state),
+        t: now() - state.started_at,
+        ev: events
+      })
+
     send(state.session, {:see, self(), frame})
     %{clear_backlog(state) | in_flight: true, waiting_since: now()}
   end
@@ -622,6 +739,7 @@ defmodule BezgelorBots.Body do
     if state.event_count > @max_events or now() - state.waiting_since > @max_wait_ms do
       Logger.info("[Bots] a program reads too slowly: its connection is closed")
       send(session, {:close, :too_slow})
+
       # The session may be stuck writing: then its socket's send timeout ends it. The body does not wait for that.
       Process.demonitor(state.session_ref, [:flush])
       alone(%{state | in_flight: false})
@@ -633,6 +751,9 @@ defmodule BezgelorBots.Body do
   defp bound_backlog(state), do: state
 
   defp id(state), do: bot_id(state.profile.character_id)
-  defp send_client(state, opcode, payload), do: Connection.client_message(state.conn, opcode, payload)
+
+  defp send_client(state, opcode, payload),
+    do: Connection.client_message(state.conn, opcode, payload)
+
   defp now, do: System.monotonic_time(:millisecond)
 end

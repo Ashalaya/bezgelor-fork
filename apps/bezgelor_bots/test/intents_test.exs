@@ -25,22 +25,44 @@ defmodule BezgelorBots.IntentsTest do
   end
 
   defp person(changes), do: unit([kind: "player", character_id: 33] ++ changes)
-  defp view(units, changes \\ []), do: struct(%View{guid: @bot, character_id: 11, position: {0.0, 0.0, 0.0}}, [units: units] ++ changes)
+
+  defp view(units, changes \\ []),
+    do:
+      struct(
+        %View{guid: @bot, character_id: 11, position: {0.0, 0.0, 0.0}},
+        [units: units] ++ changes
+      )
+
   defp ask(view, intent), do: Intents.plan(view, intent, 1)
-  defp attack(units, changes \\ []), do: units |> view(changes) |> ask(%{"intent" => "attack", "target" => @foe})
+
+  defp attack(units, changes \\ []),
+    do: units |> view(changes) |> ask(%{"intent" => "attack", "target" => @foe})
 
   describe "a creature is a person's" do
     test "when they target it, it targets them, or they tagged it, at any distance" do
       far = {500.0, 0.0, 0.0}
       still = [position: far, was: far]
-      assert {:refuse, :yield_to_player, _} = attack(%{@foe => unit([]), @person => person([target: @foe] ++ still)})
-      assert {:refuse, :yield_to_player, _} = attack(%{@foe => unit(target: @person), @person => person(still)})
-      assert {:refuse, :yield_to_player, _} = attack(%{@foe => unit(tag_owner: @person), @person => person(still)})
+
+      assert {:refuse, :yield_to_player, _} =
+               attack(%{@foe => unit([]), @person => person([target: @foe] ++ still)})
+
+      assert {:refuse, :yield_to_player, _} =
+               attack(%{@foe => unit(target: @person), @person => person(still)})
+
+      assert {:refuse, :yield_to_player, _} =
+               attack(%{@foe => unit(tag_owner: @person), @person => person(still)})
+
       assert {:send, _, _} = attack(%{@foe => unit([]), @person => person(still)})
     end
 
     test "when they come nearer to it within 30 m; not when they stand or leave" do
-      at = fn now, before -> attack(%{@foe => unit([]), @person => person(position: {now, 0.0, 0.0}, was: {before, 0.0, 0.0})}) end
+      at = fn now, before ->
+        attack(%{
+          @foe => unit([]),
+          @person => person(position: {now, 0.0, 0.0}, was: {before, 0.0, 0.0})
+        })
+      end
+
       assert {:refuse, :yield_to_player, _} = at.(29.0, 30.0)
       assert {:send, _, _} = at.(29.0, 29.0)
       assert {:send, _, _} = at.(29.0, 28.0)
@@ -50,14 +72,28 @@ defmodule BezgelorBots.IntentsTest do
     test "not when it fights the bot already, the other is a bot, or the person is in the bot's group" do
       after_it = [target: @foe]
       assert {:send, _, _} = attack(%{@foe => unit(target: @bot), @person => person(after_it)})
-      assert {:send, _, _} = attack(%{@foe => unit([]), @person => person([bot: true] ++ after_it)})
-      assert {:send, _, _} = attack(%{@foe => unit([]), @person => person(after_it)}, group: %{id: 1, leader: 33, members: %{33 => %{}}})
+
+      assert {:send, _, _} =
+               attack(%{@foe => unit([]), @person => person([bot: true] ++ after_it)})
+
+      assert {:send, _, _} =
+               attack(%{@foe => unit([]), @person => person(after_it)},
+                 group: %{id: 1, leader: 33, members: %{33 => %{}}}
+               )
     end
 
     test "and casting at it is the same" do
       items = %{5 => %{location: 4, index: 7, item_id: 900}}
-      cast = fn units -> units |> view(abilities: %{0 => 900}, items: items) |> ask(%{"intent" => "cast", "slot" => 0, "target" => @foe}) end
-      assert {:refuse, :yield_to_player, _} = cast.(%{@foe => unit([]), @person => person(target: @foe)})
+
+      cast = fn units ->
+        units
+        |> view(abilities: %{0 => 900}, items: items)
+        |> ask(%{"intent" => "cast", "slot" => 0, "target" => @foe})
+      end
+
+      assert {:refuse, :yield_to_player, _} =
+               cast.(%{@foe => unit([]), @person => person(target: @foe)})
+
       assert {:send, [client_cast_spell: payload], await: {:cast, 1}} = cast.(%{@foe => unit([])})
       # The place in the ability book, not the slot
       assert payload == BezgelorProtocol.ClientMessages.cast_spell(1, 7, @foe)
@@ -65,7 +101,12 @@ defmodule BezgelorBots.IntentsTest do
   end
 
   test "a node or an object with a person within 40 m is left to them" do
-    use_it = fn at -> %{@foe => unit(kind: "node"), @person => person(position: {at, 0.0, 0.0})} |> view() |> ask(%{"intent" => "activate", "target" => @foe}) end
+    use_it = fn at ->
+      %{@foe => unit(kind: "node"), @person => person(position: {at, 0.0, 0.0})}
+      |> view()
+      |> ask(%{"intent" => "activate", "target" => @foe})
+    end
+
     assert {:refuse, :yield_to_player, _} = use_it.(39.0)
     assert {:send, _, _} = use_it.(41.0)
   end
@@ -80,20 +121,56 @@ defmodule BezgelorBots.IntentsTest do
   end
 
   test "a bot asks only bots into its group" do
-    assert {:refuse, :not_a_bot, _} = ask(view(%{}), %{"intent" => "invite", "name" => "Some Person"})
+    assert {:refuse, :not_a_bot, _} =
+             ask(view(%{}), %{"intent" => "invite", "name" => "Some Person"})
   end
 
   test "no argument of a program's crashes the bot" do
-    junk = [nil, -1, 1.5, "x", [], %{}, 1.0e300, 99_999_999_999_999, [nil, nil, nil], ["a", 0, 0], [1, 99_999_999]]
-    names = ~w(move_to stop face target cast attack resurrect interact activate accept_quest turn_in abandon loot buy
+    junk = [
+      nil,
+      -1,
+      1.5,
+      "x",
+      [],
+      %{},
+      1.0e300,
+      99_999_999_999_999,
+      [nil, nil, nil],
+      ["a", 0, 0],
+      [1, 99_999_999]
+    ]
+
+    names =
+      ~w(move_to stop face target cast attack resurrect interact activate accept_quest turn_in abandon loot buy
       sell equip use_item say whisper emote accept_invite invite leave_group nonsense)
-    fields = ~w(pos yaw target slot quest reward index count at text channel to emote name accept as run interrupt)
-    full = view(%{@foe => unit([])}, vendor: 5, invite: 6, group: %{id: 1, leader: 1, members: %{}}, quests: %{1 => %{state: 2}})
+
+    fields =
+      ~w(pos yaw target slot quest reward index count at text channel to emote name accept as run interrupt)
+
+    full =
+      view(%{@foe => unit([])},
+        vendor: 5,
+        invite: 6,
+        group: %{id: 1, leader: 1, members: %{}},
+        quests: %{1 => %{state: 2}}
+      )
 
     for name <- names, value <- junk, field <- fields do
-      intent = %{"pos" => [0, 0, 0], "target" => @foe, "quest" => 1, "index" => 0, "slot" => 0, "text" => "hi", "to" => "A", "emote" => 1}
+      intent = %{
+        "pos" => [0, 0, 0],
+        "target" => @foe,
+        "quest" => 1,
+        "index" => 0,
+        "slot" => 0,
+        "text" => "hi",
+        "to" => "A",
+        "emote" => 1
+      }
+
       result = ask(full, Map.merge(intent, %{"intent" => name, field => value}))
-      assert result == :stop or elem(result, 0) in [:send, :move, :face, :chat, :refuse], inspect({name, field, value})
+
+      assert result == :stop or elem(result, 0) in [:send, :move, :face, :chat, :refuse],
+             inspect({name, field, value})
     end
 
     assert {:refuse, :invalid, _} = ask(full, %{"intent" => 5})

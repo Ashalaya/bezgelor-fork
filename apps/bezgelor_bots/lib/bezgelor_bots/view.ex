@@ -82,7 +82,16 @@ defmodule BezgelorBots.View do
 
   def apply(view, :server_change_world, m) do
     # The body tells of the new world once the bot is in it.
-    {%{view | world: m.world_id, position: m.position, yaw: m.yaw, units: %{}, loot: %{}, vendor: nil, casting: nil}, []}
+    {%{
+       view
+       | world: m.world_id,
+         position: m.position,
+         yaw: m.yaw,
+         units: %{},
+         loot: %{},
+         vendor: nil,
+         casting: nil
+     }, []}
   end
 
   def apply(view, :server_player_changed, m), do: {%{view | guid: m.guid}, []}
@@ -99,7 +108,12 @@ defmodule BezgelorBots.View do
   def apply(view, :server_entity_create, m) do
     unit = unit(view, m)
     view = put_in(view.units[m.guid], unit)
-    view = if unit.kind == "ghost" and m.model[:character_id] == view.character_id, do: %{view | ghost: m.guid}, else: view
+
+    view =
+      if unit.kind == "ghost" and m.model[:character_id] == view.character_id,
+        do: %{view | ghost: m.guid},
+        else: view
+
     {view, [["enter", m.guid, shown(unit)]]}
   end
 
@@ -125,10 +139,12 @@ defmodule BezgelorBots.View do
     end)
   end
 
-  def apply(view, name, m) when name in [:server_entity_health_update, :server_player_health_update],
-    do: health(view, m.unit_id, m.health)
+  def apply(view, name, m)
+      when name in [:server_entity_health_update, :server_player_health_update],
+      do: health(view, m.unit_id, m.health)
 
-  def apply(view, name, m) when name in [:server_entity_stat_update_integer, :server_entity_stat_update_float] do
+  def apply(view, name, m)
+      when name in [:server_entity_stat_update_integer, :server_entity_stat_update_float] do
     case m.stat do
       @health -> health(view, m.unit_id, trunc(m.value))
       @level -> level(view, m.unit_id, trunc(m.value))
@@ -140,7 +156,9 @@ defmodule BezgelorBots.View do
     do: {own_stats(view, %{}, m.properties), []}
 
   def apply(view, :server_entity_properties_update, m) do
-    update_unit(view, m.unit_id, fn unit -> {%{unit | max_health: trunc(m.properties[@max_health] || unit.max_health)}, []} end)
+    update_unit(view, m.unit_id, fn unit ->
+      {%{unit | max_health: trunc(m.properties[@max_health] || unit.max_health)}, []}
+    end)
   end
 
   def apply(view, :server_entity_death_state, %{unit_id: guid} = m) when guid == view.guid do
@@ -148,16 +166,25 @@ defmodule BezgelorBots.View do
   end
 
   def apply(view, :server_entity_death_state, m),
-    do: update_unit(view, m.unit_id, fn unit -> {%{unit | dead: m.dead}, [["dead", m.unit_id, m.dead]]} end)
+    do:
+      update_unit(view, m.unit_id, fn unit ->
+        {%{unit | dead: m.dead}, [["dead", m.unit_id, m.dead]]}
+      end)
 
   def apply(view, :server_unit_entered_combat, %{unit_id: guid} = m) when guid == view.guid,
     do: {%{view | in_combat: m.in_combat}, [["combat", guid, m.in_combat]]}
 
   def apply(view, :server_unit_entered_combat, m),
-    do: update_unit(view, m.unit_id, fn unit -> {%{unit | in_combat: m.in_combat}, [["combat", m.unit_id, m.in_combat]]} end)
+    do:
+      update_unit(view, m.unit_id, fn unit ->
+        {%{unit | in_combat: m.in_combat}, [["combat", m.unit_id, m.in_combat]]}
+      end)
 
   def apply(view, :server_entity_target_unit, m),
-    do: update_unit(view, m.unit_id, fn unit -> {%{unit | target: m.target_id}, [["target", m.unit_id, m.target_id]]} end)
+    do:
+      update_unit(view, m.unit_id, fn unit ->
+        {%{unit | target: m.target_id}, [["target", m.unit_id, m.target_id]]}
+      end)
 
   def apply(view, :server_resurrection_show, m) do
     {view, [["resurrect", %{cost: m.cost, wait_ms: m.wait_ms, wake_here_ms: m.wake_here_ms}]]}
@@ -172,14 +199,23 @@ defmodule BezgelorBots.View do
     telegraphs =
       for t <- m.telegraphs, do: %{id: t.telegraph_id, pos: point(t.position), yaw: number(t.yaw)}
 
-    {view, [["cast_start", m.caster_id, %{cast: m.cast_id, spell: m.spell4_id, target: m.target_id, telegraphs: telegraphs}]]}
+    {view,
+     [
+       [
+         "cast_start",
+         m.caster_id,
+         %{cast: m.cast_id, spell: m.spell4_id, target: m.target_id, telegraphs: telegraphs}
+       ]
+     ]}
   end
 
   # The bot's own press, accepted: its client is told this instead of the start the others see.
-  def apply(view, :server_spell_confirm_cast, m), do: {%{cast_by(view, m.cast_id, view.guid) | casting: m.cast_id}, []}
+  def apply(view, :server_spell_confirm_cast, m),
+    do: {%{cast_by(view, m.cast_id, view.guid) | casting: m.cast_id}, []}
 
   def apply(view, :server_spell_finish, m) do
-    {if(view.casting == m.cast_id, do: %{view | casting: nil}, else: view), [["cast_end", m.cast_id]]}
+    {if(view.casting == m.cast_id, do: %{view | casting: nil}, else: view),
+     [["cast_end", m.cast_id]]}
   end
 
   # A hit on every target, then nothing of the cast is left to wait for: the bot may move.
@@ -190,7 +226,11 @@ defmodule BezgelorBots.View do
 
     hits =
       for t <- m.targets, hit <- t.hits do
-        ["damage", t.unit_id, %{cast: m.cast_id, by: by, amount: hit.damage, shield: hit.shield, killed: hit.killed}]
+        [
+          "damage",
+          t.unit_id,
+          %{cast: m.cast_id, by: by, amount: hit.damage, shield: hit.shield, killed: hit.killed}
+        ]
       end
 
     {view, hits}
@@ -199,7 +239,15 @@ defmodule BezgelorBots.View do
   def apply(view, :server_combat_log, %{kind: kind} = m) when kind in [:damage, :heal] do
     what = if kind == :damage, do: "damage", else: "heal"
     details = %{amount: m.amount, by: m.caster_id, spell: m.spell4_id}
-    {view, [[what, m.target_id, if(kind == :damage, do: Map.put(details, :killed, m.killed), else: details)]]}
+
+    {view,
+     [
+       [
+         what,
+         m.target_id,
+         if(kind == :damage, do: Map.put(details, :killed, m.killed), else: details)
+       ]
+     ]}
   end
 
   def apply(view, :server_spell_cooldown_start, m) do
@@ -211,13 +259,16 @@ defmodule BezgelorBots.View do
   def apply(view, :server_action_set, %{spec: spec}) when spec != 0, do: {view, []}
 
   def apply(view, :server_action_set, m) do
-    {%{view | abilities: m.abilities}, [["abilities", Map.new(m.abilities, fn {slot, id} -> {to_string(slot), id} end)]]}
+    {%{view | abilities: m.abilities},
+     [["abilities", Map.new(m.abilities, fn {slot, id} -> {to_string(slot), id} end)]]}
   end
 
   # -- quests ------------------------------------------------------------------------------------------------
 
   def apply(view, :server_quest_init, m) do
-    quests = Map.new(m.active, &{&1.quest_id, %{state: &1.state, objectives: objectives(&1.objectives)}})
+    quests =
+      Map.new(m.active, &{&1.quest_id, %{state: &1.state, objectives: objectives(&1.objectives)}})
+
     {%{view | quests: quests, completed: MapSet.new(m.completed)}, []}
   end
 
@@ -227,9 +278,18 @@ defmodule BezgelorBots.View do
 
     view =
       case m.state do
-        3 -> %{view | quests: Map.delete(view.quests, m.quest_id), completed: MapSet.put(view.completed, m.quest_id)}
-        s when s in [1, 2] -> put_in(view.quests[m.quest_id], Map.put(quest, :state, s))
-        _ -> %{view | quests: Map.delete(view.quests, m.quest_id)}
+        3 ->
+          %{
+            view
+            | quests: Map.delete(view.quests, m.quest_id),
+              completed: MapSet.put(view.completed, m.quest_id)
+          }
+
+        s when s in [1, 2] ->
+          put_in(view.quests[m.quest_id], Map.put(quest, :state, s))
+
+        _ ->
+          %{view | quests: Map.delete(view.quests, m.quest_id)}
       end
 
     {view, [["quest", m.quest_id, state]]}
@@ -244,16 +304,31 @@ defmodule BezgelorBots.View do
   # -- things ------------------------------------------------------------------------------------------------
 
   def apply(view, :server_loot_notify, m) do
-    items = for i <- m.items, do: %{unit: i.unit_id, type: i.type, item: i.item_id, count: i.amount, roll: i.requires_roll}
+    items =
+      for i <- m.items,
+          do: %{
+            unit: i.unit_id,
+            type: i.type,
+            item: i.item_id,
+            count: i.amount,
+            roll: i.requires_roll
+          }
+
     {put_in(view.loot[m.owner_id], m.items), [["loot", m.owner_id, items]]}
   end
 
-  def apply(view, :server_loot_grant, m), do: {view, [["looted", m.looter_id, %{type: m.item.type, item: m.item.item_id, count: m.item.amount}]]}
+  def apply(view, :server_loot_grant, m),
+    do:
+      {view,
+       [["looted", m.looter_id, %{type: m.item.type, item: m.item.item_id, count: m.item.amount}]]}
 
   def apply(view, :server_item_add, %{item: item}),
-    do: {put_in(view.items[item.guid], item), [["item", %{item: item.item_id, count: item.count, at: [item.location, item.index]}]]}
+    do:
+      {put_in(view.items[item.guid], item),
+       [["item", %{item: item.item_id, count: item.count, at: [item.location, item.index]}]]}
 
-  def apply(view, :server_item_delete, m), do: {%{view | items: Map.delete(view.items, m.guid)}, []}
+  def apply(view, :server_item_delete, m),
+    do: {%{view | items: Map.delete(view.items, m.guid)}, []}
 
   def apply(view, name, m) when name in [:server_item_move, :server_item_swap] do
     items =
@@ -272,7 +347,9 @@ defmodule BezgelorBots.View do
     {%{view | vendor: m.guid}, [["vendor", m.guid, items]]}
   end
 
-  def apply(view, :server_experience_gained, m), do: {%{view | xp: view.xp + m.total}, [["xp", m.total]]}
+  def apply(view, :server_experience_gained, m),
+    do: {%{view | xp: view.xp + m.total}, [["xp", m.total]]}
+
   def apply(view, :server_generic_error, m), do: {view, [["refused", m.error]]}
   def apply(view, :server_dialog_start, m), do: {view, [["dialog", m.unit_id]]}
 
@@ -292,17 +369,32 @@ defmodule BezgelorBots.View do
 
   def apply(view, :server_group_join, m) do
     members = Map.new(m.members, &{&1.character_id, &1})
-    group_changed(%{view | group: %{id: m.group_id, leader: m.leader_id, members: members}, invite: nil})
+
+    group_changed(%{
+      view
+      | group: %{id: m.group_id, leader: m.leader_id, members: members},
+        invite: nil
+    })
   end
 
   def apply(%{group: %{}} = view, :server_group_member_add, m),
-    do: view |> put_in([Access.key!(:group), :members, m.member.character_id], m.member) |> group_changed()
+    do:
+      view
+      |> put_in([Access.key!(:group), :members, m.member.character_id], m.member)
+      |> group_changed()
 
-  def apply(%{group: %{}} = view, :server_group_remove, m) when m.character_id != view.character_id,
-    do: view |> update_in([Access.key!(:group), :members], &Map.delete(&1, m.character_id)) |> group_changed()
+  def apply(%{group: %{}} = view, :server_group_remove, m)
+      when m.character_id != view.character_id,
+      do:
+        view
+        |> update_in([Access.key!(:group), :members], &Map.delete(&1, m.character_id))
+        |> group_changed()
 
-  def apply(view, name, _m) when name in [:server_group_remove, :server_group_leave], do: group_changed(%{view | group: nil})
-  def apply(view, :server_group_send_ready_check, m), do: {view, [["ready_check", m.character_id]]}
+  def apply(view, name, _m) when name in [:server_group_remove, :server_group_leave],
+    do: group_changed(%{view | group: nil})
+
+  def apply(view, :server_group_send_ready_check, m),
+    do: {view, [["ready_check", m.character_id]]}
 
   def apply(view, _name, _message), do: {view, []}
 
@@ -310,7 +402,8 @@ defmodule BezgelorBots.View do
 
   @doc "The people in view (not the bots), with their units."
   @spec people(t()) :: [{integer(), map()}]
-  def people(view), do: Enum.filter(view.units, fn {_guid, unit} -> unit.kind == "player" and not unit.bot end)
+  def people(view),
+    do: Enum.filter(view.units, fn {_guid, unit} -> unit.kind == "player" and not unit.bot end)
 
   @doc "Whether a person is in view within `range`, or in the bot's group."
   @spec near_person?(t(), number()) :: boolean()
@@ -322,7 +415,10 @@ defmodule BezgelorBots.View do
   defp grouped_with_person?(%{group: nil}), do: false
 
   defp grouped_with_person?(view),
-    do: Enum.any?(view.group.members, fn {id, m} -> id != view.character_id and BotNames.bare(m.name) == m.name end)
+    do:
+      Enum.any?(view.group.members, fn {id, m} ->
+        id != view.character_id and BotNames.bare(m.name) == m.name
+      end)
 
   @doc "Whether this unit is a person of the bot's own group."
   @spec group_mate?(t(), map()) :: boolean()
@@ -333,7 +429,8 @@ defmodule BezgelorBots.View do
   @spec book_index(t(), integer()) :: integer() | nil
   def book_index(view, slot) do
     with base when is_integer(base) <- view.abilities[slot],
-         {_, item} <- Enum.find(view.items, fn {_, i} -> i.location == 4 and i.item_id == base end),
+         {_, item} <-
+           Enum.find(view.items, fn {_, i} -> i.location == 4 and i.item_id == base end),
          do: item.index
   end
 
@@ -345,7 +442,11 @@ defmodule BezgelorBots.View do
       quests:
         for(
           {id, q} <- view.quests,
-          do: %{quest: id, state: quest_state(q.state), objectives: Map.new(q.objectives, fn {i, n} -> {to_string(i), n} end)}
+          do: %{
+            quest: id,
+            state: quest_state(q.state),
+            objectives: Map.new(q.objectives, fn {i, n} -> {to_string(i), n} end)
+          }
         ),
       completed: Enum.sort(view.completed),
       items:
@@ -367,7 +468,8 @@ defmodule BezgelorBots.View do
     %{
       guid: view.guid,
       name: view.name,
-      class: Roster.describe(%{class: view.class, race: nil, faction_id: nil, active_path: nil}).class,
+      class:
+        Roster.describe(%{class: view.class, race: nil, faction_id: nil, active_path: nil}).class,
       level: view.level,
       xp: view.xp,
       world: view.world,
@@ -377,8 +479,11 @@ defmodule BezgelorBots.View do
     }
   end
 
-  @spec distance({number(), number(), number()} | nil, {number(), number(), number()} | nil) :: float()
-  def distance({x1, y1, z1}, {x2, y2, z2}), do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+  @spec distance({number(), number(), number()} | nil, {number(), number(), number()} | nil) ::
+          float()
+  def distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+
   def distance(_, _), do: 1.0e9
 
   @doc "A position as the link has it: centimetres are enough."
@@ -388,7 +493,8 @@ defmodule BezgelorBots.View do
 
   # -- parts -------------------------------------------------------------------------------------------------
 
-  defp cast_by(view, cast, caster), do: %{view | casts: Enum.take([{cast, caster} | view.casts], @casts)}
+  defp cast_by(view, cast, caster),
+    do: %{view | casts: Enum.take([{cast, caster} | view.casts], @casts)}
 
   defp number(value), do: Float.round(value / 1, 2)
 
@@ -401,7 +507,8 @@ defmodule BezgelorBots.View do
       creature_id: creature,
       character_id: m.model[:character_id],
       name: name,
-      bot: m.type in [@type_player, @type_ghost] and is_binary(name) and BotNames.bare(name) != name,
+      bot:
+        m.type in [@type_player, @type_ghost] and is_binary(name) and BotNames.bare(name) != name,
       level: trunc(m.stats[@level] || 0),
       position: m.position,
       was: m.position,
@@ -422,7 +529,9 @@ defmodule BezgelorBots.View do
   defp kind(@type_ghost), do: "ghost"
   defp kind(_), do: "object"
 
-  defp disposition(own, other) when is_integer(own) and is_integer(other), do: Faction.disposition(own, other)
+  defp disposition(own, other) when is_integer(own) and is_integer(other),
+    do: Faction.disposition(own, other)
+
   defp disposition(_own, _other), do: :neutral
 
   @doc "What a program is told of a unit. `bot` only where it says something."
@@ -462,8 +571,11 @@ defmodule BezgelorBots.View do
     end)
   end
 
-  defp level(view, guid, level) when guid == view.guid, do: {%{view | level: level}, [["level", guid, level]]}
-  defp level(view, guid, level), do: update_unit(view, guid, &{%{&1 | level: level}, [["level", guid, level]]})
+  defp level(view, guid, level) when guid == view.guid,
+    do: {%{view | level: level}, [["level", guid, level]]}
+
+  defp level(view, guid, level),
+    do: update_unit(view, guid, &{%{&1 | level: level}, [["level", guid, level]]})
 
   defp update_unit(view, guid, fun) do
     case view.units do
@@ -486,7 +598,8 @@ defmodule BezgelorBots.View do
   defp fraction(_health, max) when max <= 0, do: nil
   defp fraction(health, max), do: Float.round(min(health / max, 1.0), 3)
 
-  defp objectives(list), do: list |> Enum.with_index() |> Map.new(fn {progress, index} -> {index, progress} end)
+  defp objectives(list),
+    do: list |> Enum.with_index() |> Map.new(fn {progress, index} -> {index, progress} end)
 
   defp quest_state(1), do: "accepted"
   defp quest_state(2), do: "achieved"
@@ -509,7 +622,11 @@ defmodule BezgelorBots.View do
   defp group_state(%{group: group}) do
     %{
       leader: group.leader,
-      members: for({id, m} <- group.members, do: %{character: id, name: m.name, level: m.level, leader: id == group.leader})
+      members:
+        for(
+          {id, m} <- group.members,
+          do: %{character: id, name: m.name, level: m.level, leader: id == group.leader}
+        )
     }
   end
 end

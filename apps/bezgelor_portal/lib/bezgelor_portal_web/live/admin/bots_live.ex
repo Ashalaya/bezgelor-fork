@@ -13,7 +13,9 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: :timer.send_interval(5_000, self(), :refresh)
-    {:ok, socket |> assign(page_title: "Player Bots", selected: nil) |> refresh(), layout: {BezgelorPortalWeb.Layouts, :admin}}
+
+    {:ok, socket |> assign(page_title: "Player Bots", selected: nil) |> refresh(),
+     layout: {BezgelorPortalWeb.Layouts, :admin}}
   end
 
   @impl true
@@ -57,7 +59,14 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
         >
           Switch all bots off
         </button>
-        <button :if={@status && !@status.on} id="switch-on" type="button" class="btn btn-primary" phx-click="switch" phx-value-to="on">
+        <button
+          :if={@status && !@status.on}
+          id="switch-on"
+          type="button"
+          class="btn btn-primary"
+          phx-click="switch"
+          phx-value-to="on"
+        >
           Let bots in again
         </button>
       </div>
@@ -75,9 +84,13 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
           <h2 class="card-title">In the world</h2>
           <p id="counts">
             {@count} of {@status.limits.total} bots, of {@owners} owners; {@status.waiting} wait to enter.
-            Near people: {@tiers["hot"] || 0}, awake alone: {@tiers["warm"] || 0}, parked: {@tiers["parked"] || 0}.
+            Near people: {@tiers["hot"] || 0}, awake alone: {@tiers["warm"] || 0}, parked: {@tiers[
+              "parked"
+            ] || 0}.
           </p>
-          <p :if={@count > length(@online)} class="text-sm text-base-content/70">The first {length(@online)} by name are shown.</p>
+          <p :if={@count > length(@online)} class="text-sm text-base-content/70">
+            The first {length(@online)} by name are shown.
+          </p>
           <div :if={@online != []} class="overflow-x-auto">
             <table id="online-bots" class="table table-sm">
               <thead>
@@ -91,13 +104,33 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
               </thead>
               <tbody>
                 <tr :for={bot <- @online}>
-                  <td><a href={"/admin/characters/#{bot.character_id}"} class="link link-hover">{bot.name}</a></td>
-                  <td><a href={"/admin/users/#{bot.owner}"} class="link link-hover">Account {bot.owner}</a></td>
+                  <td>
+                    <a href={"/admin/characters/#{bot.character_id}"} class="link link-hover">
+                      {bot.name}
+                    </a>
+                  </td>
+                  <td>
+                    <a href={"/admin/users/#{bot.owner}"} class="link link-hover">
+                      Account {bot.owner}
+                    </a>
+                  </td>
                   <td>{bot.world || "entering"}</td>
                   <td><span class="badge badge-sm">{bot.tier}</span></td>
                   <td class="text-right">
-                    <button type="button" class="btn btn-ghost btn-xs" phx-click="show" phx-value-id={bot.character_id}>Details</button>
-                    <button type="button" class="btn btn-ghost btn-xs text-error" phx-click="log_out" phx-value-id={bot.character_id}>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs"
+                      phx-click="show"
+                      phx-value-id={bot.character_id}
+                    >
+                      Details
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-xs text-error"
+                      phx-click="log_out"
+                      phx-value-id={bot.character_id}
+                    >
                       Log out
                     </button>
                   </td>
@@ -115,8 +148,12 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
             <button type="button" class="btn btn-ghost btn-sm" phx-click="hide">Close</button>
           </div>
           <p>
-            Level {@detail.self.level} {@detail.self.class}, {health(@detail.self)}, at {position(@detail.self.pos)} in world {@detail.self.world}.
-            In the world for {div(@detail.online_s, 60)} min; its program is {if @detail.attached, do: "connected", else: "gone"}.
+            Level {@detail.self.level} {@detail.self.class}, {health(@detail.self)}, at {position(
+              @detail.self.pos
+            )} in world {@detail.self.world}.
+            In the world for {div(@detail.online_s, 60)} min; its program is {if @detail.attached,
+              do: "connected",
+              else: "gone"}.
           </p>
           <h3 class="font-semibold">What its program says it is doing</h3>
           <p :if={@detail.traces == []} class="text-base-content/50">Nothing</p>
@@ -144,7 +181,11 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
               <tbody>
                 <tr :for={key <- @keys}>
                   <td>{key.name}</td>
-                  <td><a href={"/admin/users/#{key.account_id}"} class="link link-hover">Account {key.account_id}</a></td>
+                  <td>
+                    <a href={"/admin/users/#{key.account_id}"} class="link link-hover">
+                      Account {key.account_id}
+                    </a>
+                  </td>
                   <td>{time(key.last_used_at)}</td>
                   <td>{time(key.expires_at)}</td>
                   <td class="text-right">
@@ -169,14 +210,24 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
   end
 
   @impl true
-  def handle_event("show", %{"id" => id}, socket), do: {:noreply, with_id(id, socket, &(socket |> assign(selected: &1) |> refresh()))}
-  def handle_event("hide", _params, socket), do: {:noreply, socket |> assign(selected: nil) |> refresh()}
+  def handle_event("show", %{"id" => id}, socket),
+    do: {:noreply, with_id(id, socket, &(socket |> assign(selected: &1) |> refresh()))}
+
+  def handle_event("hide", _params, socket),
+    do: {:noreply, socket |> assign(selected: nil) |> refresh()}
 
   def handle_event("switch", %{"to" => to}, socket) when to in ["on", "off"] do
     case BezgelorBots.switch(to == "on") do
       :ok ->
         log(socket, "bots.switch_#{to}", "server", nil)
-        {:noreply, socket |> put_flash(:info, if(to == "on", do: "Bots may enter again", else: "Every bot is logging out")) |> refresh()}
+
+        {:noreply,
+         socket
+         |> put_flash(
+           :info,
+           if(to == "on", do: "Bots may enter again", else: "Every bot is logging out")
+         )
+         |> refresh()}
 
       {:error, :not_running} ->
         {:noreply, socket |> put_flash(:error, "This server runs without bots") |> refresh()}
@@ -198,6 +249,7 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
        case BotKeys.revoke(:any, id) do
          {:ok, key} ->
            log(socket, "bots.revoke_key", "account", key.account_id, %{key_id: id, name: key.name})
+
            socket |> put_flash(:info, "Key revoked") |> refresh()
 
          {:error, :not_found} ->

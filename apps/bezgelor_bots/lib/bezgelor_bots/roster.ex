@@ -115,16 +115,21 @@ defmodule BezgelorBots.Roster do
 
   defp check_owned(owner) do
     max = Config.get(:limits, :owned)
-    if Bots.count(owner.id, Config.realm_id()) < max, do: :ok, else: {:error, :limit_owned, %{max: max}}
+
+    if Bots.count(owner.id, Config.realm_id()) < max,
+      do: :ok,
+      else: {:error, :limit_owned, %{max: max}}
   end
 
   # A row a player may use: enabled, free and behind no entitlement (as StarterCharacters chooses).
   defp creation_row(choice) do
     rows =
       Enum.filter(Store.get_all_character_creations(), fn row ->
-        row.characterCreationStartEnum == choice.start and row.enabled == true and row.entitlementIdRequired == 0 and
+        row.characterCreationStartEnum == choice.start and row.enabled == true and
+          row.entitlementIdRequired == 0 and
           BezgelorProtocol.CreationStart.cost(row) == nil and row.classId == choice.class and
-          row.factionId == choice.faction and choice.race in [nil, row.raceId] and choice.sex in [nil, row.sex]
+          row.factionId == choice.faction and choice.race in [nil, row.raceId] and
+          choice.sex in [nil, row.sex]
       end)
 
     if rows == [], do: {:error, :no_such_character, %{}}, else: {:ok, Enum.random(rows)}
@@ -134,7 +139,11 @@ defmodule BezgelorBots.Roster do
   defp check_level(_owner, nil, _row), do: {:ok, nil}
 
   defp check_level(owner, level, row) when is_integer(level) and level in 1..50 do
-    start = row |> BezgelorProtocol.CreationStart.experience() |> BezgelorProtocol.CreationStart.level_for_xp()
+    start =
+      row
+      |> BezgelorProtocol.CreationStart.experience()
+      |> BezgelorProtocol.CreationStart.level_for_xp()
+
     max = max(start, Bots.level_cap(owner.id, Config.realm_id()))
 
     cond do
@@ -182,7 +191,10 @@ defmodule BezgelorBots.Roster do
 
           {:error, reason} ->
             BotNames.release(name)
-            if reason == :name_taken, do: named(account, packet, race, attempts - 1), else: {:error, reason}
+
+            if reason == :name_taken,
+              do: named(account, packet, race, attempts - 1),
+              else: {:error, reason}
         end
 
       {:error, :name_taken} ->
@@ -222,5 +234,6 @@ defmodule BezgelorBots.Roster do
 
   def set_level(_owner, _profile, _level), do: {:error, :invalid, %{field: "level"}}
 
-  defp assign(profile, level), do: Bots.assign_level(profile, level, Experience.min_xp_for_level(level) || 0)
+  defp assign(profile, level),
+    do: Bots.assign_level(profile, level, Experience.min_xp_for_level(level) || 0)
 end

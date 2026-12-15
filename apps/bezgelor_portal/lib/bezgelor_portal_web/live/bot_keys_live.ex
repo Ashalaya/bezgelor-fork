@@ -10,7 +10,10 @@ defmodule BezgelorPortalWeb.BotKeysLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: "Bot Programs", new_key: nil, form: form(), error: nil) |> refresh()}
+    {:ok,
+     socket
+     |> assign(page_title: "Bot Programs", new_key: nil, form: form(), error: nil)
+     |> refresh()}
   end
 
   defp form, do: to_form(%{"name" => "", "days" => to_string(BotKeys.default_days())}, as: :key)
@@ -27,7 +30,8 @@ defmodule BezgelorPortalWeb.BotKeysLive do
     )
   end
 
-  defp allowed?(socket), do: Authorization.has_permission?(socket.assigns.current_account, "bots.run")
+  defp allowed?(socket),
+    do: Authorization.has_permission?(socket.assigns.current_account, "bots.run")
 
   @impl true
   def render(assigns) do
@@ -55,15 +59,30 @@ defmodule BezgelorPortalWeb.BotKeysLive do
       <div :if={@new_key} id="new-key" class="alert alert-warning flex-col items-start">
         <p class="font-semibold">Copy this key now. It is not shown again.</p>
         <code class="select-all break-all">{@new_key}</code>
-        <p class="text-sm">Whoever has it can run your bots. Keep it out of code you publish; revoke it here if it gets out.</p>
+        <p class="text-sm">
+          Whoever has it can run your bots. Keep it out of code you publish; revoke it here if it gets out.
+        </p>
       </div>
 
       <div :if={@allowed?} class="card bg-base-100 shadow">
         <div class="card-body">
           <h2 class="card-title">New key</h2>
-          <.form for={@form} id="new-key-form" method="post" phx-submit="issue" class="flex flex-wrap gap-4 items-end">
+          <.form
+            for={@form}
+            id="new-key-form"
+            method="post"
+            phx-submit="issue"
+            class="flex flex-wrap gap-4 items-end"
+          >
             <.input field={@form[:name]} type="text" label="Program" maxlength="60" required />
-            <.input field={@form[:days]} type="number" label="Works for (days)" min="1" max={BotKeys.max_days()} required />
+            <.input
+              field={@form[:days]}
+              type="number"
+              label="Works for (days)"
+              min="1"
+              max={BotKeys.max_days()}
+              required
+            />
             <button type="submit" class="btn btn-primary mb-2">Make a key</button>
           </.form>
           <p :if={@error} id="key-error" class="text-error">{@error}</p>
@@ -148,7 +167,10 @@ defmodule BezgelorPortalWeb.BotKeysLive do
     days = with {n, ""} <- Integer.parse(to_string(days)), do: n, else: (_ -> nil)
 
     with true <- allowed?(socket),
-         {:ok, _row, key} <- BotKeys.issue(socket.assigns.current_account.id, BezgelorCore.Realm.id(), name, days: days) do
+         {:ok, _row, key} <-
+           BotKeys.issue(socket.assigns.current_account.id, BezgelorCore.Realm.id(), name,
+             days: days
+           ) do
       {:noreply, socket |> assign(new_key: key, error: nil, form: form()) |> refresh()}
     else
       false -> {:noreply, socket |> assign(error: "Your account may not run bots.") |> refresh()}
@@ -177,12 +199,16 @@ defmodule BezgelorPortalWeb.BotKeysLive do
 
   defp message(:invalid_name), do: "Give the program a name of at most 60 characters."
   defp message(:invalid_days), do: "A key works for 1 to #{BotKeys.max_days()} days."
-  defp message(:too_many_keys), do: "You have as many working keys as one person may have. Revoke one first."
+
+  defp message(:too_many_keys),
+    do: "You have as many working keys as one person may have. Revoke one first."
 
   defp state(%{revoked_at: %DateTime{}}, _now), do: "Revoked"
 
   defp state(key, now) do
-    if DateTime.after?(key.expires_at, now), do: "Works until #{day(key.expires_at)}", else: "Expired #{day(key.expires_at)}"
+    if DateTime.after?(key.expires_at, now),
+      do: "Works until #{day(key.expires_at)}",
+      else: "Expired #{day(key.expires_at)}"
   end
 
   defp day(at), do: Calendar.strftime(at, "%Y-%m-%d")

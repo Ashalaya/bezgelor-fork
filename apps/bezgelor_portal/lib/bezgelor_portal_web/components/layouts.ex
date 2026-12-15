@@ -187,7 +187,7 @@ defmodule BezgelorPortalWeb.Layouts do
                 <hr class="my-1 border-base-300" />
                 <li><a href="/settings">Account Settings</a></li>
                 <li><a href="/settings/totp/setup">Two-Factor Auth</a></li>
-                <li><a href="/settings/bots">Bot Programs</a></li>
+                <li :if={BezgelorBots.running?()}><a href="/settings/bots">Bot Programs</a></li>
                 <hr class="my-1 border-base-300" />
                 <li><a href="/logout">Log out</a></li>
               </ul>

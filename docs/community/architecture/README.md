@@ -27,6 +27,7 @@ under `apps/`. They are built and started together.
 | `bezgelor_events` | The event system: one record of what happens in the game, for the website, the admin pages and our own analysis | `apps/bezgelor_events/lib/bezgelor/events.ex` |
 | `bezgelor_portal` | The website: public pages (including this one), the player account pages and the admin pages, in [Phoenix](../glossary.md#phoenix) and [LiveView](../glossary.md#liveview) | `apps/bezgelor_portal/lib/bezgelor_portal_web/router.ex` |
 | `bezgelor_api` | A small status API: server status, zones, players online, health checks | `apps/bezgelor_api/lib/bezgelor_api/router.ex` |
+| `bezgelor_bots` | Player bots: programs sign in over a WebSocket and play characters of their own, under the same rules as everybody. Off unless the server turns it on | `apps/bezgelor_bots/lib/bezgelor_bots/body.ex` |
 | `bezgelor_core` | Game rules that don't need a process: entities, unit ids, telegraph shapes, creature AI, movement paths, the spatial grid | `apps/bezgelor_core/lib/bezgelor_core/` |
 | `bezgelor_crypto` | The ciphers and key exchange the client expects (SRP6, RC4, the packet cipher), password verifiers and two-factor codes | `apps/bezgelor_crypto/lib/bezgelor_crypto/` |
 | `bezgelor_dev` | A development aid that records packets the server doesn't handle yet, to help work out the protocol | `apps/bezgelor_dev/lib/bezgelor_dev.ex` |
@@ -44,6 +45,7 @@ inside it, each on its own port (`config/config.exs`):
 | World | 24000 | `bezgelor_world` |
 | Website | 4000 | `bezgelor_portal` |
 | Status API | 4002 | `bezgelor_api` |
+| Bot Link (off by default) | 4510 | `bezgelor_bots` |
 | PostgreSQL (the database, a separate program) | 5433 | used by `bezgelor_db` |
 
 Because everything shares one node, the website can ask the world server who is online, or move a stuck

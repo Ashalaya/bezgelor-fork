@@ -35,8 +35,12 @@ defmodule BezgelorBots.Test.LinkCase do
 
   @doc "An account with a role that may run bots and a key: `%{account, key, key_row}`."
   def person(role \\ "Bot User") do
-    {:ok, account} = Accounts.create_account("bots#{System.unique_integer([:positive])}@test.com", "password123")
-    if role, do: {:ok, _} = Authorization.assign_role(account, Authorization.get_role_by_name(role))
+    {:ok, account} =
+      Accounts.create_account("bots#{System.unique_integer([:positive])}@test.com", "password123")
+
+    if role,
+      do: {:ok, _} = Authorization.assign_role(account, Authorization.get_role_by_name(role))
+
     {:ok, row, key} = BotKeys.issue(account.id, BezgelorCore.Realm.id(), "test")
     %{account: account, key: key, key_row: row}
   end
@@ -61,14 +65,22 @@ defmodule BezgelorBots.Test.LinkCase do
   @doc "A signed-in program of this person, and its welcome."
   def sign_in(port, key, more \\ %{}) do
     {:ok, program} = Program.connect(port)
-    Program.tell(program, Map.merge(%{op: "hello", protocol: "botlink.v1", key: key, client: "test/1"}, more))
+
+    Program.tell(
+      program,
+      Map.merge(%{op: "hello", protocol: "botlink.v1", key: key, client: "test/1"}, more)
+    )
+
     Program.hear(program, "welcome")
   end
 
   @doc "Make bots: the names of those made."
   def create(program, specs, ref \\ 1) do
     Program.tell(program, %{op: "create", ref: ref, bots: specs})
-    {program, %{"results" => results}} = Program.hear(program, "created", &(&1["ref"] == ref), 30_000)
+
+    {program, %{"results" => results}} =
+      Program.hear(program, "created", &(&1["ref"] == ref), 30_000)
+
     {program, results}
   end
 

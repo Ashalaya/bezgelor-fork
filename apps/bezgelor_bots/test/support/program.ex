@@ -62,9 +62,14 @@ defmodule BezgelorBots.Test.Program do
         left = until - System.monotonic_time(:millisecond)
 
         cond do
-          left <= 0 -> raise "no #{what} in time; got #{inspect(Enum.take(program.inbox, -15), limit: 60)}"
-          program.closed -> raise "closed (#{inspect(program.closed)}) before #{what}; got #{inspect(program.inbox, limit: 60)}"
-          true -> program |> receive_some(left) |> wait(match, until, what)
+          left <= 0 ->
+            raise "no #{what} in time; got #{inspect(Enum.take(program.inbox, -15), limit: 60)}"
+
+          program.closed ->
+            raise "closed (#{inspect(program.closed)}) before #{what}; got #{inspect(program.inbox, limit: 60)}"
+
+          true ->
+            program |> receive_some(left) |> wait(match, until, what)
         end
     end
   end
@@ -83,7 +88,10 @@ defmodule BezgelorBots.Test.Program do
 
   defp listen_until(program, until) do
     left = until - System.monotonic_time(:millisecond)
-    if left <= 0 or program.closed, do: program, else: program |> receive_some(left) |> listen_until(until)
+
+    if left <= 0 or program.closed,
+      do: program,
+      else: program |> receive_some(left) |> listen_until(until)
   end
 
   @doc "Wait for the server to close: `{program, reason}`."
@@ -113,14 +121,19 @@ defmodule BezgelorBots.Test.Program do
       end
 
     case rest do
-      <<payload::binary-size(^size), rest::binary>> when is_integer(size) -> frame(opcode, payload, %{program | buffer: rest})
-      _ -> program
+      <<payload::binary-size(^size), rest::binary>> when is_integer(size) ->
+        frame(opcode, payload, %{program | buffer: rest})
+
+      _ ->
+        program
     end
   end
 
   defp frames(program), do: program
 
-  defp frame(1, text, program), do: frames(%{program | inbox: program.inbox ++ [Jason.decode!(text)]})
+  defp frame(1, text, program),
+    do: frames(%{program | inbox: program.inbox ++ [Jason.decode!(text)]})
+
   defp frame(8, <<_code::16, reason::binary>>, program), do: %{program | closed: reason}
   defp frame(8, _, program), do: %{program | closed: ""}
 

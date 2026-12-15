@@ -30,12 +30,18 @@ defmodule BezgelorBots.Manager do
   Bring an owner's bots into the world. `entries` are the request's; the answer has the refused ones at once and how
   many wait, and each `attached` follows from its body.
   """
-  @spec attach(map(), [map()], term(), pid()) :: %{count: non_neg_integer(), eta_ms: non_neg_integer(), refused: [map()]}
-  def attach(owner, entries, ref, session), do: GenServer.call(__MODULE__, {:attach, owner, entries, ref, session}, 30_000)
+  @spec attach(map(), [map()], term(), pid()) :: %{
+          count: non_neg_integer(),
+          eta_ms: non_neg_integer(),
+          refused: [map()]
+        }
+  def attach(owner, entries, ref, session),
+    do: GenServer.call(__MODULE__, {:attach, owner, entries, ref, session}, 30_000)
 
   @doc "Log bots of an owner out, by character id."
   @spec detach([integer()], atom()) :: :ok
-  def detach(character_ids, reason), do: GenServer.cast(__MODULE__, {:detach, character_ids, reason})
+  def detach(character_ids, reason),
+    do: GenServer.cast(__MODULE__, {:detach, character_ids, reason})
 
   @doc "Whether the character is in the world or waits to enter."
   @spec online?(integer()) :: boolean()
@@ -83,8 +89,12 @@ defmodule BezgelorBots.Manager do
 
   @doc false
   # A key, a role or an account is gone: its sessions end now, and their bots with them.
-  def handle_event([:bezgelor, :bots, :key_revoked], _m, %{key_id: id}, _), do: cut_off({:key, id})
-  def handle_event([:bezgelor, :account, :role_removed], _m, %{account_id: id}, _), do: cut_off({:role, id})
+  def handle_event([:bezgelor, :bots, :key_revoked], _m, %{key_id: id}, _),
+    do: cut_off({:key, id})
+
+  def handle_event([:bezgelor, :account, :role_removed], _m, %{account_id: id}, _),
+    do: cut_off({:role, id})
+
   def handle_event(_event, _m, %{account_id: id}, _), do: cut_off({:owner, id})
 
   @impl true
@@ -95,8 +105,12 @@ defmodule BezgelorBots.Manager do
     {refused, state} =
       Enum.reduce(entries, {[], state}, fn entry, {refused, state} ->
         case admit(owner, entry, ref, session, state) do
-          {:ok, state} -> {refused, state}
-          {:error, reason, details} -> {[Map.merge(%{character: name(entry), ok: false, reason: reason}, details) | refused], state}
+          {:ok, state} ->
+            {refused, state}
+
+          {:error, reason, details} ->
+            {[Map.merge(%{character: name(entry), ok: false, reason: reason}, details) | refused],
+             state}
         end
       end)
 
@@ -115,16 +129,29 @@ defmodule BezgelorBots.Manager do
       {:reply, :ok, state}
     else
       for {_id, bot} <- state.online, do: stop(bot.pid, :bots_off)
-      for {_id, wait} <- state.queued, do: send(wait.session, {:not_attached, wait.ref, wait.name, :bots_off})
+
+      for {_id, wait} <- state.queued,
+          do: send(wait.session, {:not_attached, wait.ref, wait.name, :bots_off})
+
       {:reply, :ok, %{state | queue: :queue.new(), queued: %{}}}
     end
   end
 
   def handle_call(:status, _from, state) do
     online =
-      for {id, bot} <- state.online, do: bot |> Map.take([:name, :owner, :tier, :near, :world, :key]) |> Map.put(:character_id, id)
+      for {id, bot} <- state.online,
+          do:
+            bot
+            |> Map.take([:name, :owner, :tier, :near, :world, :key])
+            |> Map.put(:character_id, id)
 
-    {:reply, %{on: state.on, waiting: map_size(state.queued), online: online, limits: Config.get(:limits)}, state}
+    {:reply,
+     %{
+       on: state.on,
+       waiting: map_size(state.queued),
+       online: online,
+       limits: Config.get(:limits)
+     }, state}
   end
 
   def handle_call({:blocked?, address}, _from, state) do
@@ -151,7 +178,9 @@ defmodule BezgelorBots.Manager do
     end)
 
     for {_id, bot} <- state.online, Map.get(bot, kind) == id, do: stop(bot.pid, :cut_off)
-    {:noreply, %{state | queued: Map.reject(state.queued, fn {_, wait} -> Map.get(wait, kind) == id end)}}
+
+    {:noreply,
+     %{state | queued: Map.reject(state.queued, fn {_, wait} -> Map.get(wait, kind) == id end)}}
   end
 
   def handle_cast({:wrong_key, address}, state) do
@@ -159,7 +188,10 @@ defmodule BezgelorBots.Manager do
     {count, since} = if now() - since >= 60_000, do: {0, now()}, else: {count, since}
 
     if count + 1 == Config.get(:wrong_keys_per_min),
-      do: Logger.warning("[Bots] #{count + 1} wrong Bot Link keys in a minute from #{address}: refused for a while")
+      do:
+        Logger.warning(
+          "[Bots] #{count + 1} wrong Bot Link keys in a minute from #{address}: refused for a while"
+        )
 
     {:noreply, put_in(state.wrong[address], {count + 1, since})}
   end
@@ -200,7 +232,16 @@ defmodule BezgelorBots.Manager do
          :ok <- room(owner, state),
          {:ok, profile} <- raised(owner, profile, entry["level"]) do
       id = profile.character_id
-      wait = %{profile: profile, name: profile.character.name, ref: ref, session: session, owner: owner.id, key: owner.key}
+
+      wait = %{
+        profile: profile,
+        name: profile.character.name,
+        ref: ref,
+        session: session,
+        owner: owner.id,
+        key: owner.key
+      }
+
       {:ok, %{state | queue: :queue.in(id, state.queue), queued: Map.put(state.queued, id, wait)}}
     else
       {{:online, bot}, profile} -> take_over(owner, bot, profile, ref, session, state)
@@ -248,12 +289,20 @@ defmodule BezgelorBots.Manager do
   defp room(owner, state) do
     limits = Config.get(:limits)
     all = map_size(state.online) + map_size(state.queued)
-    own = Enum.count(state.online, fn {_, b} -> b.owner == owner.id end) + Enum.count(state.queued, fn {_, w} -> w.owner == owner.id end)
+
+    own =
+      Enum.count(state.online, fn {_, b} -> b.owner == owner.id end) +
+        Enum.count(state.queued, fn {_, w} -> w.owner == owner.id end)
 
     cond do
-      all >= limits.total -> {:error, :world_full, %{max: limits.total}}
-      not owner.operator and own >= limits.per_owner -> {:error, :limit_online, %{max: limits.per_owner}}
-      true -> :ok
+      all >= limits.total ->
+        {:error, :world_full, %{max: limits.total}}
+
+      not owner.operator and own >= limits.per_owner ->
+        {:error, :limit_online, %{max: limits.per_owner}}
+
+      true ->
+        :ok
     end
   end
 
@@ -282,11 +331,22 @@ defmodule BezgelorBots.Manager do
 
   defp log_in(wait, id, state) do
     with true <- Process.alive?(wait.session),
-         {:ok, pid} <- DynamicSupervisor.start_child(BezgelorBots.BodySupervisor, {Body, wait.profile}),
+         {:ok, pid} <-
+           DynamicSupervisor.start_child(BezgelorBots.BodySupervisor, {Body, wait.profile}),
          :ok <- Body.attach(pid, wait.session, %{ref: wait.ref}) do
       Process.monitor(pid)
       send(wait.session, {:body, id, pid})
-      bot = %{pid: pid, name: wait.name, owner: wait.owner, key: wait.key, tier: "warm", near: false, world: nil}
+
+      bot = %{
+        pid: pid,
+        name: wait.name,
+        owner: wait.owner,
+        key: wait.key,
+        tier: "warm",
+        near: false,
+        world: nil
+      }
+
       put_in(state.online[id], bot)
     else
       false ->
@@ -351,19 +411,29 @@ defmodule BezgelorBots.Manager do
         {warm, rest ++ must_not}
       end)
 
-    for {tier, bots} <- [{"hot", hot}, {"warm", warm}, {"parked", parked}], {id, _} <- bots, into: %{}, do: {id, tier}
+    for {tier, bots} <- [{"hot", hot}, {"warm", warm}, {"parked", parked}],
+        {id, _} <- bots,
+        into: %{},
+        do: {id, tier}
   end
 
   defp zone_load do
     for zone <- Store.zone_stats(), reduce: %{} do
-      load -> Map.update(load, zone.zone_id, zone.p95_ms / @alert_tick_ms, &max(&1, zone.p95_ms / @alert_tick_ms))
+      load ->
+        Map.update(
+          load,
+          zone.zone_id,
+          zone.p95_ms / @alert_tick_ms,
+          &max(&1, zone.p95_ms / @alert_tick_ms)
+        )
     end
   end
 
   # -- parts -------------------------------------------------------------------------------------------------
 
   # A logout takes a moment: not in this process.
-  defp stop(pid, reason), do: Task.Supervisor.start_child(BezgelorBots.Tasks, fn -> Body.log_out(pid, reason) end)
+  defp stop(pid, reason),
+    do: Task.Supervisor.start_child(BezgelorBots.Tasks, fn -> Body.log_out(pid, reason) end)
 
   defp known?(state, id), do: Map.has_key?(state.online, id) or Map.has_key?(state.queued, id)
   defp name(%{"character" => name}) when is_binary(name), do: String.slice(name, 0, 60)

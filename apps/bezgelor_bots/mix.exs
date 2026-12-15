@@ -15,7 +15,11 @@ defmodule BezgelorBots.MixProject do
       deps: deps(),
       aliases: [
         # Create and migrate this checkout's test database first.
-        test: ["ecto.create -r BezgelorDb.Repo --quiet", "ecto.migrate -r BezgelorDb.Repo --quiet", "test"]
+        test: [
+          "ecto.create -r BezgelorDb.Repo --quiet",
+          "ecto.migrate -r BezgelorDb.Repo --quiet",
+          "test"
+        ]
       ]
     ]
   end

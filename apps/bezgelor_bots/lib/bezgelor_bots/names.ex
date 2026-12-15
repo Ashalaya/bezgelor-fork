@@ -6,7 +6,9 @@ defmodule BezgelorBots.Names do
 
   # Race ids: 1 human, 3 granok, 4 aurin, 5 draken, 12 mechari, 13 chua, 16 mordesh
   @given %{
-    1 => {~w(Ad Bren Cor Dar El Gar Hal Jor Kel Lan Mar Ned Or Per Ren Sel Tam Var Wil), ~w(a an en ic is on ra us yn)},
+    1 =>
+      {~w(Ad Bren Cor Dar El Gar Hal Jor Kel Lan Mar Ned Or Per Ren Sel Tam Var Wil),
+       ~w(a an en ic is on ra us yn)},
     3 => {~w(Bar Bol Dur Gar Gor Gran Hak Kor Mag Rok Stor Tor Urd), ~w(ak and im og okk uk um)},
     4 => {~w(Ae Ari Bri Cae Fae Ili Lia Mae Nia Ori Sae Tia Wi), ~w(la leth na ra ri sa thel vi)},
     5 => {~w(Ak Dra Gh Kaz Kra Ras Sha Tar Ur Vor Zar), ~w(ak ar ath az ek eth ux)},
@@ -20,6 +22,7 @@ defmodule BezgelorBots.Names do
   @spec random(integer()) :: String.t()
   def random(race) do
     {starts, ends} = Map.get(@given, race, @given[1])
+
     "#{Enum.random(starts)}#{Enum.random(ends)} #{Enum.random(@surname_starts)}#{Enum.random(@surname_ends)}"
   end
 end

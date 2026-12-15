@@ -21,7 +21,9 @@ defmodule BezgelorBots.BotLinkTest do
       assert %{"online" => 5, "owned" => 20, "intents_per_s" => 20} = limits
     end
 
-    test "wrong, expired and revoked keys, no role, a suspended account: all the same answer", %{port: port} do
+    test "wrong, expired and revoked keys, no role, a suspended account: all the same answer", %{
+      port: port
+    } do
       expired = person()
       past = DateTime.add(DateTime.utc_now(:second), -1, :day)
       BezgelorDb.Repo.update!(Ecto.Changeset.change(expired.key_row, expires_at: past))
@@ -30,7 +32,15 @@ defmodule BezgelorBots.BotLinkTest do
       suspended = person()
       {:ok, _} = BezgelorDb.Accounts.create_suspension(suspended.account, "test", nil)
 
-      keys = ["blk_" <> String.duplicate("x", 43), nil, 7, expired.key, revoked.key, person(nil).key, suspended.key]
+      keys = [
+        "blk_" <> String.duplicate("x", 43),
+        nil,
+        7,
+        expired.key,
+        revoked.key,
+        person(nil).key,
+        suspended.key
+      ]
 
       for key <- keys do
         {:ok, program} = Program.connect(port)
@@ -105,14 +115,25 @@ defmodule BezgelorBots.BotLinkTest do
         ])
 
       assert [a, b, c, d] = results
-      assert %{"ok" => true, "level" => 12, "class" => "warrior", "race" => "human", "path" => "soldier"} = a
+
+      assert %{
+               "ok" => true,
+               "level" => 12,
+               "class" => "warrior",
+               "race" => "human",
+               "path" => "soldier"
+             } = a
+
       assert %{"ok" => false, "reason" => "level_above_owner", "max" => 12} = b
       assert %{"ok" => false, "reason" => "invalid", "field" => "class"} = c
       assert %{"ok" => true, "level" => 3, "faction" => "dominion"} = d
 
       Program.tell(program, %{op: "list", ref: 9})
       {_, %{"bots" => bots}} = Program.hear(program, "list")
-      assert Enum.sort(Enum.map(bots, & &1["character"])) == Enum.sort([a["character"], d["character"]])
+
+      assert Enum.sort(Enum.map(bots, & &1["character"])) ==
+               Enum.sort([a["character"], d["character"]])
+
       assert Enum.find(bots, &(&1["character"] == a["character"]))["assigned_level"] == 12
       assert Enum.all?(bots, &(&1["online"] == false))
     end
@@ -133,7 +154,9 @@ defmodule BezgelorBots.BotLinkTest do
     test "an owner has so many and no more; the operator's program is not held", %{port: port} do
       {program, _} = sign_in(port, person().key)
       {_, results} = create(program, List.duplicate(@warrior, 3))
-      assert [%{"ok" => true}, %{"ok" => true}, %{"reason" => "limit_owned", "max" => 2}] = results
+
+      assert [%{"ok" => true}, %{"ok" => true}, %{"reason" => "limit_owned", "max" => 2}] =
+               results
 
       {program, _} = sign_in(port, person("Bot Companions").key)
       {_, results} = create(program, List.duplicate(@warrior, 3))
@@ -168,13 +191,18 @@ defmodule BezgelorBots.BotLinkTest do
       Program.tell(program, %{op: "attach", ref: 2, bots: [%{character: name}]})
       {program, attached} = Program.hear(program, "attached", fn _ -> true end, 60_000)
       bot = attached["bot"]
-      assert %{"class" => "warrior", "level" => 3, "pos" => [x, y, z], "guid" => guid} = attached["self"]
+
+      assert %{"class" => "warrior", "level" => 3, "pos" => [x, y, z], "guid" => guid} =
+               attached["self"]
+
       assert is_integer(guid)
 
       # People are counted; bots apart from them
       assert BezgelorWorld.WorldManager.bot_count() >= 1
 
-      {program, ["enter", _, unit]} = Program.see(program, &match?(["enter", _, %{"kind" => "creature"}], &1))
+      {program, ["enter", _, unit]} =
+        Program.see(program, &match?(["enter", _, %{"kind" => "creature"}], &1))
+
       assert %{"name" => creature, "pos" => [_, _, _]} = unit
       assert is_binary(creature)
 
@@ -200,27 +228,37 @@ defmodule BezgelorBots.BotLinkTest do
 
       {program, _} =
         Program.hear(program, "see", fn m ->
-          m["bot"] == witness and Enum.any?(m["ev"], &match?(["pos", ^guid, [at | _]] when abs(at - x) < 0.5, &1))
+          m["bot"] == witness and
+            Enum.any?(m["ev"], &match?(["pos", ^guid, [at | _]] when abs(at - x) < 0.5, &1))
         end)
-
 
       Program.tell(program, %{op: "detach", ref: 8, bots: [bot]})
       {_, %{"bot" => ^bot}} = Program.hear(program, "detached")
-      wait_until(fn -> BezgelorWorld.WorldManager.get_session_by_character(character_id(bot)) == nil end)
+
+      wait_until(fn ->
+        BezgelorWorld.WorldManager.get_session_by_character(character_id(bot)) == nil
+      end)
     end
 
     @tag bots: [limits: %{logins_per_s: 20, intents_per_s: 100}]
-    test "a bot walks to a creature and fights it: both are hurt, and each hit says whose it was", %{port: port} do
+    test "a bot walks to a creature and fights it: both are hurt, and each hit says whose it was",
+         %{port: port} do
       {program, _} = sign_in(port, person().key)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
       program = Program.listen(program, 3_000)
       Program.tell(program, %{op: "state", bot: bot})
-      {program, %{"state" => %{"self" => %{"pos" => from, "guid" => own}, "abilities" => abilities} = state}} = Program.hear(program, "state")
+
+      {program,
+       %{
+         "state" => %{"self" => %{"pos" => from, "guid" => own}, "abilities" => abilities} = state
+       }} = Program.hear(program, "state")
 
       foe =
         state["units"]
-        |> Enum.filter(&(&1["kind"] == "creature" and &1["stance"] != "friendly" and &1["hp"] == 1.0))
+        |> Enum.filter(
+          &(&1["kind"] == "creature" and &1["stance"] != "friendly" and &1["hp"] == 1.0)
+        )
         |> Enum.min_by(&away(&1["pos"], from))
 
       foe_guid = foe["guid"]
@@ -241,11 +279,19 @@ defmodule BezgelorBots.BotLinkTest do
       assert Enum.any?(casts, & &1["ok"])
       # Every press has an answer, and a refusal its reason.
       for %{"ok" => false} = cast <- casts do
-        assert cast["reason"] in ["cast_refused", "replaced", "casting", "not_in_view", "dead"], inspect(cast)
-        if cast["reason"] == "cast_refused", do: assert(cast["why"] not in [nil, "other"], inspect(cast))
+        assert cast["reason"] in ["cast_refused", "replaced", "casting", "not_in_view", "dead"],
+               inspect(cast)
+
+        if cast["reason"] == "cast_refused",
+          do: assert(cast["why"] not in [nil, "other"], inspect(cast))
       end
 
-      hits = for %{"op" => "see", "ev" => ev} <- program.inbox, ["damage", target, d] <- ev, d["amount"] > 0, do: {d["by"], target}
+      hits =
+        for %{"op" => "see", "ev" => ev} <- program.inbox,
+            ["damage", target, d] <- ev,
+            d["amount"] > 0,
+            do: {d["by"], target}
+
       assert {own, foe_guid} in hits
       assert {foe_guid, own} in hits
     end
@@ -275,16 +321,26 @@ defmodule BezgelorBots.BotLinkTest do
       })
 
       Presence.sync()
-      whisper = fn text -> SocialHandler.Whisper.handle(ClientMessages.whisper(name, text), %{session_data: %{character: human, entity_guid: 9_999_999}}) end
+
+      whisper = fn text ->
+        SocialHandler.Whisper.handle(ClientMessages.whisper(name, text), %{
+          session_data: %{character: human, entity_guid: 9_999_999}
+        })
+      end
 
       whisper.("hello?")
-      {program, ["chat", "whisper", %{"text" => "hello?", "from" => from}]} = Program.see(program, &match?(["chat" | _], &1))
+
+      {program, ["chat", "whisper", %{"text" => "hello?", "from" => from}]} =
+        Program.see(program, &match?(["chat" | _], &1))
+
       assert from == human.name
       assert %{from: shown, text: "I'm a bot" <> _} = whispered()
       assert shown == name <> " [bot]"
 
       # Spoken to, the bot may whisper back; and the server does not say it twice in an hour.
-      {program, %{"ok" => true}} = ask(program, bot, %{intent: "whisper", to: human.name, text: "Hunting. You?"})
+      {program, %{"ok" => true}} =
+        ask(program, bot, %{intent: "whisper", to: human.name, text: "Hunting. You?"})
+
       assert %{text: "Hunting. You?"} = whispered()
       whisper.("still there?")
       Program.listen(program, 2_500)
@@ -292,14 +348,20 @@ defmodule BezgelorBots.BotLinkTest do
       Presence.offline(human.id)
     end
 
-    test "a program that does not read loses its connection; the bot waits for another", %{port: port} do
+    test "a program that does not read loses its connection; the bot waits for another", %{
+      port: port
+    } do
       owner = person()
       {program, _} = sign_in(port, owner.key)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
       body = Body.whereis(character_id(bot))
       # A frame that has been under way for longer than a program may take
-      :sys.replace_state(body, &%{&1 | in_flight: true, waiting_since: System.monotonic_time(:millisecond) - 11_000})
+      :sys.replace_state(
+        body,
+        &%{&1 | in_flight: true, waiting_since: System.monotonic_time(:millisecond) - 11_000}
+      )
+
       send(body, :check)
       assert {_, "too_slow"} = Program.closed(program)
       assert Process.alive?(body)
@@ -363,12 +425,17 @@ defmodule BezgelorBots.BotLinkTest do
       assert ms in 1..1000
     end
 
-    test "after a drop the bot still stands there, and is taken over without a new login", %{port: port} do
+    test "after a drop the bot still stands there, and is taken over without a new login", %{
+      port: port
+    } do
       owner = person()
       {program, _} = sign_in(port, owner.key)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
-      {program, ["enter", creature, _]} = Program.see(program, &match?(["enter", _, %{"kind" => "creature"}], &1))
+
+      {program, ["enter", creature, _]} =
+        Program.see(program, &match?(["enter", _, %{"kind" => "creature"}], &1))
+
       body = Body.whereis(character_id(bot))
       Program.close(program)
       wait_until(fn -> Body.info(body).attached == false end)
@@ -378,7 +445,11 @@ defmodule BezgelorBots.BotLinkTest do
       assert Body.whereis(character_id(bot)) == body
       # The new program is told what stands around the bot.
       {program, %{"ev" => [["world", 426, [_, _, _]] | around]}} =
-        Program.hear(program, "see", &Enum.any?(&1["ev"], fn percept -> hd(percept) == "world" end))
+        Program.hear(
+          program,
+          "see",
+          &Enum.any?(&1["ev"], fn percept -> hd(percept) == "world" end)
+        )
 
       assert Enum.any?(around, &match?(["enter", ^creature, %{"kind" => "creature"}], &1))
       assert {_, %{"ok" => true}} = ask(program, bot, %{intent: "stop"})
@@ -394,10 +465,14 @@ defmodule BezgelorBots.BotLinkTest do
       assert BezgelorWorld.WorldManager.get_session_by_character(character_id(bot)) == nil
     end
 
-    test "a revoked key, a removed role and a suspension each end it at once, without grace", %{port: port} do
+    test "a revoked key, a removed role and a suspension each end it at once, without grace", %{
+      port: port
+    } do
       cuts = [
         fn p -> BotKeys.revoke(p.account.id, p.key_row.id) end,
-        fn p -> Authorization.remove_role(p.account, Authorization.get_role_by_name("Bot User")) end,
+        fn p ->
+          Authorization.remove_role(p.account, Authorization.get_role_by_name("Bot User"))
+        end,
         fn p -> BezgelorDb.Accounts.create_suspension(p.account, "test", nil) end
       ]
 
@@ -432,8 +507,17 @@ defmodule BezgelorBots.BotLinkTest do
 
     if unit && away(unit["pos"], state["self"]["pos"]) > 2.5 do
       [x, y, z] = unit["pos"]
-      {program, %{"id" => walk} = result} = ask(program, bot, %{intent: "move_to", pos: [x + 1.0, y, z]})
-      {program, _} = Program.see(program, &match?([what, ^walk | _] when what in ["arrived", "stopped"], &1), (result["eta_ms"] || 0) + 12_000)
+
+      {program, %{"id" => walk} = result} =
+        ask(program, bot, %{intent: "move_to", pos: [x + 1.0, y, z]})
+
+      {program, _} =
+        Program.see(
+          program,
+          &match?([what, ^walk | _] when what in ["arrived", "stopped"], &1),
+          (result["eta_ms"] || 0) + 12_000
+        )
+
       go_to(program, bot, guid)
     else
       program
@@ -444,7 +528,11 @@ defmodule BezgelorBots.BotLinkTest do
 
   defp whispered do
     assert_receive {:"$gen_cast", {:send_packet, :server_chat, payload}}, 5_000
-    BezgelorProtocol.ServerMessages.decode(BezgelorProtocol.Opcode.to_integer(:server_chat), payload)
+
+    BezgelorProtocol.ServerMessages.decode(
+      BezgelorProtocol.Opcode.to_integer(:server_chat),
+      payload
+    )
   end
 
   defp character_id("b-" <> id), do: String.to_integer(id)
