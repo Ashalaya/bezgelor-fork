@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Tradeskills.NodeChannelEndTest do
   @moduledoc """
   A gathering tool's channel on a dug-in node ends when the node breaks: the node breaks with no
-  death state (`Spell.Caster`, quiet_node_break), so the channel's next pulse sends the cast's
+  death state (`Spell.Caster`, quiet_node_break) and is gathered and removed, so the channel's next
+  pulse (finding its target broken or gone) sends the cast's
   ServerSpellFinish at once, rather than the client keeping the tool's animation running to the
   channel's end (10 s for a Novice pickaxe).
   """

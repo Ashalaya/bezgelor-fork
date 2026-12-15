@@ -1407,10 +1407,11 @@ defmodule BezgelorWorld.Spell.Caster do
           ended_early(cast_id, @cast_result_target_unknown, Map.get(unit, :guid))
         )
 
-      # A channel on a harvest node broken by an earlier pulse ends there: a dug-in node breaks with no
-      # death state (`quiet_node_break/2`), so nothing else tells the client, which kept the gathering
-      # tool's animation running to the channel's end.
-      index > 0 and node_broken?(cast, world) ->
+      # A channel whose target an earlier pulse broke or that left the world ends there: a dug-in node
+      # breaks with no death state (`quiet_node_break/2`) and is removed when gathered, so nothing else
+      # tells the client, which kept the gathering tool's animation running to the channel's end. (A
+      # unit gone before the first execution fails the cast, above.)
+      index > 0 and (node_broken?(cast, world) or target_gone?(cast, unit, world)) ->
         drop(caster, cast_id, cast, [finish_packet(cast_id)])
 
       true ->
