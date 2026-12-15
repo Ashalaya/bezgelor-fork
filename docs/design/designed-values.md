@@ -6617,6 +6617,17 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   disarms the pads the player stands in, as an arrival does (`Zone.Instance` `carry_to`).
   Where: `eldan_teleporters.json`, `tools/teleporters/generate.py`, `test/bezgelor_world/zone/enter_the_station_test.exs`.
   Status: derived (the door, the arrival) / designed (one way).
+- **The Eldan teleport platforms of Facility Beta and Facility Gamma (Grimvault) lead into the Conduit, and its two pods
+  lead back** (2026-12-15, report 2639 on 1.2.2, "On Through the Light" 8598). The platforms (43098 "Phagelab Surface to
+  Spire Teleport", no activate spell) credited "Use the Eldan teleport platform to enter the Conduit" (15346) and moved
+  nobody. QuestDirection 887 and 892 to 895 (places in the Conduit, WorldZone 2956) end with the platforms' markers 34949
+  and 40998. Inside, the client's map has the same pod as outside (prp_floor_pod_teleport_001) at the Conduit's exit
+  marker, WorldLocation2 40996, and at its twin 34947. Gamma's platform is paired with 40996 and Beta's with 34947, by the
+  markers' numbers (40996 to 40998, 34947 to 34949): either way a player lands in the Conduit. The unit of the way back
+  (43097 "Phagelab Spire to Surface Teleport") was not captured, so the pods themselves are the trigger. Where:
+  `eldan_teleporters.json` (`conduit-beta:in`, `:out`, `conduit-gamma:in`, `:out`, rule designed),
+  `test/bezgelor_world/zone/conduit_teleport_pads_test.exs`. Status: derived (the pods, the zone) / guess (which pod is
+  whose).
 - **The Squirg Cave pit in Outbreak Fen (Whitevale) leads into the Squirg Cave; its landing leads out to the rim**
   (2026-12-08, production reports 476, 663, 1850 on "If You Can't Beat Them, Blow Them Up" 5719 and 1853 on "Walking
   on Eggshells" 5723; 5532 and 5536 are the Exile twins). The cave (WorldZone 1283) is a pocket of world 51 600 m from

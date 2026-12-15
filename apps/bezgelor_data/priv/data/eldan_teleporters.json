@@ -1846,6 +1846,190 @@
    "to_marker": 33448
   },
   {
+   "basis": "The Eldan teleport platform of Facility Beta (Creature2 43098 \"Phagelab Surface to Spire Teleport\", no activate spell) is the way into the Conduit (WorldZone 2956): \"On Through the Light\" (8598, objective 15346) says to use it to enter the Conduit, and the directions of the quests inside (QuestDirection 887 and 892 to 895) list zone 2956 and then the platforms' markers (34949, 40998). The inner end is WorldLocation2 34947, its twin on the other side, numbered with Facility Beta's 34949; the client's map has a teleporter pod there (prp_floor_pod_teleport_001, the model of the pad outside) at both inner markers. Which of the two pods belongs to which facility is read from the marker numbers. Report 2639. tools/teleporters/generate.py does not pair them: the platforms' unit is not one of its pad units. Hand-written (rule designed, kept by the generator). A player arrives on the inner pod.",
+   "from": {
+    "position": [
+     -651.032,
+     -953.247,
+     -4027.937
+    ],
+    "rotation": [
+     -1.6542,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4243
+   },
+   "from_marker": 34949,
+   "id": "conduit-beta:in",
+   "name": "The Conduit: in from Facility Beta",
+   "provenance": "derived",
+   "quests": [
+    8598
+   ],
+   "reverse": "conduit-beta:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -1078.475,
+     -719.334,
+     -3965.349
+    ],
+    "position": [
+     -1078.475,
+     -719.334,
+     -3965.349
+    ],
+    "rotation": [
+     -0.3006,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2956
+   },
+   "to_marker": 34947
+  },
+  {
+   "basis": "The Eldan teleport platform of Facility Beta (Creature2 43098 \"Phagelab Surface to Spire Teleport\", no activate spell) is the way into the Conduit (WorldZone 2956): \"On Through the Light\" (8598, objective 15346) says to use it to enter the Conduit, and the directions of the quests inside (QuestDirection 887 and 892 to 895) list zone 2956 and then the platforms' markers (34949, 40998). The inner end is WorldLocation2 34947, its twin on the other side, numbered with Facility Beta's 34949; the client's map has a teleporter pod there (prp_floor_pod_teleport_001, the model of the pad outside) at both inner markers. Which of the two pods belongs to which facility is read from the marker numbers. Report 2639. tools/teleporters/generate.py does not pair them: the platforms' unit is not one of its pad units. Hand-written (rule designed, kept by the generator). The way back: \"Phagelab Spire to Surface Teleport\" (43097) is in the client's table and was not captured, so the pod itself is the trigger. A player arrives on the platform's map marker.",
+   "from": {
+    "position": [
+     -1078.475,
+     -719.334,
+     -3965.349
+    ],
+    "rotation": [
+     -0.3006,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2956
+   },
+   "from_marker": 34947,
+   "id": "conduit-beta:out",
+   "name": "The Conduit: out to Facility Beta",
+   "provenance": "derived",
+   "quests": [
+    8598
+   ],
+   "reverse": "conduit-beta:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -650.525,
+     -951.888,
+     -4027.827
+    ],
+    "position": [
+     -651.032,
+     -953.247,
+     -4027.937
+    ],
+    "rotation": [
+     -1.6542,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4243
+   },
+   "to_marker": 34949
+  },
+  {
+   "basis": "The Eldan teleport platform of Facility Gamma (Creature2 43098 \"Phagelab Surface to Spire Teleport\", no activate spell) is the way into the Conduit (WorldZone 2956): \"On Through the Light\" (8598, objective 15346) says to use it to enter the Conduit, and the directions of the quests inside (QuestDirection 887 and 892 to 895) list zone 2956 and then the platforms' markers (34949, 40998). The inner end is WorldLocation2 40996, the exit marker of WorldZone 2956 (The Conduit), numbered with Facility Gamma's 40997 and 40998; the client's map has a teleporter pod there (prp_floor_pod_teleport_001, the model of the pad outside) at both inner markers. Which of the two pods belongs to which facility is read from the marker numbers. Report 2639. tools/teleporters/generate.py does not pair them: the platforms' unit is not one of its pad units. Hand-written (rule designed, kept by the generator). A player arrives on the inner pod.",
+   "from": {
+    "position": [
+     -651.032,
+     -953.247,
+     -4164.019
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4244
+   },
+   "from_marker": 40998,
+   "id": "conduit-gamma:in",
+   "name": "The Conduit: in from Facility Gamma",
+   "provenance": "derived",
+   "quests": [
+    8598
+   ],
+   "reverse": "conduit-gamma:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -892.228,
+     -719.272,
+     -4152.158
+    ],
+    "position": [
+     -892.228,
+     -719.272,
+     -4152.158
+    ],
+    "rotation": [
+     1.905,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2956
+   },
+   "to_marker": 40996
+  },
+  {
+   "basis": "The Eldan teleport platform of Facility Gamma (Creature2 43098 \"Phagelab Surface to Spire Teleport\", no activate spell) is the way into the Conduit (WorldZone 2956): \"On Through the Light\" (8598, objective 15346) says to use it to enter the Conduit, and the directions of the quests inside (QuestDirection 887 and 892 to 895) list zone 2956 and then the platforms' markers (34949, 40998). The inner end is WorldLocation2 40996, the exit marker of WorldZone 2956 (The Conduit), numbered with Facility Gamma's 40997 and 40998; the client's map has a teleporter pod there (prp_floor_pod_teleport_001, the model of the pad outside) at both inner markers. Which of the two pods belongs to which facility is read from the marker numbers. Report 2639. tools/teleporters/generate.py does not pair them: the platforms' unit is not one of its pad units. Hand-written (rule designed, kept by the generator). The way back: \"Phagelab Spire to Surface Teleport\" (43097) is in the client's table and was not captured, so the pod itself is the trigger. A player arrives on the platform's map marker.",
+   "from": {
+    "position": [
+     -892.228,
+     -719.272,
+     -4152.158
+    ],
+    "rotation": [
+     1.905,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2956
+   },
+   "from_marker": 40996,
+   "id": "conduit-gamma:out",
+   "name": "The Conduit: out to Facility Gamma",
+   "provenance": "derived",
+   "quests": [
+    8598
+   ],
+   "reverse": "conduit-gamma:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -650.431,
+     -951.888,
+     -4163.952
+    ],
+    "position": [
+     -651.032,
+     -953.247,
+     -4164.019
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4244
+   },
+   "to_marker": 40998
+  },
+  {
    "basis": "QuestDirection 2286, 2313 lists a door (WorldLocation2 38354, zone 137 Whitevale) after the entries of Sim Core N-12; WorldZone 2532 exits at WorldLocation2 38353 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. The door marker stands on the captured pad unit Creature2 47375 \"Generic Transimulation Core Entrance Teleporter\", which makes it a door though no objective of these directions names a teleporter. A player arrives on its map marker.",
    "from": {
     "position": [
