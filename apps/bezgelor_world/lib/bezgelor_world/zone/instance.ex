@@ -4293,6 +4293,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp apply_state_action(state, guid, {:spell_success, spell4_id, hit}) do
     state
+    |> release_saved_critter(guid, spell4_id)
     |> credit_spell_success(guid, spell4_id, hit)
     |> spell_cast_hooks(guid, spell4_id, hit)
     |> ActivityHooks.cast(guid, spell4_id, &script_effect/2)
@@ -8894,6 +8895,55 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       _ -> state
     end
+  end
+
+  # Catch and Release (6674): Spell4 34448 "Q6674 Releasing Critters" lets a caught Singed critter go, and
+  # the Saved critter of its kind appears at the player for a while. Retail's server script gave the
+  # release its Saved critter (the client signals are all the spell has); the kind, the spot, the
+  # duration and the choice of safe-zone version are ours (docs/design/designed-values.md, "Quests").
+  # Saved critters: Creature2 30791-30793 (Saved Jabbit, Splorg, Vind), the Singed kinds' twins of
+  # the same display group (creatures.json: 24089, 31425, 23920).
+  @release_critters 34_448
+  @release_saved_ms 15_000
+  @saved_critters %{30_654 => 30_791, 30_664 => 30_792, 30_666 => 30_793}
+  @saved_critter_default 30_791
+
+  defp release_saved_critter(state, guid, @release_critters) do
+    with %{} = info <- state.player_info[guid],
+         %Entity{position: position, rotation: {yaw, _, _}} <- state.entities[guid],
+         true <- PlayerQuests.quest_ability?(info, @release_critters) do
+      summon = %{
+        creature_id: saved_critter_for(state, info),
+        source_spell4_id: @release_critters,
+        count: 1,
+        position: position,
+        yaw: yaw / 1,
+        angle: 0.0,
+        min_distance: 1.0,
+        max_distance: 2.0,
+        duration_ms: @release_saved_ms
+      }
+
+      apply_state_action(state, guid, {:summon_creature, guid, summon})
+    else
+      _ -> state
+    end
+  end
+
+  defp release_saved_critter(state, _guid, _spell4_id), do: state
+
+  # The kind of the caught critter the player holds first (lowest guid among their hidden units);
+  # no caught critter known, the Saved Jabbit.
+  defp saved_critter_for(state, info) do
+    info
+    |> Map.get(:hidden_units, MapSet.new())
+    |> Enum.sort()
+    |> Enum.find_value(fn unit_id ->
+      state.zone_creatures
+      |> Creatures.get(unit_id, now())
+      |> creature_id_of()
+      |> then(&Map.get(@saved_critters, &1))
+    end) || @saved_critter_default
   end
 
   # Spell4 30849 only sends RavelSignal 8806 on the targeted Unmodified Pumera.

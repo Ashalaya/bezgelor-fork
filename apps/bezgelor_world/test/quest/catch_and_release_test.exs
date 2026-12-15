@@ -16,12 +16,17 @@ defmodule BezgelorWorld.Quest.CatchAndReleaseTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Zone.Creatures
   alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.Summons
 
   @world 51
   @quest 6674
   @critters [30_654, 30_664, 30_666]
   @release 34_448
+  # The Saved critter of each Singed kind (creature_id 30654 -> 30791, and so on) and the default.
+  @saved %{30_654 => 30_791, 30_664 => 30_792, 30_666 => 30_793}
+  @saved_default 30_791
   # Report 314's player.
   @reporter {1384.1, -916.8, -2911.7}
 
@@ -108,5 +113,74 @@ defmodule BezgelorWorld.Quest.CatchAndReleaseTest do
 
       collect_packets(300)
     end
+  end
+
+  defp zone_state({world, instance}),
+    do: :sys.get_state(GenServer.whereis(Instance.via_tuple(world, instance)))
+
+  defp summoned_for(state, guid),
+    do: state |> Summons.summons() |> Enum.filter(fn {_guid, s} -> s.owner == guid end)
+
+  test "a release brings a Saved critter of the caught kind to the player for 15 seconds", %{
+    id: id,
+    zone: zone
+  } do
+    save(id, [4, 0, 0])
+    guid = enter(zone, connection(), id: id, position: @reporter, character: [level: 6])
+    collect_packets(200)
+
+    [caught | _] = critters(zone)
+    Instance.player_moved(zone, guid, tuple(caught.entity.position), {0.0, 0.0, 0.0})
+    Instance.activate_unit(zone, guid, caught.entity.guid)
+    assert eventually(fn -> match?([5 | _], progress(id)) end, 5_000)
+    collect_packets(300)
+
+    Instance.player_moved(zone, guid, @reporter, {0.0, 0.0, 0.0})
+    collect_packets(100)
+
+    Instance.cast_objective_ability(zone, guid, %{
+      spell4_id: @release,
+      target_id: 0,
+      client_cast_id: 1
+    })
+
+    assert eventually(fn -> match?([5, 1 | _], progress(id)) end, 6_000),
+           "release not credited: #{inspect(progress(id))}"
+
+    # (from the release landing, after its cast time; the credit is polled for)
+    landed = System.monotonic_time(:millisecond)
+    state = zone_state(zone)
+    assert [{summon_guid, summon}] = summoned_for(state, guid)
+    assert summon.creature_id == Map.fetch!(@saved, caught.entity.creature_id)
+    assert summon.spell4_id == @release
+    assert (summon.expires_at - landed) in 14_000..15_000
+
+    # Standing at the player, passive (no fight of its own).
+    creature =
+      Creatures.get(state.zone_creatures, summon_guid, System.monotonic_time(:millisecond))
+
+    {cx, cy, cz} = tuple(creature.entity.position)
+    {px, py, pz} = @reporter
+    distance = :math.sqrt((cx - px) ** 2 + (cy - py) ** 2 + (cz - pz) ** 2)
+    assert distance <= 2.5, "saved critter #{distance} m from the player"
+
+    # Gone when its time is up, and not before.
+    assert Map.has_key?(Summons.summons(Summons.tick(state, summon.expires_at - 1)), summon_guid)
+    refute Map.has_key?(Summons.summons(Summons.tick(state, summon.expires_at)), summon_guid)
+  end
+
+  test "a release with no caught critter to go by brings the Saved Jabbit", %{id: id, zone: zone} do
+    save(id, [5, 0, 0])
+    guid = enter(zone, connection(), id: id, position: @reporter, character: [level: 6])
+    collect_packets(200)
+
+    Instance.cast_objective_ability(zone, guid, %{
+      spell4_id: @release,
+      target_id: 0,
+      client_cast_id: 1
+    })
+
+    assert eventually(fn -> match?([5, 1 | _], progress(id)) end, 6_000)
+    assert [{_guid, %{creature_id: @saved_default}}] = summoned_for(zone_state(zone), guid)
   end
 end

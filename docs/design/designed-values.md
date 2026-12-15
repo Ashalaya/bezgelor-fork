@@ -2969,6 +2969,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 
 ## Quests
 
+- **Catch and Release: a Saved critter appears at the player on each release** (2026-12-14, issue 1101, quest 6674,
+  owner decision "option B"). Spell4 34448 "Q6674 Releasing Critters" (SpellSuccess 10349) has only client signals; retail
+  gave the release its Saved critter in a server script, which the data does not carry. Ours: each successful release
+  puts one Saved critter at the player (`BezgelorWorld.Zone.Instance`, `release_saved_critter/3`), passive, through the
+  SummonCreature path (`Zone.Summons`), and it goes when its time runs out. Releases are counted wherever they are cast.
+  Values: the **kind** is the Saved twin of the caught Singed critter the player holds first (30654 -> 30791, 30664 ->
+  30792, 30666 -> 30793; the twins share a display group in `creatures.json`), with Saved Jabbit (30791) when no caught
+  critter is known; the **safe-zone version** is always the Saved one (30791-30793), not the Not Safe Zone one (31700-31702),
+  as the choice of prerequisite 19285 is not implemented; the **duration** is 15 s (guess); the **spot** is 1 to 2 m
+  from the player (guess); the level is the Saved critter's own. Basis: guess for the duration and spot, and the kind
+  mapping read from the client creature rows. Status: guess; the look and the timing are our design, not seen in a
+  client.
+
 - **A Loyal Subject's prison** (2026-12-13, report 1767: "The quest step completes, but the forcefield does not
   disengage"). The Eldan Prison that holds Scientist Bizi in Augment Facility X426 (Creature2 26934, shared with the
   Exile quest 5932) is drawn open by the client under its first animation priority that holds: UnderSpell(32297 "Q5932
