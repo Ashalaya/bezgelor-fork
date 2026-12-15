@@ -190,10 +190,11 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       {:ok, extra, r} = PacketReader.read_bits(r, 8)
       amounts = Map.put(amounts, :killed, killed == 1)
 
-      # A Multi-Hit's additional results: the seven amounts and a 3-bit result each.
+      # A Multi-Hit's additional results (AdditionalEffectResult): the client's seven amounts and
+      # a 3-bit result each.
       {extras, r} =
         Enum.reduce(List.duplicate(nil, extra), {[], r}, fn _, {acc, r} ->
-          {a, r} = amounts(r)
+          {a, r} = additional_amounts(r)
           {:ok, _result, r} = PacketReader.read_bits(r, 3)
           {acc ++ [a], r}
         end)
@@ -203,6 +204,26 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       {:ok, _, r} = PacketReader.read_bits(r, 1)
       {effect, r}
     end
+  end
+
+  # AdditionalEffectResult's amounts: raw, amount (landed), overheal, absorption, shield,
+  # glance or absorb, overkill.
+  defp additional_amounts(r) do
+    {[raw, adjusted, overheal, absorbed, shield, glance, overkill], r} =
+      Enum.reduce(1..7, {[], r}, fn _, {acc, r} ->
+        {:ok, v, r} = PacketReader.read_uint32(r)
+        {acc ++ [v], r}
+      end)
+
+    {%{
+       raw: raw,
+       adjusted: adjusted,
+       overheal: overheal,
+       absorbed: absorbed,
+       shield: shield,
+       glance: glance,
+       overkill: overkill
+     }, r}
   end
 
   # SpellEffectResult's amounts: raw, raw scaled, absorbed, shield, adjusted (landed), overkill, glance.

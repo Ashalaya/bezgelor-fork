@@ -14,8 +14,15 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
   SpellEffectResult: raw_damage, raw_scaled_damage, absorbed_amount,
                shield_absorb_amount, adjusted_damage, overkill_amount, glance (uint32),
                killed_target bit, combat_result 4 bits, damage_type 3 bits,
-               additional results count(8) + (the seven amounts, result 3 bits) (a Multi-Hit)
+               additional results count(8) + AdditionalEffectResult (a Multi-Hit)
+  AdditionalEffectResult: raw_damage, amount, overheal, absorption, shield,
+               glance_or_absorb, overkill (uint32), combat_result 3 bits
   ```
+
+  The additional result is not a second SpellEffectResult: its seven amounts come in the
+  client's own order (docs/community/protocol/structs.md, AdditionalEffectResult, 227 bits).
+  Written in the SpellEffectResult order, the extra hit's landed amount fell on the client's
+  Shield field, and the combat log showed the Multi-Hit as "Shielded".
 
   Targets are maps: `%{unit_id, target_flags, instance_count, combat_result, effects}`;
   effects are maps with `:spell4_effect_id`, `:effect_unique_id` and, for damage,
@@ -84,12 +91,19 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
     |> PacketWriter.write_uint32(Map.get(d, :glance_amount, 0))
   end
 
-  # A Multi-Hit rides on the hit as its one additional result: only the seven amounts
-  # and a 3-bit result (2, a plain Multi-Hit).
+  # A Multi-Hit rides on the hit as its one additional result (AdditionalEffectResult): the
+  # client's seven amounts and a 3-bit result (2, a plain Multi-Hit). The extra hit does not
+  # heal, use the shield or glance (`DamageCalculator`): those stay 0 unless the map has them.
   defp write_additional(writer, %{multi_hit: %{} = multi}) do
     writer
     |> PacketWriter.write_bits(1, 8)
-    |> write_amounts(multi)
+    |> PacketWriter.write_uint32(Map.get(multi, :raw_scaled_damage, Map.get(multi, :raw_damage, 0)))
+    |> PacketWriter.write_uint32(Map.get(multi, :adjusted_damage, 0))
+    |> PacketWriter.write_uint32(Map.get(multi, :overheal_amount, 0))
+    |> PacketWriter.write_uint32(Map.get(multi, :absorbed_amount, 0))
+    |> PacketWriter.write_uint32(Map.get(multi, :shield_absorb_amount, 0))
+    |> PacketWriter.write_uint32(Map.get(multi, :glance_amount, 0))
+    |> PacketWriter.write_uint32(Map.get(multi, :overkill_amount, 0))
     |> PacketWriter.write_bits(2, 3)
   end
 

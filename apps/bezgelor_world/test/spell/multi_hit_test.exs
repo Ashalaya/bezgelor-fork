@@ -177,6 +177,16 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     assert multi.raw > 0 and multi.shield == 0
   end
 
+  # The client reads the extra hit as an AdditionalEffectResult (raw, amount, overheal, absorption,
+  # shield, glance or absorb, overkill): in the SpellEffectResult order its landed amount fell on
+  # the shield field, and the combat log called every Multi-Hit "Shielded".
+  test "the extra hit's landed amount is in the client's amount field, its shield field is 0" do
+    {[], [%{additional: [multi]}], _} = kick(warrior(1.0), enemy(50_000))
+    assert multi.adjusted > 0
+    assert multi.shield == 0 and multi.overheal == 0 and multi.glance == 0
+    assert multi.raw >= multi.adjusted
+  end
+
   test "when the extra hit kills, its overkill is the extra hit's" do
     {_logs, _results, [full]} = kick(warrior(0.0), enemy(50_000))
     {[], [%{damage: main, additional: [multi]}], _} = kick(warrior(1.0), enemy(full + 1))
