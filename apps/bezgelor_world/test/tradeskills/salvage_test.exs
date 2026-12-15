@@ -372,7 +372,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     # one used to roll crafting materials (84949 Hefty Sack of Service Tokens into Galactium Chunk, 83615 Nexus
     # Survival Kit into Iron Chunk) and the bag was gone. Every loot bag the 365 days hand out is one of these.
     # (83632, the Common Dye Bag, opens now: it is a dye box)
-    @daily_bags [83_615, 84_947, 84_948, 84_942, 83_618, 83_634, 83_667, 83_616, 84_945, 84_943, 84_944, 75_012]
+    @daily_bags [83_615, 84_942, 83_618, 83_634, 83_667, 83_616, 84_945, 84_943, 84_944, 75_012]
 
     test "a loot bag with no designed contents is refused and kept, never salvaged into materials", %{c: c, cid: cid} do
       for bag <- @daily_bags do
@@ -447,9 +447,8 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     end
 
     test "a box whose tooltip names no amount, or a random one, is not a voucher and stays shut", %{c: c, cid: cid} do
-      # 84943 Renown Certificate ("a bounty of Renown"), 91009 Contract Commission ("a small amount of Prestige"),
-      # 84623 Bag of OmniBits ("a random amount")
-      for box <- [84_943, 91_009, 84_623] do
+      # 84943 Renown Certificate ("a bounty of Renown"), 91009 Contract Commission ("a small amount of Prestige")
+      for box <- [84_943, 91_009] do
         assert LootBags.voucher(box) == nil, "box #{box}"
         give(cid, box)
         assert {:error, :not_openable} = Salvage.salvage(c, guid(cid, box))
@@ -536,11 +535,8 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
     # The Daily Rewards' OmniBits bags (Packet 84948 "a moderate sum", Satchel 84947 "a goodly amount", Bag 84623
     # "a random amount") were refused, so the daily reward could not be used (reports 1514, 1800). OmniBits are the
-    # account currency 6. The amounts are designed (the owner's call), behind `omnibit_bags` (off by default).
-    test "the OmniBits bags open into OmniBits on the account when omnibit_bags is on", %{c: c, cid: cid} do
-      Application.put_env(:bezgelor_world, :omnibit_bags, true)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :omnibit_bags) end)
-
+    # account currency 6. The amounts are designed (the owner's call).
+    test "the OmniBits bags open into OmniBits on the account", %{c: c, cid: cid} do
       account_id = BezgelorDb.Characters.get_character(cid).account_id
       before = Currencies.balances(account_id)[6] || 0
 
@@ -555,14 +551,6 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert Currencies.balances(account_id)[6] == before + 25 + 50 + 20
 
       assert SupplySatchel.load(cid) == %{}
-    end
-
-    test "with omnibit_bags off (the default) the OmniBits bags stay refused and kept", %{c: c, cid: cid} do
-      for bag <- [84_948, 84_947, 84_623] do
-        give(cid, bag)
-        assert {:error, :not_openable} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
-        assert count(cid, bag) == 1
-      end
     end
 
     test "a quest's salvage item gives the items the quest collects (9048: Unusable Crafting Prototype)", %{c: c, cid: cid} do

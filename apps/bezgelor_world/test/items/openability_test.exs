@@ -15,13 +15,13 @@ defmodule BezgelorWorld.Items.OpenabilityTest do
   end
 
   test "a designed bag, a voucher and a dye box open; the loot bag mechanism names them" do
-    for id <- [80_875, 84_949, 50_028, 49_685, 84_620, 83_632] do
+    for id <- [80_875, 84_949, 84_623, 50_028, 49_685, 84_620, 83_632] do
       assert %{mechanism: :loot_bag, openable: true} = class(id), "item #{id}"
     end
   end
 
   test "a loot bag, a PvP kit and a rune sack with no rule are blocked for want of contents" do
-    for id <- [84_943, 91_009, 84_623, 27_493, 74_048] do
+    for id <- [84_943, 91_009, 27_493, 74_048] do
       assert %{openable: false, cause: :no_contents} = class(id), "item #{id}"
     end
 
