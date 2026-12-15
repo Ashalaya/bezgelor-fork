@@ -7565,6 +7565,22 @@ stated.
   without a page. Where: `tools/npc_vendors.py` `AFFILIATION_VENDOR_TYPE`,
   `npc_vendors.json`, `vendor_stock.json`. Status: designed. The other unmapped
   reputation affiliations are not decided here.
+- **A creature whose affiliation the client marks as a reputation vendor is a
+  vendor**, filed as `reputation` when the affiliation map in
+  `tools/npc_vendors.py` does not name it: the affiliation's minimap marker is
+  MiniMapMarker `VendorReputation` (81), or its overhead icon is
+  `UI_CRB_Overhead_A_Vendor_Reputation.m3`. It adds 60 creatures in 33
+  affiliations, among them the faction merchants of Algoroc, Whitevale and
+  Celestion (issue 366). Their stock is the generated list (guess) until an
+  archived list is matched to them. Where: `tools/npc_vendors.py`
+  `reputation_affiliations/1`, `npc_vendors.json`. Status: derived (the vendor
+  flag, from the client's marks); the `reputation` slug is designed.
+- **The stock generator keeps an archived or database list by creature id**, not
+  by the record's `vendor_id`: the ids are the order of `npc_vendors.json`, so a
+  vendor added there shifts the ids after it, and a checkout without the
+  harvested pages would otherwise hand each kept list to the wrong vendor.
+  Where: `tools/vendor_inventory_generator.py` `archived_from_stock/1`,
+  `database_from_stock/1`. Status: designed.
 - **A vendor with an archived retail page sells exactly that list** (Jabbithole,
   2014-2017, with thanks; issue 213); the page's order
   is the window's order and its position the purchase index. Where:
