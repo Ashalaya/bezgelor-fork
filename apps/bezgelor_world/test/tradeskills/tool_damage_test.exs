@@ -241,4 +241,19 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
     # Four times the pulse, rolled as above (and four times the farm-plant row's 1, while it also lands).
     assert (10_000 - hp.()) in trunc(4 * (pulse - 1) * 0.95)..10_000
   end
+
+  test "walking out of reach ends the channel: the node takes no more pulses", ctx do
+    equip_pickaxe(ctx.character)
+    {guid, node} = stand_at_node(ctx, 10_000)
+    pickaxe(ctx, guid, node)
+
+    BezgelorWorld.TestHelpers.wait_until(fn -> health(ctx, node).entity.health < 10_000 end, 3_000)
+    {x, y, z} = @position
+    :ok = Instance.update_entity_position(ctx.zone, guid, {x + 60.0, y, z})
+    after_walk = health(ctx, node).entity.health
+
+    # The pulses of the rest of the 10 s channel would have taken most of it.
+    Process.sleep(3_000)
+    assert health(ctx, node).entity.health >= after_walk - 1
+  end
 end
