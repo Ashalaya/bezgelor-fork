@@ -15,7 +15,7 @@ defmodule BezgelorProtocol.CreatureView do
   @compile {:no_warn_undefined, [BezgelorWorld.CreatureManager, BezgelorWorld.CreatureViewers]}
 
   alias BezgelorProtocol.{Connection, CreatureMovement}
-  alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerEntityDestroy}
+  alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerEntityDestroy, ServerEntityStandState}
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
 
@@ -139,8 +139,29 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: visual_effects_packet(create.guid, Map.get(creature_state.entity, :creature_id))
 
-    [create_packet | flags ++ effects ++ movement]
+    # A mining or relic node (BezgelorData.BurrowedNodes): the create carries its StandState; this
+    # emote picks the dug-in loop, so only its stone shows above the ground.
+    pose =
+      if ai.state == :dead,
+        do: [],
+        else: node_pose_packet(create)
+
+    [create_packet | flags ++ effects ++ pose ++ movement]
   end
+
+  defp node_pose_packet(%ServerEntityCreate{entity_type: 5, guid: guid, creature_id: creature_id}) do
+    case BezgelorData.BurrowedNodes.pose(creature_id) do
+      {state, emote} ->
+        packet = %ServerEntityStandState{unit_id: guid, stand_state: state, emote_id: emote}
+        {:ok, writer} = ServerEntityStandState.write(packet, PacketWriter.new())
+        [{:server_entity_stand_state, PacketWriter.to_binary(writer)}]
+
+      nil ->
+        []
+    end
+  end
+
+  defp node_pose_packet(_create), do: []
 
   # The creature's unit flags, when it has them (BezgelorData.UnitFlags).
   defp unit_flags_packet(guid, creature_id) do

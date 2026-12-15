@@ -1286,6 +1286,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       )
 
     stats = door_stand_state(stats, creature_state)
+    stats = node_stand_state(stats, spawn_def, creature_id)
 
     # Properties - BaseHealth for max health display
     properties =
@@ -1482,6 +1483,20 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     do: List.keystore(stats, @stat_stand_state, 0, {@stat_stand_state, @stat_type_data, if(open?, do: 4, else: 3)})
 
   defp door_stand_state(stats, _creature_state), do: stats
+
+  # A mining or relic node is created dug in (BezgelorData.BurrowedNodes: StandState 7); the emote
+  # that holds its Default_Cast_Burrow_Loop follows in ServerEntityStandState (CreatureView).
+  defp node_stand_state(stats, %{entity_type: @entity_type_harvest_unit}, creature_id) do
+    case BezgelorData.BurrowedNodes.pose(creature_id) do
+      {state, _emote} ->
+        List.keystore(stats, @stat_stand_state, 0, {@stat_stand_state, @stat_type_data, state})
+
+      nil ->
+        stats
+    end
+  end
+
+  defp node_stand_state(stats, _spawn_def, _creature_id), do: stats
 
   defp spawn_entity_type(spawn_def) do
     case spawn_def[:entity_type] do
