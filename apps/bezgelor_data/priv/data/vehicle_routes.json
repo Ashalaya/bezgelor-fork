@@ -339,6 +339,181 @@
    "basis": "Boarded by using 25221, its twin (same name, model and display), whose spawn it takes. Spline2 7009, which nothing else uses, starts 0.3 m from the vehicle and ends 12.1 m from the receiver of 5669 (WorldLocation2 17774), 969 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 5072 runLand 12 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
   },
   {
+   "creature_id": 56215,
+   "world_id": 51,
+   "quest_id": 9160,
+   "objective_id": 17643,
+   "at": [
+    4259.935,
+    -810.806,
+    -2170.516
+   ],
+   "boarded_from": 54143,
+   "spline_ids": [
+    20339
+   ],
+   "destination": [
+    4047.65,
+    -821.146,
+    -1726.136
+   ],
+   "destination_yaw": 2.7135,
+   "speed": -1.0,
+   "ground": false,
+   "provenance": "derived",
+   "basis": "Boarded by using 54143, its twin (same name, model and display), whose spawn it takes. Spline2 20339, which nothing else uses, starts 3.4 m from the vehicle and ends 27.5 m from a marker of objective 18082 (WorldLocation2 51286), 599 m of travel; the rider gets off at its end (rule `spline`). Played by its nodes' own times, 23.0 s. Also matching: 17517 (starts 6 m away)."
+  },
+  {
+   "creature_id": 56232,
+   "world_id": 51,
+   "quest_id": 9160,
+   "objective_id": 17643,
+   "at": [
+    3878.451,
+    -776.211,
+    -2347.449
+   ],
+   "boarded_from": 54179,
+   "spline_ids": [
+    20338
+   ],
+   "destination": [
+    4031.132,
+    -823.634,
+    -1724.471
+   ],
+   "destination_yaw": -2.3691,
+   "speed": -1.0,
+   "ground": false,
+   "provenance": "derived",
+   "basis": "Boarded by using 54179, its twin (same name, model and display), whose spawn it takes. Spline2 20338, which nothing else uses, starts 3.7 m from the vehicle and ends 31.5 m from the receiver of 9160 (WorldLocation2 42820), 1093 m of travel; the rider gets off at its end (rule `spline`). Played by its nodes' own times, 25.6 s."
+  },
+  {
+   "creature_id": 56233,
+   "world_id": 51,
+   "quest_id": 9160,
+   "objective_id": 17643,
+   "at": [
+    3874.892,
+    -858.589,
+    -1594.648
+   ],
+   "boarded_from": 54192,
+   "spline_ids": [
+    20340
+   ],
+   "destination": [
+    4026.067,
+    -823.489,
+    -1710.786
+   ],
+   "destination_yaw": 1.6638,
+   "speed": -1.0,
+   "ground": false,
+   "provenance": "derived",
+   "basis": "Boarded by using 54192, its twin (same name, model and display), whose spawn it takes. Spline2 20340, which nothing else uses, starts 4.2 m from the vehicle and ends 25.0 m from the receiver of 9160 (WorldLocation2 42820), 302 m of travel; the rider gets off at its end (rule `spline`). Played by its nodes' own times, 9.3 s."
+  },
+  {
+   "creature_id": 56234,
+   "world_id": 51,
+   "quest_id": 9160,
+   "objective_id": 17643,
+   "at": [
+    3497.327,
+    -842.295,
+    -1965.028
+   ],
+   "boarded_from": 54193,
+   "spline_ids": [
+    20337
+   ],
+   "destination": [
+    4024.552,
+    -822.514,
+    -1705.737
+   ],
+   "destination_yaw": -1.9507,
+   "speed": -1.0,
+   "ground": false,
+   "provenance": "derived",
+   "basis": "Boarded by using 54193, its twin (same name, model and display), whose spawn it takes. Spline2 20337, which nothing else uses, starts 3.6 m from the vehicle and ends 24.0 m from the receiver of 9160 (WorldLocation2 42820), 833 m of travel; the rider gets off at its end (rule `spline`). Played by its nodes' own times, 20.2 s. Also matching: 17533 (starts 17 m away)."
+  },
+  {
+   "creature_id": 56239,
+   "world_id": 22,
+   "quest_id": 9159,
+   "objective_id": 17644,
+   "at": [
+    -3780.718,
+    -865.089,
+    -679.578
+   ],
+   "boarded_from": 54251,
+   "spline_ids": [
+    20325
+   ],
+   "destination": [
+    -3266.793,
+    -904.08,
+    -814.383
+   ],
+   "destination_yaw": -0.7264,
+   "speed": -1.0,
+   "ground": false,
+   "provenance": "derived",
+   "basis": "Boarded by using 54251, its twin (same name, model and display), whose spawn it takes. Spline2 20325, which nothing else uses, starts 6.0 m from the vehicle and ends 9.8 m from a marker of objective 18081 (WorldLocation2 51285), 573 m of travel; the rider gets off at its end (rule `spline`). Played by its nodes' own times, 18.3 s. Also matching: 17547 (starts 2 m away)."
+  },
+  {
+   "creature_id": 56240,
+   "world_id": 22,
+   "quest_id": 9159,
+   "objective_id": 17644,
+   "at": [
+    -2873.044,
+    -905.215,
+    -439.017
+   ],
+   "boarded_from": 54252,
+   "spline_ids": [
+    20330
+   ],
+   "destination": [
+    -3252.969,
+    -904.516,
+    -823.547
+   ],
+   "destination_yaw": -2.4619,
+   "speed": -1.0,
+   "ground": false,
+   "provenance": "derived",
+   "basis": "Boarded by using 54252, its twin (same name, model and display), whose spawn it takes. Spline2 20330, which nothing else uses, starts 2.9 m from the vehicle and ends 12.6 m from the receiver of 9159 (WorldLocation2 42821), 739 m of travel; the rider gets off at its end (rule `spline`). Played by its nodes' own times, 26.2 s. Also matching: 17572 (starts 22 m away)."
+  },
+  {
+   "creature_id": 56241,
+   "world_id": 22,
+   "quest_id": 9159,
+   "objective_id": 17644,
+   "at": [
+    -2974.513,
+    -897.483,
+    -1283.551
+   ],
+   "boarded_from": 54254,
+   "spline_ids": [
+    20328
+   ],
+   "destination": [
+    -3247.596,
+    -904.703,
+    -822.25
+   ],
+   "destination_yaw": 0.8969,
+   "speed": -1.0,
+   "ground": false,
+   "provenance": "derived",
+   "basis": "Boarded by using 54254, its twin (same name, model and display), whose spawn it takes. Spline2 20328, which nothing else uses, starts 5.4 m from the vehicle and ends 18.1 m from the receiver of 9159 (WorldLocation2 42821), 1032 m of travel; the rider gets off at its end (rule `spline`). Played by its nodes' own times, 27.9 s."
+  },
+  {
    "creature_id": 69653,
    "world_id": 51,
    "quest_id": 9898,

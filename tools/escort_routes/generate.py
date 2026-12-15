@@ -17,7 +17,9 @@ The objectives (of a quest of conLevel 1 to MAX_LEVEL):
     objective's TargetGroup, or has a map marker within END_RANGE of where the vehicle's route ends, past the
     MARKER_RADIUS the server counts the smallest marker in (tools/vehicle_routes/generate.py) ("Take the
     first tour of Thayd", 18896; "Ride the Hoverbike to your destination", 12984; "Travel with the Greenbough
-    Guardian to Woodhaven", 11579). It is done when the ride ends; its route is the vehicle's.
+    Guardian to Woodhaven", 11579). It is done when the ride ends; its route is the vehicle's. A marker does not
+    make a ride of a step that names a unit with an activate spell, no Taxi, which the player uses: the Housing Model
+    Hologram (18081, 18082) stands where the housing trams stop.
   * `escort` and `watch`: an objective whose full or short text says "escort", "follow", "tour" or "travel
     with" (`escort`: the player goes with the unit), or "wait for <unit> to" (`watch`: the player waits while it
     goes, 4762), that is not a ride, not the boarding of a vehicle, not of a kind that is credited by arriving
@@ -208,6 +210,9 @@ def ride_of(t, rides, objectives, i, o, qid):
             return route, 'names the vehicle'
         if tg and tg == (board.get('targetGroupIdRewardPane') or 0):
             return route, 'shares its TargetGroup (%d)' % tg
+        if any(t.creatures[c].get('spell4IdActivate00') and t.creatures[c].get('CreationTypeEnum') != vr.TAXI
+               for c in t.units(o)):
+            continue
         for w in t.markers(o['ID']):
             loc = t.location(w)
             if loc and loc[0] == route['world_id'] and \

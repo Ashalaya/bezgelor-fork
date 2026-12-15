@@ -4204,13 +4204,29 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   being at the marker, as every EnterArea is. Making it a ride had left it to the ride alone, and a player who walked
   there got nothing. It is the only EnterArea among the ride objectives; the other nine stay ride only. Where:
   `Quest.ObjectiveRules.location_objective?/1`. Status: derived (the type's own rule), no switch.
+- **The Protostar Trams of "Housing of the Future" carry their rider** (2026-12-15, quests 9159 and 9160, GitHub
+  #1061, report that the tram went from view when used and gave no ride). The four trams of Thayd (54143, 54179,
+  54192, 54193) and the three of Illium (54251, 54252, 54254) are units with an activate spell (Spell4 60912) and
+  no vehicle. Seven Taxis have their name, model and display (56215, 56232 to 56234, 56239 to 56241), so the twin
+  rule (next entry) matches each of them to all seven. Where several units match, the twin is now the one whose internal
+  description is the Taxi's without "Spawned" ("Housing Taxi Spawned - Thayd - HOTF - Galeras Entrance"), and a
+  twin may be named by an objective's TargetGroup (8498, 8499), as these are. The routes are Spline2 20339, 20338,
+  20340, 20337 (Thayd) and 20325, 20330, 20328 (Illium): nothing else uses them, each starts 2.9 to 6.0 m from one
+  tram and ends 10 to 32 m from the quest's receiver or the hologram at the exhibit's door. They are linear and
+  have a field of view on their nodes, as a camera path has, which the route rule leaves out; but captured ships fly
+  four such paths (8301, 20280, 20341, 20342), each at speed -1, by the nodes' own times. So a script-spawned Taxi
+  may take one, before any other candidate, and the trams fly at speed -1: 9.3 to 27.9 s. An older, incomplete set
+  (17517, 17529, 17531, 17533, 17547, 17572; none for the Auroria entrance) starts up to 40 m away and is not used.
+  The ride's end does no other step: a step that names a unit with an activate spell, such as the Housing Model
+  Hologram (18081, 18082), is not a ride by its marker (`tools/escort_routes/generate.py`). Ours: the pairing by
+  description, and that the paths are the trams'. Status: derived, no switch.
 - **A quest vehicle the script seats its rider in is boarded from its twin** (2026-12-14, "The Reaper's Harvest" 6901,
   reports that the speeder counted but gave no ride): `tools/vehicle_routes/generate.py` takes a Taxi with a passenger
   seat that has no spawn and no activate spell as boarded from its twin, a spawned unit with an activate spell, the
-  same name, Creature2ModelInfo and Creature2DisplayGroup, that an objective names, one to one (the seven housing tram
-  Taxis share one such unit and get none). The route starts at the twin's spawn and names it (`boarded_from`); using
+  same name, Creature2ModelInfo and Creature2DisplayGroup, that an objective names, one to one (the housing trams:
+  the entry above). The route starts at the twin's spawn and names it (`boarded_from`); using
   the twin while the route's boarding step or the step its ride ends is open flies the route
-  (`VehicleRoutes.boarded_from/2`, `Zone.Instance` `twin_vehicle_ride/4`). Of all Creature2 rows one pair matches:
+  (`VehicleRoutes.boarded_from/2`, `Zone.Instance` `twin_vehicle_ride/4`). Of all Creature2 rows one pair matches besides the trams:
   Lukov's Speeder 32821 ("Q6901 - Vhandir's Speeder ... (Quest Target)", Spell4 46148 "Embarking", whose only
   effects are an Activate and a RavelSignal to the server's script) and 33812 ("... (Quest Utility)", UnitVehicle
   414, one passenger seat). Its route is Spline2 9983 (derived), which nothing else uses: it starts 4.9 m from the
