@@ -41,7 +41,8 @@ defmodule BezgelorWorld.Guild.Core do
   Listed in docs/research/2026-10-11-guilds.md; the main ones: a promotion can
   never make a second leader (`MakeLeader` does that, atomically); a kicked or
   departed member's nameplate falls back to another guild; an invite expires;
-  an ignored inviter's invite is dropped silently; circles may cross factions;
+  an ignored inviter's invite is dropped silently; circles and guilds may cross
+  factions;
   the permission mask is clamped to the permissions the guild type has; nothing
   crashes on a bad request (NexusForever throws).
   """
@@ -1369,7 +1370,10 @@ defmodule BezgelorWorld.Guild.Core do
   (`BezgelorWorld.Progress.Engine.probes/1`); only guilds (type 1) have them.
   Progress is saved, told to the guild as `ServerAchievementUpdate`, and a
   completion is news in the event log. Prerequisites (the faction) are judged
-  with the leader's facts.
+  with the leader's facts: in a guild of both factions the leader's faction
+  decides which faction's achievements the guild can earn (Guild: Exile Nemesis
+  for a Dominion leader), whoever's deed advanced it, and a new leader of the
+  other faction changes that from then on.
   """
   @spec member_probes(state(), integer(), [tuple()], DateTime.t()) :: {state(), effects()}
   def member_probes(state, gid, probes, now) do

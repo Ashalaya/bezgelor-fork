@@ -9687,9 +9687,22 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
 - **Guild names are unique per guild type, case-insensitive, among living
   guilds** (a disbanded name is free again). Where: `BezgelorDb.Guilds.get_by_name/2`,
   `Guild.Core` names index. Status: designed.
-- **Circles may include members of either faction; all other types are
-  faction-locked.** NF: circles and guilds both locked in some paths. Where:
-  `Guild.Types.faction_locked?/1`. Status: designed.
+- **Guilds and circles may include members of either faction (guilds since
+  2026-12-14); war parties, arena teams and communities are faction-locked.** Retail kept guilds to one faction; mixed guilds are here
+  because the player population is low, as with mixed groups. NexusForever has no
+  faction check on guild invites. Nothing in the client's guild add-ons
+  (roster, bank, perks, info, designer, alerts, registration) reads faction, the
+  client's handler for an incoming invite does not, and `Guild:IsUnitMember`
+  looks the guild up in the unit's own guild list. Visible effects: a guildmate of
+  the other faction keeps the enemy nameplate colours (the guildmate colour is
+  for friendly units only, Nameplates.lua), their name in guild chat is shown in
+  the hostile colour (the ServerChat cross-faction bit), and whispers between
+  them are still refused (`Social.Whisper`). The guild's faction achievements
+  (Guild: Dominion Nemesis, Guild: Exile Nemesis, Hamburger Hill and the like,
+  BaseFaction prerequisites) follow the leader's faction, whichever member
+  advanced them; a new leader of the other faction changes them from then on.
+  Where: `Guild.Types.faction_locked?/1`, `Guild.Core.member_probes/4`.
+  Status: designed.
 - **An invitation lasts 120 seconds** and then expires with a result to the
   invitee; an invitee who ignores the inviter never sees it, and the inviter is
   told "invite sent" all the same.
