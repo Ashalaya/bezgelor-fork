@@ -8895,8 +8895,8 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   player who arrives on it; again after stepping off), and not while the player's
   quest state hides it (71103 shows only with 10037 or 10069). The radius is half the unit's hit radius
   (see "Walk-in pad trigger radius" under "Instanced maps"; it was 3.0, the WorldLocation2 radius, until 2026-10-23). Test report
-  2026-10-21 (10037: "it didn't take me anywhere"). Where: `Zone.PortalPads`
-  (config `:portal_pads`), `Connection` `{:use_portal, unit}`.
+  2026-10-21 (10037: "it didn't take me anywhere"). Where: `Zone.PortalPads`,
+  `Connection` `{:use_portal, unit}`.
   Status: derived (no click) / designed (walking in, the radius).
 - **A walk-in pad the client shows dim does not take the player in.** Creature2 gives a
   unit up to five animation priorities (`modelSequenceIdAnimationPriority00`-`04`), each
