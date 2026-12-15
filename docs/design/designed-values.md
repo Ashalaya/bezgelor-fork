@@ -14531,10 +14531,40 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   are self rows (targetFlags 1): listed for nobody but their caster, so they no longer lift a player (open: whether
   the vent or the rider casts them in the game is not established). The arc is the row's dataBits06 as in the tables;
   the server moves nothing, the rider's client performs the jump. Switch `trampoline_jumps_for_all` /
-  `TRAMPOLINE_JUMPS_FOR_ALL`, default on (designed: the client's reaction has not been checked). Off restores the
-  six-spell list `@pad_jumps`. Where: `Spell.SupportEffects` (`lifts_player?/4`, `damaging_spell?/2`).
+  `TRAMPOLINE_JUMPS_FOR_ALL`, default on (designed: the client's reaction has not been checked). Off leaves only the
+  pads' own spells (below). Where: `Spell.SupportEffects` (`lifts_player?/4`, `damaging_spell?/2`).
   Status: established (the rows and their arc heights in the client tables), designed (the narrowing and the
   one-row rule), not checked in a client. The Celestion waterspouts are in the next entry (Waterspout launches).
+
+- **The spell of a pad record lists its jump when the player who crossed the pad casts it on itself** (GitHub #1186,
+  2026-12-15). The rule reads `speed_pads.json` (`Zone.SpeedPads.pad_spell?/1`); a list of six spells kept beside the
+  file did it before and had missed the Celestion Jumpshroom's 40649 (#981), so a player on the cap got the slow fall
+  and the speed but no launch. It now gets the spell's own launch: arc 30 m, 60 m at its GravityMultiplier of 0.5.
+  Status: derived (the rows), designed (the player as caster), not checked in a client.
+
+## The vista and challenge trampolines
+
+- **The jump pads of A View of Thayd and the Airbooms of Explosive Ascent launch any player who steps on one**
+  (GitHub #1186, 2026-12-15). Where: `speed_pads.json` (kind `trampoline`); test `trampoline_pads_zone_test.exs`.
+  - **Pairs.** Pad and spell carry the same tag: Thayd's pads 53187, 53189, 53190 with 56989 "Vista Jump Pad - Thayd -
+    Med and Large" and 56991 "... Small"; the Airboom 39097 with 41263 "Boom Jump". Which Thayd pad takes which size is
+    read from the climb: 53187 stands under the rises of 43, 56, 21 and 55 m, so it takes 56989; 53190 (7 m) and 53189
+    (12 m) take 56991. Status: derived.
+  - **How high a launch goes.** The client launches a kind 11 move at the speed that gives the row's arc at 32 m/s2
+    (WildStar64.exe 0x1403a0670), and the spell then halves gravity for 4 to 7 s, so the player rises twice the arc:
+    90 m (56989), 30 m (56991), 60 m (41263). The Explorer trampolines' spells say the same: 47694 is named "Apex 30"
+    and its row has arc 15. With a run of 7 m/s doubled by the spell, every launch reaches the next pad, and the last
+    one the vista (WorldLocation2 41858). The launch is upward: the player steers. Status: derived, not checked in a
+    client.
+  - **The pads always work, not only after the Maintenance Platform Control (61394) was used.** The client data points to
+    a timed version: the control's spell 71058 sends RavelSignal 5 / 18570, as 57014 "Activate Jump Pads" does, and
+    marks the control busy until 120 s later; both pad spells need prerequisite 23339 (type 47, value 18573) of their
+    caster, a check of the retail script's own that we cannot read. Always on is simpler and strands nobody halfway up.
+    Using the control still plays its 2 s cast and changes nothing else. Status: designed.
+  - **Trigger.** Thayd's pads: 2.5 m, the pad model's half width (3.08 and 3.16 m at scale 0.8); derived. The Airboom:
+    3 m round the barrel's middle, 2.1 m up, so that its top and its sides count; guess.
+  - **Not covered.** The Grimvault vista's platforms (56907, 56909, path mission 3239): one Invisible Jumping Target
+    (49666) stands by for each, and their tagged spell 63395 is a directed jump to a unit (kind 15), another mechanism.
 
 ## Waterspout launches
 
@@ -14542,7 +14572,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   client). Two records in `speed_pads.json` (kind `waterspout`, `on_foot`: any player) make the spouts pads of the speed-pad
   mechanism. A launch is the existing pad path, unchanged: the rider casts the pad's spell on itself (as a hoverboard pad
   does, `Zone.Instance.speed_pad_cast`), and the spell's kind 11 ForcedMove row, whose target flags are 1 (self), is the
-  jump (`Spell.SupportEffects`, `@pad_jumps`). Each launch is also the activation of the spout's unit for the quest log
+  jump (`Spell.SupportEffects`, `SpeedPads.pad_spell?/1`). Each launch is also the activation of the spout's unit for the quest log
   (`activates`, `Zone.Instance.launched_by_spout/3`, through `use_unit/3`), so 7028's step 13659 ("Use the Big Waterspout to
   get to the floating islands", TargetGroup 7664 = Big Waterspout 34306) is credited by the launch.
   - **Which spell goes with which spout.** Big Waterspout 34306 takes Spell4 82854, an existing pad jump whose kind 11 row

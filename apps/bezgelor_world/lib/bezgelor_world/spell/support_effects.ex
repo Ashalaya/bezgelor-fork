@@ -55,7 +55,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   alias BezgelorProtocol.Packets.World.ServerCombatLog
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Spell.DamageCalculator
-  alias BezgelorWorld.Zone.HealThreat
+  alias BezgelorWorld.Zone.{HealThreat, SpeedPads}
 
   @effect_forced_move 0x03
   # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/7`).
@@ -77,10 +77,6 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   # Spells whose RavelSignal row is not listed in ServerSpellGo (see apply/9 below).
   @ravel_signal_left_out [44_214]
-
-  # The hoverboard jump pads' spells (`Zone.SpeedPads`): ForcedMove kind 11 on the rider, listed for
-  # its client to perform even with `:trampoline_jumps_for_all` off.
-  @pad_jumps [82_554, 82_606, 82_607, 82_711, 82_854, 88_619]
 
   @combat_result_hit 2
 
@@ -250,10 +246,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # hostile to the player (`Faction.units_hostile?/2`, the rule combat uses) or its spell does no damage
   # (`damaging_spell?/2`: no Damage-type row in it or in a spell it proxies). A hostile boss's damaging
   # knock-up is not listed; a harmless one is listed for everyone. A player's own rows (class self-buffs
-  # and proxies) are dropped, and the hoverboard pads' own spells (`@pad_jumps`, cast on the rider by its
-  # pad) stay listed. A cast lists one kind 11 row for a player, the first in effect order, so a spell
-  # with several (71951 has six) cannot stack its jumps. Off, only the hoverboard pads' own spells, cast
-  # on the rider, are listed (the list `@pad_jumps`), as before.
+  # and proxies) are dropped, and the pads' own spells (`SpeedPads.pad_spell?/1`, cast by the player on
+  # itself when it crosses the pad) stay listed. A cast lists one kind 11 row for a player, the first in effect order, so a spell
+  # with several (71951 has six) cannot stack its jumps. Off, only the pads' own spells are listed.
   def apply(@effect_forced_move, effect, effect_id, t, index, spell4, caster_unit, _opts, acc) do
     if lifts_player?(effect, t, spell4, caster_unit) do
       {targets, actions, proxies} = acc
@@ -375,8 +370,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
        ) do
     cond do
       already_lifted?(t, effect) -> false
-      # The hoverboard pads' own spells, cast on the rider by its pad (Zone.SpeedPads), are always listed.
-      unit.guid == caster_unit.guid and Map.get(spell4, :id) in @pad_jumps -> true
+      # The spell of a pad, cast by the player who crossed it (Zone.SpeedPads), is always listed.
+      unit.guid == caster_unit.guid and SpeedPads.pad_spell?(Map.get(spell4, :id)) -> true
       trampoline_jumps_for_all?() -> world_caster?(caster_unit, unit, Map.get(spell4, :id))
       true -> false
     end

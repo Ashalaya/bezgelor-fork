@@ -58,6 +58,11 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   Big Waterspout 34306 has it, its TargetGroup being the only one 7028's step 13659 names. The re-trigger cooldown
   of a spout is its spell's longest effect duration (`cooldown/1`).
 
+  **Trampolines.** The jump pads of the Explorer vista A View of Thayd (53187, 53189, 53190) and the
+  Airbooms of Explosive Ascent (39097), records of kind "trampoline", launch any player who steps on
+  one with the spell of their own tag. They work whether or not the Maintenance Platform Control
+  (61394) beside the first was used (designed-values.md, "The vista and challenge trampolines").
+
   **On foot.** A pad whose record says `on_foot: true` fires for a player who is not mounted too:
   the Loftite Crystals of Algoroc's Loftite Cliffs (Creature2 13120), which give the cliffs' jump
   buff (Spell4 29931, JumpHeight) to a player who jumps through one (a guess, see the record's
@@ -206,6 +211,11 @@ defmodule BezgelorWorld.Zone.SpeedPads do
       :error -> nil
     end
   end
+
+  @doc "Is `spell4_id` the spell of some pad's record?"
+  @spec pad_spell?(non_neg_integer() | nil) :: boolean()
+  def pad_spell?(spell4_id),
+    do: Enum.any?(Store.list_speed_pads(), &(&1.spell4_id == spell4_id))
 
   @doc """
   The trigger radius of pad creature `creature_id`: its record's
