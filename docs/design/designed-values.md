@@ -7153,9 +7153,19 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   ClientActivateUnit, and `Zone.Instance.plain_exit_unit/4` runs its exit, as for the Prosperity Caverns 'Tunnel'
   (45987), which has the same shape. The rule now writes those pairs too; a unit with neither an activate spell nor
   a prompt is still not written (the Reinforced Chua Tunnel 57037, row 52, has no prompt text, so report 1612 on
-  Galeras stays open). Basis: the client's own table, and the precedent above; the client's prompt for 26655 has
-  not been seen in play. Status: derived. Where: `tools/objective_teleports/generate.py`,
+  Galeras stays open). Basis: the client's own table, and the precedent above. The client turned out to offer no press
+  for most of them (next entry). Status: derived. Where: `tools/objective_teleports/generate.py`,
   `objective_teleports.json`, `Zone.ExplorerPromptDoorsTest`.
+- **Doors the client offers no press for are walked into, 4.0 m round the unit** (2026-12-15, issue 922, reports 2491
+  and 2640 on 1.2.2, which had the pair above: the Necrohive Entrance of "Top Tier Taste" 5973 still did nothing). For a
+  unit with no activate spell the client offers "Interact" only when its `prerequisiteIdAnimState` holds, or a quest
+  objective asks for it (0x140479560); the 'Tunnel' (45987) has prerequisite 1050, the Necrohive Entrance 0, so no press
+  was ever sent. Thirteen doors are in that position, all of rule `explorer_door`: 19149 to 19152, 21134, 24980, 25042,
+  26655, 26672, 33529, 33546, 35319 and 52937. They take a player under the walk-in portals' rule (`Zone.PortalPads`):
+  never one who has just arrived there, armed again once they have left, and only to where their entry already led,
+  each with a door back beside its landing. The radius is the Eldan Teleporters' 4.0 m; the two reporters stood 1.0 m and
+  4.2 m from the unit. Where: `PortalPads.walk_in_door?/1`, `Instances.portal_interact/2`,
+  `test/bezgelor_world/zone/walk_in_doors_test.exs`. Status: derived (which doors) / designed (walking in, the radius).
 - **Objective teleports: Explorer doors, one rule from the client's own pairs** (2026-12-02, generator rule
   `explorer_door`). The client's PathExplorerDoorEntrance table (53 rows) pairs a door's surface entrance
   (creature2IdSurface) with the unit inside it (creature2IdMicro), and names the inside zone (its PathExplorerDoor's

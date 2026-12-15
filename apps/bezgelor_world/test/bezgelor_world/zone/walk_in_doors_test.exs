@@ -116,7 +116,7 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
   test "the doors walked into are exactly the exit units for anyone that a client cannot press" do
     doors =
       for {{creature_id, nil}, _} <- ObjectiveTeleports.all().units,
-          PortalPads.walk_in?(creature_id),
+          PortalPads.walk_in_door?(creature_id),
           do: creature_id
 
     for id <- [26_655, 26_672, 19_149, 21_134, 35_319], do: assert(id in doors)

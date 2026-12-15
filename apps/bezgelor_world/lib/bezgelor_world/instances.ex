@@ -550,6 +550,15 @@ defmodule BezgelorWorld.Instances do
           _ -> refused
         end
 
+      # A door the client offers no press for, walked into (Zone.PortalPads, "Doors without a press").
+      {:error, :not_a_portal} = refused ->
+        if BezgelorWorld.Zone.PortalPads.walk_in_door?(creature_id) do
+          %{to: to} = BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil)
+          {:ok, %{creature_id: creature_id, direction: :exit_unit, to: to}}
+        else
+          refused
+        end
+
       result ->
         result
     end

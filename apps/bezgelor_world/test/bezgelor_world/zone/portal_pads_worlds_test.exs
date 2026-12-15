@@ -111,6 +111,15 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
 
     assert Enum.sort(for {_world, pad} <- within, do: pad.creature_id) == [14_032, 17_855]
 
+    # (Doors the client offers no press for travel by their exit entry: walk_in_doors_test.exs.)
+    {doors, all} =
+      Enum.split_with(all, fn {_world, pad} -> PortalPads.walk_in_door?(pad.creature_id) end)
+
+    for {_world, pad} <- doors do
+      assert %{quest: nil, to: %{position: {_, _, _}}} =
+               BezgelorWorld.ObjectiveTeleports.exit_unit(pad.creature_id, nil)
+    end
+
     for {world, pad} <- within do
       assert {:ok, %{direction: :travel, to: %{world_id: ^world}}} = Instances.portal(pad.creature_id)
     end
