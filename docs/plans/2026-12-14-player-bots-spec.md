@@ -1262,7 +1262,7 @@ bots: [
 
 ### 13.2 Metrics and events
 
-- **Telemetry** under `[:bezgelor, :bots, ...]`:
+- **Telemetry** under `[:bezgelor, :bot, ...]`:
   - `link` (latency, frames, bytes);
   - `intent` (kind, result);
   - `asked` (every intent that arrives), `refused` (reason);

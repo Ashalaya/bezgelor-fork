@@ -162,7 +162,7 @@ defmodule BezgelorBots.Session do
     else
       _ ->
         Manager.wrong_token(state.address)
-        :telemetry.execute([:bezgelor, :bots, :sign_in_refused], %{count: 1}, %{})
+        :telemetry.execute([:bezgelor, :bot, :sign_in_refused], %{count: 1}, %{})
         close(state, "not_accepted")
     end
   end
