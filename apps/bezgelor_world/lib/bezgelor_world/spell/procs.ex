@@ -117,7 +117,6 @@ defmodule BezgelorWorld.Spell.Procs do
   @crit_landed 49
   @resource_gained 95
   @moved 11
-  @vital_changed 87
   @stopped 214
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
@@ -190,7 +189,6 @@ defmodule BezgelorWorld.Spell.Procs do
       crit_landed: @crit_landed,
       resource_gained: @resource_gained,
       moved: @moved,
-      vital_changed: @vital_changed,
       stopped: @stopped
     }
 
