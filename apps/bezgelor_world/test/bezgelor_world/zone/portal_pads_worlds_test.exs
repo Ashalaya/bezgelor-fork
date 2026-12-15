@@ -188,6 +188,9 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
         # about: the zone sees a move only when the position changes, and its first sight of the
         # player arms the pads it is outside of.
         {bx, by, bz} = beside
+        # From 100 m above: a step that long is never a crossing. (The pads come in map order, and the walk
+        # from 71123 to the point beside 71124 goes 0.1 m from 71124's centre.)
+        Instance.player_moved(zone, guid, {bx, by + 100.0, bz}, nil)
         Instance.player_moved(zone, guid, beside, nil)
         Instance.player_moved(zone, guid, {bx, by + 0.25, bz}, nil)
         refute_receive {:use_portal, _}, 100, where
