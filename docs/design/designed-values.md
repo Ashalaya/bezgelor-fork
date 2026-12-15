@@ -4369,7 +4369,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (5101's escort row is not marked sequential, but the tank is stuck until
   the honey is cleared), and the player within **40 m** of the route's start
   (`escort_start_range`; a watch: within **250 m** of its end,
-  `escort_watch_range`); (2) the unit **waits** at its next point while the
+  `escort_watch_range`). An escort also starts for a player within 40 m of
+  the route's **end**: the unit appears at the start and walks the route as
+  usual, and since it goes on to a player ahead of it (rule 2) it walks to
+  them and the step completes on arrival. This is for a player who took the
+  quest, left, and went straight to the objective's marker ("Follow Sera
+  Melfield to the Hologram Base", 5014, player report 2110, found in
+  Galeras): the owner's decision for issue 1025, a general rule for every
+  escort (designed, not retail-sourced; whether retail's unit was found at
+  the destination is not known). One copy per player and objective still
+  holds, so a second start cannot double it; (2) the unit **waits** at its next point while the
   player is more than **25 m** from it (`escort_wait_range`) and behind it:
   the route's point nearest the player (sideways) is one the unit has
   passed. A player nearest a point it has not yet passed, within 100 m of

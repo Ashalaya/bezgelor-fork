@@ -5,8 +5,8 @@ defmodule BezgelorWorld.Scripts.Escorts do
 
   A player whose escort objective can be done now (`Escorts.ready?/2`: its quest accepted, the objective
   open, the required objectives before it done) and who stands within `Escorts.start_range/0` of the
-  route's start (a watch: within `Escorts.watch_range/0` of its end) gets their own copy of the unit there,
-  facing along the route. It walks the route point by point (`{:move_to, ...}`, the creature mover) at the
+  route's start, or of its end (a watch: within `Escorts.watch_range/0` of its end), gets their own copy of
+  the unit at the route's start, facing along the route. It walks the route point by point (`{:move_to, ...}`, the creature mover) at the
   route's speed:
 
     * at a point that has a node event it uses the nearest unit of the event's creature for the player
@@ -112,7 +112,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
       Enum.reduce(s.routes, acc, fn route, {actions, s} ->
         key = {player.guid, route.objective_id}
 
-        if not Map.has_key?(s.runs, key) and player.alive? and near_start?(player, route) and
+        if not Map.has_key?(s.runs, key) and player.alive? and starts_for?(player, route) and
              Escorts.ready?(Context.quest_log(ctx, player.guid), route) do
           {more, s} = start(s, key, route, ctx)
           {actions ++ more, s}
@@ -123,11 +123,16 @@ defmodule BezgelorWorld.Scripts.Escorts do
     end)
   end
 
-  defp near_start?(player, %{kind: :watch, points: points}),
+  # A watch starts near its end. An escort starts near its start, and also near its end: a player who waits at
+  # the destination (the quest's marker is there) has the unit come to them from the start (docs/design/
+  # designed-values.md, "Escorts and tours", rule 1).
+  defp starts_for?(player, %{kind: :watch, points: points}),
     do: flat(player.position, List.last(points)) <= Escorts.watch_range()
 
-  defp near_start?(player, %{points: [start | _]}),
-    do: flat(player.position, start) <= Escorts.start_range()
+  defp starts_for?(player, %{points: [start | _] = points}),
+    do:
+      flat(player.position, start) <= Escorts.start_range() or
+        flat(player.position, List.last(points)) <= Escorts.start_range()
 
   defp start(s, {guid, _} = key, route, ctx) do
     n = s.n + 1

@@ -123,6 +123,41 @@ defmodule BezgelorWorld.Quest.FocusOfAirTest do
            "she reaches the Hologram Base: #{inspect(quest(id))}, walkers #{inspect(walkers(zone, route))}"
   end
 
+  test "a player who took the quest and goes straight to the Hologram Base, never at the panel: Sera Melfield sets off from the panel, walks in to them, the step completes",
+       %{id: id, zone: zone, route: route} do
+    at = List.last(route.points)
+    {x, y, z} = at
+
+    # In the quest log with the step open (taken earlier, away from the panel), standing at the marker.
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {x + 2.0, y, z},
+        character: [level: 14, faction_id: 167, race: 1]
+      )
+
+    assert flat(at, hd(route.points)) > Escorts.start_range() + 10.0
+    assert walkers(zone, route) == []
+
+    Instance.quest_accept(zone, guid, @quest)
+    assert eventually(fn -> state(id) == 1 end, 3_000), "accepted: #{inspect(quest(id))}"
+
+    # She appears at the panel (the route's start), not at the player.
+    assert eventually(fn -> walkers(zone, route) != [] end, 3_000),
+           "no Sera Melfield (#{@walker}) sets off for a player at the Hologram Base"
+
+    [sera] = walkers(zone, route)
+    assert {:ok, p} = position(zone, sera)
+    assert flat(p, at) > 40.0, "she did not appear at the player: #{inspect(p)}"
+
+    # Only the one copy, however long the player stands there.
+    Process.sleep(500)
+    assert [^sera] = walkers(zone, route)
+
+    assert eventually(fn -> state(id) == 2 end, 10_000),
+           "she walks in and arrives: #{inspect(quest(id))}, walkers #{inspect(walkers(zone, route))}"
+  end
+
   defp quest(id), do: id |> MemoryStore.dump() |> get_in([:quests, @quest])
   defp state(id), do: (quest(id) || %{})[:state]
 
