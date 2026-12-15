@@ -8,16 +8,30 @@ defmodule BezgelorPortalWeb.Telemetry do
 
   @impl true
   def init(_arg) do
-    children = [
-      # Telemetry poller will execute the given period measurements
-      # every 10_000ms. Learn more here: https://hexdocs.pm/telemetry_metrics
-      {:telemetry_poller, measurements: periodic_measurements(), period: 10_000}
-      # Add reporters as children of your supervision tree.
-      # {Telemetry.Metrics.ConsoleReporter, metrics: metrics()}
-    ]
+    children =
+      [
+        # Telemetry poller will execute the given period measurements
+        # every 10_000ms. Learn more here: https://hexdocs.pm/telemetry_metrics
+        {:telemetry_poller, measurements: periodic_measurements(), period: 10_000}
+      ] ++ exporter()
 
     Supervisor.init(children, strategy: :one_for_one)
   end
+
+  # The Prometheus endpoint (`GET 127.0.0.1:$METRICS_PORT/metrics`): started only when METRICS_PORT is set.
+  defp exporter do
+    case Application.get_env(:bezgelor_portal, :metrics_port) do
+      port when is_integer(port) -> [{BezgelorPortalWeb.Telemetry.Exporter, port: port}]
+      _ -> []
+    end
+  end
+
+  @doc """
+  The metrics the `/metrics` endpoint exports: this list derived for Prometheus (summaries as
+  distributions, no per-instance or per-player labels) plus the per-zone, alert-input and
+  alert metrics. See `BezgelorPortalWeb.Telemetry.Export`.
+  """
+  defdelegate export_metrics, to: BezgelorPortalWeb.Telemetry.Export, as: :metrics
 
   # The game server's metrics (gameplay counters, zone tick, database, VM) come from
   # BezgelorWorld.Telemetry; LiveDashboard at /admin/dashboard charts this whole list.

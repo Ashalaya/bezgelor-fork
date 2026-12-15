@@ -569,7 +569,7 @@ assert_eq "dry run creates nothing" "" "$(ls "$CONF_DIR" 2>/dev/null)$(ls "$T/ca
 
 out="$("$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 2>&1)" && ok || fail "add production: $out"
 P="$CONF_DIR/production.env"
-for line in PHX_HOST=prod.example PORT=4000 API_PORT=4002 WORLD_PORT=24000 REALM_ID=1 START_AUTH=on START_REALM=on \
+for line in PHX_HOST=prod.example PORT=4000 API_PORT=4002 METRICS_PORT=9568 WORLD_PORT=24000 REALM_ID=1 START_AUTH=on START_REALM=on \
   WORLD_PUBLIC_ADDRESS=192.0.2.10 RELEASE_NODE=bezgelor_production 'REALM_NAME="Bezgelor"'; do
   assert_contains "production env: $line" "$(cat "$P")" "$line"
 done
@@ -584,7 +584,7 @@ secret1="$(sed -n 's/^SECRET_KEY_BASE=//p' "$P")"
 
 out="$("$INST" add testing --host test.example --public-address 192.0.2.10 --cpu-weight 300 --memory-max 3G 2>&1)" && ok || fail "add testing: $out"
 TST="$CONF_DIR/testing.env"
-for line in PORT=4010 API_PORT=4012 WORLD_PORT=24001 REALM_ID=2 START_AUTH=off START_REALM=off RELEASE_NODE=bezgelor_testing 'REALM_NAME="Bezgelor testing"'; do
+for line in PORT=4010 API_PORT=4012 METRICS_PORT=9569 WORLD_PORT=24001 REALM_ID=2 START_AUTH=off START_REALM=off RELEASE_NODE=bezgelor_testing 'REALM_NAME="Bezgelor testing"'; do
   assert_contains "testing env: $line" "$(cat "$TST")" "$line"
 done
 assert_not_contains "secrets are per instance" "$(cat "$TST")" "$secret1"
@@ -594,6 +594,8 @@ assert_fails "a second login server on the same ports" "$INST" add other --host 
 assert_fails "a missing host" "$INST" add nohost --public-address 192.0.2.10
 assert_fails "a bad instance name" "$INST" add "Bad_Name" --host x.example
 assert_fails "a port in use" "$INST" add dup --host d.example --world-port 24000 --public-address 192.0.2.10
+assert_fails "a metrics port in use" "$INST" add dup --host d.example --metrics-port 9568 --public-address 192.0.2.10
+assert_not_contains "the metrics port is never opened in the firewall" "$(cat "$FAKE_LOG")" "ufw allow 956"
 before="$(cat "$P")"
 "$INST" add production --host prod.example --www --auth --public-address 192.0.2.10 >/dev/null 2>&1 && ok || fail "add again"
 assert_eq "an existing env file is kept" "$before" "$(cat "$P")"
