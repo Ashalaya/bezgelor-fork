@@ -3574,7 +3574,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   offers nothing on), and that unit is retired (`designed_spawn_moves.json`) so one Kurg stands there (designed).
   Unknown: whether retail showed the Taxi only after the dealer's talk. Only these two records were added to
   `vehicle_routes.json`: the committed file predates the 1.1.2 level band, and regenerating it would also add five
-  designed (guess) routes and two more derived ones (26359, 53341), which are left for review. Status: derived (routes), designed
+  designed (guess) routes and two more derived ones (26359, 53341), which are left for review (three of the five,
+  25119, 25120 and 29977, have their client splines since 2026-12-15: "A ride ends by its receiver", below). Status: derived (routes), designed
   (the swap).
 - **An EnterArea that a ride does is still a place** (2026-12-08, reports 1660, 1936, 1977): "Travel to Sylvan
   Glade" (7006, 16393, QuestObjectiveType 22, marker WorldLocation2 49466) is done by the Caravan Kurg's ride or by
@@ -3706,7 +3707,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   logout mid-ride saves the destination, as a taxi flight does. The 12 vehicles of
   the 1-15 quests all have a client spline (derived, the generator's rule
   `spline`: an unused Spline2 that starts within 30 m of the vehicle and ends
-  within 30 m of the quest's receiver, an objective marker or a following
+  within 40 m of the quest's receiver, an objective marker or a following
   quest's place): the Stinger 5470 to Tempest Refuge, the Fire Suppressor 9066
   over Emberwood to the Shrine of the Guardian, the Greenbough Guardian 9447 to
   Woodhaven, the Hoverbikes 10208 and 10209 to Wayfarer's Passage's
@@ -3745,6 +3746,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `ride_route/5`, `BezgelorProtocol.Connection` `{:vehicle_route, flight}`,
   `TaxiFlight` (designed path hops, `@turn_ms`), `Zone.TaxiVehicle`
   (`@route_set_down_ms`, `@route_park_ms`). Status: guess.
+- **A ride ends by its receiver, not on it** (2026-12-15, GitHub #1066, "Flying South for the War" 6562): the
+  Dominion Escort Ship (29977) counted "Board the ... and fly to Gildgrass Airfield" (10191), stood still for 5 s and
+  put its rider down in Hycrest. Spline2 9513, which nothing else uses, starts 0.9 m from the ship and ends over the
+  airfield's landing pad (the flight master's WorldLocation2 24613), but 39.0 m from the quest's receiver, and the
+  `spline` rule took an end within 30 m. `END_RANGE` in `tools/vehicle_routes/generate.py` is now 40 m. It finds three
+  routes and changes no other: the ship's; Krag's Hoverbike (25119, "Priorities" 5529), Spline2 10591, starting 2.5 m
+  from it and ending 38.1 m from the receiver at Raxen's Holdout; and Kezzia's Mount (25120, "Priorities" 5716),
+  Spline2 10590, 2.6 m and 31.7 m, at Inception's Stand. The next unused spline the range would meet, at 59 m, is a
+  66 m one beside the Hot Rod to Hycrest. The ship's Creature2 names no model, so it flies at the taxi speed. Only
+  these three records were added to `vehicle_routes.json`. Status: derived (the routes), designed (the 40 m and the
+  ship's speed), no switch.
 - **Escorts and tours** (bez-yvb): an objective that asks the player to go with
   a moving unit is done when the unit arrives, and by nothing else. No client
   table says how such an objective is done (the type is ActivateEntity or
