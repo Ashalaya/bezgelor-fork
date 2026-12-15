@@ -25,6 +25,7 @@ defmodule BezgelorPortalWeb.Router do
   # images, a websocket), and a 406 would lock the operator out.
   pipeline :forward_auth do
     plug :fetch_session
+    plug :fetch_flash
     plug BezgelorPortalWeb.Plugs.FetchCurrentAccount
   end
 
