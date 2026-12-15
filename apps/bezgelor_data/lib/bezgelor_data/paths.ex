@@ -220,9 +220,8 @@ defmodule BezgelorData.Paths do
       {:ok, %{type: 1} = group} ->
         group_data(group)
 
-      # (and the units recorded for it where its members are not: BezgelorData.UnitNameGroups)
       {:ok, %{type: 9} = group} ->
-        group_data(group) ++ BezgelorData.UnitNameGroups.recorded_units(id)
+        BezgelorData.UnitNameGroups.units(group)
 
       {:ok, %{type: type} = group} when type in [10, 11] ->
         Enum.flat_map(group_data(group), &group_creatures(&1, depth + 1))

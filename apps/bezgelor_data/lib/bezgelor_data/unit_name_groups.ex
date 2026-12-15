@@ -20,7 +20,9 @@ defmodule BezgelorData.UnitNameGroups do
   The reading does not hold for every group: 790 members being Creature2 ids is about what chance
   gives (69 % of the ids below the largest member, 68,917, are Creature2 rows), and some groups list
   creatures that have nothing to do with their objective. Where an archived page records the units
-  the client marked for such an objective, those units are the group's as well (`recorded_units/1`).
+  the client marked for such an objective, those units count for the group: besides its members
+  (`@recorded_units`), or in their place where the objective's own text names them too
+  (`@stated_units`). `units/1` gives the creatures a group stands for.
   The reading fails where the group lists a unit name id that is not the creature's id. "The
   Calmwater Ritual" (5853), objective 8895 (TalkToTargetGroup, group 2787), lists 25575, a
   Graveyard wheelbarrow, while its text names the Calmwater Lightningchanter, Creature2 34846.
@@ -54,14 +56,48 @@ defmodule BezgelorData.UnitNameGroups do
     2362 => [22_456, 23_656, 23_657, 22_458, 23_658, 22_460, 23_660, 23_519]
   }
 
-  @doc """
-  The creatures recorded as the units of type 9 TargetGroup `group_id` besides its own members
-  (`[]` for any other group).
-  """
-  @spec recorded_units(non_neg_integer()) :: [non_neg_integer()]
-  def recorded_units(group_id), do: Map.get(@recorded_units, group_id, [])
+  # Type 9 group => the creatures that take the place of its members, because the objective's text and
+  # its archived Jabbithole page both name them and the members are units of something else. Only for
+  # type 9, where reading the members as creature ids is our own choice: a type 1 group that disagrees
+  # with a text is kept. Each group is used by the one objective named here.
+  @stated_units %{
+    # "Toxin Feeders" (5347 objective 7898) and "Neurotoxin Samples" (5348 objective 7911): Toxic Fraz
+    # and Toxic Frizlet, at the markers, not Blackfrost Security 22680 and Blackfrost Analyst 22681,
+    # units of other quests some 700 m away.
+    2351 => [23_301, 23_302],
+    6209 => [23_301, 23_302],
+    # "Yeti Extermination" (4536 objective 6176): Icemaw Alpha, Mauler and Frostclaw, not the three
+    # "Cave Entrance" discovery units 16040-16042.
+    1584 => [16_630, 16_631, 16_632],
+    # "Securing the Area" (3797 objective 4918) kills through group 1177, a group of groups. Its type 1
+    # groups 1891 and 6406 list the Rootbrutes and yetis of the text and the page. The type 9 groups
+    # beside them add only units of other content (a Captive Exile Soldier 12537 the player frees for
+    # another quest, a hoverbike, a transmitter, deleted creatures), so they stand for nothing.
+    959 => [],
+    1113 => [],
+    1159 => []
+  }
 
-  @doc "Whether `creature_id` is listed in a TargetGroup of type 9."
+  @doc """
+  The creatures TargetGroup `group` (a row of type 9) stands for: its stated units where it has some
+  recorded, else its members and the units recorded besides them.
+  """
+  @spec units(map()) :: [non_neg_integer()]
+  def units(%{id: id} = group) do
+    case @stated_units do
+      %{^id => units} -> units
+      _ -> listed(group) ++ Map.get(@recorded_units, id, [])
+    end
+  end
+
+  # The members the row itself lists.
+  defp listed(group),
+    do: for(i <- 0..6, id = Map.get(group, :"data#{i}", 0), is_integer(id) and id > 0, do: id)
+
+  @doc """
+  Whether `creature_id` is listed in a TargetGroup of type 9. The members of a group whose units are
+  stated instead (`units/1`) do not count: the client must not mark them for its objective.
+  """
   @spec member?(non_neg_integer()) :: boolean()
   def member?(creature_id) when is_integer(creature_id), do: MapSet.member?(members(), creature_id)
   def member?(_creature_id), do: false
@@ -154,7 +190,7 @@ defmodule BezgelorData.UnitNameGroups do
     end
   end
 
-  @doc "The creature ids of every type 9 group."
+  @doc "The creature ids the type 9 groups list, less those of the groups whose units are stated instead."
   @spec members() :: MapSet.t()
   def members do
     case :persistent_term.get({__MODULE__, :members}, nil) do
@@ -163,9 +199,8 @@ defmodule BezgelorData.UnitNameGroups do
 
         ids =
           for %{type: @type_9} = group <- groups,
-              i <- 0..6,
-              id = Map.get(group, :"data#{i}", 0),
-              is_integer(id) and id != 0,
+              not is_map_key(@stated_units, group.id),
+              id <- listed(group),
               into: MapSet.new(),
               do: id
 

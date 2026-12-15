@@ -824,26 +824,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
                            {[:activate], 12_488}
                          ])
 
-  # "Kill Yeti in Icemaw Cavern" (Yeti Extermination 4536, 6176): `data` 1584 is a type 9 group of
-  # 16040-16042, three "Cave Entrance" discovery units, so the cavern's yetis counted for nothing (reports
-  # 1232 and 1598). The Icemaw yetis of TargetGroup 1894 count: Alpha, Mauler, Frostclaw. What the group
-  # names still counts. Switch: `config :bezgelor_world, icemaw_yeti_kills: false`.
-  @designed_credit_units Map.put(
-                           @designed_credit_units,
-                           6_176,
-                           Enum.map([16_630, 16_631, 16_632], &{[:kill], &1})
-                         )
-
-  # "Toxin Feeders" (5347 objective 7898) and "Neurotoxin Samples" (5348 objective 7911), Whitevale: both rows name
-  # the Blackfrost group (TargetGroup 2351 and 6209 = Blackfrost Security 22680, Blackfrost Analyst 22681), so the
-  # Toxic Fraz 23301 and Toxic Frizlet 23302 at the cave gave nothing (reports 2184, 2185, 2190, 2191). The texts
-  # name the Toxic Fraz and Frizlets ("Kill $m(creature=23301) and $m(creature=23302)"): a kill of either counts.
-  # Switch: `config :bezgelor_world, toxin_feeder_credit: false`.
-  @designed_credit_units Map.merge(@designed_credit_units, %{
-                           7_898 => [{[:kill], 23_301}, {[:kill], 23_302}],
-                           7_911 => [{[:kill], 23_301}, {[:kill], 23_302}]
-                         })
-
   # "Walking on Eggshells" (5536 objective 8282, and 5723 objective 8538), Whitevale, Squirg Cave: an ActivateEntity
   # with no `data` and no TargetGroup. Its text says "Squash $m(creature=24352) in the Squirg Cave", and the Squirg
   # Egg 24352 has no activate spell, prompt or datacube, so nothing credits the step (players stop at it). A squash is
@@ -927,12 +907,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   }
 
   @designed_credit_switches %{
-    6_176 => :icemaw_yeti_kills,
     12_905 => :laveka_totem_stand_in,
     14_398 => :genetic_probe_credit,
-    14_588 => :genetic_probe_credit,
-    7_898 => :toxin_feeder_credit,
-    7_911 => :toxin_feeder_credit
+    14_588 => :genetic_probe_credit
   }
 
   defp designed_credit?(objective_id, {kind, creature_id}) do

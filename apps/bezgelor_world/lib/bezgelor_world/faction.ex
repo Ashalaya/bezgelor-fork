@@ -404,10 +404,8 @@ defmodule BezgelorWorld.Faction do
   Imprisoned Survivor 14124; "Rescue ... from the Dominion", 4880: the Captive Exile Soldiers
   12537/21015/21016), not one to kill (reports 84 and 168: captives took damage and died, and the
   kill counted). Designed (2026-12-01): such a unit is no quest kill target (`kill_target?/1`),
-  whatever other objective names it, and no quest foe (`Quest.Foes.turn?/2`): 12537 is also in a
-  type 9 group nested in the yeti and grimspore kill group of 4918 ("Securing the Area", 3797). Its
-  activation still credits the objective; a challenge, public event or holdout can still make it a
-  target.
+  whatever other objective names it, and no quest foe (`Quest.Foes.turn?/2`). Its activation still credits
+  the objective; a challenge, public event or holdout can still make it a target.
 
   So is a unit the player frees by moving through it (`Quest.ObjectiveRules.pass_through_unit?/1`): the
   Protostar Employees 26138 of "Abduction Junction" (8842, "Move through abduction beams to break their hold

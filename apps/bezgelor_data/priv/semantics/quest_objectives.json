@@ -681,7 +681,6 @@
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@designed_credit_units",
      "ids": [
-      6176,
       12584,
       14398,
       14588,
@@ -690,7 +689,7 @@
       16587
      ],
      "issue": "bez-bchk",
-     "reason": "Designed credit units, our choice and not retail evidence (docs/design/designed-values.md, Quests): a kill of the Webwood Cocoon 32512 counts for 12584 (Out For Lunch); using the Lightreach mailbox, taxi kiosk and transmat terminal (47108, 33199, 34955) counts for 16585, 16586 and 16587 (The Amenities of Lightreach 9165, bez-fgs0). A kill of an Icemaw yeti (16630-16632) counts for 6176 (Yeti Extermination 4536, reports 1232 and 1598; switch icemaw_yeti_kills). A use of the Genetic Analysis Probe 39208 counts for 14398 and 14588 (7753, 8075, reports 670 and 1996; switch genetic_probe_credit)."
+     "reason": "Designed credit units, our choice and not retail evidence (docs/design/designed-values.md, Quests): a kill of the Webwood Cocoon 32512 counts for 12584 (Out For Lunch); using the Lightreach mailbox, taxi kiosk and transmat terminal (47108, 33199, 34955) counts for 16585, 16586 and 16587 (The Amenities of Lightreach 9165, bez-fgs0). A use of the Genetic Analysis Probe 39208 counts for 14398 and 14588 (7753, 8075, reports 670 and 1996; switch genetic_probe_credit)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -775,13 +774,12 @@
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@designed_credit_switches",
      "ids": [
-      6176,
       12905,
       14398,
       14588
      ],
      "issue": "bez-6t8",
-     "reason": "The switches of designed credit units: icemaw_yeti_kills for 6176 (reports 1232 and 1598), laveka_totem_stand_in for 12905 (reports 1476, 1804, 1833), genetic_probe_credit for 14398 and 14588 (reports 670 and 1996)."
+     "reason": "The switches of designed credit units: laveka_totem_stand_in for 12905 (reports 1476, 1804, 1833), genetic_probe_credit for 14398 and 14588 (reports 670 and 1996)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
