@@ -5333,6 +5333,17 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   quest 6606 and stood nowhere. It is the only unit the rule places. Without the name and count limits it placed 26
   more (loot carriers of 6571 as activation targets among them), not reviewed. Basis: the marker is the client's;
   that the second copy stands there is our reading. Status: designed.
+- **A sub-quest's giver stands at the marker of the step that asks for that sub-quest** (2026-12-14, production
+  reports 221 and 263). A CompleteQuest step (QuestObjectiveType 24, `data` the sub-quest) whose map marker is a
+  point (radius up to 5 units) in a spawned world, with no giver of the sub-quest (captured live or designed) within
+  **50 units** (`MARKER_RANGE`) of it, gets the giver the client shows there (no visibility prerequisite, or one
+  naming the sub-quest) on the marker. The captured giver stays where it was seen. The capture has the giver within
+  1 m of 17 of the 18 such markers in the spawned worlds; the 18th is Lightreach Mission (6603): "Help Artemis Zin"
+  (10268, sub-quest 6609) is marked at WorldLocation2 23723, and the capture has Artemis Zin (30240) only at the
+  hand-in of A Daring Escape (5866), 127 m away. It is the only unit the rule places. A wide marker is a search
+  area, not a place to stand (Indigestion 7966 and 8046: 160 units), and is left alone. Basis: the markers and the
+  17 captured givers; that the giver also stands at her capture spot meanwhile is our reading (one creature, two
+  places, as for a receiver out of view). Status: designed.
 - **A designed unit the rules place out of reach is stood by hand on the spot the data gives** (2026-12-08,
   production reports 1004, 1818, 708 and 1703). The generator's `CORRECTED_PLACES` stands a placed unit, named by
   world, creature and quest, on a given position after every rule has run, so no other placement moves with it; its

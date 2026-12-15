@@ -23,6 +23,8 @@ where the quest says they are, from the client's own tables:
   * a quest whose completion QuestDirection is one of its objectives' and has the receiver
     location among its entries (the way in): a receiver at the direction's first entry, where the
     last step is done, when none stands within 50 m of it (Search and Rescue 8129);
+  * a CompleteQuest objective (type 24) whose sub-quest has no giver within 50 m of the
+    objective's point marker: a second spawn of the giver there (Lightreach Mission 6603);
   * a quest with no receiver location of its own: a receiver at each alternate
     receiver location that has none within 50 m (Getting a Head 5863);
   * a giver whose quest's accept prerequisite is an InSubZone (type 26, Equal)
@@ -1696,6 +1698,43 @@ def main():
         return len(out) - before
 
     place_unseen_group_members()
+
+    # A CompleteQuest step (QuestObjectiveType 24, `data` the sub-quest) with a point marker (radius up to REACH) is
+    # marked where the sub-quest's giver stands: the capture has the giver within 1 m of 17 of the 18 such markers in
+    # the spawned worlds (Trials of the Radiant Legion 6400, All In Good Faith 6587, Last-Second Support 4759, ...).
+    # The 18th is Lightreach Mission (6603): "Help Artemis Zin" (objective 10268, sub-quest 6609) is marked at
+    # WorldLocation2 23723, and the capture has Artemis Zin (30240, 6609's only giver) only at the hand-in of A Daring
+    # Escape (5866), 127 m away; players found nobody at the marker (reports 221, 263). When no giver of the sub-quest
+    # (captured live or designed) stands within MARKER_RANGE of such a marker in a spawned world, the giver the client
+    # shows there (no visibility prerequisite, or one naming the sub-quest) gets a second spawn on it. The captured
+    # one stays where it was seen. A wide marker is an area to search, not a place to stand ("Find Farlo Gre among the
+    # oozes", Indigestion 7966: 160 m), and is left alone.
+    COMPLETE_QUEST = 24
+
+    def place_sub_quest_givers():
+        before = len(out)
+        for qid in sorted(quests):
+            q = quests[qid]
+            if (beyond_band(q) or q['type'] == 5 or repeats(q) or (q.get('flags', 0) & 0x80000)
+                    or not in_scope_with_designed(qid, q)):
+                continue
+            for o in quest_objectives(q):
+                sub = o.get('data', 0)
+                if o['type'] != COMPLETE_QUEST or sub not in quests:
+                    continue
+                qgiv = [c for c in givers.get(sub, []) if c in creatures and c not in TRAINING_ROOM]
+                shown = [c for c in qgiv if not creatures[c].get('prerequisiteIdVisibility') or gate_names_quest(c, sub)]
+                if not shown:
+                    continue
+                for m in objective_markers(o):
+                    if m['radius'] > REACH or receiver_in_view(qgiv, m, MARKER_RANGE):
+                        continue
+                    place_on(m['worldId'], receiver_for(sub, shown), [m], 0, 1, sub, 'giver',
+                             'quest %d giver at the marker of objective %d of quest %d (CompleteQuest, WorldLocation2 %d): '
+                             'no giver of the quest within %d m of it' % (sub, o['ID'], qid, m['ID'], MARKER_RANGE), 0)
+        return len(out) - before
+
+    place_sub_quest_givers()
 
     # The units a SpellSuccess objective's spell is cast at (QuestObjectiveType 11, 13, 35, 36), for an objective whose
     # text names a creature with a pronoun: "Take $p(creature=28005) photograph near Giant's Wall" (Everpool Escapade
