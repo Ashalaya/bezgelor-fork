@@ -248,13 +248,9 @@ defmodule BezgelorWorld.Progress.Engine do
         ])
       )
 
-    effects = [
-      {:save_achievements, rows},
-      {:send,
-       %ServerAchievementUpdate{
-         achievements: Enum.map(changes, &Achievements.client_entry(&1.id, &1.row))
-       }}
-    ]
+    told = Achievements.client_entries(state.achievements, Enum.map(changes, & &1.id))
+    sends = if told == [], do: [], else: [{:send, %ServerAchievementUpdate{achievements: told}}]
+    effects = [{:save_achievements, rows} | sends]
 
     Enum.reduce(changes, {state, effects, []}, fn
       %{completed?: false}, acc ->

@@ -145,10 +145,8 @@ defmodule BezgelorWorld.Progress.Tracker do
   def handle_cast(:detach_zone, state), do: {:noreply, %{state | zone: nil, guid: nil}}
 
   def handle_cast(:send_initial, state) do
-    packet = %ServerAchievementList{
-      achievements:
-        for({id, row} <- Enum.sort(state.engine.achievements.rows), do: Achievements.client_entry(id, row))
-    }
+    entries = Achievements.client_entries(state.engine.achievements)
+    packet = %ServerAchievementList{achievements: entries}
 
     if is_pid(state.connection) do
       send_to(state.connection, packet)

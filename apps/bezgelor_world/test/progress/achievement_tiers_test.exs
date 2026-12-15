@@ -50,7 +50,10 @@ defmodule BezgelorWorld.Progress.AchievementTiersTest do
   defp engine(rows \\ []) do
     Engine.new(1, "Tiers", character(1), %{
       achievements:
-        for({id, data0, done} <- rows, do: %{achievement_id: id, data0: data0, data1: 0, date_completed: done}),
+        for(
+          {id, data0, done} <- rows,
+          do: %{achievement_id: id, data0: data0, data1: 0, date_completed: done}
+        ),
       titles: [],
       active_title: 0,
       reputations: %{}
@@ -58,9 +61,15 @@ defmodule BezgelorWorld.Progress.AchievementTiersTest do
   end
 
   defp told(effects),
-    do: for({:send, %ServerAchievementUpdate{achievements: rows}} <- effects, row <- rows, do: row.achievement_id)
+    do:
+      for(
+        {:send, %ServerAchievementUpdate{achievements: rows}} <- effects,
+        row <- rows,
+        do: row.achievement_id
+      )
 
-  defp saved(effects), do: for({:save_achievements, rows} <- effects, row <- rows, do: row.achievement_id)
+  defp saved(effects),
+    do: for({:save_achievements, rows} <- effects, row <- rows, do: row.achievement_id)
 
   describe "a character's quest money, as the client gets it" do
     setup do
