@@ -186,8 +186,15 @@ ON_UNIT_OBJECTIVES = {
 # a creature the rules placed several times for the quest, with an optional rotation (a yaw alone, or yaw, pitch and roll)
 # and an optional provenance ('reference' for a retail sighting). A correction that matches a different number of placed
 # units stops the run. Captured units are moved in designed_spawn_moves.json instead.
+# "I Shall Call Her..." (7668), objective 14229 "Acquire a suitable barrel at the Radiant Beta Down" (the Big Bored
+# Barrel 38720, no capture): the rule stood the barrel on the centre of the marker (WorldLocation2 49372, radius 70 m),
+# 4.9 m from a captured Cinderskin Slitherer (37963) and 3.4 m from a task node, and a creature at the barrel stood
+# inside it (#2082). Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of
+# the centre: it stands at the nearest, beside a captured Ship Debris (37981, 5.6 m), 0.5 m under the stored height.
+BARREL_SEEN = "where Jabbithole's users saw the Big Bored Barrel at the Radiant Beta Down (#2082)"
 FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)"
 CORRECTED_PLACES = {
+    (1061, 38720, 7668): ((3162.0, -973.5, 821.0), BARREL_SEEN, 'reference'),
     # "Redmoon's Ruin" (5577), objective 8222 "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard"
     # (ActivateTargetGroupChecklist, 6 of the 10 Fuses 24284, 24389-24397): the rule stood the ten Fuses (Red X, no
     # capture) on rings 3 to 12 m round the centres of the four markers (WorldLocation2 17781-17784, radius 73 to

@@ -6032,6 +6032,12 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   0.5 m under the stored height (cut toward zero). Which Fuse retail stood where is not known: the archive has one
   creature for the ten rows. Status: reference (the places), designed (which Fuse stands at which), not checked in a
   client.
+- **The Big Bored Barrel stands where Jabbithole's users saw it** (2026-12-14, GitHub #2082). "I Shall Call Her..."
+  (7668, objective 14229, the barrel 38720, no capture) had it on the centre of its marker (WorldLocation2 49372, radius
+  70 m), 4.9 m from a captured Cinderskin Slitherer and 3.4 m from a task node, and a creature at the barrel stood
+  inside it. Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of the
+  centre; a correction (`CORRECTED_PLACES`, provenance reference) stands it at the nearest, (3162, -973.5, 821), beside
+  a captured Ship Debris (5.6 m). Status: reference (the place), not checked in a client.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.

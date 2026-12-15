@@ -46632,9 +46632,9 @@
    "creature_id": 38720,
    "entity_type": 8,
    "position": [
-    3138.24,
-    -972.548,
-    835.735
+    3162.0,
+    -973.5,
+    821.0
    ],
    "rotation": [
     0.0,
@@ -46649,8 +46649,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 7668,
    "role": "activate",
-   "basis": "objective 14229 marker WorldLocation2 49372 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 14229 marker WorldLocation2 49372 (activate of 1); corrected by hand: where Jabbithole's users saw the Big Bored Barrel at the Radiant Beta Down (#2082)",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
