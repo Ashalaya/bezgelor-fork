@@ -28,9 +28,10 @@ defmodule BezgelorWorld.Harvest.Tools do
   The rule can be switched off with `config :bezgelor_world, :require_gathering_tool, false`.
   A tool's own damage is the client's: each pulse of the 500 ms / 1 s channel
   takes a share of the node's health that rises with the tool's tier (15, 18,
-  20, 22, 25%). Such a pulse (`node_pulse?/3`) lands exactly that share: the
-  node's armor and the damage rolls do not apply, so a node breaks in 7, 6, 5,
-  5 or 4 pulses by tier. `damage_multiplier/3` scales it by
+  20, 22, 25%). Such a pulse (`node_pulse?/3`) lands that share without the
+  node's armor, so a node breaks in about 7, 6, 5, 5 or 4 pulses by tier; it is
+  rolled as retail showed it, 95-103% spread, the player's critical hit and
+  Multi-Hit (half the hit; `BezgelorWorld.Spell.DamageCalculator`, `rolls:`). `damage_multiplier/3` scales it by
   `config :bezgelor_world, gathering_tool_damage_multiplier: x` (1.0: as the
   client has it).
   """

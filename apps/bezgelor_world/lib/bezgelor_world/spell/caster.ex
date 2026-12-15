@@ -5163,12 +5163,13 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # A gathering tool's pulse on its node lands the client's own share of the node's health, times
-  # the configured multiplier (Harvest.Tools).
+  # the configured multiplier, rolled for spread, crit and Multi-Hit (Harvest.Tools, DamageCalculator).
   defp tool_pulse(opts, victim, caster_unit, spell4) do
     if BezgelorWorld.Harvest.Tools.node_pulse?(victim, caster_unit, spell4.id),
       do:
         Keyword.merge(opts,
           exact: true,
+          rolls: true,
           share: BezgelorWorld.Harvest.Tools.configured_multiplier()
         ),
       else: opts

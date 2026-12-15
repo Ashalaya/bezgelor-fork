@@ -10261,13 +10261,16 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   pulses (first at 500 ms, then every second) each take 15 / 18 / 20 / 22 /
   25% of the node's maximum health by tool tier, the same for pickaxe,
   chainsaw and relic blaster, over a channel of 10 / 9 / 8 / 7.5 / 6.5 s. The
-  worn tool's pulse on a node of its tradeskill lands exactly that share,
-  rounded up: no node armor, no 95-103% spread, no dodge, glance or critical
-  hit, so a node breaks in 7 / 6 / 5 / 5 / 4 pulses (6.5 / 5.5 / 4.5 / 4.5 /
-  3.5 s). Ordinary attacks and creatures are unchanged. Basis for ignoring
-  armor: the owner's decision that the timings be the client's; leaving out the
-  rolls and rounding up follows from it (with them, tiers 3 and 5 would usually
-  need one pulse more). What retail did is unknown.
+  worn tool's pulse on a node of its tradeskill lands that share, rounded up,
+  with no node armor, dodge or glance, so a node breaks in about 7 / 6 / 5 / 5 /
+  4 pulses (6.5 / 5.5 / 4.5 / 4.5 / 3.5 s). Ordinary attacks and creatures are
+  unchanged. Basis for ignoring armor: the owner's decision that the timings be
+  the client's. The share is rolled as a hit is (since the community tester's
+  reading of a retail recording, 2026-12-15): 95-103% spread (pulses of 383 to
+  410 on one node), the player's critical hit at its severity (593, about 1.5
+  times) and Multi-Hit for half the hit (188 beside 397). A pulse may so break a
+  node one pulse earlier or later than the client's figure. Status: reference
+  (spread, crit, Multi-Hit seen), designed (Multi-Hit share 0.5).
   `:gathering_tool_damage_multiplier` (env
   `GATHERING_TOOL_DAMAGE_MULTIPLIER`) scales it, for the worn tool's own spell
   on a node of its tradeskill only; it is 1.0, which adds nothing. The yield

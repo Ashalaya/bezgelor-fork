@@ -71,6 +71,31 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
     end
   end
 
+  test "with rolls, a pulse spreads 95-103%, crits at the attacker's severity and Multi-Hits for half" do
+    # Novice pickaxe on 2310 health: 347 a pulse unrolled.
+    effect = 42_389 |> BezgelorData.Store.get_spell4_effects() |> hd()
+    node = %{guid: 2, type: :creature, level: 10, max_health: 2310, health: 2310, properties: %{}}
+    plain = %{guid: 1, type: :player, level: 10, properties: %{}}
+    # Base crit chance (102) and Multi-Hit chance (154) of 100%, crit severity (127) 1.5.
+    lucky = %{plain | properties: %{102 => 1.0, 154 => 1.0, 127 => 1.5}}
+    low = fn low, _high -> low end
+    high = fn _low, high -> high - 1 end
+
+    assert {:hit, %{adjusted_damage: 329, combat_result: 2} = d} =
+             DamageCalculator.calculate(plain, node, effect, exact: true, rolls: true, random: low)
+
+    refute Map.has_key?(d, :multi_hit)
+
+    assert {:hit, %{adjusted_damage: 357}} =
+             DamageCalculator.calculate(plain, node, effect, exact: true, rolls: true, random: high)
+
+    assert {:hit, %{adjusted_damage: crit, combat_result: 3, multi_hit: multi}} =
+             DamageCalculator.calculate(lucky, node, effect, exact: true, rolls: true, random: low)
+
+    assert crit == round(329 * 1.5)
+    assert multi.raw_scaled_damage == round(329 * 0.5)
+  end
+
   test "the multiplier is 1.0 unless configured", %{character: c} do
     equip_pickaxe(c)
     assert Tools.damage_multiplier(node_view(@iron_node), attacker(c), @pickaxe_spell) == 1.0
@@ -141,8 +166,9 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
     pickaxe(ctx, guid, node)
 
     BezgelorWorld.TestHelpers.wait_until(fn -> health(ctx, node).entity.health < 2310 end, 3_000)
-    # 15% of 2310, rounded up; one more while the spell's farm-plant row (a flat 1) also lands.
-    assert (2310 - health(ctx, node).entity.health) in [347, 348]
+    # 15% of 2310, rounded up (347), rolled 95-103% (329-357), maybe a crit (x1.5) and a Multi-Hit
+    # (half); one more while the spell's farm-plant row (a flat 1) also lands.
+    assert (2310 - health(ctx, node).entity.health) in 329..(round(357 * 1.5) + round(357 * 0.5) + 1)
 
     BezgelorWorld.TestHelpers.wait_until(fn -> health(ctx, node) == nil end, 10_000)
     assert System.monotonic_time(:millisecond) - started in 5_500..8_500
@@ -154,8 +180,10 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
     {guid, node} = stand_at_node(ctx, 10_000)
     pickaxe(ctx, guid, node)
 
-    BezgelorWorld.TestHelpers.wait_until(fn -> health(ctx, node).entity.health < 10_000 end, 3_000)
-    # Four times 15% (and four times the farm-plant row's 1, while it also lands).
-    assert (10_000 - health(ctx, node).entity.health) in [6_000, 6_004]
+    # (A crit with a Multi-Hit can break it at once.)
+    hp = fn -> if c = health(ctx, node), do: c.entity.health, else: 0 end
+    BezgelorWorld.TestHelpers.wait_until(fn -> hp.() < 10_000 end, 3_000)
+    # Four times 15%, rolled as above (and four times the farm-plant row's 1, while it also lands).
+    assert (10_000 - hp.()) in 5_700..10_000
   end
 end
