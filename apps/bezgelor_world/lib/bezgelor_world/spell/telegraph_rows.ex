@@ -44,15 +44,37 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
   def hidden?(td), do: band(Map.get(td, :telegraphDamageFlags) || 0, @hidden) != 0
 
   @doc """
-  The telegraphs of one execution that select targets: the hidden ones when there are any, else all.
+  The telegraphs of one execution that select targets: the hidden ones when there are any; else, in a
+  phase of a multiphase cast (`phase` >= 0) whose rows include both rows of that phase and rows of
+  every phase (`phaseFlags` 0xFFFFFFFF), the phase's own rows; else all.
+
+  The every-phase row beside per-phase rows is the lane the whole cast is drawn in, the per-phase rows
+  the segments that advance along it: Crushing Rush (Spell4 46797, the Soulcore Vindicator of
+  Augment Facility X426) has a 15 m lane (TelegraphDamage 4890, all phases, drawn only during the cast
+  bar) and one 10 m segment per phase (4886-4889, then the end circle 4891). Counting the lane too
+  selected a player inside both twice in the same step, two hits of about 5.4k that read as one
+  (GitHub #1999). This is the reading the hidden-row rule gives the same layout with the flag set (Ice
+  Field, Trample). Designed (docs/design/designed-values.md, Telegraphs): the client does not say which
+  rows retail hit with; 97 multiphase spells have this layout.
   """
-  @spec hit_areas([Telegraph.t()]) :: [Telegraph.t()]
-  def hit_areas(telegraphs) do
+  @spec hit_areas([Telegraph.t()], integer()) :: [Telegraph.t()]
+  def hit_areas(telegraphs, phase \\ -1) do
     case Enum.filter(telegraphs, &hidden?(&1.telegraph_damage)) do
-      [] -> telegraphs
+      [] -> phase_rows(telegraphs, phase)
       hidden -> hidden
     end
   end
+
+  @all_phases 0xFFFFFFFF
+
+  defp phase_rows(telegraphs, phase) when phase >= 0 do
+    {every, own} = Enum.split_with(telegraphs, &every_phase?(&1.telegraph_damage))
+    if every != [] and own != [], do: own, else: telegraphs
+  end
+
+  defp phase_rows(telegraphs, _phase), do: telegraphs
+
+  defp every_phase?(td), do: Map.get(td, :phaseFlags) == @all_phases
 
   @doc """
   The telegraphs of one execution without the lanes its Proxy spells hit themselves.
