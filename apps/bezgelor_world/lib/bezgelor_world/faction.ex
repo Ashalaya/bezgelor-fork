@@ -408,13 +408,19 @@ defmodule BezgelorWorld.Faction do
   type 9 group nested in the yeti and grimspore kill group of 4918 ("Securing the Area", 3797). Its
   activation still credits the objective; a challenge, public event or holdout can still make it a
   target.
+
+  So is a unit the player frees by moving through it (`Quest.ObjectiveRules.pass_through_unit?/1`): the
+  Protostar Employees 26138 of "Abduction Junction" (8842, "Move through abduction beams to break their hold
+  on Protostar Employees"; GitHub #1070, reports 1595, 1778, 2279, 2360: they could be fought, and only their
+  kill counted). Designed (2026-12-14).
   """
   @spec freed_by_use?(integer() | nil) :: boolean()
   def freed_by_use?(creature_id) when is_integer(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, creature} ->
-        friendly_to_all?(%{faction: Map.get(creature, :factionId)}) and
-          Enum.any?(0..3, &((Map.get(creature, :"spell4IdActivate0#{&1}") || 0) != 0))
+        (friendly_to_all?(%{faction: Map.get(creature, :factionId)}) and
+           Enum.any?(0..3, &((Map.get(creature, :"spell4IdActivate0#{&1}") || 0) != 0))) or
+          BezgelorWorld.Quest.ObjectiveRules.pass_through_unit?(creature_id)
 
       _ ->
         false
