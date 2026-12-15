@@ -4420,6 +4420,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:sap_vital, _, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
+  defp state_action?({:actuators_spent, _}), do: true
   defp state_action?({:quest_advance_step, _, _, _, _}), do: true
   defp state_action?({:summon_mount, _, _}), do: true
   defp state_action?({:unlock_mount, _, _}), do: true
@@ -4578,6 +4579,17 @@ defmodule BezgelorWorld.Zone.Instance do
     |> spell_cast_hooks(guid, spell4_id, hit)
     |> ActivityHooks.cast(guid, spell4_id, &script_effect/2)
     |> cast_procs(guid, spell4_id)
+  end
+
+  defp apply_state_action(state, guid, {:actuators_spent, spell4_id}) do
+    # Fissure's helper persists in combat only. Do not spend it between combat exit
+    # and the next aura-persistence sweep.
+    if MapSet.member?(state.players_in_combat, guid) do
+      source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
+      fire_player_procs(state, guid, :actuators_spent, guid, source: source)
+    else
+      state
+    end
   end
 
   defp apply_state_action(state, _guid, {:quest_advance_step, target, quest_id, index, amount}) do
@@ -4944,7 +4956,17 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, guid, {:damage, target_guid, amount, source})
        when is_map_key(state.player_info, target_guid) do
     state = damage_player(state, target_guid, amount, guid, 0, source)
-    if amount > 0, do: damage_procs(state, guid, target_guid, source), else: state
+
+    cond do
+      amount > 0 ->
+        damage_procs(state, guid, target_guid, source)
+
+      match?(%{defense_only?: true}, source) ->
+        attacker_procs(state, guid, :dealt_defense_damage, target_guid, source)
+
+      true ->
+        state
+    end
   end
 
   # A lasting effect on a player: kept in its info until it expires; crowd
@@ -6052,6 +6074,18 @@ defmodule BezgelorWorld.Zone.Instance do
     ]
   end
 
+  # A creature's spell unit for ending its casts (Caster.interrupt/4): its properties and
+  # cooldown modifiers, so a cooldown started by a closed ChargeRelease window keeps them;
+  # only the guid when the creature is no longer on the map.
+  defp creature_unit(_state, guid, %{thresholds: thresholds}) when map_size(thresholds) == 0,
+    do: %{guid: guid}
+
+  defp creature_unit(state, guid, _caster),
+    do: (state.zone_creatures |> Creatures.get(guid, now()) |> creature_unit_of()) || %{guid: guid}
+
+  defp creature_unit_of(%{entity: _} = creature), do: Unit.from_creature(creature)
+  defp creature_unit_of(_creature), do: nil
+
   # A unit (player or creature) as spells see it, or nil.
   defp unit_of(state, guid, now) do
     case Map.get(state.player_info, guid) do
@@ -6308,26 +6342,22 @@ defmodule BezgelorWorld.Zone.Instance do
          {:removed, %{cc_state: cc, cast_key: {caster, cast_id}} = aura, reason}
        )
        when is_integer(cc) and reason not in [:expired, :replaced] do
-    own_cast? = fn c ->
-      case c.pending[cast_id] do
-        %{spell4: %{id: id}, target_id: ^guid} -> id == aura.spell4_id
-        _ -> false
-      end
-    end
+    player = state.player_info[caster]
+    current = if player, do: player.caster, else: state.creature_casters[caster]
 
-    cond do
-      Map.has_key?(state.player_info, caster) ->
-        update_caster(state, caster, fn c ->
-          if own_cast?.(c), do: Caster.stop(c, cast_id, caster), else: {c, []}
-        end)
+    with %{pending: pending, thresholds: thresholds} <- current,
+         %{spell4: %{id: id}, target_id: ^guid} when id == aura.spell4_id <- pending[cast_id] do
+      # Only closing a charge window needs the unit's cooldown modifiers.
+      stop =
+        if map_size(thresholds) == 0,
+          do: fn c -> Caster.stop(c, cast_id, caster) end,
+          else: fn c, unit -> Caster.stop(c, cast_id, unit, now()) end
 
-      Map.has_key?(state.creature_casters, caster) ->
-        update_creature_caster(state, caster, fn c, _unit ->
-          if own_cast?.(c), do: Caster.stop(c, cast_id, caster), else: {c, []}
-        end)
-
-      true ->
-        state
+      if player,
+        do: update_caster(state, caster, stop),
+        else: update_creature_caster(state, caster, stop)
+    else
+      _ -> state
     end
   end
 
@@ -6681,7 +6711,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp cancel_creature_casts(state, guid) do
     case Map.get(state.creature_casters, guid) do
       %{pending: pending} = caster when map_size(pending) > 0 ->
-        {caster, _actions} = Caster.interrupt(caster, @cast_result_spell_cancelled)
+        # (with the creature's unit, so a cooldown a closed window starts keeps its modifiers)
+        {caster, _actions} =
+          Caster.interrupt(caster, @cast_result_spell_cancelled, creature_unit(state, guid, caster), now())
 
         BezgelorWorld.Zone.CombatHooks.casts_stopped(
           pending,
@@ -6724,7 +6756,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp stop_dead_creature_casts(state, guid) do
     case Map.get(state.creature_casters, guid) do
       %{pending: pending} = caster when map_size(pending) > 0 ->
-        {caster, _actions} = Caster.interrupt(caster, @cast_result_caster_movement, guid)
+        {caster, _actions} =
+          Caster.interrupt(caster, @cast_result_caster_movement, creature_unit(state, guid, caster), now())
 
         for id <- Map.keys(pending) do
           packet = %ServerSpellInterrupted1{
@@ -8460,9 +8493,9 @@ defmodule BezgelorWorld.Zone.Instance do
          [_ | _] = ids <- UnstuckHooks.pending(caster) do
       state
       |> UnstuckHooks.refused(guid, :hit)
-      |> update_caster(guid, fn caster ->
+      |> update_caster(guid, fn caster, unit ->
         Enum.reduce(ids, {caster, []}, fn id, {caster, actions} ->
-          {caster, more} = Caster.stop(caster, id, guid)
+          {caster, more} = Caster.stop(caster, id, unit, now())
           {caster, actions ++ more}
         end)
       end)

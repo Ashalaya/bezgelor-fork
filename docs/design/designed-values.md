@@ -366,9 +366,13 @@ Within each area the most gameplay-relevant entries come first.
   share added damage and a shield could absorb a negative amount (found by
   `test/combat/damage_properties_test.exs`). Where: `spell/damage_calculator.ex`
   `rating_percent/2`, `crit/3`, `calculate/4`. Status: NF deviation.
-- **Absorption:** same formula without crit; one pool per player (the largest
-  unexpired grant), `durationTime` ms, taken before health. Where:
-  `spell/support_effects.ex`. Status: designed.
+- **Absorption** uses the same formula without critical hits. Each aura keeps its own remaining
+  amount and deadline for its `durationTime` in milliseconds. One pool absorbs a strike before
+  health takes damage. A new grant takes over only if it exceeds the active remainder. A partial
+  hit leaves that pool active. When it breaks, expires or is removed, the largest live survivor
+  protects against the next strike, including a Multi-Hit (2026-12-12, #1597). This is a design
+  choice implemented in `zone/player_resources.ex` by `add_absorb/3`, `consume_absorb/3`,
+  `retain_absorbs/2` and `active_absorb/2`. Status: designed.
 - **ForcedMove (Gate):** moves the caster `dataBits02` metres (20) along its
   facing, height kept. Where: `spell/support_effects.ex`. Status: designed
   (data value, behaviour ours).
@@ -1060,8 +1064,16 @@ Within each area the most gameplay-relevant entries come first.
   (displayed Tier 4), as required by prerequisite 36465. A Glance without a
   running Feedback cooldown does not start the modifier's window.
   Plasma Wall's own Glance row can deal damage to the attacker. The
-  remaining Engineer and Medic startup rows stay disabled. Gamma Rays'
-  tier-8 actuator, for example, names its spells but has no rank condition.
+  Medic row 212574 refunds one Actuator to the caster when a Gamma Rays hit
+  lands from group 622. Build 16042 includes only the displayed Tier 8 center
+  spell (52427) and lines (52437, 52446) in that group. The three share the
+  row's 500 ms window. The listener remembers the refunded cast so a late
+  beam from it cannot refund again after the window closes. A different cast
+  can refund at 500 ms. Build 16042 tooltip 514632 describes a landed hit.
+  Bezgelor interprets this to include direct hits spent entirely on a
+  player's shield or absorb. The defense-only damage event dispatches only
+  this refund row.
+  Other Engineer and Medic startup rows stay disabled.
   Stalker row 179699 checks that Decimate is slotted when the Stalker
   deflects. It resets Decimate's cooldown at most once every three seconds
   (build 16042 tooltip 451641 and effects 179699 and 231551). Esper 75261
@@ -1085,6 +1097,16 @@ Within each area the most gameplay-relevant entries come first.
   #460, "retail packet data", not supplied). Where: `zone/spec_hooks.ex`
   `@class_start`, `spell/procs.ex` `@only_triggers` and
   `@glance_start_rows` and `@multi_heal_rows`. Status: designed.
+- **Fissure's one-use Actuator refund.** Displayed Tier 4 and higher grant
+  helper 70598 in combat. Build 16042 tooltip 514917 says the next ability
+  that spends Actuators refunds one. Group 82 contains costless proxies and
+  omits higher Gamma Rays ranks and Flash even though they pay Actuators.
+  For this row eligibility is checked at the actual Actuator debit, before a
+  hit can end the duel and clear combat. Child 70602 adds one Actuator through
+  42568 and explicitly removes helper 70598. The refund does not depend on Mental Overflow's
+  trigger-10 switch and does not repeat when the row's one-second window
+  elapses. Where: `spell/caster.ex`, `zone/instance.ex` and `spell/procs.ex`.
+  Status: designed (the debit event interprets client spell and tooltip data).
 - **ForcedMove kinds (dataBits00):** 0, 1, 3 along the caster's facing; 4, 12
   away (the caster backwards, others away from the caster); 9, 10 to the
   primary target (the caster) or pulled to the caster (others); 8, 13 pulled;
@@ -3090,6 +3112,35 @@ table or NF data has drop rates) and **to tune**.
   `BezgelorProtocol.CreatureView.shown_to?/2`; logs `[Discovery]`. Status: designed.
 
 ## Classes and resources
+
+- **Class combat rules** (2026-12-12, #1591, #1604, #1681). The amounts come
+  from client rows and tooltips; when each applies is our reading of them:
+  - *Focus on revival:* a revived player has at least half Focus, or full Focus in PvP instances and warplots.
+    Basis: the WildStar: Reloaded update notes (2015-09-29). Where: `zone/instance.ex` revive,
+    `PlayerResources.restore_focus/3`. Status: reference (amounts), designed (which instances count as PvP).
+  - *Intensity:* raises outgoing healing and scales Focus costs by GameFormula 1243 from properties 56 (rating)
+    and 158 (BaseIntensity, client default 0, so a unit with neither is unchanged). Text 711607 describes the
+    healing increase. Scaled Focus costs are rounded to whole points as the client does (0x1403b3320), and
+    the same cost is checked and charged. Where: `DamageCalculator.intensity/1`, `Spell.Vital.costs/2`.
+    Status: derived.
+  - *Power Hitter:* five percentage points of critical severity per Empower stack (Spell4 147730's row and
+    tooltip). Where: `spell/property_modifiers.ex`. Status: derived.
+  - *Analyze Weakness:* the marking Stalker deals 20 % more damage to the target; projectiles and damage over time
+    read the mark when they land. Its damage rows are 231591-231617 and its nine ranked death-reset listeners
+    231582-231590 in Spell4Effects (build 16042); a marked player's death resets the cooldown only for a living
+    owner in the zone, not after a duel defeat. Where: `spell/aura_effects.ex` `@analyze_weakness_damage_rows`,
+    `spell/procs.ex` `@player_death_rows`. Status: derived (rows, amount), designed (duel and zone rules).
+  - *Multi-Hit Severity from Critical Hit Severity:* Eradicate adds 25 % and Power Converter 50 % of the current
+    Critical Hit Severity Rating (their rows' dataBits02; tooltips 450095 and 533141) while active. Where:
+    `spell/property_modifiers.ex`. Status: derived.
+  - *Shield disable:* Tier 4 and higher Ripsaw disables an eligible target's normal shield absorption for 3 s,
+    Tier 8 Dematerialize for 4 s (their rows and tooltips). Where: `spell/aura_effects.ex`, the shield
+    overload rows. Status: derived.
+  - *Armor pierce:* a damage row's dataBits04 pierces armor only for the damage owners listed in
+    `@armor_pierce_bases` (owners whose tooltips state a pierce: Breaching Strikes 20 %, Bellow 50 %, surged
+    Charged Shot, True Shot, Blade Dance and others), and full pierce only for the Risen Murder Rune's
+    damage over time (228151); other rows keep their bits unread, since many carry values no tooltip states.
+    Where: `spell/damage_calculator.ex`. Status: derived (amounts), designed (the tooltip-backed list).
 
 - **Psi Charge's point comes when the third stack lands** (2026-12-08). The proc of the tier 8 Telekinetic Strike and
   Psychic Frenzy (51963) names proc trigger 27, whose meaning no source gives. Its condition (22150) is three stacks of
