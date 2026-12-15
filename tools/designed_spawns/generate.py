@@ -1668,6 +1668,39 @@ def main():
 
     place_completion_receivers()
 
+    # The units of a kill step whose map markers are points, one for each kill it counts: the client names the places of
+    # its units, and a point with no unit of the step's TargetGroup within MARKER_RANGE gets the group's member the
+    # capture never saw. Spawned Out (4987, GitHub #1170): "Destroy 3 Site 14 Augmentors" (objective 7111, TargetGroup
+    # 2135: 20996 and 21534) marks three points of 1 m in Exo-Site 14, two of them on Augmentor Spawners. The capture has
+    # the patrolling 21534 alone, 65 m and more from each, and not 20996 ("Despawns OOC", hostile to players), so the
+    # player found nothing at the marked sites. The marker rules skip an objective once any of its units stands in the
+    # world. A wider marker is an area to hunt in, not a unit's place, and is left alone: of the other kill steps up to
+    # level 50 with several markers, 193 in all, none has this shape.
+    POINT_RADIUS = 1.0
+
+    def place_kill_points():
+        for qid in sorted(quests):
+            q = quests[qid]
+            if (beyond_band(q) or q['type'] == 5 or repeats(q) or (q.get('flags', 0) & 0x80000)
+                    or not in_scope_with_designed(qid, q)):
+                continue
+            for o in quest_objectives(q):
+                mk = objective_markers(o)
+                if (o['type'] not in KILL_GROUP or len(mk) < 2 or len(mk) != o.get('count', 1)
+                        or any(m['radius'] > POINT_RADIUS for m in mk)):
+                    continue
+                ids = [i for i in dict.fromkeys(targets(o)[1]) if i in creatures and i not in TRAINING_ROOM]
+                unseen = [i for i in ids if i not in any_spawned and i not in designed_ids
+                          and i not in bosses and i not in instance_spawned]
+                if not unseen:
+                    continue
+                for m in [m for m in mk if not receiver_in_view(ids, m, MARKER_RANGE)]:
+                    place_on(m['worldId'], unseen[0], [m], 0, 1, qid, 'kill',
+                             'objective %d marker WorldLocation2 %d: a point for each of its %d kills, no unit of the '
+                             'objective within %d m of it' % (o['ID'], m['ID'], o['count'], MARKER_RANGE), RESPAWN_MS)
+
+    place_kill_points()
+
     # The copy of a unit a step is done on, which the capture never saw, stands at the step's map marker when the
     # copies it did see stand far from it. Against All Odds (6605): "Confront Toric Antevian" (objective 10314, marker
     # WorldLocation2 23470 in the Larallen Highlands) names Toric 30238, whom the capture has only at his command post

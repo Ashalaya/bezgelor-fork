@@ -21787,6 +21787,81 @@
   },
   {
    "world_id": 51,
+   "creature_id": 20996,
+   "entity_type": 0,
+   "position": [
+    4608.011,
+    -1090.115,
+    -4189.011
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 23868,
+   "faction1": 763,
+   "faction2": 763,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 4987,
+   "role": "kill",
+   "basis": "objective 7111 marker WorldLocation2 14404: a point for each of its 3 kills, no unit of the objective within 50 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20996,
+   "entity_type": 0,
+   "position": [
+    4763.348,
+    -1079.196,
+    -4256.399
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 23868,
+   "faction1": 763,
+   "faction2": 763,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 4987,
+   "role": "kill",
+   "basis": "objective 7111 marker WorldLocation2 14405: a point for each of its 3 kills, no unit of the objective within 50 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20996,
+   "entity_type": 0,
+   "position": [
+    4835.271,
+    -1072.428,
+    -4262.617
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 786,
+   "display_info": 23868,
+   "faction1": 763,
+   "faction2": 763,
+   "level": 13,
+   "respawn_time_ms": 60000,
+   "quest_id": 4987,
+   "role": "kill",
+   "basis": "objective 7111 marker WorldLocation2 14406: a point for each of its 3 kills, no unit of the objective within 50 m of it",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 19728,
    "entity_type": 0,
    "position": [

@@ -5254,6 +5254,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   whose markers lead into an instance are left to the instance's definition.
   Basis: the direction is the client's own pointer; the ring is ours. Status:
   designed.
+- **A kill step whose map markers are points, one for each kill, has a unit at each point** (2026-12-15, GitHub
+  #1170). When a TargetGroup kill step has as many markers as it counts, each of at most **1 unit** radius, a marker
+  with no unit of the group within **50 units** gets the group's member that has no spawn anywhere (`place_kill_points`
+  in the generator), respawn 60 s as every kill target. It places three units, the Site 14 Augmentors (20996) of Spawned Out
+  (4987, objective 7111), on WorldLocation2 14404, 14405 and 14406 in Exo-Site 14. The capture has only the
+  patrolling 21534, 65, 95 and 159 units from them, which still count. Of the 194 kill steps up to level 50 with
+  several markers in the open world, no other has this shape; wider markers are areas to hunt in and are left alone.
+  Basis: the markers and the TargetGroup (client). That the augmentors stand there all the time is ours: two of the
+  points are Augmentor Spawners, and 20996's description ("Despawns OOC") says a script made it appear. Test:
+  `quest/spawned_out_test.exs`. Status: designed (standing there), derived (the places and the creature).
 - **Faction and level come from Creature2** (`factionId` for both factions;
   the level stat is `maxLevel`, else `minLevel`, else the quest level); display
   id is the first entry of the creature's display group; no outfit. Status:
