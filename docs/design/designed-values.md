@@ -12909,6 +12909,33 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
 - **Phase 16 teleports the group to WorldLocation2 50343 (the upper deck),
   phase 25 back to the start (50210); Drive Schematics (71821) drop where
   Katja stood.** Status: designed.
+- **Evil from the Ether: phase 2 (the group has gathered at the Skyrunner's
+  airlock, objective 4908) takes the group into the Shade's Medical Bay, to
+  WorldLocation2 50688.** Issue 1575: report 2198 stood at the airlock
+  (WorldLocation2 50278) with nothing to take the group on to the Medbay Door
+  (objective 4937, WorldLocation2 50553, 520 m away). Derived: the map's
+  layouts (Map/ShiphandHungerFromtheVoid's area files) join the Skyrunner
+  (STR_ShipHands_006), the shuttle and a connector to the Shade at its Crew
+  Quarters (STR_Shiphands_Custom_000, x -149), and every door between the Crew
+  Quarters and the Medical Bay is a captured door unit of a later phase (10, 8,
+  6, 4), so no walk leads from the airlock to the Medical Bay at phase 2.
+  Guess: that retail moved the group by teleport, and where to: 50688 is the
+  Medical Bay's (zone 4823) one anchor with a facing of its own, inside the
+  layout's north-west door (prop 8216 of STR_ShipHand_003), facing into the
+  room; no table references it. The airlock door (map prop 7024525) and the
+  shuttle's door (7024528) stay unbound and shut. Where:
+  `Scripts.EvilFromTheEther.Event` (`special(2)`). Status: guess.
+- **Evil from the Ether's ten door units (Creature2 71266, 71152, 71153,
+  71154) are bound to the door props they stand on (ActivePropId) and open as
+  their phase begins.** Each stands within 1 mm of a PRP_Shiphand_Door_000
+  prop: nine map props (7059789, 7059788, 7059787, 7024518, 7024519, 7059786,
+  7024521, 7024522, 7024523) and prop 11757 of the Shade's layout
+  STR_ShipHand_003 (placement 7024516, dressing 6). The client draws an
+  unbound prop shut over the unit (issue 1575; Outpost M-13, Fragment Zero).
+  Basis: derived (the area and layout files; the capture's positions). Where:
+  `evil-from-the-ether.json` (`active_prop_id`), `Scripts.Expedition`
+  (`phase_actions/3`), `tools/research/expedition_door_props.py`. Status:
+  derived, not yet seen in the client.
 - **Outpost M-13: creature positions are placed around the objectives'
   WorldLocation2 anchors (NF has none), except the eight raiders outside the
   mine and the ten dead miners, which stand on WorldLocation2 rows of world
@@ -14719,8 +14746,20 @@ how the steps are ordered where the tables do not say, every wave size and caden
   Basis: derived (the anchors run from the Blue Sparrow through the Cargo Dock, Cargo Bay, Medical Hallway to the Medical Bay), guess (the order of the first steps). Status: guess.
 - **Infestation's "Defeat the attack on medbay" (4698) is a veteran objective (its target group holds only the veteran Lashing Fiend, Creature2 69871): the normal mission uses a Lashing Terror
   (53820) as the fiend, with the Terror's abilities and low-end health.** Basis: derived (the rows), reference (the Reloaded notes say the veteran holdout boss always spawns). Status: guess.
+- **Infestation's three map doors stand open from the start, each a door unit (Creature2 22494, the mission's own "Shiphand Door - W1232") bound to its prop by ActivePropId: 1070889 (the
+  Blue Sparrow's door onto the X-82, 13 m past objective 1005's anchor 33174), 2209465 (between the medical supplies and the cargo bay) and 1070904 (between the medical supplies and the Medical
+  Bay).** Issue 1240: reports 1746 and 2200 stood at 33174 before a shut door. Basis: derived (the props of Map/ShiphandInfestation's area files, the Creature2 row with the prop's model, display
+  24764), designed (open from the start: no door locks a group in; when retail opened each is not in the data). The two door props of the X-82's layout at the cargo bay's ends (x -132) are on no
+  step's way and stay shut. Where: `infestation.json` (`active_prop_id`, `open`), `tools/research/expedition_door_props.py`, `shiphand_infestation.py`. Status: designed, not yet seen in the client.
 - **Rage Logic's two events: the map script starts 213 (choose a vehicle) on load; its success starts 214 and takes the group to WorldLocation2 24756; the teleporter takes it to 49650 when 790 succeeds.**
   Basis: derived (the two events, their areas and anchors). Where: `rage-logic.json` `shiphand`. Status: guess. The speeders are not vehicles with weapons (choosing one is activating its unit).
+- **Rage Logic's doors stand open from the start, each a door unit bound to its prop by ActivePropId: the six map door props of the Positron (the bridge's 1351900 and the ones between the
+  bridge and the speeder bay), the three door props of the Positron's layout (STR_ShipHands_006, placed as 1350125; two within 0.7 m of the map's), and the Ragebot factory's door on the
+  asteroid (2617564, 10.8 m from objective 786's anchor 36417).** Issue 1251: report 1903 stood 2.8 m from the bridge's shut door. Basis: derived (the props of Map/ShiphandRageLogic's area
+  and layout files), guess (the unit: the mission has no door Creature2 of its own, so Infestation's 22494 stands in, the prop's model, display 24764, with no animation prerequisite),
+  designed (open from the start: no door locks a group in). The factory's door lies tilted; the unit takes its yaw only. The server room's layout doors are not bound: the teleporter takes the
+  group into Axiom's control room. Where: `rage-logic.json` (`active_prop_id`, `open`), `tools/research/expedition_door_props.py`, `shiphand_rage_logic.py`. Status: designed, not yet seen in
+  the client.
 - **Space Madness (Level 1+): the lab's four waves (objective 1662, the last the lab event boss Exact Change 3.0) and the air scrubbers' six (2115: a fire, electric or shadow theme drawn at random when
   they start, the theme's boss in the sixth) come one after the other: a wave 4 s after the one before is dead, each counted when cleared.** Basis: derived (the creature rows "Lab Wave 3 ...", "Lab Event Boss",
   "Fire / Electric / Shadow Wave 2 to 6 BOSS"; the objectives count 4 and 6), reference (the Shiphand Missions page: some have random elements). Wave 1 of each theme and the lab's waves 1 and 2 are
