@@ -158,8 +158,13 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
       assert Enum.any?(mech.abilities, &(&1.spell4_id == @zap))
       assert EncounterSpec.engage_range(mech) == 4.0
 
-      # (Burn, 76774)
-      assert EncounterSpec.engage_range(trash("Flameling")) == 7.0
+      # The Flameling swings Burn (76774 / 76776, auto-attacks #1 and #2): cast as a timed ability
+      # it hit from across the room (a tester, 2026-12-10). It closes to its swings' 7 m, as any
+      # creature with a script's attacks does, so it needs no engage range of its own.
+      flameling = trash("Flameling")
+      assert flameling.auto_attack == [76_774, 76_776]
+      assert {:ok, %{max_range: 7.0}} = BezgelorData.Store.get(:spells, 76_774)
+      assert EncounterSpec.engage_range(flameling) == nil
 
       # One that swings keeps its attacks' reach.
       assert EncounterSpec.engage_range(%{auto_attack: true, abilities: mech.abilities}) == nil

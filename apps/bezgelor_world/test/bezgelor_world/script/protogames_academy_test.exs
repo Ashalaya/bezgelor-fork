@@ -3139,29 +3139,45 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     # proxy of his cast, and a proxy's Finish went out with its last execution, past the script's hold)
     test "Magma Rock's circle at the spot (77000) stays until the rock has landed (77003)" do
       {_zone, _player, _guid} = wrathbone_fight(abilities: ["Magma Rock"], player_at: {10.0, 0.0, 0.0})
-      deadline = System.monotonic_time(:millisecond) + 12_000
 
-      seen =
-        Stream.repeatedly(fn ->
-          receive do
-            {:sent, op, <<cid::little-32, rest::binary>>, _} when op in [:server_spell_start, :server_spell_finish] -> {op, cid, rest}
-            {:sent, _, op, <<cid::little-32, rest::binary>>} when op in [:server_spell_start, :server_spell_finish] -> {op, cid, rest}
-          after max(deadline - System.monotonic_time(:millisecond), 0) -> nil
-          end
-        end)
-        |> Enum.take_while(& &1)
-        |> Enum.map(fn
-          {:server_spell_start, cid, <<bits::little-32, _::binary>>} -> {:start, cid, Bitwise.band(bits, 0x3FFFF)}
-          {:server_spell_finish, cid, _} -> {:finish, cid, nil}
-        end)
+      # Read the casts' starts and finishes until the circle's own Finish arrives, however long a loaded
+      # machine takes to get there (the rock lands about 9 s in); the 60 s only ends a run where it never comes.
+      seen = spell_starts_and_finishes_until_circle_goes(System.monotonic_time(:millisecond) + 60_000, nil, [])
 
       circle = Enum.find_value(seen, fn {:start, cid, 77_000} -> cid; _ -> nil end)
       assert circle, "no circle at the spot"
       landed = Enum.find_index(seen, &match?({:start, _, 77_003}, &1))
       gone = Enum.find_index(seen, &match?({:finish, ^circle, _}, &1))
-      assert landed, "the rock did not land"
       assert gone, "the circle never went"
-      assert gone > landed, "the circle went before the rock landed"
+      # (the reading stops at the circle's Finish: a rock not seen landing by then landed after it, or not at all)
+      assert landed && landed < gone, "the circle went before the rock landed"
+    end
+
+    # The Spell Starts (`{:start, cast id, Spell4 id}`) and Finishes (`{:finish, cast id, nil}`) sent, in order, up
+    # to and with the Finish of the first 77000 cast, or all of them by the deadline.
+    defp spell_starts_and_finishes_until_circle_goes(deadline, circle, acc) do
+      message =
+        receive do
+          {:sent, op, <<cid::little-32, rest::binary>>, _} when op in [:server_spell_start, :server_spell_finish] -> {op, cid, rest}
+          {:sent, _, op, <<cid::little-32, rest::binary>>} when op in [:server_spell_start, :server_spell_finish] -> {op, cid, rest}
+        after max(deadline - System.monotonic_time(:millisecond), 0) -> nil
+        end
+
+      case message do
+        nil ->
+          Enum.reverse(acc)
+
+        {:server_spell_start, cid, <<bits::little-32, _::binary>>} ->
+          spell4 = Bitwise.band(bits, 0x3FFFF)
+          circle = if circle == nil and spell4 == 77_000, do: cid, else: circle
+          spell_starts_and_finishes_until_circle_goes(deadline, circle, [{:start, cid, spell4} | acc])
+
+        {:server_spell_finish, cid, _} when cid == circle ->
+          Enum.reverse([{:finish, cid, nil} | acc])
+
+        {:server_spell_finish, cid, _} ->
+          spell_starts_and_finishes_until_circle_goes(deadline, circle, [{:finish, cid, nil} | acc])
+      end
     end
 
 
