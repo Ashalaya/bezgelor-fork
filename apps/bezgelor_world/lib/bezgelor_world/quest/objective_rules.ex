@@ -256,6 +256,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def matches?(%{id: id}, _event, _groups) when id in @mapjabbit_steps, do: false
 
+  # Watcher's Warning counts the horn's activation of a hypnotized animal.
+  def matches?(%{id: 10_304}, {kind, _}, _groups) when kind in [:kill, :interact], do: false
+
   # An escort or a watch is done when its unit arrives, a ride when the vehicle sets its rider down
   # (BezgelorWorld.Escorts, bez-yvb): talking to Calidor, killing the siege tank or using one of the
   # tour's sights does not count it.
