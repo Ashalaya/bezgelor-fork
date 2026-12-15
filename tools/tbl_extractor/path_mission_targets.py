@@ -33,10 +33,16 @@ came from server scripts and spawn data. What this derives, and from what:
   the lower-case tag is read too. A holdout with no tag at all gets creatures only from
   DESIGNED_ATTACKERS (guess).
 * scan targets (Scan 2, ScanChecklist 14, FieldStudy 20, SpecimenSurvey 23):
-  creatures tagged "M<mission id>" (derived); when none are tagged, creatures of
-  the episode's world within 600 units of the mission location whose name holds
-  the mission title's first word ("BIOLOGY: Skeech Physiology" -> Skeech)
-  (guess).
+  the archived list (reference: the creatures Jabbithole recorded for the
+  mission, scan_targets_reference.json, written by
+  tools/ground_truth/jabbithole_scan_targets.py) is the mission's list, exactly,
+  whenever every creature in it has a spawn in our data (creature_spawns.json,
+  creature_spawns_jabbithole.json, designed_spawns.json) and, for a Scan (type 2),
+  those spawns add up to the five scans it needs. Otherwise the list is the
+  derived one, plus the archived creatures: creatures tagged "M<mission id>"
+  (derived); when none are tagged, creatures of the episode's world within 600
+  units of the mission location whose name holds the mission title's first word
+  ("BIOLOGY: Skeech Physiology" -> Skeech) (guess).
 * settler resource nodes: the "<item> - Common Settler Resource" creatures for
   each resource item, by name (derived).
 * datacube creatures (Creature2.datacubeId) and experimentation creatures
@@ -83,6 +89,8 @@ OWN_NPCS = {1: 171, 2: 170}
 # wild animals captured within 150 units of its location.
 DESIGNED_ATTACKERS = {2513: [46551, 46556, 47457]}
 SCAN_RADIUS = 600.0
+# A Scan mission (type 2) gains 20 percent a scan: five scans complete it.
+SCANS_NEEDED = 5
 SOLDIER_TYPES = {4: "Assassinate", 5: "Demolition", 6: "Rescue", 7: "SWAT"}
 SPELL_TAG = re.compile(r"(?<![A-Za-z0-9])M(\d{2,5})(?![0-9])")
 UNUSED = re.compile(r"NOT USED|DEPRECATED|\bTEST\b", re.I)
@@ -140,6 +148,15 @@ def main(db_dir, out_dir):
     for zone in json.load(open(DATA / "creature_spawns.json"))["zone_spawns"]:
         for s in zone["creature_spawns"]:
             spawns[zone["world_id"]].append((s["creature_id"], s["position"]))
+    # Spawn records of every creature in any world, the server's three sources.
+    spawn_records = collections.Counter()
+    for zone in json.load(open(DATA / "creature_spawns.json"))["zone_spawns"]:
+        spawn_records.update(s["creature_id"] for s in zone["creature_spawns"])
+    for zone in json.load(open(DATA / "creature_spawns_jabbithole.json"))["zone_spawns"]:
+        spawn_records.update(s["creature_id"] for s in zone["creature_spawns"])
+    spawn_records.update(s["creature_id"] for s in json.load(open(DATA / "designed_spawns.json"))["spawns"])
+    archived = {int(k): v["creatures"] for k, v in
+                json.load(open(DATA / "scan_targets_reference.json"))["missions"].items()}
 
     tagged = collections.defaultdict(list)
     lower_tagged = collections.defaultdict(list)
@@ -228,9 +245,17 @@ def main(db_dir, out_dir):
                         targets = sorted(near)
                         basis = f"guess (name holds '{word}')"
                         break
+            recorded = archived.get(mid, [])
+            if recorded and all(spawn_records[c] for c in recorded) and (
+                    ty != 2 or sum(spawn_records[c] for c in recorded) >= SCANS_NEEDED):
+                targets = recorded
+                basis = "reference (Jabbithole archive)"
+                provenance = "reference"
+            else:
+                targets = set(targets) | set(recorded)
+                provenance = "guess" if basis.startswith("guess") else "derived"
             scans[mid] = {"type": ty, "object": m["objectId"], "creatures": sorted(set(targets)), "basis": basis,
-                          "provenance": "guess" if basis.startswith("guess") else "derived",
-                          "location": l}
+                          "provenance": provenance, "location": l}
 
     resources = {}
     for cid, row in c2.items():
