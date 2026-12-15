@@ -121,6 +121,21 @@ defmodule BezgelorWorld.Crafting.PureTest do
       assert [%{item_id: 81_821, count: 4}] = Yields.roll(node, fn -> 0.99 end)
     end
 
+    test "an ore or relic node gives as many chunks as its health has steps, up to one more" do
+      # Iron Node: steps of 770 (1,540 / 2,310 / 3,080); Standard Relic Node: 616 (up to 3,080, 5 steps).
+      count = fn creature_id, max_health, r ->
+        node = creature_id |> Data.harvest_node() |> Map.put(:max_health, max_health)
+        hd(Yields.roll(node, fn -> r end)).count
+      end
+
+      assert {count.(18_563, 1_540, 0.0), count.(18_563, 1_540, 0.99)} == {2, 2}
+      assert {count.(18_563, 2_310, 0.0), count.(18_563, 2_310, 0.99)} == {3, 4}
+      assert {count.(18_563, 3_080, 0.0), count.(18_563, 3_080, 0.99)} == {4, 5}
+      assert {count.(26_369, 3_080, 0.0), count.(26_369, 3_080, 0.99)} == {5, 5}
+      # A health that is no such multiple keeps the general 2-4.
+      assert {count.(18_563, 2_000, 0.0), count.(18_563, 2_000, 0.99)} == {2, 4}
+    end
+
     test "relic hunter, survivalist and farming nodes" do
       assert %{item_id: 14_781} = hd(Yields.roll(Data.harvest_node(26_369)))
       assert %{item_id: 14_700} = hd(Yields.roll(Data.harvest_node(24_861)))
