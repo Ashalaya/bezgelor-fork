@@ -9603,6 +9603,13 @@ are not listed.
   whenever the house's entity is replaced (its interior goes with it). Where:
   `Zone.HousingHooks.house_replaced/4`, `Zone.HousingDoors.put_out/2`. Status:
   designed.
+- **A player who falls below every house is put back at the house's outside door**
+  (the residence's entrance when the door is not known): below a height of -1050,
+  once in 5 s. Basis: the lowest interior model of a house on offer reaches down to
+  -1009.0 (plug 534) and the plot's ground is at -714.75, so there is nothing to land on
+  below; the 5 s are the time the connection may take to move the player. No client
+  or retail source for the rescue. Where: `Housing.Doors.below_houses?/1`,
+  `Zone.HousingDoors.moved/3`. Status: designed (#1828).
 - **Neighbours are mutual**: an accepted invite links both residences, an
   eviction unlinks both. Both players must own a residence and be of the same
   faction; 50 neighbours at most; an invite waits 60 s (Neighbour_RequestTimedOut

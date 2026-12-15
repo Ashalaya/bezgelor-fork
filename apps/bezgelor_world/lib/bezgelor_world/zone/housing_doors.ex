@@ -15,18 +15,22 @@ defmodule BezgelorWorld.Zone.HousingDoors do
     The client's own door marker (Creature2 72338, the decor's active prop,
     attached with ServerHousingAttachUnitToDecorItem) did not work: see
     `docs/research/2026-10-11-housing.md`, "The door, third try".
+  * `moved/3`: a player who falls below every house is put back at the house's door.
   * `interact/3`: ClientHousingDoorInteraction: the player moves to the
     other side of the door (the zone tells its connection to teleport; same
     instance, so only the map entry repeats).
 
   Logs `[Housing]`; telemetry `[:bezgelor, :housing, :door]` (`action: :spawn |
-  :use | :refused`).
+  :use | :refused | :fall`).
   """
 
-  alias BezgelorWorld.Housing.{Doors, Exit}
+  alias BezgelorWorld.Housing.{Doors, Exit, Plugs}
   alias BezgelorWorld.Zone.Creatures
 
   require Logger
+
+  # The connection takes the player out of the zone to move it; until then it goes on falling.
+  @fall_again_ms 5_000
 
   @doc "The doors the residence zone knows (reported by clients)."
   @spec doors(map()) :: [Doors.door()]
@@ -76,7 +80,7 @@ defmodule BezgelorWorld.Zone.HousingDoors do
     end
   end
 
-  defp ground(r), do: elem(BezgelorWorld.Housing.Plugs.anchor(r.property_info_id, 0), 1)
+  defp ground(r), do: elem(Plugs.anchor(r.property_info_id, 0), 1)
 
   defp same?(a, b), do: a.decor_id == b.decor_id and close?(a.position, b.position)
 
@@ -149,6 +153,44 @@ defmodule BezgelorWorld.Zone.HousingDoors do
     end
 
     :ok
+  end
+
+  @doc """
+  Player `guid` moved to `position`: below every house (`Doors.below_houses?/1`) there is nothing to
+  land on, so the player goes to the house's outside door, or to the residence's entrance when the
+  zone doesn't know the door.
+  """
+  @spec moved(map(), non_neg_integer(), {number(), number(), number()}) :: map()
+  def moved(%{housing: %{residence: r}} = state, guid, {_, y, _} = position) do
+    now = System.monotonic_time(:millisecond)
+
+    # (A place in a plug's own world, as `Plugs.interior?/1` has it, is not below anything here.)
+    with true <- Doors.below_houses?(y) and not Plugs.interior?(position),
+         %{connection: connection, character: character} = info <- state.player_info[guid],
+         true <- now - Map.get(info, :house_fall_at, now - @fall_again_ms) >= @fall_again_ms do
+      Logger.warning(
+        "[Housing] #{character.name} fell below the house of residence #{r.id} " <>
+          "(plug #{r.plots[0] && r.plots[0].plug_item_id}, at #{inspect(position)}): put back at its door"
+      )
+
+      :telemetry.execute([:bezgelor, :housing, :door], %{count: 1}, %{action: :fall})
+      send(connection, {:teleport_to, above(state, r, position)})
+      put_in(state.player_info[guid], Map.put(info, :house_fall_at, now))
+    else
+      _ -> state
+    end
+  end
+
+  def moved(state, _guid, _position), do: state
+
+  defp above(state, r, position) do
+    case Doors.destination(doors(state), position) do
+      {:ok, %{side: :outside, position: place, rotation: rotation}} ->
+        %{world_id: state.zone_id, position: place, rotation: rotation, zone_id: nil}
+
+      _ ->
+        BezgelorWorld.Housing.entrance(r)
+    end
   end
 
   @doc """
