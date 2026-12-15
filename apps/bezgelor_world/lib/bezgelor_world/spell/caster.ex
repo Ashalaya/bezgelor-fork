@@ -3057,6 +3057,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # Each readiness prerequisite is shared by all nine ranks of its ability.
   # Keep the previous cast admission when the readiness source is disabled.
   @glance_readiness_prerequisites [20_897, 29_798]
+  # A condition on the target nothing on the server supplies: the Aurin Frost Melter (28356, Thawing Out
+  # the Wildlife 5061) wants its animal under Deep Freeze 28262, which no spawn of those creatures carries.
+  @unavailable_target_prerequisites [7_900]
   @target_type_self 0
 
   defp readiness_unavailable?(id) when id in @glance_readiness_prerequisites,
@@ -3080,7 +3083,9 @@ defmodule BezgelorWorld.Spell.Caster do
       check_caster? =
         not vital_override? and not readiness_unavailable?(caster_id) and
           Prerequisite.handled?(caster_id)
-      check_target? = Prerequisite.handled?(target_id)
+
+      check_target? =
+        target_id not in @unavailable_target_prerequisites and Prerequisite.handled?(target_id)
 
       if check_caster? or check_target? do
         unit = Pets.cast_prerequisite_unit(unit, caster_id, spell4.id)
@@ -4500,9 +4505,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # endless duration: each execution proxies its spell (dataBits01) once at every unit then in the telegraphs, like
   # an instant Proxy row, instead of leaving an endless aura on them. A script holds such a spell on with `repeat_ms`
   # at the row's tickTime, and each repeat finds the units in the area anew (Wrathbone's Magma Shards: 77004 ticks
-  # Magma Shard 77006 every 0.5 s on whoever stands in the shard's 2 m circle). As an aura, the shard's circle left
-  # the tick on everyone it touched once, for good, however far they ran (playtest, 2026-12-09). Designed, as the
-  # endless spells' periodic Damage rows keep their single hit (`bound_periodic_damage/2`). Only a held cast
+  # Magma Shard 77006 every 0.5 s on whoever stands in the shard's 2 m circle; Fragment Zero's defence beams: 78327
+  # casts 78328 every 0.25 s in a 3 m circle). As an aura, the shard's circle left the tick on everyone it touched
+  # once, for good, however far they ran (playtest, 2026-12-09). Designed, as the endless spells' periodic Damage
+  # rows keep their single hit (`bound_periodic_damage/2`). Only a held cast
   # (`repeat_ms`, `params.held`) is rewritten: 117 endless spells of other content carry such a row (Skullcano's
   # Molten Torrent 39391, class spells), and those keep what they did before (review of 2026-12-12).
   defp held_area_proxy(effect, spell4, params) do

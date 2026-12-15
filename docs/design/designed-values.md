@@ -4866,7 +4866,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   targetMaxRange (10 m, 16 m). A cast counts for the nearest unused unit in reach, which then leaves
   the player's view, as for the other zone abilities. Not modelled: the melter's target prerequisite
   7900 (the target wears Deep Freeze 28262, "This creature is frozen in suspended animation"), which
-  no spawn of these creatures carries; the server does not check it, and whether the client does
+  no spawn of these creatures carries; the server does not check it
+  (`Spell.Caster`, `@unavailable_target_prerequisites`), and whether the client does
   before it sends the cast is not known. Status: derived link, client check pending.
 
 - **Quest abilities a zone calls for (bez-c57, bez-tk6): a quest-tagged spell
