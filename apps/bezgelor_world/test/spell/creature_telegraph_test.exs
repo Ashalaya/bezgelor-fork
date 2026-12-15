@@ -150,6 +150,46 @@ defmodule BezgelorWorld.Spell.CreatureTelegraphTest do
     refute Enum.any?(actions, &match?({:damage, 0x2000_0001, _, _}, &1))
   end
 
+  # Issue 1964 (Gildgrass Manor, Auroria): the XT-9 Probe's Laser Barrage (Spell4 41187, a 4 s
+  # cast) places a 2 m circle on its target (TelegraphDamage 2777, targetTypeFlags 2), and every
+  # damage row aims at the primary target and the telegraph (targetFlags 0x6). The target was
+  # taken as the primary target wherever it stood, so it was hit after leaving the circle.
+  @laser_barrage 41_187
+
+  test "a circle cast on a player misses the player who left it" do
+    target = player(0x2000_0001, ahead(10.0))
+    # As the zone casts it (Zone.CreatureCombat): the circle is placed where the target stands.
+    cast = %{
+      spell4_id: @laser_barrage,
+      target_id: target.guid,
+      target_position: target.position,
+      user_initiated: false
+    }
+
+    {caster, _} = Caster.cast(Caster.new(), cast, @boss, 0)
+    stayed = execute_all(caster, @boss, world([@boss, target]))
+    assert hits(stayed, target.guid) > 0
+
+    {caster, _} = Caster.cast(Caster.new(), cast, @boss, 0)
+    # 6 m to the side of where the circle was drawn: still in range and in sight.
+    moved = %{target | position: Telegraph.point_for_telegraph(ahead(10.0), 0.0, 6.0)}
+    actions = execute_all(caster, @boss, world([@boss, moved]))
+    assert hits(actions, target.guid) == 0
+  end
+
+  # Damage to `guid`, landed now or held for the client's timing (`{:impact, ...}`).
+  defp hits(actions, guid) do
+    Enum.sum(
+      for action <- actions do
+        case action do
+          {:damage, ^guid, _, _} -> 1
+          {:impact, _ms, ^guid, landed, _} -> hits(landed, guid)
+          _ -> 0
+        end
+      end
+    )
+  end
+
   # Run every pending execution, the proxied casts' included.
   defp drain(caster, unit, world, now \\ 2_100, left \\ 10) do
     case Map.keys(caster.pending) do

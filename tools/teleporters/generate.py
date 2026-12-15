@@ -79,21 +79,11 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, 'apps/bezgelor_data/priv/data/')
 
-# Designed arrivals, by record id: where the captured arrival stands under the floor a player can stand on.
-# Exo-Lab 83's way in (wl16051-wl20386:in) lands on WorldLocation2 20386 at y -840.25, 4.5 m under the lab's
-# captured interior floor (Creature2 19333 at y -835.7, 57 m from the arrival; 23420 at -834.7, 57 m; 36301
-# at -834.7, 33 m), so players fell through (reports 2011, 2155). The designed arrival keeps x and z and stands
-# half a metre above the floor at -835.2. Designed (docs/design/designed-values.md, "Teleporters").
-DESIGNED_ARRIVALS = {
-    'wl16051-wl20386:in': {
-        'position': [5103.798, -835.2, -3990.173],
-        'provenance': 'guess',
-        'basis': ('Captured interior floor of Exo-Lab 83 (WorldZone 1017): Creature2 19333 at y -835.7 (57 m from the '
-                  'arrival), 23420 at -834.7 (57 m), 36301 at -834.7 (33 m). The captured arrival, WorldLocation2 20386 '
-                  'at y -840.25, is 4.5 m under it. Designed: the arrival keeps x and z and stands 0.5 m above -835.7; '
-                  'the captured height is kept as `to.arrival`.'),
-    },
-}
+# Designed arrivals, by record id: where the captured arrival stands under the floor a player can stand on. None at
+# present: Exo-Lab 83's way in had one (reports 2011, 2155), which did not help (report 2336 fell straight down at its
+# x and z); the way in now lands on the lab's own pad (`pad_inside`). Designed (docs/design/designed-values.md,
+# "Teleporters").
+DESIGNED_ARRIVALS = {}
 sys.path.insert(0, os.path.join(ROOT, 'tools/tbl_extractor'))
 sys.path.insert(0, os.path.join(ROOT, 'tools/provenance'))
 
@@ -250,6 +240,31 @@ def main():
         if best is not None and math.dist(best, pos) <= SNAP_RANGE:
             return best, True
         return pos, False
+
+    # The pad inside an interior is its exit marker (WorldZone.worldLocation2IdExit), unless that marker belongs to
+    # another zone: it then does not stand inside. Exo-Lab 83 (WorldZone 1118) exits at WorldLocation2 20386, a marker
+    # of the Excavation Site around it (1017), 33 units west of the nearest unit captured in the lab and with no floor
+    # under it (reports 2011, 2155, 2336: the player fell below the map, also with the arrival lifted to the lab's
+    # floor height). Where exactly one marker of the interior (or of a zone inside it) stands on a captured teleporter
+    # pad, that marker is the pad inside: the lab's 16000 on Creature2 36301 "Eldan Teleporter - Galeras Tract 2 -
+    # Exo-Lab 83". Otherwise the exit marker stays. Of the ways in that land on an exit marker, only Exo-Lab 83's has
+    # one outside its zone.
+    def pad_inside(interior, exit_wl):
+        """(marker of the pad inside, the reason it is not the exit marker or None)."""
+        if interior in ancestors(exit_wl['worldZoneId']):
+            return exit_wl, None
+        own = [w for w in wl.values() if w['worldId'] == exit_wl['worldId'] and interior in ancestors(w['worldZoneId'])
+               and on_pad(w['worldId'], pos3(w)) is not None]
+        if len(own) != 1:
+            return exit_wl, None
+        inner = own[0]
+        cid = on_pad(inner['worldId'], pos3(inner))
+        return inner, ('WorldZone %d\'s exit marker WorldLocation2 %d belongs to zone %d %s, not to the zone: it does not '
+                       'stand inside. The pad inside is WorldLocation2 %d (zone %d), the one marker of the zone on a '
+                       'captured teleporter pad, Creature2 %d "%s"; the exit marker is %.0f units from it.'
+                       % (interior, exit_wl['ID'], exit_wl['worldZoneId'], zone_name(exit_wl['worldZoneId']) or '?',
+                          inner['ID'], inner['worldZoneId'], cid, c2[cid]['description'],
+                          math.dist(pos3(exit_wl), pos3(inner))))
 
     open_worlds = {z['world_id'] for z in spawns if z['world_id'] < 5000}
     pairs = {}    # key -> dict(outside, inside, ...)
@@ -472,8 +487,12 @@ def main():
     def end_key(e):
         return (e['world_id'], tuple(e['position']))
 
-    for (exit_id, door_id), p in sorted(pairs.items()):
+    for (zone_exit_id, door_id), p in sorted(pairs.items()):
         door_wl, exit_wl = p['door_wl'], p['exit_wl']
+        moved = None
+        if wz.get(p['interior'], {}).get('worldLocation2IdExit') == zone_exit_id:
+            exit_wl, moved = pad_inside(p['interior'], exit_wl)
+        exit_id = exit_wl['ID']
         door_pos = [door_wl['position%d' % i] for i in range(3)]
         inner_pos = [exit_wl['position%d' % i] for i in range(3)]
         if p['rule'] == 'pad_controller':
@@ -496,14 +515,14 @@ def main():
         basis = ('QuestDirection %s lists a door (WorldLocation2 %d, zone %d %s) after the entries of %s; WorldZone %d exits at '
                  'WorldLocation2 %d (the pad inside); %s.'
                  % (', '.join(str(d) for d in sorted(p['directions'])), door_id, door_wl['worldZoneId'],
-                    zone_name(door_wl['worldZoneId']) or '?', lab, p['interior'], exit_id, snapped))
+                    zone_name(door_wl['worldZoneId']) or '?', lab, p['interior'], zone_exit_id, snapped))
         if p['rule'] == 'pad_controller':
             basis = ('QuestObjective %d "%s" (EnterZone %d %s) has its map marker WorldLocation2 %d (zone %d %s) on the captured '
                      'unit Creature2 %d "%s": the pad outside; WorldZone %d exits at WorldLocation2 %d (the pad inside); both '
                      'ends are the map markers. No table names the trip; the pad and the exit marker are the client\'s own.'
                      % (p['objective'], re.sub(r'<[^>]+>', '', text(objectives[p['objective']]['localizedTextIdFull'])).strip(),
                         p['interior'], lab, door_id, door_wl['worldZoneId'], zone_name(door_wl['worldZoneId']) or '?',
-                        p['controller'], c2[p['controller']]['description'], p['interior'], exit_id))
+                        p['controller'], c2[p['controller']]['description'], p['interior'], zone_exit_id))
         if p['rule'] == 'mutual_directions':
             basis = ('QuestDirection %s (places in WorldZone %d %s) send a player in WorldZone %d %s to WorldLocation2 %d, and '
                      'QuestDirection %s (places in WorldZone %d) send a player in WorldZone %d to WorldLocation2 %d: each pad is '
@@ -518,6 +537,9 @@ def main():
         if p.get('door_pad'):
             basis += (' The door marker stands on the captured pad unit Creature2 %d "%s", which makes it a door though no '
                       'objective of these directions names a teleporter.' % (p['door_pad'], c2[p['door_pad']]['description']))
+        if moved:
+            basis = basis.replace('exits at WorldLocation2 %d (the pad inside)' % zone_exit_id,
+                                  'exits at WorldLocation2 %d' % zone_exit_id) + ' ' + moved
         outside = {'world_id': p['world'], 'zone_id': door_wl['worldZoneId'], 'position': [round(v, 3) for v in pad],
                    'rotation': [round(yaw([door_wl['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
         inside = {'world_id': p['world'], 'zone_id': exit_wl['worldZoneId'], 'position': [round(v, 3) for v in inner],

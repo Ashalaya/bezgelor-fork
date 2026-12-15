@@ -1,0 +1,70 @@
+defmodule BezgelorWorld.Quest.XenophobiaTest do
+  @moduledoc """
+  "Xenophobia" (8040 Exile, objective 14538; 7896 Dominion, objective 14171), Southern Grimvault,
+  Corrupted Installation (GitHub 1262): "Collect $m(vitem=1073) from Spineridge Agents and minions".
+
+  Both objectives are VirtualCollect (32) whose only unit link is TargetGroup 7090, of type 9. The
+  archived Jabbithole page of the quest lists the five units the client marked for it ("NPCs
+  involved", each with the target frame's active-quest icon): Ridgepaw Sniffer 56489, Spineridge
+  Agent 38079, Spineridge Operative 38083, Ridgepaw Hunter 56490 and Spineridge Watcher 38082, all
+  spawned in the Corrupted Installation (WorldZone 2127). A kill of any of them gives a sample.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Zone.PlayerQuests
+
+  @spineridge_agent 38_079
+  @spineridge_operative 38_083
+  @spineridge_watcher 38_082
+  @ridgepaw_sniffer 56_489
+  @ridgepaw_hunter 56_490
+  @marked [
+    @spineridge_agent,
+    @spineridge_operative,
+    @spineridge_watcher,
+    @ridgepaw_sniffer,
+    @ridgepaw_hunter
+  ]
+  @accepted 1
+
+  defp objective(quest_id, objective_id) do
+    {:ok, info} = Info.get(quest_id)
+    Enum.find(info.objectives, &(&1.id == objective_id))
+  end
+
+  defp matches?(objective, creature_id),
+    do:
+      ObjectiveRules.matches?(
+        objective,
+        {:kill, creature_id},
+        Relations.target_groups(creature_id)
+      )
+
+  defp kill(quest_id, creature_id) do
+    player = %{
+      character: %{id: nil, level: 50},
+      quests: QuestLog.new([%{id: quest_id, state: @accepted, objectives: [0]}]),
+      guid: 1
+    }
+
+    {player, _out} = PlayerQuests.creature_killed(player, creature_id)
+    %{objectives: progress} = Enum.find(QuestLog.active(player.quests), &(&1.id == quest_id))
+    progress
+  end
+
+  test "Exile Xenophobia: a kill of each marked unit advances objective 14538" do
+    objective = objective(8040, 14_538)
+    for creature_id <- @marked, do: assert(matches?(objective, creature_id), "#{creature_id}")
+  end
+
+  test "Dominion Xenophobia: a kill of each marked unit advances objective 14171" do
+    objective = objective(7896, 14_171)
+    for creature_id <- @marked, do: assert(matches?(objective, creature_id), "#{creature_id}")
+  end
+
+  test "a kill of a Spineridge Agent progresses Xenophobia" do
+    assert [1] = kill(8040, @spineridge_agent)
+    assert [1] = kill(7896, @spineridge_agent)
+  end
+end

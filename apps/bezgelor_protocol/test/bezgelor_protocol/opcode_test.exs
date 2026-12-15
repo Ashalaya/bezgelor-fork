@@ -55,4 +55,83 @@ defmodule BezgelorProtocol.OpcodeTest do
       assert Opcode.known?(opcode), "#{inspect(handler)} registered on unknown opcode #{opcode}"
     end
   end
+
+  # Dispatch turns the number into an atom with from_integer/1 and looks the handler up by
+  # that atom, so a handler is only reachable if its atom and the number's atom agree.
+  test "every default handler is reachable by its number" do
+    for {opcode, handler} <- PacketRegistry.defaults() do
+      assert {:ok, atom} = Opcode.from_integer(Opcode.to_integer(opcode))
+
+      assert PacketRegistry.defaults()[Opcode.canonical(atom)] == handler,
+             "#{inspect(handler)} on #{opcode}: the number arrives as #{atom}"
+    end
+  end
+
+  # Modules with an opcode/0 that is no message number: the early movement model
+  # (`:client_movement`), registered for no number (movement arrives as ClientEntityCommand).
+  @not_on_the_wire [BezgelorProtocol.Packets.World.ClientMovement]
+
+  test "every packet module's opcode round-trips through its number" do
+    {:ok, modules} = :application.get_key(:bezgelor_protocol, :modules)
+
+    packets =
+      for module <- modules -- @not_on_the_wire,
+          Code.ensure_loaded?(module),
+          function_exported?(module, :opcode, 0),
+          do: {module, module.opcode()}
+
+    assert length(packets) > 100
+
+    for {module, opcode} <- packets do
+      assert {:ok, value} = Opcode.fetch(opcode), "#{inspect(module)}: unknown opcode #{opcode}"
+
+      assert Opcode.from_integer(value) == {:ok, Opcode.canonical(opcode)},
+             "#{inspect(module)}: #{opcode} arrives as #{inspect(Opcode.from_integer(value))}"
+    end
+  end
+
+  test "krakal's names for numbers NexusForever does not name yet" do
+    assert Opcode.from_integer(0x0459) == {:ok, :client_zone_map_ping}
+    assert Opcode.from_integer(0x045A) == {:ok, :server_zone_map_ping}
+    assert Opcode.from_integer(0x0461) == {:ok, :server_quest_share_result}
+    assert Opcode.from_integer(0x0101) == {:ok, :server_force_resurrect}
+    assert Opcode.name(0x0438) == "ServerGroupMemberOrderChanged"
+
+    # The spline placeholders resolve to their names.
+    assert Opcode.from_integer(0x081A) == {:ok, :server_spline_add}
+    assert Opcode.to_integer(:server081b) == 0x081B
+    assert Opcode.canonical(:server081c) == :server_spline_remove
+  end
+
+  describe "names NexusForever gave later" do
+    # Numbers we named first, or whose earlier NexusForever name our code uses, keep our atom;
+    # NexusForever's current name resolves to the same number.
+    @kept [
+      {0x007E, :server_item_modified, :server_item_trade_partners},
+      {0x014C, :client_repair_items, :client_item_repair},
+      {0x014D, :server_repair_completed, :server_item_repair_completed},
+      {0x01A7, :server_item_durability_update, :server_item_durability},
+      {0x0129, :server_unlock_mount, :server_unlock_mount_notification},
+      {0x015E, :client_item_use_loot_bag, :client_item_loot},
+      {0x0635, :server0635, :bi0635}
+    ]
+
+    test "keep our atom for the number" do
+      for {value, ours, _theirs} <- @kept do
+        assert Opcode.from_integer(value) == {:ok, ours}
+        assert Opcode.to_integer(ours) == value
+      end
+    end
+
+    test "resolve to our atom" do
+      for {value, ours, theirs} <- @kept do
+        assert Opcode.canonical(theirs) == ours
+        assert Opcode.to_integer(theirs) == value
+      end
+
+      assert Opcode.to_integer(:client_unknown_0x0635) == 0x0635
+      refute :server_item_trade_partners in Opcode.all()
+      assert :server_item_modified in Opcode.all()
+    end
+  end
 end

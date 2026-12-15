@@ -2490,8 +2490,13 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp do_objective(s, quest, objective, index, {:kill, ids}),
     do: kill_for(s, quest, objective, index, ids)
 
-  defp do_objective(s, quest, objective, index, {:activate, ids}),
-    do: use_for(s, quest, objective, index, ids, :activate)
+  # Units that count only in the order the objective's text gives (ObjectiveRules.activation_order/1,
+  # Bug Zapper 6891): `ids` is that order (Knowledge.plan/1); each is used once, in turn.
+  defp do_objective(s, quest, objective, index, {:activate, ids}) do
+    if ObjectiveRules.activation_order(objective) == ids,
+      do: use_in_order(s, quest, objective, index, ids),
+      else: use_for(s, quest, objective, index, ids, :activate)
+  end
 
   # The units have no activation of their own: use the quest's item on each of them
   # (Knowledge.plan's {:use_item, item_id, ids}, the item a quest-gated objective gets
@@ -3612,6 +3617,49 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   @doc false
   def world_change_pending?, do: Process.get(:day_one_change_world) != nil
+
+  # Rounds of an ordered objective (`use_in_order/5`): a round whose presses were all made credits it;
+  # the second is for a round a press of which went wrong (a unit not found, a cast cut short).
+  @order_rounds 2
+
+  defp use_in_order(s, quest, objective, index, order),
+    do: use_in_order(s, quest, objective, index, order, @order_rounds)
+
+  # One round uses each unit of `order` once, in order (a unit used out of order starts the server's
+  # order again); the objective counts on the last. No unit is marked used: no press but the last moves
+  # the objective, and `use_loop/9` would take the others for misses.
+  defp use_in_order(s, _quest, _objective, _index, _order, 0), do: s
+
+  defp use_in_order(s, quest, objective, index, order, rounds) do
+    needed = BezgelorWorld.Quest.Info.max_progress(objective)
+    progress = progress_of(s, quest.id, index)
+
+    if progress >= needed or dead?(s) do
+      s
+    else
+      s =
+        Enum.reduce_while(order, s, fn creature_id, s ->
+          case usable_target(s, quest, objective, [creature_id], %{}) do
+            {:ok, s, c} ->
+              s = s |> clear_attackers([]) |> approach(c) |> use_unit(c, :activate)
+
+              s =
+                trace(
+                  s,
+                  "use in order #{creature_id} guid #{c.entity.guid} at #{inspect(round_pos(c.entity.position))}"
+                )
+
+              if dead?(s), do: {:halt, s}, else: {:cont, s}
+
+            {:error, s} ->
+              {:halt, trace(s, "use in order: no unit of #{creature_id} found")}
+          end
+        end)
+
+      s = await_credit(s, quest.id, index, progress, @use_credit_ms)
+      use_in_order(s, quest, objective, index, order, rounds - 1)
+    end
+  end
 
   defp use_loop(s, quest, objective, index, ids, how, needed, budget, uses) do
     s = settle_for_credit(s, quest.id, index)

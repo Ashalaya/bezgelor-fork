@@ -43,20 +43,30 @@ defmodule BezgelorWorld.Trade do
   """
   @spec initiate(map(), non_neg_integer()) :: :ok | {:error, term()}
   def initiate(context, target_guid) do
-    if Server.whereis(context.character_id) do
-      {:error, :already_trading}
-    else
-      args = %{
-        trade_id: trade_id(),
-        initiator: Map.take(context, [:character_id, :guid, :name, :connection]),
-        target_guid: target_guid,
-        world: {context.world_id, context.instance_id}
-      }
+    cond do
+      Server.whereis(context.character_id) ->
+        {:error, :already_trading}
 
-      case DynamicSupervisor.start_child(@supervisor, {Server, args}) do
-        {:ok, _pid} -> :ok
-        {:error, reason} -> {:error, reason}
-      end
+      # A shadow-muted player's request goes nowhere, without an answer.
+      BezgelorWorld.Social.Moderation.shadowed?(context.character_id) ->
+        :ok
+
+      true ->
+        start(context, target_guid)
+    end
+  end
+
+  defp start(context, target_guid) do
+    args = %{
+      trade_id: trade_id(),
+      initiator: Map.take(context, [:character_id, :guid, :name, :connection]),
+      target_guid: target_guid,
+      world: {context.world_id, context.instance_id}
+    }
+
+    case DynamicSupervisor.start_child(@supervisor, {Server, args}) do
+      {:ok, _pid} -> :ok
+      {:error, reason} -> {:error, reason}
     end
   end
 
