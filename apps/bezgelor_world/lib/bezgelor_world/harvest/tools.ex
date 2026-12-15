@@ -83,19 +83,21 @@ defmodule BezgelorWorld.Harvest.Tools do
   def node_pulse?(_victim, _attacker, _spell4_id), do: false
 
   @doc """
-  The health a tool's pulse takes its share of: the node kind's base health at
-  the node's level (Creature2 with its level, archetype, difficulty and tier,
-  `BezgelorWorld.CreatureProperties`), not the spawn's own. Retail nodes of one
-  kind spawn with 2-4 times a step of health (bigger rocks give more chunks),
-  yet a pulse of one tool takes the same amount off each: an Iron Node at level
-  10 has a base of about 2530, so a Novice pulse (15%) lands about 380, as
-  retail did (383-410 a pulse on Iron of any size). Nil when the creature has
-  no base health; the pulse then takes its share of the node's own.
+  The health a tool's pulse takes its share of: the node kind's BaseHealth row
+  at the node's level (Creature2 with its level, archetype, difficulty and
+  tier, without Stamina: `BezgelorWorld.CreatureProperties.base_health_row/2`),
+  not the spawn's own. Retail nodes of one kind spawn with 2-4 times a step of
+  health (bigger rocks give more chunks), yet a pulse of one tool takes the same
+  amount off each: an Iron Node at level 10 has a BaseHealth row of about 2530,
+  so a Novice pulse (15%) lands about 380, near retail's 383-410 a pulse on Iron
+  of any size (with Stamina, 3083, it would be 462). Which value retail took is
+  not in the client: designed, the closest. Nil when the creature has none; the
+  pulse then takes its share of the node's own.
   """
   @spec base_health(map()) :: pos_integer() | nil
   def base_health(%{creature_id: id} = node) when is_integer(id) do
-    case BezgelorWorld.CreatureProperties.max_health(id, Map.get(node, :level) || 1) do
-      n when is_integer(n) and n > 0 -> n
+    case BezgelorWorld.CreatureProperties.base_health_row(id, Map.get(node, :level) || 1) do
+      n when is_number(n) and n > 0 -> round(n)
       _ -> nil
     end
   rescue

@@ -10261,7 +10261,7 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   pulses (first at 500 ms, then every second) each take 15 / 18 / 20 / 22 /
   25% of health by tool tier, of the node kind's base health at its level
   (Creature2 with CreatureLevel, archetype, difficulty and tier: an Iron Node at
-  level 10 has about 2530, so a Novice pulse lands about 380), not of the
+  level 10 has a BaseHealth row of about 2530, without Stamina, so a Novice pulse lands about 380), not of the
   spawn's own (retail nodes of one kind spawn with 2-4 steps of health and a
   bigger one took more pulses of the same size: about 383-410 on Iron of any
   size, a community tester's retail readings, 2026-12-15), the same for pickaxe,

@@ -107,6 +107,13 @@ defmodule BezgelorWorld.CreatureProperties do
 
   def property(creature_id, level, property), do: raw_property(creature_id, level, property)
 
+  @doc """
+  The BaseHealth row of a Creature2 id at a level (CreatureLevel x archetype x difficulty x tier),
+  without its Stamina's health (`max_health/2` adds that).
+  """
+  @spec base_health_row(non_neg_integer(), non_neg_integer()) :: float()
+  def base_health_row(creature_id, level), do: raw_property(creature_id, level, @base_health)
+
   defp raw_property(creature_id, level, property) do
     case own(property, overrides(creature_id)) do
       nil ->

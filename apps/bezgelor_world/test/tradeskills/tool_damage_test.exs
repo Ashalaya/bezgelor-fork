@@ -87,7 +87,8 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
 
     refute Map.has_key?(d, :multi_hit)
 
-    assert {:hit, %{adjusted_damage: 357}} =
+    # (The highest roll is 102%: the calculator's random draws low..high - 1.)
+    assert {:hit, %{adjusted_damage: 353}} =
              DamageCalculator.calculate(plain, node, effect, exact: true, rolls: true, random: high)
 
     assert {:hit, %{adjusted_damage: crit, combat_result: 3, multi_hit: multi}} =
@@ -99,8 +100,9 @@ defmodule BezgelorWorld.Tradeskills.ToolDamageTest do
 
   test "an iron node's base health puts a Novice pulse near retail's 383-410" do
     base = Tools.base_health(%{creature_id: @iron_node, level: 10})
-    assert base in 2400..2800
-    assert round(base * 0.15) in 360..420
+    # The BaseHealth row (2777.49 at level 10 x the archetype's 0.9109), not with Stamina (3083).
+    assert base in 2500..2560
+    assert round(base * 0.15) in 375..385
     assert Tools.base_health(%{creature_id: nil}) == nil
   end
 
