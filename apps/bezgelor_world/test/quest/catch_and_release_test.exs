@@ -29,6 +29,8 @@ defmodule BezgelorWorld.Quest.CatchAndReleaseTest do
   @saved_default 30_791
   # Report 314's player.
   @reporter {1384.1, -916.8, -2911.7}
+  # A release is cast in WorldZone 2517 or 1584 (the spell's caster prerequisite 11700, type 26).
+  @safe_place 2_517
 
   setup do
     id = 71_000 + System.unique_integer([:positive])
@@ -98,7 +100,7 @@ defmodule BezgelorWorld.Quest.CatchAndReleaseTest do
 
   test "the release ability credits every release, not only the first", %{id: id, zone: zone} do
     save(id, [5, 0, 0])
-    guid = enter(zone, connection(), id: id, position: @reporter, character: [level: 6])
+    guid = enter(zone, connection(), id: id, position: @reporter, character: [level: 6, world_zone_id: @safe_place])
     collect_packets(200)
 
     for n <- 1..5 do
@@ -126,7 +128,7 @@ defmodule BezgelorWorld.Quest.CatchAndReleaseTest do
     zone: zone
   } do
     save(id, [4, 0, 0])
-    guid = enter(zone, connection(), id: id, position: @reporter, character: [level: 6])
+    guid = enter(zone, connection(), id: id, position: @reporter, character: [level: 6, world_zone_id: @safe_place])
     collect_packets(200)
 
     [caught | _] = critters(zone)
@@ -171,7 +173,7 @@ defmodule BezgelorWorld.Quest.CatchAndReleaseTest do
 
   test "a release with no caught critter to go by brings the Saved Jabbit", %{id: id, zone: zone} do
     save(id, [5, 0, 0])
-    guid = enter(zone, connection(), id: id, position: @reporter, character: [level: 6])
+    guid = enter(zone, connection(), id: id, position: @reporter, character: [level: 6, world_zone_id: @safe_place])
     collect_packets(200)
 
     Instance.cast_objective_ability(zone, guid, %{

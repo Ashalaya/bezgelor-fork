@@ -195,11 +195,11 @@ defmodule BezgelorWorld.Quest.SylvanTestOfSpiritTest do
       # Its ActionBarSet: Sense, Dig and Jump Hover on the player's bar.
       assert Enum.any?(collect_packets(300), &match?({:server_show_action_bar, _}, &1))
 
-      # Sense, the bar's first button (slot 0, index 0), casts and does the Sense step; its
+      # Sense, the first button of the floating bar (slot 7, index 0), casts and does the Sense step; its
       # SummonCreature row for the first open dig puts that dig's Scent Trail unit (33496).
       assert :cast ==
                Instance.bar_button(zone, guid, %{
-                 set: 0,
+                 set: 7,
                  index: 0,
                  target: 0,
                  position: @yaenna_at,
