@@ -508,6 +508,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
         put_in(state, [:player_info, guid, :settler_depot], unit_id)
         |> tap(fn _ ->
+          # Every group's state first (built or not), so the window opens on it.
+          for hub_id <- groups |> Enum.map(& &1.pathSettlerHubId) |> Enum.uniq(),
+              do: send_to(info, status_list(h, hub_id))
+
           send_to(info, %W.ServerPathSettlerBuildInvoke{
             settler_hub_unit_id: unit_id,
             path_settler_improvement_group_ids: ids
@@ -712,12 +716,41 @@ defmodule BezgelorWorld.Zone.PathHooks do
     }
   end
 
-  defp status(group, standing) do
-    %{
+  # A group's state for the client. The client never sets a group's tier itself: its object
+  # (WildStar64.exe 0x140492ef0, built at load) leaves the tier unset and only these messages
+  # write it (0x140618400, 0x1406187e0). Its "none" is -1 (SettlerImprovement:GetImprovements,
+  # 0x140681e58, 0x140682053), so a group with no improvement standing is sent as -1; else the
+  # build window takes tier 0 as active and shows its button blank (no time left).
+  @no_tier 0xFFFF_FFFF
+
+  defp status(group, %{expires_at: at} = standing) do
+    if at > now(),
+      do: %{
+        path_settler_improvement_group_id: group.id,
+        tier: standing.tier,
+        remaining_time_ms: at - now(),
+        bundle_count: standing.bundles
+      },
+      else: status(group, nil)
+  end
+
+  defp status(group, _none),
+    do: %{
       path_settler_improvement_group_id: group.id,
-      tier: standing.tier,
-      remaining_time_ms: max(standing.expires_at - now(), 0),
-      bundle_count: standing.bundles
+      tier: @no_tier,
+      remaining_time_ms: 0,
+      bundle_count: 0
+    }
+
+  # Every improvement group of a hub, built or not.
+  defp status_list(h, hub_id) do
+    %W.ServerPathSettlerBuildStatusList{
+      path_settler_hub_id: hub_id,
+      statuses:
+        for(
+          g <- PathData.improvement_groups(hub_id),
+          do: status(g, h.settler.improvements[g.id])
+        )
     }
   end
 
@@ -736,20 +769,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
     h = hooks(state)
 
     for row <- PathData.episode_missions(episode, Map.get(info.character, :faction_id)),
-        row.pathMissionTypeEnum == Settler.hub_type() do
-      statuses =
-        for g <- PathData.improvement_groups(row.objectId),
-            standing = h.settler.improvements[g.id],
-            standing.expires_at > now(),
-            do: status(g, standing)
-
-      if statuses != [],
-        do:
-          send_to(state.player_info[guid], %W.ServerPathSettlerBuildStatusList{
-            path_settler_hub_id: row.objectId,
-            statuses: statuses
-          })
-    end
+        row.pathMissionTypeEnum == Settler.hub_type(),
+        PathData.improvement_groups(row.objectId) != [],
+        do: send_to(state.player_info[guid], status_list(h, row.objectId))
 
     :ok
   end
@@ -1508,6 +1530,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
     for {id, _} <- expired, do: Logger.info("[Path] Settler improvement #{id} expired")
     state = put(state, %{h | settler: %{h.settler | improvements: Map.new(standing)}})
     state = Enum.reduce(expired, state, fn {id, _}, state -> take_down_structure(state, id) end)
+
+    # The client keeps a group's tier until told otherwise: an ended improvement is "none" again.
+    for {id, _} <- expired,
+        %{} = group <- [PathData.row(:improvement_group, id)],
+        do: broadcast_status(state, group, nil)
 
     if due?(h.settler.next_pulse, now) and standing != [] do
       h = hooks(state)
