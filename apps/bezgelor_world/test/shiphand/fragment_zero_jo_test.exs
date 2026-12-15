@@ -107,9 +107,9 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroJoTest do
       await_status(zone, @event, 4421, :succeeded, 5_000)
     end
 
-    test "control: the other searches keep their places; only 4421 is done by its zone" do
+    test "control: the other searches keep their places; only 4421 and 4420 (the Biomatics Chamber 4622) are done by their zones" do
       d = BezgelorWorld.PublicEvent.Definitions.get(@event)
-      assert d.enter_zones == %{4421 => @incubation_complex}
+      assert d.enter_zones == %{4421 => @incubation_complex, 4420 => 4622}
       assert Enum.sort(d.enter) == [4397, 4420, 4421, 4443, 4447]
     end
   end

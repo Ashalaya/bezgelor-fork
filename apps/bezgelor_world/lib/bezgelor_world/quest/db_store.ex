@@ -49,8 +49,18 @@ defmodule BezgelorWorld.Quest.DbStore do
         |> put_checklist(entries)
       end
 
+    # Taking a repeatable quest again keeps its history. Don't let the old completion
+    # overwrite the new Accepted or Achieved attempt when QuestLog.new/1 indexes by id.
+    retaken =
+      for %{id: id, state: state} <- active,
+          state in [1, 2],
+          {:ok, info} <- [BezgelorWorld.Quest.Info.get(id)],
+          BezgelorWorld.Quest.Info.take_again?(info),
+          into: MapSet.new(),
+          do: id
+
     completed =
-      for history <- Quests.get_history(character_id) do
+      for history <- Quests.get_history(character_id), history.quest_id not in retaken do
         completed_at = history.last_completion || history.completed_at
 
         reset =

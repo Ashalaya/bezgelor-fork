@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.BugReport.Reports do
   @moduledoc """
-  Filing a bug report (docs/design/bug-reports.md): the one place that both doors, the `/c bug`
-  conversation and the client's Report a Bug window, go through.
+  Filing a bug report (docs/design/bug-reports.md) from the Field Kit, the `/c bug`
+  conversation or the client's Report a Bug window.
 
   `file/3` checks the rate limit, captures the context (`BezgelorWorld.BugReport.Context`),
   stores the report (`BezgelorDb.BugReports`), emits `bug.reported` and logs it. It never calls
@@ -89,7 +89,7 @@ defmodule BezgelorWorld.BugReport.Reports do
   File a report for the player whose connection session is `session`.
 
   `attrs` (atom keys): `:source` (`"chat"`, `"client_window"` or `"field_kit"`), `:area`, `:issue`,
-  `:subcategory_id`, `:quest_id`, `:target_creature_id`, `:ability_id`, `:description`; for a
+  `:subcategory_id`, `:quest_id`, `:challenge_id`, `:target_creature_id`, `:ability_id`, `:description`. For a
   report started from a quest, `:origin` (`"tracker"`, `"why"`), `:objective` (the step, 0-based)
   and `:why` (the "why" answer's lines), kept in the context under `"tracker"`.
   Returns `{:ok, report}` or `{:error, :too_soon | :rate_limited | :empty | :too_long | :no_account}`.
@@ -264,7 +264,15 @@ defmodule BezgelorWorld.BugReport.Reports do
   end
 
   defp store(session, attrs, source, description, opts) do
-    context = Keyword.get_lazy(opts, :context, fn -> Context.capture(session, quest_id: attrs[:quest_id], ability_id: attrs[:ability_id]) end)
+    context =
+      Keyword.get_lazy(opts, :context, fn ->
+        Context.capture(session,
+          quest_id: attrs[:quest_id],
+          challenge_id: attrs[:challenge_id],
+          ability_id: attrs[:ability_id]
+        )
+      end)
+
     context = with_tracker(context, attrs)
 
     row = %{

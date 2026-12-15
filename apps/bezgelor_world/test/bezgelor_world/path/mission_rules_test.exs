@@ -156,10 +156,43 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       running = %{plan: plan, participants: MapSet.new([7]), wave: 1, mode: :active, started_at: 0, next_wave_at: 30_000, done: false}
       ctx = BezgelorWorld.Script.Context.new(%{zone_id: 51, instance_id: 0}, {:path_holdout, 256}, nil, running, %{beacon: 99}, %{}, 10_000)
 
-      assert [{:packet, 7, %BezgelorProtocol.Packets.World.ServerPathSoldierHoldoutStatus{path_soldier_event_id: 26, wave_index: 1}}] =
+      assert [{:packet, 7, %BezgelorProtocol.Packets.World.ServerPathSoldierHoldoutStatus{path_soldier_event_id: 26, wave_index: 0}}] =
                BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
 
       assert BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, %{ctx | state: %{running | done: true}}) == :ok
+    end
+
+    # GitHub #1823 (Death from Below, 663) and #1501 (Fire in the Sky): the client keeps the status's
+    # `delay_time` as time already run (WildStar64.exe 0x1406163a0, 0x140682f40), so a timed holdout's
+    # window showed maxEventTime less the time to the next wave, restarting at each wave, apart from
+    # the real end. `wave_index` is the last released wave's index from 0 (0x140616cf0).
+    test "the status gives a timed holdout's time run since its start, so its window reaches zero at the end" do
+      plan = PathData.holdout(663)
+      assert Holdout.timed?(plan) and plan.max_event_time == 180_000
+
+      # Wave 2 of 3 released at 40 s; the beacon pressed again at 45 s.
+      running = %{plan: plan, participants: MapSet.new([7]), wave: 2, mode: :active, started_at: 0, wave_at: 40_000, next_wave_at: 75_000, done: false}
+      ctx = BezgelorWorld.Script.Context.new(%{zone_id: 51, instance_id: 0}, {:path_holdout, 663}, nil, running, %{beacon: 99}, %{}, 45_000)
+
+      assert [{:packet, 7, %BezgelorProtocol.Packets.World.ServerPathSoldierHoldoutStatus{} = status}] =
+               BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
+
+      assert {status.delay_time, status.wave_index} == {45_000, 1}
+      # The client's window: maxEventTime - (delay_time + time since receipt) is 0 at 180 s.
+      assert plan.max_event_time - (status.delay_time + (180_000 - 45_000)) == 0
+    end
+
+    test "the status gives another holdout's time run since its last wave" do
+      plan = PathData.holdout(256)
+      refute Holdout.timed?(plan)
+
+      running = %{plan: plan, participants: MapSet.new([7]), wave: 1, mode: :active, started_at: 0, wave_at: 30_000, next_wave_at: 60_000, done: false}
+      ctx = BezgelorWorld.Script.Context.new(%{zone_id: 51, instance_id: 0}, {:path_holdout, 256}, nil, running, %{beacon: 99}, %{}, 40_000)
+
+      assert [{:packet, 7, %BezgelorProtocol.Packets.World.ServerPathSoldierHoldoutStatus{} = status}] =
+               BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
+
+      assert {status.delay_time, status.wave_index, status.start_time_offset} == {10_000, 0, 40_000}
     end
 
     test "waves appear on a ring around the holdout" do

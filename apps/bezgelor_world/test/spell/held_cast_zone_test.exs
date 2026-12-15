@@ -225,6 +225,40 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
     assert get_in(zone_state(zone).player_info, [guid, :mount])
   end
 
+  # Flak Cannon (Engineer): the press (Spell4Base 25623, 41426) is instant and proxies its
+  # channel (41090: 2500 ms, a pulse every 500 ms); the press's global cooldown is 1250 ms.
+  @flak_cannon 25_623
+  @flak_channel 41_090
+
+  defp flak_channels(zone, guid) do
+    caster = get_in(zone_state(zone).player_info, [guid, :caster])
+    Enum.count(caster.pending, fn {_id, cast} -> cast.spell4.id == @flak_channel end)
+  end
+
+  # #1568, #1506: each repeat after the global cooldown started a second channel beside the first.
+  test "a held Flak Cannon key runs one channel at a time", %{zone: zone} do
+    engineer = enter_player(zone, 82, class: 2, level: 10)
+    collect(300)
+
+    Instance.cast_spell(
+      zone,
+      engineer,
+      %{@request | spell4_base_id: @flak_cannon} |> Map.put(:hold, true)
+    )
+
+    # Two and a half channels' time, looked at every 100 ms.
+    counts =
+      for _ <- 1..60 do
+        Process.sleep(100)
+        flak_channels(zone, engineer)
+      end
+
+    Instance.release_spell(zone, engineer, @flak_cannon)
+    assert Enum.max(counts) == 1, inspect(counts)
+    # The key went on casting: a channel ran again after the first.
+    assert Enum.count(Enum.chunk_by(counts, &(&1 > 0)), &(hd(&1) > 0)) >= 2, inspect(counts)
+  end
+
   # The sprint key (Zone.Mobility's state.key): down after a press, up after letting go.
   defp sprint_key_down?(zone, guid),
     do: get_in(zone_state(zone).player_info, [guid, :mobility, :key]) == true

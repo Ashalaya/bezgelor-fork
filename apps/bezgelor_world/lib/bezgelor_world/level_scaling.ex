@@ -1,0 +1,109 @@
+defmodule BezgelorWorld.LevelScaling do
+  @moduledoc """
+  A player's effective level: the level it is scaled down to (rally in a
+  lower-level instance, mentoring a lower-level group member).
+
+  The zone keeps it in the player's info as `:effective_level` (absent: not
+  scaled). It lasts as long as that info: leaving the zone, a relog or a world
+  change ends it. While it is set:
+
+    * the base properties are those of the effective level
+      (`BezgelorWorld.Spell.PlayerProperties.for_character/3`);
+    * equipped items count at most at the effective level as their power
+      level (`BezgelorWorld.ItemProperties.sum/2`; retail clamped rallied gear
+      to the bracket's maximum level, patch notes of 2015-09-29);
+    * the player's unit carries it as `:combat_level`, which the damage,
+      rating and CC formulas read instead of `:level`
+      (`BezgelorWorld.Spell.DamageCalculator`, `BezgelorWorld.Spell.CcResilience`);
+    * the client is told in Stat 11 (MentorLevel in NexusForever). Checked in
+      the client: 10 on a level 50 player gives `GetBasicStats().nEffectiveLevel`
+      10, `GetLevel()` 10 and `IsMentoring()` true; 0 clears it.
+
+  Rally: a normal-difficulty instance created with the rally option (the
+  portal dialog's "Rally to Group Level", and every normal dungeon and
+  adventure the Group Finder makes, as retail is remembered to have done; no
+  patch note says so) scales each player above
+  its level down to it on entry (`rally_level/2`).
+
+  Mentoring: a group member mentoring a lower-level one (`GroupLib.AcceptMentoring`,
+  BezgelorWorld.Group.Core.mentor/4) plays at the mentee's level until either ends it,
+  leaves the group or logs out (`BezgelorWorld.Zone.Instance.set_mentor_level/3`; in a
+  rallied run the lower of the two).
+
+  The real level stays for everything else: experience, quests, rewards,
+  ability and AMP unlocks, portal level checks.
+
+  Open questions:
+
+    * Kill experience uses the real level (`BezgelorWorld.KillExperience`), so a
+      player rallied well below its level earns no XP for foes its client
+      shows at its effective level. How
+      retail awarded XP while rallied is not documented in the patch notes; to
+      be confirmed.
+    * A mentee who levels up while mentored doesn't raise its mentor's level, and
+      the client's "too far apart" countdown (ServerGroupMentorLeftAOI, 0x43A) isn't
+      sent: mentoring lasts across distance and zones.
+    * Out of range of the mentee the client still offers Mentor in the group
+      menu, but sends nothing (`GroupLib.AcceptMentoring` needs the mentee's unit),
+      so nothing happens and no error is shown. A message telling the player to
+      move closer would help; it would have to come from the client side.
+    * The equipped items' EffectiveItemLevel the client averages for
+      `Unit:GetEffectiveItemLevel` (character sheet, Group Finder) still shows
+      the unscaled item levels; the server would have to send the equipped
+      items again.
+  """
+
+  @doc """
+  The level a player plays at: its effective level when scaled, otherwise its
+  real level. `info` is the zone's player info (`:character`, `:effective_level`).
+  """
+  @spec level(map()) :: pos_integer()
+  def level(info) do
+    real = real_level(info)
+
+    case Map.get(info, :effective_level) do
+      level when is_integer(level) and level >= 1 and level < real -> level
+      _ -> real
+    end
+  end
+
+  @doc "The effective level when the player is scaled, otherwise nil."
+  @spec effective_level(map()) :: pos_integer() | nil
+  def effective_level(info) do
+    level = level(info)
+    if level < real_level(info), do: level
+  end
+
+  @doc """
+  The effective level to keep for a request: nil (not scaled) for 0 or a
+  level at or above the real one, which scaling can't raise.
+  """
+  @spec normalize(integer(), pos_integer()) :: pos_integer() | nil
+  def normalize(level, real) when is_integer(level) and level >= 1 and level < real, do: level
+  def normalize(_level, _real), do: nil
+
+  @doc """
+  The level a rallied instance scales its players to: the instance's level
+  (`BezgelorWorld.Instances.Rules.scaling_level/1`, the ScalingLevel its portal
+  dialog shows) for a normal run created with `rally`, otherwise nil. `instance`
+  is the zone's instance data (`%{difficulty, rally}`), nil in the open world.
+  """
+  @spec rally_level(map() | nil, non_neg_integer()) :: pos_integer() | nil
+  def rally_level(%{rally: true} = instance, world_id) do
+    with 0 <- Map.get(instance, :difficulty, 0),
+         level when is_integer(level) and level >= 1 <-
+           BezgelorWorld.Instances.Rules.scaling_level(world_id) do
+      level
+    else
+      _ -> nil
+    end
+  end
+
+  def rally_level(_instance, _world_id), do: nil
+
+  @doc "Whether the Group Finder rallies a run: normal dungeons and adventures (retail)."
+  @spec group_finder_rally?(atom(), non_neg_integer()) :: boolean()
+  def group_finder_rally?(kind, difficulty), do: difficulty == 0 and kind in [:dungeon, :adventure]
+
+  defp real_level(info), do: max(info |> Map.get(:character, %{}) |> Map.get(:level) || 1, 1)
+end

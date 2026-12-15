@@ -159,4 +159,15 @@ defmodule BezgelorWorld.Spell.TelegraphRowsTest do
 
     assert repeats == []
   end
+
+  describe "once_per_unit?/1" do
+    test "Evil Eye hits a unit once however many of its three drawn rows hold it" do
+      assert TelegraphRows.once_per_unit?(56_490)
+    end
+
+    test "other spells keep one hit per hit area (Gamma Rays' lanes), and no spell is fine" do
+      refute TelegraphRows.once_per_unit?(29_874)
+      refute TelegraphRows.once_per_unit?(nil)
+    end
+  end
 end

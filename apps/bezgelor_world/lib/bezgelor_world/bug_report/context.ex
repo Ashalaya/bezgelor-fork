@@ -12,6 +12,7 @@ defmodule BezgelorWorld.BugReport.Context do
   | `position` | x, y, z |
   | `server` | client build, server version, git commit when known |
   | `quest` | the chosen quest: id, title, state, objectives with progress (nil if none chosen) |
+  | `challenge` | the chosen challenge's id, title and server state at submission (nil if none chosen) |
   | `target` | the current target: GUID, kind, ids and, for a creature, its state |
   | `recent_casts` | the last casts: seconds ago, ability id and name, target GUID |
   | `events` | game events of this character from the 60 seconds before (`Bezgelor.Events`) |
@@ -35,7 +36,7 @@ defmodule BezgelorWorld.BugReport.Context do
 
   alias BezgelorCore.{AI, Entity}
   alias BezgelorData.Store
-  alias BezgelorWorld.BugReport.{Activity, LogBuffer}
+  alias BezgelorWorld.BugReport.{Activity, Challenges, LogBuffer}
   alias BezgelorWorld.Quest.{Info, QuestLog}
   alias BezgelorWorld.Quest.Store, as: QuestStore
   alias BezgelorWorld.Zone.Instance
@@ -72,7 +73,7 @@ defmodule BezgelorWorld.BugReport.Context do
 
   @doc """
   Capture the context of the player whose connection session is `session` (the connection's
-  `session_data`). `opts`: `:quest_id` (the quest the report is about), `:ability_id`.
+  `session_data`). `opts`: `:quest_id`, `:challenge_id`, `:ability_id`.
   """
   @spec capture(map(), keyword()) :: map()
   def capture(session, opts \\ []) do
@@ -93,6 +94,7 @@ defmodule BezgelorWorld.BugReport.Context do
       "position" => position(session, player),
       "server" => server_info(),
       "quest" => quest_info(character_id, Keyword.get(opts, :quest_id)),
+      "challenge" => Challenges.capture(session, Keyword.get(opts, :challenge_id)),
       "target" => target_info(activity, player, lookup, creature_lookup),
       "recent_casts" => casts(activity, now),
       "events" => events(character_id, now),
