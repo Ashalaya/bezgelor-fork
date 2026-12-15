@@ -348,8 +348,27 @@ defmodule BezgelorWorld.Zone.Creatures do
   # opened by the Platform Control Panel, BezgelorWorld.Scripts.ElderVaultDoor), and Crimson Isle's Exo-Lab 22
   # Dreg Room Door (33410, opened by its keypad and inner panel, BezgelorWorld.Scripts.ExoLab22Door), and the
   # Unstable Ground of Flamedancer Enclave (36236, "A Great Discovery", opened by its own activation,
-  # BezgelorWorld.Scripts.UnstableGround).
-  @scripted_doors [10_772, 11_276, 16_799, 17_462, 18_671, 20_359, 31_974, 33_410, 33_455, 36_236, 48_216, 59_086]
+  # BezgelorWorld.Scripts.UnstableGround), and the cracked floors of Deradune's Lost Caverns (23263, 23715, 23716,
+  # 23717: the Explorer door entrances of type 2 that are Door units, opened by an Explorer's use,
+  # BezgelorWorld.Scripts.ExplorerSurfaceDoors).
+  @scripted_doors [
+    10_772,
+    11_276,
+    16_799,
+    17_462,
+    18_671,
+    20_359,
+    23_263,
+    23_715,
+    23_716,
+    23_717,
+    31_974,
+    33_410,
+    33_455,
+    36_236,
+    48_216,
+    59_086
+  ]
   # A door nothing opens but a quest: no activate spell, no script, and a Creature2 AnimState
   # prerequisite that reads the quest log only (`VisibilityGates.quest_gate?/1`). The client's data
   # says the door is open for a player in that quest state; a door's StandState is one for all who

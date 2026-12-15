@@ -8239,6 +8239,26 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   position is the step's marker. Status: derived. Where: `designed_spawns.json`, `objective_teleports.json`,
   `VisibilityGates`, `Zone.HarmoniousPortalTest` (`test/bezgelor_world/zone/harmonious_portal_test.exs`). The first
   gate, the step itself, hid the portal on arrival (review of bez-933); the quest-held gate replaced it.
+- **The Lost Caverns floors: an Explorer opens a type 2 Explorer door in place** (2026-12-14, issue 1059, player
+  report 1330: the cracked stone floor of Deadwind Hollow, Deradune, cannot be opened). The client's
+  PathExplorerDoorEntrance table gives each entrance a door type. For a surface entrance of type 2, WildStar64.exe
+  0x140722830 offers the ExplorerDoor click (InteractionType 2) to an Explorer only while the unit's stand state is
+  State0 (shut) or none; a type 1 entrance is offered in any state, and a Door unit the table does not name gets the
+  plain Door click. So a type 2 entrance is a door the Explorer opens. Four rows have a type 2 surface entrance that
+  is a Door unit (CreationTypeEnum 4): the "Unstable Ground" floors of mission 897, "EXPLORATION: The Lost Caverns"
+  (Creature2 23263, 23715, 23716, 23717; rows 24, 38, 39, 40), captured as object spawns of entity type 4 on map props
+  (23717 on 1071564, 1.6 m from the report). They have no activate spell and `prerequisiteIdAnimState` 2967 (the
+  Explorer path). The zone loader skipped every door, so the client kept its closed floor. `Zone.Creatures` now
+  spawns them shut (`@scripted_doors`) and `Scripts.ExplorerSurfaceDoors` opens a floor (StandState State1) when an
+  Explorer uses it; another path's use does nothing. The use also completes the door mission
+  (`Path.Explorer.door_targets/1`). **Our choice**: a floor stays open 60 s (`open_ms/0`), renewed by every use, as
+  the Explorer Door of First Strike Mine, then shuts; everyone nearby sees it open. **Not known**: what lies under a
+  floor. The cavern's units stand about 170 m lower, and the inside exit paired with 23717 (23720) is 350 m away;
+  whether retail's script also moved the player in, and where, is not in the tables. The inside exits 23718, 23264
+  and 23720 still move nobody (rows 24, 38, 40 fail the generator's surface-marker check); the Bloodfire exit 23719
+  (spell 34511, a teleport) leads out. Status: designed (the timer); that the floor opens for an Explorer is read
+  from the client's code, not yet tried in a client. Where: `Zone.Creatures`, `Scripts.ExplorerSurfaceDoors`,
+  `Scripts.ExplorerSurfaceDoorsTest`.
 - **Objective teleports: Explorer doors with a prompt and no activate spell** (2026-12-10, issue 922; generator rule
   `explorer_door`, `pressable/1`). The rule of 2026-12-02 wrote a pair only when both units had an activate spell,
   so nine rows were never written (rows 4, 5, 14, 45, 47, 57, 58, 79, 82: 18 units, the Necrohive Entrance 26655
