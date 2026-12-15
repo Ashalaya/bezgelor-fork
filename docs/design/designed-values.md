@@ -6831,6 +6831,61 @@ is the instance (kind micro), `BezgelorWorld.Scripts.DustStalker` its script.
   used. Nothing in the client tables gives its length or its effect; the quest
   is completed by the three objectives alone. Status: not done.
 
+## Research Station Tideborn (quest 6734, "Knock Knock", #996)
+
+The Dominion quest "Knock Knock" (Ellevar, level 12) sends the player into the
+Eldan tower of Research Station Tideborn. The inside of the tower is a map of its
+own, World 2161 (`Map/Q6734Micro`, World type 10, WorldZone 1979): the kill of
+Tideborn Cortex Prime (QuestObjective 10438) has its marker there (WorldLocation2
+24571), and so does the quest's receiver location (24691). The quest's teleport
+spell (Spell4 38374, "Q6734 Teleport") is a Teleport to WorldLocation2 23754 in
+that map. In Ellevar the "Q6734 Outside Teleporter" (Creature2 59571, a Simple
+object with no activate spell) is captured behind the tower door (30885) on the
+marker of "Enter the Eldan Tower" (26954), and plays its lit look
+(AP_State1_Idle) only under Prerequisite 13048, QuestState of 6734 not 0. The
+door has no activate spell; its only gate is its AnimState prerequisite, 13048
+too. No table links the pad to the spell or the map, and none of it was built:
+the door stayed the map's shut prop and the Cortex Prime and the receiver were
+guessed beside the quest giver, behind the tower wall (player reports 210, 222,
+1219, 1220). `apps/bezgelor_data/priv/data/instances/research-station-tideborn.json`
+is the instance (kind micro).
+
+- **The tower door (30885) is spawned open, for everyone.** Basis: the door's
+  only gate is a quest prerequisite (Knock Knock taken), with no activate spell
+  and nothing in the data that shuts it again; a door's StandState is one for all
+  who see it, so it cannot be open for one player and shut for another. Rule
+  (`Zone.Creatures`): a door with no activate spell and no script whose AnimState
+  prerequisite reads the quest log only is spawned open; it is the one such door
+  of the captures. A player without the quest finds the teleporter behind it dim
+  and unused. Status: designed (retail probably showed it open only to players
+  with the quest).
+- **Stepping onto the lit Outside Teleporter (59571) takes the player into the
+  tower, onto WorldLocation2 23754; stepping onto the Eldan Teleporter inside
+  (34604) takes the player out, to where they came in.** Basis: the pad stands
+  on the marker of the step that enters the tower and is lit only with the
+  quest; the quest's own teleport spell lands on 23754. An object with no
+  activate spell that the instance data lists as an entrance or exit is a
+  walk-in pad (`Zone.PortalPads.walk_in?/1`), under the walk-in portals' trigger,
+  re-arming and lit rules; an exit pad is one only inside an instanced map.
+  Status: derived (the way in and its arrival) / designed (walked into, as the
+  Eldan Teleporters are).
+- **The Eldan Teleporter inside (34604) stands on the arrival.** Basis: its one
+  capture is in world 22, 70 m under the tower, not in the tower's map; a far end
+  of an Eldan Teleporter is where its player arrives. A player who arrives on it
+  is not sent back until stepping off and on again. Status: guess.
+- **Tideborn Cortex Prime (30896) stands on 24571 and Corrigan Doon (31899, the
+  receiver) on 24691, each facing as its marker; Lydia Horacos (30160) on 24692,
+  facing Corrigan.** Basis: the objective's marker and the quest's receiver
+  location; 24692 is the map's one marker no table names, 3.6 m from the
+  receiver's and facing it, and the quest's summary has Lydia found inside. No
+  respawn inside the instance. The designed-spawn generator no longer guesses a
+  receiver beside the giver when the quest is done in an instance that spawns it
+  (its receiver location and an objective marker in the instance's map). Status:
+  derived (Cortex Prime, Corrigan) / guess (Lydia).
+- **Not modelled:** Corrigan following the player in and the scene with Lydia
+  that the quest's summary tells. A player whose "Enter the Eldan Tower" was
+  already done walks onto the pad the same way. Status: not done.
+
 ## Combat Training Room (#103)
 
 The four level 6 "Support Training" quests (Healing 10043/10072, Tanking

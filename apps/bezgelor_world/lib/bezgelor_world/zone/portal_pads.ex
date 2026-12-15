@@ -20,9 +20,13 @@ defmodule BezgelorWorld.Zone.PortalPads do
 
   A walk-in portal (`walk_in?/1`) is an InstancePortal object (Creature2 CreationTypeEnum 14)
   with no activate spell and no clickable portal row, whose destination the server knows
-  (`Instances.portal/1`). It fires when the player steps within `radius_of/1` of it (half its
-  unit's hit radius, the centre of the pad), or into one of its further triggers (`triggers_of/1`),
-  under the
+  (`Instances.portal/1`), or any other object with no activate spell that the instance data lists
+  as an entrance or exit (`open_world_portal`, `exit_portal`): a teleporter pad of a quest map such
+  as the "Q6734 Outside Teleporter" (59571, a Simple object) into the tower of Research Station
+  Tideborn (world 2161, #996). An exit is a pad only inside an instanced map (`index/1`): one
+  captured in the open world leads nowhere from there. It fires when the player steps within
+  `radius_of/1` of it (half its unit's hit radius, the centre of the pad), or into one of its
+  further triggers (`triggers_of/1`), under the
   Eldan Teleporters' rule (`Teleporters.step/4`): never for a player first seen inside it
   (arrival, login), armed again once the player has left it by the re-arm margin. A portal the
   player does not see (a quest-state gate, `Zone.VisibilityGates`: the Dominion Tanking
@@ -137,13 +141,16 @@ defmodule BezgelorWorld.Zone.PortalPads do
 
   @doc """
   Is Creature2 `creature_id` an instance portal a player uses by walking into it: an
-  InstancePortal object with no activate spell, whose portal row (if any) is not one the
-  client offers a click for, and whose destination the server knows.
+  InstancePortal object, or an object the instance data lists as an entrance or exit, with no
+  activate spell, whose portal row (if any) is not one the client offers a click for, and whose
+  destination the server knows.
   """
   @spec walk_in?(non_neg_integer()) :: boolean()
   def walk_in?(creature_id) do
     with {:ok, creature} <- Store.get_creature_full(creature_id),
-         @instance_portal <- Map.get(creature, :CreationTypeEnum),
+         true <-
+           Map.get(creature, :CreationTypeEnum) == @instance_portal or
+             Map.has_key?(BezgelorData.Instances.portals(), creature_id),
          true <- no_activate_spell?(creature),
          false <- clickable?(Map.get(creature, :instancePortalId) || 0),
          {:ok, _portal} <- Instances.portal(creature_id) do
@@ -246,7 +253,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
         |> Creatures.list()
         |> Enum.map(& &1.entity.creature_id)
         |> Enum.uniq()
-        |> Enum.filter(&walk_in?/1)
+        |> Enum.filter(&(walk_in?(&1) and leads_out?(&1, creatures.world_id)))
         |> Map.new(&{&1, lit_rule(&1)})
 
       # A portal with further triggers (`triggers_of/1`) is a pad at each; they share the unit's id, so
@@ -270,6 +277,15 @@ defmodule BezgelorWorld.Zone.PortalPads do
   end
 
   def index(_creatures), do: []
+
+  # An exit pad is one only inside an instanced map: the Eldan Teleporter of the Tideborn tower
+  # (34604), the tower's way out, has its one capture in Ellevar, 70 m under the tower.
+  defp leads_out?(creature_id, world_id) do
+    case Instances.portal(creature_id) do
+      {:ok, %{direction: :exit}} -> BezgelorWorld.Instances.Rules.instanced?(world_id)
+      _ -> true
+    end
+  end
 
   @doc """
   The look rule of Creature2 `creature_id` (see "Lit and dim"): its animation priorities

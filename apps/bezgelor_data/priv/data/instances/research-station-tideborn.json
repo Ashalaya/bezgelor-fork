@@ -1,0 +1,138 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written for quest 6734 'Knock Knock' (Ellevar), from the client tables: World 2161 Map/Q6734Micro, WorldZone 1979, WorldLocation2 23754 24571 24691 24692 26954, Creature2 30160 30885 30896 31899 34604 59571, Spell4 38374, Prerequisite 13048, QuestObjective 10437 10438",
+ "slug": "research-station-tideborn",
+ "name": "Research Station Tideborn",
+ "kind": "micro",
+ "level": {
+  "normal_creature_level": 12
+ },
+ "world_id": 2161,
+ "world_asset": "Map/Q6734Micro",
+ "zone_ids": [
+  1979
+ ],
+ "public_event_ids": [],
+ "group_size": {
+  "max": 5,
+  "basis": "a micro instance's default (Instances.Rules); the quest is individual",
+  "provenance": "guess"
+ },
+ "lockout": {
+  "period": "none",
+  "basis": "a quest map: no lockout",
+  "provenance": "guess"
+ },
+ "entrances": [
+  {
+   "kind": "open_world_portal",
+   "label": "Q6734 Outside Teleporter, Research Station Tideborn, Ellevar",
+   "world_id": 22,
+   "creature_id": 59571,
+   "position": [
+    -1981.014,
+    -650.7975,
+    -4177.219
+   ],
+   "dialog": false,
+   "basis": "Creature2 59571 'Ellevar - 3 - Q6734 Outside Teleporter' (Simple object, no activate spell), captured in Ellevar behind the tower door (30885) on WorldLocation2 26954, the marker of QuestObjective 10437 'Enter the Eldan Tower'; its animation priority 00 (AP_State1_Idle) is under Prerequisite 13048 (QuestState of 6734 not 0), so it is lit only while the player has the quest. The quest's own teleport spell (Spell4 38374, 'Q6734 Teleport') lands in world 2161: the pad leads there. No table links the pad to the spell",
+   "provenance": "derived"
+  },
+  {
+   "kind": "start",
+   "label": "Eldan Tower, entry",
+   "world_id": 2161,
+   "world_location_id": 23754,
+   "position": [
+    -0.038,
+    2.417,
+    -9.253
+   ],
+   "yaw": 0.0,
+   "basis": "Spell4 38374 'Activate Spell - Ellevar Tract 3 Tideborn Station - Q6734 Teleport': a Teleport effect (Spell4Effects 82205) to WorldLocation2 23754 (world 2161, zone 1979)",
+   "provenance": "derived"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Eldan Teleporter, inside the tower",
+   "world_id": 2161,
+   "creature_id": 34604,
+   "position": [
+    -0.038,
+    2.417,
+    -9.253
+   ],
+   "dialog": false,
+   "basis": "Creature2 34604 'Eldan Teleporter - Q6734 - Ellevar T3 - E1' (Simple object, no activate spell, the outside pad's display 24966): the quest's other teleporter, the way back out. Its one capture is not in this map (world 22, 70 m under the tower), so it stands on the arrival, as an Eldan Teleporter's far end does (guess)",
+   "provenance": "guess"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "cortex-prime",
+   "label": "Tideborn Cortex Prime",
+   "creature_id": 30896,
+   "position": [
+    -0.421,
+    0.153,
+    -49.054
+   ],
+   "yaw": 179.58,
+   "role": "quest_target",
+   "display_info": 28394,
+   "level": 12,
+   "basis": "Creature2 30896 'Tideborn Cortex Prime - Ellevar T3 - Research Station Tideborn', QuestObjective 10438 'Kill Tideborn Cortex Prime inside Research Station Tideborn', whose marker is WorldLocation2 24571 (world 2161, zone 1979); facing from its quaternion; no spawn in the NexusForever world database",
+   "provenance": "derived"
+  },
+  {
+   "id": "corrigan",
+   "label": "Corrigan Doon",
+   "creature_id": 31899,
+   "position": [
+    0.008,
+    0.153,
+    -39.624
+   ],
+   "yaw": 66.86,
+   "role": "npc",
+   "display_info": 27880,
+   "level": 50,
+   "basis": "Creature2 31899 'Q6734 - Corrigan Doon' (questIdReceive00 6734), at Quest2 6734's receiver location WorldLocation2 24691 (world 2161, zone 1979); facing from its quaternion",
+   "provenance": "derived"
+  },
+  {
+   "id": "lydia",
+   "label": "Lydia Horacos",
+   "creature_id": 30160,
+   "position": [
+    -3.336,
+    0.153,
+    -40.957
+   ],
+   "yaw": -114.63,
+   "role": "npc",
+   "display_info": 26110,
+   "level": 11,
+   "basis": "Creature2 30160 'Lydia Horacos - Ellevar T3 - Research Station Tideborn', whom the quest's summary has found inside. On WorldLocation2 24692, the map's one marker no table names, 3.6 m from the receiver's and facing it (guess)",
+   "provenance": "guess"
+  },
+  {
+   "id": "exit-teleporter",
+   "label": "Eldan Teleporter",
+   "creature_id": 34604,
+   "entity_type": 10,
+   "position": [
+    -0.038,
+    2.417,
+    -9.253
+   ],
+   "yaw": 0.0,
+   "role": "portal",
+   "display_info": 24966,
+   "level": 1,
+   "basis": "the exit portal entrance above (Creature2 34604)",
+   "provenance": "guess"
+  }
+ ],
+ "encounters": []
+}
