@@ -14278,6 +14278,13 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   the 2 m, the anchor's health (its own Creature2
   row at the boss's level) and that a script places the units instead of the crowd-control states themselves. Where:
   `Scripts.ProtogamesAcademy.Cycle` (`land/2`, `watch/1`), `extra.cycle.variants`. Status: guess.
+- **Invulnotron never auto-attacks on normal, shielded or not: his casts are all he does** (`"auto_attack"`
+  `"normal": false`). On veteran he keeps the swings the client names for him (Smash 80564, Bash 80565). Basis: guess
+  (a tester's report, GitHub #2305: he swung at the player who held his attention while shielded); derived for the
+  kits (the only "e4342 - Invulnotron - Auto Attack" rows of Spell4 are the two veteran ones; with `true` he swung
+  with the attack of the model his appearance draws, his Creature2 rows naming no model info). He casts nothing at
+  his target, so he gets no `engage_range`, and he stands still as before (`stationary`). Where:
+  `protogames-academy.json` (`invulnotron`, `script.encounter.auto_attack`). Status: guess.
 - **A Protogames Academy boss appears already in combat with the nearest living player** (Wrathbone when his scene
   lets him go; Gromka when Phineas's line ends), **except Iruki Boldbeard and Seek-N-Slaughter, who appear out of combat,
   the first time and after a wipe, and are pulled as any creature is: someone comes within their aggro range or strikes
