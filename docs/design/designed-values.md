@@ -3473,6 +3473,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the spell's visuals are sounds, so the tables give no length to wait for; the 2 s are ours.
   Where: `zone/instance.ex`
   `hide_spent_unit/4`, `show_gate_changes/5`, `protocol/creature_view.ex`. Status: designed.
+- **A door is never spent: a unit whose own activate spell moves the player stays in view** (2026-12-15, report 2757
+  on 1.2.3, "Portside of Starboard" 5578, Whitevale). The Hull Door of Fortune's Fool (24438, Spell4 38645: Activate and
+  Teleport to WorldLocation2 17979) credits "Enter the Fortune's Fool through the hull door" (8232) and was then hidden
+  as a spent unit, so a player who came back out before the captain was dead and Young Migisi free could not go in again
+  while it counted as spent. Any unit with a Teleport effect (Spell4Effects effectType 65) in one of its
+  activate spells is a door; those that move the player by `objective_teleports.json` already were. Where:
+  `ObjectiveTeleports.teleport_spell?/1`, `Zone.Instance` `used_unit_done?/4`,
+  `test/bezgelor_world/zone/teleport_spell_doors_test.exs`. Status: derived (the spell is the client's own).
 - **Passing through a unit an objective says to move through uses it** (bez-6t8,
   bez-ie6, player report 60): a player whose movement enters the column of a unit with
   no activate spell, no activation prompt and no auto attack
