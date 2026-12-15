@@ -20,7 +20,7 @@ defmodule BezgelorBots.Config do
     heartbeat_ms: 15_000,
     silence_ms: 45_000,
     errors_per_s: 10,
-    wrong_keys_per_min: 10
+    wrong_tokens_per_min: 10
   }
 
   @spec get(atom()) :: term()
@@ -40,7 +40,7 @@ defmodule BezgelorBots.Config do
   @spec enabled?() :: boolean()
   def enabled?, do: get(:enabled) == true
 
-  @doc "The world's realm id: keys and bots belong to one."
+  @doc "The world's realm id: tokens and bots belong to one."
   @spec realm_id() :: integer()
   def realm_id, do: BezgelorCore.Realm.id()
 end

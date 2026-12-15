@@ -65,19 +65,19 @@ defmodule BezgelorDb.Repo.Migrations.CreateBots do
       add(:reserved_at, :utc_datetime, null: false)
     end
 
-    # A bot program's key. Only the hash is stored; what it may do comes from the account's roles.
-    create table(:bot_link_keys) do
+    # A bot program's token. Only the hash is stored; what it may do comes from the account's roles.
+    create table(:bot_link_tokens) do
       add(:account_id, references(:accounts, on_delete: :delete_all), null: false)
       add(:realm_id, :integer, null: false)
       add(:name, :string, null: false)
-      add(:key_hash, :binary, null: false)
+      add(:token_hash, :binary, null: false)
       add(:last_used_at, :utc_datetime)
       add(:expires_at, :utc_datetime, null: false)
       add(:revoked_at, :utc_datetime)
       timestamps(type: :utc_datetime, updated_at: false)
     end
 
-    create(unique_index(:bot_link_keys, [:key_hash]))
-    create(index(:bot_link_keys, [:account_id]))
+    create(unique_index(:bot_link_tokens, [:token_hash]))
+    create(index(:bot_link_tokens, [:account_id]))
   end
 end

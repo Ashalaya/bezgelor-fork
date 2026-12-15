@@ -652,7 +652,8 @@ end
 # Player bots (BezgelorBots; docs/design/bot-link.md). BOTS=on lets bot programs sign in to Bot Link on
 # 127.0.0.1:BOTS_PORT (default 4510). BOTS_EXTERNAL=on says that a TLS proxy on this host passes
 # programs from other machines on to it. BOTS_MAX is how many bots may be in the world at once
-# (default 600), BOTS_PER_PERSON how many of one person's (default 5). Unset: no bots.
+# (default 600), BOTS_PER_PERSON how many of one person's (default 5), BOTS_TOKEN_DAYS how long a
+# program's token works (default 30). Unset: no bots.
 if config_env() != :test and String.downcase(String.trim(System.get_env("BOTS", ""))) in ~w(on true 1) do
   number = fn name, range ->
     case String.trim(System.get_env(name, "")) do
@@ -679,6 +680,8 @@ if config_env() != :test and String.downcase(String.trim(System.get_env("BOTS", 
         into: %{},
         do: {key, n}
       )
+
+  if days = number.("BOTS_TOKEN_DAYS", 1..365), do: config(:bezgelor_db, bot_token_days: days)
 end
 
 # Saving player progress (BezgelorDb.WriteBehind; docs/architecture.md, "Saving Player Progress").

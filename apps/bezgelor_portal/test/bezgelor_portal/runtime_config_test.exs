@@ -80,6 +80,15 @@ defmodule BezgelorPortal.RuntimeConfigTest do
     bots = read(Map.merge(@base, set))[:bezgelor_bots]
     assert bots[:link] == %{port: 4600, external: true}
     assert bots[:limits] == %{total: 50, per_owner: 0}
+    days = read(Map.merge(@base, %{"BOTS" => "on", "BOTS_TOKEN_DAYS" => "7"}))
+    assert days[:bezgelor_db][:bot_token_days] == 7
+
+    for wrong <- ~w(0 366 soon) do
+      assert_raise RuntimeError, ~r/BOTS_TOKEN_DAYS/, fn ->
+        read(Map.merge(@base, %{"BOTS" => "on", "BOTS_TOKEN_DAYS" => wrong}))
+      end
+    end
+
     assert_raise RuntimeError, ~r/BOTS_MAX/, fn -> read(Map.merge(@base, %{"BOTS" => "on", "BOTS_MAX" => "many"})) end
   end
 

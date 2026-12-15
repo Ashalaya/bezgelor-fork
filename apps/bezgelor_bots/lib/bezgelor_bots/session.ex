@@ -1,18 +1,18 @@
 defmodule BezgelorBots.Session do
   @moduledoc """
-  One connection of a bot program (docs/design/bot-link.md). It signs in with a key, then runs any number of its
+  One connection of a bot program (docs/design/bot-link.md). It signs in with a token, then runs any number of its
   owner's bots; every message names its bot.
 
-  What a key may do is read from the owner's account at sign-in and again at every heartbeat. A revoked key, a removed
+  What a token may do is read from the owner's account at sign-in and again at every heartbeat. A revoked token, a removed
   role or a suspended account closes the connection at once (`BezgelorBots.Manager`).
 
-  Keys are never logged, and a refusal does not say why, nor whether the key exists.
+  Tokens are never logged, and a refusal does not say why, nor whether the token exists.
   """
 
   @behaviour WebSock
 
   alias BezgelorBots.{Answers, Body, Config, Manager, Roster}
-  alias BezgelorDb.{Accounts, Authorization, BotKeys, Bots}
+  alias BezgelorDb.{Accounts, Authorization, BotTokens, Bots}
 
   require Logger
 
@@ -132,9 +132,9 @@ defmodule BezgelorBots.Session do
     do: close(state, "unknown_protocol")
 
   defp sign_in(message, state) do
-    with {:ok, key} <- BotKeys.verify(message["key"], Config.realm_id()),
-         {:ok, owner} <- owner(key) do
-      Registry.register(BezgelorBots.Sessions, {:key, key.id}, nil)
+    with {:ok, token} <- BotTokens.verify(message["token"], Config.realm_id()),
+         {:ok, owner} <- owner(token) do
+      Registry.register(BezgelorBots.Sessions, {:token, token.id}, nil)
       Registry.register(BezgelorBots.Sessions, {:owner, owner.id}, nil)
       client = text(message["client"])
 
@@ -143,7 +143,7 @@ defmodule BezgelorBots.Session do
         text(message["session"]) ||
           "s-" <> Base.url_encode64(:crypto.strong_rand_bytes(9), padding: false)
 
-      Logger.info("[Bots] account #{owner.id} signed in with key #{key.id} (#{client})")
+      Logger.info("[Bots] account #{owner.id} signed in with token #{token.id} (#{client})")
       limits = Config.get(:limits)
 
       limits =
@@ -160,20 +160,20 @@ defmodule BezgelorBots.Session do
       })
     else
       _ ->
-        Manager.wrong_key(state.address)
+        Manager.wrong_token(state.address)
         :telemetry.execute([:bezgelor, :bots, :sign_in_refused], %{count: 1}, %{})
         close(state, "not_accepted")
     end
   end
 
-  defp owner(key) do
-    with %{kind: "human", deleted_at: nil} = account <- Accounts.get_by_id(key.account_id),
+  defp owner(token) do
+    with %{kind: "human", deleted_at: nil} = account <- Accounts.get_by_id(token.account_id),
          :ok <- Accounts.check_suspension(account),
          true <- Authorization.has_permission?(account.id, "bots.run") do
       {:ok,
        %{
          id: account.id,
-         key: key.id,
+         token: token.id,
          operator: Authorization.has_permission?(account.id, "bots.companions")
        }}
     else
@@ -311,7 +311,7 @@ defmodule BezgelorBots.Session do
         close(state, "silent")
 
       state.owner != nil and not still_welcome?(state.owner) ->
-        Manager.cut_off({:key, state.owner.key})
+        Manager.cut_off({:token, state.owner.token})
         close(state, "cut_off")
 
       true ->
@@ -325,7 +325,7 @@ defmodule BezgelorBots.Session do
   def terminate(_reason, _state), do: :ok
 
   defp still_welcome?(owner),
-    do: BotKeys.valid?(owner.key) and Authorization.has_permission?(owner.id, "bots.run")
+    do: BotTokens.valid?(owner.token) and Authorization.has_permission?(owner.id, "bots.run")
 
   # -- parts -------------------------------------------------------------------------------------------------
 

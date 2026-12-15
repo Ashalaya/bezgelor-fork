@@ -1,22 +1,22 @@
-defmodule BezgelorPortalWeb.BotKeysLive do
+defmodule BezgelorPortalWeb.BotTokensLive do
   @moduledoc """
-  A person's bot programs: the keys they sign in to Bot Link with (docs/design/bot-link.md), and the bots they own. A
-  key is shown once, when it is made. Making one needs the permission `bots.run` (the Bot User role), checked again on
+  A person's bot programs: the tokens they sign in to Bot Link with (docs/design/bot-link.md), and the bots they own. A
+  token is shown once, when it is made. Making one needs the permission `bots.run` (the Bot User role), checked again on
   every action; somebody without it can still revoke what they have.
   """
   use BezgelorPortalWeb, :live_view
 
-  alias BezgelorDb.{Authorization, BotKeys, Bots}
+  alias BezgelorDb.{Authorization, BotTokens, Bots}
 
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(page_title: "Bot Programs", new_key: nil, form: form(), error: nil)
+     |> assign(page_title: "Bot Programs", new_token: nil, form: form(), error: nil)
      |> refresh()}
   end
 
-  defp form, do: to_form(%{"name" => "", "days" => to_string(BotKeys.default_days())}, as: :key)
+  defp form, do: to_form(%{"name" => ""}, as: :token)
 
   defp refresh(socket) do
     account = socket.assigns.current_account
@@ -24,7 +24,7 @@ defmodule BezgelorPortalWeb.BotKeysLive do
 
     assign(socket,
       allowed?: allowed?(socket),
-      keys: BotKeys.list(account.id, realm),
+      tokens: BotTokens.list(account.id, realm),
       bots: Bots.list(account.id, realm),
       now: DateTime.utc_now()
     )
@@ -48,7 +48,7 @@ defmodule BezgelorPortalWeb.BotKeysLive do
       <div>
         <h1 class="text-2xl font-bold">Bot Programs</h1>
         <p class="text-base-content/70">
-          A program you write or run can play bots of yours on this server. Each program signs in with a key made here.
+          A program you write or run can play bots of yours on this server. Each program signs in with a token made here.
         </p>
       </div>
 
@@ -56,9 +56,9 @@ defmodule BezgelorPortalWeb.BotKeysLive do
         Your account may not run bots. Ask the server's staff for the Bot User role.
       </div>
 
-      <div :if={@new_key} id="new-key" class="alert alert-warning flex-col items-start">
-        <p class="font-semibold">Copy this key now. It is not shown again.</p>
-        <code class="select-all break-all">{@new_key}</code>
+      <div :if={@new_token} id="new-token" class="alert alert-warning flex-col items-start">
+        <p class="font-semibold">Copy this token now. It is not shown again.</p>
+        <code class="select-all break-all">{@new_token}</code>
         <p class="text-sm">
           Whoever has it can run your bots. Keep it out of code you publish; revoke it here if it gets out.
         </p>
@@ -66,35 +66,28 @@ defmodule BezgelorPortalWeb.BotKeysLive do
 
       <div :if={@allowed?} class="card bg-base-100 shadow">
         <div class="card-body">
-          <h2 class="card-title">New key</h2>
+          <h2 class="card-title">New token</h2>
           <.form
             for={@form}
-            id="new-key-form"
+            id="new-token-form"
             method="post"
             phx-submit="issue"
             class="flex flex-wrap gap-4 items-end"
           >
             <.input field={@form[:name]} type="text" label="Program" maxlength="60" required />
-            <.input
-              field={@form[:days]}
-              type="number"
-              label="Works for (days)"
-              min="1"
-              max={BotKeys.max_days()}
-              required
-            />
-            <button type="submit" class="btn btn-primary mb-2">Make a key</button>
+            <button type="submit" class="btn btn-primary mb-2">Make a token</button>
           </.form>
-          <p :if={@error} id="key-error" class="text-error">{@error}</p>
+          <p class="text-sm text-base-content/70">A token works for {BotTokens.days()} days.</p>
+          <p :if={@error} id="token-error" class="text-error">{@error}</p>
         </div>
       </div>
 
       <div class="card bg-base-100 shadow">
         <div class="card-body">
-          <h2 class="card-title">Your keys</h2>
-          <p :if={@keys == []} class="text-base-content/50">No keys yet</p>
-          <div :if={@keys != []} class="overflow-x-auto">
-            <table id="keys" class="table table-sm">
+          <h2 class="card-title">Your tokens</h2>
+          <p :if={@tokens == []} class="text-base-content/50">No tokens yet</p>
+          <div :if={@tokens != []} class="overflow-x-auto">
+            <table id="tokens" class="table table-sm">
               <thead>
                 <tr>
                   <th>Program</th>
@@ -105,28 +98,28 @@ defmodule BezgelorPortalWeb.BotKeysLive do
                 </tr>
               </thead>
               <tbody>
-                <tr :for={key <- @keys} id={"key-#{key.id}"}>
-                  <td>{key.name}</td>
-                  <td>{day(key.inserted_at)}</td>
-                  <td>{if key.last_used_at, do: time(key.last_used_at), else: "never"}</td>
-                  <td>{state(key, @now)}</td>
+                <tr :for={token <- @tokens} id={"token-#{token.id}"}>
+                  <td>{token.name}</td>
+                  <td>{day(token.inserted_at)}</td>
+                  <td>{if token.last_used_at, do: time(token.last_used_at), else: "never"}</td>
+                  <td>{state(token, @now)}</td>
                   <td class="text-right">
                     <button
-                      :if={@allowed? and key.revoked_at == nil}
+                      :if={@allowed? and token.revoked_at == nil}
                       type="button"
                       class="btn btn-ghost btn-xs"
                       phx-click="renew"
-                      phx-value-id={key.id}
+                      phx-value-id={token.id}
                     >
-                      Renew for {BotKeys.default_days()} days
+                      Renew for {BotTokens.days()} days
                     </button>
                     <button
-                      :if={key.revoked_at == nil}
+                      :if={token.revoked_at == nil}
                       type="button"
                       class="btn btn-ghost btn-xs text-error"
                       phx-click="revoke"
-                      phx-value-id={key.id}
-                      data-confirm={"Revoke the key of #{key.name}? Its bots leave the world at once."}
+                      phx-value-id={token.id}
+                      data-confirm={"Revoke the token of #{token.name}? Its bots leave the world at once."}
                     >
                       Revoke
                     </button>
@@ -163,15 +156,11 @@ defmodule BezgelorPortalWeb.BotKeysLive do
   end
 
   @impl true
-  def handle_event("issue", %{"key" => %{"name" => name, "days" => days}}, socket) do
-    days = with {n, ""} <- Integer.parse(to_string(days)), do: n, else: (_ -> nil)
-
+  def handle_event("issue", %{"token" => %{"name" => name}}, socket) do
     with true <- allowed?(socket),
-         {:ok, _row, key} <-
-           BotKeys.issue(socket.assigns.current_account.id, BezgelorCore.Realm.id(), name,
-             days: days
-           ) do
-      {:noreply, socket |> assign(new_key: key, error: nil, form: form()) |> refresh()}
+         {:ok, _row, token} <-
+           BotTokens.issue(socket.assigns.current_account.id, BezgelorCore.Realm.id(), name) do
+      {:noreply, socket |> assign(new_token: token, error: nil, form: form()) |> refresh()}
     else
       false -> {:noreply, socket |> assign(error: "Your account may not run bots.") |> refresh()}
       {:error, reason} -> {:noreply, assign(socket, error: message(reason))}
@@ -181,34 +170,34 @@ defmodule BezgelorPortalWeb.BotKeysLive do
   def handle_event("renew", %{"id" => id}, socket) do
     with true <- allowed?(socket),
          {id, ""} <- Integer.parse(id),
-         {:ok, _} <- BotKeys.renew(socket.assigns.current_account.id, id) do
-      {:noreply, socket |> put_flash(:info, "Key renewed") |> refresh()}
+         {:ok, _} <- BotTokens.renew(socket.assigns.current_account.id, id) do
+      {:noreply, socket |> put_flash(:info, "Token renewed") |> refresh()}
     else
-      _ -> {:noreply, socket |> put_flash(:error, "That key cannot be renewed") |> refresh()}
+      _ -> {:noreply, socket |> put_flash(:error, "That token cannot be renewed") |> refresh()}
     end
   end
 
   def handle_event("revoke", %{"id" => id}, socket) do
     with {id, ""} <- Integer.parse(id),
-         {:ok, _} <- BotKeys.revoke(socket.assigns.current_account.id, id) do
-      {:noreply, socket |> assign(new_key: nil) |> put_flash(:info, "Key revoked") |> refresh()}
+         {:ok, _} <- BotTokens.revoke(socket.assigns.current_account.id, id) do
+      {:noreply,
+       socket |> assign(new_token: nil) |> put_flash(:info, "Token revoked") |> refresh()}
     else
-      _ -> {:noreply, socket |> put_flash(:error, "That key is gone already") |> refresh()}
+      _ -> {:noreply, socket |> put_flash(:error, "That token is gone already") |> refresh()}
     end
   end
 
   defp message(:invalid_name), do: "Give the program a name of at most 60 characters."
-  defp message(:invalid_days), do: "A key works for 1 to #{BotKeys.max_days()} days."
 
-  defp message(:too_many_keys),
-    do: "You have as many working keys as one person may have. Revoke one first."
+  defp message(:too_many_tokens),
+    do: "You have as many working tokens as one person may have. Revoke one first."
 
   defp state(%{revoked_at: %DateTime{}}, _now), do: "Revoked"
 
-  defp state(key, now) do
-    if DateTime.after?(key.expires_at, now),
-      do: "Works until #{day(key.expires_at)}",
-      else: "Expired #{day(key.expires_at)}"
+  defp state(token, now) do
+    if DateTime.after?(token.expires_at, now),
+      do: "Works until #{day(token.expires_at)}",
+      else: "Expired #{day(token.expires_at)}"
   end
 
   defp day(at), do: Calendar.strftime(at, "%Y-%m-%d")

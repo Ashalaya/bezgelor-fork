@@ -3,7 +3,7 @@ defmodule BezgelorBots.BotLinkTest do
   use BezgelorBots.Test.LinkCase
 
   alias BezgelorBots.Body
-  alias BezgelorDb.{Authorization, BotKeys, Bots}
+  alias BezgelorDb.{Authorization, BotTokens, Bots}
   alias BezgelorProtocol.ClientMessages
   alias BezgelorWorld.Handler.SocialHandler
   alias BezgelorWorld.Social.Presence
@@ -15,36 +15,36 @@ defmodule BezgelorBots.BotLinkTest do
   setup :start_link_server
 
   describe "the door" do
-    test "a key of somebody with the role opens it, and says the limits", %{port: port} do
-      {_, welcome} = sign_in(port, person().key)
+    test "a token of somebody with the role opens it, and says the limits", %{port: port} do
+      {_, welcome} = sign_in(port, person().token)
       assert %{"protocol" => "botlink.v1", "session" => "s-" <> _, "limits" => limits} = welcome
       assert %{"online" => 5, "owned" => 20, "intents_per_s" => 20} = limits
     end
 
-    test "wrong, expired and revoked keys, no role, a suspended account: all the same answer", %{
+    test "wrong, expired and revoked tokens, no role, a suspended account: all the same answer", %{
       port: port
     } do
       expired = person()
       past = DateTime.add(DateTime.utc_now(:second), -1, :day)
-      BezgelorDb.Repo.update!(Ecto.Changeset.change(expired.key_row, expires_at: past))
+      BezgelorDb.Repo.update!(Ecto.Changeset.change(expired.token_row, expires_at: past))
       revoked = person()
-      {:ok, _} = BotKeys.revoke(revoked.account.id, revoked.key_row.id)
+      {:ok, _} = BotTokens.revoke(revoked.account.id, revoked.token_row.id)
       suspended = person()
       {:ok, _} = BezgelorDb.Accounts.create_suspension(suspended.account, "test", nil)
 
-      keys = [
-        "blk_" <> String.duplicate("x", 43),
+      tokens = [
+        "blt_" <> String.duplicate("x", 43),
         nil,
         7,
-        expired.key,
-        revoked.key,
-        person(nil).key,
-        suspended.key
+        expired.token,
+        revoked.token,
+        person(nil).token,
+        suspended.token
       ]
 
-      for key <- keys do
+      for token <- tokens do
         {:ok, program} = Program.connect(port)
-        Program.tell(program, %{op: "hello", protocol: "botlink.v1", key: key})
+        Program.tell(program, %{op: "hello", protocol: "botlink.v1", token: token})
         {program, reason} = Program.closed(program)
         assert reason == "not_accepted"
         assert program.inbox == [%{"op" => "error", "reason" => "not_accepted"}]
@@ -63,11 +63,11 @@ defmodule BezgelorBots.BotLinkTest do
       assert {_, "sign_in_first"} = Program.closed(program, 2_000)
     end
 
-    @tag bots: [wrong_keys_per_min: 3]
-    test "an address with too many wrong keys waits", %{port: port} do
+    @tag bots: [wrong_tokens_per_min: 3]
+    test "an address with too many wrong tokens waits", %{port: port} do
       for _ <- 1..3 do
         {:ok, program} = Program.connect(port)
-        Program.tell(program, %{op: "hello", protocol: "botlink.v1", key: "blk_no"})
+        Program.tell(program, %{op: "hello", protocol: "botlink.v1", token: "blt_no"})
         Program.closed(program)
       end
 
@@ -82,7 +82,7 @@ defmodule BezgelorBots.BotLinkTest do
     end
 
     test "ten errors in a second close it", %{port: port} do
-      {program, _} = sign_in(port, person().key)
+      {program, _} = sign_in(port, person().token)
       for _ <- 1..10, do: Program.tell(program, "not json")
       {program, reason} = Program.closed(program)
       assert reason == "too_many_errors"
@@ -91,7 +91,7 @@ defmodule BezgelorBots.BotLinkTest do
 
     @tag bots: [heartbeat_ms: 100, silence_ms: 400]
     test "a program that answers pings stays; a silent one goes", %{port: port} do
-      {program, _} = sign_in(port, person().key)
+      {program, _} = sign_in(port, person().token)
       program = Program.listen(program, 1_000)
       assert program.closed == nil
       # Not reading: no answers either
@@ -104,7 +104,7 @@ defmodule BezgelorBots.BotLinkTest do
     test "one list, one answer each: a bad entry does not undo the others", %{port: port} do
       owner = person()
       character!(owner.account, 12)
-      {program, _} = sign_in(port, owner.key)
+      {program, _} = sign_in(port, owner.token)
 
       {program, results} =
         create(program, [
@@ -140,35 +140,35 @@ defmodule BezgelorBots.BotLinkTest do
 
     test "the same ref again is the same answer, also on a new connection", %{port: port} do
       owner = person()
-      {program, welcome} = sign_in(port, owner.key)
+      {program, welcome} = sign_in(port, owner.token)
       {program, first} = create(program, [@warrior, @warrior])
       assert {program, ^first} = create(program, [@warrior, @warrior])
       Program.close(program)
 
-      {program, _} = sign_in(port, owner.key, %{session: welcome["session"]})
+      {program, _} = sign_in(port, owner.token, %{session: welcome["session"]})
       assert {_, ^first} = create(program, [@warrior, @warrior])
       assert Bots.count(owner.account.id, BezgelorCore.Realm.id()) == 2
     end
 
     @tag bots: [limits: %{owned: 2}]
     test "an owner has so many and no more; the operator's program is not held", %{port: port} do
-      {program, _} = sign_in(port, person().key)
+      {program, _} = sign_in(port, person().token)
       {_, results} = create(program, List.duplicate(@warrior, 3))
 
       assert [%{"ok" => true}, %{"ok" => true}, %{"reason" => "limit_owned", "max" => 2}] =
                results
 
-      {program, _} = sign_in(port, person("Bot Companions").key)
+      {program, _} = sign_in(port, person("Bot Companions").token)
       {_, results} = create(program, List.duplicate(@warrior, 3))
       assert Enum.all?(results, & &1["ok"])
     end
 
     test "deleting keeps the name; another owner's bot is not there at all", %{port: port} do
       owner = person()
-      {program, _} = sign_in(port, owner.key)
+      {program, _} = sign_in(port, owner.token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
 
-      {other, _} = sign_in(port, person().key)
+      {other, _} = sign_in(port, person().token)
       Program.tell(other, %{op: "delete", ref: 5, bots: [name]})
       {other, deleted} = Program.hear(other, "deleted")
       assert [%{"ok" => false, "reason" => "no_such_bot"}] = deleted["results"]
@@ -186,7 +186,7 @@ defmodule BezgelorBots.BotLinkTest do
 
   describe "in the world" do
     test "a bot enters, sees, walks, and leaves", %{port: port} do
-      {program, _} = sign_in(port, person().key)
+      {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       Program.tell(program, %{op: "attach", ref: 2, bots: [%{character: name}]})
       {program, attached} = Program.hear(program, "attached", fn _ -> true end, 60_000)
@@ -243,7 +243,7 @@ defmodule BezgelorBots.BotLinkTest do
     @tag bots: [limits: %{logins_per_s: 20, intents_per_s: 100}]
     test "a bot walks to a creature and fights it: both are hurt, and each hit says whose it was",
          %{port: port} do
-      {program, _} = sign_in(port, person().key)
+      {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
       program = Program.listen(program, 3_000)
@@ -298,7 +298,7 @@ defmodule BezgelorBots.BotLinkTest do
 
     test "a whisper its program does not answer gets the server's: this is a bot", %{port: port} do
       owner = person()
-      {program, _} = sign_in(port, owner.key)
+      {program, _} = sign_in(port, owner.token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
       human = character!(owner.account, 10)
@@ -352,7 +352,7 @@ defmodule BezgelorBots.BotLinkTest do
       port: port
     } do
       owner = person()
-      {program, _} = sign_in(port, owner.key)
+      {program, _} = sign_in(port, owner.token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
       body = Body.whereis(character_id(bot))
@@ -365,12 +365,12 @@ defmodule BezgelorBots.BotLinkTest do
       send(body, :check)
       assert {_, "too_slow"} = Program.closed(program)
       assert Process.alive?(body)
-      {program, _} = sign_in(port, owner.key)
+      {program, _} = sign_in(port, owner.token)
       assert {_, [^bot]} = attach(program, [name])
     end
 
     test "what cannot be done is said", %{port: port} do
-      {program, _} = sign_in(port, person().key)
+      {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
 
@@ -399,12 +399,12 @@ defmodule BezgelorBots.BotLinkTest do
     @tag bots: [limits: %{per_owner: 2, logins_per_s: 20}]
     test "a person's bots in the world are limited, over all connections", %{port: port} do
       owner = person()
-      {program, _} = sign_in(port, owner.key)
+      {program, _} = sign_in(port, owner.token)
       {program, made} = create(program, List.duplicate(@warrior, 3))
       [a, b, c] = Enum.map(made, & &1["character"])
       {program, [_, _]} = attach(program, [a, b])
 
-      {second, _} = sign_in(port, owner.key)
+      {second, _} = sign_in(port, owner.token)
       Program.tell(second, %{op: "attach", ref: 1, bots: [%{character: c}, %{character: a}]})
       {_, queued} = Program.hear(second, "queued")
       assert %{"count" => 0, "refused" => [limit, taken]} = queued
@@ -414,7 +414,7 @@ defmodule BezgelorBots.BotLinkTest do
     end
 
     test "asking too fast is throttled, and says when to ask again", %{port: port} do
-      {program, _} = sign_in(port, person().key)
+      {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
       for id <- 1..40, do: Program.tell(program, %{op: "do", bot: bot, id: id, intent: "stop"})
@@ -429,7 +429,7 @@ defmodule BezgelorBots.BotLinkTest do
       port: port
     } do
       owner = person()
-      {program, _} = sign_in(port, owner.key)
+      {program, _} = sign_in(port, owner.token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
 
@@ -440,7 +440,7 @@ defmodule BezgelorBots.BotLinkTest do
       Program.close(program)
       wait_until(fn -> Body.info(body).attached == false end)
 
-      {program, _} = sign_in(port, owner.key)
+      {program, _} = sign_in(port, owner.token)
       {program, [^bot]} = attach(program, [name])
       assert Body.whereis(character_id(bot)) == body
       # The new program is told what stands around the bot.
@@ -457,7 +457,7 @@ defmodule BezgelorBots.BotLinkTest do
 
     @tag bots: [grace_ms: 300]
     test "a bot nobody takes over logs out", %{port: port} do
-      {program, _} = sign_in(port, person().key)
+      {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
       Program.close(program)
@@ -465,11 +465,11 @@ defmodule BezgelorBots.BotLinkTest do
       assert BezgelorWorld.WorldManager.get_session_by_character(character_id(bot)) == nil
     end
 
-    test "a revoked key, a removed role and a suspension each end it at once, without grace", %{
+    test "a revoked token, a removed role and a suspension each end it at once, without grace", %{
       port: port
     } do
       cuts = [
-        fn p -> BotKeys.revoke(p.account.id, p.key_row.id) end,
+        fn p -> BotTokens.revoke(p.account.id, p.token_row.id) end,
         fn p ->
           Authorization.remove_role(p.account, Authorization.get_role_by_name("Bot User"))
         end,
@@ -478,7 +478,7 @@ defmodule BezgelorBots.BotLinkTest do
 
       for cut <- cuts do
         owner = person()
-        {program, _} = sign_in(port, owner.key)
+        {program, _} = sign_in(port, owner.token)
         {program, [%{"character" => name}]} = create(program, [@warrior])
         {program, [bot]} = attach(program, [name])
         cut.(owner)
@@ -488,7 +488,7 @@ defmodule BezgelorBots.BotLinkTest do
     end
 
     test "switching bots off sends them home and lets none in", %{port: port} do
-      {program, _} = sign_in(port, person().key)
+      {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
       :ok = BezgelorBots.switch(false)

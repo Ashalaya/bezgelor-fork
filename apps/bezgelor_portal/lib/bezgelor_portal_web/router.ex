@@ -122,7 +122,7 @@ defmodule BezgelorPortalWeb.Router do
       live "/settings", SettingsLive, :index
       live "/settings/totp/setup", TotpSetupLive, :index
       live "/settings/totp/disable", TotpDisableLive, :index
-      live "/settings/bots", BotKeysLive, :index
+      live "/settings/bots", BotTokensLive, :index
     end
   end
 

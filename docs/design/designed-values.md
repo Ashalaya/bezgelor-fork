@@ -15284,6 +15284,7 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   the straight line.** Basis: the stock client's movement packets. Where: `BezgelorBots.Body`. Status: designed.
 - **A program that leaves a frame unread for 10 s, or lets 20,000 events wait, is disconnected.** Where:
   `BezgelorBots.Body`. Status: designed.
-- **Keys work for 90 days (at most 365), 20 working keys a person.** Where: `BezgelorDb.BotKeys`. Status: designed.
+- **A bot program's token works for 30 days (`BOTS_TOKEN_DAYS`, 1 to 365), 20 working tokens a person.** Where:
+  `BezgelorDb.BotTokens`. Status: designed.
 - **A bot's name is a given name in the manner of its race and a surname, from our own lists.** Where:
   `BezgelorBots.Names`. Status: designed.

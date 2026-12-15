@@ -1,12 +1,12 @@
 defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
-  @moduledoc "Admin, Player Bots: the switch, the bots in the world and the keys. What happens to the bots is tested in bezgelor_bots."
+  @moduledoc "Admin, Player Bots: the switch, the bots in the world and the tokens. What happens to the bots is tested in bezgelor_bots."
   use BezgelorPortalWeb.AdminLiveCase, async: false
   @moduletag :no_client_data
   @moduletag permissions: ["bots.manage"]
 
   import Ecto.Query
 
-  alias BezgelorDb.{Accounts, BotKeys, Repo}
+  alias BezgelorDb.{Accounts, BotTokens, Repo}
   alias BezgelorDb.Schema.AdminAuditLog
 
   defp actions, do: Repo.all(from(l in AdminAuditLog, select: l.action))
@@ -20,7 +20,7 @@ defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
       pid: pid,
       name: "Brenis Ashford",
       owner: owner,
-      key: 1,
+      token: 1,
       tier: "hot",
       near: true,
       world: 426
@@ -61,16 +61,16 @@ defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
     end
   end
 
-  test "staff revoke any key, and it is logged", %{conn: conn} do
+  test "staff revoke any token, and it is logged", %{conn: conn} do
     {:ok, owner} =
       Accounts.create_account("owner#{System.unique_integer([:positive])}@test.local", "password")
 
-    {:ok, row, key} = BotKeys.issue(owner.id, BezgelorCore.Realm.id(), "their hunter")
+    {:ok, row, token} = BotTokens.issue(owner.id, BezgelorCore.Realm.id(), "their hunter")
     {:ok, view, html} = live(conn, ~p"/admin/bots")
     assert html =~ "their hunter"
-    view |> element("#keys button[phx-value-id='#{row.id}']") |> render_click()
-    assert :error = BotKeys.verify(key, BezgelorCore.Realm.id())
-    assert actions() == ["bots.revoke_key"]
+    view |> element("#tokens button[phx-value-id='#{row.id}']") |> render_click()
+    assert :error = BotTokens.verify(token, BezgelorCore.Realm.id())
+    assert actions() == ["bots.revoke_token"]
   end
 
   @tag permissions: ["server.view_logs"]

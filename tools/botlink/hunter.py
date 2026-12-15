@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A small bot program for Bot Link (docs/design/bot-link.md): its bots hunt what is near, loot, and get up again.
 
-    BOTLINK_KEY=blk_... ./hunter.py [--url ws://127.0.0.1:4510/botlink] [--bots 1] [--class warrior] [--minutes 10]
+    BOTLINK_TOKEN=blt_... ./hunter.py [--url ws://127.0.0.1:4510/botlink] [--bots 1] [--class warrior] [--minutes 10]
 
 It shows how a program is put together; it is no good player. Python 3.10 or later, nothing to install.
 """
@@ -249,12 +249,12 @@ def main():
     parser.add_argument("--faction", default="exile")
     parser.add_argument("--minutes", type=float, default=10)
     args = parser.parse_args()
-    key = os.environ.get("BOTLINK_KEY")
-    if not key:
-        sys.exit("Set BOTLINK_KEY to a key from the website (Settings, Bot Programs).")
+    token = os.environ.get("BOTLINK_TOKEN")
+    if not token:
+        sys.exit("Set BOTLINK_TOKEN to a token from the website (Settings, Bot Programs).")
 
     link = Link(args.url)
-    link.tell(op="hello", protocol="botlink.v1", key=key, client="hunter/1")
+    link.tell(op="hello", protocol="botlink.v1", token=token, client="hunter/1")
     hunters, until, next_report = {}, time.monotonic() + args.minutes * 60, 0.0
 
     while time.monotonic() < until:

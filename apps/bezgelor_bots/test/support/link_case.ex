@@ -4,7 +4,7 @@ defmodule BezgelorBots.Test.LinkCase do
   use ExUnit.CaseTemplate
 
   alias BezgelorBots.Test.Program
-  alias BezgelorDb.{Accounts, Authorization, BotKeys, Characters}
+  alias BezgelorDb.{Accounts, Authorization, BotTokens, Characters}
   alias BezgelorWorld.Social.{Chat, Friends, Presence}
 
   using do
@@ -33,7 +33,7 @@ defmodule BezgelorBots.Test.LinkCase do
     {:ok, port: port}
   end
 
-  @doc "An account with a role that may run bots and a key: `%{account, key, key_row}`."
+  @doc "An account with a role that may run bots and a token: `%{account, token, token_row}`."
   def person(role \\ "Bot User") do
     {:ok, account} =
       Accounts.create_account("bots#{System.unique_integer([:positive])}@test.com", "password123")
@@ -41,8 +41,8 @@ defmodule BezgelorBots.Test.LinkCase do
     if role,
       do: {:ok, _} = Authorization.assign_role(account, Authorization.get_role_by_name(role))
 
-    {:ok, row, key} = BotKeys.issue(account.id, BezgelorCore.Realm.id(), "test")
-    %{account: account, key: key, key_row: row}
+    {:ok, row, token} = BotTokens.issue(account.id, BezgelorCore.Realm.id(), "test")
+    %{account: account, token: token, token_row: row}
   end
 
   def character!(account, level) do
@@ -63,12 +63,12 @@ defmodule BezgelorBots.Test.LinkCase do
   end
 
   @doc "A signed-in program of this person, and its welcome."
-  def sign_in(port, key, more \\ %{}) do
+  def sign_in(port, token, more \\ %{}) do
     {:ok, program} = Program.connect(port)
 
     Program.tell(
       program,
-      Map.merge(%{op: "hello", protocol: "botlink.v1", key: key, client: "test/1"}, more)
+      Map.merge(%{op: "hello", protocol: "botlink.v1", token: token, client: "test/1"}, more)
     )
 
     Program.hear(program, "welcome")

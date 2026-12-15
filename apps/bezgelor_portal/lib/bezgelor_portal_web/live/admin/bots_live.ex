@@ -1,12 +1,12 @@
 defmodule BezgelorPortalWeb.Admin.BotsLive do
   @moduledoc """
   Admin LiveView for player bots (`BezgelorBots`, docs/design/bot-link.md): the switch that sends them all home, who is
-  in the world and for whom, what one bot's program says it is doing, and the keys that work. Every action is audit
+  in the world and for whom, what one bot's program says it is doing, and the tokens that work. Every action is audit
   logged. Refreshes every 5 s.
   """
   use BezgelorPortalWeb, :live_view
 
-  alias BezgelorDb.{Authorization, BotKeys}
+  alias BezgelorDb.{Authorization, BotTokens}
 
   @shown 200
 
@@ -32,7 +32,7 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
       tiers: Enum.frequencies_by(online, & &1.tier),
       count: length(online),
       owners: online |> Enum.uniq_by(& &1.owner) |> length(),
-      keys: BotKeys.list_active(BezgelorCore.Realm.id()),
+      tokens: BotTokens.list_active(BezgelorCore.Realm.id()),
       detail: selected && BezgelorBots.bot(selected)
     )
   end
@@ -165,10 +165,10 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
 
       <div class="card bg-base-100 shadow">
         <div class="card-body">
-          <h2 class="card-title">Keys that work</h2>
-          <p :if={@keys == []} class="text-base-content/50">None</p>
-          <div :if={@keys != []} class="overflow-x-auto">
-            <table id="keys" class="table table-sm">
+          <h2 class="card-title">Tokens that work</h2>
+          <p :if={@tokens == []} class="text-base-content/50">None</p>
+          <div :if={@tokens != []} class="overflow-x-auto">
+            <table id="tokens" class="table table-sm">
               <thead>
                 <tr>
                   <th>Program</th>
@@ -179,22 +179,22 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
                 </tr>
               </thead>
               <tbody>
-                <tr :for={key <- @keys}>
-                  <td>{key.name}</td>
+                <tr :for={token <- @tokens}>
+                  <td>{token.name}</td>
                   <td>
-                    <a href={"/admin/users/#{key.account_id}"} class="link link-hover">
-                      Account {key.account_id}
+                    <a href={"/admin/users/#{token.account_id}"} class="link link-hover">
+                      Account {token.account_id}
                     </a>
                   </td>
-                  <td>{time(key.last_used_at)}</td>
-                  <td>{time(key.expires_at)}</td>
+                  <td>{time(token.last_used_at)}</td>
+                  <td>{time(token.expires_at)}</td>
                   <td class="text-right">
                     <button
                       type="button"
                       class="btn btn-ghost btn-xs text-error"
                       phx-click="revoke"
-                      phx-value-id={key.id}
-                      data-confirm={"Revoke the key #{key.name}? Its bots leave the world at once."}
+                      phx-value-id={token.id}
+                      data-confirm={"Revoke the token #{token.name}? Its bots leave the world at once."}
                     >
                       Revoke
                     </button>
@@ -246,14 +246,14 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
   def handle_event("revoke", %{"id" => id}, socket) do
     {:noreply,
      with_id(id, socket, fn id ->
-       case BotKeys.revoke(:any, id) do
-         {:ok, key} ->
-           log(socket, "bots.revoke_key", "account", key.account_id, %{key_id: id, name: key.name})
+       case BotTokens.revoke(:any, id) do
+         {:ok, token} ->
+           log(socket, "bots.revoke_token", "account", token.account_id, %{token_id: id, name: token.name})
 
-           socket |> put_flash(:info, "Key revoked") |> refresh()
+           socket |> put_flash(:info, "Token revoked") |> refresh()
 
          {:error, :not_found} ->
-           socket |> put_flash(:error, "That key is gone already") |> refresh()
+           socket |> put_flash(:error, "That token is gone already") |> refresh()
        end
      end)}
   end

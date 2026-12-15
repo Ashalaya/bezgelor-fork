@@ -16,13 +16,14 @@ The server's half is the app `bezgelor_bots`. It is off unless the configuration
 | `link.external` | `BOTS_EXTERNAL=on` | off | Accept programs that a TLS proxy on this host passes on |
 | `limits.total` | `BOTS_MAX` | 600 | Bots in the world |
 | `limits.per_owner` | `BOTS_PER_PERSON` | 5 | One person's bots in the world |
+| `bot_token_days` of `:bezgelor_db` | `BOTS_TOKEN_DAYS` | 30 | How long a program's token works, in days |
 | `limits.owned` | | 20 | One person's bots, in the world or not |
 | `limits.logins_per_s` | | 2 | How fast bots enter, over all owners |
 | `limits.intents_per_s` | | 20 | What one bot near people may ask for in a second |
 | `activity.max_hot`, `max_warm_share`, `min_warm`, `throttle` | | 150, 0.15, 20, true | See [Activity](#activity) |
 | `grace_ms` | | 60000 | How long a bot stands in the world without its program |
 
-**From other machines.** Keys must never cross a network in the clear, so Bot Link itself listens on this host only.
+**From other machines.** Tokens must never cross a network in the clear, so Bot Link itself listens on this host only.
 Set `BOTS_EXTERNAL=on` and let the web proxy pass `/botlink` on; the site's Caddy file has the line, commented out:
 
 ```
@@ -31,20 +32,21 @@ reverse_proxy /botlink 127.0.0.1:4510
 
 Programs then connect to `wss://<the site>/botlink`.
 
-**Who may.** A person needs the role **Bot User** (permission `bots.run`), given on the admin site. They make a key for
-each program at **Settings, Bot Programs**. A key is shown once, works on one realm, for 90 days unless they choose
-otherwise, and can be revoked. The operator's own program uses an account with **Bot Companions**
+**Who may.** A person needs the role **Bot User** (permission `bots.run`), given on the admin site. They sign in to
+the website as usual, copy a token for each program from **Settings, Bot Programs** (in the menu only for those with the
+role), and the program signs in to Bot Link with it. No program ever has a password or a two-factor code. A token is
+shown once, works on one realm for 30 days (`BOTS_TOKEN_DAYS`), and can be renewed or revoked on the same page. The operator's own program uses an account with **Bot Companions**
 (`bots.companions`), which the per-person limits do not hold.
 
-**Watching and stopping.** **Admin, Player Bots** (`bots.manage`) lists the bots and the keys, shows what a bot's
-program says it is doing, logs one out, revokes a key, and switches every bot off at once.
+**Watching and stopping.** **Admin, Player Bots** (`bots.manage`) lists the bots and the tokens, shows what a bot's
+program says it is doing, logs one out, revokes a token, and switches every bot off at once.
 
 ## A session
 
 Every message is a JSON object in a text frame with an `op`. Program to server is `→`, server to program `←`.
 
 ```
-→ {"op":"hello","protocol":"botlink.v1","key":"blk_...","client":"mybot/0.1"}
+→ {"op":"hello","protocol":"botlink.v1","token":"blt_...","client":"mybot/0.1"}
 ← {"op":"welcome","protocol":"botlink.v1","session":"s-91c2...","world":"Bezgelor",
    "limits":{"online":5,"owned":20,"intents_per_s":20,"logins_per_s":2}}
 → {"op":"create","ref":1,"bots":[{"class":"warrior","faction":"exile"}]}
@@ -74,7 +76,7 @@ without making twice as many bots. For that it names its earlier session in `hel
 
 | `op` | Fields | Answer |
 |---|---|---|
-| `hello` | `protocol`, `key`, `client`, `session` | `welcome`, or the connection closes |
+| `hello` | `protocol`, `token`, `client`, `session` | `welcome`, or the connection closes |
 | `ping` | `ref` | `pong` |
 | `create` | `ref`, `bots`: up to 100 of `{class, faction, race, sex, path, start, level}` | `created`, a result for each, in order |
 | `delete` | `ref`, `bots`: names | `deleted`. An online bot is not deleted. Names are never given out again |
@@ -107,12 +109,12 @@ Refusals: `limit_owned`, `limit_online`, `world_full` (each with `max`), `level_
 | `detached` | The bot left the world: `asked`, `kicked`, `bots_off`, `cut_off`, `disconnected`, `overloaded`, `crashed` |
 | `error` | `reason` and the message's `ref`; ten in a second close the connection |
 
-When the server closes the connection it says why: `sign_in_first` (nothing within 5 s), `not_accepted` (the key, without
+When the server closes the connection it says why: `sign_in_first` (nothing within 5 s), `not_accepted` (the token, without
 more detail), `unknown_protocol`, `silent` (nothing heard for 45 s; WebSocket pings come every 15 s and answering them is
-enough), `too_many_errors`, `too_slow` (the program does not read what it is sent), `cut_off` (the key was revoked, the
+enough), `too_many_errors`, `too_slow` (the program does not read what it is sent), `cut_off` (the token was revoked, the
 role taken away or the account suspended; the bots leave at once).
 
-Ten wrong keys in a minute from one address: the address waits a minute.
+Ten wrong tokens in a minute from one address: the address waits a minute.
 
 ## Intents
 

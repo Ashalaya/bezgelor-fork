@@ -22,7 +22,7 @@ defmodule BezgelorBots.Application do
     [
       # Bodies by character id
       {Registry, keys: :unique, name: BezgelorBots.Bodies},
-      # Sessions by {:key, id} and {:owner, account id}
+      # Sessions by {:token, id} and {:owner, account id}
       {Registry, keys: :duplicate, name: BezgelorBots.Sessions},
       {Task.Supervisor, name: BezgelorBots.Tasks},
       BezgelorBots.Answers,

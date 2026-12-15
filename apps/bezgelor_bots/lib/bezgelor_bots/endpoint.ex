@@ -31,7 +31,7 @@ defmodule BezgelorBots.Endpoint do
         send_resp(conn, 403, "Bot Link is not open to other machines on this server.\n")
 
       Manager.blocked?(address) ->
-        send_resp(conn, 429, "Too many wrong keys. Try again in a minute.\n")
+        send_resp(conn, 429, "Too many wrong tokens. Try again in a minute.\n")
 
       get_req_header(conn, "upgrade") == [] ->
         send_resp(conn, 426, "This is a WebSocket. See docs/design/bot-link.md.\n")

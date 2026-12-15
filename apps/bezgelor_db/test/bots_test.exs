@@ -3,7 +3,7 @@ defmodule BezgelorDb.BotsTest do
 
   import Ecto.Query
 
-  alias BezgelorDb.{Accounts, BotKeys, BotNames, Bots, Characters, Repo}
+  alias BezgelorDb.{Accounts, BotTokens, BotNames, Bots, Characters, Repo}
   alias BezgelorDb.Schema.{Account, BotProfile}
 
   setup do
@@ -182,45 +182,59 @@ defmodule BezgelorDb.BotsTest do
     end
   end
 
-  describe "keys" do
-    test "a key works on its realm until it is revoked, and is not stored", ctx do
-      assert {:ok, row, "blk_" <> _ = key} = BotKeys.issue(ctx.owner.id, ctx.realm, "my bot")
-      assert {:ok, %{account_id: account_id}} = BotKeys.verify(key, ctx.realm)
+  describe "tokens" do
+    test "a token works on its realm until it is revoked, and is not stored", ctx do
+      assert {:ok, row, "blt_" <> _ = token} = BotTokens.issue(ctx.owner.id, ctx.realm, "my bot")
+      assert {:ok, %{account_id: account_id}} = BotTokens.verify(token, ctx.realm)
       assert account_id == ctx.owner.id
-      assert BotKeys.verify(key, ctx.realm + 1) == :error
-      assert BotKeys.verify(key <> "x", ctx.realm) == :error
-      assert BotKeys.verify(nil, ctx.realm) == :error
-      assert [%{last_used_at: %DateTime{}} = kept] = BotKeys.list(ctx.owner.id, ctx.realm)
+      assert BotTokens.verify(token, ctx.realm + 1) == :error
+      assert BotTokens.verify(token <> "x", ctx.realm) == :error
+      assert BotTokens.verify(nil, ctx.realm) == :error
+      assert [%{last_used_at: %DateTime{}} = kept] = BotTokens.list(ctx.owner.id, ctx.realm)
 
       refute inspect(kept, limit: :infinity) =~
-               Base.url_decode64!(String.slice(key, 4..-1//1), padding: false) |> inspect()
+               Base.url_decode64!(String.slice(token, 4..-1//1), padding: false) |> inspect()
 
-      assert kept.key_hash == :crypto.hash(:sha256, key)
+      assert kept.token_hash == :crypto.hash(:sha256, token)
 
       {stranger, _} = account_with_character()
-      assert {:error, :not_found} = BotKeys.revoke(stranger.id, row.id)
-      assert BotKeys.valid?(row.id)
-      assert {:ok, _} = BotKeys.revoke(ctx.owner.id, row.id)
-      assert BotKeys.verify(key, ctx.realm) == :error
-      refute BotKeys.valid?(row.id)
-      assert {:error, :not_found} = BotKeys.renew(ctx.owner.id, row.id)
+      assert {:error, :not_found} = BotTokens.revoke(stranger.id, row.id)
+      assert BotTokens.valid?(row.id)
+      assert {:ok, _} = BotTokens.revoke(ctx.owner.id, row.id)
+      assert BotTokens.verify(token, ctx.realm) == :error
+      refute BotTokens.valid?(row.id)
+      assert {:error, :not_found} = BotTokens.renew(ctx.owner.id, row.id)
     end
 
-    test "an expired key does not work; renewing it makes it work again", ctx do
-      {:ok, row, key} = BotKeys.issue(ctx.owner.id, ctx.realm, "old", days: 1)
+    test "an expired token does not work; renewing it makes it work again", ctx do
+      {:ok, row, token} = BotTokens.issue(ctx.owner.id, ctx.realm, "old")
       past = DateTime.add(DateTime.utc_now(:second), -60)
-      Repo.update_all(from(k in "bot_link_keys", where: k.id == ^row.id), set: [expires_at: past])
-      assert BotKeys.verify(key, ctx.realm) == :error
-      assert {:ok, _} = BotKeys.renew(ctx.owner.id, row.id, 30)
-      assert {:ok, _} = BotKeys.verify(key, ctx.realm)
+
+      Repo.update_all(from(k in "bot_link_tokens", where: k.id == ^row.id),
+        set: [expires_at: past]
+      )
+
+      assert BotTokens.verify(token, ctx.realm) == :error
+      assert {:ok, _} = BotTokens.renew(ctx.owner.id, row.id)
+      assert {:ok, _} = BotTokens.verify(token, ctx.realm)
     end
 
-    test "names, days and the number of keys have limits", ctx do
-      assert {:error, :invalid_name} = BotKeys.issue(ctx.owner.id, ctx.realm, "  ")
-      assert {:error, :invalid_days} = BotKeys.issue(ctx.owner.id, ctx.realm, "x", days: 0)
-      assert {:error, :invalid_days} = BotKeys.issue(ctx.owner.id, ctx.realm, "x", days: 366)
-      for n <- 1..20, do: {:ok, _, _} = BotKeys.issue(ctx.owner.id, ctx.realm, "k#{n}")
-      assert {:error, :too_many_keys} = BotKeys.issue(ctx.owner.id, ctx.realm, "one more")
+    test "a token works for 30 days, or as long as the server says", ctx do
+      {:ok, row, _} = BotTokens.issue(ctx.owner.id, ctx.realm, "a")
+      assert DateTime.diff(row.expires_at, DateTime.utc_now(), :hour) in 719..720
+      Application.put_env(:bezgelor_db, :bot_token_days, 7)
+      on_exit(fn -> Application.delete_env(:bezgelor_db, :bot_token_days) end)
+      {:ok, short, _} = BotTokens.issue(ctx.owner.id, ctx.realm, "b")
+      {:ok, renewed} = BotTokens.renew(ctx.owner.id, row.id)
+
+      for t <- [short, renewed],
+          do: assert(DateTime.diff(t.expires_at, DateTime.utc_now(), :hour) in 167..168)
+    end
+
+    test "names and the number of tokens have limits", ctx do
+      assert {:error, :invalid_name} = BotTokens.issue(ctx.owner.id, ctx.realm, "  ")
+      for n <- 1..20, do: {:ok, _, _} = BotTokens.issue(ctx.owner.id, ctx.realm, "k#{n}")
+      assert {:error, :too_many_tokens} = BotTokens.issue(ctx.owner.id, ctx.realm, "one more")
     end
   end
 end

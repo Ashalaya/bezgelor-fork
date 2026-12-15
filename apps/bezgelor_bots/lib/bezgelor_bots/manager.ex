@@ -47,7 +47,7 @@ defmodule BezgelorBots.Manager do
   @spec online?(integer()) :: boolean()
   def online?(character_id), do: GenServer.call(__MODULE__, {:online?, character_id})
 
-  @doc "Log out every bot of an owner, or of one key (`{:owner, id}`, `{:key, id}`): no grace."
+  @doc "Log out every bot of an owner, or of one token (`{:owner, id}`, `{:token, id}`): no grace."
   def cut_off(which), do: GenServer.cast(__MODULE__, {:cut_off, which})
 
   @doc "The kill switch: every bot logs out, and none enters until it is switched on again."
@@ -58,8 +58,8 @@ defmodule BezgelorBots.Manager do
   @spec status() :: map()
   def status, do: GenServer.call(__MODULE__, :status)
 
-  @doc "A wrong key came from this address."
-  def wrong_key(address), do: GenServer.cast(__MODULE__, {:wrong_key, address})
+  @doc "A wrong token came from this address."
+  def wrong_token(address), do: GenServer.cast(__MODULE__, {:wrong_token, address})
 
   @spec blocked?(String.t()) :: boolean()
   def blocked?(address), do: GenServer.call(__MODULE__, {:blocked?, address})
@@ -74,7 +74,7 @@ defmodule BezgelorBots.Manager do
       :telemetry.attach_many(
         __MODULE__,
         [
-          [:bezgelor, :bots, :key_revoked],
+          [:bezgelor, :bots, :token_revoked],
           [:bezgelor, :account, :role_removed],
           [:bezgelor, :account, :suspended],
           [:bezgelor, :account, :closed]
@@ -88,9 +88,9 @@ defmodule BezgelorBots.Manager do
   end
 
   @doc false
-  # A key, a role or an account is gone: its sessions end now, and their bots with them.
-  def handle_event([:bezgelor, :bots, :key_revoked], _m, %{key_id: id}, _),
-    do: cut_off({:key, id})
+  # A token, a role or an account is gone: its sessions end now, and their bots with them.
+  def handle_event([:bezgelor, :bots, :token_revoked], _m, %{token_id: id}, _),
+    do: cut_off({:token, id})
 
   def handle_event([:bezgelor, :account, :role_removed], _m, %{account_id: id}, _),
     do: cut_off({:role, id})
@@ -142,7 +142,7 @@ defmodule BezgelorBots.Manager do
       for {id, bot} <- state.online,
           do:
             bot
-            |> Map.take([:name, :owner, :tier, :near, :world, :key])
+            |> Map.take([:name, :owner, :tier, :near, :world, :token])
             |> Map.put(:character_id, id)
 
     {:reply,
@@ -156,7 +156,7 @@ defmodule BezgelorBots.Manager do
 
   def handle_call({:blocked?, address}, _from, state) do
     {count, since} = Map.get(state.wrong, address, {0, 0})
-    {:reply, count >= Config.get(:wrong_keys_per_min) and now() - since < 60_000, state}
+    {:reply, count >= Config.get(:wrong_tokens_per_min) and now() - since < 60_000, state}
   end
 
   @impl true
@@ -172,7 +172,7 @@ defmodule BezgelorBots.Manager do
       else: handle_cast({:cut_off, {:owner, account_id}}, state)
   end
 
-  def handle_cast({:cut_off, {kind, id} = which}, state) when kind in [:key, :owner] do
+  def handle_cast({:cut_off, {kind, id} = which}, state) when kind in [:token, :owner] do
     Registry.dispatch(BezgelorBots.Sessions, which, fn sessions ->
       for {pid, _} <- sessions, do: send(pid, {:close, :cut_off})
     end)
@@ -183,14 +183,14 @@ defmodule BezgelorBots.Manager do
      %{state | queued: Map.reject(state.queued, fn {_, wait} -> Map.get(wait, kind) == id end)}}
   end
 
-  def handle_cast({:wrong_key, address}, state) do
+  def handle_cast({:wrong_token, address}, state) do
     {count, since} = Map.get(state.wrong, address, {0, now()})
     {count, since} = if now() - since >= 60_000, do: {0, now()}, else: {count, since}
 
-    if count + 1 == Config.get(:wrong_keys_per_min),
+    if count + 1 == Config.get(:wrong_tokens_per_min),
       do:
         Logger.warning(
-          "[Bots] #{count + 1} wrong Bot Link keys in a minute from #{address}: refused for a while"
+          "[Bots] #{count + 1} wrong Bot Link tokens in a minute from #{address}: refused for a while"
         )
 
     {:noreply, put_in(state.wrong[address], {count + 1, since})}
@@ -239,7 +239,7 @@ defmodule BezgelorBots.Manager do
         ref: ref,
         session: session,
         owner: owner.id,
-        key: owner.key
+        token: owner.token
       }
 
       {:ok, %{state | queue: :queue.in(id, state.queue), queued: Map.put(state.queued, id, wait)}}
@@ -277,7 +277,7 @@ defmodule BezgelorBots.Manager do
     case Body.attach(bot.pid, session, %{ref: ref}) do
       :ok ->
         send(session, {:body, profile.character_id, bot.pid})
-        {:ok, put_in(state.online[profile.character_id], %{bot | key: owner.key})}
+        {:ok, put_in(state.online[profile.character_id], %{bot | token: owner.token})}
 
       {:error, reason} ->
         {:error, reason, %{}}
@@ -341,7 +341,7 @@ defmodule BezgelorBots.Manager do
         pid: pid,
         name: wait.name,
         owner: wait.owner,
-        key: wait.key,
+        token: wait.token,
         tier: "warm",
         near: false,
         world: nil
