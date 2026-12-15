@@ -1245,8 +1245,13 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     level = entity.level || template.level || 1
 
     # A harvest node captured with its health is sent with it, its level and its maximum, so the
-    # client shows a unit that can be attacked.
-    node? = spawn_def[:entity_type] == @entity_type_harvest_unit and captured_health?(spawn_def[:stat_overrides])
+    # client shows a unit that can be attacked. So is a quest object of the harvest unit type (one
+    # that needs no tradeskill: the Osun Ore Deposits of "Exanite Examination", the Fallen Trees of
+    # "A Fiery Escape"), which is there to be destroyed: NexusForever's capture holds Health and Level
+    # for every one of them, and sent plain the client offered nothing to attack.
+    node? =
+      spawn_def[:entity_type] == @entity_type_harvest_unit and
+        (captured_health?(spawn_def[:stat_overrides]) or quest_object?(creature_id))
 
     mailbox? =
       spawn_def[:entity_type] in [
@@ -1477,6 +1482,13 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     do: Enum.any?(overrides, &match?(%{stat_id: @stat_health, value: value} when value >= 1, &1))
 
   defp captured_health?(_overrides), do: false
+
+  # A harvest unit's creature with harvesting data but no gathering tradeskill (TradeskillHarvestingInfo
+  # tier 0): a quest object to destroy, not a gathering node.
+  defp quest_object?(creature_id) when is_integer(creature_id),
+    do: match?(%{tradeskill_id: nil}, BezgelorData.Tradeskills.harvest_node(creature_id))
+
+  defp quest_object?(_creature_id), do: false
 
   defp merge_spawn_stats(stats, overrides) when is_list(overrides) do
     spawn_stats =

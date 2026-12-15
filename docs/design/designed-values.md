@@ -9966,8 +9966,11 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
 - **A gathering node's health and level are the captured ones** (NexusForever
   entity_stats 0 and 10), health also as its maximum. A few captures hold less
   than their neighbours of the same kind (a node being mined when recorded);
-  they are not corrected. Quest objects of the same unit type (Fallen Trees)
-  keep the health they had. Where: `tools/spawn_importer/build_spawns.py`,
+  they are not corrected. Quest objects of the same unit type (no gathering
+  tradeskill: the Fallen Trees, the Osun Ore Deposits of "Exanite Examination")
+  keep the health they had (their creature's), and the client is sent it with
+  their level and maximum as for a node: the capture holds Health and Level for
+  every one of them, and a unit sent without them could not be attacked. Where: `tools/spawn_importer/build_spawns.py`,
   `Zone.Creatures`, `ServerEntityCreate.from_creature/1`. Status: reference
   (the capture); client check.
 - **A gathered node is gone for everyone and returns after 3-5 minutes**
