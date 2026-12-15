@@ -9,6 +9,7 @@ defmodule BezgelorWorld.E2E.SocialSessionTest do
   @moduletag no_client_data: :database
 
   import BezgelorWorld.SocialCase, only: [start_db: 0]
+  import BezgelorWorld.TestHelpers, only: [wait_until: 1]
 
   alias BezgelorDb.{Accounts, Characters, Realms}
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
@@ -121,6 +122,19 @@ defmodule BezgelorWorld.E2E.SocialSessionTest do
       |> PacketWriter.to_binary()
 
     TestClient.send_packet(client, :client_friendship_invite_response, payload)
+  end
+
+  # ClientFriendshipGetLocations for one friend (realm 1: the server takes the character id).
+  defp get_locations(client, character_id) do
+    payload =
+      PacketWriter.new()
+      |> PacketWriter.write_bits(1, 8)
+      |> PacketWriter.write_bits(1, 14)
+      |> PacketWriter.write_uint64(character_id)
+      |> PacketWriter.write_bits(0, 8)
+      |> PacketWriter.to_binary()
+
+    TestClient.send_packet(client, :client_friendship_get_locations, payload)
   end
 
   defp whisper(client, name, text, message_id) do
@@ -247,10 +261,15 @@ defmodule BezgelorWorld.E2E.SocialSessionTest do
     {b, _} = TestClient.expect(b, :server_friendship_add)
     {a, _} = TestClient.expect(a, :server_friendship_add)
 
-    # Alpha's client learns Beta is online and where.
+    # Alpha's client learns Beta is online. Locations are not pushed: the client asks
+    # for them when the Friends tab is open, and the server then answers.
     {a, online} = TestClient.expect(a, :server_friendship_last_online_update)
     assert {beta_id, +0.0} = parse_last_online(online)
     assert beta_id == beta.id
+    {a, _} = TestClient.collect(a, 300)
+    refute :server_friendship_location_update in opcodes(a)
+
+    a = get_locations(a, beta.id)
     {a, _} = TestClient.expect(a, :server_friendship_location_update)
 
     # Who is Beta? (ClientPlayerInfoRequest, type friend)
@@ -264,14 +283,19 @@ defmodule BezgelorWorld.E2E.SocialSessionTest do
     a = TestClient.send_packet(a, :client_player_info_request, info)
     {a, _} = TestClient.expect(a, :server_player_info_full_response)
 
-    # Beta changes zone: Alpha is told where Beta is now. (596, Northern Wilds' area
+    # Beta changes zone: Alpha is not told, and gets the new place when it asks. (596, Northern Wilds' area
     # around 647: a zone Beta really is in, so the server takes the report where it
     # works zones out from the map, BezgelorProtocol.WorldZone.)
     zone_change = PacketWriter.new() |> PacketWriter.write_bits(647, 15) |> PacketWriter.write_bits(596, 15) |> PacketWriter.to_binary()
     b = TestClient.send_packet(b, :client_zone_change, zone_change)
+    wait_until(fn -> Presence.get(beta.id).world_zone_id == 596 end)
+    a = TestClient.clear(a)
+    {a, _} = TestClient.collect(a, 300)
+    refute :server_friendship_location_update in opcodes(a)
+
+    a = get_locations(a, beta.id)
     {a, location} = TestClient.expect(a, :server_friendship_location_update)
     assert <<1, _rest::binary>> = location
-    assert Presence.get(beta.id).world_zone_id == 596
 
     # Beta logs out: Alpha's client shows it offline (days since, never 0)...
     TestClient.close(b)
