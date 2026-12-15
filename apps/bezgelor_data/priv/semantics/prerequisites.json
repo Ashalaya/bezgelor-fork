@@ -497,7 +497,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 10 calls manager vtable +0x50 = 0x14049c5e0: the local player (global +0x78) field +0x34, 3 without one, == value"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it PlayerDisplayGender"
     }
@@ -505,6 +505,7 @@
    "hypotheses": [],
    "meaning": "The local player's display gender is `value` (Equal) or is not (NotEqual).",
    "name": "Gender",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -822,7 +823,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 107 calls manager vtable +0x4b8 = 0x14049fff0: as 94, the non-player of the unit and the other unit; the current episode's mission objectId (0x1403d7bc0), its vfunc +0x40 (field +0x1c, ServerPathMissionUpdate's objective flags) & (1 << unit[+0x35f8]); an index of -1 reads 0"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it UnitsPathMissionObjectiveIsCompleted"
     }
@@ -830,6 +831,7 @@
    "hypotheses": [],
    "meaning": "The non-player unit's bit (its QuestChecklistIdx) is set in path mission `objectId`'s objective flags (Equal) or is not (NotEqual); with no non-player unit, Equal fails and NotEqual holds.",
    "name": "QuestObjective7",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -1482,6 +1484,7 @@
    "hypotheses": [],
    "meaning": "Whether the unit is dead (1) or not (0), compared Equal or NotEqual with `value`; any other comparison fails. The client counts a unit dead when its death fields (+0x250, +0x254) are set or its state (+0x80) is 23.",
    "name": "DeadState",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -1772,7 +1775,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 125 calls manager vtable +0x458 = 0x14049fac0: the challenge's field +0x34, the OnCooldown bit (ServerChallengeUpdate's handler copies the entry in packet order)"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it ChallengeOnCooldown"
     }
@@ -1780,6 +1783,7 @@
    "hypotheses": [],
    "meaning": "The challenge `objectId` is on cooldown (Equal) or is not (NotEqual): ServerChallengeUpdate's OnCooldown bit.",
    "name": "Challenge125",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -1997,7 +2001,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 13 calls manager vtable +0x120 = 0x14049d1c0: the inventory scan FUN_1403ac590(inventory, 1, value), flag 1 the equipped items"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it Item2IdIsEquipped"
     }
@@ -2005,6 +2009,7 @@
    "hypotheses": [],
    "meaning": "The item `value` is equipped (Equal) or is not (NotEqual).",
    "name": "ItemEquipped",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -2626,13 +2631,24 @@
      "source": "WildStar64.exe 1.7.8.16042: case 143 calls manager vtable +0x3a0 = 0x14049ef70: the game global's field +0x6424 == value"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it WorldDifficulty"
     }
    ],
+   "hypotheses": [
+    {
+     "confidence": "low",
+     "counter_evidence": [],
+     "evidence": [
+      "PrerequisiteType.tbl 143"
+     ],
+     "statement": "The condition tests what the failure text names ('Difficulty requirement not met'); which field (objectId or value) it compares, and how, is not known"
+    }
+   ],
    "meaning": "The difficulty of the content the unit is in equals `value`: 0 normal, 1 veteran. Read from the row pairs it gates (Spell4 76107: Vulnerability 10 s under value 0, 5 s under value 1). The server knows it for an encounter's boss only.",
    "name": "Difficulty",
+   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
    "status": "probable",
    "tests": []
@@ -3161,6 +3177,7 @@
    "hypotheses": [],
    "meaning": "Path mission `objectId`'s state (GetMissionState: 0 not given, 1 not started Scan, 2 unlocked, 3 started, 4 complete) compared with `value`, any comparison.",
    "name": "PathMission155",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -3239,7 +3256,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 16 converts value to a float and calls manager vtable +0x278 = 0x14049e490: the WorldLocation2 row (0x14024b980), its worldId (+0x28) == the current world, sqrt of the squared distance from the unit (+0x11e0) to the row's position (+0xc..+0x14), the float compare"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it DistanceToWorldLocation2"
     }
@@ -3247,6 +3264,7 @@
    "hypotheses": [],
    "meaning": "The distance from the unit to WorldLocation2 `objectId` compared with `value` (a float), any comparison; a location of another world, or none, fails.",
    "name": "DistanceToWorldLocation",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -4466,6 +4484,7 @@
    "hypotheses": [],
    "meaning": "The player has unlocked PetFlair `objectId` (Equal) or has not (NotEqual); false for a unit that is not a player. `value` is unread.",
    "name": "PetFlair",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -4699,7 +4718,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 196 calls manager vtable +0x38 = 0x14049c520: the UnitRace row at unit +0xd0, its id, 0 without one, == value; the values (35, 61, 97, 121, 169, 241-243) are UnitRace ids, as Creature2 unitRaceId"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it UnitIsRace"
     }
@@ -4707,6 +4726,7 @@
    "hypotheses": [],
    "meaning": "The unit's UnitRace is `value` (Equal) or is not (NotEqual); a unit without one reads 0.",
    "name": "Racial",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -5527,7 +5547,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 215 calls 0x1404a4cf0: the unit's vfunc +0x70 (shield) x 100.0 / vfunc +0x78 (maximum shield), the float compare with (float)value"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it PercentageOfUnitShieldCapacity"
     }
@@ -5535,6 +5555,7 @@
    "hypotheses": [],
    "meaning": "The unit's shield as a percentage of its maximum compared with `value` (a float), any comparison.",
    "name": "Shield215",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -6298,6 +6319,7 @@
    "hypotheses": [],
    "meaning": "The AMP (EldanAugmentation) `objectId` is among the player's unlocked AMPs (Equal) or is not (NotEqual); any other unit fails. `value` is unread. The AMP items' 'already unlocked' gate.",
    "name": "UnlockedAmp",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -6875,6 +6897,7 @@
    "hypotheses": [],
    "meaning": "The account knows DyeColorRamp `objectId` (Equal) or does not (NotEqual): its generic unlock of type 1 (dye) for the ramp, and the ramp's own prerequisiteId when set. False for a unit that is not a player. `value` is unread.",
    "name": "DyeKnown",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -6916,6 +6939,7 @@
    "hypotheses": [],
    "meaning": "The item `value` is held (Equal) or not (NotEqual), equipped, in the bags, in the bank or in the shared realm bank; any other comparison fails. Same scan as ItemOnCharacter (14) with the bank added; `objectId` is unread.",
    "name": "Inventory",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -7939,6 +7963,7 @@
    "hypotheses": [],
    "meaning": "The account has unlocked the costume item `objectId` (Equal) or has not (NotEqual); false for a unit that is not a player. `value` is unread. The costume items' 'already unlocked' gate.",
    "name": "CostumeUnlocked",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -9167,6 +9192,7 @@
    "hypotheses": [],
    "meaning": "The unit's current faction is `value` (Equal) or is not (NotEqual); any other comparison fails. The client asks the faction object at unit +0x118 (BaseFaction 250 asks the one at +0x110); `objectId` is unread. The gathering tools' damage rows name their node this way (the Faction2 children of 841 Harvesting Nodes; 29471-29474).",
    "name": "Faction",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -9682,7 +9708,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 51 calls manager vtable +0x138 = 0x14049d280: the inventory count FUN_1403ac840(inventory, 0x303, objectId), then the int compare with value"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it CorrectNumberOfItemsInPlayerInventory"
     }
@@ -9690,6 +9716,7 @@
    "hypotheses": [],
    "meaning": "How many of Item2 `objectId` the player holds (equipped and bags) compared with `value`, any comparison.",
    "name": "ItemQuantity",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -9824,6 +9851,7 @@
    "hypotheses": [],
    "meaning": "Path mission `value` is under way (Equal) or not (NotEqual): known to the client and, for a Holdout its holdout running, for Assassinate to SWAT started; any other type counts once known. `objectId` is unread.",
    "name": "PlayerPathMission",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -10341,6 +10369,7 @@
    "hypotheses": [],
    "meaning": "Path mission `value` is complete (Equal) or is not (NotEqual); a mission the client was not given is not complete. `objectId` is unread.",
    "name": "PathMissionRequirement",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -10439,6 +10468,7 @@
    "hypotheses": [],
    "meaning": "The challenge `objectId` is activated (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads not activated.",
    "name": "ChallengeRequirement",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -10565,6 +10595,7 @@
    "hypotheses": [],
    "meaning": "Vital `objectId` as a percentage of its maximum (value x 100.0 / maximum, a float) compared with `value`: Health (1), Shield (3), Focus (15) and the class resources.",
    "name": "VitalPercent",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -10659,6 +10690,7 @@
    "hypotheses": [],
    "meaning": "The challenge `objectId` is unlocked (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads locked.",
    "name": "ChallengeLocked",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -11364,6 +11396,7 @@
    "hypotheses": [],
    "meaning": "The active path's level compared with `value`, any comparison.",
    "name": "PathLevel",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -11487,6 +11520,7 @@
    "hypotheses": [],
    "meaning": "The non-player unit's checklist bit (its QuestChecklistIdx) is set in objective `value` of quest `objectId` in the player's log (Equal), or is not (NotEqual). The non-player unit is the unit itself or, when the unit is a player, the other unit; with none, Equal fails and NotEqual holds. Only checklist objectives (types 10, 13, 14, 18; 27 and 28 by their data) have bits.",
    "name": "QuestObjective6",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [

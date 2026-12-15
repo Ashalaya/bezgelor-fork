@@ -78,7 +78,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     * 94 QuestObjective6 (a checklist unit) - the non-player unit's QuestChecklistIdx bit is
       set in objective `value` of quest `objectId` of the player's log (client 0x14049f5b0 ->
       0x140611680; see `Quest.Info.checklist?/1`). Reads the player's `:quests` and the other
-      unit's `:quest_checklist_idx` (`met?/3` passes it).
+      unit's `:quest_checklist_idx` (`met?/3` passes it); with the unit's own `:checklist_idx`,
+      as QuestChecklistBit below.
     * 54, 67, 91, 155 (path) - the client's path manager: mission `value` under way (54),
       complete (67), the active path's level (91), mission `objectId`'s GetMissionState
       (155). Only the current episode's missions are known to the client. Reads
@@ -1206,8 +1207,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # (0x140552f50) and calls 0x140611680: an objective of a checklist type (0x1405517a0) whose
   # progress has the bit of the unit's QuestChecklistIdx (+0x35f8, below 32) set. NotEqual is
   # the negation. A Signal Flare of "Lighting the Way" stops offering itself once lit
-  # (11686). Reads the player's `:quests` and the other unit's `:quest_checklist_idx`.
-  defp condition_met?({@type_checklist_unit, comparison, quest_id, index}, unit) do
+  # (11686). Reads the player's `:quests` and the other unit's `:quest_checklist_idx`. A unit
+  # given its own `:checklist_idx` (`Zone.VisibilityGates`) is read by the QuestChecklistBit clause.
+  defp condition_met?({@type_checklist_unit, comparison, quest_id, index}, unit)
+       when not is_map_key(unit, :checklist_idx) do
     other = Map.get(unit, :prerequisite_other_unit)
 
     cond do

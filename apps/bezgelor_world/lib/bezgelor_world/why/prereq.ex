@@ -314,10 +314,15 @@ defmodule BezgelorWorld.Why.Prereq do
     end
   end
 
-  # The client's own failure text for a type, when the registry has one (hypothesis entries quote it).
+  # The client's own failure text for a type, when the registry has one (hypothesis entries quote it
+  # in the meaning; an entry whose meaning is settled keeps it in its PrerequisiteType.tbl evidence).
   defp client_wording(type) do
-    with %{"meaning" => meaning} <- registry_value(type),
-         [_, text] <- Regex.run(~r/failure text says: '([^']+)'/, meaning) do
+    with %{"meaning" => meaning} = value <- registry_value(type),
+         [_, text] <-
+           Regex.run(~r/failure text says: '([^']+)'/, meaning) ||
+             Enum.find_value(Map.get(value, "evidence", []), fn e ->
+               Regex.run(~r/^failure text: '([^']+)'/, Map.get(e, "note") || "")
+             end) do
       text
     else
       _ -> nil
