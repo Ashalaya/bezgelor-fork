@@ -2644,17 +2644,53 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     quests = accepted_quests(log(info))
 
     Enum.any?(quests, fn {quest, info_q} ->
+      ride_kept?(quest, info_q, creature_id, unit_key) or
+        info_q.objectives
+        |> Enum.with_index()
+        |> Enum.any?(fn {o, index} ->
+          Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
+            not Info.checklist_follower?(o, info_q.objectives) and
+            ((not QuestLog.unit_used?(quest, o.id, unit_key) and
+                (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
+                   BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or
+               kill_wanted_now?(log(info), quest.id, index, o, creature_id))
+        end)
+    end)
+  end
+
+  # SummonVehicle (Spell4Effects effectType 6).
+  @effect_summon_vehicle 0x06
+
+  # A unit that gives the player a vehicle stays usable while the quest it served is unfinished:
+  # the quest's other steps are done from the vehicle, so a pilot who left it (or was put off it)
+  # takes it again. The Mark IX Rocket Bike of "Storm the Gates" (17195, activate spell 39310, a
+  # SummonVehicle of 22404) counts for "Get on the bike" (6492) only; the rockets that kill the Murgh
+  # (6424) and destroy the huts (6540) are its own, and once spent the bike went out of view for good
+  # (#1093, #1735). Designed (docs/design/designed-values.md, "A quest unit that gives a vehicle").
+  defp ride_kept?(quest, info_q, creature_id, unit_key) do
+    vehicle_unit?(creature_id) and
+      Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
       info_q.objectives
       |> Enum.with_index()
-      |> Enum.any?(fn {o, index} ->
-        Enum.at(quest.objectives, index, 0) < Info.max_progress(o) and
-          not Info.checklist_follower?(o, info_q.objectives) and
-          ((not QuestLog.unit_used?(quest, o.id, unit_key) and
-              (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
-                 BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or
-             kill_wanted_now?(log(info), quest.id, index, o, creature_id))
+      |> Enum.any?(fn {o, index} -> Enum.at(quest.objectives, index, 0) < Info.max_progress(o) end)
+  end
+
+  defp vehicle_unit?(creature_id) do
+    with {:ok, creature} <- BezgelorData.Store.get_creature_full(creature_id) do
+      Enum.any?(0..3, fn i ->
+        case Map.get(creature, :"spell4IdActivate0#{i}") do
+          id when is_integer(id) and id > 0 ->
+            id
+            |> BezgelorData.Store.get_spell4_effects()
+            |> Enum.any?(&(Map.get(&1, :effectType) == @effect_summon_vehicle))
+
+          _ ->
+            false
+        end
       end)
-    end)
+    else
+      _ -> false
+    end
   end
 
   # A kill objective that counts the unit and can be advanced now keeps the unit in the player's
