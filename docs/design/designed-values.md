@@ -4618,6 +4618,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `BezgelorData.UnitNameGroups.recorded_units/1`, read by `Quest.Relations` and
   `BezgelorData.Paths.target_group_creatures/1`. Status: reference (the units); the entity-create
   value that would let the client mark them is not changed.
+- **A TalkToTargetGroup objective whose type 9 group lists one id and whose text names one other
+  creature: that creature carries the id.** "The Calmwater Ritual" (5853), objective 8895 ("Give the
+  scales to the $m(creature=34846)", count 3): group 2787 lists only 25575, a Graveyard wheelbarrow,
+  so the reading above spawned the wheelbarrow and no chanter, and a talk to a chanter matched
+  nothing (9 characters held the quest and none finished it). The chanters (Creature2 34846, the
+  Calmwater Lightningchanter) now send unit name id 25575, belong to group 2787 for the server's
+  match, and the generator spawns three of them (one per count, each a checklist bit) on the
+  objective's marker. Basis: the text names the unit; 25575 is the group's only entry; no other
+  unit stands for it. It holds for 1 of the 228 objectives that use a type 9 group (the others
+  either name the group's members, list several ids or are not talks, so nothing says which id
+  belongs to which unit). Where: `BezgelorData.UnitNameGroups.aliases/0`,
+  `Quest.Relations`, `tools/designed_spawns/generate.py` (`text_named_talk`).
+  Status: designed (the value is a guess).
 - **ActivateEntity counts a member of its TargetGroup** whatever `data` names
   (NF matches `data` only). Basis: the client's marker matcher (0x140550c50)
   ignores `data` for ActivateEntity; "By Leaps and Bounds" (5076) names a

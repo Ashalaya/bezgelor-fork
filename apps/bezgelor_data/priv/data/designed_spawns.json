@@ -29341,11 +29341,61 @@
   },
   {
    "world_id": 51,
-   "creature_id": 25575,
-   "entity_type": 10,
+   "creature_id": 34846,
+   "entity_type": 0,
    "position": [
-    2724.81,
-    -1072.845,
+    2718.81,
+    -1072.5,
+    1200.353
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1314,
+   "display_info": 27136,
+   "faction1": 325,
+   "faction2": 325,
+   "level": 30,
+   "respawn_time_ms": 0,
+   "quest_id": 5853,
+   "role": "talk",
+   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34846,
+   "entity_type": 0,
+   "position": [
+    2718.81,
+    -1072.399,
+    1179.568
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1314,
+   "display_info": 27136,
+   "faction1": 325,
+   "faction2": 325,
+   "level": 30,
+   "respawn_time_ms": 0,
+   "quest_id": 5853,
+   "role": "talk",
+   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 34846,
+   "entity_type": 0,
+   "position": [
+    2736.81,
+    -1072.373,
     1189.96
    ],
    "rotation": [
@@ -29354,14 +29404,14 @@
     0.0
    ],
    "area_id": 1314,
-   "display_info": 23161,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
+   "display_info": 27136,
+   "faction1": 325,
+   "faction2": 325,
+   "level": 30,
    "respawn_time_ms": 0,
    "quest_id": 5853,
    "role": "talk",
-   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 1)",
+   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3)",
    "provenance": "derived"
   },
   {

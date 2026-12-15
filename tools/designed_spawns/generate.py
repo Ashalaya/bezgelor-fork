@@ -610,6 +610,9 @@ def main():
             return members(data)
         return []
 
+    # TalkToTargetGroup objectives whose text names the creature (`targets`): one unit per count, each a bit of the checklist.
+    text_named_talk = set()
+
     def targets(o):
         """(role, creature ids) an objective needs, like the day-one bot's plan."""
         t, data, tg = o['type'], o['data'], o.get('targetGroupIdRewardPane', 0)
@@ -657,7 +660,18 @@ def main():
         if t == 3:
             return 'talk', named(data, tg)
         if t == 18:
-            return 'talk', members(data)
+            # A type 9 group lists unit name ids (BezgelorData.UnitNameGroups). When it lists one id and the text
+            # names one other creature, that creature is the target ("Give the ritual scales to the Calmwater
+            # Lightningchanter", 8895: group 2787 lists 25575, a Graveyard wheelbarrow; the chanters are 34846).
+            ms = members(data)
+            g = groups.get(data)
+            text = texts.get(str(o.get('localizedTextIdFull') or 0)) or ''
+            named_in_text = list(dict.fromkeys(int(c) for c in re.findall(r'\$[mp]?\(?creature=(\d+)', text)))
+            if (g and g['type'] == 9 and len(ms) == 1 and len(named_in_text) == 1 and named_in_text[0] != ms[0]
+                    and named_in_text[0] in creatures):
+                text_named_talk.add(o['ID'])
+                return 'talk', named_in_text
+            return 'talk', ms
         if t == 4 and tg != 0:
             return 'activate', members(tg)
         return None, []
@@ -1168,8 +1182,8 @@ def main():
                         mk = direction_markers(o, {world})
                     if not mk and not guess_beside_giver(q, world, role, []):
                         continue
-                    count = max(o.get('count', 1), 1) if role != 'talk' else 1
-                    n = max(spawn_target(o, count), len(ids)) if role != 'talk' else len(ids)
+                    count = max(o.get('count', 1), 1) if role != 'talk' or o['ID'] in text_named_talk else 1
+                    n = max(spawn_target(o, count), len(ids)) if role != 'talk' or o['ID'] in text_named_talk else len(ids)
                     respawn = 0 if role == 'talk' else RESPAWN_MS
                     if mk and place_hiding(world, o, role, ids, mk, n, qid, respawn):
                         continue
@@ -1178,7 +1192,7 @@ def main():
                         if mk:
                             place_target(world, q, o, role, ids, mk, j, n,
                                          lambda m, o=o, role=role, n=n: objective_label(o, role, n, m),
-                                         respawn, repeat='_direction' in mk[0] or qid in CLUSTERED_QUESTS)
+                                         respawn, repeat='_direction' in mk[0] or qid in CLUSTERED_QUESTS or o['ID'] in text_named_talk)
                         elif cid in KILL_APART:
                             place_on(world, cid, [point_marker(KILL_APART[cid][0], 4.0)], j, n, qid, role,
                                      'objective %d has no marker in this world: %s: guess' % (o['ID'], KILL_APART[cid][1]), respawn)
@@ -1444,15 +1458,15 @@ def main():
                             continue  # stands in its instance
                         mark_unplaced(cid, role, qid, 'objective %d has no map marker in a world the server spawns' % o['ID'])
                     continue
-                count = max(o.get('count', 1), 1) if role != 'talk' else 1
-                n = max(spawn_target(o, count), len(ids)) if role != 'talk' else len(ids)
+                count = max(o.get('count', 1), 1) if role != 'talk' or o['ID'] in text_named_talk else 1
+                n = max(spawn_target(o, count), len(ids)) if role != 'talk' or o['ID'] in text_named_talk else len(ids)
                 respawn = 0 if role == 'talk' else RESPAWN_MS
                 if place_hiding(mk[0]['worldId'], o, role, ids, [m for m in mk if m['worldId'] == mk[0]['worldId']], n, qid, respawn):
                     continue
                 for j in range(n):
                     place_target(mk[j % len(mk)]['worldId'], q, o, role, ids, mk, j, n,
                                  lambda m, o=o, role=role, n=n: objective_label(o, role, n, m), respawn,
-                                 repeat='_direction' in mk[0])
+                                 repeat='_direction' in mk[0] or o['ID'] in text_named_talk)
         return len(out) - before
 
     # A placed quest giver offers quests of its own, whose receivers and targets

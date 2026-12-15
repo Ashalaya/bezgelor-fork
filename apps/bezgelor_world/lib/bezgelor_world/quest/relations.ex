@@ -169,7 +169,20 @@ defmodule BezgelorWorld.Quest.Relations do
           Map.update(acc, creature_id, [group.id], &[group.id | &1])
         end)
       end)
+      |> add_text_aliases()
       |> sort_values()
+    end)
+  end
+
+  # A creature a TalkToTargetGroup objective's text names while its type 9 group lists another
+  # id (`BezgelorData.UnitNameGroups.aliases/0`: the chanters 34846 of 8895, group 2787 = 25575)
+  # belongs to the groups of that id.
+  defp add_text_aliases(index) do
+    Enum.reduce(BezgelorData.UnitNameGroups.aliases(), index, fn {creature_id, name_id}, acc ->
+      case Map.get(acc, name_id) do
+        nil -> acc
+        groups -> Map.update(acc, creature_id, groups, &(groups ++ &1))
+      end
     end)
   end
 
