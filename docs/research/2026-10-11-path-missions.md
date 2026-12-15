@@ -52,7 +52,7 @@ on the progression feed.
   FailLeaveArea 5, FailDeath 6, FailParticipation 7, ScriptCancel 8,
   Success 9), PathSoldierEventType (Holdout 0 ... StopTheThievesTimed 8),
   PlayerPathSoldierEventMode (Inactive 0, Setup 1, InitialDelay 2, Active 3),
-  ExplorerScavengerClueType (ActivateCreature, CreatureDrop, Dig).
+  ExplorerScavengerClueType (CreatureDrop 0, ActivateCreature 1, Dig 2).
 * **Message layouts**: `docs/community/protocol/families/paths.md` (from the
   client's pack/unpack functions).
 * **Lua UI**: PathSoldierContent (the holdout window: GetType, GetState,

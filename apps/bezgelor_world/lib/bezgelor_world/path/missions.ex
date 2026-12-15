@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Path.Missions do
   is "started": the client shows Assassinate/Demolition/Rescue/SWAT as
   Unlocked until it is set (set by the first progress here), and hides Scan /
   ScanChecklist missions (shows them as NoMission) unless it is set (set from
-  the start here, so they are listed). Every other type reads as Started.
+  the start here, so they are listed). A scavenger hunt is started by bit 30
+  (`hunt_started?/1`). Every other type reads as Started.
 
   Every other type is advanced by its own system with `advance/3`
   (`{:add, n}`, `{:bit, index}` or `:complete`), with what the client counts
@@ -47,6 +48,8 @@ defmodule BezgelorWorld.Path.Missions do
         }
 
   @started 1
+  # GetMissionState `0x14056b410` (type 13): Started with bit 30, else Unlocked.
+  @hunt_started 0x40000000
 
   @assassinate 4
   @demolition 5
@@ -191,6 +194,14 @@ defmodule BezgelorWorld.Path.Missions do
   @doc "Has the mission been started (state flag bit 0)?"
   @spec started?(progress()) :: boolean()
   def started?(progress), do: band(progress.state_flags, @started) != 0
+
+  @doc """
+  Has the scavenger hunt been started at its start creature (state flag bit 30)? The client fires
+  PlayerPathExplorerScavengerHuntStarted when the bit comes on (`0x14056b690`) and shows the clues, their
+  proximity and the dig button only with it.
+  """
+  @spec hunt_started?(progress()) :: boolean()
+  def hunt_started?(progress), do: band(progress.state_flags, @hunt_started) != 0
 
   @doc """
   The Spell4 a started mission puts on the path tracker (ServerQuestSpellShortcut,
@@ -350,7 +361,7 @@ defmodule BezgelorWorld.Path.Missions do
   @doc """
   Advance a mission: `{:add, n}` (a count), `{:bit, index}` (a checklist bit;
   ignored past what the mission needs), `:start` (started, no progress: a
-  Soldier beacon) or `:complete`. A completed mission doesn't change.
+  Soldier beacon, a scavenger hunt's start creature) or `:complete`. A completed mission doesn't change.
   """
   @spec advance(
           progress(),
@@ -364,6 +375,10 @@ defmodule BezgelorWorld.Path.Missions do
   def advance(%{completed: true} = progress, _row, _step), do: progress
 
   def advance(progress, row, :complete), do: complete(progress, row)
+
+  # A scavenger hunt's start creature was used.
+  def advance(progress, %{pathMissionTypeEnum: @scavenger_hunt}, :start),
+    do: %{progress | state_flags: bor(progress.state_flags, @hunt_started)}
 
   # Started without progress: a Soldier mission's beacon was used (Unlocked -> Started).
   def advance(progress, _row, :start),

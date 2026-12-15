@@ -234,8 +234,8 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     bot_near_creature(port, start)
   end
 
-  test "Hunt: the bot starts the hunt, activates the clue units and digs at the last clue", ctx do
-    # Mission 816 (Galeras): start creature 21529; two ActivateCreature clues, then a Dig clue.
+  test "Hunt: the bot starts the hunt, kills the clue units and digs at the last clue", ctx do
+    # Mission 816 (Galeras): start creature 21529; two CreatureDrop clues, then a Dig clue.
     s = bot_near_start(ctx.port, 816)
     refute Bot.sweep_path_completed?(s, 816)
 
@@ -250,7 +250,7 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
   end
 
   test "Hunt: two dig clues and a unit clue", ctx do
-    # Mission 843 (Galeras): dig, dig, activate.
+    # Mission 843 (Galeras): dig, dig, kill.
     s = bot_near_start(ctx.port, 843)
     s = Bot.sweep_path_mission(s, 843, 600)
 
@@ -260,23 +260,23 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Hunt: a kill clue that names only objects is reported as a server gap, not fought", ctx do
-    # Mission 879 (episode 120): clue 0 names 23135 (an Eldan Lockbox, entity type 10): an attack on it is
-    # refused (0x33), as the first version of this bot found by fighting it. Nothing is started.
+  test "Hunt: the objects of the ActivateCreature clues are used, then a unit is killed", ctx do
+    # Mission 879 (episode 120): an Eldan Lockbox (23135) and an Ammo Crate (23137), both entity type 10, to
+    # open, then a Truthbound Convert to kill.
     s = bot_near_start(ctx.port, 879)
     s = Bot.sweep_path_mission(s, 879, 900)
 
-    refute Bot.sweep_path_completed?(s, 879)
-    assert Bot.sweep_path_flags(s, 879) == 0
-    assert %{result: :unsupported} = s.report.paths.missions[879]
-    assert [%{kind: :path_mission_unsupported, detail: detail}] = s.report.blockers
-    assert detail =~ "server gap"
-    assert detail =~ "placed as objects"
+    assert Bot.sweep_path_completed?(s, 879),
+           "flags #{Bot.sweep_path_flags(s, 879)} " <>
+             Enum.join(Enum.take(s.report.notes, -25), "\n")
+
+    assert Bot.sweep_path_flags(s, 879) == 0b111
+    assert s.report.counters.path_missions_unsupported == 0
     Bot.sweep_close(s)
   end
 
   test "Hunt: a clue that names no creature is reported as a server gap", ctx do
-    # Mission 815 (Galeras): clue 2 is a kill clue with creature 0 and target group 0.
+    # Mission 815 (Galeras): clue 2 is an ActivateCreature clue with creature 0 and target group 0.
     s = bot_near_start(ctx.port, 815)
     s = Bot.sweep_path_mission(s, 815)
 
