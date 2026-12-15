@@ -9805,8 +9805,12 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   2 at 2 steps, 3-4 at 3, 4-5 at 4 and 5 at 5, fitted to chunks counted on a
   retail recording by a community tester (2 chunks from nodes broken with 1,225
   to 1,442 damage; 4 or 5 from 2,036 to 2,754; one node of 3,391 gave 3). A node
-  of unknown steps keeps 2-4. Where: `Harvest.Yields`, `BezgelorData.NodeHealthSteps`.
-  Status: designed (the counts), derived (the steps); to tune.
+  of unknown steps keeps 2-4. Mined by damage, such a node drops one chunk each
+  time its health falls past a step and the rest of its yield when it breaks
+  (`Zone.Harvest.damaged/4`; retail dropped chunks while a node was mined, a
+  community tester); a pressed node, or one on a residence's plot, yields all at
+  the end. Where: `Harvest.Yields`, `BezgelorData.NodeHealthSteps`.
+  Status: designed (the counts, a chunk per step), derived (the steps); to tune.
 - **A rune item's element is read from its Item2Type id, not its name**
   (352-358 and 419-425 the single elements, 404-418 and 426-441 the fifteen
   combinations, 432 no rune): all 2,264 items of the rune family (1,331 runes

@@ -4755,9 +4755,15 @@ defmodule BezgelorWorld.Zone.Instance do
   defp damage_creature_in_zone(state, target_guid, attacker_guid, amount) do
     case BezgelorWorld.Zone.Harvest.gate(state, target_guid, attacker_guid) do
       :ok ->
+        before = get_in(state.zone_creatures.creatures, [target_guid, :entity, Access.key(:health)]) || 0
+
         case hurt_creature(state, target_guid, attacker_guid, amount) do
           {{:ok, :killed, _} = result, state} ->
             {result, Harvest.destroyed(state, attacker_guid, target_guid, &broken_credit/3)}
+
+          # A node mined past a health step drops a chunk now (Zone.Harvest.damaged/4).
+          {{:ok, _, _} = result, state} ->
+            {result, Harvest.damaged(state, attacker_guid, target_guid, before)}
 
           other ->
             other
