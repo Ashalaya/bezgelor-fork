@@ -276,6 +276,13 @@ defmodule BezgelorWorld.Why.Objective do
        "Use Bingberry Toss on the quest tracker.", false}
   end
 
+  # Raving Ravenok's catch and return (`BezgelorWorld.Scripts.RavingRavenok`).
+  defp counts_text(%{id: 12_876}, _ids) do
+    {"Target an Escaped Ravenok and use Throw Splorg Bait on the quest tracker: it then follows you. " <>
+       "It counts when you bring it to Dio at Mistymurk Camp. Up to 5 can follow you at once. Killing one does not count.",
+     false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->

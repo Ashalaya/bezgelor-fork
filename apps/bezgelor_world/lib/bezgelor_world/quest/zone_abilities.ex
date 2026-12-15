@@ -69,9 +69,17 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # at him is the one that counts, and the three other illusions are only cast. The spell has no range of its own
   # (min and max range 0), so the reach is ours: the 20 m the illusions' bar is shown within (`Zone.StepBars`).
   # The airman is not used up (`@aimed`).
+  #
+  # "Catch Escaped Ravenok using Splorg Bait at Mistymurk Shore and return them to Dio" (Raving Ravenok 6597,
+  # QuestObjective 12876, GitHub #2260: ActivateEntity, data 0, TargetGroup 4305 = Escaped Ravenok 33483, no activate
+  # spell). Spell4 36683 "Throw Splorg Bait - Q6597 Obj0" (1 s, tooltip "Throw Splorg Bait to lure and capture an
+  # Escaped Ravenok!") is granted by no table and has the objective's own group as its cast group. Reach: its
+  # targetMaxRange, 30 m. The step is its script's (`BezgelorWorld.Scripts.RavingRavenok`), so no activation of a
+  # ravenok counts for it and the cast's units are named here (`@designed_targets`).
   @designed %{
     6_583 => {26_720, 20.0},
     9_447 => {32_541, 5.0},
+    12_876 => {36_683, 30.0},
     15_812 => {45_251, 25.0},
     15_825 => {45_342, 25.0},
     6_619 => {26_731, 10.0},
@@ -81,6 +89,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     18_324 => {72_901, 20.0}
   }
   @aimed [40_662, 29_062, 26_720]
+
+  @designed_targets %{36_683 => [33_483]}
 
   # The Shade's Eve effigy quests (9588 Exile, 9589 Dominion: 18322, 18324) are ActivateEntity with
   # `data` Spell4 72901 "Q9588/9589 Throw Torch" on the Sinister Effigy 63228 (TargetGroup 10889), 15 of
@@ -173,7 +183,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   end
 
   @doc false
-  def with_designed(%{links: links, radii: radii, aimed: aimed} = data) do
+  def with_designed(%{links: links, radii: radii, aimed: aimed, targets: targets} = data) do
     # `config :bezgelor_world, <key>, false` takes that designed link out (the links are read once, at load).
     # A link that is not recorded retail behaviour ships off: `mole_reading` is in only when set to `true`.
     off =
@@ -201,7 +211,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
       data
       | links: Map.merge(links, Map.new(designed, fn {o, {spell, _}} -> {o, spell} end)),
         radii: Map.merge(Map.new(designed, fn {_, {spell, r}} -> {spell, r} end), radii),
-        aimed: MapSet.union(aimed, MapSet.new(@aimed))
+        aimed: MapSet.union(aimed, MapSet.new(@aimed)),
+        targets: Map.merge(@designed_targets, targets)
     }
   end
 end

@@ -9023,7 +9023,7 @@ defmodule BezgelorWorld.Zone.Instance do
     unit =
       if activated_own_unit?(state, guid, spell4_id, hit),
         do: nil,
-        else: zone_ability_unit(state, guid, spell4_id)
+        else: zone_ability_unit(state, guid, spell4_id, hit)
 
     case unit do
       {unit_id, creature_id} ->
@@ -9051,8 +9051,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # The unit a cast of zone ability `spell4_id` by `guid` is for: the nearest within its reach
   # (ZoneAbilities.radius/1, the ring the unit wears) that an activation would advance one of the
   # spell's unfinished objectives with and that the player has not used up, as
-  # `{unit_id, creature_id}`; nil when there is none or the spell is no zone ability.
-  defp zone_ability_unit(state, guid, spell4_id) do
+  # `{unit_id, creature_id}`; nil when there is none or the spell is no zone ability. Such a unit
+  # the cast hit (`hit`: the one the player aimed at) comes before a nearer one.
+  defp zone_ability_unit(state, guid, spell4_id, hit \\ []) do
     with [_ | _] = objective_ids <- BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id),
          %{} = info <- state.player_info[guid],
          %Entity{position: position} <- state.entities[guid],
@@ -9066,7 +9067,7 @@ defmodule BezgelorWorld.Zone.Instance do
          [_ | _] = objectives <- objective_infos(log, wanted) do
       radius = BezgelorWorld.Quest.ZoneAbilities.radius(spell4_id)
       targets = BezgelorWorld.Quest.ZoneAbilities.targets(spell4_id)
-      nearest_zone_ability_unit(state, guid, position, radius, objectives, targets)
+      nearest_zone_ability_unit(state, guid, position, radius, objectives, targets, hit)
     else
       _ -> nil
     end
@@ -9410,18 +9411,23 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  defp nearest_zone_ability_unit(state, guid, position, radius, objectives, targets) do
+  defp nearest_zone_ability_unit(state, guid, position, radius, objectives, targets, hit \\ []) do
     info = state.player_info[guid]
     hidden = Map.get(info, :hidden_units) || MapSet.new()
 
     state.zone_creatures
     |> Creatures.in_range(position, radius, false, now())
-    |> Enum.filter(fn %{entity: %Entity{guid: unit_id, creature_id: creature_id}} ->
+    |> Enum.filter(fn %{entity: %Entity{guid: unit_id, creature_id: creature_id}} = creature ->
       is_integer(creature_id) and not MapSet.member?(hidden, unit_id) and
+        not script_hidden?(info, unit_id) and
+        get_in(creature, [Access.key(:script_flags, %{}), :untargetable]) != true and
         zone_ability_wants?(objectives, targets, creature_id) and
         not PlayerQuests.unit_spent?(info, creature_id, unit_key(state, unit_id, creature_id))
     end)
-    |> Enum.min_by(&distance(&1.entity.position, position), fn -> nil end)
+    |> Enum.min_by(
+      &{&1.entity.guid not in hit, distance(&1.entity.position, position)},
+      fn -> nil end
+    )
     |> case do
       %{entity: %Entity{guid: unit_id, creature_id: creature_id}} -> {unit_id, creature_id}
       nil -> nil
