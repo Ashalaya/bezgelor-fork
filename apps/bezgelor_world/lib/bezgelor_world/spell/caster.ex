@@ -5799,7 +5799,7 @@ defmodule BezgelorWorld.Spell.Caster do
         target_flags:
           quiet(
             target_info_flags(t, caster_guid, self_target?),
-            t.unit.guid != caster_guid and not visuals?
+            t.unit.guid != caster_guid and (not visuals? or not hit_reactions?(t.unit))
           ),
         instance_count: 1,
         combat_result: target_combat_result(t.effects),
@@ -5868,6 +5868,21 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp self_target?(_spell4), do: false
+
+  @doc """
+  Whether the client is to play a spell's target visuals (hit reactions such as Default_Wound_D2U,
+  impact models) on `unit` (`target_info_flags/3`, bit 0x4). Not on a dug-in mining or relic node
+  (BezgelorData.BurrowedNodes) that has not dug itself out: its model plays the reaction standing,
+  so each hit stood the crab up out of the ground and put it back (a community tester's report,
+  once a gathering tool's channel named the node as its primary target: the Laser Pickaxe's
+  Spell4Visual 13399 plays Default_Wound_D2U on its target). A node that dug itself out
+  (`:scurried?`) is a crab and reacts as one.
+  """
+  @spec hit_reactions?(map()) :: boolean()
+  def hit_reactions?(%{entity_type: 5, creature_id: creature_id} = unit) when is_integer(creature_id),
+    do: not BezgelorData.BurrowedNodes.burrowed?(creature_id) or Map.get(unit, :scurried?, false)
+
+  def hit_reactions?(_unit), do: true
 
   # A script's cast with `target_visuals: false`: 0x4 off another unit's entry, so its target visuals don't play there.
   defp quiet(flags, true), do: Bitwise.band(flags, Bitwise.bnot(@target_telegraph))
