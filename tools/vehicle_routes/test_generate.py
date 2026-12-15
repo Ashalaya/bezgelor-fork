@@ -99,6 +99,12 @@ class RealData(unittest.TestCase):
         self.assertLess(math.hypot(x - 5182.5, z + 2302.0), 30.0)
         self.assertNotIn('6560', stinger['basis'].split('Also matching')[0])
 
+    def test_a_ride_ends_by_its_receiver_not_on_it(self):
+        # Unused splines that start at their vehicle and end 39.0, 38.1 and 31.7 m from the receiver: the ship to
+        # Gildgrass Airfield (6562) over its landing pad, the hoverbike and the mount of "Priorities" (5529, 5716).
+        self.assertEqual({c: self.routes[c].get('spline_ids') for c in (29977, 25119, 25120) if c in self.routes},
+                         {29977: [9513], 25119: [10591], 25120: [10590]})
+
     def test_a_hovering_end_lands_on_the_units_ground(self):
         # 9066 ends 8.6 m above the Shrine of the Guardian, where the Greenbough Guardian stands.
         self.assertAlmostEqual(self.routes[30875]['destination'][1], -879.082, places=2)
