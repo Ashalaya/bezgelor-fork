@@ -829,7 +829,11 @@ defmodule BezgelorWorld.Zone.Creatures do
     entity = creature_state.entity
     health = max((entity.health || 0) - amount, 0)
     creature_state = %{creature_state | entity: %{entity | health: health}}
-    broadcast_to_viewers(guid, health_update(guid, health))
+
+    # A dug-in node's stone steps down as it is hit, and its last hit shows no 0 (the client would play
+    # the crab's Default_Death): it is gathered and goes (`node_stage/2`, `quiet_death?/1`).
+    creature_state = node_stage(creature_state, health)
+    unless health == 0 and quiet_death?(creature_state), do: broadcast_to_viewers(guid, health_update(guid, health))
 
     info = %{
       remaining_health: health,
@@ -936,7 +940,9 @@ defmodule BezgelorWorld.Zone.Creatures do
               threat_sent: nil,
               # Its abilities' timers start again (Zone.CreatureAbilityRotation).
               ability_ready: nil,
-              ability_last_at: nil
+              ability_last_at: nil,
+              # A node comes back with its whole stone (`node_stage/2`).
+              node_display: nil
             }
           )
         )
@@ -1069,7 +1075,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       |> Map.merge(%{move: nil, leash_position: nil, announced_target: nil, auras: %{}})
       |> Map.drop([:threat_seen, :threat_sent])
 
-    broadcast_to_viewers(guid, death_state(guid, true, 0))
+    unless quiet_death?(creature_state), do: broadcast_to_viewers(guid, death_state(guid, true, 0))
 
     # Its threat list is cleared, so it leaves combat (NexusForever OnDeath).
     if AI.in_combat?(creature_state.ai) do
@@ -2929,6 +2935,78 @@ defmodule BezgelorWorld.Zone.Creatures do
        dead: dead,
        rez_health: rez_health
      })}
+  end
+
+  # A mining or relic node that sits dug in (BezgelorData.BurrowedNodes). Its model has no dug-in death: the
+  # client stood the crab up and let it fall over. Such a node broken by a hit is gathered and destroyed
+  # (Zone.Harvest.destroyed/4), so the client is not told it died; it is only removed.
+  defp quiet_death?(%{spawn_def: %{entity_type: @harvest_unit}, entity: %{creature_id: creature_id}}),
+    do: BezgelorData.BurrowedNodes.burrowed?(creature_id)
+
+  defp quiet_death?(_creature_state), do: false
+
+  # A dug-in node's stone stage for its health (BezgelorData.BurrowedNodes.stage_display/3): a new one is
+  # shown to its viewers (ServerEntityVisualUpdate, then its dug-in pose again, which a new model drops)
+  # and kept as `:node_display`, for whoever sees it later (CreatureView.packets_for/1). Its spawn keeps
+  # its own display, so it comes back whole.
+  defp node_stage(%{spawn_def: %{entity_type: @harvest_unit}, entity: entity} = creature_state, health)
+       when health > 0 do
+    case BezgelorData.BurrowedNodes.stage_display(entity.creature_id, health, entity.max_health) do
+      display when is_integer(display) ->
+        if display == Map.get(creature_state, :node_display),
+          do: creature_state,
+          else: show_node_display(creature_state, display)
+
+      _ ->
+        creature_state
+    end
+  end
+
+  defp node_stage(creature_state, _health), do: creature_state
+
+  @doc """
+  Show a dug-in node's stone at `display` (a stage of BezgelorData.BurrowedNodes) to everyone who sees it,
+  and keep it as the node's `:node_display`. Does nothing for an unknown unit.
+  """
+  @spec show_node_stage(t(), non_neg_integer(), non_neg_integer()) :: t()
+  def show_node_stage(%__MODULE__{} = cs, guid, display) do
+    case Map.get(cs.creatures, guid) do
+      %{node_display: ^display} -> cs
+      nil -> cs
+      creature_state -> put(cs, show_node_display(creature_state, display))
+    end
+  end
+
+  defp show_node_display(%{entity: entity} = creature_state, display) do
+    guid = entity.guid
+
+    broadcast_to_viewers(
+      guid,
+      {:server_entity_visual_update,
+       encode_packet(%BezgelorProtocol.Packets.World.ServerEntityVisualUpdate{
+         unit_id: guid,
+         creature_id: entity.creature_id,
+         display_info: display
+       })}
+    )
+
+    case BezgelorData.BurrowedNodes.pose(entity.creature_id) do
+      {stand_state, emote} ->
+        broadcast_to_viewers(
+          guid,
+          {:server_entity_stand_state,
+           encode_packet(%BezgelorProtocol.Packets.World.ServerEntityStandState{
+             unit_id: guid,
+             stand_state: stand_state,
+             emote_id: emote
+           })}
+        )
+
+      nil ->
+        :ok
+    end
+
+    Map.put(creature_state, :node_display, display)
   end
 
   defp encode_packet(%module{} = packet) do

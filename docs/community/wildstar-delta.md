@@ -668,7 +668,7 @@ Where creatures stand, how they patrol, which public events run in the open worl
 
 1 record in 1 file: reference 0, derived 1, guess 0.
 
-`burrowed_harvest_nodes.json` (derived): Creature2 ids of the harvest nodes whose every Creature2DisplayInfo model is an ore node (MiningNode_*.m3), a relic node (Relic_Critter_*.m3) or MiningHorde.m3. Those models share one skeleton, and its Default_Cast_Burrow_Loop (822) holds the crab under the ground with only the stone showing (read from the models' sequence tables). Ids only.
+`burrowed_harvest_nodes.json` (derived): Creature2 ids of the harvest nodes whose every Creature2DisplayInfo model is an ore node (MiningNode_*.m3), a relic node (Relic_Critter_*.m3) or MiningHorde.m3. Those models share one skeleton, and its Default_Cast_Burrow_Loop (822) holds the crab under the ground with only the stone showing (read from the models' sequence tables). Also, per node, its stone stages still ahead (node_stages, [stage, Creature2DisplayInfo id]): a model's displays with stones, in id order, are its stages (ore: ever smaller stones, meshes 86-89; relic: one piece fewer each).
 
 ### Creature ambient emotes
 

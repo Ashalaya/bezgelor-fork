@@ -111,6 +111,14 @@ defmodule BezgelorProtocol.CreatureView do
         _ -> create
       end
 
+    # A mining or relic node hit down to a smaller stone (BezgelorWorld.Zone.Creatures, BezgelorData.BurrowedNodes):
+    # late viewers see that stone, not the spawn's.
+    create =
+      case Map.get(creature_state, :node_display) do
+        display when is_integer(display) -> %{create | display_info: display}
+        _ -> create
+      end
+
     {:ok, writer} = ServerEntityCreate.write(create, PacketWriter.new())
     create_packet = {:server_entity_create, PacketWriter.to_binary(writer)}
     ai = creature_state.ai

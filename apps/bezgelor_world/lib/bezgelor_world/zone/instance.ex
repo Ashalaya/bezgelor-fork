@@ -8286,6 +8286,7 @@ defmodule BezgelorWorld.Zone.Instance do
                 %{guid => {unit_id, now()}},
                 &Map.put(&1, guid, {unit_id, now()})
               )
+              |> pressed_node_stage(node)
 
             _ ->
               Harvest.used(state, guid, unit_id, &unit_activated/3)
@@ -8296,6 +8297,21 @@ defmodule BezgelorWorld.Zone.Instance do
       end
     else
       _ -> state
+    end
+  end
+
+  # A dug-in node pressed for gathering shows its next, smaller stone while the cast runs (retail: the
+  # stone gets smaller once, then the node goes; BezgelorData.BurrowedNodes). One already hit down to a
+  # stage keeps it.
+  defp pressed_node_stage(state, %Entity{guid: node_guid, creature_id: creature_id}) do
+    shown = get_in(state.zone_creatures.creatures, [node_guid, :node_display])
+
+    case BezgelorData.BurrowedNodes.next_display(creature_id) do
+      display when is_integer(display) and is_nil(shown) ->
+        %{state | zone_creatures: Creatures.show_node_stage(state.zone_creatures, node_guid, display)}
+
+      _ ->
+        state
     end
   end
 

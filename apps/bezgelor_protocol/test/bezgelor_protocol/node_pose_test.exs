@@ -86,4 +86,34 @@ defmodule BezgelorProtocol.NodePoseTest do
     dead = %{iron | ai: %{iron.ai | state: :dead}}
     assert pose_packets(dead) == []
   end
+
+  describe "stone stages (BezgelorData.BurrowedNodes.stage_display/3)" do
+    alias BezgelorData.BurrowedNodes
+
+    test "an Iron Node hit as measured on retail: smaller after 968, 1767 and 2360 damage" do
+      # Retail: it stood after 2,360 damage and went at 2,754, so it had 2,360 to 2,754 health.
+      for max <- [2_400, 2_500, 2_600] do
+        stage = &BurrowedNodes.stage_display(18_563, max - &1, max)
+        assert stage.(780) == nil, "#{max}"
+        assert stage.(968) == 27_357, "#{max}"
+        assert stage.(1_378) == 27_357, "#{max}"
+        assert stage.(1_767) == 27_358, "#{max}"
+        assert stage.(2_360) == 27_359, "#{max}"
+      end
+    end
+
+    test "a smaller Iron Node (Disguise 2) has one stage left: after 831 of about 1,000 health" do
+      stage = &BurrowedNodes.stage_display(18_565, 1_000 - &1, 1_000)
+      assert stage.(421) == nil
+      assert stage.(831) == 27_359
+    end
+
+    test "a relic node drops its pieces, a node without stages stays as it is" do
+      assert BurrowedNodes.stages(26_369) == [{1, 25_968}, {2, 25_969}, {3, 25_970}]
+      # MiningHorde.m3 has one display; Disguise 3 is already the smallest stone.
+      assert BurrowedNodes.stages(18_566) == []
+      assert BurrowedNodes.stage_display(18_566, 1, 100) == nil
+      assert BurrowedNodes.next_display(18_563) == 27_357
+    end
+  end
 end

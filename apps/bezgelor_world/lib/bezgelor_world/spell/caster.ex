@@ -5174,6 +5174,24 @@ defmodule BezgelorWorld.Spell.Caster do
       else: opts
   end
 
+  # A dug-in mining or relic node (BezgelorData.BurrowedNodes) broken by the hit is not told to the client as
+  # killed: its model has no dug-in death, and the client stood the crab up and let it fall over. The node is
+  # gathered and removed instead (Zone.Harvest.destroyed/4, Zone.Creatures).
+  defp quiet_node_break(d, %{entity_type: 5, creature_id: creature_id}) do
+    if BezgelorData.BurrowedNodes.burrowed?(creature_id) do
+      d = %{d | killed_target: false}
+
+      case d do
+        %{multi_hit: %{} = multi} -> %{d | multi_hit: Map.put(multi, :killed_target, false)}
+        _ -> d
+      end
+    else
+      d
+    end
+  end
+
+  defp quiet_node_break(d, _victim), do: d
+
   defp land_damage(victim, caster_unit, effect, spell4, info, opts) do
     cast_data = fn result ->
       %{
@@ -5203,6 +5221,7 @@ defmodule BezgelorWorld.Spell.Caster do
         # An absorb shield (SupportEffects' Absorption) takes the damage
         # first, then health (DamageCalculator.land/2).
         {d, dealt} = DamageCalculator.land(victim, d)
+        d = quiet_node_break(d, victim)
         dealt = swat_closes(spell4, victim, dealt)
         absorbed = d.absorbed_amount
         # When the Multi-Hit is the killing blow, its own entry says so, not the main hit's.

@@ -10234,6 +10234,16 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   choice (what retail did is unknown). Where: `Zone.Harvest.destroyed/3`,
   `Zone.Instance` `credit_kill`. Status: derived (breaking), designed (no kill
   experience); client check.
+- **A dug-in node's stone gets smaller as it is hit, and it breaks without dying**
+  (`BezgelorData.BurrowedNodes`, `Zone.Creatures`). An ore or relic node steps to its
+  next smaller display (its model's displays in id order) at 1/3, 2/3 and 80 % of its
+  health lost; a press (F) shows the first smaller stone while the cast runs. The
+  shares come from hit numbers read on an Iron Node by a community tester: smaller after
+  968, 1,767 and 2,360 damage, gone at 2,754 (so 2,360 to 2,754 health), and a smaller
+  variant once after 831 of 832 to 1,242. Quarters (25/50/75 %) do not fit them. The
+  breaking hit tells the client no 0 health, no kill and no death state: the model has
+  no dug-in death, and the client stood the crab up and let it fall over. Status:
+  measured (shares, rounded), derived (stages); client check.
 - **Pressing F on a node needs the tool of its tradeskill, of its tier** (1.2.2, the
   rule of the contributor's gathering change, owner decision of 2026-12-09). A node of
   Mining, Survivalist or Relic Hunter is gathered by a press only with a matching tool in
