@@ -177,8 +177,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   challenge HUD (docs/design/designed-values.md). The client tables give the weights; the scale, a
   Grunt's 0.5 per count, is the challenges' own and comes from those recordings. 1 when the
   creature is unknown, has difficulty 0 (no Creature2Difficulty row) or an XpMultiplier of 0
-  (Creature2ArcheType 3, critters, and 27), or with
-  `config :bezgelor_world, :challenge_kill_weights, false`.
+  (Creature2ArcheType 3, critters, and 27).
   """
   @spec kill_credit(non_neg_integer(), pos_integer() | nil) :: number()
   def kill_credit(creature_id, level) do
@@ -186,12 +185,12 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     # default, so such a creature, mostly an object such as the Ancient Eldan Chest 258, has no
     # weight and counts 1. Archetypes 3 (critters) and 27 have an XpMultiplier of 0 and count 1 below.)
     weight =
-      with true <- Application.get_env(:bezgelor_world, :challenge_kill_weights, true),
-           {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 <-
-             BezgelorData.Store.get(:creatures, creature_id) do
-        BezgelorWorld.CreatureProperties.property(creature_id, level || 1, @xp_multiplier)
-      else
-        _ -> 0
+      case BezgelorData.Store.get(:creatures, creature_id) do
+        {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 ->
+          BezgelorWorld.CreatureProperties.property(creature_id, level || 1, @xp_multiplier)
+
+        _ ->
+          0
       end
 
     if is_number(weight) and weight > 0, do: weight / @challenge_weight_per_count, else: 1

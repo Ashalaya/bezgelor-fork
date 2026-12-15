@@ -7,8 +7,7 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
   and 0x80 counts every kill as 1, as five recorded runs show, and one whose HUD draws CurrentCount
   (flag 0x40 or 0x100, or a goal of 1) gains at least 1 per kill (docs/design/designed-values.md).
   """
-  # async: false: one test sets :challenge_kill_weights.
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias BezgelorProtocol.Packets.World.{ServerChallengeResult, ServerChallengeUpdate}
   alias BezgelorWorld.Challenge
@@ -63,12 +62,6 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
     # 46412 "Dunbeak Shrieker": a critter (archetype 3), XpMultiplier 0.
     assert BezgelorWorld.CreatureProperties.property(46_412, 10, 131) == 0.0
     assert PlayerChallenges.kill_credit(46_412, 10) == 1
-  end
-
-  test "with :challenge_kill_weights false every kill counts 1" do
-    Application.put_env(:bezgelor_world, :challenge_kill_weights, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :challenge_kill_weights) end)
-    assert PlayerChallenges.kill_credit(@barbtail, 20) == 1
   end
 
   test "a Superior and a Grunt take Buzz Off past bronze; the HUD percentage is rounded down" do
