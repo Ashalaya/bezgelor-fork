@@ -134,14 +134,18 @@ defmodule BezgelorDb.BotKeys do
   end
 
   @doc """
-  Revoke a key: the account's own (`account_id`), or any (`:any`, for staff). The caller closes its
-  connections (`BezgelorWorld.BotControl.key_revoked/1`).
+  Revoke a key: the account's own (`account_id`), or any (`:any`, for staff). It emits
+  `[:bezgelor, :bots, :key_revoked]`, on which Bot Link closes the key's connections.
   """
   @spec revoke(integer() | :any, integer()) :: {:ok, BotLinkKey.t()} | {:error, :not_found}
   def revoke(account_id, id) do
     query = from(k in BotLinkKey, where: k.id == ^id and is_nil(k.revoked_at))
     query = if account_id == :any, do: query, else: where(query, [k], k.account_id == ^account_id)
-    change_row(query, revoked_at: now())
+
+    with {:ok, key} <- change_row(query, revoked_at: now()) do
+      :telemetry.execute([:bezgelor, :bots, :key_revoked], %{count: 1}, %{key_id: id, account_id: key.account_id})
+      {:ok, key}
+    end
   end
 
   defp change_row(query, set) do

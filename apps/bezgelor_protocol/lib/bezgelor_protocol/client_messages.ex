@@ -290,6 +290,38 @@ defmodule BezgelorProtocol.ClientMessages do
     |> PacketWriter.to_binary()
   end
 
+  @doc "ClientChatWhisper: to name, to realm (none: this one), text, no formats, message id u16, account whisper 1."
+  def whisper(name, text) do
+    PacketWriter.new()
+    |> PacketWriter.write_wide_string(name)
+    |> PacketWriter.write_wide_string("")
+    |> PacketWriter.write_wide_string(text)
+    |> PacketWriter.write_bits(0, 5)
+    |> PacketWriter.write_uint16(0)
+    |> PacketWriter.write_bits(0, 1)
+    |> PacketWriter.to_binary()
+  end
+
+  @doc "ClientEmote: EmoteId 14, Seed u32, TargetUnitId u32, Targeted 1, Silent 1."
+  def emote(id, target \\ 0), do: bits([{id, 14}, {0, 32}, {target, 32}, {if(target == 0, do: 0, else: 1), 1}, {0, 1}])
+
+  @doc "ClientQuestAbandon: QuestId 15."
+  def quest_abandon(quest_id), do: bits([{quest_id, 15}])
+
+  @doc "ClientGroupInvite: name, realm (none: this one)."
+  def group_invite(name) do
+    PacketWriter.new()
+    |> PacketWriter.write_wide_string(name)
+    |> PacketWriter.write_wide_string("")
+    |> PacketWriter.to_binary()
+  end
+
+  @doc "ClientGroupInviteResponse: GroupId u64, accept 1, u32."
+  def group_invite_response(group_id, accept?), do: bits([{group_id, 64}, {if(accept?, do: 1, else: 0), 1}, {0, 32}])
+
+  @doc "ClientGroupLeave: GroupId u64, disband 1."
+  def group_leave(group_id), do: bits([{group_id, 64}, {0, 1}])
+
   @doc "Fields written back to back: [{value, bits}]."
   def bits(fields) do
     fields

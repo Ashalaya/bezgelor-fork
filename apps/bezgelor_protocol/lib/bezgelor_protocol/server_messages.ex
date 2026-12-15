@@ -223,9 +223,11 @@ defmodule BezgelorProtocol.ServerMessages do
 
     {count, r} = B.read(r, 8)
     {count, r} = with {_, r} <- B.take(r, [{:skip, count * 200}]), do: B.read(r, 8)
-    {telegraphs, _} = B.many(r, count, &telegraph/1)
+    {telegraphs, r} = B.many(r, count, &telegraph/1)
 
     %{
+      # A press of the caster's, not a spell that follows from another
+      pressed: B.read(r, 1) |> elem(0) == 1,
       cast_id: cast,
       spell4_id: spell,
       caster_id: caster,
