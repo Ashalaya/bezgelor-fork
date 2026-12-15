@@ -2238,6 +2238,10 @@ defmodule BezgelorWorld.Zone.Instance do
                 [Access.key(:player_info), guid],
                 &if(&1, do: Arrival.moved(&1, position), else: &1)
               )
+              |> update_player_info(guid, fn
+                %{character: %{class: 7}} = info -> Map.put(info, :runic_moved_at, now())
+                info -> info
+              end)
               |> update_caster(guid, fn caster ->
                 motion = {System.monotonic_time(:millisecond), entity.position, position}
                 Caster.moved(caster, guid, motion)
@@ -5513,10 +5517,10 @@ defmodule BezgelorWorld.Zone.Instance do
             []
 
           victim ->
-            controls = threat_control_auras(state, hit.caster.guid)
+            opts = [now: at] ++ live_damage_auras(state, hit.caster.guid)
 
             victim
-            |> Caster.resolve_hit(hit, now: at, threat_control: controls)
+            |> Caster.resolve_hit(hit, opts)
             |> Enum.map(fn
               {:consume_absorb, guid, damage} -> {:consume_absorb, guid, {:at, at, damage}}
               action -> action
@@ -5524,11 +5528,18 @@ defmodule BezgelorWorld.Zone.Instance do
         end
 
       {:resolve_health_heal, target, heal} ->
-        with %{} <- Map.get(state.player_info, target),
+        with %{} = info <- Map.get(state.player_info, target),
              %Entity{} = entity <- Map.get(state.entities, target) do
           health = entity.health || 0
-          unit = %{guid: entity.guid, health: health, max_health: entity.max_health || health}
-          Caster.resolve_health_heal(unit, heal)
+
+          unit = %{
+            guid: entity.guid,
+            health: health,
+            max_health: entity.max_health || health,
+            personal_damage_modifiers: Auras.personal_damage_modifiers(Map.get(info, :auras, %{}))
+          }
+
+          Caster.resolve_health_heal(unit, heal, now())
         else
           _ -> []
         end
@@ -5940,12 +5951,11 @@ defmodule BezgelorWorld.Zone.Instance do
                 [damage_allowed?: false]
 
               true ->
-                [
-                  caster_present: present?,
-                  now: now,
-                  threat_control: threat_control_auras(state, aura.caster_guid)
-                ]
+                [caster_present: present?, now: now] ++ live_damage_auras(state, aura.caster_guid)
             end
+
+          # An evading creature rejects damage even if the tick rolled a result.
+          evading? = Map.get(victim, :evading?, false)
 
           Enum.reduce(Caster.periodic_tick(aura, victim, opts), state, fn
             {:to_all, opcode, data}, state ->
@@ -5954,6 +5964,21 @@ defmodule BezgelorWorld.Zone.Instance do
 
             {:damage, _target, _amount, _source} = damage, state ->
               apply_state_action(state, attacker, damage)
+
+            # The untagged periodic snapshot deals damage. HoTs do not fire critical-hit procs.
+            {:dealt_crit, caster, target, source}, state
+            when not evading? and not is_map_key(aura.periodic, :kind) ->
+              attacker_procs(
+                state,
+                caster,
+                :dealt_periodic_crit,
+                target,
+                periodic_proc_source(aura, source)
+              )
+
+            # A deflected tick can fire defender procs without opening creature combat.
+            {:avoided, defender, caster, source}, state when not evading? ->
+              avoidance_procs(state, defender, caster, periodic_proc_source(aura, source))
 
             # A player or a friendly creature (a HoT on M.A.C. of the Combat Training Room).
             {:heal, _target, _amount} = heal, state ->
@@ -5998,6 +6023,10 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
   end
 
+  # Retain proc ancestry for these tick events without changing ordinary damage procs.
+  defp periodic_proc_source(%{periodic: periodic}, source),
+    do: %{source | root_spell4_id: Map.get(periodic, :root_spell4_id, source.root_spell4_id)}
+
   # Against a player, a lingering pet aura still uses the owner's damage rules after despawn.
   defp periodic_attacker(state, %{type: :player}, aura) do
     case Pets.owner(state, aura.caster_guid) || get_in(aura, [:periodic, :caster, :owner_guid]) do
@@ -6010,14 +6039,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Already-launched hits and periodic damage keep their original roll or stats
   # but use the source's current control auras, including any removals.
-  defp threat_control_auras(state, guid) do
+  defp live_damage_auras(state, guid) do
     auras =
       case state.player_info[guid] do
         nil -> Creatures.auras(state.zone_creatures, guid)
         info -> Map.get(info, :auras, %{})
       end
 
-    ThreatControl.damage_auras(auras)
+    [
+      threat_control: ThreatControl.damage_auras(auras),
+      attacker_personal_modifiers: Auras.personal_damage_modifiers(auras)
+    ]
   end
 
   # A unit (player or creature) as spells see it, or nil.
@@ -6508,21 +6540,52 @@ defmodule BezgelorWorld.Zone.Instance do
     Keyword.put_new_lazy(opts, :met?, fn ->
       now = now()
 
-      fn prerequisite, guid, other ->
-        case proc_unit(state, guid, now) do
-          nil ->
-            false
+      fn
+        # Decimate and Feedback only check the holder's action set and ability rank.
+        prerequisite, guid, _other when prerequisite in [29_902, 36_465] ->
+          with true <- proc_cooldown_met?(state, guid, prerequisite, now),
+               %{spells: spells} = info <- state.player_info[guid],
+               %Entity{} <- state.entities[guid] do
+            unit = %{action_set: Map.get(spells, :action_set, []), ability_tiers: ability_tiers(info)}
+            BezgelorWorld.Spell.Prerequisite.met?(prerequisite, unit)
+          else
+            _ -> false
+          end
 
-          unit ->
-            BezgelorWorld.Spell.Prerequisite.met?(
-              prerequisite,
-              unit,
-              other && proc_unit(state, other, now)
-            )
-        end
+        prerequisite, guid, other ->
+          case proc_unit(state, guid, now) do
+            nil ->
+              false
+
+            unit ->
+              BezgelorWorld.Spell.Prerequisite.met?(
+                prerequisite,
+                unit,
+                other && proc_unit(state, other, now)
+              )
+          end
       end
     end)
   end
+
+  # Feedback Tier 4 (row 204049, tooltip 491709) only procs while Feedback is cooling down.
+  # An idle Glance must not use up its one-second proc window.
+  defp proc_cooldown_met?(state, guid, 36_465, now) do
+    case state.player_info[guid] do
+      %{caster: caster} ->
+        Enum.any?(caster.cooldowns, fn {spell4, until} ->
+          until > now and CooldownModifier.matches?(2, 582, spell4)
+        end) or
+          Enum.any?(caster.shared_cooldowns, fn {_group, {spell4, until}} ->
+            until > now and CooldownModifier.matches?(2, 582, spell4)
+          end)
+
+      _ ->
+        false
+    end
+  end
+
+  defp proc_cooldown_met?(_state, _guid, _prerequisite, _now), do: true
 
   defp proc_unit(state, guid, now) do
     case {Map.get(state.player_info, guid), state.entities[guid]} do
@@ -6554,8 +6617,7 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # The attacker's procs on a hit it landed (`trigger` :dealt_damage or :dealt_crit) unless one of
-  # its procs cast the hit's spell.
+  # The attacker's procs on a hit it landed, unless one of its procs cast the hit's spell.
   defp attacker_procs(state, attacker, trigger, victim, source) do
     if hit_from_proc?(state, attacker, source),
       do: state,
@@ -6563,6 +6625,12 @@ defmodule BezgelorWorld.Zone.Instance do
         state
         |> fire_unit_procs(attacker, trigger, victim, source: source)
         |> esper_hit_procs(attacker, trigger, victim, source)
+  end
+
+  defp avoidance_procs(state, victim, attacker, source) do
+    if hit_from_proc?(state, attacker, source),
+      do: state,
+      else: fire_unit_procs(state, victim, :avoided, attacker, source: source)
   end
 
   defp hit_from_proc?(state, attacker, source) do
@@ -7001,9 +7069,7 @@ defmodule BezgelorWorld.Zone.Instance do
         _ -> state
       end
 
-    if hit_from_proc?(state, attacker, source),
-      do: state,
-      else: fire_unit_procs(state, victim, :avoided, attacker, source: source)
+    avoidance_procs(state, victim, attacker, source)
   end
 
   # An attack glanced: the victim's glance procs (trigger 249).
@@ -7013,10 +7079,10 @@ defmodule BezgelorWorld.Zone.Instance do
       else: fire_unit_procs(state, victim, :glanced, attacker, source: source)
   end
 
-  # A player started a cast: stealth breaks unless the spell keeps it
+  # For an eligible attack start, stealth breaks unless the spell keeps it
   # (Spell4.spellCastStealthChange 2; designed reading: 0 and 1 break it).
-  defp aura_action(state, guid, {:cast_started, caster, spell4_id, user_initiated}) do
-    with true <- user_initiated and caster == guid,
+  defp aura_action(state, guid, {:cast_started, caster, spell4_id, check_stealth}) do
+    with true <- check_stealth and caster == guid,
          %{} = info <- state.player_info[caster],
          true <- PlayerAuras.stealthed?(info),
          stealth_change when stealth_change != 2 <-
@@ -7797,7 +7863,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       info ->
         with %Entity{} = entity <- state.entities[guid] do
-          {_own, _active_own, _auras, properties, shield, _max_shield} =
+          {_own, _active_own, active_auras, properties, shield, _max_shield} =
             player_combat_properties(entity, info, at)
           pools = PlayerResources.absorb_pools(info, at)
 
@@ -7808,10 +7874,12 @@ defmodule BezgelorWorld.Zone.Instance do
             max_health: entity.max_health || entity.health || 0,
             properties: Map.merge(properties, Map.get(entity, :properties) || %{}),
             shield: shield,
+            shield_overloaded?: shield_overloaded?(active_auras),
             absorb: List.first(pools, 0),
             absorb_pools: pools,
             cc_states: Auras.cc_states(Map.get(info, :auras, %{}), at),
-            personal_mods: Auras.personal_mods(Map.get(info, :auras, %{}))
+            personal_mods: Auras.personal_mods(Map.get(info, :auras, %{})),
+            personal_damage_modifiers: Auras.personal_damage_modifiers(Map.get(info, :auras, %{}))
           }
           |> Map.merge(PvpHooks.unit_fields_of(info))
         end
@@ -7861,6 +7929,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     own_auras = Map.get(info, :auras, %{})
     caster_stacks = Auras.caster_stacks(active_own)
+    stealthed? = PlayerAuras.stealthed?(info)
+    forced_actions = if stealthed?, do: BezgelorWorld.Spell.ForcedAction.auras(own_auras), else: %{}
 
     # The quest log (QuestState and objective prerequisites) and the zone the client last reported
     # (InSubZone, 26): the zone's own data, which the character record doesn't carry.
@@ -7898,6 +7968,12 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:threat_control, ThreatControl.damage_auras(Map.get(info, :auras, %{})))
     # The spells its ride's summoning spell casts on it (Mounts.ride_spells/1, Spell.AuraEffects).
     |> Map.put(:ride_spells, Mounts.ride_spells(info[:mount]))
+    |> Map.put(:personal_damage_modifiers, Auras.personal_damage_modifiers(own_auras))
+    |> Map.put(:forced_actions, forced_actions)
+    |> Map.put(
+      :runic_stationary?,
+      BezgelorWorld.Spell.RunicHealing.stationary?(info[:runic_moved_at], at)
+    )
     |> Map.put(
       :threat_transfers,
       BezgelorWorld.Spell.Auras.threat_transfers(Map.get(info, :auras, %{}))
@@ -7918,8 +7994,11 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.merge(PvpHooks.unit_fields_of(info))
     |> Map.put(:interrupt_armor, PlayerAuras.interrupt_armor(info))
     |> Map.merge(%{shield: shield, max_shield: max_shield})
-    |> Map.put(:stealthed?, PlayerAuras.stealthed?(info))
+    |> Map.put(:shield_overloaded?, shield_overloaded?(active_auras))
+    |> Map.put(:stealthed?, stealthed?)
   end
+
+  defp shield_overloaded?(auras), do: Enum.any?(auras, &match?(%{type: 0x40}, &1))
 
   defp ability_tiers(%{spec: %{sets: _} = spec}), do: Loadout.active_set(spec).tiers
   defp ability_tiers(_info), do: %{}
