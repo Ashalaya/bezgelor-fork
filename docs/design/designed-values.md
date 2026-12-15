@@ -3581,6 +3581,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   being at the marker, as every EnterArea is. Making it a ride had left it to the ride alone, and a player who walked
   there got nothing. It is the only EnterArea among the ride objectives; the other nine stay ride only. Where:
   `Quest.ObjectiveRules.location_objective?/1`. Status: derived (the type's own rule), no switch.
+- **A quest vehicle the script seats its rider in is boarded from its twin** (2026-12-14, "The Reaper's Harvest" 6901,
+  reports that the speeder counted but gave no ride): `tools/vehicle_routes/generate.py` takes a Taxi with a passenger
+  seat that has no spawn and no activate spell as boarded from its twin, a spawned unit with an activate spell, the
+  same name, Creature2ModelInfo and Creature2DisplayGroup, that an objective names, one to one (the seven housing tram
+  Taxis share one such unit and get none). The route starts at the twin's spawn and names it (`boarded_from`); using
+  the twin while the route's boarding step or the step its ride ends is open flies the route
+  (`VehicleRoutes.boarded_from/2`, `Zone.Instance` `twin_vehicle_ride/4`). Of all Creature2 rows one pair matches:
+  Lukov's Speeder 32821 ("Q6901 - Vhandir's Speeder ... (Quest Target)", Spell4 46148 "Embarking", whose only
+  effects are an Activate and a RavelSignal to the server's script) and 33812 ("... (Quest Utility)", UnitVehicle
+  414, one passenger seat). Its route is Spline2 9983 (derived), which nothing else uses: it starts 4.9 m from the
+  speeder and ends at the Grimhold Quarantine Zone camp, 31.2 m from the marker of "Escape the blast" (12933,
+  WorldLocation2 26072, radius 1), 906 m; its node times end at 36 s, inside the step's 60 s limit. A route's end
+  is now measured to an objective marker less the 15 m the server counts a small marker in (`MARKER_RADIUS`,
+  `ObjectiveRules` `@min_radius`), in both generators; no other vehicle or ride record changes. The end of the ride
+  does "Escape the blast" (`escort_routes.json`, a `ride`), and the step stays a place too (its marker step): a
+  player who missed the ride or reached the camp another way escapes as well, as for the EnterArea above. Ours: the
+  twin rule (the client does not link the two units), that the rider sits in the twin rather than on the unit they
+  used, and the 15 m reach. Only this record was added to `vehicle_routes.json` (the committed file is not a full
+  regeneration, see above). Status: derived (route), designed (the twin and the reach), no switch.
 - **The wait for Horizon's teleporter** (2026-12-08, reports 1151, 1844, 1935, 1983, 1995, 2113, 2131): "Wait as the
   Teleporter is constructed" (6959, 13760, sequential after the materials) is done by being within the approach column
   of the invisible Building Teleporter 36601: its hit radius plus a 12 m reach, where the default reach is 4 m. The

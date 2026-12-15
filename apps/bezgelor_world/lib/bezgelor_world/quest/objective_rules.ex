@@ -976,10 +976,20 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp other_rule?(o, units) do
     Bitwise.band(o.flags, @counts_elsewhere) != 0 or tool_named?(o.id, units) or
-      pass_through_text?(o.id) or emote_objective?(o) or BezgelorWorld.Escorts.on_arrival?(o.id) or
+      pass_through_text?(o.id) or emote_objective?(o) or arrival_only?(o) or
       BezgelorWorld.Tutorial.unit_objective?(o.id) or designed_credit_objective?(o.id) or
       BezgelorWorld.Quest.Abilities.spell_advanced?(o.id) or
       Enum.any?(units, &anim_stand_in?(o, &1))
+  end
+
+  # An escort's or a watch's arrival, or the end of a ride, is the only way to do the step
+  # (`Escorts.on_arrival?/1`), except a ride's step with no TargetGroup: "Escape the blast" (12933,
+  # "The Reaper's Harvest" 6901), done when Lukov's Speeder sets its rider down, is still a place
+  # (`marker_step?/1`) for a player who got there another way or missed the ride, as an EnterArea a
+  # ride also does is (`location_objective?/1`).
+  defp arrival_only?(o) do
+    BezgelorWorld.Escorts.on_arrival?(o.id) and
+      not (o.target_group == 0 and BezgelorWorld.Escorts.ride_vehicle(o.id) != nil)
   end
 
   @doc "Does QuestObjective `objective_id` have designed credit units (`@designed_credit_units`)?"
@@ -1464,10 +1474,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # An escort ("Follow the Spatial Anomaly", 6165: no data, no TargetGroup, a 40 m marker where
     # it goes) is done when its unit arrives, not when the player is there (BezgelorWorld.Escorts).
     # An EnterArea that a ride also does ("Travel to Sylvan Glade", 16393: the Caravan Kurg) stays a
-    # place: getting there some other way is travelling there (reports 1660, 1936, 1977).
+    # place: getting there some other way is travelling there (reports 1660, 1936, 1977). So does a
+    # marker step a ride also does ("Escape the blast", 12933: Lukov's Speeder).
     Map.get(objective, :locations, []) != [] and
       (objective.type == @enter_area or
-         not BezgelorWorld.Escorts.on_arrival?(Map.get(objective, :id))) and
+         not BezgelorWorld.Escorts.on_arrival?(Map.get(objective, :id)) or
+         marker_step?(objective)) and
       not (Map.has_key?(event_success_objectives(), Map.get(objective, :id)) and
              Map.get(objective, :id) not in @event_success_keeps_marker) and
       not BezgelorWorld.Tutorial.unit_objective?(Map.get(objective, :id)) and
