@@ -13,6 +13,11 @@ are the hit areas and the other rows are decals. Without a 0x40 row every row is
 of identical geometry are one target (the old stop-gap, now only for these).** A unit inside two
 different hit areas is still selected twice, as in NexusForever.
 
+Update (2026-12-13): a unit is now one target per execution however many hit areas hold it. A
+foe inside both of Paralytic Surge's rows (2888, a square turned 45 degrees, and 2889, a cone,
+neither hidden) took its damage and Stun twice and lost 2 interrupt armor at tier 1, where the
+tooltip deals the damage once and destroys 1 (issue 1559, `test/combat/paralytic_surge_armor_test.exs`).
+
 Code: `BezgelorWorld.Spell.TelegraphRows` (`hit_areas/1`, `merge_identical?/1`, `classify/1`),
 called by `Caster.select_targets/4`. The telegraph positions sent in ServerSpellGo still list every
 row (the client places the 0x4000 rows from them; see "Where the client places a drawn row" below
