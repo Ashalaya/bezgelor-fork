@@ -121,11 +121,8 @@ config :bezgelor_world, creature_abilities: false
 config :bezgelor_world, marketplace_sweep: false
 
 # The guild manager loads its guilds from its own process, which a test's sandbox
-# cannot cover (tests reload it); a registrar and a banker in reach are checked
-# by the tests that exercise those rules.
+# cannot cover (tests reload it).
 config :bezgelor_world, guild_autoload: false
-config :bezgelor_world, guild_registrar_required: false
-config :bezgelor_world, guild_bank_requires_banker: false
 
 # A taxi's takeoff, landing and exit animations (2 s, 3.4 s and 1.3 s in the
 # game) are waited for in a few milliseconds, and it climbs and comes down 20

@@ -14,12 +14,16 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
   alias BezgelorDb.{Accounts, Characters, Guilds, Realms}
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.Guild.{Manager, Result}
-  alias BezgelorWorld.MailFixtures
+  alias BezgelorWorld.{CombatCase, MailFixtures}
   alias BezgelorWorld.TestClient
+  alias BezgelorWorld.Zone.InstanceSupervisor
 
   @moduletag :database
   @moduletag timeout: 400_000
 
+  @world_id 426
+  @registrar 31_736
+  @banker 52_533
   @position {4150.8, -724.1, -5382.8}
   @unchecked [:server_entity_create, :server_entity_command, :server_item_add]
 
@@ -39,7 +43,13 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
   setup do
     start_db()
     Manager.reload()
-    on_exit(fn -> Manager.reload() end)
+
+    on_exit(fn ->
+      Manager.reload()
+      # (The registrar and the banker a test spawned go with the zone.)
+      InstanceSupervisor.stop_instance(@world_id, 1)
+    end)
+
     {:ok, alpha: player("Alpha"), beta: player("Beta", {4155.0, -724.1, -5382.8})}
   end
 
@@ -69,7 +79,7 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
         class: 1,
         level: 20,
         faction_id: 167,
-        world_id: 426,
+        world_id: @world_id,
         world_zone_id: 647,
         location_x: x,
         location_y: y,
@@ -110,10 +120,10 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
 
   defp part(w, ids), do: Enum.reduce(ids, w, &PacketWriter.write_bits(&2, &1, 14))
 
-  defp register(client, name) do
+  defp register(client, name, registrar) do
     payload =
       PacketWriter.new()
-      |> PacketWriter.write_uint32(0)
+      |> PacketWriter.write_uint32(registrar)
       |> PacketWriter.write_bits(1, 4)
       |> wstr(name)
       |> wstr("Guild Master")
@@ -126,6 +136,18 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
       |> PacketWriter.to_binary()
 
     TestClient.send_packet(client, :client_guild_register, payload)
+  end
+
+  # A creature standing between the two players: Thayd's Guild Registrar (31736) or Guild Banker (52533).
+  defp npc(creature_id),
+    do: CombatCase.spawn_creature(@world_id, {4152.0, -724.1, -5382.8}, creature_id: creature_id, faction: 219)
+
+  # InteractionType GuildBank (0x48): the client opened the guild bank's window at this unit.
+  defp open_bank(client, banker) do
+    payload =
+      PacketWriter.new() |> PacketWriter.write_uint32(banker) |> PacketWriter.write_bits(0x48, 7) |> PacketWriter.to_binary()
+
+    TestClient.send_packet(client, :client_entity_interact, payload)
   end
 
   defp operation(client, gid, op, text \\ "", rank \\ 0, data \\ 0, opcode \\ :client_guild_operation) do
@@ -258,8 +280,14 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
     a = TestClient.clear(a)
     b = TestClient.clear(b)
 
-    # -- Alpha registers a guild (10 gold)
-    a = register(a, "Tank Commanders")
+    # -- No registrar named: refused, nothing charged
+    a = register(a, "Tank Commanders", 0)
+    {a, refused} = TestClient.expect(a, :server_guild_result, 10_000)
+    assert parse_result(refused).result == :vendor_out_of_range
+    assert BezgelorDb.Inventory.money(alpha.id)[1] == fee_before
+
+    # -- Alpha registers a guild (10 gold) at the registrar
+    a = register(a, "Tank Commanders", npc(@registrar))
     {a, _} = TestClient.expect(a, :server_guild_join, 10_000)
     a = expect_result(a, :you_created)
     assert :server_guild_roster in opcodes(a) or match?({_, _}, TestClient.expect(a, :server_guild_roster, 5_000))
@@ -316,6 +344,13 @@ defmodule BezgelorWorld.E2E.GuildSessionTest do
     Manager.reload()
     # Item2 175: no bind bit (the bank refuses soulbound items).
     item = MailFixtures.give(ctx.beta, 175, 1)
+
+    # -- No bank window open: refused; then both open it at the banker
+    a = open_tab(a, gid, 0)
+    a = expect_result(a, :banker_out_of_range)
+    banker = npc(@banker)
+    a = open_bank(a, banker)
+    b = open_bank(b, banker)
 
     a = open_tab(a, gid, 0)
     {a, tab} = TestClient.expect(a, :server_guild_bank_tab_inventory, 10_000)

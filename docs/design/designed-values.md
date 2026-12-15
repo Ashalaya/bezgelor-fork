@@ -9419,9 +9419,7 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   needs `MemberChat`.** NF: the channel is built on the chat server. Where:
   `Guild.Chat`. Status: designed, to verify in the client.
 - **Registrar and banker presence are required (the unit's activation flag
-  0x100 or 0x4000000, and 0x8000), switched off by `:guild_registrar_required`
-  and `:guild_bank_requires_banker` (tests).** Where:
-  `Handler.GuildHandler`. Status: designed.
+  0x100 or 0x4000000, and 0x8000).** Where: `Handler.GuildHandler`. Status: designed.
 - **Registering charges the credits in the same transaction that creates the
   guild; a failure takes nothing.** Where: `BezgelorDb.Guilds.create/1`.
   Status: designed.
