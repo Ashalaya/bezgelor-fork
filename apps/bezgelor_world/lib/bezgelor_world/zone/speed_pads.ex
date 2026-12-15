@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   (`BezgelorWorld.Spell.SupportEffects`).
 
   **Waterspouts.** The Celestion waterspouts (records of kind "waterspout") are `on_foot`: any player who crosses one is launched by a jump spell of the existing
-  pad kind (82854 for the Big Waterspout 34306, 82554 for 33102), cast on the rider as a jump pad's is, so the
+  pad kind (82854, a 100 m arc, for the Big Waterspout 34306 and for 33102), cast on the rider as a jump pad's is, so the
   spell's self-target kind 11 row is the jump. The telegraph trampoline of the spout (38247, 36349) is not used:
   its telegraph flags exclude the caster. A record with `activates: true` also has its launch counted as the
   activation of its unit for the quest log: `moved/7`'s `launched` callback runs after the cast
