@@ -15261,3 +15261,17 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
   the server uses at most); a file regenerated under a running server is read after a restart or `ZoneMap.reload/0`.
   Basis: our choice; a lookup that found no file used to retry on every call, and the files are generated once, by
   hand. Where: `BezgelorData.ZoneMap`. Status: designed.
+
+- **Creature item drops: the Deadwind and Shadeleaf humanoids of Deradune drop the Humanoid Skull.** The
+  Bloodfeast Head Pikes of the Bloodfire Blood Ritual (PublicEvent 96, creatures 9993 and 10041) are offered
+  by the client only while the player carries an Animal Skull (item 6167) or a Humanoid Skull (6200) or holds
+  quest 3320 (Creature2 `prerequisiteIdAnimState` 2281), and nothing dropped either skull, so players without
+  that quest could not use a pike (issue 1052). Archived Jabbithole NPC pages list the Humanoid Skull, a quest
+  item, among the drops of the Deadwind Jackal, Caster, Executioner and Elder Witchdoctor and the Shadeleaf
+  Mystic, Novice and Ullana, at 38% to 50% of recorded drops. `priv/data/designed_item_drops.json` lists them,
+  each with the page in `basis`. A kill rolls the page's share as its chance per kill (the share is not a
+  per-kill rate) and gives one skull while the player holds none. The skull is not used up by a pike and no
+  Animal Skull drops: the archive has no creature for it, and one skull opens the pikes. Where:
+  `zone/player_quests.ex` `quest_drops/2`, `item_drops/2`; `BezgelorData.Store.creature_item_drops/1`.
+  Status: designed (to tune: the chance, whether a pike should use up its skull, and whether a pike should count
+  once per skull).

@@ -971,7 +971,27 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           do:
             {o.data, min(drop_count(creature_id), o.count - Enum.at(quest.objectives, index, 0))}
 
-    Enum.uniq(collect ++ starter_drops(info, creature_id))
+    Enum.uniq(collect ++ starter_drops(info, creature_id) ++ item_drops(info, creature_id))
+  end
+
+  # The items a creature drops that no table names (`BezgelorData.Store.creature_item_drops/1`): the
+  # Humanoid Skull the pikes of the Bloodfire Blood Ritual ask for, from the Deadwind and Shadeleaf
+  # humanoids that an archived page saw dropping it. A kill rolls the page's share as its chance and
+  # gives one, only while the player holds none (a designed value, docs/design/designed-values.md,
+  # "Creature item drops").
+  defp item_drops(info, creature_id) do
+    case BezgelorData.Store.creature_item_drops(creature_id) do
+      [] ->
+        []
+
+      drops ->
+        held = held_items(info)
+
+        for %{item_id: item_id, chance: chance} <- drops,
+            not MapSet.member?(held, item_id),
+            :rand.uniform() < chance,
+            do: {item_id, 1}
+    end
   end
 
   # The starter items of the quests creature `creature_id` drops (one of each).
