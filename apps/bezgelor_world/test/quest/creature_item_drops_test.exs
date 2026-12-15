@@ -37,8 +37,9 @@ defmodule BezgelorWorld.Quest.CreatureItemDropsTest do
     :ok
   end
 
+  # A creature can drop other things too (the Shadeleaf Mystic carries a quest's starter item).
   defp kills(info, creature_id, n),
-    do: Enum.count(1..n, fn _ -> PlayerQuests.quest_drops(info, creature_id) == [{@skull, 1}] end)
+    do: Enum.count(1..n, fn _ -> {@skull, 1} in PlayerQuests.quest_drops(info, creature_id) end)
 
   test "the data names the Deradune humanoids that drop the Humanoid Skull, with the page's share" do
     for id <- @droppers do
@@ -75,7 +76,7 @@ defmodule BezgelorWorld.Quest.CreatureItemDropsTest do
     MemoryStore.reset(character.id)
     info = info(character)
 
-    {info, packets} =
+    {info, _packets} =
       Enum.find_value(1..100, fn _ ->
         {_, packets} = result = PlayerQuests.creature_killed(info, 23_450)
         Enum.any?(packets, &match?({:player, :server_item_add, _}, &1)) && result
