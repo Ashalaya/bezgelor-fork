@@ -119,6 +119,21 @@ class RealData(unittest.TestCase):
         # The Greenbough Guardian at Woodhaven (47728), a Taxi spawned for 6805's arrival.
         self.assertNotIn(47728, self.routes)
 
+    def test_a_tour_stop_has_two_lines_when_it_waits_for_two(self):
+        tables = gen.Tables(gen.data_dir(None))
+        for spline_id, lines in gen.LINES.items():
+            events = {n['eventId']: n['delay'] for n in gen.travelled(tables.nodes[spline_id]) if n['eventId']}
+            self.assertLessEqual(set(lines), set(events))
+            for event, delay in events.items():
+                if delay:
+                    self.assertEqual(len(lines[event]), 2 if delay >= 12 else 1, (spline_id, event))
+            for text_id in (t for ids in lines.values() for t in ids):
+                self.assertTrue(self.texts(tables, text_id), text_id)
+
+    @staticmethod
+    def texts(tables, text_id):
+        return tables.texts.get(str(text_id))
+
 
 if __name__ == '__main__':
     unittest.main()

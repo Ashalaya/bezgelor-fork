@@ -3745,6 +3745,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `ride_route/5`, `BezgelorProtocol.Connection` `{:vehicle_route, flight}`,
   `TaxiFlight` (designed path hops, `@turn_ms`), `Zone.TaxiVehicle`
   (`@route_set_down_ms`, `@route_park_ms`). Status: guess.
+- **The city tours explain their stops** (2026-12-15, issue 1144, report 776): the vehicle of a tour of Thayd
+  (9898-9900) or Illium (9902-9904) says the guides' LocalizedText lines at the numbered nodes of its route's spline.
+  Which line at which node is derived (what stands there, the WorldZone, and the node's wait: 12 to 20 s for two
+  lines, 5 to 8 s for one; docs/research/2026-10-21-quest-vehicle-routes.md, "What the tours say"). Ours: the line
+  starts as the vehicle reaches the node; a second line follows **8 s** later (`@next_line_ms`, the wait of most
+  one-line stops); the speaker is the vehicle, as chat with a bubble (ServerStoryTextUnit), because the lines have no
+  CommunicatorMessages row as communicator calls do; only the rider gets them, since the tours run through both
+  capitals all day. Not shown: the sights (holograms and icons), which no table places. Where:
+  `tools/vehicle_routes/generate.py` `LINES`, `VehicleRoutes` `lines/2`, `TaxiFlight`. Status: derived (the lines and
+  their places), designed (the rest), not checked in a client.
 - **Escorts and tours** (bez-yvb): an objective that asks the player to go with
   a moving unit is done when the unit arrives, and by nothing else. No client
   table says how such an objective is done (the type is ActivateEntity or
