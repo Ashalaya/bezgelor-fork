@@ -5335,14 +5335,14 @@
       "routes": {
         "equip": 12,
         "escort": 9,
-        "event": 525,
+        "event": 524,
         "follows_previous": 6,
         "location": 321,
         "purchase": 1,
         "quest_ability": 14,
         "redeem": 1,
         "reputation": 3,
-        "ride": 9,
+        "ride": 10,
         "spell_effect": 100,
         "undriven": 73
       },
@@ -6521,10 +6521,10 @@
       "errors": [],
       "handled": 16903,
       "routes": {
-        "action": 1345,
+        "action": 1466,
         "gated": 2024,
         "listed": 313,
-        "proxy": 13221
+        "proxy": 13100
       },
       "rows": 16929,
       "static_handled": 16929,
