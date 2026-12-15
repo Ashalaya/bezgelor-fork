@@ -6,6 +6,7 @@ defmodule BezgelorBots.Test.LinkCase do
   alias BezgelorBots.Test.Program
   alias BezgelorDb.{Accounts, Authorization, BotTokens, Characters}
   alias BezgelorWorld.Social.{Chat, Friends, Presence}
+  alias BezgelorWorld.Zone.InstanceSupervisor
 
   using do
     quote do
@@ -14,6 +15,14 @@ defmodule BezgelorBots.Test.LinkCase do
       alias BezgelorBots.Test.Program
     end
   end
+
+  # The other apps' tests run in the same VM, and some count the zones (BezgelorApi.HealthTest).
+  setup_all do
+    before = zones()
+    on_exit(fn -> for {world, id} <- zones() -- before, do: InstanceSupervisor.stop_instance(world, id) end)
+  end
+
+  defp zones, do: for({world, id, _pid} <- InstanceSupervisor.list_instances(), do: {world, id})
 
   @doc "Setup callback: the server's half of bots, with `settings` from the test's tag `bots:`."
   def start_link_server(tags) do
