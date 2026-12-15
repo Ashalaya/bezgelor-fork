@@ -4223,8 +4223,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   marker; it takes in Dio, 8 m away) and counts every trailing ravenok at once; the bait (Creature2 32499) lies 3 s
   before the ravenok follows; the ravenok run 3 m behind the player and 1.5 m apart, at 9 m/s, checked every 0.5 s; the
   caught ravenok leaves only that player's view, comes back when its copy goes, and stops fighting; leaving the world
-  or the quest lets them go, dying does not. Status: to confirm. Where: `Scripts.RavingRavenok`,
-  `Quest.ZoneAbilities` (`@designed`, `@designed_targets`), test/quest/raving_ravenok_test.exs.
+  or the quest lets them go, dying does not. The slow's row is a Snare until removed on the primary target of a spell
+  for yourself or an ally: such a row (37625 and 38060 have one) lands on the player who casts it
+  (`Spell.AuraEffects`), where crowd control otherwise needs a hostile target. Status: to confirm. Where:
+  `Scripts.RavingRavenok`, `Quest.ZoneAbilities` (`@designed`, `@designed_targets`), test/quest/raving_ravenok_test.exs.
 - **The unit a quest ability's cast is for (#2260).** A cast that hit a unit its ability is for uses that unit; the
   nearest one in reach is used only when the cast hit none (before, always the nearest). A unit a script took out of
   the player's view, or made untargetable, is not a candidate. Designed. Where: `Zone.Instance.zone_ability_unit/4`.

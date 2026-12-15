@@ -20,6 +20,8 @@ defmodule BezgelorWorld.Quest.RavingRavenokTest do
   @bait_spell 36_683
   @slowed 37_625
   @ravenok 33_483
+  # The bait's 4 s cooldown starts when its 1 s cast goes off, inside `throw_bait/3`.
+  @cooldown_ms 4_200
   @dominion 166
   # WorldLocation2 25805 "Mistymurk Shore" (110 m) and 25807 in the camp; no Escaped Ravenok spawns
   # within 80 m of the camp.
@@ -78,7 +80,7 @@ defmodule BezgelorWorld.Quest.RavingRavenokTest do
     assert eventually(fn -> slowed(zone, guid) == 1 end, 2_000), "one stack of Slowed"
     assert objectives(id) == [0, 0], "the catch alone counts nothing"
 
-    Process.sleep(3_200)
+    Process.sleep(@cooldown_ms)
     throw_bait(zone, guid, b)
     assert caught?(zone, guid, b)
     assert eventually(fn -> slowed(zone, guid) == 2 end, 2_000), "a stack for each ravenok"
@@ -116,7 +118,7 @@ defmodule BezgelorWorld.Quest.RavingRavenokTest do
 
     for ravenok <- six do
       throw_bait(zone, guid, ravenok)
-      Process.sleep(3_200)
+      Process.sleep(@cooldown_ms)
     end
 
     assert length(trailing(zone)) == 5
