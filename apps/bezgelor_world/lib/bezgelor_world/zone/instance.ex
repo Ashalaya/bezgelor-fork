@@ -8563,6 +8563,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> path_unit(guid, unit_id)
     |> portal_activated(guid, unit_id)
     |> exit_unit_activated(guid, unit_id, quests)
+    |> twin_vehicle_ride(guid, unit_id, quests)
     |> discovery_uncovered(guid, unit_id)
     |> tag_auras(guid, unit_id, quests)
     |> discovery_stash_opened(guid, unit_id)
@@ -9661,6 +9662,53 @@ defmodule BezgelorWorld.Zone.Instance do
       _ -> state
     end
   end
+
+  # A unit used to board its twin vehicle (`VehicleRoutes.boarded_from/2`: Lukov's Speeder 32821 of
+  # "The Reaper's Harvest" 6901 seats its rider in 33812): while the route's boarding step or a step its
+  # ride ends is open (`quests`: the log before the use), the rider flies the twin's route from the unit,
+  # as boarding a routed vehicle does (`ride_route/5`); the use itself has counted already.
+  defp twin_vehicle_ride(state, guid, unit_id, quests) do
+    with %{ghost: nil, taxi: nil, connection: connection} = info when is_pid(connection) <-
+           state.player_info[guid],
+         nil <- Map.get(info, :vehicle),
+         %{entity: %Entity{creature_id: creature_id} = unit} <-
+           Creatures.get(state.zone_creatures, unit_id, now()),
+         {:ok, %{creature_id: vehicle_creature_id} = route} <-
+           VehicleRoutes.boarded_from(creature_id, state.zone_id),
+         true <- ride_open?(quests, route),
+         %{unit_vehicle_id: vehicle_id} <- VehicleSeats.vehicle(vehicle_creature_id),
+         %{} = flight <-
+           VehicleRoutes.flight(state.zone_id, vehicle_creature_id, vehicle_id, unit) do
+      send(connection, {:vehicle_route, flight})
+
+      Logger.info(
+        "Player #{guid} used #{unit_id} (creature #{creature_id}): flying the route of #{vehicle_creature_id}"
+      )
+
+      state
+    else
+      _ -> state
+    end
+  end
+
+  defp ride_open?(%QuestLog{} = quests, %{quest_id: quest_id, objective_id: boarding} = route) do
+    rides = BezgelorWorld.Escorts.rides(route.creature_id)
+    steps = [boarding | Enum.map(rides, &elem(&1, 1))]
+
+    case BezgelorWorld.Quest.Info.get(quest_id) do
+      {:ok, info} ->
+        info.objectives
+        |> Enum.with_index()
+        |> Enum.any?(fn {o, index} ->
+          o.id in steps and QuestLog.objective_active?(quests, quest_id, index)
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  defp ride_open?(_quests, _route), do: false
 
   # A unit stood in for one step (`ObjectiveRules.stand_in_step/1`) counts movement only while that step
   # is the player's open one: before it, the same unit's use is another step.
