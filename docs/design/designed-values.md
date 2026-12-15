@@ -373,9 +373,7 @@ Within each area the most gameplay-relevant entries come first.
   bounded it. Known limit: selector 3 matches a spell's spellCoolDownId00-02
   only; whether the client's three compared ids include spellCoolDownIdGlobal
   is not established (the rows naming a global-only id suggest so), so a timed
-  reduction of the global cooldown itself is not applied. Switch:
-  `:lasting_cooldown_mods` / `LASTING_COOLDOWN_MODS` (default on; off keeps
-  only the change of running cooldowns). Several kept rows fold in the order they landed, as in the client (a x0.5 row then a x0.8 row gives x0.8 of the base, the last mode 0 wins). Where:
+  reduction of the global cooldown itself is not applied. Several kept rows fold in the order they landed, as in the client (a x0.5 row then a x0.8 row gives x0.8 of the base, the last mode 0 wins). Where:
   `spell/cooldown_modifier.ex` `fold/3`, `spell/aura_effects.ex`, `spell/caster.ex` `modify_cooldowns/3`, `lasting_cooldown/3`. Status:
   from the client (modes, selectors 0-2), derived (selector 3's columns); the
   shortening-only scope of the lasting rows is designed.
@@ -513,34 +511,31 @@ Within each area the most gameplay-relevant entries come first.
 - **Proc trigger 249 is an attack on the holder glancing** (2026-12-08). No source names the trigger; the tooltips of
   its rows do: Feedback and Atomic Spear are "Usable after Glancing an attack" (texts 369389, 231502), Plasma Wall's
   "Glancing an attack deals damage to the attacker" (311216). Ours: it fires on a direct hit that glanced, not on a
-  damage-over-time tick, and not for a proc's own hit. Where: `BezgelorWorld.Spell.Procs`, `Spell.Caster`. Switch:
-  `config :bezgelor_world, :glance_procs, false`. Status: designed (the reading), client (the effects).
+  damage-over-time tick, and not for a proc's own hit. Where: `BezgelorWorld.Spell.Procs`, `Spell.Caster`. Status: designed (the reading), client (the effects).
 
 - **Ricochet and Bio Shell cast their hidden Volatility spells** (2026-12-08). Their tooltips (texts 361760, 360858)
   name the amounts of "Add 20 Volatility" (Spell4 35741) and "Add 30 Volatility" (35967), which no row of either
   ability casts. Ours: they are cast on the Engineer when the ability executes, hit or not (both rows give only in
-  combat). Where: `BezgelorWorld.Spell.DesignedLinks`. Switch: `config :bezgelor_world, :engineer_volatility_links,
-  false`. Status: client (spells and amounts), designed (the link and its moment).
+  combat). Where: `BezgelorWorld.Spell.DesignedLinks`. Status: client (spells and amounts), designed (the link and its moment).
 
 - **A renewed damage or heal over time keeps the tick that is waiting** (2026-12-08). When the same caster renews
   the same effect row at the same tick time, the new aura's first tick is the earlier of the waiting one and one
   tick from now; duration and stacks follow the renewal as before. Basis: Nullifier's tooltip (text 574032) has its
   field apply the Affliction every second and the Affliction damage every second (effects 141450 and 200387), which
   a tick that starts over at each renewal cannot do. Retail's rule for renewals is not on record. Where:
-  `BezgelorWorld.Spell.Auras`. Switch: `config :bezgelor_world, :refresh_keeps_tick, false`. Status: designed.
+  `BezgelorWorld.Spell.Auras`. Status: designed.
 
 - **Illusion stacks leave one at a time after 8 s without a cast** (2026-12-08). The tooltip (text 735664) says so,
   and the client data runs it as a chain of delayed proxies (83557, 83558, 83556). The rows do not say how an
   earlier cast's 8 s ends or how the force removal (effect 220880) takes one stack. Ours: a Removal (83558) due while
   the newest stack is younger than 7.5 s is dropped, ending that chain, and a Removal takes one stack. Where:
-  `BezgelorWorld.Spell.Illusion`. Switch: `config :bezgelor_world, :illusion_stack_decay, false`. Status: client
+  `BezgelorWorld.Spell.Illusion`. Status: client
   (the rule), designed (how it is run).
 
 - **Illusion's extra hit fires on dealt damage** (2026-12-08). Illusionary Blades' proc (Spell4Base 58437, every
   tier) names proc trigger 13, whose meaning no source gives. We read it, for this proc only, as dealt damage: the
   tooltip (text 406167) says each hit of Psychic Frenzy or Blade Dance deals the extra damage, and the row names the
-  spell group of exactly those (670). Where: `BezgelorWorld.Spell.AuraEffects`. Switch:
-  `config :bezgelor_world, :illusion_extra_hits, false`. Status: designed (trigger reading), client (damage, spells).
+  spell group of exactly those (670). Where: `BezgelorWorld.Spell.AuraEffects`. Status: designed (trigger reading), client (damage, spells).
 
 - **Multi-Hit** (2026-12-04). Chance and share come from the client's rating formulas (UnitProperty2 29 and 154,
   60 and 112); trigger 251 fires on one. Ours: the extra hit is a share of the hit before the critical roll, after
@@ -753,7 +748,7 @@ Within each area the most gameplay-relevant entries come first.
   spell's primary target (spell +0x158), sent as ServerSpellStart's would be. Which
   casts are left on Start (another spell than the one the client predicted) is
   ours. Where: `spell/caster.ex` `start_packets/5`, `confirm_cast?/3`,
-  `handler/cast_spell_handler.ex` (`config :bezgelor_world, confirm_own_casts`).
+  `handler/cast_spell_handler.ex`.
   Status: derived, to tune in the client (#396).
 - **ServerSpellGo TargetInfo flags: 0x4 on every unit the spell targets; the
   caster's entry only when it is the target; CombatResult Critical (1) for a
@@ -840,8 +835,7 @@ Within each area the most gameplay-relevant entries come first.
   while Flame Burst (30666) is on the action set (holder condition 31497). The
   only other grant of 69706 is the Multi-Burst AMP's trigger-251 row (135027).
   Its trigger-214 rows (Runic Healing's no-move bonuses, one a tier-8 bonus)
-  do not fire; its Proxy row casts 29461 as the Warrior's does. Switch:
-  `config :bezgelor_world, :spellslinger_on_start, false` leaves it out.
+  do not fire; its Proxy row casts 29461 as the Warrior's does.
   Basis: Spell4 "<Class> - On Start" and Spell4Base spellClass 40; that retail
   cast them on entry is not shown by any table or capture (first proposed in
   #460, "retail packet data", not supplied). Where: `zone/spec_hooks.ex`
@@ -1411,8 +1405,7 @@ Within each area the most gameplay-relevant entries come first.
   nearest living unit of the creature its first press summons, owned by the caster, within the
   Return's 100 m AoE range); the Return Proxy carries the marker's position as its point, so the Damage
   Proxy takes its foes round the marker by its constraints. The leap stops 1.5 m short of the marker
-  (the kind 9 rule of `Spell.SupportEffects`). Switch: `config :bezgelor_world, :false_retreat_marker`
-  (on; `FALSE_RETREAT_MARKER`), false restores 1.1.5. Where: `spell/designed_links.ex`
+  (the kind 9 rule of `Spell.SupportEffects`). Where: `spell/designed_links.ex`
   `marker?/1`, `marker_creature/2`; `spell/caster.ex` `with_marker/5`, `at_marker/2`;
   `zone/pets.ex` `summon/3`. Status: designed (the mechanism), client data (the result).
 - **A challenge that fails with no tier reached has no cooldown** (2026-12-10,
@@ -1440,42 +1433,40 @@ Within each area the most gameplay-relevant entries come first.
   (Spell4AoeTarget 42676: constraints 404) and its only Proxy row casts "Pounce - Blink to Target"
   (26866, ForcedMove kind 9) on it; with no foe it did nothing but spend its cooldown. The client
   has "Pounce - Blink no Target" (26867: Spell4 42678, tiers 2-9 60535-60542; ForcedMove kind 3,
-  25 m forward in 250 ms, then the Pounce AE 42683), which no client row casts. With
-  `:pounce_without_foe` (on by default; `POUNCE_WITHOUT_FOE=off` turns it off), a Pounce execution that fired none of its
+  25 m forward in 250 ms, then the Pounce AE 42683), which no client row casts. A Pounce execution that fired none of its
   proxies casts Blink no Target of the same tier on the caster. Evidence for the leap: client data
   (the spell and its effects). Evidence that retail cast it there: none in the data; archive hints
   only (2014-07-31 notes: Pounce among the "forward movement spells" castable while sprinting;
   2015-05-05 notes: "Tier 4 should no longer root enemies at the start of the cast if no enemies are
   hit"). The reports and issue 1001 (expected: a leap with no enemy target) settle that the
-  player expects the leap, so it is on by default. Where: `spell/designed_links.ex`
-  `unaimed/2`, `config :bezgelor_world, :pounce_without_foe`. Status: designed.
-- **A player's proxied area cast takes the circle round the unit it was cast at, behind a switch (on)**
+  player expects the leap. Where: `spell/designed_links.ex`
+  `unaimed/2`. Status: designed.
+- **A player's proxied area cast takes the circle round the unit it was cast at**
   (2026-12-11, reports 96, 354, 1069 on Esper Crush, issue 1007). Esper Crush (Spell4Base 19022, tiers 32812
   and 52050-52057) takes the closest foe of its cone (constraints: 1 target) and its Proxy row (targetFlags
   0x4) casts 42297 (and tiers) at that foe. The proxied spell has no Spell4Telegraph row; its
   Spell4AoeTarget is constraints 704 (360 degrees, 4 targets, 0 to 4 m, Closest) and its effects aim at the
   primary target and the telegraph (targetFlags 0x6). Without a point the cast took no telegraph target, so
-  only the primary foe was hit. With `:proxy_circle_at_target` (on by default; `PROXY_CIRCLE_AT_TARGET=off`
-  turns it off) such a cast takes the units of its constraints round the unit it was cast at, the unit
+  only the primary foe was hit. Such a cast takes the units of its constraints round the unit it was cast at, the unit
   itself counted among them and hit once (its entry gets the telegraph flag as well). Applies to a player's
   proxied cast (`user_initiated: false`) at a unit other than the caster, with a constraints circle
   (`angle` 360 or none, `maxRange` above 0), no telegraph, and a primary target in reach (one out of sight
   takes no circle either). Engineer's Unstable Anomaly and Bio Shell have the same shape in the client data
   (not tested separately). Evidence: client data (the rows above); the
   tooltips say the same ("closest enemy and the enemies near it"), and three reports. Where:
-  `spell/caster.ex` `circle_at_proxy_target/3`, `config :bezgelor_world, :proxy_circle_at_target`.
-  Status: derived, on.
+  `spell/caster.ex` `circle_at_proxy_target/3`.
+  Status: derived.
 - **A Soldier's SWAT tool hits round the unit it is thrown at** (2026-12-11, issue 992, reports 270, 1381, 1884,
   1907, 1960). The Burrow Buster Grenade (28564, "SWAT: Fire in the Hole", path mission 1028) has no
   Spell4Telegraph row; its damage (effect 50106) aims at telegraph targets only (0x4) and its Spell4AoeTarget
   constraints are 10 targets within 10 m. With no shape and no point it hit nothing: 12 characters started the
-  mission on production and none finished it. With `:swat_tool_circle` (on by default) a player's cast of a SWAT
+  mission on production and none finished it. A player's cast of a SWAT
   tool spell (`path_mission_targets.json`, type SWAT) with no telegraph takes its constraints circle round the unit
   the player targeted, that unit counted in it, or round the Soldier with no target. SWAT missions 1148 and
   1889 have tools of the same shape in the client data (not tested separately); 2336's tool is a 30 degree cone and
   is not changed. Basis: client data (the rows
   above) and the mission's text; where the client throws the grenade without a target is ours. Where:
-  `spell/caster.ex` `circle_at_proxy_target/3`, `BezgelorData.Paths.swat_tool_spell?/1`. Status: derived, on.
+  `spell/caster.ex` `circle_at_proxy_target/3`, `BezgelorData.Paths.swat_tool_spell?/1`. Status: derived.
 - **Effect base value: the client's formula, truncated.** The formula itself
   is the client's (`EffectValue` 0x140565600, checked by the client
   differential: stat part rounded half away from zero, level budget for
@@ -2779,12 +2770,11 @@ table or NF data has drop rates) and **to tune**.
 - **Psi Charge's point comes when the third stack lands** (2026-12-08). The proc of the tier 8 Telekinetic Strike and
   Psychic Frenzy (51963) names proc trigger 27, whose meaning no source gives. Its condition (22150) is three stacks of
   Psi Charge (51964) and its tooltip (text 507478) says "at 3 stacks gain an additional Psi Point", so it is fired when
-  a stack lands on its Esper. No other trigger-27 row fires. Where: `BezgelorWorld.Spell.EsperProcs`. Switch:
-  `config :bezgelor_world, :psi_charge_point, false`. Status: designed (trigger reading), client (stacks, point).
+  a stack lands on its Esper. No other trigger-27 row fires. Where: `BezgelorWorld.Spell.EsperProcs`. Status: designed (trigger reading), client (stacks, point).
 - **Mental Overflow is used when a finisher executes** (2026-12-08). The AMP's proc (41594) names proc trigger 10,
   read as "the holder's cast executed", for this proc only, with the spell group the row names (236, the finishers).
   It is fired after the finisher has paid its Psi Points (tooltip text 364214). Where:
-  `BezgelorWorld.Spell.EsperProcs`. Switch: `config :bezgelor_world, :mental_overflow_use, false`. Status: designed
+  `BezgelorWorld.Spell.EsperProcs`. Status: designed
   (trigger reading and moment), client (stacks, points).
 - **Tactician: moving takes the buff, standing still 0.5 s re-arms it** (2026-12-11, report 2302, issue 1700). The
   A change of position under 0.05 m between two reports counts as the client's jitter at rest, not as a step (designed).
@@ -2795,8 +2785,7 @@ table or NF data has drop rates) and **to tune**.
   zone fires 11 at a change of the holder's position (the row's 250 ms window limits it) and 214 when no change
   has come for 0.5 s (ours: a moving client reports its position about every 250 ms, so two missed reports),
   so the buff comes back about 1.5 s after the Esper stops. Where: `BezgelorWorld.Spell.EsperProcs`, `Zone.Instance`
-  `motion_procs_moved/2`. Switch: `config :bezgelor_world, :tactician_motion, false`; the wait:
-  `:tactician_still_ms`. Status: designed (trigger readings, the wait), client (effects, spells). The Medic's 58979
+  `motion_procs_moved/2`. The wait: `:tactician_still_ms`. Status: designed (trigger readings, the wait), client (effects, spells). The Medic's 58979
   has the same pair of rows (11 and 214), and the "Remove if moving" rows (31317) trigger 11: neither is fired, on
   purpose, until each is checked. Known limit: 77183's 1 s delay is a delayed cast, not an aura, so 77179 cannot
   cancel it; an Esper who starts moving within that second gets the buff until the next position report (about
@@ -2804,9 +2793,8 @@ table or NF data has drop rates) and **to tune**.
 - **B-I-N-G-O, Quick Response and Follow Through** (2026-12-08). Their procs name triggers 49, 49 and 27, whose
   meaning no source gives. We read 49 as a critical hit landed and 27 as a hit landed, for these spells only, with the
   spell groups the rows name (builders 235, damage finishers 252, assault finishers 608), which match the tooltips
-  (texts 364171, 530840, 531416). Where: `BezgelorWorld.Spell.EsperProcs`. Switch:
-  `config :bezgelor_world, :esper_amp_procs, false`. Status: designed (trigger readings), client (effects, spells).
-  True Sight (57786) is on the same switch: its trigger 95 is read as a Resource1 point gained by a spell (an unused
+  (texts 364171, 530840, 531416). Where: `BezgelorWorld.Spell.EsperProcs`. Status: designed (trigger readings), client (effects, spells).
+  True Sight (57786): its trigger 95 is read as a Resource1 point gained by a spell (an unused
   client row, 27990, is named "OnResource1Gain test" and carries it). A bar that stays full gains nothing, so its
   5 s Empower then runs out.
 - **Renewable Probes** (2026-12-12, GitHub #1788). The Medic AMP 646 (Spell4 58910) has two Proc rows on trigger 27,
@@ -2814,7 +2802,7 @@ table or NF data has drop rates) and **to tune**.
   (ModifySpellCooldown, reset, on Spell4Base 25666 Devastator Probes); the other names 26252, the Mending Probes'
   detonation, and casts 41336 (the same on Mending Probes). Trigger 27 now fires for 58910 too, on damage hits, so the
   first row works; heals do not fire trigger 27, so the second does not yet. Where: `BezgelorWorld.Spell.Procs`
-  (`@only_spells`). Switch: `config :bezgelor_world, :esper_amp_procs, false` (the hit path is shared). Status:
+  (`@only_spells`). Status:
   designed (trigger reading), client (spells, effects).
 
 - **Focus pool: 1000** for Esper, Medic and Spellslinger, regenerating 1.1%
@@ -7414,10 +7402,9 @@ stated.
   `Spell.Caster.summon_vehicle_ok?/1`: the caster must be a player, the effect must target the caster
   (targetFlags 1; the one targetFlags 2 row, 27172, would summon for whoever the spell hits), and the
   UnitVehicle must have a pilot seat (numberPilots > 0). The 11 other rows are not verified one by one.
-  Where: `spell/caster.ex` `apply_mount_effect/7`, `summon_vehicle_ok?/1`; config key
-  `summon_vehicle_effect` (SUMMON_VEHICLE_EFFECT). Mount data: `mount_creatures.json`, generated by
+  Where: `spell/caster.ex` `apply_mount_effect/7`, `summon_vehicle_ok?/1`; Mount data: `mount_creatures.json`, generated by
   `tools/tbl_extractor/extract_game_data.py` `transform_mount_creatures` (now includes 0x06 rows).
-  Status: designed (behind a switch, default on).
+  Status: designed.
 - **Storm the Gates (4670): the rocket bike's vehicle bar and the Murgh huts.** Client test
   2026-12-11: on the Mark IX Rocket Bike the Murgh gave "invalid target" and no huts stood in the
   Mudraker Roost. The pilot of Creature2 22404 had no vehicle action bar: ActionBarShortcutSet 320
@@ -14530,9 +14517,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   jump pads and launch platforms (41115, 41143, 41861, 41076: primary target). The Heat Vent knockups (45372, 69482)
   are self rows (targetFlags 1): listed for nobody but their caster, so they no longer lift a player (open: whether
   the vent or the rider casts them in the game is not established). The arc is the row's dataBits06 as in the tables;
-  the server moves nothing, the rider's client performs the jump. Switch `trampoline_jumps_for_all` /
-  `TRAMPOLINE_JUMPS_FOR_ALL`, default on (designed: the client's reaction has not been checked). Off restores the
-  six-spell list `@pad_jumps`. Where: `Spell.SupportEffects` (`lifts_player?/4`, `damaging_spell?/2`).
+  the server moves nothing, the rider's client performs the jump. Designed: the client's reaction has not been checked. The
+  six hoverboard pad spells (`@pad_jumps`) are always listed. Where: `Spell.SupportEffects` (`lifts_player?/4`, `damaging_spell?/2`).
   Status: established (the rows and their arc heights in the client tables), designed (the narrowing and the
   one-row rule), not checked in a client. The Celestion waterspouts are in the next entry (Waterspout launches).
 
@@ -14586,7 +14572,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   (the other five: those three and 76985 and 82232, which name no state). The longest remaining durations: Spider Bot
   Disguise 41433 300 s, The Plague 75867 59.5 s, Celebratory Incense 42746 45 s, Thayd dance 58836 33 s, Wilderrun Pray
   42090 24 s. A state a player puts on itself is not shortened by its own CC
-  resilience. Switch `player_self_cc` / `PLAYER_SELF_CC`, default on; off restores the hostile-target rule. Where:
+  resilience. Where:
   `Spell.AuraEffects` (`own_cc?/4`, `activate_spell?/1`). Status: established (the rows and the activate spells in the
   client tables), designed (that a unit's activate spell holds its player as a creature's own row holds a creature);
   whether the client then holds the player in the cannon and launches it is not checked in a client.
@@ -14618,8 +14604,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   * **The "DISABLED" banner** is the hold: Spell4Effects 90878 is the client table's own row (CCState, state 12,
     7.5 s, targetFlags 1), so the retail client shows it for the same row; kept.
   The 1 m hop of the same spell (108601) stays the client's. Where: `Spell.SupportEffects` (`forced_move_action/7`),
-  `Spell.LaunchLanding`, `Spell.AuraEffects.holds_caster_at?/2`. Switch: `player_self_cc` (off, the launch is the
-  client's again). Status: designed; the landing is not checked in a client since this change.
+  `Spell.LaunchLanding`, `Spell.AuraEffects.holds_caster_at?/2`. Status: designed; the landing is not checked in a client since this change.
 
 ## Holotable
 

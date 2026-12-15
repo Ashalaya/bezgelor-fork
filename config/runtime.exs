@@ -186,16 +186,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("FALL_D
   value -> raise "FALL_DAMAGE is not off, log or on: #{inspect(value)}"
 end
 
-# FALSE_RETREAT_MARKER: false puts False Retreat back as in 1.1.5 (BezgelorWorld.Spell.DesignedLinks).
-# Unset keeps config.exs (on).
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("FALSE_RETREAT_MARKER", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, false_retreat_marker: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, false_retreat_marker: false
-  value -> raise "FALSE_RETREAT_MARKER is not true or false: #{inspect(value)}"
-end
-
 # GATHERING_TOOL_VISUAL: false stops sending the gathering tool as an item visual, as NexusForever does
 # (BezgelorProtocol.EquippedSlot). Unset keeps config.exs (on).
 case config_env() != :test && String.downcase(String.trim(System.get_env("GATHERING_TOOL_VISUAL", ""))) do
@@ -260,15 +250,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("STACK_
   value -> raise "STACK_PROPERTY_MODIFIERS is not trailblazing, all or off: #{inspect(value)}"
 end
 
-# SUMMON_VEHICLE_EFFECT: false ignores SummonVehicle effects (SpellEffectType 0x06), as before the
-# handler existed. Unset keeps config.exs (on). (BezgelorWorld.Spell.Caster.summon_vehicle_ok?/1.)
-case config_env() != :test && String.downcase(String.trim(System.get_env("SUMMON_VEHICLE_EFFECT", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, summon_vehicle_effect: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, summon_vehicle_effect: false
-  value -> raise "SUMMON_VEHICLE_EFFECT is not true or false: #{inspect(value)}"
-end
-
 # JUMP_PADS: false turns the hoverboard courses' jump pads off (BezgelorWorld.Zone.SpeedPads).
 # Unset keeps config.exs (on).
 case config_env() != :test && String.downcase(String.trim(System.get_env("JUMP_PADS", ""))) do
@@ -276,52 +257,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("JUMP_P
   value when value in ~w(1 true on yes) -> config :bezgelor_world, jump_pads: true
   value when value in ~w(0 false off no) -> config :bezgelor_world, jump_pads: false
   value -> raise "JUMP_PADS is not true or false: #{inspect(value)}"
-end
-
-# POUNCE_WITHOUT_FOE: true lets the Stalker's Pounce leap forward with no foe in reach (designed;
-# BezgelorWorld.Spell.DesignedLinks). Unset keeps config.exs (on); false turns the leap off.
-case config_env() != :test && String.downcase(String.trim(System.get_env("POUNCE_WITHOUT_FOE", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, pounce_without_foe: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, pounce_without_foe: false
-  value -> raise "POUNCE_WITHOUT_FOE is not true or false: #{inspect(value)}"
-end
-
-# PROXY_CIRCLE_AT_TARGET: false restores the old reading of a player's proxied area cast with no
-# telegraph, which hit only its primary target (Esper Crush; BezgelorWorld.Spell.Caster).
-# Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("PROXY_CIRCLE_AT_TARGET", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, proxy_circle_at_target: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, proxy_circle_at_target: false
-  value -> raise "PROXY_CIRCLE_AT_TARGET is not true or false: #{inspect(value)}"
-end
-
-# LASTING_COOLDOWN_MODS: false stops lasting, shortening ModifySpellCooldown rows (AMPs, timed reductions)
-# from shortening cooldowns as they start (designed; BezgelorWorld.Spell.Caster). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("LASTING_COOLDOWN_MODS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, lasting_cooldown_mods: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, lasting_cooldown_mods: false
-  value -> raise "LASTING_COOLDOWN_MODS is not true or false: #{inspect(value)}"
-end
-
-# TRAMPOLINE_JUMPS_FOR_ALL: false lists the trampoline (kind 11) jumps only for the hoverboard pads
-# (BezgelorWorld.Spell.SupportEffects). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("TRAMPOLINE_JUMPS_FOR_ALL", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, trampoline_jumps_for_all: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, trampoline_jumps_for_all: false
-  value -> raise "TRAMPOLINE_JUMPS_FOR_ALL is not true or false: #{inspect(value)}"
-end
-
-# PLAYER_SELF_CC: false lets a CCState row land only on a hostile target or a creature's own self
-# (BezgelorWorld.Spell.AuraEffects). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("PLAYER_SELF_CC", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, player_self_cc: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, player_self_cc: false
-  value -> raise "PLAYER_SELF_CC is not true or false: #{inspect(value)}"
 end
 
 # QUEST_CHANGE_CALLS: false checks server-started communicator calls on zone entry only, not also when

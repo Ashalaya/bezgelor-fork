@@ -162,10 +162,6 @@ config :bezgelor_world,
   # as 0 and purchases are granted). Override per environment, or with STOREFRONT_MODE=free
   # (config/runtime.exs).
   storefront_mode: :paid,
-  # A player's own ability casts are answered with ServerSpellConfirmCast, which binds the
-  # spell object the client made when it sent the cast (docs/research/2026-10-14-spell-lifecycle.md).
-  # false: ServerSpellStart, as NexusForever (the client then keeps its own object unbound).
-  confirm_own_casts: true,
   # Movement cancels only a Stationary cast (Spell4 propertyFlags 0x40; the client's tooltip
   # calls every other cast "Mobile"). One pressed while running goes off: movement in its first
   # stationary_cast_grace_ms doesn't cancel it, nor does drift within stationary_cast_drift_m
@@ -208,12 +204,6 @@ config :bezgelor_world,
   # FALL_DAMAGE overrides it when the server starts (config/runtime.exs); a GM's /c death fall
   # switches one server until it restarts.
   fall_damage: :on,
-  # The Stalker's False Retreat: the marker the first press drops stays where it was dropped, and
-  # the second press leaps back to it and knocks down the foes round it, as its tooltip says
-  # (BezgelorWorld.Spell.DesignedLinks; how the server finds the marker is designed). false: as in
-  # 1.1.5 (the marker follows, the second press does nothing). FALSE_RETREAT_MARKER overrides it at
-  # the start (config/runtime.exs).
-  false_retreat_marker: true,
   # A hoverboard's flame trail while it moves where the client would be sprinting (Sprint mode out of
   # combat, or the sprint key held); speed and Endurance are unchanged (BezgelorWorld.Zone.BoardTrail).
   # HOVERBOARD_TRAIL overrides it at the start (config/runtime.exs).
@@ -240,10 +230,6 @@ config :bezgelor_world,
   # object's flags and nothing to use, is a scene prop: not attackable (BezgelorWorld.Zone.SceneProps; designed-values.md,
   # report 1578). false: such rows stay fighting units, as before. SCENE_PROPS_UNIT_OBJECTS overrides it at the start.
   scene_props_unit_objects: true,
-  # A SummonVehicle effect (SpellEffectType 0x06) summons its vehicle for a player who casts it, as a
-  # SummonMount does (BezgelorWorld.Spell.Caster.summon_vehicle_ok?/1; designed-values.md). false: the
-  # effect is ignored, as before. SUMMON_VEHICLE_EFFECT overrides it at the start (config/runtime.exs).
-  summon_vehicle_effect: true,
   # The ramps of the hoverboard courses launch a rider who crosses them (BezgelorWorld.Zone.SpeedPads,
   # speed_pads.json kind jump_pad). false: the rider passes through them, as in 1.1.6. JUMP_PADS
   # overrides it at the start (config/runtime.exs).
@@ -253,37 +239,6 @@ config :bezgelor_world,
   # designed opening; whether the client draws it open needs a client look, so it is off until then
   # and the test server turns it on. M13_BRIDGE_DOOR overrides it at the start (config/runtime.exs).
   m13_bridge_door: false,
-  # The Stalker's Pounce with no foe in reach casts "Pounce - Blink no Target" (Spell4Base 26867: a
-  # 25 m leap forward) of the same tier (BezgelorWorld.Spell.DesignedLinks). Designed: no client row
-  # casts it; on by default because issue #1001 expects the leap with no enemy target. false keeps
-  # the old behaviour (no movement, cooldown spent). POUNCE_WITHOUT_FOE overrides it at the start
-  # (config/runtime.exs).
-  pounce_without_foe: true,
-  # A player's ability that proxies its hit at the unit it took (Esper Crush: the closest foe of the cone,
-  # then "the 4 closest foes within 4 m" of it) casts a spell whose AoE target constraints are a circle
-  # and that has no telegraph: the circle is round the unit it was cast at (BezgelorWorld.Spell.Caster).
-  # Derived from the client's rows; on by default (reports #1007). false restores the old reading, where
-  # such a cast hit only its primary target. PROXY_CIRCLE_AT_TARGET overrides it at the start
-  # (config/runtime.exs).
-  proxy_circle_at_target: true,
-  # A Soldier's SWAT tool with no telegraph (the Burrow Buster Grenade, issue 992) hits round the unit it
-  # is thrown at, by its AoE target constraints (docs/design/designed-values.md). false: it hits nothing.
-  swat_tool_circle: true,
-  # The ModifySpellCooldown rows that last (AMPs such as Well Equipped, timed reductions) and only shorten
-  # (mode 0 up to x1, mode 2 below 0) stay on their holder and shorten cooldowns as they start, as the client's
-  # 0x14046a890 does (designed-values.md, ModifySpellCooldown). false: only running cooldowns change, as
-  # before. LASTING_COOLDOWN_MODS overrides it at the start (config/runtime.exs).
-  lasting_cooldown_mods: true,
-  # A trampoline's ForcedMove (kind 11) lifts any player it lands on, as the hoverboard pads'
-  # does (BezgelorWorld.Spell.SupportEffects): the Celestion waterspouts, the Grimvault jump pads, the
-  # Heat Vent. Off, only the six hoverboard pad spells are listed. Designed; the client's jump is not
-  # yet checked. TRAMPOLINE_JUMPS_FOR_ALL overrides it at the start (config/runtime.exs).
-  trampoline_jumps_for_all: true,
-  # A CCState row aimed at its caster alone lands on a player caster (BezgelorWorld.Spell.AuraEffects): the
-  # XAS Retrofitted Cannon's Disable while the player waits in it. Designed; the client's reaction is not
-  # yet checked. PLAYER_SELF_CC overrides it at the start (config/runtime.exs). false restores the
-  # hostile-target rule.
-  player_self_cc: true,
   # A server-started communicator call of the player's zone is also checked when one of the player's
   # quests changes state, not only on zone entry (BezgelorWorld.Zone.PlayerQuests.zone_calls/2): the
   # Caretaker's Automated Repairs call after Seizing Control. Designed. QUEST_CHANGE_CALLS overrides it at
