@@ -244,6 +244,12 @@
     "ships",
     "held_back"
    ]
+  },
+  "designed_item_drops.json": {
+   "area": "Quests: Collect item drops",
+   "sections": [
+    "drops"
+   ]
   }
  },
  "files": {
@@ -436,6 +442,11 @@
    "area": "New player experience: Docking bay consoles",
    "provenance": "guess",
    "basis": "Designed text, not retail: what a New Player Experience docking bay console tells the player about its destination (the file's _comment)."
+  },
+  "virtual_collect_reference.json": {
+   "area": "Quests: Collect item drops",
+   "provenance": "reference",
+   "basis": "The creatures archived Jabbithole quest pages recorded for a quest (quest_creatures), matched to Creature2 by name and world, for VirtualCollect objectives that name no unit (tools/ground_truth/jabbithole_virtual_collect.py)."
   }
  },
  "excluded": {

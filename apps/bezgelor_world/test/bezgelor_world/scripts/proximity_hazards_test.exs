@@ -101,7 +101,7 @@ defmodule BezgelorWorld.Scripts.ProximityHazardsTest do
       collect_packets(100)
 
       assert Instance.bar_button(zone, guid, %{
-               set: 0,
+               set: 7,
                index: 0,
                target: 0,
                position: nil,
