@@ -6188,6 +6188,17 @@ messages; everything below is ours.
   clues solved by activating a unit of the clue, CreatureDrop by killing one,
   Dig by searching within max(activeRadius, 20) of its minimap place. Status:
   designed.
+- **Quest steps done by a scan** (#1205, report 1394): the scanbot also scans
+  the units of an open quest step whose scan info
+  (PathScientistCreatureInfo.prerequisiteIdRawScan) asks for the unit's clear
+  checklist bit in that step; its units are the creatures whose own
+  look or interaction prerequisite reads the same bit. High Readings of Primal
+  Logic (9274, 9750): info 786, the four Eldan Pylons 63094; The Reason behind
+  the Experiment (9288, 9841): info 791, the two Power Conduits 63397. Each unit
+  counts once, by its checklist bit, and stays in view (the client draws it
+  done). The scan's range, time and cooldown are those of "Scanning".
+  Where: `quest/scan_steps.ex`, `zone/path_hooks.ex`. Status: derived from the client
+  tables; the scan not yet checked in a client.
 - **Power maps:** one ClientPathExplorerPowerMapProgress = one orb (no server
   check of the orb). **Doors:** complete on activating or killing one of the
   door's targets or activating its surface entrance. Status: designed.

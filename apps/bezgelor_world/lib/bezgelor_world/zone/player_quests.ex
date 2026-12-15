@@ -39,6 +39,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ObjectiveRules,
     QuestLog,
     Relations,
+    ScanSteps,
     StarterItems,
     Store
   }
@@ -692,6 +693,16 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {info, drops} = give_drops(info, creature_id, owner)
     {info, defence} = credit_exo_lab_defence(info, creature_id)
     {info, out ++ ordered ++ drops ++ defence}
+  end
+
+  @doc """
+  The player's scanbot scanned a unit of `creature_id`: the steps done by scanning it count it
+  (`BezgelorWorld.Quest.ScanSteps`), once per unit, as `activated/5` does a used one.
+  """
+  @spec scanned(map(), non_neg_integer(), term(), non_neg_integer() | nil) :: {map(), outbound()}
+  def scanned(info, creature_id, unit_key, checklist_bit) do
+    match? = fn quest_id, o -> ScanSteps.counts?(quest_id, o.id, creature_id) end
+    credit_unit(info, :scan, creature_id, match?, unit_key, checklist_bit)
   end
 
   # An objective whose units are used in the order its text gives (`ObjectiveRules.activation_order/1`:
