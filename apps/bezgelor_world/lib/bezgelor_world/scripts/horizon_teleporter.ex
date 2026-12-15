@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Scripts.HorizonTeleporter do
   So the wait is done `construction_ms/0` after the materials are in, wherever the player stands. A
   player held at the wait (a relog within those seconds, or a log from before) gets the same wait on
   entering a zone of the map, which a login does too; a construction under way is not started again.
-  Coming up to 36601 does nothing. Switch `construction_wait_steps`. Logs `[Horizon]`.
+  Coming up to 36601 does nothing. Logs `[Horizon]`.
 
   The construction shows from the wait on (`Zone.VisibilityGates`: in the recording there is none
   before the materials are used, and it stands in their place from then on). It goes from that player's
@@ -113,7 +113,7 @@ defmodule BezgelorWorld.Scripts.HorizonTeleporter do
   defp construct(guid, ctx) do
     building = building(ctx)
 
-    if enabled?() and held?(ctx, guid) and not MapSet.member?(building, guid),
+    if held?(ctx, guid) and not MapSet.member?(building, guid),
       do:
         {[{:timer, {:constructed, guid}, @construction_ms}],
          %{building: MapSet.put(building, guid)}},
@@ -128,6 +128,4 @@ defmodule BezgelorWorld.Scripts.HorizonTeleporter do
         Context.quest_state(ctx, guid, @quest),
         Context.quest_objectives(ctx, guid, @quest)
       )
-
-  defp enabled?, do: Application.get_env(:bezgelor_world, :construction_wait_steps, true)
 end

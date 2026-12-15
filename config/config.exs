@@ -244,21 +244,11 @@ config :bezgelor_world,
   # SummonMount does (BezgelorWorld.Spell.Caster.summon_vehicle_ok?/1; designed-values.md). false: the
   # effect is ignored, as before. SUMMON_VEHICLE_EFFECT overrides it at the start (config/runtime.exs).
   summon_vehicle_effect: true,
-  # The ramps of the hoverboard courses launch a rider who crosses them (BezgelorWorld.Zone.SpeedPads,
-  # speed_pads.json kind jump_pad). false: the rider passes through them, as in 1.1.6. JUMP_PADS
-  # overrides it at the start (config/runtime.exs).
-  jump_pads: true,
   # Outpost M-13's bridge door (reports 1575, 1810): true spawns the door unit on the bridge's map
   # prop, open from the start (BezgelorData.Instances, outpost-m-13.json spawn p0-5). Derived place,
   # designed opening; whether the client draws it open needs a client look, so it is off until then
   # and the test server turns it on. M13_BRIDGE_DOOR overrides it at the start (config/runtime.exs).
   m13_bridge_door: false,
-  # The Stalker's Pounce with no foe in reach casts "Pounce - Blink no Target" (Spell4Base 26867: a
-  # 25 m leap forward) of the same tier (BezgelorWorld.Spell.DesignedLinks). Designed: no client row
-  # casts it; on by default because issue #1001 expects the leap with no enemy target. false keeps
-  # the old behaviour (no movement, cooldown spent). POUNCE_WITHOUT_FOE overrides it at the start
-  # (config/runtime.exs).
-  pounce_without_foe: true,
   # A player's ability that proxies its hit at the unit it took (Esper Crush: the closest foe of the cone,
   # then "the 4 closest foes within 4 m" of it) casts a spell whose AoE target constraints are a circle
   # and that has no telegraph: the circle is round the unit it was cast at (BezgelorWorld.Spell.Caster).

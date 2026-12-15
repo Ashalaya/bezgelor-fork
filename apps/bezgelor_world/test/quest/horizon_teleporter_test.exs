@@ -4,8 +4,7 @@ defmodule BezgelorWorld.Quest.HorizonTeleporterTest do
   constructed" (QuestObjective 13760, sequential after the materials, 13759). Its only unit is the
   invisible "Building Teleporter" 36601 beside the materials; retail's wait was a server script. As a
   recording of the quest shows, the step is done 5 s after the materials are in, and the player does not
-  move (`BezgelorWorld.Scripts.HorizonTeleporter`; docs/design/designed-values.md, Quests; switch
-  `construction_wait_steps`).
+  move (`BezgelorWorld.Scripts.HorizonTeleporter`; docs/design/designed-values.md, Quests).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -184,16 +183,6 @@ defmodule BezgelorWorld.Quest.HorizonTeleporterTest do
     assert ObjectiveRules.approach_radius(@unit) == nil
     # Jayna 16595 (Taken Away 6159), a listed approach unit.
     assert ObjectiveRules.approach_radius(16_595) == Unit.hit_radius(16_595) + 4.0
-  end
-
-  test "the switch takes the construction's wait out", %{id: id, zone: zone} do
-    Application.put_env(:bezgelor_world, :construction_wait_steps, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :construction_wait_steps) end)
-    seed(id, [1, 1, 1, 1, 0])
-    guid = enter(zone, connection(), id: id, position: @away, character: [level: 13])
-    Instance.zone_entered(zone, guid, @northeastern_celestion)
-    Process.sleep(6_500)
-    assert objectives(id) == [1, 1, 1, 1, 0]
   end
 
   defp seed(id, progress),

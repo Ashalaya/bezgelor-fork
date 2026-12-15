@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
   The hoverboard jump pads (the ramps of the hoverboard courses): each casts the
   jump spell of its apex on a rider who crosses it, and the cast's ServerSpellGo
   carries the ForcedMove row, which the rider's own client turns into the jump
-  (docs/research/2026-10-13-leap-landing.md). Behind `:jump_pads`.
+  (docs/research/2026-10-13-leap-landing.md).
   """
   use ExUnit.Case, async: false
 
@@ -68,7 +68,7 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
     end
   end
 
-  test "the :jump_pads switch leaves the jump pads out and keeps the speed pads" do
+  test "the jump pads are indexed with the speed pads" do
     creature = fn guid, id ->
       {guid, %{entity: %{guid: guid, creature_id: id, position: {0.0, 0.0, 0.0}}}}
     end
@@ -81,11 +81,6 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
     ids = fn -> creatures |> SpeedPads.index() |> Enum.map(& &1.creature_id) |> Enum.sort() end
 
     assert ids.() == [71_695, 71_786]
-
-    Application.put_env(:bezgelor_world, :jump_pads, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :jump_pads) end)
-
-    assert ids.() == [71_695]
   end
 
   # Trampolines that are not the hoverboard pads' own: the Celestion waterspouts' (36349 on a

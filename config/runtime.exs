@@ -269,24 +269,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("SUMMON
   value -> raise "SUMMON_VEHICLE_EFFECT is not true or false: #{inspect(value)}"
 end
 
-# JUMP_PADS: false turns the hoverboard courses' jump pads off (BezgelorWorld.Zone.SpeedPads).
-# Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("JUMP_PADS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, jump_pads: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, jump_pads: false
-  value -> raise "JUMP_PADS is not true or false: #{inspect(value)}"
-end
-
-# POUNCE_WITHOUT_FOE: true lets the Stalker's Pounce leap forward with no foe in reach (designed;
-# BezgelorWorld.Spell.DesignedLinks). Unset keeps config.exs (on); false turns the leap off.
-case config_env() != :test && String.downcase(String.trim(System.get_env("POUNCE_WITHOUT_FOE", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, pounce_without_foe: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, pounce_without_foe: false
-  value -> raise "POUNCE_WITHOUT_FOE is not true or false: #{inspect(value)}"
-end
-
 # PROXY_CIRCLE_AT_TARGET: false restores the old reading of a player's proxied area cast with no
 # telegraph, which hit only its primary target (Esper Crush; BezgelorWorld.Spell.Caster).
 # Unset keeps config.exs (on).
