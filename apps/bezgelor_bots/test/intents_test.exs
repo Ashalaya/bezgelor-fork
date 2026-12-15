@@ -120,6 +120,46 @@ defmodule BezgelorBots.IntentsTest do
     assert {:refuse, :not_dead, _} = ask(view(%{}), %{"intent" => "resurrect"})
   end
 
+  describe "a quest an item starts" do
+    # The item at bag index 3 starts quest 5501 when used, as Item2 quest2IdActivation says.
+    defp bags(starts_quest),
+      do:
+        view(%{},
+          items: %{
+            900 => %{item_id: 41, count: 1, location: 1, index: 3, starts_quest: starts_quest}
+          }
+        )
+
+    test "is accepted from the item, with the item's place, as the client does" do
+      payload = BezgelorProtocol.ClientMessages.quest_accept(5501, 1, 3)
+
+      assert {:send, [client_quest_accept: ^payload], await: {:quest, 5501}} =
+               ask(bags(5501), %{"intent" => "accept_quest", "at" => [1, 3]})
+
+      assert {:send, [client_quest_accept: ^payload], _} =
+               ask(bags(5501), %{"intent" => "accept_quest", "at" => [1, 3], "quest" => 5501})
+    end
+
+    test "is refused for another quest, an item that starts none or an empty slot" do
+      assert {:refuse, :invalid, %{field: "quest"}} =
+               ask(bags(5501), %{"intent" => "accept_quest", "at" => [1, 3], "quest" => 7})
+
+      assert {:refuse, :not_a_quest_item, _} =
+               ask(bags(0), %{"intent" => "accept_quest", "at" => [1, 3]})
+
+      assert {:refuse, :no_such_item, _} =
+               ask(bags(5501), %{"intent" => "accept_quest", "at" => [1, 4]})
+    end
+
+    test "is not started by using the item: the refusal names the quest" do
+      assert {:refuse, :starts_quest, %{quest: 5501}} =
+               ask(bags(5501), %{"intent" => "use_item", "at" => [1, 3]})
+
+      assert {:send, [client_item_use: _], _} =
+               ask(bags(0), %{"intent" => "use_item", "at" => [1, 3]})
+    end
+  end
+
   test "a bot asks only bots into its group" do
     assert {:refuse, :not_a_bot, _} =
              ask(view(%{}), %{"intent" => "invite", "name" => "Some Person"})

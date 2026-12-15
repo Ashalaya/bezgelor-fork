@@ -232,12 +232,16 @@ defmodule BezgelorBots.BotLinkTest do
             Enum.any?(m["ev"], &match?(["pos", ^guid, [at | _]] when abs(at - x) < 0.5, &1))
         end)
 
+      character = character_id(bot)
       Program.tell(program, %{op: "detach", ref: 8, bots: [bot]})
-      {_, %{"bot" => ^bot}} = Program.hear(program, "detached")
+      {program, %{"bot" => ^bot}} = Program.hear(program, "detached")
 
-      wait_until(fn ->
-        BezgelorWorld.WorldManager.get_session_by_character(character_id(bot)) == nil
-      end)
+      # A program may delete its bot as soon as it hears `detached`: the server waits for it to be gone.
+      Program.tell(program, %{op: "delete", ref: 9, bots: [name]})
+      {_, deleted} = Program.hear(program, "deleted")
+      assert [%{"ok" => true}] = deleted["results"]
+
+      wait_until(fn -> BezgelorWorld.WorldManager.get_session_by_character(character) == nil end)
     end
 
     @tag bots: [limits: %{logins_per_s: 20, intents_per_s: 100}]

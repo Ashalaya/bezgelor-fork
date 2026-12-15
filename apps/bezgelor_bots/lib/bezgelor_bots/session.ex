@@ -196,7 +196,7 @@ defmodule BezgelorBots.Session do
 
   defp deleted(owner, name) when is_binary(name) do
     with %{} = profile <- Bots.get_owned(owner.id, Config.realm_id(), name),
-         false <- Manager.online?(profile.character_id),
+         false <- online_after_leaving?(profile.character_id),
          :ok <- Bots.delete(profile) do
       %{ok: true, character: name}
     else
@@ -207,6 +207,20 @@ defmodule BezgelorBots.Session do
   end
 
   defp deleted(_owner, _name), do: %{ok: false, reason: :invalid}
+
+  # `detached` goes out when a bot starts to leave; it is online until its character is saved and it is gone. A
+  # program that deletes its bot right after `detached` must not be told `online`: wait for it, a little. This runs
+  # in a task (`once/5`), never in the connection.
+  defp online_after_leaving?(character_id, waits \\ 25) do
+    online? = Manager.online?(character_id)
+
+    if online? and waits > 0 do
+      Process.sleep(200)
+      online_after_leaving?(character_id, waits - 1)
+    else
+      online?
+    end
+  end
 
   # A list of things to do once, each with its own result, away from the connection. The same `ref` again gets the
   # first answer (BezgelorBots.Answers).
