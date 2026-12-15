@@ -5133,6 +5133,23 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   Deradune and Ellevar quests they give placed three more objects around them.
   Basis: the client table (several receivers per quest); which copy stands is a
   designed rule. Status: designed.
+- **A datacube a step without a map marker is done on stands at its Datacube's own location** (2026-12-15,
+  GitHub #1216). When the one target of an activation objective with no marker is a datacube (Creature2
+  `datacubeId`), it stands at the Datacube row's `worldLocation2Id`, before the direction and before a guess
+  (`datacube_markers` in the generator). Basis: all 189 captured datacubes with such a location stand within 1.1 m of
+  it. It moves one unit: the Fail-Safe Mechanism (24858) of Fragments of the Past (5694, objective 8502), which stood
+  beside the quest giver, 40 m from WorldLocation2 47941, where Jabbithole's users saw it and where the reporting
+  player looked for it. Its height, 2.6 m over the floor, is the row's. Test: `quest/unmarked_objective_places_test.exs`.
+  Status: derived.
+- **Four more steps without a map marker stand where their QuestDirection leads** (2026-12-15, GitHub #1216; the review
+  of levels 1-30 that `DIRECTION_OBJECTIVES` asks for). The Ikthian Transport Controls (31663) of A Narrow Escape (6641)
+  stand in the Diluvian Depths (WorldLocation2 24465), the Recombinated Canimid (32986) of An Eerie Eldan Glow (6881) in
+  the middle of the Prototype Recombination Wing (26012), and the Bunker Entrance (20623) and Axis Venin (19903) of
+  Striking at the Snake (5111) in the Snowshadow cave compound (15359) and in the bunker (14910): the places the steps'
+  texts name, 0.2 to 1 km from the quest givers they stood beside. Each is on the floor of the client's collision mesh.
+  Venin stands **4 m before** his location, which is inside the edge of a landing pad (`CORRECTED_PLACES`). Basis: the
+  quest directions and texts, and a Jabbithole sighting 5 m from the entrance; the 4 m are ours. Test:
+  `quest/unmarked_objective_places_test.exs`. Status: designed (Venin's 4 m), derived (the places).
 - **Objective targets stand at the objective's map markers** (QuestObjective
   `worldLocationsIdIndicator00-03`, WorldLocation2) in the world of the quest:
   one creature per marker in turn, the objective's count of them (at most
