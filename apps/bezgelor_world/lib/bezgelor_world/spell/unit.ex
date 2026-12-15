@@ -226,6 +226,8 @@ defmodule BezgelorWorld.Spell.Unit do
     {faction, _} = ServerEntityCreate.creature_factions(creature_state)
     ai = Map.get(creature_state, :ai)
 
+    caster_stacks = Auras.caster_stacks(Map.get(creature_state, :auras, %{}))
+
     %{
       guid: entity.guid,
       type: :creature,
@@ -274,12 +276,12 @@ defmodule BezgelorWorld.Spell.Unit do
       # Spell4 ids of the lasting effects on it (UnderSpell prerequisites).
       auras: creature_state |> Map.get(:auras, %{}) |> Map.values() |> Enum.map(& &1.spell4_id),
       # Stack counts per Spell4 (SpellStack prerequisites, Prerequisite type 59).
-      aura_stacks: Auras.stack_counts(Map.get(creature_state, :auras, %{})),
+      aura_stacks: Auras.stack_totals(caster_stacks),
       # Each aura's Spell4 and caster (Spell130 prerequisites: an area's preferred targets).
       aura_casters: Auras.casters(Map.get(creature_state, :auras, %{})),
       # PersonalDmgHealMod auras: damage and healing between it and their casters (DamageCalculator).
       personal_mods: Auras.personal_mods(Map.get(creature_state, :auras, %{})),
-      aura_caster_stacks: Auras.caster_stacks(Map.get(creature_state, :auras, %{})),
+      aura_caster_stacks: caster_stacks,
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
       delay_proxies:
         get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true,

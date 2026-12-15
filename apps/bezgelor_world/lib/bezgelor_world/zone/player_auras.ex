@@ -138,6 +138,7 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
       else: {info, [], %{}}
   end
 
+
   @doc "Periodic auras due a tick: `{info, due}`."
   @spec advance_ticks(map(), integer()) :: {map(), [map()]}
   def advance_ticks(info, now) do
@@ -307,6 +308,19 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   def changes(before, after_auras, events) do
     touched = for {kind, a, _} <- events, kind == :removed, do: a
     touched = touched ++ for({:added, a} <- events, do: a)
+
+    # One stack update describes the whole application, including other rows
+    # with property changes that did not have their own event.
+    changed_stacks =
+      for {:stacks, %{cast_key: key, spell4_id: spell, effect_unique_id: id}, count} <- events,
+          match?(%{stacks: old} when old != count, before[id]),
+          into: MapSet.new(),
+          do: {key, spell}
+
+    touched =
+      if MapSet.size(changed_stacks) > 0,
+        do: touched ++ Enum.filter(Map.values(after_auras), &MapSet.member?(changed_stacks, {&1.cast_key, &1.spell4_id})),
+        else: touched
 
     properties = for %{modifier: %{property: p}} <- touched, uniq: true, do: p
 
