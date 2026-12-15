@@ -667,11 +667,20 @@ defmodule BezgelorWorld.Quest.Info do
       have this shape, fourteen more are optional;
     * the designed stand-in of audit class `sole_step` (`ObjectiveRules.sole_step_stand_in?/1`:
       "Look to the sky", They're Back! 3766, the quest's only objective). Our design,
-      not retail evidence (bez-8fzv).
+      not retail evidence (bez-8fzv);
+    * a hidden VirtualCollect (32) with no TargetGroup, no map marker and no unit in its text: its
+      `data` is a virtual item, a name and an icon, and no unit hands it over (not a looted one,
+      `ObjectiveRules.looted?/1`, and none Jabbithole recorded for it,
+      `ObjectiveRules.virtual_collect_reference/1`). Lifecaller Initiation (6369): 14698 "Makes the
+      Staff" (VirtualItem 552), beside the visible steps that forge it. "Side Effects" (GitHub #1958:
+      18062, the Field Journal Notes) was the first case found; the pages Jabbithole recorded for it
+      count it now, so it is not one. Our reading (docs/design/designed-values.md, Quests).
   """
   def undriven?(objective) do
-    (hidden?(objective) and objective.data == 0 and Map.get(objective, :target_group, 0) == 0 and
-       Map.get(objective, :locations, []) == []) or unitless_virtual_collect?(objective) or
+    (hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
+       Map.get(objective, :locations, []) == [] and
+       (objective.data == 0 or unsourced_virtual_collect?(objective))) or
+      unitless_virtual_collect?(objective) or
       BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective)
   end
 
@@ -685,6 +694,17 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   defp unitless_virtual_collect?(_objective), do: false
+
+  defp unsourced_virtual_collect?(%{type: @virtual_collect} = objective),
+    do:
+      not BezgelorWorld.Quest.ObjectiveRules.looted?(objective) and
+        BezgelorWorld.Quest.ObjectiveRules.virtual_collect_text_units(objective) == [] and
+        BezgelorWorld.Quest.ObjectiveRules.virtual_collect_reference(objective) == %{
+          kill: [],
+          use: []
+        }
+
+  defp unsourced_virtual_collect?(_objective), do: false
 
   # QuestObjectiveType: CollectItem (data = item), ObtainSchematic (data = a tradeskill
   # schematic: the player must hold what it makes; "Obtain ... for the Logistic Officers").
