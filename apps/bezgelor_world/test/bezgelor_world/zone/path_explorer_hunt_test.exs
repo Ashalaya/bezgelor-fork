@@ -152,6 +152,116 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
     refute solved?(id, 0)
   end
 
+  # The hunts whose start creature and clues all have a spawn (docs/design/explorer-hunts-doors-and-checklists.md).
+  @playable [311, 700, 792, 816, 843, 879, 881, 1132, 1140, 1156, 1189, 1309, 1325, 1338, 1385] ++
+              [
+                1689,
+                1701,
+                1716,
+                1746,
+                1843,
+                1853,
+                1949,
+                1954,
+                1956,
+                2094,
+                3059,
+                3062,
+                3165,
+                3169,
+                3234
+              ]
+
+  @tag timeout: 900_000
+  test "every hunt with its units in the world can be played to the end", %{id: id} do
+    failed =
+      @playable
+      |> Enum.map(&PathData.mission/1)
+      |> Enum.group_by(&PathData.episode(&1.pathEpisodeId).worldId)
+      |> Enum.flat_map(fn {world, missions} ->
+        zone =
+          start_zone(world_id: world, instance_id: 850_000 + System.unique_integer([:positive]))
+
+        for {m, n} <- Enum.with_index(missions),
+            unsolved = play(zone, m, id + 100_000 + n),
+            do: {m.id, unsolved}
+      end)
+
+    assert failed == []
+  end
+
+  # Plays mission `m`; nil, or what is left of it.
+  defp play(zone, m, id) do
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    start = Explorer.hunt(m).creature2IdStart
+    [giver | _] = creatures_of(zone, start, {0.0, 0.0, 0.0}, 100_000.0)
+    {x, y, z} = giver.entity.position
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {x + 1.5, y, z},
+        character: [
+          level: 50,
+          faction_id: if(m.pathMissionFactionEnum == 2, do: 166, else: 167),
+          active_path: 3,
+          world_zone_id: PathData.episode(m.pathEpisodeId).worldZoneId
+        ],
+        health: 1_000_000_000
+      )
+
+    saved = fn -> Map.get(MemoryStore.dump(id).missions, m.id) || Missions.new(m) end
+    Instance.activate_unit(zone, guid, giver.entity.guid)
+
+    if eventually(fn -> Missions.hunt_started?(saved.()) end, 5_000) do
+      for {index, clue} <- Explorer.clues(m) do
+        solve(zone, guid, Explorer.clue_kind(clue), clue, {x, y, z})
+        eventually(fn -> saved.().completed or Missions.bit?(saved.(), index) end, 8_000)
+      end
+    end
+
+    {:ok, _} = Instance.leave(zone, guid)
+    _ = collect_packets(100)
+    unless saved.().completed, do: saved.()
+  end
+
+  defp solve(zone, guid, :dig, clue, _near) do
+    Instance.player_moved(zone, guid, Explorer.dig_site(clue).position, nil)
+    Instance.path_mission(zone, guid, {:search, clue.id})
+  end
+
+  defp solve(zone, guid, kind, clue, near) do
+    [unit | _] =
+      for(c <- Explorer.clue_creatures(clue), u <- creatures_of(zone, c, near, 100_000.0), do: u)
+
+    beside(zone, guid, unit.entity.position)
+    {:ok, row} = Store.get_creature_full(unit.entity.creature_id)
+
+    cond do
+      kind == :kill -> damage(zone, unit.entity.guid, guid, 100_000_000)
+      row.spell4IdActivate00 == 0 -> Instance.activate_unit(zone, guid, unit.entity.guid, :plain)
+      true -> use_unit(zone, guid, unit)
+    end
+  end
+
+  # ClientActivateUnitCast, with the client's yes to a spell that opens an interaction window (ServerSpellStart).
+  defp use_unit(zone, guid, unit) do
+    _ = collect_packets(50)
+    Instance.activate_unit(zone, guid, unit.entity.guid, :cast, 1)
+
+    receive do
+      {:sent, :server_spell_confirm_cast, _, _} ->
+        :ok
+
+      {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, _} ->
+        Instance.client_side_interaction(zone, guid, cast_id, 3)
+        Instance.client_side_interaction(zone, guid, cast_id, 1)
+    after
+      3_000 -> :ok
+    end
+  end
+
   describe "the clues of every hunt" do
     # `{mission, world, clue index, kind, the spawned creatures of the clue}`.
     defp clues do
