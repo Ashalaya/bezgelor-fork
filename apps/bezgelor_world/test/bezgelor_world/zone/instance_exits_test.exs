@@ -311,7 +311,7 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     zone = raid_zone(1333, defeated: ["pair_alpha", "pair_beta", "pair_delta"])
     player = player_in(zone, {618.0, -196.0, -174.0})
 
-    refute creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) != [],
+    assert creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) == [],
            "#{exit["creature_id"]} stands before the kill"
 
     avatus = unit(zone, 30_505, {618.0, -196.0, -174.0}, 60.0)
@@ -333,7 +333,7 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     zone = raid_zone(1462)
     player = player_in(zone, {2793.2, -446.44, -119.62})
 
-    refute creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) != [],
+    assert creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) == [],
            "#{exit["creature_id"]} stands before the kill"
 
     # the Ohmna seal: the four Malfunctioning minibosses break it
@@ -447,7 +447,7 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     assert eventually(fn -> public_events(zone)[680] end, 5_000),
            "event 680 did not start: #{inspect(script_errors(zone), limit: 3)}"
 
-    refute creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) != [],
+    assert creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) == [],
            "#{exit["creature_id"]} stands before the end"
 
     assert :ok = activity(zone, {:stop, 680, :success})
