@@ -5119,7 +5119,7 @@ Twenty- and forty-player instances. 4,872 records in 4 files: reference 318, der
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `entrances[2]` | Datascape | Creature2 65316 "Leave the Datascape" (internal "PE157 - w1333 - Leave the Datascape - Portal", derived); spawned by the map script when Avatus dies, beside the Oculus memory core 24071 (guess: no spawn exists) |
+| `entrances[2]` | Datascape | Creature2 65316 "Leave the Datascape" (internal "PE157 - w1333 - Leave the Datascape - Portal", derived); beside the Oculus memory core 24071 (guess: no spawn exists). |
 | `spawns[0]` | binary_system_daemon | Binary System Daemon, "North": the pillar line N1 (133.2, -225.9, -207.7) to S1 (133.2, -225.9, -141.0) of RaidCore SystemDaemons.lua (reference): the Daemons stand 66.7 m apart, just beyond the 62-67 m at which they Synchronize |
 | `spawns[1]` | null_system_daemon | Null System Daemon, "South": the pillar line N1 (133.2, -225.9, -207.7) to S1 (133.2, -225.9, -141.0) of RaidCore SystemDaemons.lua (reference): the Daemons stand 66.7 m apart, just beyond the 62-67 m at which they Synchronize |
 | `spawns[2]` | maelstrom_authority | objective location WorldLocation2 23394 (derived); Maelstrom Authority (boss 2) |
@@ -5397,7 +5397,7 @@ Twenty- and forty-player instances. 4,872 records in 4 files: reference 318, der
 | Where | What | Basis |
 |---|---|---|
 | `entrances[0]` | Redmoon Terror | WorldLocation2 52907 on the deck of the Redmoon Terror (derived: the destination of Spell4 87008 "Back to the Deck", which says, and the place of the test objective 5221); that the raid starts on the deck, above the Brig, is a guess |
-| `entrances[2]` | Redmoon Terror | Creature2 75507 "Redmoon Getaway Ship" (internal "\[RMT\] Entrance - Zone Out", InstancePortal 268 "Disembark from the Redmoon Terror", derived); beside the start, 8 m off (guess: the internal name says it is at the entrance); |
+| `entrances[2]` | Redmoon Terror | Creature2 75507 "Redmoon Getaway Ship" (internal "\[RMT\] Entrance - Zone Out", InstancePortal 268 "Disembark from the Redmoon Terror", derived); beside the start, 8 m off (guess: the internal name says it is at the entrance). |
 | `spawns[0]` | swabbie_skili | the start of the walk: RaidCore Shredder.lua START_POSITION (reference); the objective anchor 48981 (-21, 597.9, -895.6) is mid bridge |
 | `spawns[1]` | robomination | objective 4549 anchor WorldLocation2 47627 (derived), the middle of the compactor grid anchors 51435-51442 |
 | `spawns[2]` | wilbargh | the Warrior (hammer) starts on the Spark Plug platform: RaidCore Engineers.lua (reference); WorldLocation2 51418 (derived) is a platform; which of the three anchors is which is a guess |
@@ -5604,7 +5604,7 @@ Twenty- and forty-player instances. 4,872 records in 4 files: reference 318, der
 | Where | What | Basis |
 |---|---|---|
 | `entrances[0]` | Genetic Archives | WorldLocation2 24083: the lowest id of world 1462 (NexusForever map_entrance rows point at one of the lowest ids of their world in 6 of 7 cases), unreferenced, in the Act 1 parent zone 2770, on the Act 1 spine x = -463.5 south of every... |
-| `entrances[2]` | Genetic Archives | Creature2 54969 "Genetic Archives Zone Out - End Portal" (InstancePortal 106, derived); spawned by the map script when Ohmna dies, at WorldLocation2 46459 in the pit (guess: no spawn exists) |
+| `entrances[2]` | Genetic Archives | Creature2 54969 "Genetic Archives Zone Out - End Portal" (InstancePortal 106, derived); at WorldLocation2 46459 in the pit (guess: no spawn exists). |
 | `spawns[0]` | experiment_x89 | objective location WorldLocation2 39289 (derived); Experiment X-89 (boss 1) |
 | `spawns[1]` | kuralak | objective location WorldLocation2 41681 (derived); Kuralak the Defiler (boss 2) |
 | `spawns[2]` | phagetech_prototypes | objective location WorldLocation2 40467 (derived); the Phagetech Commander, the encounter's unit (the other bots are spawned by its script on the hub's other anchors, guess) |
@@ -5812,7 +5812,7 @@ Twenty- and forty-player instances. 4,872 records in 4 files: reference 318, der
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `entrances[2]` | Initialization Core Y-83 | Creature2 70392 "Exit Panel" ("\[IC\] w3040 - Exit Panel - Instance Exit Teleporter", InstancePortal 203, spell 79872 "Return to Nexus", derived); beside the start, 6 m off (guess); |
+| `entrances[2]` | Initialization Core Y-83 | Creature2 70392 "Exit Panel" ("\[IC\] w3040 - Exit Panel - Instance Exit Teleporter", InstancePortal 203, spell 79872 "Return to Nexus", derived); beside the start, 6 m off (guess). |
 | `spawns[5–7]` (3) | link_north, link_west, link_east | the Operant's link (Creature2 61597 "Circuit Breaker", an invisible 1-unit object): 28 m from the Operant towards the middle of the room, on the line to its tank (designed; RaidCore draws 22 static lines from the walls to the Operants) |
 | `spawns[8–13]` (6) | control_panel-1, control_panel-2, control_panel-3, control_panel-4 and 2 more | Control Panels of objective 2681 (target group 12539 -> Creature2 68824; derived), six of them along the corridor, alternating sides (their places are a guess) |
 | `spawns[14–15]` (2) | ic-corridor-1-1, ic-corridor-1-2 | the first room of the Central Access Corridor: two Phagetouched Freebots (objective 4633 asks for four kills); places on a 4 m ring around a point in the corridor (guess) |
