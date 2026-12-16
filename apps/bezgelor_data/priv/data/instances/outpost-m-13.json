@@ -288,7 +288,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-2",
@@ -302,7 +303,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-3",
@@ -316,7 +318,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-4",
@@ -330,7 +333,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-5",
@@ -344,7 +348,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-6",
@@ -358,7 +363,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-7",
@@ -372,7 +378,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-8",
@@ -386,7 +393,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-9",
@@ -400,7 +408,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-10",
@@ -414,7 +423,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-11",
@@ -428,7 +438,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-12",
@@ -442,7 +453,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-13",
@@ -456,7 +468,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-14",
@@ -470,7 +483,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-15",
@@ -484,7 +498,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-16",
@@ -498,7 +513,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-17",
@@ -512,7 +528,8 @@
    "yaw": 0.0,
    "phase": 1,
    "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
-   "provenance": "guess"
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p7-1",

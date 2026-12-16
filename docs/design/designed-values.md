@@ -13675,6 +13675,12 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   group goes down to the outpost.** Basis: retail screenshot (a green wall console,
   "Exit"), the event's credit for 262, the Jabbithole sighting. Where:
   `outpost-m-13.json` phase 0, `expedition_definitions.py`. Status: reference.
+- **Outpost M-13's 17 Accelerite Fragments (and a shard a killed thief drops) are sent at their own height
+  (`keep_height`).** Basis: a community tester saw the shards about 4 m above the hold's floor, whose measured heights
+  (-942.5 to -943.1) the document uses; a unit created with the Walk bit is set down by the client on the terrain it
+  finds under it, which in the hold is not the deck. Where: `outpost-m-13.json` phase 1, `expedition_definitions.py`,
+  `Scripts.OutpostM13Shards`. Status: designed (the client's terrain lookup is not read; the explicit height is the
+  measured one).
 - **Outpost M-13's spawns carry the Creature2 faction (Novaburn Corsair 448,
   Plunderer 395, Rorgh 383, hive 513/514/245, crew and miners 466).** Basis: a
   spawn with no faction stands neutral (219) and the pirates did not fight;

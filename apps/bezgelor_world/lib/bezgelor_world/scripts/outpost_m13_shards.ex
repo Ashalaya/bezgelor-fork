@@ -143,7 +143,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
     live = live_thieves(ctx)
     drops =
       for {guid, %{state: :carrying}} <- s.thieves, Map.has_key?(live, guid),
-          do: {:spawn, @shard, live[guid].position, %{tag: :dropped}}
+          do: {:spawn, @shard, live[guid].position, %{tag: :dropped, keep_height: true}}
 
     stop = for at <- @entries, name <- [:wave, :second], do: {:cancel_timer, {name, at}}
 
@@ -239,7 +239,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
     case s.thieves[guid] do
       %{state: :carrying} ->
         # The shard falls where its thief died.
-        {[{:spawn, @shard, unit.position, %{tag: :dropped}}, {:timer, :guard, 100}], %{s | thieves: Map.delete(s.thieves, guid)}}
+        {[{:spawn, @shard, unit.position, %{tag: :dropped, keep_height: true}}, {:timer, :guard, 100}], %{s | thieves: Map.delete(s.thieves, guid)}}
 
       %{} ->
         {[], %{s | thieves: Map.delete(s.thieves, guid)}}

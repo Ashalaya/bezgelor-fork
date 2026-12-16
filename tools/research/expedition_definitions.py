@@ -320,6 +320,8 @@ def m13_spawns():
     for p in shard_points(hold):
         add(1, 23451, 'Accelerite Fragment', p, 0.0,
             'Objective 252 "Defend the Accelerite Shards" (optional, count 1; the number of shards is not in the tables, retail footage shows 17 and 15); TargetGroup 2447 = Creature2 23451 "Accelerite Fragment - W1319 - Quest Object" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m; one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)')
+        # (sent at the measured floor height: the client's terrain lookup set them about 4 m up in the hold)
+        spawns[-1].update({'keep_height': True})
     add(7, 23455, '"Ransacker" Rorgh', M13_LOWER_EXIT, M13_LOWER_EXIT_YAW,
         'Objective 254 "Kill $(creature=23455)" (derived, boss: Creature2 difficulty 5); retail: he comes in through the hold\'s lower exit when the twelfth marauder of 253 is dead, the place measured in the client (designed)', 'designed', role='boss', encounter='rorgh')
 
