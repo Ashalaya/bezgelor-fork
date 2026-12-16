@@ -50,15 +50,15 @@
      "kind": "start",
      "label": "arrival",
      "world_id": 2173,
-     "world_location_id": 38712,
+     "world_location_id": 51206,
      "position": [
-      0.0,
-      -147.97,
-      -304.185
+      -0.103,
+      -149.63,
+      -294.338
      ],
      "yaw": 180.0,
-     "provenance": "derived",
-     "basis": "WorldZone 2593's exit location (worldLocation2IdExit), WorldLocation2 38712: the client's own entry point of the zone the quest sends the player into, as the Combat Training Room's rooms use it. No table names the portal's arrival"
+     "provenance": "guess",
+     "basis": "On the exit pad, WorldLocation2 51206 (Creature2 48308, Instance Exit Teleporter), as an Eldan pad's arrival is: the exit pad disarms under a player who arrives on it and arms when the player walks off it. WorldZone 2593's exit location, WorldLocation2 38712 (9.9 m behind, outside the pad's 4-unit trigger), put the pad on the first steps forward and sent the player straight back out. No table names the portal's arrival"
     }
    ],
    "notes": [

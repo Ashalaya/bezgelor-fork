@@ -8,7 +8,7 @@ defmodule BezgelorWorld.OpeningDoorsHoloCryptTest do
 
   @player 1718
   @escape %PublicEvent{id: 444, objectives: %{1770 => %{status: :active}}}
-  @entrance {0.0, -147.97, -304.185}
+  @entrance {-0.103, -149.63, -294.338}
 
   test "dying during escape returns the player to the lab pad, clear of the rescue trigger" do
     pad = Teleporters.get("exo-lab-prime-genesis-chamber:out")

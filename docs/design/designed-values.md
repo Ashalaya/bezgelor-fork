@@ -8382,6 +8382,12 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     quest 8869 in world 51). Position: a designed value, provenance guess. Basis: Creature2 48308 "W2173 - Instance
     Exit Teleporter - DEN1" exists in the client (no spells, no InstancePortal) but no table places it, and no world
     2173 spawn is captured; the retail exit is not verified. No switch is added. Status: designed.
+  * The Exo-Lab Prime arrival (2026-12-15, case T2-Q-OPENINGDOORS): the instance's start is the exit pad's own place
+    (WorldLocation2 51206, -0.103, -149.63, -294.338), not WorldZone 2593's exit location 38712 (0, -147.97, -304.185),
+    which is 9.9 m behind the pad: a player who walked forward from 38712 stepped on the exit pad within two seconds and
+    was sent out of the lab. Arriving on an Eldan pad disarms it until the player has walked off it
+    (`Teleporters.step/4`), as at every other pad. The respawn of a player who dies before the escape starts there
+    too. Provenance guess (no table names the portal's arrival). Status: designed.
   Where: `eldan_teleporters.json`, `instances/`, `designed_spawns.json`. Status: designed.
 - **Objective teleports: the steps still without a mover** (2026-12-02, before the entry above). A gap (`to: null`) fails the coverage test
   now; it is not listed as known, and the test prints each gap with the `unknown` reason the file gives. A way in
