@@ -1025,17 +1025,10 @@ defmodule BezgelorWorld.Challenge do
   resolves that button's spell through the same shortcut table the path tracker's tool uses
   (WildStar64.exe `0x6c5440`: `TSMBar` -> reason 0, then `0x3ba420` by source id), so a challenge
   files its spell under reason 0 with the challenge id as the source.
-
-  `except` leaves the given challenge ids out (a challenge of the player's own that does not want
-  its button).
   """
-  @spec ability_shortcuts(t(), [non_neg_integer()]) ::
-          MapSet.t({non_neg_integer(), non_neg_integer()})
-  def ability_shortcuts(%__MODULE__{} = s, except \\ []) do
-    for id <- Map.keys(s.active),
-        id not in except,
-        spell = ability_spell(id),
-        into: MapSet.new() do
+  @spec ability_shortcuts(t()) :: MapSet.t({non_neg_integer(), non_neg_integer()})
+  def ability_shortcuts(%__MODULE__{} = s) do
+    for id <- Map.keys(s.active), spell = ability_spell(id), into: MapSet.new() do
       {spell, id}
     end
   end
