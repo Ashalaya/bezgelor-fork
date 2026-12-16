@@ -107,6 +107,9 @@ defmodule BezgelorWorld.Quest.StormTheGatesRoostTest do
   end
 
   # The four huts each count once: the 1.2.4 test burned all four and got 1/4 (T2-Q-STORM-HUTS).
+  # The rider aims at the wall of the hut that faces them, 6 m from its middle, as a player does: the
+  # hut (17332, model 3073 hitRadius 8) burns there, and its script unit must count too. The barrage
+  # (36177) has a 2 s cooldown: a shot sooner is refused (CastResult 0xF), so the shots are 3 s apart.
   test "each of the four huts in Mudraker Roost counts for 6540", %{id: id} do
     quest(id, [0, 0, 0])
     zone = galeras()
@@ -126,13 +129,13 @@ defmodule BezgelorWorld.Quest.StormTheGatesRoostTest do
         spell4_id: @rocket_barrage,
         target_id: 0,
         client_cast_id: n + 1,
-        ground_position: at
+        ground_position: {x + 6.0, y, z}
       })
 
       assert eventually(fn -> Enum.at(progress(id), 2) == n end, 8_000),
              "hut #{n} at #{inspect(at)}: progress #{inspect(progress(id))}"
 
-      Process.sleep(1_500)
+      Process.sleep(3_000)
     end
   end
 
