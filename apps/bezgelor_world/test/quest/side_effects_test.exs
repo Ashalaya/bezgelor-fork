@@ -16,14 +16,17 @@ defmodule BezgelorWorld.Quest.SideEffectsTest do
   @journal_notes 18_062
   @page 48_500
 
-  test "the hidden journal notes count the Field Journal Pages Jabbithole recorded for them (#878)" do
+  test "the hidden journal notes count the Field Journal Pages and also finish with the visible steps (#878, #2010)" do
     for {quest, objective} <- [{7752, 18_062}, {8076, 18_061}] do
       {:ok, info} = Info.get(quest)
       notes = Enum.find(info.objectives, &(&1.id == objective))
       assert Info.hidden?(notes)
       refute Info.optional?(notes)
       assert @page in ObjectiveRules.virtual_collect_reference(notes).use
-      refute Info.undriven?(notes)
+      # #2010 read the pages as a source, which made this "driven". The unitless rule (it names no unit, has no
+      # group, marker or text) keeps it finishing with the visible steps too, so it completes whether or not
+      # the pages credit it; a driven reading would strand it if they did not.
+      assert Info.undriven?(notes)
     end
   end
 

@@ -682,7 +682,7 @@ defmodule BezgelorWorld.Quest.Info do
       `ObjectiveRules.virtual_collect_reference/1`). Lifecaller Initiation (6369): 14698 "Makes the
       Staff" (VirtualItem 552), beside the visible steps that forge it. "Side Effects" (GitHub #1958:
       18062, the Field Journal Notes) was the first case found; the pages Jabbithole recorded for it
-      count it now, so it is not one. Our reading (docs/design/designed-values.md, Quests).
+      count it too (#2010), and it still finishes with the visible steps. Our reading (docs/design/designed-values.md, Quests).
   """
   def undriven?(objective) do
     (hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
