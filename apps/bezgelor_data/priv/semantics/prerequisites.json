@@ -1009,7 +1009,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 110 calls manager vtable +0x4c0 = 0x1404a00e0: the current episode's mission objectId (0x1403d7bc0); its vfunc +0x30 (checklist by type) picks vfunc +0x48 (popcount of +0x1c) or +0x40 (+0x1c); the int compare with value"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it PathMissionObjectiveCompletedCount"
     }
@@ -1017,6 +1017,7 @@
    "hypotheses": [],
    "meaning": "Path mission `objectId`'s completed count (its objective flags' bit count for a checklist mission, the flags as a number otherwise) compared with `value`, any comparison; a mission the client was not given counts 0.",
    "name": "PlayerPathMissionCount",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -1697,7 +1698,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 123 calls manager vtable +0x568 = 0x1404a09d0: the event of objective objectId (vfunc +0x40), active (event vfunc +0x68), then the objective (vfunc +0x30) and its vfunc +0x98, the int compare with value"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it PublicEventObjectiveState (count or owning team)"
     }
@@ -5036,7 +5037,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 201 calls manager vtable +0x430 = 0x14049f810: the achievement (manager +0x70, by objectId), 0x140642a00(value): (1 << value) & +0x14 below 32, & +0x18 below 64"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it AchievementObjectiveCompleted"
     }
@@ -5044,6 +5045,7 @@
    "hypotheses": [],
    "meaning": "Bit `value` of achievement `objectId`'s data (a checklist's rows: bits 0-31 of data0, 32-63 of data1) is set (Equal) or is not (NotEqual).",
    "name": "AchievementObject",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -5825,7 +5827,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 220 calls manager vtable +0x498 = 0x14049fe80: the mission (0x1403d7bc0), its vfunc +0x50 = 0x140575ae0, (1 << value) & field +0x1c"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it PlayerPathMissionObjectiveIsCompleted"
     }
@@ -5833,6 +5835,7 @@
    "hypotheses": [],
    "meaning": "Bit `value` of path mission `objectId`'s objective flags is set (Equal) or is not (NotEqual); a mission the client was not given: Equal fails, NotEqual holds.",
    "name": "Unknown220",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -8856,7 +8859,7 @@
      "source": "WildStar64.exe 1.7.8.16042: case 31 calls manager vtable +0x368 = 0x14049ed50: walks the unit list (global +0x6f30, next +0x60), a unit whose id (vfunc +8) is objectId and whose squared distance to the unit's position (+0x11e0) is at most value squared"
     },
     {
-     "kind": "community",
+     "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it CreatureOfTypeCreature2IdWithinRange"
     }
@@ -8864,6 +8867,7 @@
    "hypotheses": [],
    "meaning": "A unit of Creature2 `objectId` is within `value` metres of the unit (Equal), or none is (NotEqual); dead units count.",
    "name": "CreatureWithinDistance",
+   "next_experiment": "",
    "special_cases": [],
    "status": "established",
    "tests": [
