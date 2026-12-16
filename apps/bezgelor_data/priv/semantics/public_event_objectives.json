@@ -1961,6 +1961,24 @@
      ],
      "issue": "#1563",
      "reason": "After the Logic trial, the player must use the Primal Labs datacube before entering the Genesis Chamber."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@surface 262",
+     "ids": [
+      262
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's \"go to the asteroid surface\" (262, type 3, ActivateTargetGroup): once it is done the script gives the surface's auras (the flashlight helmet 34077 and the low gravity 30398) to each player who comes into the map, a rule about the map's phases that no column of the row holds."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_asteroids.ex",
+     "match": "@surface_objective 262",
+     "ids": [
+      262
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's asteroid strikes (34_578) fall from the moment \"go to the asteroid surface\" (262, type 3, ActivateTargetGroup) is done until the event ends, and none fall in the outpost hall. The row names neither the starts nor the area, so the script names this objective by id."
     }
    ],
    "next_experiment": "",
@@ -3249,6 +3267,17 @@
      ],
      "issue": "#1563",
      "reason": "Defeating the Life boss lets the player start the Logic trial."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@veteran_only [4701, 4697, 4700]",
+     "ids": [
+      4701,
+      4697,
+      4700
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13 (event 108): the gathering outside the mine (4701, type 6), the raiders' camp (4697, type 5) and their leader (4700, type 8) are veteran steps, which a normal run completes as they open (the retail tracker of a normal run, reported by a community tester). No column of the three rows says which difficulty they belong to, so the script names them by id."
     }
    ],
    "next_experiment": "",
@@ -3483,6 +3512,15 @@
      ],
      "issue": "#1563",
      "reason": "Reaching the Core Control Room starts the investigation before Drusera can brief the player."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@cargo_hold 1442",
+     "ids": [
+      1442
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's \"go to the cargo hold\" (1442, type 6, ParticipantsInTriggerVolume, count 0): the script starts the gold timer (4702) when this step is done, which the row's trigger volume cannot say. The retail tracker showed no timer on the bridge."
     }
    ],
    "next_experiment": "Find what places the trigger volume in the client (objectId resolves as a TargetGroup in 204 of 243 rows; the TargetGroup may name volume creatures).",
@@ -6272,6 +6310,15 @@
      ],
      "issue": "#809",
      "reason": "Walatiki Temple's battleground script (PR 809): the sub event 366 is driven by the match state, not by the data. Objective 1383 (type 25) of event 366 is activated when the fight starts: \"Participate in the Smash and Grab\" (designed); the data (type, count, TargetGroup) gives no way to say when that happens."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@gold_timer 4702",
+     "ids": [
+      4702
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's gold medal timer (4702, type 25, ScriptWithoutMax, count 0): the 20 minutes run from the cargo hold on, as the retail tracker showed (a community tester). Nothing in the row gives the objective it starts from or its length, so the script names it and its clock."
     }
    ],
    "next_experiment": "",
