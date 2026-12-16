@@ -108,6 +108,14 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     end
   end
 
+  test "the gold medal's timer (4702) runs from the hold on, with the shards' script loaded" do
+    zone = m13_zone()
+    to_the_hold(zone)
+    assert objective_active?(zone, 4702)
+    Process.sleep(3_000)
+    assert objective_active?(zone, 4702)
+  end
+
   test "two marauders come in at each of the west and east exits when the hold opens" do
     zone = m13_zone()
     to_the_hold(zone)
