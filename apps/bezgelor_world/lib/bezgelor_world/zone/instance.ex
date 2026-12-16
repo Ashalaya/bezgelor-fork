@@ -2271,6 +2271,11 @@ defmodule BezgelorWorld.Zone.Instance do
         # Its vanity pet follows.
         state = AppearanceHooks.moved(state, guid, position)
         state = BezgelorWorld.Zone.FallDamage.note_step(state, guid, position)
+        # A step onto a pad is a move of the server's: its fall does not count.
+        state =
+          if position != entity.position,
+            do: TeleporterHooks.fall_exempt(state, guid, position),
+            else: state
 
         state =
           BezgelorWorld.Zone.FallDamage.moved(

@@ -61,6 +61,24 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     end
   end
 
+  @doc """
+  A step that fires a pad is a move of the server's: no fall counts for the grace that follows
+  (`Zone.FallDamage.exempt/3`). Called before the step's fall is judged, because the pad's carry
+  arrives a moment after the step and the client reports its landing in between: the Squirg Cave's
+  pit is a 45 m drop whose landing is the pad, and it took most of the player's health or killed.
+  """
+  @spec fall_exempt(map(), non_neg_integer(), tuple()) :: map()
+  def fall_exempt(state, guid, position) do
+    with [_ | _] = pads <- Teleporters.live(state.zone_id),
+         %{} = info <- state.player_info[guid],
+         {%{} = fired, _} <- Teleporters.step(pads, position, Map.get(info, :teleporters)),
+         true <- available?(state, guid, fired) do
+      BezgelorWorld.Zone.FallDamage.exempt(state, guid)
+    else
+      _ -> state
+    end
+  end
+
   # The lab's ordinary instance start is the rescue trigger. Both the
   # Holo-Crypt and /c stuck must use the lab end of the pad during escape.
   def escape_checkpoint(%{zone_id: 2173} = state, guid) do
