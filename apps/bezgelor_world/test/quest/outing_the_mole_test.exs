@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Quest.OutingTheMoleTest do
   import BezgelorWorld.CombatCase, only: [spawn_creature: 3]
 
   alias BezgelorWorld.Quest.{Abilities, Foes, MemoryStore, QuestLog, ZoneAbilities}
+  alias BezgelorWorld.Spell.Unit
 
   @quest 7658
   @scan 13_944
@@ -78,9 +79,8 @@ defmodule BezgelorWorld.Quest.OutingTheMoleTest do
              1_000
            )
 
-    c = Instance.get_creature(zone, specialist)
-    assert c.entity.faction == 170
-    refute c.ai.state == :combat
+    assert Unit.from_creature(Instance.get_creature(zone, specialist)).faction == 170
+    refute Instance.get_creature(zone, specialist).ai.state == :combat
 
     collect_packets(200)
 
