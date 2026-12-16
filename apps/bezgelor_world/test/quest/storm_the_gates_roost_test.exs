@@ -30,8 +30,17 @@ defmodule BezgelorWorld.Quest.StormTheGatesRoostTest do
 
   defp progress(id), do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]))[:objectives]
 
+  # Galeras loads some 30,000 spawns: on a test box that takes longer than `start_zone/1`'s wait.
   defp galeras do
-    start_zone(world_id: 51, instance_id: 841_000 + System.unique_integer([:positive]))
+    instance_id = 841_000 + System.unique_integer([:positive])
+
+    try do
+      start_zone(world_id: 51, instance_id: instance_id)
+    catch
+      :exit, {:timeout, _} ->
+        _ = GenServer.call(Instance.via_tuple(51, instance_id), :info, 120_000)
+        {51, instance_id}
+    end
   end
 
   defp player_info({world_id, instance_id}, guid) do
@@ -95,6 +104,36 @@ defmodule BezgelorWorld.Quest.StormTheGatesRoostTest do
     })
 
     assert eventually(fn -> Enum.at(progress(id), 2) == 1 end, 8_000)
+  end
+
+  # The four huts each count once: the 1.2.4 test burned all four and got 1/4 (T2-Q-STORM-HUTS).
+  test "each of the four huts in Mudraker Roost counts for 6540", %{id: id} do
+    quest(id, [0, 0, 0])
+    zone = galeras()
+    {guid, _bike} = mount_at_skywatch(zone, id)
+
+    huts = zone |> creatures_of(@hut_unit, @roost, 30.0) |> Enum.sort_by(& &1.entity.position)
+    assert length(huts) == 4
+
+    for {%{entity: %{guid: hut, position: {x, y, z} = at}}, n} <- Enum.with_index(huts, 1) do
+      Instance.player_moved(zone, guid, {x + 20.0, y, z}, nil)
+      Process.sleep(300)
+      refute MapSet.member?(Instance.hidden_units(zone, guid), hut),
+             "hut #{n} at #{inspect(at)} is hidden from the pilot; indices " <>
+               inspect(for(h <- huts, do: get_in(h, [:spawn_def, :quest_checklist_idx])))
+
+      Instance.cast_spell(zone, guid, %{
+        spell4_id: @rocket_barrage,
+        target_id: 0,
+        client_cast_id: n + 1,
+        ground_position: at
+      })
+
+      assert eventually(fn -> Enum.at(progress(id), 2) == n end, 8_000),
+             "hut #{n} at #{inspect(at)}: progress #{inspect(progress(id))}"
+
+      Process.sleep(1_500)
+    end
   end
 
   # The client offers the bike only while objective 0 is open (Creature2 questAnimStateId 4670, index 0;
