@@ -142,6 +142,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       player who came by. One creature serves both quests, so its gate is either quest's kill
       step (`{:any, gates}`). `config :bezgelor_world, step_gates_off: [46525]` turns it off.
 
+    * 33564 and 51857, the Primal Life Anomalies of "Sylvan Test of Heart" (7025, GitHub #2396): their
+      Prerequisite 12357 is IsObjectiveActive 7025 index 1, "Jump through Primal Life Energy" (12888, count 1).
+      The first pass through one does that step, so all of them left the player's view while the ten
+      deliveries (12891, index 2) were still to make, though they could still be passed through. In the
+      server's loop (`BezgelorWorld.Quest.PrimalLifeEnergy`, a guess by owner decision) each delivery needs a
+      new pass, so they are shown while either step is the player's. Retail's server script, which the
+      client's gate was written for, is not known. `step_gates_off: [33564, 51857]` turns each off.
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -205,7 +213,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The construction of Horizon's teleporter: from the wait (13760, index 4) on.
     36_601 => {:from_step, 6959, 4},
     # The Loving Mutation of An All-Consuming Passion: on the kill step of either quest (#969).
-    46_525 => {:any, [{:objective_active, 8806, 3}, {:objective_active, 8818, 3}]}
+    46_525 => {:any, [{:objective_active, 8806, 3}, {:objective_active, 8818, 3}]},
+    # The Primal Life Anomalies of Sylvan Test of Heart: while the energy is collected or delivered (#2396).
+    33_564 => {:any, [{:objective_active, 7025, 1}, {:objective_active, 7025, 2}]},
+    51_857 => {:any, [{:objective_active, 7025, 1}, {:objective_active, 7025, 2}]}
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]
