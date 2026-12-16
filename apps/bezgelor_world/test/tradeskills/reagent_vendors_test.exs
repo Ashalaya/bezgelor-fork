@@ -10,19 +10,16 @@ defmodule BezgelorWorld.Tradeskills.ReagentVendorsTest do
   alias BezgelorWorld.Vendor
 
   # item id => credits (the client's Item2 vendor price, copper)
-  @reagents Map.merge(
-              Map.merge(
-                Map.new([81_866, 81_867, 81_868, 81_869, 84_010], &{&1, 100}),
-                Map.new([81_870, 81_871, 81_872, 81_873, 84_011], &{&1, 500})
-              ),
-              Map.merge(
-                Map.merge(
-                  Map.new([81_874, 81_875, 81_876, 81_877, 84_012], &{&1, 2_500}),
-                  Map.new([81_878, 81_879, 81_880, 81_881, 84_013], &{&1, 12_500})
-                ),
-                Map.new([81_882, 81_883, 81_884, 81_885, 84_014], &{&1, 62_500})
-              )
-            )
+  @reagents for {ids, copper} <- [
+                  {[81_866, 81_867, 81_868, 81_869, 84_010], 100},
+                  {[81_870, 81_871, 81_872, 81_873, 84_011], 500},
+                  {[81_874, 81_875, 81_876, 81_877, 84_012], 2_500},
+                  {[81_878, 81_879, 81_880, 81_881, 84_013], 12_500},
+                  {[81_882, 81_883, 81_884, 81_885, 84_014], 62_500}
+                ],
+                id <- ids,
+                into: %{},
+                do: {id, copper}
 
   # U-Craft Lite, Express, U-Craft, Plus and Ultimate (two creatures)
   @vendbots [35_997, 36_130, 36_131, 36_132, 36_133, 67_549]
