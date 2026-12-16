@@ -46,7 +46,13 @@ defmodule BezgelorWorld.Zone.SnowMoundTargetTest do
 
     <<guid::little-32, flags::little-32, ui_flags::little-32>> = bin
     assert guid == mound.entity.guid
-    assert flags == row.flags
+    # The client refuses a cast on a unit whose flag word has bit 0 unless the spell is the unit's
+    # own activation, or its cast group holds the unit (0x1403b44b0 returns 0x59, TargetGroup, text
+    # "Invalid Target"; the word is stored by 0x1403dede0 at unit + 0x24). Build Snowlopp (Spell4
+    # 30858) is neither, and the mound has no activation spell, so the bit goes.
+    assert (row.flags &&& 1) != 0
+    assert (flags &&& 1) == 0
+    assert flags == (row.flags &&& bnot(1))
     assert (ui_flags &&& 0x80) == 0
     assert ui_flags == (row.uiFlags &&& bnot(0x80))
   end
