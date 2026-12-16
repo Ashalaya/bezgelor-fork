@@ -3272,12 +3272,10 @@
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
      "match": "@veteran_only [4701, 4697, 4700]",
      "ids": [
-      4701,
-      4697,
-      4700
+      4697
      ],
      "issue": "#242",
-     "reason": "Outpost M-13 (event 108): the gathering outside the mine (4701, type 6), the raiders' camp (4697, type 5) and their leader (4700, type 8) are veteran steps, which a normal run completes as they open (the retail tracker of a normal run, reported by a community tester). No column of the three rows says which difficulty they belong to, so the script names them by id."
+     "reason": "Outpost M-13 (event 108): the raiders' camp outside the mine (4697, type 5, Script) is a veteran step. A normal run's retail tracker goes from the dead miners' datachrons straight to searching the mine (reported by a community tester), so on normal the script completes it as it opens and the event leaves the camp's phase unspawned. Nothing in the row says which difficulty it is for, so the script names it by id."
     }
    ],
    "next_experiment": "",
@@ -3521,6 +3519,15 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13's \"go to the cargo hold\" (1442, type 6, ParticipantsInTriggerVolume, count 0): the script starts the gold timer (4702) when this step is done, which the row's trigger volume cannot say. The retail tracker showed no timer on the bridge."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@veteran_only [4701, 4697, 4700]",
+     "ids": [
+      4701
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's gathering outside the mine (4701, type 6, ParticipantsInTriggerVolume) is a veteran step: a normal run's retail tracker skips it, so the script completes it as it opens. Nothing in the row says which difficulty it is for, so the script names it by id."
     }
    ],
    "next_experiment": "Find what places the trigger volume in the client (objectId resolves as a TargetGroup in 204 of 243 rows; the TargetGroup may name volume creatures).",
@@ -3816,6 +3823,15 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13's \"Kill Novaburn Marauders aboard the Steady Traveler\" (type 8, KillEventObjectiveUnit, event 108, count 12): the script starts the marauder thefts and opens the shard defence (252) when this objective becomes active, and ends the thefts when it succeeds. The data does not tie the cargo-hold waves to this objective, so the script names it by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex",
+     "match": "@veteran_only [4701, 4697, 4700]",
+     "ids": [
+      4700
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's raiders' leader (4700, type 8, KillEventObjectiveUnit) is the camp's last veteran step: a normal run's retail tracker skips the camp, so the script completes it as it opens. Nothing in the row says which difficulty it is for, so the script names it by id."
     }
    ],
    "next_experiment": "",
