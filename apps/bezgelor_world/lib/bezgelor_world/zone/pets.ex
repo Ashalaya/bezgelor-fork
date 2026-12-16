@@ -31,8 +31,12 @@ defmodule BezgelorWorld.Zone.Pets do
       its place beside the owner's line (two on one point walked one path,
       merged); Go To sends each bot to its place beside the point.
     * **Threat and credit:** the pet's damage counts as its owner's (the
-      creature fights the owner, the owner gets the kill), so creature AI
-      never has to target a pet.
+      creature fights the owner, the owner gets the kill): a pet is never on a
+      threat list.
+    * **Blitz** (the Bruiser Bot's Taunt): the creatures it holds attack the bot
+      until it ends, and only then can a pet be attacked (`taunted/3`). A bot has
+      its owner's maximum health. At 0 it is gone like a dismissed one (`died/3`)
+      and is summoned again with its button; out of combat it is whole again.
     * **Bot bars** (retail's, from a contributor's packet logs): while the owner has a bot (a
       lasting, non-passive pet), ServerShowActionBar shows ActionBarShortcutSet 299 in the pet
       bar slot (1): the pet commands 0, 1, 2 and "Go To Location" (41693). The first bot also
@@ -253,6 +257,7 @@ defmodule BezgelorWorld.Zone.Pets do
           zone_creatures =
             Creatures.update(zone_creatures, guid, fn c ->
               c = Map.put(c, :swing_phase, swing_phase(spell4_id, siblings))
+              c = if bot?(pet), do: with_owner_health(c, entity), else: c
 
               case pet_attack(spell4_id) do
                 nil -> c
@@ -610,6 +615,64 @@ defmodule BezgelorWorld.Zone.Pets do
     |> sync_bot_limiter(owner)
   end
 
+  @cc_taunt 13
+
+  @doc """
+  `aura` was applied to creature `target`: when it is a pet's Taunt that holds the creature (the Bruiser
+  Bot's Blitz), the pet can be attacked until it ends (`Spell.Unit.attackable?/1`; `tick/2` ends it). At
+  any other time a pet takes no attack.
+  """
+  @spec taunted(map(), non_neg_integer(), map()) :: map()
+  def taunted(state, target, %{cc_state: @cc_taunt, caster_guid: pet}) do
+    held =
+      for {_id, %{cc_state: @cc_taunt, caster_guid: ^pet, expires_at: at}} when is_integer(at) <-
+            get_in(state.zone_creatures.creatures, [target, Access.key(:auras, %{})]) || %{},
+          do: at
+
+    if held == [] or owner(state, pet) == nil do
+      state
+    else
+      until = Enum.max(held)
+
+      %{
+        state
+        | zone_creatures:
+            Creatures.update(state.zone_creatures, pet, &Map.update(&1, :taunting_until, until, fn at -> max(at, until) end))
+      }
+    end
+  end
+
+  def taunted(state, _target, _aura), do: state
+
+  # Each tick: the end of its Taunt, and a bot hurt in a fight is whole again once its owner is out of combat.
+  defp recover(state, owner, guid, now) do
+    zone_creatures =
+      case state.zone_creatures.creatures[guid] do
+        %{taunting_until: at} when at <= now ->
+          Creatures.update(state.zone_creatures, guid, &Map.delete(&1, :taunting_until))
+
+        %{entity: %{health: health, max_health: max}} when health < max ->
+          if MapSet.member?(state.players_in_combat, owner),
+            do: state.zone_creatures,
+            else: state.zone_creatures |> Creatures.heal(guid, max) |> elem(1)
+
+        _ ->
+          state.zone_creatures
+      end
+
+    %{state | zone_creatures: zone_creatures}
+  end
+
+  # A bot's health is its owner's maximum health.
+  defp with_owner_health(%{entity: pet} = c, %{max_health: max}) when is_integer(max) and max > 0,
+    do: %{c | entity: %{pet | health: max, max_health: max}}
+
+  defp with_owner_health(c, _owner), do: c
+
+  @doc "Pet `guid` of `owner` was killed: it is gone, and its button summons it again."
+  @spec died(map(), non_neg_integer(), non_neg_integer()) :: map()
+  def died(state, owner, guid), do: dismiss_where(state, owner, fn pet, _ -> pet == guid end)
+
   defp dismiss_where(state, owner, fun, opts \\ []) do
     case Map.get(state.player_info, owner) do
       %{pets: pets} = info when map_size(pets) > 0 ->
@@ -702,7 +765,7 @@ defmodule BezgelorWorld.Zone.Pets do
         pets = get_in(state.player_info, [owner, :pets]) || %{}
 
         Enum.reduce(Map.keys(pets), {state, casts}, fn guid, {state, casts} ->
-          {state, more} = pet_tick(state, owner, guid, now)
+          {state, more} = state |> recover(owner, guid, now) |> pet_tick(owner, guid, now)
           {state, casts ++ more}
         end)
 

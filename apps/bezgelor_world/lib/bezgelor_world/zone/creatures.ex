@@ -1004,10 +1004,37 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
-  # Does a hit put it in combat? Not an object spawned as a creature (CreatureCombat.combatant?/1)
+  # The units a creature may fight: the players, and while a pet's Taunt holds it (the Bruiser Bot's
+  # Blitz) that pet, which it attacks as its taunter (`CreatureCombat.taunter/3`). A pet is never on the
+  # threat list, so the creature goes back to its highest threat when the Taunt ends or the pet is gone.
+  defp with_taunting_pet(cs, c, players, now) do
+    for {_id, %{cc_state: 13, caster_guid: guid} = aura} <- Map.get(c, :auras, %{}),
+        not Auras.expired?(aura, now),
+        %{spawn_def: %{pet: _}, ai: %{state: state}, entity: entity} = pet when state != :dead <- [Map.get(cs.creatures, guid)],
+        into: players do
+      {guid,
+       %{
+         position: CreatureCombat.current_position(pet, now),
+         hit_radius: 1.0,
+         faction: pet.spawn_def.faction1,
+         alive?: (entity.health || 0) > 0,
+         level: entity.level || 1,
+         connection: nil,
+         target: nil,
+         aggro_immune?: true,
+         reputation: %{},
+         world_id: cs.world_id
+       }}
+    end
+  end
+
+  # Does a hit put it in combat? Not a pet, which `Zone.Pets` runs (as a fighting creature it would also
+  # chase, leash and run home to where it was summoned), nor an object spawned as a creature (CreatureCombat.combatant?/1)
   # and not a plain world object (mailbox, bind point, portal, harvest node), which has no AI
   # tick: one put in combat (a hit, a deflected hit) stayed in combat for good, and so did every
   # player on its threat list, with no out-of-combat regeneration.
+  defp fights?(%{spawn_def: %{pet: _}}), do: false
+
   defp fights?(creature_state),
     do: CreatureCombat.combatant?(creature_state) and not plain_object?(creature_state)
 
@@ -1918,7 +1945,9 @@ defmodule BezgelorWorld.Zone.Creatures do
       active?(creature_state.ai) ->
         before = creature_state.ai.state
         creature_state = creature_state |> Map.drop([:next_emote_at, :emote_ends_at]) |> recharge_armor(now)
-        {creature_state, new_casts} = CreatureCombat.tick(creature_state, players, now)
+        {creature_state, new_casts} =
+          CreatureCombat.tick(creature_state, with_taunting_pet(cs, creature_state, players, now), now)
+
         cs = put(cs, creature_state)
 
         cs =

@@ -296,6 +296,8 @@ defmodule BezgelorWorld.Spell.Unit do
       invulnerable?: get_in(creature_state, [Access.key(:script_flags, %{}), :invulnerable]) == true,
       # A script's `untargetable` flag: no spell takes it as a target (`attackable?/1`).
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
+      # A class pet whose Taunt holds a creature (`Zone.Pets.taunted/3`).
+      taunting?: Map.has_key?(creature_state, :taunting_until),
       # A script's `teleport_to` (Spell4 id => :location or position): the Teleports that move it (Spell.Caster).
       teleport_to: get_in(creature_state, [Access.key(:script_flags, %{}), :teleport_to]),
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
@@ -342,10 +344,12 @@ defmodule BezgelorWorld.Spell.Unit do
   attacked, nor can a quest scene's props (designed,
   `BezgelorWorld.Zone.SceneProps`: the Skywatch hologram, the dead of a scene), nor a unit a
   script made `untargetable` (Gromka's Fire Totems: a cast meant for her is not spent on them).
+  A class pet can be attacked only while its Taunt holds a creature (the Bruiser Bot's Blitz).
   """
   @spec attackable?(map()) :: boolean()
   def attackable?(%{scene_prop?: true}), do: false
   def attackable?(%{untargetable?: true}), do: false
+  def attackable?(%{taunting?: true}), do: true
 
   def attackable?(%{entity_type: type}),
     do:

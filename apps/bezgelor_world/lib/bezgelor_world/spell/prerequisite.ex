@@ -377,7 +377,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #     Explosion 76981, which despawns the Energized Generator. Unchecked, any unit in the 8 m field set it off
   #     and the generator vanished without dying (bot run D3, vm1 r32c 2026-12-07).
   @type_is_creature 38
-  @checked_is_creature [36_882]
+  # (22204 and 38919: on Blitz's damage and Taunt rows)
+  @checked_is_creature [36_882, 22_204, 38_919]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.

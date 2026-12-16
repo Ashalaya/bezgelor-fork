@@ -201,7 +201,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # and Protogames Academy's "IA Cycle - Reset Cooldowns" 76329 (each Shield and Destroy of the first
   # room's bosses proxies it on the boss: AoE constraints 517, 360 degrees, 200 m, 5 targets, so the
   # group's cooldowns reset as the cast begins).
-  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329]
+  # ... and the Bruiser Bot's Blitz ("Blitz damage", tiers 1-9: 5 targets within 5 m of it).
+  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329, 51_322] ++ Enum.to_list(56_367..56_374)
 
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04
@@ -1926,6 +1927,19 @@ defmodule BezgelorWorld.Spell.Caster do
         # (Spell.DesignedLinks: Pulse Blast's Volatility), at the last execution.
         designed =
           if last?, do: Enum.map(DesignedLinks.on_finish(spell4), &%{spell4_id: &1}), else: []
+
+        # ... and the ones cast at the units it took (Blitz's button).
+        designed =
+          if last?,
+            do:
+              designed ++
+                for(
+                  guid <- targets |> Enum.map(& &1.unit.guid) |> Enum.uniq(),
+                  guid != unit.guid,
+                  id <- DesignedLinks.at_targets(spell4),
+                  do: %{spell4_id: id, target_id: guid}
+                ),
+            else: designed
 
         # Barrier's proc row 228564 calls this self-removal spell on the next Crisis Wave.
         # Dispatch it for the successful modified cast only, not for a refused press.

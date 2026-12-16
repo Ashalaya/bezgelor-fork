@@ -46,6 +46,16 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       2015-05-05 notes speak of a Pounce where "no enemies are hit"), so this is
       designed. Issue 1001 expects the leap with no enemy target.
 
+    * Blitz (Spell4Base 21192, the Bruiser Bot's button; tiers 35501, 56334-56341): its own
+      rows only show a visual. Its tooltip (281281) "interrupts the target and
+      `$(spell=83018.aoetc)` foes within `$(spell=83018.aoeMax)`m, then commands your Bruiser Bot
+      to leap to the target, dealing `$(eff=120819.input0pct)` physical damage and Taunting up to
+      `$(spell=51322.aoeTc)` foes". Two links are missing. "Bruiser Bot - Player Cast - Blitz"
+      (Spell4Base 34410) proxies the interrupt 83018 and has the bot cast its "AoE finder", whose
+      proxy is the leap "Force Move" (21195): cast at the unit Blitz took (`at_targets/1`).
+      "Blitz - Proxy Damage" (55469) proxies 51322, the damage and the Taunt: cast by the bot when
+      its leap has executed (`on_finish/1`). Each in the tier of the spell before it.
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -68,11 +78,28 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @assassinate_tier_8 49_058
   @assassinate_refill 54_652
 
+  # Spell4Base => the Spell4Base it casts in its own tier (Blitz, see the moduledoc).
+  @blitz_press %{21_192 => 34_410}
+  @blitz_leap %{21_195 => 55_469}
+
+  @doc "Spell4 ids to cast at each unit a Spell4Base's cast took when it finishes executing."
+  @spec at_targets(map()) :: [non_neg_integer()]
+  def at_targets(spell4), do: same_tier(@blitz_press, spell4)
+
+  defp same_tier(links, %{base_spell_id: base} = spell4) when is_map_key(links, base) do
+    case Store.get_spell4_for_tier(links[base], Map.get(spell4, :tier_index) || 1) do
+      {:ok, %{id: id}} -> [id]
+      _ -> []
+    end
+  end
+
+  defp same_tier(_links, _spell4), do: []
+
   @doc "Spell4 ids to cast on the caster when a Spell4Base's cast finishes executing."
   @spec on_finish(map()) :: [non_neg_integer()]
   def on_finish(spell4) when is_map(spell4) do
     base = Map.get(spell4, :base_spell_id)
-    Map.get(@links, base, []) ++ volatility(base) ++ food(spell4)
+    Map.get(@links, base, []) ++ volatility(base) ++ food(spell4) ++ same_tier(@blitz_leap, spell4)
   end
 
   def on_finish(_spell4), do: []
@@ -160,7 +187,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def reachable(%{id: @assassinate_tier_8} = spell4),
     do: [@assassinate_refill | on_finish(spell4)]
 
-  def reachable(spell4), do: on_finish(spell4)
+  def reachable(spell4), do: on_finish(spell4) ++ at_targets(spell4)
 
   defp food(%{id: id}) when is_integer(id), do: List.wrap(FoodBuffs.buff(id))
   defp food(_spell4), do: []

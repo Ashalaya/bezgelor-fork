@@ -5129,7 +5129,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura}) do
     eligible_threat? = &living_player?(state, &1)
     zone_creatures = Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
-    state = %{state | zone_creatures: zone_creatures}
+    state = Pets.taunted(%{state | zone_creatures: zone_creatures}, target_guid, aura)
 
     # An interrupting CC that got through stops the creature's cast.
     if is_integer(aura[:cc_state]) and
@@ -5243,7 +5243,25 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A pet that dies goes as a dismissed one does; nobody is credited with a kill (Zone.Pets).
   defp hurt_creature(state, target_guid, attacker_guid, amount) do
+    case Pets.owner(state, target_guid) do
+      nil -> hurt_other_creature(state, target_guid, attacker_guid, amount)
+      owner -> hurt_pet(state, owner, target_guid, attacker_guid, amount)
+    end
+  end
+
+  defp hurt_pet(state, owner, target_guid, attacker_guid, amount) do
+    {result, zone_creatures} = Creatures.damage(state.zone_creatures, target_guid, attacker_guid, amount, now())
+    state = %{state | zone_creatures: zone_creatures}
+
+    case result do
+      {:ok, :killed, _} -> {result, Pets.died(state, owner, target_guid)}
+      _ -> {result, state}
+    end
+  end
+
+  defp hurt_other_creature(state, target_guid, attacker_guid, amount) do
     before =
       get_in(state.zone_creatures.creatures, [target_guid, :entity, Access.key(:health)]) || 0
 
