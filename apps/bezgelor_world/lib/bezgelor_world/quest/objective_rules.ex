@@ -2053,20 +2053,26 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   CompleteEvent (25) objective whose public event the server doesn't run: the
   seven Exile 1-15 quests that name one ("Gallow's Departed" 4023 event 92,
   "Rowsdower at Stake" 316, "Ghost Intel" 314, "Coming in Hot!" 99, "The
-  Lifeblood Pool" 319, "Ravenous Dusk" 334, "Primal Extraction" 336) point at
-  events that are missing from PublicEvent.tbl (92, 316), have no objectives
-  (99) or belong to housing-dungeon maps (314, 319, 334, 336), and their
-  objectives' map markers are in Algoroc. With no event to run, being in the
+  Lifeblood Pool" 319, "Primal Extraction" 336, and "Ravenous Dusk" 334, see
+  below) point at events that are missing from PublicEvent.tbl (92, 316), have no
+  objectives (99) or belong to housing-dungeon maps (314, 319, 334, 336), and their
+  objectives' map markers are in Algoroc and Celestion (336 has none). With no event to run, being in the
   marker stands in for it (a designed stand-in, see designed-values.md); an
   event with a definition (`BezgelorWorld.PublicEvent.Definitions`) credits the
   objective when it ends in success (`Zone.PublicEvents`) instead, unless the
   definition does not serve the quest: an event in a world that is none of the
   quest's, or an open-world event whose level is above the quest's (see
   `unserved?/1` below); the marker stands in then.
+
+  A step whose `data` is a holdout the server runs (`BezgelorData.QuestHoldouts`, "Defend the Gate" and "Ravenous
+  Dusk") has no stand-in: `BezgelorWorld.Scripts.QuestHoldouts` does it. The other steps of this type most likely name
+  a holdout (PathSoldierEvent) too, and not a public event (see that module); they keep the rules here until they have
+  a record.
   """
   def event_stand_in?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) != [] and
       event_use_units(objective) == [] and
+      not BezgelorData.QuestHoldouts.holdout?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.HostileNegotiations.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.StrangeIdol.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.BuzzbingOnslaught.handles?(Map.get(objective, :id)) and

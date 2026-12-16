@@ -2608,7 +2608,7 @@ Within each area the most gameplay-relevant entries come first.
   advances a quest objective (`ObjectiveRules.matches?/3` with a kill), counts
   for a challenge (`Challenge.creature_groups/1`) or a public event's kill
   objective (KillTargetGroup, KillClusterTargetGroup), or that a Soldier holdout
-  sends (its waves and bosses). Friendly To All (219) is such a faction too (its
+  or a quest's sends (its waves and bosses). Friendly To All (219) is such a faction too (its
   own rows are Beloved towards 165, the players' parent), so of its 4,119
   spawned creature ids only those kill targets can be fought (2026-10-22,
   report 26: a Medic's Discharge at a yeti hit the Crash Survivor 11172 beside
@@ -5667,11 +5667,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   stood in for by their map marker: being inside the marker completes the
   objective, as for an area objective. Applies when the PublicEvent has no
   definition in `public_event_definitions.json` and the objective has a
-  WorldLocation2 marker (6 of the 7 quests of #95; "Primal Extraction" 6995
-  has none and stays blocked). Basis: the events they name are missing from
+  WorldLocation2 marker (5 of the 7 quests of #95: "Ravenous
+  Dusk" 6900 is a quest holdout, and the defences of "Primal Extraction" 6995
+  have no marker and complete with the step before them, below). Basis: the
+  events they name are missing from
   PublicEvent.tbl (92, 316), have no objectives (99) or belong to
-  housing-dungeon maps (314, 319, 334, 336), while their markers are in
-  Algoroc; no data says what happens there. Where:
+  housing-dungeon maps (314, 319, 334, 336), while the quests' markers are in
+  Algoroc and Celestion; that table does not say what happens there. Since 2026-12-16 we read the number
+  as a PathSoldierEvent, a holdout ("Quest holdouts" below): a step with a
+  record there has no stand-in. Where:
   `quest/objective_rules.ex` `event_stand_in?/1`. Status: designed stand-in
   until the events exist. When the event cannot run in the marker's world
   (it is missing from PublicEvent.tbl, or its row is another world's) and
@@ -5735,6 +5739,34 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   step's own text says what to kill. The number of waves and of units, the offsets, the pause and the 30 m are ours
   (guess). Where: `scripts/hold_the_line.ex`, `ObjectiveRules.event_stand_in?/1`. Test:
   `test/bezgelor_world/zone/hold_the_line_test.exs`. Status: guess, not checked in a client.
+- **Quest holdouts (2026-12-16, #1294, #1332):** "Defend the Gate" (4954, step 7260) and "Ravenous Dusk" (6900, step
+  12928) are wave defences run by the Soldier holdouts' engine, and not done by their marker. The `data` of a type 25
+  step is read as a PathSoldierEvent: of the 141 events these steps name, 138 are rows of that table (467, 471 and 474
+  are not) and 97 are PublicEvent rows; the attackers' Creature2 rows are described "Q4954 Holdout" and "Q6900
+  Holdout"; and recordings of both quests show the holdout window with that event's times and three waves.
+  PublicEvent.tbl has no row 85 and the server does not run its row 334 (world 1898). Every other step of the type
+  keeps its rule until it has a record.
+  - From the client: the kind, the first wave's delay (8.5 s; 3 s), the time between waves (30 s; 35 s), the limit
+    (180 s) and the place (the step's marker, WorldLocation2 14672 and 29192): reference.
+  - From the recordings ([Defend the Gate, 2018](https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797), at a quarter
+    second; [Ravenous Dusk, beta](https://www.youtube.com/watch?v=8k_RcMLynqQ), at half a second; no recording of the
+    released game was found for the second): what starts it (taking the quest; arming Chernobog's Last Charge, 32826),
+    the attackers (2 Crimson Soldiers and 2 Crimson Cadets three times; 4 Ravenous Ghouls, then 2 and a Wight, then a
+    Malignant), the next wave 10 s (9.5 and 9.75 s seen) and 5 s after a wave is dead, or when the clock runs out, the
+    lines (171106, 341458), and the window's clock at 3:00 from the start: reference, the 10 s rounded.
+  - The attackers come in within 3 m of the marker: on the recording's minimap they come out from under its icon. They
+    stand at the marker's height, not on the terrain as a Soldier holdout's do: the place of "Ravenous Dusk" is a
+    building whose floor is 6.7 m above the terrain. Both derived.
+  - The ring on the ground while a holdout runs, as both recordings show it, is Creature2 16585 "Soldier Holdout Ring -
+    Global Soldier Holdout Unit" (display 23527, the model HoldoutRing_01_ORA): derived.
+  - Designed: which of the three captured Exile Defenders speaks (19819); that players on the step within 60 m take part
+    and share the step, and that one who goes more than 80 m away, or drops the quest, is out (the Soldier holdouts'
+    ranges); that its attackers turn back once they are 80 m from where their fight began, not at the ordinary 40 m; and
+    that a lost holdout, or one that has not run for them yet, starts for a player on the step who is alive within 20 m
+    of the place (6900: and has armed the charge), 10 s after the last one ended at the earliest. A player who is still
+    arriving ("Arrival grace") does not start one that way. The Exile Defender's run ahead of the player is not done.
+  Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.QuestHoldouts` (the start),
+  `Scripts.PathHoldout` (the run). Status: designed (the last list), the rest from the client and the recordings.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:
@@ -7946,7 +7978,8 @@ messages; everything below is ours.
   (`LOWER_TAG_DEFEND`, `DESIGNED_ATTACKERS`).
 - **Holdout rules:** timed kinds (Timed, TimedDefend, WhackAMoleTimed,
   StopTheThievesTimed) are won by lasting maxEventTime; the others by killing
-  every wave (next wave at maxTimeBetweenWaves or 3 s after a clear), failed
+  every wave (next wave at maxTimeBetweenWaves or 3 s after a clear, whichever
+  is sooner), failed
   at maxEventTime; Defend kinds fail when every defend unit died; all fail
   when every participant died or left 80 units; Soldiers within 60 units with
   the mission open join at the start, others by activating the beacon.

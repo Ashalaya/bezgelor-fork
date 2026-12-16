@@ -26,6 +26,8 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     * `{:ride, vehicle_creature_id}` - board the quest vehicle and ride its route to the end
     * `{:escort, route}` - go to an escort's start (a watch: near its end) and keep beside the unit the
       server walks until it arrives (`BezgelorWorld.Escorts.route/1`)
+    * `{:holdout, holdout}` - start the step's holdout (`BezgelorData.QuestHoldouts`), then kill its waves at its
+      place (`attackers/1`)
     * `{:quest, quest_id}` - complete another quest (CompleteQuest)
     * `{:event, data}` - a public event (CompleteEvent)
     * `{:unsupported, reason}` - nothing the bot (or the server) can drive
@@ -47,6 +49,22 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       :error -> nil
     end
   end
+
+  @doc "The creatures a holdout sends (`plan/1`'s `{:holdout, holdout}`)."
+  def attackers(holdout),
+    do: for(%{spawns: spawns} <- holdout.waves, {creature, _} <- spawns, uniq: true, do: creature)
+
+  @doc "How long a holdout can take from its start, in ms, with time to be let in and to count."
+  def holdout_budget(holdout), do: holdout.initial_spawn_time + holdout.max_event_time + 20_000
+
+  @doc "The quest's objective that counts the unit a holdout starts with, `{objective, index}`, or nil (it starts on the accept)."
+  def holdout_start(%{start: {:use, creature}, quest_id: quest_id}) do
+    info(quest_id).objectives
+    |> Enum.with_index()
+    |> Enum.find(fn {o, _} -> plan(o) == {:activate, [creature]} end)
+  end
+
+  def holdout_start(_holdout), do: nil
 
   @doc "A localized text, or nil."
   def text(0), do: nil
@@ -717,6 +735,9 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
       type == 25 and BezgelorWorld.Scripts.HoldTheLine.handles?(o.id) ->
         {:kill, BezgelorWorld.Scripts.HoldTheLine.attackers()}
+
+      type == 25 and BezgelorData.QuestHoldouts.holdout?(o.id) ->
+        {:holdout, BezgelorData.QuestHoldouts.get(o.id)}
 
       # CompleteEvent: an event the server doesn't run is stood in for by its map marker.
       type == 25 and o[:locations] not in [nil, []] and

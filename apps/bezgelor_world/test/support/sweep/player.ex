@@ -657,6 +657,23 @@ defmodule BezgelorWorld.Sweep.Player do
 
   # -- driving one objective -------------------------------------------------------------------------
 
+  # `{player, attackers fought}`, once the step is done or the time is over.
+  defp hold(p, idx, holdout, max, until, kills \\ 0) do
+    p = guard(p)
+
+    if progress(p, idx) >= max or System.monotonic_time(:millisecond) > until do
+      {p, kills}
+    else
+      {p, kills} =
+        case Enum.find_value(Knowledge.attackers(holdout), &live_unit(p, &1, holdout.position)) do
+          nil -> {pump(p, 1_000), kills}
+          unit -> {act(p, :kill, unit), kills + 1}
+        end
+
+      hold(p, idx, holdout, max, until, kills)
+    end
+  end
+
   defp drive(p, o, idx, {kind, ids}, max) when kind in [:kill, :activate, :talk] do
     since = p.s.pkt_seq
     {p, acted, double, stats} = loop_units(p, o, idx, kind, ids, max)
@@ -771,6 +788,30 @@ defmodule BezgelorWorld.Sweep.Player do
       end)
 
     moved_checks(p, idx, max, since, "#{route.kind} of #{route.creature_id}")
+  end
+
+  # A holdout (Knowledge.plan's {:holdout, holdout}): use the unit that starts it (its own step may be an
+  # optional one, which the sweep skips), then stand at its place and kill each wave as it comes.
+  defp drive(p, _o, idx, {:holdout, holdout}, max) do
+    since = p.s.pkt_seq
+
+    p =
+      case Knowledge.holdout_start(holdout) do
+        {o, i} -> if progress(p, i) > 0, do: p, else: p |> drive(o, i, {:activate, [elem(holdout.start, 1)]}, 1) |> elem(0)
+        nil -> p
+      end
+
+    until = System.monotonic_time(:millisecond) + Knowledge.holdout_budget(holdout)
+    {p, kills} = p |> go(holdout.world, holdout.position) |> hold(idx, holdout, max, until)
+    {p, checks} = moved_checks(p, idx, max, since, "the waves of its holdout")
+
+    # (a step its marker did, with no wave to fight, is the bug of #1294 and #1332)
+    fought =
+      if kills > 0,
+        do: check("waves", "pass", "#{kills} attackers fought"),
+        else: check("waves", "fail", "the step was done, or its time ran out, with no attacker to fight")
+
+    {p, checks ++ [fought]}
   end
 
   # VirtualCollect whose group holds both objects to use and creatures to fight: the usable ones are

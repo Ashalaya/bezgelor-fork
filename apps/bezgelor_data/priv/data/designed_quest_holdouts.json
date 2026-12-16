@@ -1,0 +1,68 @@
+{
+ "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker) and the attackers (Creature2 rows described \"Q<quest> Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "holdouts": [
+  {
+   "objective_id": 7260,
+   "quest_id": 4954,
+   "name": "Defend the Gate",
+   "start": {
+    "on": "accept"
+   },
+   "ring": 16585,
+   "clear_pause_ms": 10000,
+   "waves": [
+    [[19174, 2], [19694, 2]],
+    [[19174, 2], [19694, 2]],
+    [[19174, 2], [19694, 2]]
+   ],
+   "lines": [
+    {
+     "creature_id": 19819,
+     "text_id": 171106,
+     "at_ms": 0
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "guess"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, Menelamdir, WildStar Part 25 (2018), https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797 (29:57 to 31:05): the clock runs from the accept, the attackers of each of the three waves, 9.5 and 9.75 s from a wave's last kill to the next wave (10 s here), and the Exile Defender's line. Which of the three captured Exile Defenders says it is our choice. The ring on the ground, which the recording shows from the start (30:09) to the victory (31:04), is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 12928,
+   "quest_id": 6900,
+   "name": "Ravenous Dusk",
+   "start": {
+    "on": "use",
+    "creature_id": 32826
+   },
+   "ring": 16585,
+   "clear_pause_ms": 5000,
+   "waves": [
+    [[33741, 4]],
+    [[33741, 2], [33742, 1]],
+    [[33743, 1]]
+   ],
+   "lines": [
+    {
+     "creature_id": 33394,
+     "text_id": 341458,
+     "at_ms": 5500
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "reference"
+   },
+   "provenance": "reference",
+   "basis": "Recording of the quest in the beta, WildStarESP, https://www.youtube.com/watch?v=8k_RcMLynqQ&t=6 (0:06 to 1:27): the charge starts it, the attackers of each of the three waves, 5.0 s from a wave's last kill to the next wave, and Lukov's line. No recording of the released game was found. The ring on the floor, which the recording shows from the start to the end, is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", whose display is the model HoldoutRing_01_ORA."
+  }
+ ]
+}

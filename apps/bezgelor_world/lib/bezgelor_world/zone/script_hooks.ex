@@ -1872,6 +1872,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     Enum.reduce(targets, state, &fire(&2, &1, :on_signal, [name, data], effect))
   end
 
+  # Load an on-demand script (a quest step's holdout); nothing when one runs under the key.
+  defp apply_action(state, _key, {:start_script, key, module, args}, effect),
+    do: if(running?(state, key), do: state, else: start(state, key, module, args, nil, effect))
+
   # A communicator talking head (BezgelorWorld.TalkingHeads): a CommunicatorMessages row or a
   # text line with a portrait, to players; a bank's line is picked once for everybody.
   defp apply_action(state, key, {:talking_head, who, spec}, _e) do

@@ -157,8 +157,16 @@ defmodule BezgelorWorld.Sweep.Scope do
       creature_id in exo_lab.attackers() -> exo_lab.sites()
       creature_id in trial.attackers() -> trial.sites()
       creature_id in hold_line.attackers() -> hold_line.sites()
+      (sites = holdout_sites(creature_id)) != [] -> sites
       true -> Map.get(spawn_places(), creature_id, [])
     end
+  end
+
+  # Where a quest step's holdout sends the creature.
+  defp holdout_sites(creature_id) do
+    for h <- BezgelorData.QuestHoldouts.all(),
+        Enum.any?(h.waves, &List.keymember?(&1.spawns, creature_id, 0)),
+        do: %{world: h.world, area_id: nil, position: h.position}
   end
 
   # -- quests ------------------------------------------------------------------------

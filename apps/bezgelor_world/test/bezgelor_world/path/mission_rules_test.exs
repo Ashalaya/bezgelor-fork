@@ -195,6 +195,38 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert {status.delay_time, status.wave_index, status.start_time_offset} == {10_000, 0, 40_000}
     end
 
+    test "the next wave comes 3 s after a clear, or when the wave clock runs out if that is sooner" do
+      plan = PathData.holdout(256)
+      refute Holdout.timed?(plan)
+
+      for {cleared_at, pause} <- [{10_000, 3_000}, {29_000, 1_000}] do
+        running = %{
+          plan: plan,
+          participants: MapSet.new([7]),
+          killed: MapSet.new(),
+          wave: 1,
+          next_wave_at: 30_000,
+          done: false
+        }
+
+        ctx =
+          BezgelorWorld.Script.Context.new(
+            %{zone_id: 51, instance_id: 0},
+            {:path_holdout, 256},
+            nil,
+            running,
+            %{beacon: 99},
+            %{wave: [5]},
+            cleared_at
+          )
+
+        assert {[{:timer, :wave, ^pause}], %{next_wave_at: next}} =
+                 BezgelorWorld.Scripts.PathHoldout.on_unit_death(%{guid: 5}, nil, ctx)
+
+        assert next == cleared_at + pause
+      end
+    end
+
     test "waves appear on a ring around the holdout" do
       for {x, _y, z} <- Holdout.positions({100.0, 5.0, 100.0}, 1, 4) do
         assert_in_delta :math.sqrt((x - 100) * (x - 100) + (z - 100) * (z - 100)), 20.0, 0.01

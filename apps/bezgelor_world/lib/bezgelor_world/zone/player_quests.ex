@@ -440,7 +440,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   Progress objectives of QuestObjectiveType `type` with `data`. A public event's success (CompleteEvent 25,
   `data` the event) also does the in-instance expedition quests' steps that event stands for
-  (`ObjectiveRules.event_success_objectives/0`).
+  (`ObjectiveRules.event_success_objectives/0`), and not a step whose `data` is a holdout of the same
+  number (`BezgelorData.QuestHoldouts`).
   """
   @spec objective(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
           {map(), outbound()}
@@ -448,7 +449,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   def objective(info, 25 = type, data, progress) do
     events = ObjectiveRules.event_success_objectives()
-    match? = fn _quest_id, o -> (o.type == type and o.data == data) or Map.get(events, o.id) == data end
+
+    match? = fn _quest_id, o ->
+      (o.type == type and o.data == data and not BezgelorData.QuestHoldouts.holdout?(o.id)) or
+        Map.get(events, o.id) == data
+    end
+
     run(info, :objective, type, QuestLog.objective_update_matching(log(info), match?, progress))
   end
 
