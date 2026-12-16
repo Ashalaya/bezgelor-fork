@@ -90,6 +90,16 @@ defmodule BezgelorWorld.Zone.ExoLab14PurifiersTest do
            "the panel step did not go back"
   end
 
+  test "the event's definition leaves it to the script: started by the panel only, no units of its own" do
+    # A generated open-world definition started the event when a player came near and spawned a Purifier of its own
+    # (BezgelorWorld.PublicEvent.Definitions); the hand-written one replaces it.
+    definition = BezgelorWorld.PublicEvent.Definitions.get(@event)
+    assert %{kind: :script} = definition.start
+    assert definition.objective_spawns == %{}
+    assert definition.spawns == []
+    assert definition.sequence == []
+  end
+
   test "the timeline: each Purifier appears under the avatar's beam and walks 8 s later" do
     for {phase, appear, walk} <- [{:mark_1, 12_000, 20_000}, {:mark_2, 18_000, 26_000}] do
       steps = ExoLab14Purifiers.timeline()[phase]

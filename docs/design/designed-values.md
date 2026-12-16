@@ -6199,7 +6199,9 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   lab and a client test (the order, the walk and the timeline); the chambers are Jabbithole's farthest sightings, the middle, the speed
   and the 60 m are designed. It is the public event "Security Avatar Shutdown" (PublicEvent 245, 5 minutes, shown in
   the retail recording): no objective of it starts active and its kill objectives name no creature, so the script
-  activates and advances them: Listen to the Security Avatar (4681) while Mark I walks, its kill (978), Listen (4682)
+  starts it and activates and advances them (its hand-written entry in `public_event_definitions.json`, script start,
+  anchor on the panel, radius 100, takes the place of the generated open-world definition, which started it when a
+  player came near and spawned a Purifier of its own): Listen to the Security Avatar (4681) while Mark I walks, its kill (978), Listen (4682)
   while Mark II walks, its kill (979), then "Deactivate the Caretaker using the Eldan Control Panel" (980,
   ActivateTargetGroup 4267 = the panel 22115), which the use of the panel credits and which ends the event. The event's
   markers (WorldLocation2 15868, 15869) stand within 3 m of the chambers. The room's Security Avatar (18412, "... - ROOMTHREE"), which the panel summons (7778: "Access the Avatar Control Panel to summon the Caretaker") behind it where Jabbithole saw it (5024, -1223, -4219), leads the event on
