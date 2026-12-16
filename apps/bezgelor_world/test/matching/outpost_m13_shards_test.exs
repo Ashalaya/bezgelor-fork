@@ -114,6 +114,23 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     assert objective_active?(zone, 4702)
     Process.sleep(3_000)
     assert objective_active?(zone, 4702)
+
+    # ... and the player was told: an ObjectiveUpdate (id 15 bits, then the status u32: 1 Active) for it.
+    updates = for {:sent, :server_public_event_objective_update, data, _} <- drain(), do: data
+
+    assert Enum.any?(updates, fn data ->
+             bits = :binary.decode_unsigned(data, :little)
+             Bitwise.band(bits, 0x7FFF) == 4702 and Bitwise.band(Bitwise.bsr(bits, 15), 0xFFFFFFFF) == 1
+           end),
+           "no active ObjectiveUpdate for 4702 reached the player (#{length(updates)} updates)"
+  end
+
+  defp drain(acc \\ []) do
+    receive do
+      msg -> drain([msg | acc])
+    after
+      0 -> Enum.reverse(acc)
+    end
   end
 
   test "two marauders come in at each of the west and east exits when the hold opens" do
