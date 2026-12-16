@@ -88,6 +88,8 @@ defmodule BezgelorWorld.Travel.LoanedVehicleRidesTest do
 
     assert_receive {:connection_message, {:vehicle_route, flight}}, 1_000
     assert %{splines: [%{spline_id: ^spline_id}], destination: %{world_id: ^world_id}} = flight
+    # The count is recorded by the zone after the board, not before the route is sent.
+    BezgelorWorld.TestHelpers.wait_until(fn -> objectives(id, quest) == [1] end)
     assert objectives(id, quest) == [1]
     {zone, guid, flight}
   end
