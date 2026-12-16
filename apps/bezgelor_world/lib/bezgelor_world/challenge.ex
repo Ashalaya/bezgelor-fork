@@ -480,7 +480,11 @@ defmodule BezgelorWorld.Challenge do
   # 16040-16042, three "Discovery - Cave Entrance" units, so no yeti kill started or counted it (reports 1563,
   # 1597). The Icemaw yetis of TargetGroup 1894 (Alpha, Mauler, Frostclaw) count, as they do for the same
   # step of Yeti Extermination (4536, objective 6176, group 1584 of the same three units).
-  @designed_members %{1609 => [16_630, 16_631, 16_632]}
+  # A Quick Snog(lug) (527), "Kill Mistymurk Snoglugs": its target, group 4023, holds the Mistymurk Snoglug (33772, 3
+  # spawns) and the Mistymurk Slimer (61511), while most of the snoglugs on Mistymurk Shore are the Murkshore Snoglug
+  # (46054, 17 spawns), the same quest unit (Q5698) that the quest groups 6500 and 7674 list with both; killing one
+  # started nothing. It counts, as the quest's own groups say.
+  @designed_members %{1609 => [16_630, 16_631, 16_632], 4023 => [46_054]}
 
   defp group_members(id, groups, seen) do
     if MapSet.member?(seen, id) do
