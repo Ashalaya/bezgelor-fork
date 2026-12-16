@@ -228,6 +228,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   stat of every active event, and the objectives whose text says what heals that unit
   (Infestation's 231, "Use medicine to heal $m(creature=23837)"). The objectives in `except` are
   not advanced again: the unit already counted for them for this player (`Zone.Instance`).
+
+  Answers the state and the objectives this heal advanced: that is what the zone records for the
+  player, so the record is what the objectives themselves counted and not a second reading of them.
   """
   def creature_healed(state, guid, unit_id, amount, effect, except \\ []) do
     pe = get(state)
@@ -242,31 +245,18 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
       objectives = for id <- except, is_integer(id), do: id
 
-      Enum.reduce(Map.keys(pe.events), state, fn id, state ->
-        with_event(state, id, effect, fn e, now ->
-          PublicEvent.healed(e, guid, amount, creature_id, now, objectives)
-        end)
+      Enum.reduce(Map.keys(pe.events), {state, []}, fn id, {state, advanced} ->
+        {state, ids} =
+          with_transitions(state, id, effect, fn e, now ->
+            PublicEvent.healed(e, guid, amount, creature_id, now, objectives)
+          end)
+
+        {state, advanced ++ ids}
       end)
     else
-      _ -> state
+      _ -> {state, []}
     end
   end
-
-  @doc """
-  The objectives of the running events a heal of a unit of `creature_id` would advance (their ids),
-  as `creature_healed/6` takes its `except`.
-  """
-  @spec healing(map(), non_neg_integer()) :: [non_neg_integer()]
-  def healing(state, creature_id) when is_integer(creature_id) do
-    events = get(state).events
-
-    for {event_id, id} <- BezgelorData.PublicEvents.heal_objectives(creature_id),
-        {^event_id, event} <- events,
-        %{status: :active} <- [event.objectives[id]],
-        do: id
-  end
-
-  def healing(_state, _creature_id), do: []
 
   defp with_event(state, id, effect, fun) do
     case get(state).events[id] do
@@ -276,6 +266,19 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       event ->
         {event, out} = fun.(event, now())
         state |> put_event(id, event) |> apply_out(id, out, effect)
+    end
+  end
+
+  # `with_event/4` that also answers the objective ids the event's own transitions progressed.
+  defp with_transitions(state, id, effect, fun) do
+    case get(state).events[id] do
+      nil ->
+        {state, []}
+
+      event ->
+        {event, out} = fun.(event, now())
+        ids = for {:transition, {:objective, objective_id, :active, _count}} <- out, do: objective_id
+        {state |> put_event(id, event) |> apply_out(id, out, effect), ids}
     end
   end
 

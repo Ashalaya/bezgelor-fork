@@ -113,9 +113,14 @@ defmodule BezgelorWorld.Shiphand.InfestationHealTest do
 
     assert objective(zone, @event, 231).count == 4
 
-    # The same shiphand healed again: it already counted.
+    # The same shiphand wounded again and healed again: the heal lands, and the shiphand counts
+    # nothing more, because it already counted for this player.
     [first | _] = shiphands(zone)
-    heal!(zone, player, first.entity.guid, 5)
+    guid = first.entity.guid
+    max = first.entity.max_health
+    Instance.update_creature(zone, guid, &put_in(&1.entity.health, max - 1_000))
+    heal!(zone, player, guid, 5)
+    assert health(zone, guid) > max - 1_000
     Process.sleep(500)
     assert objective(zone, @event, 231).count == 4, "a shiphand counted twice"
     assert script_errors(zone) == []

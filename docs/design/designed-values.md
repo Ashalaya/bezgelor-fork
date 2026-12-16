@@ -15410,9 +15410,7 @@ how the steps are ordered where the tables do not say, every wave size and caden
   objectives and those that need vehicles, minigames or hazards the server does not run are not built, so not asked.** Basis: derived (the objectives and their timers), guess (which are built; the
   medal tiers are the expeditions' rule). Where: each definition's `bonus`. Status: guess.
 - **A script, talk or activation objective whose table count is 0 completes with one credit (`counts`).** Basis: the client reads a count of 0 as "no count". Where: each definition. Status: designed.
-- **Infestation's optional healing objective 231 counts a player's heal of a Contaminated Shiphand (Creature2 23837), and the shiphands stand wounded so a heal has something to restore.** Basis: derived (the
-  objective's text "Use medicine to heal $m(creature=23837)", PublicEventObjective 231; the shiphands stood at full health, so a heal restored nothing), designed (the quarter health). Where:
-  `Zone.WoundedUnits` (`heal_target_health/3`), `Zone.Instance` (the heal path), `Zone.PublicEvents.creature_healed/6`, `PublicEvent.healed/6`; the rule is general (see "Wounded quest units"). Status: designed.
+- **Infestation's optional healing objective 231 counts a player's heal of a Contaminated Shiphand (Creature2 23837), and the shiphands stand wounded so a heal has something to restore.** The rule is general ("Wounded quest units", above): it reads the objective's own text, so it needs no shiphand code. Status: designed.
 - **Fragment Zero (Level 2): every player who joins gets Fragment Zero Low Gravity (Spell4 77905) and Fragment Zero Space Helmet (78215); the Skeech ambush roots the group for 6 s (76786)
   when the ambush phase begins; a smashed Xenobite egg lets a Hatchling (69134) out which attacks; the surface refills with a pack of three Skeech every 25 s while fewer than twelve of the refill stand,
   until the hordes objective (4416) is done; Captain Hugo runs from the Creche's door over the surface to the ship at 7 m/s, waits when no player is within 45 m, and Escape Skeech meet him at the

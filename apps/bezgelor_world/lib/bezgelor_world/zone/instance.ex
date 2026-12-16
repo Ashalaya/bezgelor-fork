@@ -5297,24 +5297,21 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A heal that landed on a creature: the activity objectives whose text says what heals it count
-  # it, once per player per unit (`record_event_unit/5`, as a use of a unit does).
+  # it, once per player per unit (`record_event_unit/5`, as a use of a unit does). What the heal
+  # advanced is what is recorded, so a unit is spent for exactly the objectives that counted it.
   defp healed_unit(state, guid, unit_id, amount) do
     with true <- is_integer(guid),
          %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <-
            state.zone_creatures.creatures[unit_id],
          {key, period} when not is_nil(key) <- unit_key(state, unit_id, creature_id) do
       counted = event_unit_objectives(state, guid, key)
-      state = ActivityHooks.healed(state, guid, unit_id, amount, &script_effect/2, counted)
 
-      record_event_unit(
-        state,
-        guid,
-        ActivityHooks.healing(state, creature_id) -- counted,
-        key,
-        period
-      )
+      {state, advanced} =
+        ActivityHooks.healed(state, guid, unit_id, amount, &script_effect/2, counted)
+
+      record_event_unit(state, guid, Enum.uniq(advanced) -- counted, key, period)
     else
-      _ -> ActivityHooks.healed(state, guid, unit_id, amount, &script_effect/2)
+      _ -> elem(ActivityHooks.healed(state, guid, unit_id, amount, &script_effect/2), 0)
     end
   end
 

@@ -2337,7 +2337,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           position: position,
           rotation: spawn_rotation(spawn_def[:rotation]),
           creature_id: creature_id,
-          health: wounded_health || max_health,
+          health: wounded_health || heal_target_health || max_health,
           max_health: max_health
         }
 

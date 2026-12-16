@@ -18,7 +18,7 @@ defmodule BezgelorData.PublicEvents do
       SubEvent, 21 NonCombatEvent, ...
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Derived, Store}
 
   @objective_types %{
     0 => :kill_target_group,
@@ -171,7 +171,6 @@ defmodule BezgelorData.PublicEvents do
   @doc "Forget cached templates (after reloading static data)."
   def reset do
     for {{__MODULE__, :template, _} = key, _} <- :persistent_term.get(), do: :persistent_term.erase(key)
-    :persistent_term.erase({__MODULE__, :heal_index})
     :ok
   end
 
@@ -208,19 +207,10 @@ defmodule BezgelorData.PublicEvents do
   def heal_target?(_creature_id), do: false
 
   defp heal_index do
-    case :persistent_term.get({__MODULE__, :heal_index}, nil) do
-      nil ->
-        index = build_heal_index()
-
-        # Static data not loaded yet (a test without the Store): don't cache.
-        if index.named != %{} or index.any != [],
-          do: :persistent_term.put({__MODULE__, :heal_index}, index)
-
-        index
-
-      index ->
-        index
-    end
+    # One scan of the objective table, kept until the data is loaded again (`BezgelorData.Derived`):
+    # every spawn asks `heal_target?/1`, and a test that starts the Store after the first ask has to
+    # see the loaded index, so an index is never kept mid-load and a reload drops it.
+    Derived.memo({__MODULE__, :heal_index}, __MODULE__.module_info(:md5), &build_heal_index/0)
   end
 
   defp build_heal_index do
