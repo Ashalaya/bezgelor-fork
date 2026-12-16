@@ -187,6 +187,12 @@ ON_UNIT_OBJECTIVES = {
     # (38061, "Q7911 - Firebomb the Forges" in their description; their animation prerequisite 15935 names 7911) are
     # captured on the fortress's floors: 15 of them inside the markers.
     14310: (38061, 'Firebomb the Forges (7911): the explosives go on the Kel Ulgar Forges (reports 2012, 2510)'),
+    # "A Frosty Request" (5588, Whitevale), objective 8393: "Build a Snowlopp on $(creature=25165)" (SpellSuccess of
+    # Spell4 30858). The captured mound, Lumpy Snow 25165, is not the spell's target: the client lets Build Snowlopp
+    # be cast only at the units of its Spell4Base 17247 `targetGroupIdCastGroup`, TargetGroup 2596, which holds only
+    # 24571 ("Snowbunny - Spell Target - Personal Spawn", also named Avanti's Snow Mound), and refuses the mound as
+    # "Invalid Target" (Spell4CastResult 89, 0x1403b44b0 through 0x1403b4a20; #954). 24571 was never captured.
+    8393: (25165, "A Frosty Request (5588): the Snowlopp's spell target goes on Avanti's Snow Mound (#954)"),
 }
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
@@ -2024,6 +2030,9 @@ def main():
         text = texts.get(str(o.get('localizedTextIdFull') or 0)) or ''
         named = [c for c in (int(x) for x in dict.fromkeys(re.findall(r'\$p\(creature=(\d+)\)', text)))
                  if c in creatures and c not in TRAINING_ROOM]
+        if o['ID'] in ON_UNIT_OBJECTIVES:
+            # The unit the text puts the cast on, in whatever form it names it (reviewed one by one).
+            named = [ON_UNIT_OBJECTIVES[o['ID']][0]]
         group = spell_cast_group.get(spell_base.get(o['data'], 0), 0)
         ms = [c for c in dict.fromkeys(members(group)) if c in creatures and c not in TRAINING_ROOM] if named and group else []
         if not ms or set(named) & set(ms):
@@ -2043,6 +2052,15 @@ def main():
                 if o['type'] not in SPELL_SUCCESS_TYPES or o.get('data', 0) <= 0:
                     continue
                 units, why = objective_units(q, o)
+                if o['ID'] in ON_UNIT_OBJECTIVES:
+                    # The cast group's unit goes beside each captured spawn of the unit the text names
+                    # (`place_on_hosts`), unless one already stands at a marker.
+                    for w in sorted({m['worldId'] for m in markers(o)} & set(WORLDS)):
+                        mk = [m for m in markers(o) if m['worldId'] == w]
+                        if not any(math.dist(tuple(s), (m['position0'], m['position1'], m['position2'])) <= max(MARKER_RANGE, m['radius'])
+                                   for m in mk for cid in units for s in in_world.get(w, {}).get(cid, [])):
+                            place_on_hosts(w, o, 'cast', units, mk, qid, 0)
+                    continue
                 for cid in units:
                     for m in markers(o):
                         w = m['worldId']

@@ -5186,6 +5186,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   0x1002093, no ServerUnitFlags) take casts, which shows a unit's flag word is not preset from its row.
   Status: derived from the client code, needs a client check (the mound selectable, the snowlopp grows, no health
   bar oddity).
+  The cast was still refused with "Invalid Target" on a build with both changes (2026-12-16). The mound is not the
+  spell's target: Spell4Base 17247 has `targetGroupIdCastGroup` 2596 (a column the extracted Spell4Base.json does
+  not carry), a TargetGroup of type 1 that holds only Creature2 24571, "Snowbunny - Spell Target - Personal Spawn",
+  also named Avanti's Snow Mound. With a cast group, 0x1403b44b0 always checks the unit against it (0x1403b4a20) and
+  returns 89 for any unit outside it, the mound's flags notwithstanding. 24571 was never captured, so a designed
+  spawn of it stands 2 m beside the captured mound (`tools/designed_spawns/generate.py`, `ON_UNIT_OBJECTIVES` 8393,
+  placed by the SpellSuccess cast-target rule), shared by every player where retail spawned one per player. The
+  player targets that unit, not the mound, and casts Build Snowlopp. Status: derived from the client tables and code,
+  needs a client check (24571 can be targeted and the step counts 3 casts).
 - **Walking on Eggshells (5536, 5723): the Squirg Egg is a selectable unit** (2026-12-15, 1.2.4 test, T-SQUIRG).
   "Squash Squirg Eggs in the Squirg Cave" (objectives 8282 and 8538) is credited by a kill of the egg
   (`Quest.ObjectiveRules`), but a player on the cave floor could neither click nor target one. The Squirg Egg,
