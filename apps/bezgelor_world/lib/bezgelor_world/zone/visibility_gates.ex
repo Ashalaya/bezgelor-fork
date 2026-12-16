@@ -147,7 +147,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       The first pass through one does that step, so all of them left the player's view while the ten
       deliveries (12891, index 2) were still to make, though they could still be passed through. In the
       server's loop (`BezgelorWorld.Quest.PrimalLifeEnergy`, a guess by owner decision) each delivery needs a
-      new pass, so they are shown while either step is the player's. Retail's server script, which the
+      new pass, so they are shown while the collection is the step, or the deliveries are open after the
+      talk with Yaenna (`{:all, gates}`). Retail's server script, which the
       client's gate was written for, is not known. `step_gates_off: [33564, 51857]` turns each off.
 
   Or by a quest Prerequisite.tbl entry, applied as above:
@@ -196,6 +197,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     13_661 => 3564,
     13_662 => 3564
   }
+  # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
+  # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is
+  # open from the accept).
+  @primal_anomaly_gate {:any,
+                        [
+                          {:objective_active, 7025, 1},
+                          {:all, [{:objective_active, 7025, 2}, {:not, {:objective_active, 7025, 0}}]}
+                        ]}
   @step_gates %{
     31_923 => {:objective_active, 6810, 1},
     # The Harmonious Portal of Power Uncorrupts (bez-933): shown while the quest is held.
@@ -215,8 +224,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The Loving Mutation of An All-Consuming Passion: on the kill step of either quest (#969).
     46_525 => {:any, [{:objective_active, 8806, 3}, {:objective_active, 8818, 3}]},
     # The Primal Life Anomalies of Sylvan Test of Heart: while the energy is collected or delivered (#2396).
-    33_564 => {:any, [{:objective_active, 7025, 1}, {:objective_active, 7025, 2}]},
-    51_857 => {:any, [{:objective_active, 7025, 1}, {:objective_active, 7025, 2}]}
+    33_564 => @primal_anomaly_gate,
+    51_857 => @primal_anomaly_gate
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]
@@ -267,8 +276,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           | {:quest_held, non_neg_integer()}
           | {:from_step, non_neg_integer(), non_neg_integer()}
           | {:all_completed, [non_neg_integer()]}
-          | {:not, non_neg_integer() | {:all_completed, [non_neg_integer()]}}
+          | {:not, gate()}
           | {:any, [gate()]}
+          | {:all, [gate()]}
 
   @doc "Is `creature_id` a unit with a designed gate (`@designed` in the moduledoc)?"
   @spec designed?(non_neg_integer() | nil) :: boolean()
@@ -594,6 +604,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   # One creature for the twin quests of the two factions: shown when either gate is met.
   def shown?({:any, gates}, log), do: Enum.any?(gates, &shown?(&1, log))
+
+  # Every one of the gates met (the Primal Life Anomalies: the delivery open and the talk done).
+  def shown?({:all, gates}, log), do: Enum.all?(gates, &shown?(&1, log))
 
   def shown?({:objective_active, quest_id, index}, log),
     do: match?(%QuestLog{}, log) and QuestLog.objective_active?(log, quest_id, index)
