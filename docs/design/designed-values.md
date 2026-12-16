@@ -5287,7 +5287,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   event and the step was done as soon as the player walked up to the crystal in the centre of the arena
   (WorldLocation2 32819), with no fight. `Scripts.BlademothersTrial` now runs the trials there: a player whose talk
   with Deathbringer Sybil (14703) is done and who is within 30 m of the crystal is attacked by three waves of the
-  quest's own "Q6371 - Sanct of Maiden Holdout" units, a few metres from the crystal — Torine Initiates (40980,
+  quest's own "Q6371 - Sanct of Maiden Holdout" units, a few metres from the crystal: Torine Initiates (40980,
   level 35) three times, then Ardunna the Huntress (40963), Slice (40970) and Dice (40971), then the Heart of Vitara
   (40972), the Teeth of Vitara (40973) and the Daughter of Vitara (40978). The next wave comes 10 s after the last
   unit of the one before it is dead, and when the third falls the step is done for every player on it within 30 m. No
