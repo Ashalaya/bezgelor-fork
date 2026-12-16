@@ -1774,6 +1774,10 @@ defmodule BezgelorWorld.Spell.Caster do
         # while it holds its cone on (`repeat_ms`).
         # A tracking cast's (`track: true`) are placed again too, from the caster turned to its target as it stands
         # now: Wrathbone's Flame Breath follows the tank who moves during the cast.
+        # A player's cast at another unit (`aimed_at/2`) places its target rows on that unit.
+        aim = aim_point(cast, world)
+        placement = Map.get(cast, :ground_position) || aim
+
         telegraphs =
           cond do
             repeats?(cast) ->
@@ -1833,7 +1837,9 @@ defmodule BezgelorWorld.Spell.Caster do
           go_shift: Map.get(cast, :go_shift, 0),
           aura_duration_ms: Map.get(cast, :aura_duration_ms),
           ground_position: Map.get(cast, :ground_position),
-          skip_proxies: Map.get(cast, :skip_proxies, [])
+          skip_proxies: Map.get(cast, :skip_proxies, []),
+          # (a held cast: `held_area_proxy/3`)
+          held: repeats?(cast)
         }
 
         {targets, effect_actions, proxies} = execute_effects(spell4, unit, targets, world, params)
@@ -2028,22 +2034,15 @@ defmodule BezgelorWorld.Spell.Caster do
             spell4,
             unit.guid,
             Map.get(cast, :go_shift, 0),
-            Map.get(cast, :target_visuals, true)
+            visuals_in?(Map.get(cast, :target_visuals, true), step.phase)
           )
 
         go =
           encode(%ServerSpellGo{
             server_unique_id: cast_id,
             primary_destination: Map.get(cast, :ground_position) || unit.position,
-            target_infos:
-              target_infos(
-                targets,
-                spell4,
-                unit.guid,
-                Map.get(cast, :go_shift, 0),
-                visuals_in?(Map.get(cast, :target_visuals, true), step.phase)
-              ),
-            initial_positions: [initial_position(unit)],
+            target_infos: infos,
+            initial_positions: go_initial_positions(unit, Map.get(cast, :aimed_at), aim),
             telegraph_positions: go_telegraph_positions(telegraphs, cast, unit),
             phase: step.phase
           })
@@ -3553,6 +3552,9 @@ defmodule BezgelorWorld.Spell.Caster do
       # (a script's: every player in the instance, wherever they stand, is a "telegraph" target when it has no
       # telegraph; nothing near is looked for: Inevitable Destruction's bombs and Flamelings)
       all_players: Map.get(request, :all_players, false),
+      # Each of its hit areas takes the units inside it, also areas of identical geometry (a script's: Smashy's two
+      # circles hit twice), `select_targets/5`.
+      every_area: Map.get(request, :every_area, false),
       # The most its lasting effects may last, in ms (nil: their durationTime): a buff put
       # back with the time it had left (BezgelorWorld.Zone.RentalMountHooks).
       aura_duration_ms: Map.get(request, :aura_duration_ms),

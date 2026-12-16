@@ -7632,8 +7632,9 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Wrathbone",
-    "basis": "derived (spells, telegraphs, Flamelings, Ground and Pound interrupt armor, Inevitable Destruction) / reference (health, phase transitions, Magma Rock, the leap) / guess (the enrage step, cadence, the room's edge, the fireball rings; `ability_gap_ms`: 3 s between the end of one ability and the next, so they never run into each other; the abilities' first times, cooldowns (`every_ms`) and times after a transition (`resume_ms`) (a tester's timed fight, 2026-12-10: Flame Breath at 10, 32, 65, 140, 168, 252, 275 s; Ground and Pound at 20, 52, 85, 150, 179, 241 s, each interrupted 5-9 s in; Magma Rock at 40, 73, 134, 160, 188, 236, 258 s; 66% at 96 s, 33% at 195 s; one simulation of cooldowns, gap and a 4 s Moment of Opportunity fitted to it: Flame Breath 23 s, Magma Rock 28 s, Ground and Pound 33 s, gap 3 s, Magma Rock first 4 s after a transition; mean error about 2 s)); his Moment of Opportunity when an interrupt breaks Ground and Pound's armor is 5 s (reference: a tester's review of the reference videos, 2026-12-12), the client's generic dungeon Moment of Opportunity of that length, \"[Dungeon] MoO - 5s - Ignore CC\" (Spell4 54211: Vulnerability and its visual for 5 s, as the 4 s default 30334 he had before; derived). The cadence above was fitted with 4 s and was not refitted; Spell4 \"e4346 - Room 3 -...\" rows (derived). https://wildstar.fandom.com/wiki/Patch_09/29/2015. Client texts: \"Defeat Wrathbone\" with the challenges \"without anyone being hit by Magma Rock or Magma Shard\" (4487) and, on veteran, \"after killing 15 Flamelings within 10 seconds\" (4936). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/wrathbone-473 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs, Flamelings, Ground and Pound interrupt armor, Inevitable Destruction) / reference (health, phase transitions, Magma Rock, the leap) / guess (the enrage step, cadence, the room's edge, the fireball rings; `ability_gap_ms`: 3 s between the end of one ability and the next, so they never run into each other; the abilities' first times, cooldowns (`every_ms`) and times after a transition (`resume_ms`) (a tester's timed fight, 2026-12-10: Flame Breath at 10, 32, 65, 140, 168, 252, 275 s; Ground and Pound at 20, 52, 85, 150, 179, 241 s, each interrupted 5-9 s in; Magma Rock at 40, 73, 134, 160, 188, 236, 258 s; 66% at 96 s, 33% at 195 s; one simulation of cooldowns, gap and a 4 s Moment of Opportunity fitted to it: Flame Breath 23 s, Magma Rock 28 s, Ground and Pound 33 s, gap 3 s, Magma Rock first 4 s after a transition; mean error about 2 s)); his Moment of Opportunity when an interrupt breaks Ground and Pound's armor is 5 s (reference: a tester's review of the reference videos, 2026-12-12), the client's generic dungeon Moment of Opportunity of that length, \"[Dungeon] MoO - 5s - Ignore CC\" (Spell4 54211: Vulnerability and its visual for 5 s, as the 4 s default 30334 he had before; derived). The cadence above was fitted with 4 s and was not refitted; Spell4 \"e4346 - Room 3 -...\" rows (derived). https://wildstar.fandom.com/wiki/Patch_09/29/2015. Client texts: \"Defeat Wrathbone\" with the challenges \"without anyone being hit by Magma Rock or Magma Shard\" (4487) and, on veteran, \"after killing 15 Flamelings within 10 seconds\" (4936). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/wrathbone-473 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10)",
     "encounter": {
+     "helpers_inherit": true,
      "tuning": {
       "normal": {
        "health": 130690
@@ -8315,7 +8316,6 @@
         "normal": 10,
         "veteran": 50
        },
-       "damage_scale": 0.08,
        "impact_spell": 77003,
        "spot": 68086
       },
@@ -8862,7 +8862,6 @@
         "veteran": 50
        },
        "faction": 691,
-       "damage_scale": 0.08,
        "margin_m": 0.0,
        "hit_phases": [
         1

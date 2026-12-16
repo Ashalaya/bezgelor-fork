@@ -695,7 +695,7 @@ def wrathbone_script():
                 'disarm': {'aura': 76112, 'away_m': 16.0},
                 'swarm': {'creature': nv(67977, 71229), 'count': nv(6, 10), 'radius': 14.0, 'faction': 1322, 'level': nv(10, 50)},
                 'magma_rock': {'spell': 76999, 'landing_spell': 77000, 'creature': 68086, 'cast_after_ms': 600, 'follow_ms': 2500, 'land_ms': 450, 'linger_ms': 400,
-                               'level': nv(10, 50), 'damage_scale': DAMAGE_SCALE_NORMAL},
+                               'level': nv(10, 50)},
                 'shards': {'count': 8, 'creature': 68095},
                 'destruction': {'health_below': 10, 'phase': 'F', 'spell': 76991, 'cast_ms': 18000, 'creature': 68079, 'rings': 12, 'ring_ms': 1500, 'spacing_m': 10.0},
                 'basis': ('Ground and Pound\'s interrupt armor is only up during the channel (81837 "IA [DNT]": 2 normal, 5 veteran). '

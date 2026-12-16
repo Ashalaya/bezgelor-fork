@@ -43,7 +43,6 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
 
   alias BezgelorProtocol.Packets.World.{ServerEntityCommand, ServerStoryPanelCustomShow}
   alias BezgelorWorld.Script.{Context, Encounter}
-  alias BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel
 
   @gp [76_742, 82_381]
   @shield 76_815
@@ -661,7 +660,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
         hold = max(land - m["phase_ms"] + m["linger_ms"], 0)
 
         # (his own Assault Power: the rock is his spell, the spot only where it lands)
-        {hazard_unit(ctx, {:rock_spot, n}, at, Map.merge(m, %{"creature" => m["spot"], "owner_power" => true})) ++
+        {hazard_unit(ctx, {:rock_spot, n}, at, Map.merge(m, %{"creature" => m["spot"], "inherit_stats" => true})) ++
            [
              {:apply_aura, spot, m["landing_spell"], :self, parent: m["spell"], skip_proxies: [m["impact_spell"]], hold_finish_ms: hold},
              {:timer, {:rock_land, n}, land, at}
@@ -694,7 +693,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
     # (a shard goes no farther than 1 m past the room's edge: Scripts.ProtogamesAcademy.Shrapnel)
     room = %{arena: arena(ctx), slack_m: 1.0}
     # (the shards' shared origin, the landing spot: they tell each other whom they hit by it)
-    opts = [tag: "shards", count: 1, faction: @hazard_faction, script_data: %{room: room, origin: at}, owner_power: true] ++ level(ctx)
+    opts = [tag: "shards", count: 1, faction: @hazard_faction, script_data: %{room: room, origin: at}, inherit_stats: true] ++ level(ctx)
 
     {[{:cast, spot, m["impact_spell"], spot, spared: [ctx.owner], skip_proxies: sh["spells"]}] ++
        for(i <- 0..(sh["count"] - 1), yaw = 2 * :math.pi() * i / sh["count"], do: {:spawn, sh["creature"], shard_start(ctx, at, yaw, sh["start_m"] || 0.0), opts ++ [yaw: yaw]}) ++
@@ -717,7 +716,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
     scale = m["damage_scale"]
 
     [
-      {:spawn, m["creature"], at, [tag: tag, count: 1, faction: @hazard_faction, owner_power: m["owner_power"] == true] ++ level(ctx, m["level"])},
+      {:spawn, m["creature"], at, [tag: tag, count: 1, faction: @hazard_faction, inherit_stats: m["inherit_stats"] == true] ++ level(ctx, m["level"])},
       {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true, untargetable: true}},
       {:auto_attack, {:spawned, tag}, false}
     ] ++ if(is_number(scale) and scale != 1, do: [{:set_damage_scale, {:spawned, tag}, scale}], else: [])

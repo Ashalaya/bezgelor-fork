@@ -528,10 +528,6 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   defp cast_spell(_), do: nil
   defp aura_ids(zone, guid), do: for({_, a} <- Map.get(Instance.get_creature(zone, guid), :auras) || %{}, do: a.spell4_id)
   defp casts_at_spawned(zone), do: for({_, cast} <- actions(zone), {:spawned, _} <- [elem_or(cast, 1)], match?({:cast, _, _, _}, cast) or match?({:cast, _, _, _, _}, cast), do: elem(cast, 2))
-  defp shard_moves(zone), do: for({_, {:move_to, :self, {_, _, _} = to, 4.0}} <- actions(zone), do: to)
-  # (casts of his own at a unit he spawned: Wrathbone's Magma Rock)
-  defp thrown_at_spawned(zone),
-    do: for({_, {:cast, :self, spell, {:spawned, _}}} <- actions(zone), do: spell)
 
   defp elem_or(tuple, i) when is_tuple(tuple) and tuple_size(tuple) > i, do: elem(tuple, i)
   defp elem_or(_, _), do: nil
@@ -2810,15 +2806,16 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     end
 
     test "Ground and Pound: every slam hurts the whole party, and a slam does not kill" do
+      # (4,730: the health of a level 10 character on retail footage, docs/design/designed-values.md)
       _ = capture_creature_spells()
-      {zone, player, _guid} = wrathbone_fight(abilities: ["Ground and Pound"], health: 2_000)
-      other = join(zone, id: 2, position: {-12.0, 0.0, 5.0}, health: 2_000)
+      {zone, player, _guid} = wrathbone_fight(abilities: ["Ground and Pound"], health: 4_730)
+      other = join(zone, id: 2, position: {-12.0, 0.0, 5.0}, health: 4_730)
       # (its first slam after the channel's initial delay, 5.1 s; then one every second)
       assert_receive {:creature_spell, 76_742, hit}, 8_000
       assert Enum.sort(hit) == Enum.sort([player, other]), "a slam missed part of the party: #{inspect(hit)}"
       assert_receive {:creature_spell, 76_742, _}, 2_000
-      assert player_health(zone, player) < 2_000 and player_health(zone, other) < 2_000, "the slams did no damage"
-      assert player_health(zone, player) > 1_000 and player_health(zone, other) > 1_000, "two slams took half a player's health or more"
+      assert player_health(zone, player) < 4_730 and player_health(zone, other) < 4_730, "the slams did no damage"
+      assert player_health(zone, player) > 2_365 and player_health(zone, other) > 2_365, "two slams took half a player's health or more"
     end
 
     test "a step waits for his cast to end (Flame Breath), then begins on his next swing" do
@@ -2868,7 +2865,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       :ok = Instance.update_creature(zone, guid, &Map.put(&1, :next_attack_at, now + 1_000))
       health_pct(zone, guid, player, 65)
       assert eventually(fn -> match?({:starting, :storm}, state_of(zone, guid).step) end, 1_000)
-      moo = %{cc_state: 9, spell4_id: 30_334, expires_at: System.monotonic_time(:millisecond) + 2_500}
+      moo = %{cast_key: {guid, 1}, cc_state: 9, spell4_id: 30_334, expires_at: System.monotonic_time(:millisecond) + 2_500}
       :ok = Instance.update_creature(zone, guid, &Map.update(&1, :auras, %{test_moo: moo}, fn a -> Map.put(a, :test_moo, moo) end))
       Process.sleep(max(now + 2_000 - System.monotonic_time(:millisecond), 0))
       refute 76_806 in casts(zone), "he leapt in his Moment of Opportunity"
@@ -3413,7 +3410,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       trigger(zone, script_name(zone, guid), :on_timer, [{:weary, 1}, nil])
       trigger(zone, script_name(zone, guid), :on_timer, [{:weary, 2}, nil])
       weary = fn -> BezgelorWorld.Spell.Unit.from_creature(Instance.get_creature(zone, guid)).aura_stacks[83_872] end
-      assert eventually(fn -> weary.() == 6 end, 1_000), "Growing Weary does not stack: #{inspect(weary.())}"
+      assert eventually(fn -> weary.() == 2 end, 1_000), "Growing Weary does not stack: #{inspect(weary.())}"
       refute 83_872 in casts(zone), "Growing Weary cast on its own (it ends his cast)"
 
       # twelve rings, one every 1.5 s from the start, the last 1.5 s before the end (76991's twelve summon phases, a

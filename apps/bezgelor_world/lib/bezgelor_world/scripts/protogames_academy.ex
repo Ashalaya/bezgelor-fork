@@ -1676,23 +1676,19 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Flameling do
 
   Detonate has no telegraph: its row 199270 takes 25% of the maximum health of each unit it aims at (targetFlags 4,
   parameter type 7, magic) and its row 199271 200% of the Flameling's own (targetFlags 1, after 500 ms: it blows
-  itself up). So the Flameling casts it at every living player within its 200 m reach, the whole arena (derived:
+  itself up). So the Flameling casts it once, taking every player in the instance (derived:
   Spell4Effects of 76781; reference: a tester on retail footage, 2026-12-10: 757 + 252 from one at about 4.5k
-  health). Cast at itself, as before, it hurt nobody.
+  health).
   """
   use BezgelorWorld.Script, creature: [67_977, 71_229]
 
   alias BezgelorWorld.Script.Context
 
   @detonate 76_781
-  # Detonate's max_range
-  @reach_m 200.0
   @boss [67_944, 71_226]
   # it blows itself up 500 ms after Detonate (its row 199271); the corpse stays for its death to play out (at 800 ms
   # it was gone mid-fall, a tester, 2026-12-10)
   @gone_ms 4_000
-  # Detonate's row 199271 (200% of its own health) comes 500 ms after the cast
-  @blow_ms 500
 
   @impl true
   def on_death(_killer, ctx), do: for(id <- @boss, do: {:signal, {:creature_id, id}, :flameling_down, %{guid: ctx.owner}})
@@ -1716,13 +1712,6 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Flameling do
   def on_signal(_name, _data, _ctx), do: :ok
 
   @impl true
-  def on_timer(:blown, _data, ctx) do
-    case owner(ctx) do
-      %{alive?: true} -> [{:kill, :self}]
-      _ -> :ok
-    end
-  end
-
   def on_timer(:gone, _data, _ctx), do: [{:despawn, :self}]
   def on_timer(_name, _data, _ctx), do: :ok
 end

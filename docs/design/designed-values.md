@@ -14654,9 +14654,9 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   spot, a player standing there was hit 40 times and killed by one rock, a tester, 2026-12-11). In the data 76999 proxies 77000 at its second phase at
   the player; the script aims it at the spot (`skip_proxies`, a script cast option that leaves named proxies to the
   script). Shard Shirker (4487) is lost by a hit of 77003 or 77006. Their damage rows are gated on the Difficulty
-  prerequisite (14409 normal, 14893 veteran), so the units a script spawns carry the difficulty of the unit whose
-  script spawned them, else the instance's (before, the rock and the shards hit, lost the challenge and did no damage:
-  a tester, 2026-12-11). Basis: derived (76999's 5 s cast and its phases 2.5
+  prerequisite (14409 normal, 14893 veteran), so the spot and the shards take his difficulty and offensive stats
+  (`helpers_inherit`, as the Academy's other bosses' units; before, the rock and the shards hit, lost the challenge and
+  did no damage: a tester, 2026-12-11). Basis: derived (76999's 5 s cast and its phases 2.5
   s apart; SpellEffect phase masks name the phases by bit; 77000's creature2IdPositionalAoe 68086 and ClientMissile
   11124, phaseFlags 2; the Move Angle spells' 30 m in 3 s, 77004's 0.5 s tickTime); a tester (2026-12-10: one attack
   with his cast animation throughout, the rock thrown at the end of the second circle, at where the player left the
@@ -14686,6 +14686,16 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   after a transition differed between the two transitions, and a Ground and Pound the rules expect near 271 s was not
   recorded. Where: the encounter's `ability_gap_ms`, the abilities' `first_ms`, `every_ms`, `resume_ms`,
   `Script.Encounter`. Status: guess (one fight; revisit with more).
+- **An endless spell's periodic Proxy row aimed at the units in its telegraphs (flag 0x2, no durationTime) proxies its
+  spell once per execution at the units then in the telegraphs, not as an endless aura on them; a script holds the spell
+  on with `repeat_ms` at the row's tickTime.** Basis: designed, as the endless spells' periodic Damage rows keep a single
+  hit (Wrathbone's Magma Shards 77004: as an aura, Magma Shard ticked on whoever the circle had touched once, however far
+  they ran, playtest 2026-12-09). Botherbots hold Smashy 77081 on the same way (endless; held on every 2 s, its cast time, not at its row's tickTime 250, which a tester found far too fast on
+  retail footage; the units in its 6 m circle; retail cast it once through [DNT] Forced Move 77084; a tester on retail footage: "Smashy permanent, also
+  while running"). Only a held cast (`repeat_ms`) is rewritten: 117 endless spells elsewhere carry such a row
+  (Skullcano's Molten Torrent 39391, class spells) and keep what they did before. Where: `Spell.Caster`
+  (held_area_proxy), `Scripts.ProtogamesAcademy.Shrapnel`, `.Botherbot`.
+  Status: designed.
 - **The gauntlet: seven bosses one at a time; the ready circle of bosses 5 and 6 opens the moment the one before falls
   (a tester on the client, 2026-12-05; it was 20 s), without a transfer; to the Seminar and the Review Zone the group takes a teleporter (below) and the ready circle opens 6 s after the
   last player has gone.** Basis: derived (the gather volumes WL48843, 48842, 48846, 48850 of objectives 4493, 4492, 4491, 4345),

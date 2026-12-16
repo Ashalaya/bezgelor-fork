@@ -610,8 +610,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
-       when type in [@effect_fluff, @effect_unit_state_set, @effect_scale, @effect_item_visual_swap, @effect_facility_modification,
-                     @effect_disguise_outfit, @effect_change_plane],
+       when type in [@effect_fluff, @effect_unit_state_set, @effect_scale, @effect_item_visual_swap, @effect_facility_modification],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
 
   # ChangePlane (133): the planes its holder is seen in and sees while it lasts (the moduledoc).
