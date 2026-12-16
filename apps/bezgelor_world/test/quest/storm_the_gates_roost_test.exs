@@ -97,6 +97,26 @@ defmodule BezgelorWorld.Quest.StormTheGatesRoostTest do
     assert eventually(fn -> Enum.at(progress(id), 2) == 1 end, 8_000)
   end
 
+  # The client offers the bike only while objective 0 is open (Creature2 questAnimStateId 4670, index 0;
+  # WildStar64 0x14046c4d0 -> 0x1405a8b30, and 0x140479560 sets no activation for a unit whose quest step
+  # is closed). A tester whose quest is at step 2 who types `/c quest step 4670 0` must get step 0 open.
+  test "quest step 0 on a quest past it opens Get on the bike again", %{id: id} do
+    quest(id, [1, 12, 0])
+    zone = galeras()
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: @skywatch,
+        character: [level: 20, faction_id: 167]
+      )
+
+    collect_packets(200)
+
+    assert {:ok, {:stepped, @quest, 0}} = Instance.quest_command(zone, guid, {:step, @quest, 0})
+    assert eventually(fn -> progress(id) == [0, 0, 0] end, 3_000)
+  end
+
   test "a pilot who left the bike can take it again at Skywatch", %{id: id} do
     quest(id, [0, 0, 0])
     zone = galeras()
