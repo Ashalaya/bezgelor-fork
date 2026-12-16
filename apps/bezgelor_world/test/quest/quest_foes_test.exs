@@ -47,7 +47,7 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
 
     test "6591: the confrontation still turns Pyrius (a quest of the scan-then-kill shape)" do
       # The guard of the scan rule: the earlier 16170 is an ActivateEntity of the very creature the
-      # kill counts, so the kill waits for it (`Foes.scanned_first?/2`).
+      # kill counts, so the kill waits for it (`Foes.awaits_activation?/5`).
       {:ok, info} = Info.get(6591)
       earlier = Enum.at(info.objectives, 1)
       assert Info.field(info, :questPlayerFactionEnum) == 1
@@ -134,8 +134,8 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
       # objective that asks the player to activate, use or scan C. Checked over every quest of one
       # side at the accept, where nothing is done yet. Only 7658's specialists change: they are the
       # player's own side's, so the kill had turned them at the accept before this rule. The other
-      # three hold creatures the player fights anyway (faction 978; the officer 18906 is no quest
-      # kill target), so no turn was ever theirs to make. 6591 is in the shape as well (its
+      # three hold creatures the player fights anyway (faction 978; the officer 18906 of 4950 is a
+      # Dominion unit an Exile already fights), so no turn was ever theirs to make. 6591 is in the shape as well (its
       # confrontation 16170 of group 6299, the sequential step before the kill), which the rule
       # agrees with; the sweep above finds it because its kill objective is only active once the
       # confrontation is done.
