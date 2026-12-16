@@ -2646,7 +2646,11 @@ Within each area the most gameplay-relevant entries come first.
   telegraph, damage and a knock-up, the pod despawns itself 400 ms later) is
   linked to it only by that name. Its reach is shorter than the pod's 4 m
   activate range, so walking onto a pod sets it off and destroying one from a
-  distance stays safe. The cactoids' period is the Spell4 cooldown of the
+  distance stays safe. The pod casts it at itself (2026-12-16, 1.2.4 test: cast at the player, the circle
+  followed the player): its one telegraph (TelegraphDamage 2011, targetTypeFlags 0, no 0x1000/0x4000) is
+  drawn by the client on the primary target (WildStar64.exe 0x140546e60) and placed by the server on the
+  caster, and its damage and knock-up reach the player through it (Spell4Effects targetFlags 0x4). The
+  rule is general (`Zone.Hazards.at_self?/1`); no other listed spell has such a row. The cactoids' period is the Spell4 cooldown of the
   Defile's Spines of Shezka (8 s; the Deradune one's row says 1 s), inside the
   10 s its poison lasts, so a player who stays beside one stays poisoned. The Strain Mine (2026-12-14, GitHub #2067;
   the Demolition Expert challenge 658 of the Boiling Cauldron, "Set off Strain Mines without getting hit") is an
