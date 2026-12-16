@@ -123,7 +123,8 @@ defmodule BezgelorData.PublicEvents do
 
   @doc "Event ids of a world (`PublicEvent.worldId`)."
   @spec world_events(non_neg_integer()) :: [non_neg_integer()]
-  def world_events(world_id), do: world_id |> Store.get_world_public_events() |> Enum.map(& &1.id) |> Enum.sort()
+  def world_events(world_id),
+    do: world_id |> Store.get_world_public_events() |> Enum.map(& &1.id) |> Enum.sort()
 
   @doc "The objective `objective_id` of event `event_id`."
   def objective(event_id, objective_id) do
@@ -152,7 +153,9 @@ defmodule BezgelorData.PublicEvents do
 
   @doc "The event's name from the client's text table."
   def name(%{name_text_id: id}), do: text(id)
-  def name(id) when is_integer(id), do: if(t = template(id), do: name(t), else: "Public event #{id}")
+
+  def name(id) when is_integer(id),
+    do: if(t = template(id), do: name(t), else: "Public event #{id}")
 
   @doc "An objective's description from the client's text table."
   def objective_text(%{text_id: id}), do: text(id)
@@ -170,7 +173,9 @@ defmodule BezgelorData.PublicEvents do
 
   @doc "Forget cached templates (after reloading static data)."
   def reset do
-    for {{__MODULE__, :template, _} = key, _} <- :persistent_term.get(), do: :persistent_term.erase(key)
+    for {{__MODULE__, :template, _} = key, _} <- :persistent_term.get(),
+        do: :persistent_term.erase(key)
+
     :ok
   end
 
