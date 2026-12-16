@@ -5068,6 +5068,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   and the Scent Trail units Sense summons (33496, 33498, 33499, one per open
   dig) stay where they are put rather than lead to the Dig Spot.
   Status: designed, client check pending.
+- **A bar button the client numbers with the vehicle slot (Sylvan Test of Spirit's vind bar).** The vind
+  form's bar (ActionBarShortcutSet 333, shown in the floating slot 7 like Show and Tell's) was shown, but the
+  server log of the 1.2.4 candidate's client check has its three buttons arriving as ClientGameCommand with
+  set 0 (the vehicle slot), index 0 to 2, target the player, and nothing cast: the server looked in slot 0,
+  where no bar is. Why the client numbers this bar 0 is not settled (the press path in the client builds
+  (set, index) from state held when the button is armed; the bar of a challenge arrives as 7). Rule
+  (`Zone.Instance`, `bar_button`): a press numbered 0 with no bar in the vehicle slot is read against the
+  floating bar (7). Status: designed, client check pending.
 - **Designed link: Vital Harvest (6215), "Feed Famished Farmers at the Bingberry
   Distillery".** QuestObjective 9447 is ActivateEntity (data 0, count 6) on
   TargetGroup 3279, Famished Farmer 27490 and 27491, which have no activate
