@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
       every tick. Its game Tier 4 (tier index 5, Spell4 61122) proxies 61146, whose Damage
       row 148611 is the same 1 s DoT with the T4 amounts and whose row 213177 casts the Proc
       80480 at the foe: trigger 16 (the holder took damage), every 500 ms, ten times, while
-      its 1 s buff 221102 lasts, and its spell 80479 is the 4 s Empower (UnitPropertyModifier
+      its 1 s buff (spell 80479's row 221102) lasts, and its spell 80479 is the 4 s Empower (UnitPropertyModifier
       35 and 36) that every party member damaging the foe receives.
 
   Every one of those Damage rows lands as a damage-over-time aura and ticks for the spell's
