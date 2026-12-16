@@ -1,11 +1,25 @@
 defmodule BezgelorWorld.Zone.InstanceExitsTest do
   @moduledoc """
   The ways out of the dungeons, adventures, raids and expeditions, over the data: every exit portal the
-  instance data names (`instances/*.json`, `exit_portal`) stands in its instance where the data puts it, is a
-  portal the server takes a player out through (walked into, with a trigger no smaller than the unit's drawn
-  size; or clicked), and leads out to the instance's entrance in the open world. And every dungeon, adventure
-  and raid has a way out that stands from the start, before the first pull (the Protogames Academy's is not a
-  portal: below).
+  instance data names (`instances/*.json`, `exit_portal`) is a portal the server takes a player out
+  through (walked into, with a trigger no smaller than the unit's drawn size; or clicked) and is one of
+  two things, and each is asserted where it belongs:
+
+    * a **standing exit**, which the data spawns: it stands in its instance where the data puts it, and
+      leads out to the instance's entrance in the open world. A dungeon, adventure or raid with a
+      standing exit has it standing from the start, before the first pull.
+    * an exit the **map script** owns, marked in the data with `"spawned_by": "script"`: the data gives
+      its position but no spawn of it, and the script puts it up (at its end, or from the start where the
+      script does that). The tests at the bottom drive each of those scripts to the point it spawns the
+      exit and assert the unit stands on the data's position: the Datascape's and the Genetic Archives'
+      when their last boss dies, the Initialization Core's and Redmoon Terror's from their start and
+      again when their last boss dies, and Fragment Zero's at the end of the expedition. `@script_driven`
+      is the list of them; an exit the data gives to a script that no test here drives fails
+      "an exit the data gives to a map script has no spawn of its own".
+
+  An instance with no open-world entrance (Bay of Betrayal: a group-finder adventure) has no entrance
+  to send a player back to, so its way out is asserted to return the player to the location they entered
+  from (the session's, the database's), not to their faction's starting zone.
 
   Stormtalon's Lair (the owner on vm1, 2026-12-06: "In STL I couldn't leave via the portal"): the client draws a
   portal by the start (map props 154857 Instance_Portal_GRY and 154856 Instance_Vortex_BLU), whose unit is the
@@ -13,11 +27,15 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
   appears after Stormtalon, at the far end. The owner walked about the start for two minutes and the log has no
   `[Portal]` line at all: the world had no walk-in pad to step into or pass by.
   """
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
+
+  import BezgelorWorld.ScriptCase
+  import BezgelorWorld.ShiphandHelpers, only: [enter_sturdy: 3]
 
   alias BezgelorWorld.Instances
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Spell.Unit
-  alias BezgelorWorld.Zone.PortalPads
+  alias BezgelorWorld.Zone.{Instance, PortalPads}
 
   @kinds ["dungeon", "adventure", "raid", "expedition"]
   # Kinds a group must be able to leave from the start (an expedition ends in its own way).
@@ -27,13 +45,43 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
   # How far from the open-world entrance (its unit or a trigger where players stand) a way out may land.
   @lands_within 15.0
 
+  # The world of an instance whose exits its map script puts up, and the exit unit that script spawns.
+  # Every one of these is driven to its end by the tests at the bottom.
+  @script_driven %{
+    # Scripts.Datascape: Avatus's death
+    1333 => 65_316,
+    # Scripts.GeneticArchives: Dreadphage Ohmna's death
+    1462 => 54_969,
+    # Scripts.RedmoonTerror: from the start, and Laveka's death by her room
+    3032 => 75_507,
+    # Scripts.InitializationCoreY83: from the start, and the third Operant's death in the boss room
+    3040 => 70_392,
+    # Scripts.Shiphand.exit_ship/1 (the world's `shiphand.exit` block): the end of the expedition
+    3180 => 69_013
+  }
+
   defp instances, do: Enum.filter(BezgelorData.Instances.all(), &(&1["kind"] in @kinds))
 
-  defp exits(instance), do: Enum.filter(instance["entrances"] || [], &(&1["kind"] == "exit_portal"))
+  defp exits(instance),
+    do: Enum.filter(instance["entrances"] || [], &(&1["kind"] == "exit_portal"))
+
+  # An exit the map script puts up: the data holds its position and `"spawned_by": "script"`, no spawn.
+  defp script_owned?(exit), do: exit["spawned_by"] == "script"
+
+  defp standing_exits(instance), do: Enum.reject(exits(instance), &script_owned?/1)
+
+  defp open_world_entrances(instance),
+    do:
+      Enum.filter(
+        instance["entrances"] || [],
+        &(&1["kind"] == "open_world_portal" and is_list(&1["position"]))
+      )
 
   defp label(i), do: "#{i["slug"]} (#{i["world_id"]})"
 
-  defp distance({ax, ay, az}, {bx, by, bz}), do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
+  defp distance({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
+
   defp vec([x, y, z]), do: {x / 1, y / 1, z / 1}
 
   test "the Out portal of Stormtalon's Lair stands on the portal drawn by the start, walked into, and leads to Galeras" do
@@ -43,7 +91,8 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
 
     assert Enum.any?(
              BezgelorData.Instances.spawns(stl, :normal),
-             &(&1.creature_id == 23_701 and &1.phase == 0 and distance(&1.position, {34.52, 21.72, -15.59}) < 1.0)
+             &(&1.creature_id == 23_701 and &1.phase == 0 and
+                 distance(&1.position, {34.52, 21.72, -15.59}) < 1.0)
            ),
            "23701 does not stand from the start on the drawn portal (34.5, 21.7, -15.6)"
 
@@ -55,19 +104,49 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     assert back.world_id == 51
   end
 
-  test "every exit portal stands in its instance where the data puts it" do
+  test "every standing exit portal stands in its instance where the data puts it" do
     missing =
       for i <- instances(),
-          e <- exits(i),
+          e <- standing_exits(i),
           spawns = BezgelorData.Instances.spawns(i, :normal),
           not (e["world_id"] in [nil, i["world_id"]] and
                  Enum.any?(spawns, fn s ->
                    s.creature_id == e["creature_id"] and
-                     (not is_list(e["position"]) or distance(s.position, vec(e["position"])) <= @placed_within)
+                     (not is_list(e["position"]) or
+                        distance(s.position, vec(e["position"])) <= @placed_within)
                  end)),
           do: "#{label(i)}: exit #{e["creature_id"]}"
 
-    assert missing == [], "exits with no unit in their instance: #{inspect(missing)}"
+    assert missing == [], "standing exits with no unit in their instance: #{inspect(missing)}"
+  end
+
+  # The exits the map scripts own (`"spawned_by": "script"`): the data names the position the script puts the
+  # unit on, and no spawn of it, so the static test above leaves them to the script tests at the bottom.
+  test "an exit the data gives to a map script has no spawn of its own, says so, and a test here drives that script" do
+    problems =
+      for i <- instances(),
+          e <- exits(i),
+          script_owned?(e),
+          problem <- script_owned_problem(i, e),
+          do: "#{label(i)}: exit #{e["creature_id"]} #{problem}"
+
+    assert problems == [],
+           "script-owned exits the data or the tests do not account for: #{inspect(problems)}"
+  end
+
+  defp script_owned_problem(i, e) do
+    spawn =
+      Enum.any?(BezgelorData.Instances.spawns(i, :normal), &(&1.creature_id == e["creature_id"]))
+
+    [
+      {spawn, "is also a standing spawn, so the data and the script both put it up"},
+      {not String.contains?(e["basis"] || "", "script"), "does not name the script in its basis"},
+      {Map.get(@script_driven, i["world_id"]) != e["creature_id"],
+       "no test here drives the script that spawns it"},
+      {not is_list(e["position"]), "has no position for the script to place it on"}
+    ]
+    |> Enum.filter(&elem(&1, 0))
+    |> Enum.map(&elem(&1, 1))
   end
 
   test "every exit portal takes a player out: an exit portal, walked into with a trigger as wide as the unit, or clicked" do
@@ -83,11 +162,20 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
 
   defp unusable(c) do
     cond do
-      not match?({:ok, %{direction: :exit}}, Instances.portal(c)) -> "is not an exit portal (#{inspect(Instances.portal(c))})"
-      PortalPads.clickable_portal?(c) -> nil
-      not PortalPads.walk_in?(c) -> "is neither clicked nor walked into"
-      PortalPads.radius_of(c) < Unit.hit_radius(c) -> "has a trigger (#{PortalPads.radius_of(c)} m) smaller than its unit (#{Unit.hit_radius(c)} m)"
-      true -> nil
+      not match?({:ok, %{direction: :exit}}, Instances.portal(c)) ->
+        "is not an exit portal (#{inspect(Instances.portal(c))})"
+
+      PortalPads.clickable_portal?(c) ->
+        nil
+
+      not PortalPads.walk_in?(c) ->
+        "is neither clicked nor walked into"
+
+      PortalPads.radius_of(c) < Unit.hit_radius(c) ->
+        "has a trigger (#{PortalPads.radius_of(c)} m) smaller than its unit (#{Unit.hit_radius(c)} m)"
+
+      true ->
+        nil
     end
   end
 
@@ -95,15 +183,56 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     astray =
       for i <- instances(),
           exits(i) != [],
-          entrances = Enum.filter(i["entrances"] || [], &(&1["kind"] == "open_world_portal" and is_list(&1["position"]))),
+          entrances = open_world_entrances(i),
+          entrances != [],
           back = Instances.default_return(i["world_id"], %{}),
           not Enum.any?(entrances, fn e ->
             places = [vec(e["position"]) | for(t <- e["triggers"] || [], do: vec(t["position"]))]
-            back.world_id == e["world_id"] and Enum.any?(places, &(distance(&1, back.position) <= @lands_within))
+
+            back.world_id == e["world_id"] and
+              Enum.any?(places, &(distance(&1, back.position) <= @lands_within))
           end),
           do: "#{label(i)} -> world #{back.world_id} #{inspect(back.position)}"
 
     assert astray == [], "exits that do not lead to their entrance: #{inspect(astray)}"
+  end
+
+  # An adventure a group joins through the group finder has no portal in the open world for the way back to
+  # land on: the player came from a capital, so the way out returns them to the location they entered from
+  # (the session's `instance_return`, the database's `character_instance_returns`), never to their faction's
+  # starting zone. `Instances.exit_location/1` is that rule, and it is unchanged.
+  test "an instance with no open-world entrance sends a player out to where they entered, not to their faction's start" do
+    queue_only = for i <- instances(), exits(i) != [], open_world_entrances(i) == [], do: i
+    assert queue_only != [], "no instance is queue-only any more: this test asserts nothing"
+
+    for i <- queue_only do
+      # entered from Thayd (world 51) through the group finder
+      entered_from = %{
+        world_id: 51,
+        zone_id: 0,
+        position: {3717.78, -834.297, -1650.86},
+        rotation: {0.0, 0.0, 0.0}
+      }
+
+      session = %{
+        instance_id: 4,
+        world_id: i["world_id"],
+        character: %{faction_id: 167},
+        instance_return: entered_from
+      }
+
+      back = Instances.exit_location(session)
+
+      assert back.world_id == 51,
+             "#{label(i)} leaves to world #{back.world_id}, not where the group entered"
+
+      assert back.position == entered_from.position
+
+      default = Instances.default_return(i["world_id"], %{faction_id: 167})
+
+      refute back.world_id == default.world_id,
+             "#{label(i)} leaves to the faction's start (world #{default.world_id})"
+    end
   end
 
   # The Protogames Academy stands no exit portal before its end (#893, 2026-12-08): the way out at the start is the Exit
@@ -111,15 +240,265 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
   # group, or the group finder's own leave.
   @no_standing_portal ["protogames-academy"]
 
-  test "every dungeon, adventure and raid has a way out that stands from the start" do
+  test "every dungeon, adventure and raid the data gives a standing exit has it standing from the start" do
     none =
       for i <- instances(),
           i["kind"] in @from_the_start,
-          i["slug"] not in @no_standing_portal,
-          ids = MapSet.new(exits(i), & &1["creature_id"]),
-          not Enum.any?(BezgelorData.Instances.spawns(i, :normal), &(MapSet.member?(ids, &1.creature_id) and &1.phase == 0)),
+          standing = standing_exits(i),
+          standing != [],
+          ids = MapSet.new(standing, & &1["creature_id"]),
+          not Enum.any?(
+            BezgelorData.Instances.spawns(i, :normal),
+            &(MapSet.member?(ids, &1.creature_id) and &1.phase == 0)
+          ),
           do: label(i)
 
     assert none == [], "no way out from the start: #{inspect(none)}"
+  end
+
+  # An instance with no standing exit must say which way out it has: a map script's (the tests at the bottom
+  # drive each), or, where the client and the captures name none, its own data says so (the Crimelords of
+  # Whitevale: "no standing exit; /c leave"), or the Protogames Academy's Exit Panel of the saucer.
+  test "a dungeon, adventure and raid with no standing exit says so: a script spawns one, or the data names /c leave" do
+    unexplained =
+      for i <- instances(),
+          i["kind"] in @from_the_start,
+          standing_exits(i) == [],
+          not accounted_for?(i),
+          do: label(i)
+
+    assert unexplained == [], "no standing exit and nothing says why: #{inspect(unexplained)}"
+  end
+
+  defp accounted_for?(i) do
+    cond do
+      exits(i) != [] -> Enum.all?(exits(i), &script_owned?/1)
+      i["slug"] in @no_standing_portal -> true
+      true -> Enum.any?(i["notes"] || [], &String.contains?(&1, "no standing exit"))
+    end
+  end
+
+  # -- the exits the map scripts put up ------------------------------------------------------------
+  #
+  # Each of these starts the instance the way its script's own test does (the world, every script the
+  # registry binds to it, a player) and drives it to the point the script spawns its exit. The unit must
+  # then stand on the position the instance data gives the exit, within @placed_within.
+
+  test "the Datascape's exit stands where the data puts it once Avatus dies" do
+    exit = script_exit(1333)
+    zone = raid_zone(1333, defeated: ["pair_alpha", "pair_beta", "pair_delta"])
+    player = player_in(zone, {618.0, -196.0, -174.0})
+
+    refute creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) != [],
+           "#{exit["creature_id"]} stands before the kill"
+
+    avatus = unit(zone, 30_505, {618.0, -196.0, -174.0}, 60.0)
+    assert avatus, "Avatus is not in the Oculus"
+    kill(zone, avatus, player)
+
+    assert eventually(
+             fn ->
+               creatures_of(zone, exit["creature_id"], vec(exit["position"]), @placed_within) !=
+                 []
+             end,
+             5_000
+           ),
+           "no exit #{exit["creature_id"]} at #{inspect(exit["position"])} after the kill: #{inspect(script_errors(zone), limit: 3)}"
+  end
+
+  test "the Genetic Archives' exit stands where the data puts it once Dreadphage Ohmna dies" do
+    exit = script_exit(1462)
+    zone = raid_zone(1462)
+    player = player_in(zone, {2793.2, -446.44, -119.62})
+
+    refute creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) != [],
+           "#{exit["creature_id"]} stands before the kill"
+
+    # the Ohmna seal: the four Malfunctioning minibosses break it
+    for {id, at} <- [
+          {56_174, {2624.7, -330.8, -376.7}},
+          {56_106, {2962.0, -330.8, -376.5}},
+          {54_935, {2624.8, -330.8, 135.0}},
+          {55_066, {2962.0, -330.8, 134.4}}
+        ] do
+      miniboss = unit(zone, id, at)
+      assert miniboss, "miniboss #{id} is not in the pit"
+      kill(zone, miniboss, player)
+    end
+
+    ohmna = unit(zone, 49_395, {2793.2, -446.44, -119.62})
+    assert ohmna, "Dreadphage Ohmna is not in the pit"
+    kill(zone, ohmna, player)
+
+    assert eventually(
+             fn ->
+               creatures_of(zone, exit["creature_id"], vec(exit["position"]), @placed_within) !=
+                 []
+             end,
+             5_000
+           ),
+           "no exit #{exit["creature_id"]} at #{inspect(exit["position"])} after the kill: #{inspect(script_errors(zone), limit: 3)}"
+  end
+
+  test "the Initialization Core's exit stands where the data puts it, and again in the boss room once the Operants die" do
+    exit = script_exit(3040)
+    zone = raid_zone(3040)
+    player = player_in(zone, {1268.2, -800.5, 845.0})
+
+    # the start's panel: the script puts it up at the data's position, from the start
+    assert eventually(
+             fn ->
+               creatures_of(zone, exit["creature_id"], vec(exit["position"]), @placed_within) !=
+                 []
+             end,
+             3_000
+           ),
+           "no exit #{exit["creature_id"]} at #{inspect(exit["position"])}: #{inspect(script_errors(zone), limit: 3)}"
+
+    for at <- [{1268.16, -800.51, 830.32}, {1227.63, -800.51, 900.47}, {1308.60, -800.51, 900.56}] do
+      operant = unit(zone, 50_472, at)
+      assert operant, "an Operant is not at #{inspect(at)}"
+      kill(zone, operant, player)
+    end
+
+    assert eventually(
+             fn ->
+               creatures_of(zone, exit["creature_id"], {1268.0, -800.5, 940.0}, @placed_within) !=
+                 []
+             end,
+             5_000
+           ),
+           "no exit #{exit["creature_id"]} in the boss room after the third Operant dies: #{inspect(script_errors(zone), limit: 3)}"
+  end
+
+  test "Redmoon Terror's exit ship stands where the data puts it, and again by Laveka's room once she dies" do
+    exit = script_exit(3032)
+    zone = raid_zone(3032)
+    player = player_in(zone, {-723.72, 186.84, -265.19})
+
+    # the ship beside the start: the script puts it up at the data's position, from the start
+    assert eventually(
+             fn ->
+               creatures_of(zone, exit["creature_id"], vec(exit["position"]), @placed_within) !=
+                 []
+             end,
+             3_000
+           ),
+           "no exit #{exit["creature_id"]} at #{inspect(exit["position"])}: #{inspect(script_errors(zone), limit: 3)}"
+
+    laveka = unit(zone, 65_997, {-723.72, 186.84, -265.19})
+    assert laveka, "Laveka the Dark-Hearted is not in her lair"
+    {:ok, :damaged, _} = damage(zone, laveka, player, 10)
+
+    fire(zone, BezgelorWorld.Scripts.RedmoonTerror, :on_signal, [
+      "boss_engaged",
+      %{"boss" => "laveka"}
+    ])
+
+    kill(zone, laveka, player)
+
+    assert eventually(
+             fn ->
+               creatures_of(zone, exit["creature_id"], {-723.7, 186.8, -225.0}, @placed_within) !=
+                 []
+             end,
+             5_000
+           ),
+           "no exit #{exit["creature_id"]} by Laveka's room after her death: #{inspect(script_errors(zone), limit: 3)}"
+  end
+
+  test "Fragment Zero's exit ship stands where the data puts it when the expedition ends" do
+    alias BezgelorWorld.Scripts.FragmentZero
+
+    exit = script_exit(3180)
+
+    zone =
+      start_zone(
+        scripts: [
+          {:map, :all, FragmentZero, nil},
+          {:public_event, [680], FragmentZero.Event, nil}
+        ]
+      )
+
+    _player = enter_sturdy(zone, connection(), position: vec(exit["position"]), id: 7_701)
+
+    assert eventually(fn -> public_events(zone)[680] end, 5_000),
+           "event 680 did not start: #{inspect(script_errors(zone), limit: 3)}"
+
+    refute creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) != [],
+           "#{exit["creature_id"]} stands before the end"
+
+    assert :ok = activity(zone, {:stop, 680, :success})
+
+    assert eventually(
+             fn ->
+               creatures_of(zone, exit["creature_id"], vec(exit["position"]), @placed_within) !=
+                 []
+             end,
+             10_000
+           ),
+           "no exit #{exit["creature_id"]} at #{inspect(exit["position"])} after the end: #{inspect(script_errors(zone), limit: 3)}"
+  end
+
+  defp script_exit(world_id) do
+    i = BezgelorData.Instances.for_world(world_id)
+    assert i, "no instance on world #{world_id}"
+    assert [exit] = exits(i), "#{label(i)} names #{length(exits(i))} exits, not one"
+    assert exit["creature_id"] == Map.fetch!(@script_driven, world_id)
+    exit
+  end
+
+  # A raid instance with every script the registry binds to its world (the map's and every creature's), as
+  # the raid's own test starts it; `defeated:` saves encounters, so the raid opens where the test needs it.
+  defp raid_zone(world_id, opts \\ []) do
+    scripts =
+      for b <- Registry.all(),
+          b.type in [:creature, :map],
+          b.type == :creature or b.id == world_id do
+        {b.type, [b.id], b.module, b.args}
+      end
+
+    start_zone(
+      world_id: world_id,
+      instance_id: 760_000 + System.unique_integer([:positive]),
+      instance: %{
+        kind: :raid,
+        owner: nil,
+        difficulty: 1,
+        defeated: Keyword.get(opts, :defeated, [])
+      },
+      scripts: scripts
+    )
+  end
+
+  defp player_in(zone, position, id \\ 7_701) do
+    guid = enter(zone, connection(), position: position, id: id, character: [level: 50])
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: 10_000_000, max_health: 10_000_000})
+    guid
+  end
+
+  defp unit(zone, creature_id, at, range \\ 30.0) do
+    eventually(
+      fn ->
+        case creatures_of(zone, creature_id, at, range) |> Enum.filter(&(&1.ai.state != :dead)) do
+          [c | _] -> c.entity.guid
+          _ -> nil
+        end
+      end,
+      3_000
+    )
+  end
+
+  defp kill(zone, guid, killer) do
+    assert {:ok, result, _} =
+             damage(zone, guid, killer, Instance.get_creature(zone, guid).entity.health + 1)
+
+    assert result == :killed, "#{guid} was #{result}, not killed"
+  end
+
+  defp fire(zone, module, hook, args) do
+    id = Enum.find_value(script_list(zone), &if(&1.module == module, do: &1.id))
+    assert id, "no #{inspect(module)} script in the zone: #{inspect(script_list(zone), limit: 3)}"
+    Instance.scripts(zone, {:trigger, id, hook, args})
   end
 end
