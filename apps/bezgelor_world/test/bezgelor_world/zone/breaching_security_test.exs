@@ -103,9 +103,10 @@ defmodule BezgelorWorld.Zone.BreachingSecurityTest do
 
     open_event_panel_step(zone)
 
-    # The event's own panel would stand 0.05 m from the quest's: the zone keeps one.
+    # The event's own panel would stand 0.05 m from the quest's: the zone keeps the one panel, which is both the
+    # quest's panel and the event's objective 980 unit, so one use of it counts for both.
     assert [panel] = panels_at(zone)
-    assert [%{entity: %{creature_id: @panel}}] = panels_at(zone)
+    assert panel.entity.creature_id == @panel
 
     Instance.player_moved(zone, guid, @at_panel, {0.0, 0.0, 0.0})
     Instance.activate_unit(zone, guid, panel.entity.guid, :cast, 1)
