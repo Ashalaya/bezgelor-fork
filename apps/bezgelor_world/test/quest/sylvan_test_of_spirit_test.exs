@@ -232,6 +232,29 @@ defmodule BezgelorWorld.Quest.SylvanTestOfSpiritTest do
       assert eventually(fn -> @vind_form not in auras(zone, guid) end, 2_000),
              "the form goes with the quest"
     end
+
+    # The client check of the 1.2.4 candidate (vm1 log): the three buttons of the vind bar arrived as
+    # ClientGameCommand with set 0 and index 0, 1, 2, and nothing came of them. The bar is shown in the
+    # floating slot (7); the client numbers the press 0, the vehicle slot, which no bar holds here. A
+    # press of a slot nothing shows is read against the floating bar.
+    test "a button press the client numbers set 0 casts the vind bar's spell",
+         %{id: id, zone: zone, guid: guid} do
+      Instance.quest_objective(zone, guid, 3, 33_221)
+      assert eventually(fn -> @vind_form in auras(zone, guid) end, 4_000)
+      collect_packets(300)
+
+      assert :cast ==
+               Instance.bar_button(zone, guid, %{
+                 set: 0,
+                 index: 0,
+                 target: guid,
+                 position: nil,
+                 client_cast_id: 1_017
+               })
+
+      assert eventually(fn -> Enum.at(quest(id)[:objectives], 1) == 1 end, 5_000),
+             "Sense from a set-0 press does the Sense step"
+    end
   end
 
   describe "an Exile holding the quest with the three digs left" do
