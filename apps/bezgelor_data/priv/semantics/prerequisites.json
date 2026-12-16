@@ -3302,7 +3302,7 @@
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
    ],
-   "next_experiment": "Run the client's type 16 function under the oracle with a unit placed just inside and just outside a sampled row's WorldLocation2 radius, and in another world: the three answers settle the float compare and the world check."
+   "next_experiment": "Run the client's type 16 function under the oracle with a unit placed just inside and just outside a sampled row's `value` metres of its WorldLocation2, and in another world: the three answers settle the float compare and the world check."
   },
   "160": {
    "consumers": [],
@@ -4522,7 +4522,7 @@
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
    ],
-   "next_experiment": "A retail capture of a pet flair being unlocked, replayed through the client's type 190 function, would settle whether the condition reads the player's flair count or the row's unlockBitIndex01."
+   "next_experiment": "A retail capture of a pet flair being unlocked, replayed through the client's type 190 function, would settle how the player's flair count is compared with the value the row's unlockBitIndex01 gives (1 or 2)."
   },
   "191": {
    "consumers": [],
@@ -5598,7 +5598,7 @@
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
    ],
-   "next_experiment": "Run the client's type 215 function under the oracle with the unit's shield at 0, `value` and its maximum, since 34 rows compare > and >=: the boundaries settle the float compare."
+   "next_experiment": "Run the client's type 215 function under the oracle with the unit's shield at 0, `value` and its maximum: all 34 conditions use one of the four ordering comparisons, so the boundaries settle the float compare in both directions."
   },
   "216": {
    "consumers": [],
