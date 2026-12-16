@@ -6086,7 +6086,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   or terrain gives that floor. "An Eerie Eldan Glow" (6881, 2026-12-16, GitHub 2357, report 2822) is one more: its
   kill objective 12614 (the Recombinated Canimid, 32986) stood round the quest giver 32509, 207 m above the Prototype
   Recombination Wing, and stands at the first location of QuestDirection 128, WorldLocation2 26012 in the wing
-  (WorldZone 407), 15 m from the Recombination Prototype Controls (32833) the step before it activates. The same rule
+  (WorldZone 407), 30 m from the Recombination Prototype Controls (32833) the step before it activates. The same rule
   for every marker-less objective of levels 1-30 would move the units of five more quests (5111, 5694, 6641, 8833 and
   8834; 3770, 9092 and 9143 would change only their labels): not done without a review of each. Any other objective
   without a marker places its creatures **around the quest giver** (ring of 20 units; labelled guess), only

@@ -155,7 +155,7 @@ DIRECTION_OBJECTIVES = {
     # "An Eerie Eldan Glow" (6881, level 11, Ellevar; GitHub 2357, report 2822): "Kill the $m(creature=32986) in the
     # Bio-Mech AH47 Complex". The kill target, the Recombinated Canimid (32986), stood round the quest giver 32509, 207 m
     # above the Prototype Recombination Wing; QuestDirection 128's first entry, WorldLocation2 26012, is inside the wing
-    # (WorldZone 407), 15 m from the Recombination Prototype Controls (32833) the step before it activates, and report
+    # (WorldZone 407), 30 m from the Recombination Prototype Controls (32833) the step before it activates, and report
     # 2822 was filed on the wing's floor.
     12614: 'An Eerie Eldan Glow (6881): the Recombinated Canimid in the Recombination Wing',
     # "Advanced Science" (6640, level 13, Ellevar; GitHub 1023, reports 1226, 1227, 1229): the Eldan Tech and Ikthian
