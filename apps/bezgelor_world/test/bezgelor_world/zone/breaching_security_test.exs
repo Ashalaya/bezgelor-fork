@@ -4,6 +4,10 @@ defmodule BezgelorWorld.Zone.BreachingSecurityTest do
   Control Panel (7778), eliminate the Purifiers (6883: one of Purifier Mark I 21009 and Mark II 21571), use the panel
   again (7779). Two players reported that the enemies do not appear in Annihilator Control Room 14A, or stand outside
   at Exo-Site 14 (reports 1701 and 2429): the units stood at the objectives' map marker, the surface end of the shaft.
+
+  Report 2824 (issue #2358): with the open-world event "Security Avatar Shutdown (Algoroc)" (245) running, the last
+  step could not be done at all. The event spawns a unit of the same Avatar Control Panel on the room's own, where the
+  quest's panel stands (0.05 m apart), and the client draws the two on top of each other.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -12,6 +16,9 @@ defmodule BezgelorWorld.Zone.BreachingSecurityTest do
   alias BezgelorWorld.Script.Registry
 
   @quest 4828
+  # "Security Avatar Shutdown (Algoroc)": starts when a player comes within 100 m of the control room.
+  @event 245
+  @event_panel_objective 980
   @panel 22_115
   @purifiers [21_009, 21_571]
   # Relentless Strikes (Spell4Base).
@@ -69,6 +76,45 @@ defmodule BezgelorWorld.Zone.BreachingSecurityTest do
     Instance.player_moved(zone, guid, @at_panel, {0.0, 0.0, 0.0})
     [panel] = creatures_of(zone, @panel, @at_panel, 10.0)
     Instance.activate_unit(zone, guid, panel.entity.guid, :cast, 1)
+  end
+
+  defp panels_at(zone), do: creatures_of(zone, @panel, @at_panel, 10.0)
+
+  defp event(zone), do: public_events(zone)[@event]
+
+  # The event's steps before the panel's: 978 and 979 (the Purifiers), 4681 and 4682 (the room's listens).
+  defp open_event_panel_step(zone) do
+    for objective <- [978, 979, 4_681, 4_682] do
+      Instance.activity(zone, {:advance, @event, objective, 1})
+      assert eventually(fn -> event(zone).objectives[objective] == 1 end, 4_000)
+    end
+
+    assert eventually(fn -> event(zone).objectives[@event_panel_objective] == 0 end, 4_000)
+  end
+
+  test "while the event runs, one panel stands in the room and its use counts for the quest too",
+       %{id: id, zone: zone} do
+    # 7779 is the step the report could not finish: the player has used the panel once and killed a Purifier.
+    accept(id, [1, 1, 0])
+    guid = join(zone, id, @at_panel)
+
+    assert eventually(fn -> match?(%{status: :active}, event(zone)) end, 15_000),
+           "the event did not start: #{inspect(event(zone))}"
+
+    open_event_panel_step(zone)
+
+    # The event's own panel would stand 0.05 m from the quest's: the zone keeps one.
+    assert [panel] = panels_at(zone)
+    assert [%{entity: %{creature_id: @panel}}] = panels_at(zone)
+
+    Instance.player_moved(zone, guid, @at_panel, {0.0, 0.0, 0.0})
+    Instance.activate_unit(zone, guid, panel.entity.guid, :cast, 1)
+
+    assert eventually(fn -> quest(id).objectives == [1, 1, 1] end, 8_000),
+           "the panel did not count for the quest: #{inspect(quest(id))}"
+
+    assert eventually(fn -> event(zone).objectives[@event_panel_objective] == 1 end, 4_000),
+           "the panel did not count for the event: #{inspect(event(zone))}"
   end
 
   test "the Purifiers are in the control room the player is sent to, none at the top of the shaft",
