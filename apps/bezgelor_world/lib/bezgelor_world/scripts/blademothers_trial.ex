@@ -47,9 +47,6 @@ defmodule BezgelorWorld.Scripts.BlademothersTrial do
   @doc false
   def sites, do: [%{world: 22, area_id: 2555, position: @site}]
 
-  @doc false
-  def waves, do: @waves
-
   @impl true
   def on_load(_ctx), do: {[{:timer, :check, @check_ms}], nil}
 
