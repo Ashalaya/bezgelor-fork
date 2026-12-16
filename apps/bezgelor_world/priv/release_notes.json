@@ -2,7 +2,7 @@
   {
     "version": "1.2.4",
     "date": "2026-12-16",
-    "title": "Swimming breath, cross-faction guilds and whispers, garden plots, Protogames Academy at retail strength, and 122 quest, class and world fixes",
+    "title": "Swimming breath, cross-faction guilds and whispers, garden plots, Protogames Academy at retail strength, and 117 quest, class and world fixes",
     "new": [
       {
         "text": "Garden plugs now give plantable ground: sow a seed and it grows through sprouting and adolescent stages before it can be harvested.",
@@ -118,7 +118,7 @@
         "credit": "Community contribution"
       },
       {
-        "text": "The Path vendor now checks the required Path level, AMP and ability tier items grant and save their bonus points correctly, and your wallet can hold more than 140 Elder Gems.",
+        "text": "The Path vendor now checks the required Path level, and your wallet can hold more than 140 Elder Gems.",
         "group": "Everyone",
         "credit": "Community contribution"
       },
@@ -241,11 +241,6 @@
         "credit": "Reported by players, community contribution"
       },
       {
-        "text": "Show and Tell: Mesmer Radu's illusions appear by the captured airman, the captured buzzbing follows you back on its leash, and the interrogation plays out as it did in the original game.",
-        "group": "Quests",
-        "credit": "Reported by players, community contribution"
-      },
-      {
         "text": "Opening Doors now guides you through the Genesis Chamber and awards credit at Drusera’s rescue before returning you to your starting portal.",
         "group": "Quests",
         "credit": "Reported by players, community contribution"
@@ -327,11 +322,6 @@
       },
       {
         "text": "Sylvan Test of Spirit: speaking to Consort Yaenna now turns you into a vind with its Tracking Sense and Dig abilities, and the scent trail runs toward the place to dig.",
-        "group": "Quests",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "Sylvan Test of Heart: Primal Life Energy now appears by the Elder Wisdom Tree. Jump through it, then carry it to the roots before it fades.",
         "group": "Quests",
         "credit": "Reported by players"
       },
@@ -540,11 +530,6 @@
         "credit": "Reported by players"
       },
       {
-        "text": "Storm the Gates: the rocket bike's rockets now destroy the Murgh huts, and a player who leaves the bike can take it again at Skywatch.",
-        "group": "Quests",
-        "credit": "Reported by players"
-      },
-      {
         "text": "Faction merchants such as Merchant Holdster in Algoroc, Fenan Sunstrider in Whitevale and Melri Gladewalker in Celestion now open their shop. Until their retail stock is added they sell a provisional list.",
         "group": "World",
         "credit": "Community contribution"
@@ -563,11 +548,6 @@
         "text": "The rock doors of Witchrock Passage and Bloodtalon Perch in Deradune open with their switches.",
         "group": "World",
         "credit": "Reported by players, community contribution"
-      },
-      {
-        "text": "Outpost M-13 can be played from start to finish again: the bridge door opens, marauders steal the Accelerite Shards, Rorgh and the Hive Queen use their retail abilities, and the expedition's quest completes when the run is won.",
-        "group": "World",
-        "credit": "Community contribution"
       },
       {
         "text": "Challenges start and run the way they did in the original game: most start with the first creature you defeat or object you use for them, those tied to a place start when you get there, and each has its own time limit instead of 5 minutes.",
@@ -651,11 +631,6 @@
       },
       {
         "text": "The Scientist experimentation puzzle now shows four real choices and can be solved.",
-        "group": "Paths",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "Scientists can now select and scan the Hoogle Totems around Woodhaven, the Darkloam Totems in Darkloam Hollow and other scan targets that could not be targeted. Moodie Mojo now counts only Darkloam Totems, not drums, masks or corpses.",
         "group": "Paths",
         "credit": "Reported by players"
       },

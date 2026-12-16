@@ -5,7 +5,7 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
-## 2026-12-16: 1.2.4: Swimming breath, cross-faction guilds and whispers, garden plots, Protogames Academy at retail strength, and 122 quest, class and world fixes
+## 2026-12-16: 1.2.4: Swimming breath, cross-faction guilds and whispers, garden plots, Protogames Academy at retail strength, and 117 quest, class and world fixes
 
 ### ✨ New Features
 
@@ -55,7 +55,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Each action set now uses its own AMPs and eligible abilities, and learned, Path and Gadget slots stay consistent when you change builds, maps or Paths. (Community contribution)
 - Abilities now check their casting requirements, including a hit of yours landing in the last 5 seconds, Engineers can replace a bot with another rank of the same summon, and shielded enemy hits put players in combat in battlegrounds. (Community contribution)
 - Administrator level changes now keep your saved build choices while using the abilities and ranks your current level allows, with eligible choices returning as you regain levels. (Community contribution)
-- The Path vendor now checks the required Path level, AMP and ability tier items grant and save their bonus points correctly, and your wallet can hold more than 140 Elder Gems. (Community contribution)
+- The Path vendor now checks the required Path level, and your wallet can hold more than 140 Elder Gems. (Community contribution)
 - Cooldowns and spent charges now carry across ability changes and travel, and held abilities keep their selected cast until released or interrupted. (Community contribution)
 - Engineer Volatility and Esper Psi now decay at the intended time, revival restores Focus, and temporary shield-capacity changes update how much shield you can gain and keep. (Community contribution)
 - Overlapping absorbs keep their own protection, and delayed damage and its healing use the defenses active when the hit lands and stop when the target is no longer an opponent. (Community contribution)
@@ -89,7 +89,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 - More quest steps that ask you to collect something now count when you kill or use what gives it, among them Lucido's Last Nap, Refrigerator Raiders and Scrolls of Flamedancer Lore. (Community contribution, with thanks to Jabbithole)
 - Horizon: assembling the materials raises the construction in their place, and about five seconds later the teleporter stands there, without your having to move. (Reported by players, community contribution)
-- Show and Tell: Mesmer Radu's illusions appear by the captured airman, the captured buzzbing follows you back on its leash, and the interrogation plays out as it did in the original game. (Reported by players, community contribution)
 - Opening Doors now guides you through the Genesis Chamber and awards credit at Drusera’s rescue before returning you to your starting portal. (Reported by players, community contribution)
 - In Our Sights: the targeting flare can now mark the Stormwing Catapults. (Reported by players, community contribution)
 - The Calmwater Ritual: the three Calmwater Lightningchanters now stand in Calmwater Commune and accept the ritual scales. (Reported by players)
@@ -107,7 +106,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Better, Faster, Stronger: walking up to the Webwood Queen now completes Find the Webwood Queen, so you no longer have to defeat her to finish the quest. (Reported by players)
 - Fragment Zero on veteran: Skeech you kill now count toward Eliminate Skeech. (Reported by players)
 - Sylvan Test of Spirit: speaking to Consort Yaenna now turns you into a vind with its Tracking Sense and Dig abilities, and the scent trail runs toward the place to dig. (Reported by players)
-- Sylvan Test of Heart: Primal Life Energy now appears by the Elder Wisdom Tree. Jump through it, then carry it to the roots before it fades. (Reported by players)
 - Wigwalli Treasure now shows a proximity meter that fills as you near a buried Wigwalli Shiny, and a Dig for Treasure button close by to dig it up. (Reported by players)
 - Toxin Feeders and Neurotoxin Samples in Whitevale now progress only from the Toxic Fraz and Toxic Frizlets at the cave, not from the Blackfrost units elsewhere. (Reported by players)
 - Where Have All the Groomsmen Gone?: "Find the wedding party caravan" now completes when you arrive at the caravan.
@@ -149,7 +147,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Icemaw Cavern: the Pure Loftite Veins for Protostar Pure Loftite Survey now stand inside the cavern instead of blocking its entrance, and killing yetis advances the Cavern Clearing challenge. (Reported by players)
 - Soulrot Survivor: Adventurer Kiyai now waits on the Ulgar Skybridge in Kel Ulgar, where the quest sends you to hand it in. (Reported by players)
 - Burn the Vermin Out: the four turret locations now stand in front of the buildings of Sunderstone Hold, where they can be found and used. (Reported by players)
-- Storm the Gates: the rocket bike's rockets now destroy the Murgh huts, and a player who leaves the bike can take it again at Skywatch. (Reported by players)
 
 **World**
 
@@ -157,7 +154,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - They Came from Fragment Zero! is closer to the original: Bone Traps at the ambush, security beams, a visible space helmet, objective rings, and creatures, eggs and Captain Hugo's escape where players saw them. (Community contribution)
 - Celestial Lilies in Celestion can be gathered and award Celestial Tender. (Reported by players, community contribution)
 - The rock doors of Witchrock Passage and Bloodtalon Perch in Deradune open with their switches. (Reported by players, community contribution)
-- Outpost M-13 can be played from start to finish again: the bridge door opens, marauders steal the Accelerite Shards, Rorgh and the Hive Queen use their retail abilities, and the expedition's quest completes when the run is won. (Community contribution)
 - Challenges start and run the way they did in the original game: most start with the first creature you defeat or object you use for them, those tied to a place start when you get there, and each has its own time limit instead of 5 minutes. (Reported by players, community contribution)
 - The Strainpods at Vitara's Refuge in Wilderrun now explode when you step onto them. (Reported by players, community contribution)
 - The Strain Mines of the Boiling Cauldron in Grimvault go off when a player comes near. (Reported by players, community contribution)
@@ -181,7 +177,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 - The Settler's Campfire now appears where it is placed. (Reported by players)
 - The Scientist experimentation puzzle now shows four real choices and can be solved. (Reported by players)
-- Scientists can now select and scan the Hoogle Totems around Woodhaven, the Darkloam Totems in Darkloam Hollow and other scan targets that could not be targeted. Moodie Mojo now counts only Darkloam Totems, not drums, masks or corpses. (Reported by players)
 
 **Settler**
 
