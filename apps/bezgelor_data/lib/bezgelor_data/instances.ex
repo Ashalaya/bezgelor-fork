@@ -179,7 +179,6 @@ defmodule BezgelorData.Instances do
         # A unit drawn in place of a world prop of the map (ServerEntityCreate's ActivePropId),
         # and a door that stands open from the start.
         active_prop_id: s["active_prop_id"],
-        keep_height: s["keep_height"] == true,
         open: s["open"] == true,
         # (the StandState the unit is created in: an animated prop's look, 3 State0, 4 State1, 5 State2)
         stand_state: s["stand_state"],

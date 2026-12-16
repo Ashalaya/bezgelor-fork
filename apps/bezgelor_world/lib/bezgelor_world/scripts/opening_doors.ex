@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Scripts.OpeningDoors do
   alias BezgelorWorld.Lore.Datacubes
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Scripts.OpeningDoors.{Contest, Controls, Elements, FireWarnings, Hazards}
-  alias BezgelorWorld.{Progress, PublicEvent, Teleporters}
+  alias BezgelorWorld.{Progress, PublicEvent}
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Script.Context
 
@@ -160,7 +160,7 @@ defmodule BezgelorWorld.Scripts.OpeningDoors do
 
   # Keep the location fallback when the client event data needed by the script is unavailable.
   def scripted_objective?(id) when id in @discover_objectives,
-    do: Teleporters.enabled?() and event_template() != nil
+    do: event_template() != nil
 
   def scripted_objective?(_id), do: false
 
@@ -351,7 +351,6 @@ defmodule BezgelorWorld.Scripts.OpeningDoors do
     with %{kind: :micro} <- Context.instance(ctx),
          false <- Map.has_key?(runs, guid),
          true <- quest_active?(ctx, guid),
-         true <- Teleporters.enabled?(),
          %{} = template <- event_template() do
       {event, _} = PublicEvent.new(template, @event_definition, Context.now(ctx))
       participant = %{player | class: player.class || 0, path: player.path || 0}
