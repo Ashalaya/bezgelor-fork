@@ -223,7 +223,7 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
           length(worlds) > 1,
           do: i
 
-    assert Enum.map(split, & &1["world_id"]) |> Enum.sort() == [1232, 1319, 3094, 3180, 3406]
+    assert split |> Enum.map(& &1["world_id"]) |> Enum.sort() == [1232, 1319, 3094, 3180, 3406]
 
     wrong =
       for i <- split,
@@ -235,8 +235,11 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     assert wrong == [], "sent to the other faction's continent: #{inspect(wrong)}"
 
     # The Supermall's two teleporters: Illium (68653) and Thayd (68654).
-    assert %{world_id: 22, position: {-3497.18, -884.964, -991.757}} = Instances.default_return(3094, %{faction_id: 166})
-    assert %{world_id: 51, position: {3717.78, -834.297, -1650.86}} = Instances.default_return(3094, %{faction_id: 167})
+    assert %{world_id: 22, position: {-3497.18, -884.964, -991.757}} =
+             Instances.default_return(3094, %{faction_id: 166})
+
+    assert %{world_id: 51, position: {3717.78, -834.297, -1650.86}} =
+             Instances.default_return(3094, %{faction_id: 167})
   end
 
   # An adventure a group joins through the group finder has no portal in the open world for the way back to
