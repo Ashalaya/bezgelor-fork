@@ -4833,9 +4833,10 @@ defmodule BezgelorWorld.Zone.Instance do
     if Map.has_key?(state.player_info, target) do
       heal_player(state, target, amount, guid)
     else
-      # A friendly creature (the Combat Training Room's M.A.C.).
+      # A friendly creature (the Combat Training Room's M.A.C.), and a unit an objective's text
+      # says to heal (Infestation's contaminated shiphands, objective 231): it lands and counts.
       {_health, creatures} = Creatures.heal(state.zone_creatures, target, amount)
-      %{state | zone_creatures: creatures}
+      healed_unit(%{state | zone_creatures: creatures}, guid, target, amount)
     end
   end
 
@@ -5293,6 +5294,28 @@ defmodule BezgelorWorld.Zone.Instance do
        result,
        &script_effect/2
      )}
+  end
+
+  # A heal that landed on a creature: the activity objectives whose text says what heals it count
+  # it, once per player per unit (`record_event_unit/5`, as a use of a unit does).
+  defp healed_unit(state, guid, unit_id, amount) do
+    with true <- is_integer(guid),
+         %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <-
+           state.zone_creatures.creatures[unit_id],
+         {key, period} when not is_nil(key) <- unit_key(state, unit_id, creature_id) do
+      counted = event_unit_objectives(state, guid, key)
+      state = ActivityHooks.healed(state, guid, unit_id, amount, &script_effect/2, counted)
+
+      record_event_unit(
+        state,
+        guid,
+        ActivityHooks.healing(state, creature_id) -- counted,
+        key,
+        period
+      )
+    else
+      _ -> ActivityHooks.healed(state, guid, unit_id, amount, &script_effect/2)
+    end
   end
 
   # A gathering node is not tagged: whoever breaks it gathers it (Zone.Harvest.destroyed/3).

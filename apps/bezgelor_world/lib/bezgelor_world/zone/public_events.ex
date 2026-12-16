@@ -223,6 +223,51 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       else: {state, {:error, :not_active}}
   end
 
+  @doc """
+  A player's heal of `unit_id` by `amount` (the zone's heal path, `Zone.Instance`): the healed
+  stat of every active event, and the objectives whose text says what heals that unit
+  (Infestation's 231, "Use medicine to heal $m(creature=23837)"). The objectives in `except` are
+  not advanced again: the unit already counted for them for this player (`Zone.Instance`).
+  """
+  def creature_healed(state, guid, unit_id, amount, effect, except \\ []) do
+    pe = get(state)
+
+    with true <- map_size(pe.events) > 0,
+         true <- is_integer(guid) do
+      creature_id =
+        case state.zone_creatures.creatures[unit_id] do
+          %{entity: %{creature_id: cid}} when is_integer(cid) -> cid
+          _ -> nil
+        end
+
+      objectives = for id <- except, is_integer(id), do: id
+
+      Enum.reduce(Map.keys(pe.events), state, fn id, state ->
+        with_event(state, id, effect, fn e, now ->
+          PublicEvent.healed(e, guid, amount, creature_id, now, objectives)
+        end)
+      end)
+    else
+      _ -> state
+    end
+  end
+
+  @doc """
+  The objectives of the running events a heal of a unit of `creature_id` would advance (their ids),
+  as `creature_healed/6` takes its `except`.
+  """
+  @spec healing(map(), non_neg_integer()) :: [non_neg_integer()]
+  def healing(state, creature_id) when is_integer(creature_id) do
+    events = get(state).events
+
+    for {event_id, id} <- BezgelorData.PublicEvents.heal_objectives(creature_id),
+        {^event_id, event} <- events,
+        %{status: :active} <- [event.objectives[id]],
+        do: id
+  end
+
+  def healing(_state, _creature_id), do: []
+
   defp with_event(state, id, effect, fun) do
     case get(state).events[id] do
       nil ->

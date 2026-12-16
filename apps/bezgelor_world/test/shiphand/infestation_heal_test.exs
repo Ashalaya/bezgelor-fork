@@ -5,8 +5,9 @@ defmodule BezgelorWorld.Shiphand.InfestationHealTest do
   faction 843, level 19). PublicEventObjective 231, optional and for the medal, is the mission's healing objective:
   "Use medicine to heal $m(creature=23837)", four of them.
 
-  A unit there to be healed stands wounded, so a heal has something to restore, and the first player heal that lands
-  on it counts it for the objective: four shiphands healed count four, and a second heal of one counts nothing more.
+  A contaminated shiphand spawns wounded (a quarter of its health, designed: docs/design/designed-values.md, "Wounded
+  quest units"), so a heal has something to restore, and the first player heal that lands on it counts it for the
+  objective: four shiphands healed count four, and a second heal of one counts nothing more.
   """
   use BezgelorWorld.ScriptCase, async: false
   import BezgelorWorld.ShiphandHelpers
@@ -77,16 +78,6 @@ defmodule BezgelorWorld.Shiphand.InfestationHealTest do
            "the heal did not reach the shiphand: #{before} health before and after"
   end
 
-  # A shiphand is wounded by hand (the event's own health today), so that a heal has something to restore.
-  defp wound!(zone, guid),
-    do:
-      :ok =
-        Instance.update_creature(
-          zone,
-          guid,
-          &put_in(&1.entity.health, div(&1.entity.max_health, 4))
-        )
-
   test "a contaminated shiphand stands wounded, and a player's heal restores it" do
     {zone, player} = reach_phase_three()
     [shiphand | _] = shiphands(zone)
@@ -114,7 +105,6 @@ defmodule BezgelorWorld.Shiphand.InfestationHealTest do
     |> Enum.map(& &1.entity.guid)
     |> Enum.with_index(1)
     |> Enum.each(fn {guid, cast_id} ->
-      wound!(zone, guid)
       heal!(zone, player, guid, cast_id)
 
       assert eventually(fn -> objective(zone, @event, 231).count == cast_id end, 5_000),
@@ -125,7 +115,6 @@ defmodule BezgelorWorld.Shiphand.InfestationHealTest do
 
     # The same shiphand healed again: it already counted.
     [first | _] = shiphands(zone)
-    wound!(zone, first.entity.guid)
     heal!(zone, player, first.entity.guid, 5)
     Process.sleep(500)
     assert objective(zone, @event, 231).count == 4, "a shiphand counted twice"

@@ -2316,9 +2316,13 @@ defmodule BezgelorWorld.Zone.Creatures do
         max_health = if max_health > 0, do: max_health, else: template.max_health
         # A gathering node has the health captured with it.
         max_health = node_health(spawn_def) || max_health
-        # A unit there to be healed (A Healing Hand's Injured Radiant Guards) stands wounded.
+        # A unit there to be healed (A Healing Hand's Injured Radiant Guards) stands wounded; so does
+        # a public event's unit its objective's text says to heal (Infestation's shiphands).
         wounded_health =
           BezgelorWorld.Zone.WoundedUnits.health(creature_id, max_health, spawn_def)
+
+        heal_target_health =
+          BezgelorWorld.Zone.WoundedUnits.heal_target_health(creature_id, max_health, spawn_def)
 
         entity = %Entity{
           guid: guid,
@@ -2333,7 +2337,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           position: position,
           rotation: spawn_rotation(spawn_def[:rotation]),
           creature_id: creature_id,
-          health: wounded_health || max_health,
+          health: wounded_health || heal_target_health || max_health,
           max_health: max_health
         }
 
@@ -2352,6 +2356,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           incarnation: System.unique_integer([:positive, :monotonic]),
           respawn_timer: nil,
           wounded_health: wounded_health,
+          heal_target_health: heal_target_health,
           spawn_def:
             spawn_def
             |> Map.put(:vendor, vendor?(creature_id))

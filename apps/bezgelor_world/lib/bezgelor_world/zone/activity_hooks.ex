@@ -92,6 +92,20 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
       else: objectives
   end
 
+  @doc """
+  A player healed a creature: the objectives whose text says what heals it count it (Infestation's
+  231, "Use medicine to heal $m(creature=23837)"). The objectives in `except` are not advanced
+  again: the unit already counted for them for this player (`Zone.Instance`).
+  """
+  def healed(state, guid, unit_id, amount, effect, except \\ []),
+    do: PublicEvents.creature_healed(state, guid, unit_id, amount, effect, except)
+
+  @doc """
+  The objectives of the running events a heal of a unit of `creature_id` would advance (their ids),
+  as `healed/6` takes its `except`.
+  """
+  def healing(state, creature_id), do: PublicEvents.healing(state, creature_id)
+
   @doc "A player lost health from a hit."
   def player_damaged(state, guid, :falling, effect),
     do: PlayerChallenges.fall_damaged(state, guid, effect)
