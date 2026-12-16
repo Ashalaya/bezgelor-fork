@@ -22,6 +22,12 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
   @flitterfly_chaser 410
   # Falkrin War Banners (Deradune): flag 0x04, its indicator 43992 (radius 200) is its start place.
   @war_banners 309
+  @banners_inside {-4508.5, -857.4, -1823.5}
+  @banners_outside {-4108.5, -857.4, -1823.5}
+  @deradune [583, 483]
+  # A zone outside the challenge's area.
+  @elsewhere [3030]
+  @skeech_slayer 336
   @mollusk 26_462
 
   # Mondo's Beachhead (report 679), far from both challenges' places.
@@ -126,6 +132,66 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
              &match?({:send, %{result: :activate, challenge_id: @pilfering_pearls}}, &1)
            )
   end
+
+  # Report 2533: Skeech Slayer (336, Combat, flags 0, area WorldZone 1346 Engineering Sublevel Theta, indicator
+  # WorldLocation2 43705 of radius 76) started again at each switch of the server's zone near the deck. It has
+  # no flag 0x04, so it starts on its first kill, not on a walk in.
+  test "Skeech Slayer starts on its first kill, not on walking into its indicator's circle" do
+    now = System.system_time(:millisecond)
+    {s, _} = Challenge.unlock(%Challenge{}, @skeech_slayer, 0)
+    ctx = %{position: {-1868.7, -964.6, -6243.5}, zones: [1346, 1306, 1304], world_id: 1387}
+
+    # 147 m from the circle's centre, then inside it.
+    {s, _} = Challenge.arrived(s, now, %{ctx | position: {-1868.2, -978.0, -6400.0}})
+    {s, out} = Challenge.arrived(s, now + 1_000, ctx)
+    refute Challenge.active?(s, @skeech_slayer)
+    assert out == []
+
+    skeech = hd(BezgelorData.Paths.target_group_creatures(Challenge.info(@skeech_slayer).target))
+    kill = {:kill, skeech, Challenge.creature_groups(skeech)}
+    {s, _} = Challenge.event(s, kill, now + 2_000, ctx)
+    assert s.active[@skeech_slayer].count == 1
+  end
+
+  # The same report's rule, on a challenge that starts at its start place: the position alone says whether the
+  # player is inside, so a switch of the server's zone while they stay inside is not a walk in.
+  test "a zone switch while the player stays inside the start place is not a walk in" do
+    now = System.system_time(:millisecond)
+    {s, _} = Challenge.unlock(%Challenge{}, @war_banners, 0)
+
+    # Walked in while the server's zone is another one: outside the challenge's area, no start.
+    {s, _} = Challenge.arrived(s, now, banners(@banners_outside, @deradune))
+    {s, _} = Challenge.arrived(s, now + 1_000, banners(@banners_inside, @elsewhere))
+    {s, _} = Challenge.arrived(s, now + 2_000, banners(@banners_inside, @elsewhere))
+    refute Challenge.active?(s, @war_banners)
+
+    # The zone switches to the challenge's area and back: the player has not walked in again.
+    {s, out} = Challenge.arrived(s, now + 3_000, banners(@banners_inside, @deradune))
+    refute Challenge.active?(s, @war_banners)
+    assert out == []
+    {s, _} = Challenge.arrived(s, now + 4_000, banners(@banners_inside, @elsewhere))
+    {s, _} = Challenge.arrived(s, now + 5_000, banners(@banners_inside, @deradune))
+    refute Challenge.active?(s, @war_banners)
+
+    # Out of the place and back in, inside the area: a walk in, it starts.
+    {s, _} = Challenge.arrived(s, now + 6_000, banners(@banners_outside, @deradune))
+    {s, _} = Challenge.arrived(s, now + 7_000, banners(@banners_inside, @deradune))
+    assert Challenge.active?(s, @war_banners)
+  end
+
+  test "a walk in whose zone change comes one check after the move still starts the challenge" do
+    now = System.system_time(:millisecond)
+    {s, _} = Challenge.unlock(%Challenge{}, @war_banners, 0)
+
+    {s, _} = Challenge.arrived(s, now, banners(@banners_outside, @elsewhere))
+    # The move is seen before the zone change that comes with it.
+    {s, _} = Challenge.arrived(s, now + 1_000, banners(@banners_inside, @elsewhere))
+    refute Challenge.active?(s, @war_banners)
+    {s, _} = Challenge.arrived(s, now + 2_000, banners(@banners_inside, @deradune))
+    assert Challenge.active?(s, @war_banners)
+  end
+
+  defp banners(position, zones), do: %{position: position, zones: zones}
 
   defp unlocked?(zone, player, id) do
     case activity(zone, {:player_challenges, player}) do
