@@ -42,6 +42,11 @@ defmodule BezgelorWorld.Quest.Abilities do
   ("Indigenous Mapping" 6963: Spell4 36553 "Release Mapjabbit", one row per place, InSubZone on
   the caster). Read from the tables; the two quests of this shape are 6963 and 6966.
 
+  A fourth: a SpellSuccess objective that names no spell (`data` 0), advanced by the QuestAdvanceObjective
+  row of exactly one spell no item casts. That spell is its ability ("Collect Fresh Water from Frostdawn Bay",
+  Krazog's Gutpunch Brew 5126 and its twin 5463: Spell4 28451). Of the five SpellSuccess objectives with no
+  spell, these two have such a spell; the other three have none.
+
   Where the button goes: the tracker draws an objective's ability only on the rows
   `Quest:GetVisibleObjectiveData()` returns (QuestTracker.lua `DrawObjective`), so a hidden objective
   (QuestObjective flag 0x08) would carry an ability nobody sees. Its shortcut goes on the quest
@@ -142,7 +147,13 @@ defmodule BezgelorWorld.Quest.Abilities do
           {spell, _} <- objective_items(o.id),
           do: {{:item, spell}, o, index}
 
-    Enum.uniq(own ++ advancing ++ item_casts)
+    unnamed =
+      for {o, index} <- indexed,
+          spell = unnamed_spell(quest_id, o, index),
+          spell != nil,
+          do: {spell, o, index}
+
+    Enum.uniq(own ++ advancing ++ item_casts ++ unnamed)
   end
 
   defp shortcut_spell({:item, spell}), do: spell
@@ -176,6 +187,20 @@ defmodule BezgelorWorld.Quest.Abilities do
   end
 
   defp self_advancing(_quest_id, _objective), do: []
+
+  # A SpellSuccess objective that names no spell (`data` 0), and exactly one spell that no item casts
+  # advances it with a QuestAdvanceObjective row (its quest, its index): that spell is its ability.
+  # "Collect Fresh Water from Frostdawn Bay" (Krazog's Gutpunch Brew 5126, objective 7378, index 2; the
+  # Dominion twin 5463, objective 8042): Spell4 28451 "q5126 - Collect Frostdawn Bay Water" has the rows
+  # (5126, 2) and (5463, 2), and Spell4Base 14933 asks for WorldZone 213, Frostdawn Bay. GitHub #2075.
+  defp unnamed_spell(quest_id, %{type: type, data: 0}, index) when type in @spell_success_types do
+    case Map.get(index().unnamed, {quest_id, index}, []) do
+      [spell] -> spell
+      _ -> nil
+    end
+  end
+
+  defp unnamed_spell(_quest_id, _objective, _index), do: nil
 
   @doc """
   The spell the player casts for an objective whose SpellSuccess spell is `spell4_id`:
@@ -256,10 +281,22 @@ defmodule BezgelorWorld.Quest.Abilities do
               into: %{},
               do: {id, quest.id}
 
+        # {quest_id, objective index} => the spells no item casts whose QuestAdvanceObjective rows
+        # advance it (`unnamed_spell/3`).
+        unnamed =
+          for {spell, by_quest} <- quest_advances,
+              not MapSet.member?(item_spells, spell),
+              {quest_id, indexes} <- by_quest,
+              index <- indexes,
+              reduce: %{} do
+            acc -> Map.update(acc, {quest_id, index}, [spell], &Enum.uniq([spell | &1]))
+          end
+
         index = %{
           parents: parents,
           item_spells: item_spells,
           quest_advances: quest_advances,
+          unnamed: unnamed,
           hidden: hidden,
           spell_advanced: spell_advanced(quest_advances, item_spells)
         }

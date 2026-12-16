@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Spell.XasCannonTest do
   launch moves, but not the Disable, and the client never held the player in the cannon.
 
   A CCState row aimed at its caster alone (475 rows of the client table) lands on a player caster
-  as well; `:player_self_cc` false restores the hostile-target rule.
+  as well.
   """
   use ExUnit.Case, async: false
 
@@ -82,17 +82,6 @@ defmodule BezgelorWorld.Spell.XasCannonTest do
     Enum.map(own.effects, & &1.spell4_effect_id)
   end
 
-  defp with_switch(value) do
-    previous = Application.get_env(:bezgelor_world, :player_self_cc)
-    Application.put_env(:bezgelor_world, :player_self_cc, value)
-
-    on_exit(fn ->
-      if previous == nil,
-        do: Application.delete_env(:bezgelor_world, :player_self_cc),
-        else: Application.put_env(:bezgelor_world, :player_self_cc, previous)
-    end)
-  end
-
   test "the cannon's Disable row is in the player's ServerSpellGo, with the launch moves" do
     listed = listed_for_player()
     assert @cc_row in listed
@@ -157,11 +146,6 @@ defmodule BezgelorWorld.Spell.XasCannonTest do
     refute AuraEffects.activate_spell?(76_228)
   end
 
-  test "with :player_self_cc off the row stays out, as before" do
-    with_switch(false)
-    refute @cc_row in listed_for_player()
-  end
-
   # The activate spell run to its Go; returns the actions the cast hands the zone.
   defp executed_actions do
     {player, cannon} = {player(), cannon()}
@@ -213,10 +197,5 @@ defmodule BezgelorWorld.Spell.XasCannonTest do
     assert [{:impact, 7_000, _, _, _}] = Enum.filter(executed, &match?({:impact, 7_000, _, _, _}, &1))
     refute Enum.any?(executed, &match?({:carry_unit, _, _, _}, &1))
     refute Enum.any?(executed, &match?({:forced_move, 0x2000_0001, _}, &1))
-  end
-
-  test "with :player_self_cc off the player is not held, and the launch is the client's own again" do
-    with_switch(false)
-    assert [] == for({:carry_unit, _, _, _} = a <- launch_actions(), do: a)
   end
 end

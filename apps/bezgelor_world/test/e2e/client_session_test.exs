@@ -543,7 +543,7 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     {client, _} = TestClient.expect(client, :server_vehicle_passenger_add)
     {client, _} = TestClient.expect(client, :server_entity_command)
     # It takes off on Gallow's pad: StandState State1 (4).
-    {client, takeoff} = TestClient.expect(client, :server_entity_stand_state)
+    {client, takeoff} = expect_stand_state(client, taxi)
     assert takeoff == <<taxi::little-32, 4::little-24>>
 
     # Its legs, as the server planned them: straight up from the pad, the
@@ -569,7 +569,7 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     # Coming down: the driver's goodbye and the landing (State0, 3), off the
     # taxi, control back, then the taxi's exit and the taxi gone.
     {client, _} = TestClient.expect(client, :server_taxi_landing, 15_000)
-    {client, landing} = TestClient.expect(client, :server_entity_stand_state)
+    {client, landing} = expect_stand_state(client, taxi)
     assert landing == <<taxi::little-32, 3::little-24>>
     {client, _} = TestClient.expect(client, :server_vehicle_passenger_remove)
     {client, _} = TestClient.expect(client, :server_entity_death_state)
@@ -1002,6 +1002,17 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     case destroy do
       <<^guid::little-32, _::bits>> -> {client, destroy}
       _other -> expect_destroy(client, guid)
+    end
+  end
+
+  # The next ServerEntityStandState for `guid` (others are skipped: a creature in view sends its own, as
+  # when an ambient emote ends).
+  defp expect_stand_state(client, guid) do
+    {client, state} = TestClient.expect(client, :server_entity_stand_state, 15_000)
+
+    case state do
+      <<^guid::little-32, _::bits>> -> {client, state}
+      _other -> expect_stand_state(client, guid)
     end
   end
 

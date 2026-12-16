@@ -96,9 +96,8 @@ defmodule BezgelorWorld.TransportShips do
 
   defp with_trigger_radius(entry, _), do: entry
 
-  # An optional `wide_trigger_radius` (metres): a designed trigger taken instead of `trigger_radius` while
-  # `config :bezgelor_world, :wide_portal_triggers` is on (the default): Morek Throg's Lair Out (17855, report
-  # 1809), where players walked through 2.6-3.6 m from the centre (`PortalPads.radius_of/1`).
+  # An optional `wide_trigger_radius` (metres): a designed trigger taken instead of `trigger_radius`:
+  # Morek Throg's Lair Out (17855, report 1809), where players walked through 2.6-3.6 m from the centre (`PortalPads.radius_of/1`).
   defp with_wide_trigger_radius(entry, r) when is_number(r) and r > 0,
     do: Map.put(entry, :wide_trigger_radius, r / 1)
 

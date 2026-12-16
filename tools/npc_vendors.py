@@ -12,6 +12,12 @@ affiliation's title says what the creature is ("<Weapon Vendor>"), but the slug 
 server files it under is a designed value. Every creature of a mapped affiliation is
 a vendor; the file lists them by creature id.
 
+An affiliation the mapping does not name is still a vendor when the client marks it as
+a reputation vendor: its minimap marker is MiniMapMarker `VendorReputation`, or its
+overhead icon is the reputation vendor's (`UI_CRB_Overhead_A_Vendor_Reputation.m3`).
+Its creatures are filed as `reputation` (issue 366: Merchant Holdster, Fenan Sunstrider
+and the other faction merchants of the levelling zones had no shop).
+
 The name is the creature's own text (Creature2.localizedTextIdName): the record keeps
 its id (`name_text_id`) and `BezgelorData.Names.name(:creature, creature_id)` resolves
 it from the extracted tables when the server loads. The affiliation name is likewise
@@ -69,6 +75,23 @@ AFFILIATION_VENDOR_TYPE = {
 BUY_PRICE_MULTIPLIER = 1.0
 SELL_PRICE_MULTIPLIER = 0.25
 
+# The client's marks of a reputation vendor (MiniMapMarker.luaName; Creature2Affiliation.overheadIconAssetPath).
+REPUTATION_MARKER = 'VendorReputation'
+REPUTATION_ICON = 'UI_CRB_Overhead_A_Vendor_Reputation.m3'
+
+
+def reputation_affiliations(db_dir):
+    """The affiliation ids the client marks as reputation vendors and the mapping does not name."""
+    from tbl_extractor import TblExtractor
+
+    markers = {m['ID'] for m in TblExtractor(str(Path(db_dir) / 'MiniMapMarker.tbl')).extract()
+               if m['luaName'] == REPUTATION_MARKER}
+    affiliations = TblExtractor(str(Path(db_dir) / 'Creature2Affiliation.tbl')).extract()
+    return {a['ID'] for a in affiliations
+            if a['ID'] not in AFFILIATION_VENDOR_TYPE
+            and (a['miniMapMarkerId'] in markers
+                 or a['overheadIconAssetPath'].replace('\\', '/').rsplit('/', 1)[-1] == REPUTATION_ICON)}
+
 
 def existing_ids(path):
     """creature id -> the vendor id the committed file gives it (empty when there is no file)."""
@@ -86,9 +109,11 @@ def build(db_dir, previous=None):
     previous = previous or {}
     next_id = max(previous.values(), default=0) + 1
     creatures = TblExtractor(str(Path(db_dir) / 'Creature2.tbl')).extract()
+    reputation = reputation_affiliations(db_dir)
     vendors = []
     for c in sorted(creatures, key=lambda r: r['ID']):
-        vendor_type = AFFILIATION_VENDOR_TYPE.get(c.get('creature2AffiliationId'))
+        affiliation = c.get('creature2AffiliationId')
+        vendor_type = AFFILIATION_VENDOR_TYPE.get(affiliation) or ('reputation' if affiliation in reputation else None)
         if vendor_type is None:
             continue
         vendor_id = previous.get(c['ID'])

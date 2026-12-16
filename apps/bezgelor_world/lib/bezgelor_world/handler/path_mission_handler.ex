@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Handler.PathMissionHandler do
       name, the message the client's path action sends while the scanbot is out (the Scan button
       and key, `PlayerPathLib.PathAction`; the client's function at 0x140571200 sends 0x015F then
       and the summon, 0x0180, otherwise), so it asks for a scan and never dismisses
-    * ClientPathMissionAttemptScientistExperimentation (0x066A) -> `:attempt_experiment`
+    * ClientPathMissionAttemptScientistExperimentation (0x066A) -> `{:attempt_experiment, choices}`
     * ClientPathSettlerImprovementBuildTier (0x0670) -> `{:build_tier, group, tier}`
   """
 
@@ -60,7 +60,7 @@ defmodule BezgelorWorld.Handler.PathMissionHandler do
         {DismissScanbotPathAction, W.ClientPathScientistDismissScanbotPathAction,
          quote(do: fn _ -> :scan_with_scanbot end)},
         {AttemptExperimentation, W.ClientPathMissionAttemptScientistExperimentation,
-         quote(do: fn _ -> :attempt_experiment end)},
+         quote(do: fn p -> {:attempt_experiment, p.choices} end)},
         {BuildTier, W.ClientPathSettlerImprovementBuildTier,
          quote(do: fn p -> {:build_tier, p.path_settler_improvement_group_id, p.build_tier} end)}
       ] do

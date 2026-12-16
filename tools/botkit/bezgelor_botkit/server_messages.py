@@ -39,6 +39,7 @@ __all__ = ["decode", "DECODERS", "READERS", "PARTIAL"] + [
     "ServerEntityCreate",
     "ServerEntityDestroy",
     "ServerEntityCommand",
+    "ServerEntityStandState",
     "ServerEntityHealthUpdate",
     "ServerPlayerHealthUpdate",
     "ServerEntityStatUpdate",
@@ -547,7 +548,8 @@ def _entity_create(r: BitReader) -> ServerEntityCreate:
     else:
         r.flag()
     if r.bits(2) == 1:
-        r.skip(64 + 14)  # world placement: active prop id, socket
+        model["active_prop_id"] = r.u64()
+        r.bits(14)  # socket
     else:
         r.flag()
     if r.bits(2) == 1:
@@ -603,6 +605,18 @@ class ServerEntityCommand:
 def _entity_command(r: BitReader) -> ServerEntityCommand:
     guid, time, reset, controlled = r.u32(), r.u32(), r.flag(), r.flag()
     return ServerEntityCommand(guid, time, reset, controlled, [read_command(r) for _ in range(r.bits(5))])
+
+
+@dataclass
+class ServerEntityStandState:
+    unit_id: int
+    stand_state: int
+    emote_id: int
+
+
+@_decoder(op.ServerEntityStandState)
+def _stand_state(r: BitReader) -> ServerEntityStandState:
+    return ServerEntityStandState(r.u32(), r.bits(4), r.bits(14))
 
 
 @dataclass

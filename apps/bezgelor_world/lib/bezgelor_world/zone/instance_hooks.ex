@@ -148,6 +148,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
         if(lvl = Map.get(s, :level) || level, do: [%{stat_id: 10, value: lvl}], else: []) ++
           if(stand = Map.get(s, :stand_state), do: [%{stat_id: 12, value: stand}], else: [])
     }
+    |> then(&if(Map.get(s, :keep_height), do: Map.put(&1, :keep_height, true), else: &1))
     # A door bound to the map's own door prop (its ActivePropId): the client keeps that prop shut
     # until a unit of the door says open (`Zone.Creatures`), so a door the instance never closes
     # is spawned open (Fragment Zero's iris doors).
@@ -159,7 +160,6 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
     end)
     |> then(&if(s[:open] == true, do: Map.put(&1, :door_open, true), else: &1))
     |> then(&if(is_integer(s[:quest_checklist_idx]), do: Map.put(&1, :quest_checklist_idx, s[:quest_checklist_idx]), else: &1))
-    |> then(&if(Map.get(s, :keep_height), do: Map.put(&1, :keep_height, true), else: &1))
     # (tipped over: created in the Free movement mode, the only one in which the client shows pitch and roll)
     |> then(&if(abs(Map.get(s, :pitch, 0.0)) > 0.001 or abs(Map.get(s, :roll, 0.0)) > 0.001, do: Map.put(&1, :mode, 3), else: &1))
     |> then(fn d ->

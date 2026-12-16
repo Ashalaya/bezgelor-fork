@@ -219,7 +219,20 @@ defmodule BezgelorProtocol.Opcode do
     {:server_refresh_health_ceiling, 0x093F, "ServerRefreshHealthCeiling"},
     {:server_refresh_health_floor, 0x0940, "ServerRefreshHealthFloor"},
     # Empty (handler string DatacubeUpdated).
-    {:server_datacube_clear_all, 0x00DF, "ServerDatacubeClearAll"}
+    {:server_datacube_clear_all, 0x00DF, "ServerDatacubeClearAll"},
+    # Three more from the client's own handlers (not from NexusForever's work); the shapes are
+    # in messages.json. Unit 32, 18, 32 and an error code 8: the handler (case 0x1403ef0ab) acts
+    # only when the unit is the local player and runs the error display ServerGenericError
+    # (0x0106) runs, reading just the unit and the code ("EGenericError" in its text).
+    {:server_unit_generic_error, 0x0110, "ServerUnitGenericError"},
+    # Milliseconds 32 and a stopped bit (handler string Group_MentorLeftAOI: the client divides
+    # the first by 1000 for nTimeUntilCanceled and passes the bit as bTimerStop).
+    {:server_group_mentor_left_aoi, 0x043A, "ServerGroupMentorLeftAOI"},
+    # Unit 32 and a reason 32 (handler string UnitEvaded). The handler fires the event, with
+    # the unit, the local player, the reason and a floating text (text id 0x5F95D), only for a
+    # known unit and reason 4; the event's docs list the reasons 2, 5 and 6, so which reasons
+    # this message carries is not settled.
+    {:server_unit_evaded, 0x0897, "ServerUnitEvaded"}
   ]
 
   # Names NexusForever has since changed, kept because our packets, handlers and tests

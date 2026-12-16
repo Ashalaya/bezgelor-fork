@@ -312,6 +312,18 @@
    ],
    "label": "Abandoned Scanbot 8 - Galeras excavation site (quest 4515 Scientific Recovery, objective 7585, GitHub #1080)",
    "basis": "designed: player reports 2051, 2179 and 2349 (issue 1080). The capture stands all eight Abandoned Scanbots 2.1 to 2.6 m under the client terrain of the Galeras excavation site (this one 2.4 m); the other science bots of the capture (22201, 21433, 21740, 21757, 53281) stand within 0.3 m of it. The scanbot's activate spell reaches 3 m (Creature2 activateSpellMaxRange), and the player of report 2179 saw nothing and used one blind. Raised onto the heightmap, same x and z (derived)."
+  },
+  {
+   "world_id": 990,
+   "creature_id": 27876,
+   "from": [
+    -713.8111,
+    -902.7612,
+    -2267.77
+   ],
+   "label": "Mystwing Shredder - Everstar Grove, Greenleaf Glade, the second capture of one bird (retired: spawn 165 stands 0.63 m from spawn 140)",
+   "basis": "designed: the capture holds Mystwing Shredder (27876) twice at one spot, spawns 140 and 165, 0.63 m apart, with the same QuestChecklistIdx 3 and the same display; the 32 other captured Shredders of Everstar Grove stand 5 m or more apart. The two drew inside each other (production report 57, issue 1300). Spawn 165 is taken out; 140 stays. Jabbithole's users saw single Shredders around this spot, never a pair. A designed removal, not retail evidence.",
+   "retire": true
   }
  ]
 }

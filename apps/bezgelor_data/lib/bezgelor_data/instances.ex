@@ -152,14 +152,14 @@ defmodule BezgelorData.Instances do
   @doc """
   Spawns of an instance at a difficulty (`:normal` or `:veteran`):
   `%{id, creature_id, position: {x, y, z}, yaw: radians, role, encounter}`.
-  Veteran uses the veteran Creature2 row where the data has one.
+  Veteran uses the veteran Creature2 row where the data has one; a spawn whose
+  `"normal"` is null stands only in the veteran document.
   """
   @spec spawns(instance() | nil, :normal | :veteran) :: [map()]
   def spawns(nil, _difficulty), do: []
 
   def spawns(instance, difficulty) do
     for %{"position" => [x, y, z]} = s <- instance["spawns"] || [],
-        switched_on?(s["switch"]),
         creature_id = creature(s["creature_id"], difficulty),
         is_integer(creature_id) do
       %{
@@ -191,22 +191,6 @@ defmodule BezgelorData.Instances do
         # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
         keep_height: s["keep_height"] == true
       }
-    end
-  end
-
-  # Switches a designed spawn may name (`"switch"`), each with its default: the spawn is left out
-  # while `config :bezgelor_world, <switch>` is false. docs/design/designed-values.md.
-  #   * m13_bridge_door: Outpost M-13's bridge door (Creature2 23591 on map prop 1057013), spawned
-  #     open (reports 1575, 1810). Off unless configured on (M13_BRIDGE_DOOR, config/runtime.exs):
-  #     whether the client draws it open needs a client look, so only the test server turns it on.
-  @switches %{"m13_bridge_door" => {:m13_bridge_door, false}}
-
-  defp switched_on?(nil), do: true
-
-  defp switched_on?(name) do
-    case Map.fetch(@switches, name) do
-      {:ok, {key, default}} -> Application.get_env(:bezgelor_world, key, default) == true
-      :error -> true
     end
   end
 
@@ -267,7 +251,41 @@ defmodule BezgelorData.Instances do
     ArgumentError -> nil
   end
 
+  @doc """
+  The normal Creature2 rows a veteran row stands for: the instance documents pair them as
+  `%{"normal" => n, "veteran" => v}` (under `creature_id`, `creature`, `creatures` or `spawn`).
+  `[]` for a row that is no veteran twin. A kill objective names the normal rows (TargetGroups
+  such as Fragment Zero's 12254 list no veteran Skeech), so the kill of a veteran twin counts as
+  its normal row's (`BezgelorWorld.Zone.PublicEvents.creature_killed/4`).
+  """
+  @spec normal_rows(non_neg_integer()) :: [non_neg_integer()]
+  def normal_rows(creature_id), do: Map.get(data().normal_rows, creature_id, [])
+
+  @twin_keys ~w(creature_id creature creatures spawn)
+
+  defp twin_index(all) do
+    all
+    |> Enum.flat_map(&twins(&1, nil))
+    |> Enum.uniq()
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+  end
+
+  defp twins(%{} = map, parent) do
+    own =
+      case map do
+        %{"normal" => n, "veteran" => v} when parent in @twin_keys and is_integer(n) and is_integer(v) and n != v -> [{v, n}]
+        _ -> []
+      end
+
+    own ++ Enum.flat_map(map, fn {k, v} -> twins(v, k) end)
+  end
+
+  defp twins(list, parent) when is_list(list), do: Enum.flat_map(list, &twins(&1, parent))
+  defp twins(_, _), do: []
+
   defp creature(%{} = ids, :veteran), do: ids["veteran"] || ids["normal"]
+  # `"normal": null` names a veteran-only spawn: the client has no normal row (Fragment Zero's X-825 Exploder)
+  defp creature(%{"normal" => nil}, _), do: nil
   defp creature(%{} = ids, _), do: ids["normal"] || ids["veteran"]
   defp creature(id, _) when is_integer(id), do: id
   defp creature(_, _), do: nil
@@ -360,7 +378,8 @@ defmodule BezgelorData.Instances do
         |> Enum.reverse()
         |> Map.new(&{&1["world_id"], &1}),
       files: Map.new(entries, fn {file, i} -> {i["slug"], file} end),
-      portals: portal_index(all)
+      portals: portal_index(all),
+      normal_rows: twin_index(all)
     }
   end
 

@@ -235,7 +235,7 @@ defmodule BezgelorWorld.E2E.ProtogamesSessionTest do
     {client, start} = TestClient.expect(client, :server_spell_start, 120_000)
     assert byte_size(start) > 20
     assert eventually(fn -> encounter_state(key, boss_guid, "Invulnotron").cycle != nil end, 100, 200), "no Shield and Destroy"
-    trigger(key, boss_guid, :on_interrupted, [[76_101]])
+    trigger(key, boss_guid, :on_interrupted, [[76_164]])
     assert eventually(fn -> encounter_state(key, boss_guid, "Invulnotron").cycle == nil end)
     assert_receive {:encounter_event, :mechanic, %{name: "Invulnotron", mechanic: "shield", outcome: "interrupted"}}, 5_000
 

@@ -54,14 +54,17 @@ defmodule BezgelorWorld.Spell.ChannelCancelTest do
 
   # Medic: Discharge (Channeled, Spell4 propertyFlags 0x40) and Atomize (propertyFlags 0x10, global
   # cooldown enum 3). The client lets Atomize be cast while another cast runs (0x1403afb10), and
-  # on retail it left Discharge pulsing (report 1992).
+  # on retail it left Discharge pulsing (report 1992). Atomize's casting row (Spell4Casting 41496)
+  # asks for its Fluff 54913 (prerequisite 22952, UnderSpell), which a Multi-Hit gives.
   @discharge 38_201
   @atomize 25_692
+  @atomize_fluff 54_913
 
   test "an ability the client lets be cast while casting leaves the channel running" do
     {caster, id} = channel_base(@discharge)
+    unit = Map.put(@unit, :auras, [@atomize_fluff])
 
-    {caster, actions} = Caster.cast(caster, %{spell4_base_id: @atomize}, @unit, 500)
+    {caster, actions} = Caster.cast(caster, %{spell4_base_id: @atomize}, unit, 500)
 
     refute interrupted?(actions)
     assert Map.has_key?(caster.pending, id)

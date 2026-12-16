@@ -86,6 +86,12 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
             Agent.cast(log, &[{opcode, data} | &1])
             send(test, {:sent, opcode, data, :ok})
 
+          {:ability_slots_changed, _ref, _slots, packets} ->
+            Enum.each(packets, fn {opcode, data} ->
+              Agent.cast(log, &[{opcode, data} | &1])
+              send(test, {:sent, opcode, data, :ok})
+            end)
+
           {tag, guid} when tag in [:forget_creature, :remember_creature] ->
             send(test, {tag, guid})
         end
@@ -990,9 +996,6 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
     # the player who walked round it. It stands for the cast facing where it started, and faces
     # its target again once the cast has gone off.
     test "a cast with a cast bar and no telegraph holds its facing until it is done" do
-      Application.put_env(:bezgelor_world, :creature_abilities, true)
-      on_exit(fn -> Application.put_env(:bezgelor_world, :creature_abilities, false) end)
-
       assert [] = BezgelorData.Store.get_spell4_telegraphs(@freeze_breath)
       assert @freeze_breath in BezgelorData.CreatureAbilities.spell_ids(@landing_yeti)
 

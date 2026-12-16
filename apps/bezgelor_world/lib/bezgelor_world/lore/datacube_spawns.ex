@@ -32,15 +32,40 @@ defmodule BezgelorWorld.Lore.DatacubeSpawns do
   @spec spawn_defs(non_neg_integer()) :: [map()]
   def spawn_defs(world_id), do: Map.get(all(), world_id, [])
 
+  @doc """
+  Build the table now, before the zones start (`BezgelorWorld.Zone.Manager.initialize_zones/0`), so
+  that no zone builds it. The build reads every world's spawns (`Store.get_all_spawn_zones/0`), which
+  are copied whole to the reader, and a zone that rests while empty keeps that garbage: at the 1.2.3
+  start every zone loading together built it, and two idle zones held about 1 GB each for the day.
+  """
+  @spec warm() :: :ok
+  def warm do
+    all()
+    :ok
+  end
+
   @doc "Every world's uncaptured datacubes: `%{world_id => [spawn_def]}`."
   @spec all() :: %{non_neg_integer() => [map()]}
   def all do
     case :persistent_term.get({__MODULE__, :all}, nil) do
       nil ->
-        defs = build()
-        # Static data not loaded yet: don't cache an empty answer.
-        if defs != %{}, do: :persistent_term.put({__MODULE__, :all}, defs)
-        defs
+        # One build at a time: a caller that waited takes the table the first one kept.
+        :global.trans(
+          {__MODULE__, self()},
+          fn ->
+            case :persistent_term.get({__MODULE__, :all}, nil) do
+              nil ->
+                defs = build()
+                # Static data not loaded yet: don't cache an empty answer.
+                if defs != %{}, do: :persistent_term.put({__MODULE__, :all}, defs)
+                defs
+
+              defs ->
+                defs
+            end
+          end,
+          [node()]
+        )
 
       defs ->
         defs

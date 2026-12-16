@@ -9,10 +9,13 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
       players) plus what its ModifyInterruptArmor auras give
       (`BezgelorWorld.Spell.Auras.interrupt_armor/1`; Phantasmal Armor's
       "Interrupt Armor - 5 Seconds" gives 1).
-    * An interrupting CC that lands on a unit with armor takes one point
-      (aura armor first, oldest aura first; then base armor) and is blocked
-      (the client's CCStateApplyRulesResult Target_InterruptArmorReduced /
-      Target_InterruptArmorBlocked); with no armor left it applies.
+    * An interrupting CC that lands on a unit with armor takes its points
+      (`points/1`: the CCStateSet row's dataBits03, which the tooltips print as
+      "Destroys N Interrupt Armor"; aura armor first, oldest aura first; then
+      base armor) and is blocked (the client's CCStateApplyRulesResult
+      Target_InterruptArmorReduced / Target_InterruptArmorBlocked); with no
+      armor left it applies. A CC that destroys more points than are left
+      takes what is left and is still blocked (designed).
     * Base armor comes back to full when the unit's crowd control ends after a
       CC got through (the creature's "moment of opportunity" is over) and when
       it leaves combat. The client's UnitProperty2 has recharge properties
@@ -52,6 +55,39 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   def blocks?(unit) do
     armor = Map.get(unit, :interrupt_armor, 0) || 0
     armor > 0 or armor < 0
+  end
+
+  @doc """
+  The interrupt armor a CCStateSet row destroys: its dataBits03, printed by 154
+  tooltips as "Destroys $(eff=N.data03rawInt) Interrupt Armor" (Paralytic Surge:
+  1 up to tier 4, 2 from tier 5). 0 (199 Stun rows) and -1 (57 rows) are not
+  established; they take 1, as every CC did before the column was read.
+  """
+  @spec points(map()) :: pos_integer()
+  def points(effect) do
+    case Map.get(effect, :dataBits03) do
+      n when is_integer(n) and n >= 1 and n < 0x8000_0000 -> n
+      _ -> 1
+    end
+  end
+
+  @doc """
+  An interrupting CC that destroys `points` interrupt armor hit a unit with
+  `base` armor and `auras`: the first point decides (`hit/2`); a blocked CC
+  then takes up to `points - 1` more while any are left.
+  """
+  @spec hit(integer(), map(), pos_integer()) :: {:blocked | :applies, integer(), map()}
+  def hit(base, auras, points) when points <= 1, do: hit(base, auras)
+
+  def hit(base, auras, points) do
+    case hit(base, auras) do
+      {:blocked, base, auras} when base >= 0 ->
+        {_, base, auras} = hit(base, auras, points - 1)
+        {:blocked, base, auras}
+
+      other ->
+        other
+    end
   end
 
   @doc """

@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
 
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Spell.{Caster, PlayerProperties}
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @pos {100.0, 0.0, 100.0}
   @yaw 1.5
@@ -129,13 +130,14 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     assert guid == medic.guid
 
     hurt = %{medic | health: 100}
-    # The tick also gives the healer's procs on a heal their turn (Spell.Procs trigger 20).
+    # The tick also gives the healer's procs on a heal their turn (Spell.Procs trigger 20). No crit (`crit: false`): a
+    # player's 5% base crit chance would add a {:dealt_crit, ...} before {:dealt_heal, ...} in one run of twenty.
     [
       {:to_all, :server_combat_log, log},
       {:heal, ^guid, amount},
       {:heal_threat, ^guid, ^guid, threat},
       {:dealt_heal, ^guid, ^guid, %{spell4_id: 41334}}
-    ] = Caster.periodic_tick(aura, hurt)
+    ] = Caster.periodic_tick(aura, hurt, crit: false)
 
     assert amount > 0
     if ClientOracle.available?(), do: assert(:ok = ClientOracle.accepts?(:server_combat_log, log))
@@ -148,11 +150,13 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     [{_, aura}] = auras(run(%{spell4_id: 41334}, medic))
     full = %{medic | health: medic.max_health}
 
-    # No heal and no threat at full health; the heal still landed (Spell.Procs trigger 20).
-    assert [{:to_all, :server_combat_log, _}, {:dealt_heal, _, _, _}] = Caster.periodic_tick(aura, full)
+    # No heal and no threat at full health; the heal still landed (Spell.Procs trigger 20). No crit (`crit: false`): the
+    # medic's 5% base crit chance would add a {:dealt_crit, ...} to either tick, so the test failed in about one run of ten,
+    # as the run's seed fell.
+    assert [{:to_all, :server_combat_log, _}, {:dealt_heal, _, _, _}] = Caster.periodic_tick(aura, full, crit: false)
 
     nearly = %{medic | health: medic.max_health - 1}
-    ticks = Caster.periodic_tick(aura, nearly)
+    ticks = Caster.periodic_tick(aura, nearly, crit: false)
     assert [{:heal, _, 1}, {:heal_threat, _, _, threat}, {:dealt_heal, _, _, _}] = Enum.drop(ticks, 1)
     assert threat <= 4
   end
@@ -160,7 +164,7 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
   test "an absorb makes half the threat of a heal of the same size" do
     esper = player(3)
     actions = run(%{spell4_id: 32823}, esper)
-    assert [{:absorb, guid, amount, _}] = Enum.filter(actions, &match?({:absorb, _, _, _}, &1))
+    assert [{guid, amount}] = for({g, %{absorb: n}} <- auras(actions), do: {g, n})
     assert [{:heal_threat, ^guid, ^guid, threat}] = Enum.filter(actions, &match?({:heal_threat, _, _, _}, &1))
 
     effect = %{threatMultiplier: 1.0}
@@ -243,8 +247,12 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
   test "Phantasmal Armor: the absorb is a buff (TimeRemaining in SpellGo, an absorb aura)" do
     esper = player(3)
     actions = run(%{spell4_id: 32823}, esper)
-    assert Enum.any?(auras(actions), fn {_, a} -> a[:absorb] == true and a.duration == 10_000 end)
-    assert Enum.any?(actions, &match?({:absorb, _, _, 10_000}, &1))
+
+    assert Enum.any?(auras(actions), fn
+             {_, %{absorb: amount, duration: 10_000}} -> amount > 0
+             _ -> false
+           end)
+
     # Its proxy 76766 gives a point of interrupt armor for 5 s.
     assert Enum.any?(auras(actions), fn {_, a} -> a[:interrupt_armor] == 1 and a.duration == 5_000 end)
     assert go_effects(actions) != []
@@ -254,11 +262,32 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     warrior = player(1, vitals: %{6 => 1000.0})
     armored = creature(1, %{interrupt_armor: 1})
     blocked = run(%{spell4_base_id: 38017}, warrior, [armored])
-    assert Enum.any?(blocked, &match?({:interrupt_armor_hit, 0x4000_0001, _, _, 8}, &1))
+    assert Enum.any?(blocked, &match?({:interrupt_armor_hit, 0x4000_0001, _, _, 8, _}, &1))
     refute Enum.any?(auras(blocked), fn {_, a} -> a.cc_state == 8 end)
 
     plain = run(%{spell4_base_id: 38017}, warrior, [creature(1)])
     assert Enum.any?(auras(plain), fn {_, a} -> a.cc_state == 8 end)
+  end
+
+  test "Zap's Stun aura and SpellGo share the per-target scaled duration" do
+    engineer = player(2)
+
+    for {modifier, expected_ms} <- [{1.1, 2_750}, {0.6, 1_500}] do
+      mob = creature(1, %{properties: %{165 => modifier}})
+      guid = mob.guid
+      actions = run(%{spell4_id: 41_438}, engineer, [mob])
+
+      assert [{^guid, %{cc_state: 0, duration: ^expected_ms, effect_unique_id: effect_id}}] =
+               auras(actions)
+
+      assert [go] =
+               for({:to_all, :server_spell_go, bytes} <- actions, do: SpellPacketDecode.go(bytes))
+
+      assert %{effects: effects} = Enum.find(go.targets, &(&1.unit_id == guid))
+
+      assert %{effect_unique_id: ^effect_id, time_remaining: ^expected_ms} =
+               Enum.find(effects, &(&1.spell4_effect_id == 125_183))
+    end
   end
 
   test "Arcane Shock dispels a dispellable buff (spellClass 36) from its target" do

@@ -58,29 +58,50 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # "Play Recording", Spell4Base 29316 / 29388, zone Whitevale, one RavelSignal effect) is tagged with the quest and
   # granted by no table. The cast counts for the Dazed Mutation within reach and sends it off (`spends_unit?/1`: it
   # leaves the player's view, as if it had gone to its mate). Reach: 25 m, ours (the spell has no range of its own).
-  # Switch `config :bezgelor_world, lure_recording: false`, which takes both links (and the step after) away.
+  #
+  # "Use the targeting flare to mark Stormwing Catapults for artillery strikes" (In Our Sights 4675, Galeras; GitHub
+  # #1789: ActivateTargetGroupChecklist 7032, TargetGroup 2347 = the catapults 17076, 17406-17408 and 18478, none with
+  # an activate spell). The quest pushes the virtual item 188 "Range Marker", and its spell is Spell4 26606 "Q4675 -
+  # Marking for Artillery" (2 s, 35 m, a ground target), granted by no table: its Proxy casts 38383 "Q4675 Activating",
+  # an Activate whose cast group (TargetGroup 1668) is the same five catapults. Reach: 26606's targetMaxRange, 35 m. A
+  # marked catapult only takes the mark (`@aimed`): it stays in the player's view and counts once.
   #
   # "Use Gambler's Glue to slow Ric Longchanks" (You Can Run... 5257, 7722) has no unit activation.
   # Its spell (29062) is granted by no table. Both the objective and the spell's cast group name
   # only Ric (21646). Reach is the spell's targetMaxRange. The cast does not use Ric up.
-  # "Use Radu's illusions on the Captured Crimson Airman" (Show and Tell 4766, QuestObjective 6583: ActivateEntity,
-  # data 0, TargetGroup 6361 = the Captured Crimson Airman 17621, no activate spell). The objective asks the player to
-  # learn the airman's greatest fear with the illusions; here the Threaten With Buzzbing button (Spell4 26720) cast
-  # at him is the one that counts, and the three other illusions are only cast. The spell has no range of its own
-  # (min and max range 0), so the reach is ours: the 20 m the illusions' bar is shown within (`Zone.StepBars`).
-  # The airman is not used up (`@aimed`).
+  # Watcher's Warning (6629) supplies the horn as VirtualItem 836. Spell4 34573 has a 12 m
+  # reach and proxies 35377, whose QuestAdvanceObjective row names the awakening step.
+  # "Use the Cleansing Torch on Surface Corruption in Sister's Watch" (Encroaching Corruption 7782, Wilderrun;
+  # GitHub #1959: QuestObjective 13987, ActivateTargetGroupChecklist on TargetGroup 4906 = Surface Corruption
+  # 39082, which has no activate spell). Taking the Cleansing Torch (40239, the step before) gives nothing to
+  # use; Spell4 41170 "Cleansing Fireball - Q7782" (0.6 s, 20 m) is granted by no table, and its one row is an
+  # Activate on its target 1.9 s after the cast, so the corruption it is cast at is the cast's. Reach: its
+  # targetMaxRange, 20 m.
+  # "Demonstrate proper weapon skills to the XAS Researchers" (Training the XAS 4621, QuestObjective 6342:
+  # ActivateEntity, data 0, count 5, TargetGroup 1624 = XAS Researcher 16950, 16951, no activate spell, gossip or
+  # prompt; GitHub #966). The demonstrations are the three buttons of ActionBarShortcutSet 131 (`Zone.StepBars`):
+  # 26541 Cleaning, 26542 Loading, 26543 Aiming, each a RavelSignal to retail's script, range 10 m. Any of them
+  # cast at a researcher counts that researcher (`@alike`); the tracker's button is Cleaning. Reach: their
+  # targetMaxRange, 10 m. A researcher is not used up (`@aimed`): it stays in view and counts once.
   @designed %{
-    6_583 => {26_720, 20.0},
+    6_342 => {26_541, 10.0},
+    7_032 => {26_606, 35.0},
     9_447 => {32_541, 5.0},
+    10_304 => {34_573, 12.0},
     15_812 => {45_251, 25.0},
     15_825 => {45_342, 25.0},
     6_619 => {26_731, 10.0},
     7_722 => {29_062, 32.0},
     13_944 => {40_662, 10.0},
+    13_987 => {41_170, 20.0},
     18_322 => {72_901, 20.0},
     18_324 => {72_901, 20.0}
   }
-  @aimed [40_662, 29_062, 26_720]
+  @aimed [40_662, 29_062, 26_606, 26_541]
+
+  # Spells that count for a link as its own spell does (spell => the link's spell): the other buttons of a
+  # step's bar that do the same step (Training the XAS: Demonstrate Loading and Aiming do what Cleaning does).
+  @alike %{26_542 => 26_541, 26_543 => 26_541}
 
   # The Shade's Eve effigy quests (9588 Exile, 9589 Dominion: 18322, 18324) are ActivateEntity with
   # `data` Spell4 72901 "Q9588/9589 Throw Torch" on the Sinister Effigy 63228 (TargetGroup 10889), 15 of
@@ -88,7 +109,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
 
   # `{quest id, objective index}` of the linked steps whose spell also advances them itself (72901 casts
   # Spell4 76765/76771, a QuestAdvanceObjective row each): the unit the cast was for counts, once.
-  @counted_by_unit [{9588, 0}, {9589, 0}]
+  @counted_by_unit [{6629, 0}, {9588, 0}, {9589, 0}]
 
   @doc "Is a spell's own QuestAdvanceObjective for step `index` of `quest_id` left to the unit's count?"
   @spec counted_by_unit?(non_neg_integer(), non_neg_integer()) :: boolean()
@@ -104,7 +125,14 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   for the Flingatrons), else #{@default_radius}.
   """
   @spec radius(non_neg_integer()) :: float()
-  def radius(spell4_id), do: Map.get(data().radii, spell4_id, @default_radius)
+  def radius(spell4_id), do: Map.get(data().radii, link_spell(spell4_id), @default_radius)
+
+  @doc """
+  The linked spell a cast of Spell4 `spell4_id` counts as: itself, or the link's spell when it is another
+  button that does the same step (`@alike`: Demonstrate Loading and Aiming count as Demonstrate Cleaning).
+  """
+  @spec link_spell(non_neg_integer()) :: non_neg_integer()
+  def link_spell(spell4_id), do: Map.get(@alike, spell4_id, spell4_id)
 
   defp data do
     case :persistent_term.get({__MODULE__, :data}, nil) do
@@ -125,7 +153,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   the cast's unit is one its objective counts an activation of.
   """
   @spec targets(non_neg_integer()) :: [non_neg_integer()] | nil
-  def targets(spell4_id), do: Map.get(data().targets, spell4_id)
+  def targets(spell4_id), do: Map.get(data().targets, link_spell(spell4_id))
 
   @doc "The ability of QuestObjective `objective_id`, or nil."
   @spec spell_for(non_neg_integer()) :: non_neg_integer() | nil
@@ -133,7 +161,10 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
 
   @doc "The objectives Spell4 `spell4_id` is the ability of."
   @spec objectives_of(non_neg_integer()) :: [non_neg_integer()]
-  def objectives_of(spell4_id), do: for({o, ^spell4_id} <- all(), do: o)
+  def objectives_of(spell4_id) do
+    spell = link_spell(spell4_id)
+    for({o, ^spell} <- all(), do: o)
+  end
 
   @doc """
   Does a cast of Spell4 `spell4_id` use its unit up (the zone then takes the unit out of the
@@ -142,7 +173,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   at it, and the Elder Brood-Mother it is kicked at last is the one the quest is handed in to.
   """
   @spec spends_unit?(non_neg_integer()) :: boolean()
-  def spends_unit?(spell4_id), do: not MapSet.member?(data().aimed, spell4_id)
+  def spends_unit?(spell4_id), do: not MapSet.member?(data().aimed, link_spell(spell4_id))
 
   @doc false
   def parse(%{"abilities" => abilities}) do
@@ -177,16 +208,13 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     # `config :bezgelor_world, <key>, false` takes that designed link out (the links are read once, at load).
     # A link that is not recorded retail behaviour ships off: `mole_reading` is in only when set to `true`.
     off =
-      for {key, ids, default} <- [{:fire_extinguisher, [6_619], true}, {:mole_reading, [13_944], false}],
+      for {key, ids, default} <- [
+            {:fire_extinguisher, [6_619], true},
+            {:mole_reading, [13_944], false}
+          ],
           Application.get_env(:bezgelor_world, key, default) != true,
           id <- ids,
           do: id
-
-    # `config :bezgelor_world, lure_recording: false` takes the Play Recording links of An All-Consuming Passion out.
-    off =
-      if Application.get_env(:bezgelor_world, :lure_recording, true) == false,
-        do: off ++ [15_812, 15_825],
-        else: off
 
     # `config :bezgelor_world, :effigy_torch, true` turns on the Shade's Eve torch (18322, 18324). Off by
     # default: a designed ability the client has not been seen to use (docs/design/designed-values.md).

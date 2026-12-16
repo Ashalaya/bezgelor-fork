@@ -25,8 +25,8 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
   @fz 3180
   @event 680
   @unchecked [:server_entity_create, :server_entity_command, :server_item_add]
-  # The Cargo Crate beside the arrival (WorldLocation2 49381).
-  @arrival_crate {9868.74, -765.5, -5836.86}
+  # A Cargo Crate's place on the surface (where the Jabbithole archive saw one, 0.5 m lower).
+  @crate_place {9863.0, -780.5, -6031.0}
 
   setup_all do
     {:ok, _} =
@@ -270,12 +270,18 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
   test "They Came from Fragment Zero!: a Cargo Crate is created as a CollectableUnit, and collecting it counts", ctx do
     {client, key, guid} = into(ctx, @fz)
     assert eventually(fn -> event_state(key, @event) end)
-    assert %{status: :active, count: 0} = objective(key, 4431)
+    # the crates and their objective come when the first wing is done (phase 4, which objective 4429 begins)
+    assert %{status: :inactive} = objective(key, 4431)
+    # (the player waits by a crate's place: a unit that appears is shown to the players within view range)
+    Instance.player_moved(key, guid, @crate_place, {0.0, 0.0, 0.0})
+    client = chat(client, "!event activate #{@event} 4429")
+    assert eventually(fn -> match?(%{status: :active, count: 0}, objective(key, 4431)) end), "objective 4431: #{inspect(objective(key, 4431))}"
 
-    # The crate beside the arrival: the client is told it is a CollectableUnit (EntityType 8, the six bits after the
-    # guid), the only kind its Collect activation acts on (WildStar64.exe 0x1403a6440).
-    crate = eventually(fn -> Enum.find(Instance.creatures_in_range(key, @arrival_crate, 3.0), &(&1.entity.creature_id == 67_965)) end)
-    assert crate, "no Cargo Crate beside the arrival"
+    # A crate on the surface (they stand where the Jabbithole archive saw them): the client is told it is a
+    # CollectableUnit (EntityType 8, the six bits after the guid), the only kind its Collect activation acts on
+    # (WildStar64.exe 0x1403a6440).
+    crate = eventually(fn -> Enum.find(Instance.creatures_in_range(key, @crate_place, 3.0), &(&1.entity.creature_id == 67_965)) end)
+    assert crate, "no Cargo Crate at its place"
     crate_guid = crate.entity.guid
     {client, inbox} = TestClient.collect(client, 500)
 
@@ -287,7 +293,7 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     assert Enum.all?(types, &(&1 == 8)), "entity types sent: #{inspect(types)}"
 
     # Standing at the crate, the client's activation (the 2 s activate spell 1817) collects it for the event.
-    Instance.player_moved(key, guid, {9868.0, -765.5, -5836.4}, {0.0, 0.0, 0.0})
+    Instance.player_moved(key, guid, crate.entity.position, {0.0, 0.0, 0.0})
     client = TestClient.send_packet(client, :client_activate_unit_cast, <<1::little-32, crate_guid::little-32>>)
     assert eventually(fn -> match?(%{count: 1}, objective(key, 4431)) end), "objective 4431: #{inspect(objective(key, 4431))}"
 
@@ -302,7 +308,7 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
 
     # Another crate counts and goes too.
     other =
-      Instance.creatures_in_range(key, @arrival_crate, 3_000.0)
+      Instance.creatures_in_range(key, @crate_place, 3_000.0)
       |> Enum.find(&(&1.entity.creature_id == 67_965 and &1.entity.guid != crate_guid))
 
     assert other, "no second Cargo Crate"

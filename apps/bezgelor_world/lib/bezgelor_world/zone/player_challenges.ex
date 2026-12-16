@@ -30,6 +30,26 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   @doc "A player's challenge state (nil when not in this zone)."
   def get(state, guid), do: players(state)[guid]
 
+  @doc """
+  What prerequisite types 69, 74 and 125 read about a player: `:challenges_activated`,
+  `:challenges_unlocked` and `:challenges_on_cooldown`, as ServerChallengeUpdate tells the client (an active
+  challenge counts as unlocked). Empty for a player whose state isn't loaded.
+  """
+  @spec unit_view(map(), non_neg_integer()) :: %{
+          challenges_activated: MapSet.t(),
+          challenges_unlocked: MapSet.t(),
+          challenges_on_cooldown: MapSet.t()
+        }
+  def unit_view(state, guid) do
+    case get(state, guid) do
+      %{challenges: s} ->
+        Challenge.unit_view(s, now())
+
+      _ ->
+        %{challenges_activated: MapSet.new(), challenges_unlocked: MapSet.new(), challenges_on_cooldown: MapSet.new()}
+    end
+  end
+
   # -- players -------------------------------------------------------------------------------
 
   @doc "A player entered the zone: its records load and every unlocked challenge is sent."

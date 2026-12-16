@@ -228,4 +228,48 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommandTest do
     <<head::bitstring-size(n), _::bitstring>> = bits
     head
   end
+
+  describe "movement mode" do
+    defp mode_payload(commands) do
+      writer =
+        PacketWriter.new()
+        |> PacketWriter.write_uint32(1)
+        |> PacketWriter.write_uint32(length(commands))
+
+      commands
+      |> Enum.reduce(writer, fn
+        {:mode, m}, w ->
+          w |> PacketWriter.write_bits(27, 5) |> PacketWriter.write_bits(m, 32)
+
+        :default, w ->
+          w |> PacketWriter.write_bits(29, 5) |> PacketWriter.write_bits(0, 1)
+
+        {:position, p}, w ->
+          w |> PacketWriter.write_bits(2, 5) |> vec3(p) |> PacketWriter.write_bits(0, 1)
+      end)
+      |> PacketWriter.flush_bits()
+      |> PacketWriter.to_binary()
+    end
+
+    test "SetMode gives the mode, and the commands after it still decode" do
+      {:ok, packet} =
+        ClientEntityCommand.read(mode_payload([{:mode, 1}, {:position, {1.0, 2.0, 3.0}}]))
+
+      assert packet.complete
+      assert ClientEntityCommand.mode(packet) == 1
+      assert ClientEntityCommand.position(packet) == {1.0, 2.0, 3.0}
+    end
+
+    test "SetModeDefault is Walk, and the last mode of a packet holds" do
+      {:ok, packet} = ClientEntityCommand.read(mode_payload([{:mode, 1}, :default]))
+      assert ClientEntityCommand.mode(packet) == 0
+      {:ok, packet} = ClientEntityCommand.read(mode_payload([:default, {:mode, 1}]))
+      assert ClientEntityCommand.mode(packet) == 1
+    end
+
+    test "a packet with no mode command has no mode" do
+      {:ok, packet} = ClientEntityCommand.read(mode_payload([{:position, {1.0, 2.0, 3.0}}]))
+      assert ClientEntityCommand.mode(packet) == nil
+    end
+  end
 end

@@ -116,11 +116,14 @@ def mirror_problems():
         m = re.search(r'^\s*@' + name + r'\s+(\d+)', log, re.M)
         if not m or int(m.group(1)) != value:
             out.append(f'FACTION_IDS {name} {value} does not mirror quest_log.ex @{name} ({m.group(1) if m else None})')
-    m = re.search(r'def suits\?\(info, ctx\) do(.*?)\n  end', log, re.S)
+    # suits?/2 is identity_suits?/2 (faction, race, class) and level_met?/2 (the level).
+    m = re.search(r'defp identity_suits\?\(info, ctx\) do(.*?)\n  end', log, re.S)
     body = m.group(1) if m else ''
+    m = re.search(r'defp level_met\?\(info, ctx\), do: (.*)', log)
+    body += m.group(1) if m else ''
     for needle in ('faction_enum == 0 and faction != @exile -> false', 'faction_enum == 1 and faction != @dominion -> false',
                    'race != 0 and Map.get(ctx, :race) != race -> false', 'class != 0 and Map.get(ctx, :class) != class -> false',
-                   'Map.get(ctx, :level, 1) < Info.field(info, :preq_level) -> false'):
+                   'Map.get(ctx, :level, 1) >= Info.field(info, :preq_level)'):
         if needle not in body:
             out.append(f'QuestLog.suits?/2 no longer reads: {needle}')
     with open(PREREQUISITE, encoding='utf-8') as f:

@@ -286,11 +286,34 @@ built with them stay on the server; they are never published or offered for down
 
 ## 4. Operate
 
-* **Update:** deploy again (section 3).
+* **Update:** when upgrading an existing instance to the spell cast, shared cooldown, ability
+  charge and threat-control fixes, refresh `Spell4Casting.json`, `Spell4Aura.json`, `spells.json`,
+  `Spell4CCConditions.json` and `CCStateAdditionalData.json` from client build 16042. With the
+  unpacked tables, this command refreshes just those five files. For a fresh install, use the
+  [full extraction guide](../../tools/extract/README.md) instead.
+
+  ```bash
+  python3 -I tools/tbl_extractor/extract_game_data.py "<unpacked>/DB" "<output dir>" \
+      --only Spell4Casting Spell4Aura Spell4.tbl Spell4CCConditions.tbl CCStateAdditionalData.tbl
+  ```
+
+  Copy all five exports to the instance's `BEZGELOR_DATA_DIR` as described under
+  [Game data](#game-data), then deploy again (section 3), which restarts the server. The
+  regenerated `spells.json` links spells such as Shatter Impairment to their rules in
+  `Spell4CCConditions.json`. Adding the rule table alone does not update an older spell export.
+  `CCStateAdditionalData.json` supplies Intimidate's threat match and the Taunt and Pacify damage
+  multipliers. Without it, eligible targets still receive the control states, but those threat
+  and damage adjustments do not apply. Older casting data keeps the previous vital checks.
+  Older aura data leaves shared cooldown timers off, and older spell data restores only one
+  charge per interval.
+
 * **Status:** `deploy/deploy.sh --host <server> --instance <i> status` lists the releases (current and previous
   marked, with tag and commit), the service state and the health report; `bezgelor-instance list` shows every
   instance.
 * **Settings only:** edit `/etc/bezgelor/<i>.env`, then `systemctl restart bezgelor@<i>`.
+* **Grafana in the admin area:** `GRAFANA_UPSTREAM` and `GRAFANA_PATH` in the env file, then
+  `bezgelor-instance add` again for the Caddy route; Grafana's own settings and firewall rule are in
+  [observability.md](../observability.md#grafana-in-the-admin-area).
 * **Stop and restart** only with `systemctl stop|restart bezgelor@<i>`, never `kill -9`: a clean stop logs players
   out and saves the queued player progress first, and can take up to the unit's `TimeoutStopSec` (three
   minutes) on a slow disk. What a crash costs, and the settings:
@@ -397,7 +420,7 @@ them reach 6600, 23115 and the world port over TCP.
 [`deploy/env.example`](../../deploy/env.example) lists every variable the release reads at runtime
 (`config/runtime.exs` and the apps), with what each does. Required: `DATABASE_URL`, `SECRET_KEY_BASE`,
 `CLOAK_KEY`, `PHX_HOST`, `WORLD_PUBLIC_ADDRESS` (an IPv4 address) and `RESEND_API_KEY`; the release refuses
-to start without them. The per-instance ones, filled in by `bezgelor-instance add`: `PORT`, `API_PORT`, `WORLD_PORT`,
+to start without them. The per-instance ones, filled in by `bezgelor-instance add`: `PORT`, `API_PORT`, `METRICS_PORT`, `WORLD_PORT`,
 `AUTH_PORT`, `REALM_PORT`, `START_AUTH` and `START_REALM` (`off` leaves the login and realm servers to another
 instance), `REALM_ID`, `REALM_NAME` and `RELEASE_NODE`.
 

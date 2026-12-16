@@ -31,8 +31,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       generate `$(eff=72569.data02rawint)` and `$(eff=73590.data02rawint)`
       Volatility, effects of "[Hidden] Add 20 Volatility" (Spell4 35741) and
       "Add 30 Volatility" (35967), both only in combat, which no row of either
-      ability casts. Cast on the caster when the ability executes. `config
-      :bezgelor_world, :engineer_volatility_links, false` leaves them out.
+      ability casts. Cast on the caster when the ability executes.
 
     * Pounce with no foe in reach (Spell4Base 26865, Stalker; player reports
       596, 599, 1143, 1428): its only Proxy row casts "Pounce - Blink to
@@ -45,9 +44,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       (`unaimed/2`). Which press retail cast it on is not in the data (archive:
       the 2014-07-31 notes count Pounce among the "forward movement spells", the
       2015-05-05 notes speak of a Pounce where "no enemies are hit"), so this is
-      designed and on unless `config :bezgelor_world, :pounce_without_foe` is
-      false (`POUNCE_WITHOUT_FOE=off`). On by default because issue 1001 expects the leap
-      with no enemy target; off keeps the old behaviour (no movement, cooldown spent).
+      designed. Issue 1001 expects the leap with no enemy target.
 
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
@@ -67,6 +64,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     25626 => [35741],
     25538 => [35967]
   }
+
+  @assassinate_tier_8 49_058
+  @assassinate_refill 54_652
 
   @doc "Spell4 ids to cast on the caster when a Spell4Base's cast finishes executing."
   @spec on_finish(map()) :: [non_neg_integer()]
@@ -92,7 +92,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   "The jump will no longer fail if the Stalker is too far away from the initial position". The
   Return's only Proxy row (targetFlags 4, one cast) casts "Return Proxy" (39254: ForcedMove kind
   9, to its target) and that one "Damage Proxy" (39255: Spell4AoeTargetConstraints 299, 5 foes
-  within 8 m). Not in the data, so **designed**, all behind `:false_retreat_marker` (on):
+  within 8 m). Not in the data, so **designed**:
 
     * the marker stays where it was dropped, at the Stalker's feet, and attacks nothing
       (`marker?/1`, `Zone.Pets`): it was summoned as a class pet behind its owner and followed;
@@ -101,29 +101,24 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       took nothing and never left;
     * the Return Proxy carries the marker's position as its point, so the Damage Proxy (no
       telegraph) takes its foes round the marker by its constraints (`Spell.AoeTargets`).
-  """
-  @spec marker_on?() :: boolean()
-  def marker_on?, do: Application.get_env(:bezgelor_world, :false_retreat_marker, true) == true
 
-  @doc "Is Creature2 `creature_id` a marker that stays where it was summoned (`marker_on?/0`)?"
+  `marker?/1` is true for Creature2 `creature_id` of a marker that stays where it was summoned.
+  """
   @spec marker?(non_neg_integer()) :: boolean()
-  def marker?(creature_id), do: creature_id in @markers and marker_on?()
+  def marker?(creature_id), do: creature_id in @markers
 
   @doc """
   The Creature2 of the marker an execution of `spell4` returns to: for a Return, the marker
-  its root spell (`root_spell4_id`, the first press of that tier) summons; nil otherwise or with
-  `:false_retreat_marker` off.
+  its root spell (`root_spell4_id`, the first press of that tier) summons; nil otherwise.
   """
   @spec marker_creature(map(), non_neg_integer()) :: non_neg_integer() | nil
   def marker_creature(%{base_spell_id: base}, root_spell4_id) when base in @marker_returns do
-    if marker_on?() do
-      root_spell4_id
-      |> Store.get_spell4_effects()
-      |> Enum.find_value(fn row ->
-        id = Map.get(row, :dataBits00, 0)
-        if Map.get(row, :effectType) == @effect_summon_pet and id in @markers, do: id
-      end)
-    end
+    root_spell4_id
+    |> Store.get_spell4_effects()
+    |> Enum.find_value(fn row ->
+      id = Map.get(row, :dataBits00, 0)
+      if Map.get(row, :effectType) == @effect_summon_pet and id in @markers, do: id
+    end)
   end
 
   def marker_creature(_spell4, _root_spell4_id), do: nil
@@ -134,26 +129,38 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
 
   @doc """
   Spell4 ids to cast on the caster when an execution of `spell4` fired none of its
-  `proxies` (Pounce with no foe in reach: Blink no Target of the same tier), while
-  `:pounce_without_foe` is on.
+  `proxies` (Pounce with no foe in reach: Blink no Target of the same tier).
   """
   @spec unaimed(map(), list()) :: [non_neg_integer()]
   def unaimed(%{base_spell_id: base} = spell4, []) when is_map_key(@unaimed, base) do
-    with true <- Application.get_env(:bezgelor_world, :pounce_without_foe, true) == true,
-         {:ok, %{id: id}} <- Store.get_spell4_for_tier(@unaimed[base], Map.get(spell4, :tier_index) || 1) do
-      [id]
-    else
+    case Store.get_spell4_for_tier(@unaimed[base], Map.get(spell4, :tier_index) || 1) do
+      {:ok, %{id: id}} -> [id]
       _ -> []
     end
   end
 
   def unaimed(_spell4, _proxies), do: []
 
-  defp volatility(base) do
-    if Application.get_env(:bezgelor_world, :engineer_volatility_links, true),
-      do: Map.get(@volatility_links, base, []),
-      else: []
-  end
+  defp volatility(base), do: Map.get(@volatility_links, base, [])
+
+  # The displayed Tier 8 tooltip (text 506153) promises a full refill on a
+  # killing blow. Rank index 9 is the root and these are its normal and surged
+  # damage children, not its visual or any other spell triggered by the cast.
+  # The unlinked child 54652 already grants three charges to base 23274.
+  @doc "The Spell4 supplying charge effects earned when this source kills its target."
+  @spec on_killing_blow(map() | nil) :: non_neg_integer() | nil
+  def on_killing_blow(%{root_spell4_id: @assassinate_tier_8, spell4_id: hit})
+      when hit in [49_067, 49_076, 76_937, 76_946],
+      do: @assassinate_refill
+
+  def on_killing_blow(_source), do: nil
+
+  @doc "All designed destinations for a spell, including conditional casts."
+  @spec reachable(map()) :: [non_neg_integer()]
+  def reachable(%{id: @assassinate_tier_8} = spell4),
+    do: [@assassinate_refill | on_finish(spell4)]
+
+  def reachable(spell4), do: on_finish(spell4)
 
   defp food(%{id: id}) when is_integer(id), do: List.wrap(FoodBuffs.buff(id))
   defp food(_spell4), do: []

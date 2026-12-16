@@ -23,17 +23,12 @@ defmodule BezgelorWorld.Zone.EmptyZone do
   What can wait: a lift with nobody aboard going back to its bottom (`Zone.Lifts`), a path mission's
   timers (`Zone.PathHooks`, every second anyway), and anything else the tick checks against the clock
   is done on the next idle tick, at most 750 ms late, with no one there to see it. Respawns, casts, and
-  every other timer are messages of their own and are not touched. `config :bezgelor_world,
-  :empty_zone_rest, false` turns the rule off.
+  every other timer are messages of their own and are not touched.
   """
 
   alias BezgelorWorld.Zone.{ScriptHooks, Summons, Traps}
 
   @idle_ticks 4
-
-  @doc "Is the rule on? `config :bezgelor_world, :empty_zone_rest, false` turns it off."
-  @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :empty_zone_rest, true)
 
   @doc """
   The zone after its idle tick has looked at it: `:empty_quiet` is true when it has no player and no
@@ -51,7 +46,7 @@ defmodule BezgelorWorld.Zone.EmptyZone do
   @doc "Does tick `n` rest (skip its work) in this zone? Never an idle tick, never a zone with someone or something in it."
   @spec rest?(map(), non_neg_integer()) :: boolean()
   def rest?(state, n) do
-    rem(n, @idle_ticks) != 0 and Map.get(state, :empty_quiet, false) == true and enabled?() and
+    rem(n, @idle_ticks) != 0 and Map.get(state, :empty_quiet, false) == true and
       no_players?(state) and
       MapSet.size(state.zone_creatures.aura_holders) == 0 and
       map_size(Summons.summons(state)) == 0 and

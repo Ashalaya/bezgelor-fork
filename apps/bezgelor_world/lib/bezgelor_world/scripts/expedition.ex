@@ -15,7 +15,8 @@ defmodule BezgelorWorld.Scripts.Expedition do
       the phase it appears in;
     * an **event script** (this module's `phase_actions/2`): when the event
       begins phase N, spawn phase N's creatures as the capture had them
-      (entity type, display, faction), and open the doors among them;
+      (entity type, display, faction, and the map prop a door stands for), and
+      open the doors among them;
     * a **map script** that starts the event on load and reports its end to
       the group finder (`{:match, :finish, result}`).
   """
@@ -47,9 +48,12 @@ defmodule BezgelorWorld.Scripts.Expedition do
           # standing spawns (Zone.InstanceHooks.spawn_def/2)
           |> put_unless_nil(:level, s.level || level)
           |> put_unless_nil(:quest_checklist_idx, Map.get(s, :quest_checklist_idx))
-          |> put_unless_nil(:active_prop_id, Map.get(s, :active_prop_id))
+          # (a console on a wall, sent at its own height: the client would set it on the floor)
+          |> then(&if(s.keep_height, do: Map.put(&1, :keep_height, true), else: &1))
+          # A door drawn over a door prop of the client's map is bound to it (ActivePropId): the client
+          # keeps an unbound prop shut whatever the unit says.
+          |> put_unless_nil(:active_prop_id, s.active_prop_id)
           |> put_unless_nil(:stand_state, Map.get(s, :stand_state))
-          |> put_unless_nil(:keep_height, if(Map.get(s, :keep_height), do: true))
           |> put_unless_nil(:pitch, if(Map.get(s, :pitch, 0.0) != 0.0, do: s.pitch))
           |> put_unless_nil(:roll, if(Map.get(s, :roll, 0.0) != 0.0, do: s.roll))
 

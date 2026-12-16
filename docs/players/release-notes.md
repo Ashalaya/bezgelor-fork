@@ -5,6 +5,199 @@
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
 Kit's News tab and the `/c news` command in the game show the latest of these.
 
+## 2026-12-16: 1.2.4: Swimming breath, cross-faction guilds and whispers, garden plots, Protogames Academy at retail strength, and 117 quest, class and world fixes
+
+### ✨ New Features
+
+**Everyone**
+
+- Garden plugs now give plantable ground: sow a seed and it grows through sprouting and adolescent stages before it can be harvested. (Community contribution)
+- Guilds can now include players of both factions. A guild's faction achievements follow its leader's faction. (Community contribution)
+- Swimming now uses up your breath. A breath bar appears as it runs down, you take damage once it is empty, and it refills when you come up for air. Water-breathing effects and the Explorer's Enduring Breath work as their descriptions say. (Reported by players)
+- You can now whisper characters of the other faction, and they can whisper you back. If someone's whispers bother you, you can add them to your ignore list even when they are on the other faction.
+
+**Website**
+
+- The website can now serve the in-game store banners, and the game client's crash reports now reach the staff as bug reports. (Community contribution)
+
+### ⬆️ Improvements
+
+**Everyone**
+
+- Class resources such as a Stalker's Suit Power now refill smoothly, twice a second, at the same rate as before. (Reported by players, community contribution)
+
+**Quests**
+
+- Kill quests that show their progress as a percentage now count tougher enemies for more, as on retail: in Choppin' Down Stumpkins a Pinewrath Barktooth gives 22% and a Pinewrath Trunksplitter 37%. (Reported by players, community contribution)
+- Farside: the quest givers, hand-ins and objects its quests need now stand where the quests send players. (Community contribution)
+- Catch and Release: releasing a critter now shows a rescued critter beside you for a short time. (Reported by players)
+- Explorers can now break open the cracked floors of the Lost Caverns in Deradune. Other Explorer holes and tornadoes are not fixed yet: report them with your zone and position (/c loc). (Reported by players)
+
+**Instances**
+
+- Invulnotron, Gromka the Flamewitch and Iruki Boldbeard in Protogames Academy now follow the game's own timings for their abilities. A failed interrupt against Invulnotron now makes every later cast of his deadly. (Reported by players, community contribution)
+- Protogames Academy now hits at retail strength instead of its reduced damage, and units a boss spawns hit with that boss's strength. A failed Shield and Destroy takes half your maximum health on normal. (Community contribution)
+
+**World**
+
+- Testers can now check bot walks against terrain, buildings and objects across maps and see where a route may be blocked. (Community contribution)
+- The Hycrest Insurrection: the third mission now always follows from the first two choices, as it did originally, instead of being picked at random for some combinations. (Community contribution)
+- Star-Comm Basin: creatures, objects and gathering nodes now stand where players saw them in the original game. (Community contribution)
+- The ships from Illium and Thayd to Farside now take you there, and a ship home waits near each landing. (Community contribution)
+- The Northern Wastes and the Crimson Badlands now have their creatures, objects and quest givers. (Community contribution)
+
+### 🔧 Fixes
+
+**Everyone**
+
+- Many more conditions the game checks now work as in the original: path episodes and missions, challenges, reputation, health and resource thresholds, and the items, flairs and costumes you own. (Community contribution)
+- Action-set and progression changes now save together with their costs, and vendor transactions and repairs keep currency, inventory and character progress consistent when saves overlap or fail. (Community contribution)
+- Each action set now uses its own AMPs and eligible abilities, and learned, Path and Gadget slots stay consistent when you change builds, maps or Paths. (Community contribution)
+- Abilities now check their casting requirements, including a hit of yours landing in the last 5 seconds, Engineers can replace a bot with another rank of the same summon, and shielded enemy hits put players in combat in battlegrounds. (Community contribution)
+- Administrator level changes now keep your saved build choices while using the abilities and ranks your current level allows, with eligible choices returning as you regain levels. (Community contribution)
+- The Path vendor now checks the required Path level, and your wallet can hold more than 140 Elder Gems. (Community contribution)
+- Cooldowns and spent charges now carry across ability changes and travel, and held abilities keep their selected cast until released or interrupted. (Community contribution)
+- Engineer Volatility and Esper Psi now decay at the intended time, revival restores Focus, and temporary shield-capacity changes update how much shield you can gain and keep. (Community contribution)
+- Overlapping absorbs keep their own protection, and delayed damage and its healing use the defenses active when the hit lands and stop when the target is no longer an opponent. (Community contribution)
+- Class abilities now respond to the correct critical hits and glances, healing and Focus use current modifiers, and threat and protective effects apply to the intended targets. (Community contribution)
+- Battleground attacks now respect PvP stats and truces, while movement restrictions, class readiness, and bonuses from stacked combat effects apply correctly. (Community contribution)
+- Direct heals can now Multi-Heal, timed Stuns show a direction to break free, and Tier 8 Assassinate refills its charges when credited with a killing blow. (Community contribution)
+- Class AMP and tier effects now trigger from the intended attacks, heals and defenses, with damage marks checked when hits land and periodic effects keeping their due ticks when renewed. (Community contribution)
+- The replay button in the Level Up Unlocks window now plays that level's level-up effect again.
+- Soulcore Vindicators and other creatures whose charges advance in steps no longer hit twice at once with each step. (Reported by players, community contribution)
+- Dye collections, such as the Protostar Promotional Collection, now unlock one dye of the collection's quality instead of staying closed. (Reported by players)
+- Protogames Academy: the shards of Wrathbone's Magma Rock fly outward again for players to dodge. (Reported by players, community contribution)
+- Taking damage while sprinting now Dazes you again, and a hit while sprinting no longer gives an Esper Psi Points. (Reported by players)
+- Your achievement points no longer climb each time you change zones or enter an instance, and Recent Updates no longer lists the same achievement over and over. (Reported by players)
+- The three Daily Reward OmniBits bags (Packet, Satchel and Bag) now open into OmniBits.
+- /who now finds players anywhere in a zone, not only those in your own part of it, and a search by zone name lists everyone in that zone. (Reported by players)
+- Challenges that give no challenge reward, such as Imbuement: Eager Egg Hunt, no longer appear in the challenge log, where selecting one caused an addon error and stopped challenge rewards from being claimed. (Reported by players)
+- The Holo-Wardrobe no longer refuses to save a costume because of a dye left on gear you have since changed or taken off. (Reported by players)
+- The world map you have explored now comes back, and keeps filling in, when you log in again soon after closing the game. (Reported by players)
+- Waking where you fell after a fight no longer leaves you moving slower than normal. (Reported by players, community contribution)
+
+**Engineer**
+
+- Engineer bot abilities now change to Barrage and Blitz while the bot is out, instead of summoning the bot again. (Reported by players)
+
+**Medic**
+
+- Tier 8 Gamma Rays now refunds one Actuator for a landed beam, and Tier 4 and higher Fissure refunds one on your next ability that spends Actuators in combat. (Community contribution)
+- Abilities drawn as two overlapping shapes, such as Paralytic Surge, no longer hit a target standing in the overlap twice, and Paralytic Surge removes the Interrupt Armor its tooltip states. (Reported by players)
+
+**Spellslinger**
+
+- Void Slip now takes you out of combat: creatures forget you and leave you alone while you are in the Void. (Reported by players, community contribution)
+
+**Stalker**
+
+- Tactical Retreat: the Stalker stays in stealth after the short buff ends. (Reported by players)
+
+**Warrior**
+
+- Augmented Blade turns itself off when Kinetic Energy runs low, and its stacks and visual now fade when it ends. (Reported by players, community contribution)
+
+**Paths**
+
+- The Settler's Campfire now appears where it is placed. (Reported by players)
+- The Scientist experimentation puzzle now shows four real choices and can be solved. (Reported by players)
+- Settlers can now repair broken banners, broken science bots and other broken or unbuilt Settler objects; the repaired object stands for ten minutes. (Reported by players)
+- Settler resources such as Salvaged Machine Parts, Pulsating Power Crystals and Structural Carbon Rods can be collected again. (Reported by players)
+- Defend holdouts such as Chua Augmentation Gone Wrong no longer place attackers under the ground, where they could not be seen or killed. (Reported by players)
+- Blow up the Bugs in Auroria and nine other Soldier missions now have enough targets to be finished. (Reported by players)
+
+**Quests**
+
+- More quest steps that ask you to collect something now count when you kill or use what gives it, among them Lucido's Last Nap, Refrigerator Raiders and Scrolls of Flamedancer Lore. (Community contribution, with thanks to Jabbithole)
+- Horizon: assembling the materials raises the construction in their place, and about five seconds later the teleporter stands there, without your having to move. (Reported by players, community contribution)
+- Opening Doors now guides you through the Genesis Chamber and awards credit at Drusera’s rescue before returning you to your starting portal. (Reported by players, community contribution)
+- In Our Sights: the targeting flare can now mark the Stormwing Catapults. (Reported by players, community contribution)
+- The Calmwater Ritual: the three Calmwater Lightningchanters now stand in Calmwater Commune and accept the ritual scales. (Reported by players)
+- Caged Science: the Cage Panels hang on their pillars inside Exo-Lab 14, and each one opens its cage and frees the scientist inside. (Reported by players, community contribution)
+- In Watcher's Warning, use the Horn of Heralding from the quest tracker to wake nearby hypnotized dawngrazers and jabbits. (Reported by players, community contribution)
+- Dominion players can now restock both medical stations at Inception's Stand in Whitevale to complete Critical Condition. (Reported by players, community contribution)
+- Encroaching Corruption: the Cleansing Fireball can now be used on the corrupted growths. (Reported by players, community contribution)
+- Splorg Sniffles: watching Mitsy feed Wiggles now completes when you stand by Wiggles after talking to Mitsy. (Reported by players, community contribution)
+- Side Effects can now be completed once the field journal pages are collected. (Reported by players, community contribution)
+- Northern Wilds and Coldburrow Cavern: the Buried Survivor leaves after Body in the Snow, Xenobite Eggs break underfoot, the missing prisoners and datacube are there, and the Skeech stay neutral after the Xenobreeder dies. (Community contribution)
+- The Squirg Cave in Whitevale can be entered again through the pit in Outbreak Fen, so Walking on Eggshells and If You Can't Beat Them, Blow Them Up can be finished. (Reported by players, community contribution)
+- Krazog's Gutpunch Brew: fresh water can be collected in Frostdawn Bay with the quest's ability. (Reported by players, community contribution)
+- Redmoon's Ruin: the fuses in the Redmoon Dockyard stand where they did in the original game and can all be reached. (Reported by players, community contribution)
+- I Shall Call Her...: the Big Bored Barrel at the Radiant Beta Down stands where it did in the original game, clear of the creatures there. (Community contribution)
+- Better, Faster, Stronger: walking up to the Webwood Queen now completes Find the Webwood Queen, so you no longer have to defeat her to finish the quest. (Reported by players)
+- Fragment Zero on veteran: Skeech you kill now count toward Eliminate Skeech. (Reported by players)
+- Sylvan Test of Spirit: speaking to Consort Yaenna now turns you into a vind with its Tracking Sense and Dig abilities, and the scent trail runs toward the place to dig. (Reported by players)
+- Wigwalli Treasure now shows a proximity meter that fills as you near a buried Wigwalli Shiny, and a Dig for Treasure button close by to dig it up. (Reported by players)
+- Toxin Feeders and Neurotoxin Samples in Whitevale now progress only from the Toxic Fraz and Toxic Frizlets at the cave, not from the Blackfrost units elsewhere. (Reported by players)
+- Where Have All the Groomsmen Gone?: "Find the wedding party caravan" now completes when you arrive at the caravan.
+- Hacking the Grid: the Platform Control Panel in The Elder Vault raises its platform and opens the way to the vista. (Reported by players)
+- An All-Consuming Passion can be completed by the Dominion, and the Loving Mutation no longer waits beside the quest giver before her step. (Reported by players)
+- Dead Men Tell No Tales: the Exo-Lab 22 door on Crimson Isle now opens when the code is entered on its panel. (Reported by players)
+- Firebomb the Forges: the timed explosives can be planted at the Kel Ulgar Forges instead of floating out of reach. (Reported by players)
+- A Great Discovery: the cracked floor at the Flamedancer Enclave can be broken, and doing so completes the step. (Reported by players)
+- The Aurin Frost Melter is offered in Thawing Out the Wildlife, and the Shock Collar in A Shocking Solution, so both steps can be completed. (Reported by players)
+- The Cartel attackers at Kain's Camp in Algoroc are visible. (Reported by players)
+- Evacuate Tempest Refuge: the quest tracker now offers a Shout Evacuation Orders button for warning the citizens. (Reported by players)
+- Ghost Intel and other quests that can be taken either at their level or after their lead-in quest can now be accepted when the game offers them. (Reported by players)
+- A Frosty Request: Avanti's Snow Mound can now be selected, so the Snowlopp can be built. (Reported by players)
+- Training the XAS: near the XAS Researchers you now get the weapon demonstrations bar, and demonstrating to a researcher counts toward the quest. (Reported by players)
+- They Came from Fragment Zero!: the Life-Overseer can now be defeated before the search of his creche is done, and the kill still counts. (Reported by players)
+- Exanite Examination: the Osun Ore Deposits in Battleblood Trench can now be seen, attacked and destroyed. (Reported by players)
+- Bringing in the Harvest: jumping into the bingberries now collects them, and using a Gravitic Destabilizer no longer counts as a berry. (Reported by players)
+- Sweep and Clear: detonating a Marauder Mine now shows its warning circle and explosion; step out of the circle to avoid the blast. (Reported by players)
+- Knock Knock: the tower door at Research Station Tideborn now stands open, and the teleporter behind it takes you inside the tower to find Lydia. (Reported by players)
+- Flush the Ambush: throwing a Decloaking Grenade at a Suspicious Bush now brings out a Bonerazer Ambusher to fight. (Reported by players)
+- Urgent Rescue: the captive XAS Researchers can no longer be attacked; killing the Thundercall Pell rescues them. (Reported by players, community contribution)
+- Enemy at the Gates: defeating Deathbringer Kala now also completes listening to her, so the quest can be finished. (Reported by players, community contribution)
+- Strange Idol: Stormwing Falkrin now ambush you at the idol, and the quest completes once you defeat them. (Reported by players, community contribution)
+- The Reaper's Harvest: using Lukov's Speeder now carries you out of the blast to the quarantine camp, and the ride completes Escape the Blast. (Reported by players)
+- Eldan Enigma in Levian Bay now has all six Eldan Signal Relays to scan in Security Hub Sigma, so the mission can be completed. (Reported by players)
+- A Fiery Escape: destroyed Fallen Trees now disappear at once and no longer block the way into the Embertrees. (Reported by players)
+- Advanced Science: the Eldan and Ikthian Data Centers and Cortex Breachscale are now in the Diluvian Depths, where the quest sends you. (Reported by players)
+- Escorted characters, such as Sera Melfield in The Focus of Air, no longer stop and leave when you run ahead. An escort also sets off when you wait at the destination, and walks in to you from where it starts. (Reported by players)
+- Lightreach Mission: Artemis Zin now waits in Lightreach Mission, where the quest marker points. (Reported by players)
+- If It Ain't Broke, Break It: moving through an Eldan Power Converter in the Skywind Ruins in Galeras now gives the jump boost and completes that step. (Reported by players)
+- Restoring the Balance: the Shrines of Protection in the Embertrees can be communed with from inside the caves under the trees, even without passing the entrance first. (Reported by players)
+- Purging the Truth(bound): killing the Truthbound cultists in the Truthbound Encampment now counts toward the quest. (Reported by players)
+- Firewalker Jarrok can no longer be attacked while caged in Jagged Rock Mine; once freed, he attacks, and defeating him advances Maintaining One's Honor. In Sim Core: Marvelous Mimicry, the prisoners now wait until the simulation boots. (Reported by players)
+- Tresayne's Late Arrival: the Eldan Energy Shards now appear in the Strange Glade and count when you jump through them. (Reported by players)
+- Buzzbing Onslaught: Honeyhive Ransackers now attack the honey after you take it from the barrel, and the quest completes once you defeat them. (Reported by players, community contribution)
+- The Emissary: saying yes to Special Agent Boyd now takes you to Avra's Lair. (Reported by players, community contribution)
+- Skywatch Must Hold: the Stormwing attackers no longer stand in Skywatch for everyone; they come when your quest reaches the attack. (Reported by players, community contribution)
+- Abduction Junction: Protostar employees are now saved by moving through their abduction beams, and can no longer be attacked. (Reported by players)
+- Icemaw Cavern: the Pure Loftite Veins for Protostar Pure Loftite Survey now stand inside the cavern instead of blocking its entrance, and killing yetis advances the Cavern Clearing challenge. (Reported by players)
+- Soulrot Survivor: Adventurer Kiyai now waits on the Ulgar Skybridge in Kel Ulgar, where the quest sends you to hand it in. (Reported by players)
+- Burn the Vermin Out: the four turret locations now stand in front of the buildings of Sunderstone Hold, where they can be found and used. (Reported by players)
+
+**Instances**
+
+- Exo-Lab Prime now has a walk-in exit pad that returns you to where you entered. (Reported by players)
+- Blade-Wind the Invoker no longer stalls after each Lightning Strike in Stormtalon's Lair. (Reported by players)
+- In Ruins of Kel Voreth, the way out of the Blood Pit opens after Grond is defeated. (Reported by players)
+- Doors in Evil from the Ether, Infestation and Rage Logic now open, and in Evil from the Ether the group is taken into the Medical Bay when the second phase starts. (Reported by players)
+
+**World**
+
+- Faction merchants such as Merchant Holdster in Algoroc, Fenan Sunstrider in Whitevale and Melri Gladewalker in Celestion now open their shop. Until their retail stock is added they sell a provisional list. (Community contribution)
+- They Came from Fragment Zero! is closer to the original: Bone Traps at the ambush, security beams, a visible space helmet, objective rings, and creatures, eggs and Captain Hugo's escape where players saw them. (Community contribution)
+- Celestial Lilies in Celestion can be gathered and award Celestial Tender. (Reported by players, community contribution)
+- The rock doors of Witchrock Passage and Bloodtalon Perch in Deradune open with their switches. (Reported by players, community contribution)
+- Challenges start and run the way they did in the original game: most start with the first creature you defeat or object you use for them, those tied to a place start when you get there, and each has its own time limit instead of 5 minutes. (Reported by players, community contribution)
+- The Strainpods at Vitara's Refuge in Wilderrun now explode when you step onto them. (Reported by players, community contribution)
+- The Strain Mines of the Boiling Cauldron in Grimvault go off when a player comes near. (Reported by players, community contribution)
+- Armed guards and soldiers, such as the SatCom Tech at Fool's Hope in Wilderrun, now attack players of the other faction who come close. Townspeople, vendors and quest givers stay peaceful. (Reported by players)
+- Bloodfire Blood Ritual: killing Deadwind and Shadeleaf humanoids in Deradune can now drop a Humanoid Skull, so the Bloodfeast Head Pikes can be used. (Reported by players)
+- Five places no longer show an NPC twice: the Mystwing Shredder in Greenleaf Glade, the Caretaker in Exo-Lab A37, Explorer Vectra in Howling Hills, Levian Expedition Soldiers in Surfskitter Cave and the Lost Mammodin in Owanee Basin. (Reported by players, community contribution)
+- The smaller waterspouts in Celestion's Pools of Vitara and Vibrant Ascent now lift players high enough to reach the terrace above, for Auger Enhancements and Godwood Ascension. (Reported by players)
+- The underwater door to the Sunken Temple in Lake Larallen now opens, and its portal takes you into the Water Temple; the drain inside brings you back out. (Reported by players)
+- The Grim Slave Pens in Grim Valley now hold their captured slaves. (Reported by players, community contribution)
+- Exile turrets in Levian Bay now fire at Dominion players, and other turrets with a known attack fire too. (Reported by players)
+- On the tutorial hoverboard in the Nexus Virtuality, using an ability no longer knocks you off the board; abilities are unavailable while you ride it, as intended. (Reported by players)
+
+**Tradeskills**
+
+- Having Cooking now completes the Cooking entry in the Cooking tech tree, and other tradeskill tier entries complete for characters who were given the tradeskill. (Reported by players)
+
 ## 2026-12-13: 1.2.3: Group Finder scaling, Challenge reports, Chat Moderation shadow mutes, and 101 quest, combat and world fixes
 
 ### ✨ New Features

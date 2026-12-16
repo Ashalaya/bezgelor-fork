@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
-  alias BezgelorWorld.Spell.{Auras, PlayerProperties}
+  alias BezgelorWorld.Spell.{Auras, CooldownModifier, PlayerProperties, ThreatControl}
 
   @entity_type_non_player 0
   @entity_type_ai_turret 13
@@ -91,6 +91,8 @@ defmodule BezgelorWorld.Spell.Unit do
       amps: Map.get(spells, :amps, []),
       # The ids of those AMPs (EldanAugmentation227 gates)
       amp_ids: Map.get(spells, :amp_ids, []),
+      # The AMPs unlocked (UnlockedAmp, prerequisite 231).
+      unlocked_amp_ids: Map.get(spells, :unlocked_amp_ids, []),
       vitals: vitals,
       auras: [],
       aura_stacks: %{},
@@ -139,11 +141,14 @@ defmodule BezgelorWorld.Spell.Unit do
       path: Map.get(character, :active_path) || 0,
       quests: QuestLog.new(),
       achievements: facts.achievements,
+      achievement_data: Map.get(facts, :achievement_data, %{}),
       titles: facts.titles,
       tradeskills: Map.get(character, :tradeskills) || facts.tradeskills,
       world_id: Map.get(character, :world_id),
       world_zone_id: Map.get(character, :world_zone_id),
-      character_id: Map.get(character, :id)
+      character_id: Map.get(character, :id),
+      # The account's dyes and costumes (prerequisites 245, 275).
+      account_id: Map.get(character, :account_id)
     }
     |> Map.merge(extra)
   end
@@ -198,6 +203,23 @@ defmodule BezgelorWorld.Spell.Unit do
     }
   end
 
+  @doc "A creature's current state needed to settle an already-rolled damage hit."
+  @spec damage_impact_fields(map()) :: map()
+  def damage_impact_fields(%{entity: entity} = creature_state) do
+    auras = Map.get(creature_state, :auras, %{})
+
+    %{
+      guid: entity.guid,
+      type: :creature,
+      creature_id: entity.creature_id,
+      health: entity.health || 0,
+      shield: 0,
+      cc_states: Auras.cc_states(auras),
+      personal_mods: Auras.personal_mods(auras),
+      personal_damage_modifiers: Auras.personal_damage_modifiers(auras)
+    }
+  end
+
   @doc "A creature's unit from its CreatureManager state."
   @spec from_creature(map()) :: map()
   def from_creature(%{entity: entity} = creature_state) do
@@ -205,18 +227,22 @@ defmodule BezgelorWorld.Spell.Unit do
     {faction, _} = ServerEntityCreate.creature_factions(creature_state)
     ai = Map.get(creature_state, :ai)
 
+    caster_stacks = Auras.caster_stacks(Map.get(creature_state, :auras, %{}))
+
     %{
       guid: entity.guid,
       type: :creature,
       entity_type: spawn_def[:entity_type] || @entity_type_non_player,
       position: entity.position,
       rotation: entity.rotation,
-      hit_radius: hit_radius(entity.creature_id),
+      hit_radius: spawn_def[:hit_radius] || hit_radius(entity.creature_id),
       creature_id: entity.creature_id,
       # The Creature2DisplayInfo it shows: its model times its swings (Spell.HitTiming).
       display_info: Map.get(entity, :display_info),
       # A vendor spawn (the designed service-NPC protection, Faction.units_hostile?/2).
       vendor?: spawn_def[:vendor] == true,
+      # Its QuestChecklistIdx: its bit in a checklist objective (prerequisite 94).
+      quest_checklist_idx: spawn_def[:quest_checklist_idx],
       # A quest scene's prop (a projection, the dead): never attackable (Zone.SceneProps).
       scene_prop?: spawn_def[:scene_prop] == true,
       # A corpse a quest uses: it never starts a fight (Zone.SceneProps, Zone.CreatureCombat).
@@ -238,21 +264,25 @@ defmodule BezgelorWorld.Spell.Unit do
           &Store.unit_property_default/1
         ),
       creature_difficulty: creature_field(entity.creature_id, :difficulty_id),
+      # Its UnitRace (Creature2 unitRaceId; prerequisite 196).
+      unit_race: creature_field(entity.creature_id, :race_id),
       alive?: (entity.health || 0) > 0 and not (ai && ai.state == :dead),
       # Leashed and running home: immune to everything (Spell.Caster).
       evading?: (ai && ai.state == :evade) || false,
       abilities: [],
       action_set: [],
       vitals: %{},
+      cooldown_modifier_auras:
+        creature_state |> Map.get(:auras, %{}) |> Map.values() |> CooldownModifier.auras(),
       # Spell4 ids of the lasting effects on it (UnderSpell prerequisites).
       auras: creature_state |> Map.get(:auras, %{}) |> Map.values() |> Enum.map(& &1.spell4_id),
       # Stack counts per Spell4 (SpellStack prerequisites, Prerequisite type 59).
-      aura_stacks: Auras.stack_counts(Map.get(creature_state, :auras, %{})),
+      aura_stacks: Auras.stack_totals(caster_stacks),
       # Each aura's Spell4 and caster (Spell130 prerequisites: an area's preferred targets).
       aura_casters: Auras.casters(Map.get(creature_state, :auras, %{})),
       # PersonalDmgHealMod auras: damage and healing between it and their casters (DamageCalculator).
       personal_mods: Auras.personal_mods(Map.get(creature_state, :auras, %{})),
-      aura_caster_stacks: Auras.caster_stacks(Map.get(creature_state, :auras, %{})),
+      aura_caster_stacks: caster_stacks,
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
       delay_proxies:
         get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true,
@@ -278,6 +308,9 @@ defmodule BezgelorWorld.Spell.Unit do
       teleport_to: get_in(creature_state, [Access.key(:script_flags, %{}), :teleport_to]),
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
       cc_states: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.cc_states(),
+      threat_control: ThreatControl.damage_auras(Map.get(creature_state, :auras, %{})),
+      personal_damage_modifiers:
+        Auras.personal_damage_modifiers(Map.get(creature_state, :auras, %{})),
       # SpellEffectTypes it is immune to (SpellEffectImmunity auras: Spell.Caster).
       effect_immunities:
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.effect_immunities(),
@@ -336,7 +369,8 @@ defmodule BezgelorWorld.Spell.Unit do
   The few fields of `from_creature/1` a hit test reads (`guid`, `position`, `hit_radius`,
   `field_unit?`), equal to those of the whole unit, without its properties: for picking the
   creatures a telegraph covers before building the whole unit of each. `hit_radius` is
-  `hit_radius(creature_id)`, passed in so a caller can keep it per Creature2 id.
+  `hit_radius(creature_id)`, passed in so a caller can keep it per Creature2 id; a spawn that gives
+  its own (`:hit_radius` in its spawn def, a designed spawn's) keeps it.
   """
   @spec light_from_creature(map(), float()) :: map()
   def light_from_creature(%{entity: entity} = creature_state, hit_radius) do
@@ -345,7 +379,7 @@ defmodule BezgelorWorld.Spell.Unit do
     %{
       guid: entity.guid,
       position: entity.position,
-      hit_radius: hit_radius,
+      hit_radius: spawn_def[:hit_radius] || hit_radius,
       field_unit?: spawn_def[:field_unit] != nil
     }
   end

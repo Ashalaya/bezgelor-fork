@@ -261,6 +261,24 @@ defmodule BezgelorWorld.PublicEventTest do
     end
   end
 
+  describe "weighted kills" do
+    test "Outpost M-13 (108): in the hive (256, 30) a Hive Pod counts 3 (10 %), a Hive Infector 5 (17 %), an Infected Miner 1" do
+      {e, _} = PublicEvent.new(Data.template(108), definition(108), 0)
+      # (the hive opens late in the run: opened here directly)
+      e = %{e | objectives: Map.update!(e.objectives, 256, &%{&1 | status: :active})}
+
+      {e, _} = PublicEvent.unit_killed(e, 1, 23_514, [], nil, 1_000)
+      assert e.objectives[256].count == 3
+      {e, _} = PublicEvent.unit_killed(e, 2, 23_536, [], nil, 2_000)
+      assert e.objectives[256].count == 8
+      {e, _} = PublicEvent.unit_killed(e, 3, 23_500, [], nil, 3_000)
+      assert e.objectives[256].count == 9
+      # (the veteran rows count the same)
+      {e, _} = PublicEvent.unit_killed(e, 4, 69_080, [], nil, 4_000)
+      assert e.objectives[256].count == 14
+    end
+  end
+
   describe "activation credit" do
     test "Bloodfire Blood Ritual (96): activating a Draken Pike (TargetGroup 2328) counts" do
       {e, _} = PublicEvent.new(Data.template(96), definition(96), 0)

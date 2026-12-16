@@ -12,7 +12,7 @@ This document provides an overview of the game content data Bezgelor works with:
 | **Creatures** | 53,137 | Client extraction |
 | **Creature Spawns** | 41,056 | NexusForever.WorldDatabase |
 | **Items** | 71,918 | Client extraction |
-| **NPC Vendors** | 881 | Client extraction |
+| **NPC Vendors** | 941 | Client extraction |
 | **Vendor Inventory Items** | 35,842 | Generated |
 | **Achievements** | 4,943 | Client extraction |
 | **Path Missions** | 1,064 | Client extraction |
@@ -60,7 +60,7 @@ Geographic quest hub locations for quest tracking.
 
 ## NPC & Vendor Data
 
-### NPC Vendors (881 records)
+### NPC Vendors (941 records)
 NPCs identified as vendors with type classification.
 
 **Vendor Types:**
@@ -69,6 +69,7 @@ NPCs identified as vendors with type classification.
 | General Goods | 162 |
 | Settler | 87 |
 | Quartermaster | 74 |
+| Reputation | 60 |
 | Weapons | 53 |
 | Tradeskill Goods | 51 |
 | Armor | 48 |

@@ -25,6 +25,7 @@ gratefully.
 | `bezgelor_realm` | Realm server, port 23115 |
 | `bezgelor_world` | World server, port 24000: zones, players, combat, quests |
 | `bezgelor_api`, `bezgelor_portal` | REST API and the Phoenix portal (website, account pages, admin) |
+| `bezgelor_bots` | Player bots: Bot Link for bot programs, port 4510 on 127.0.0.1, off unless enabled (`docs/design/bot-link.md`) |
 | `bezgelor_dev` | Development-mode packet capture |
 
 Other directories: `tools/` (Python and other tooling: extractors, generators, the client oracle, importers),

@@ -21,7 +21,8 @@ defmodule BezgelorWorld.Zone.QuestCommands do
     * `{:finish, id}` - hand it in with its rewards (`PlayerQuests.finish/2`; the objectives are filled
       first when they are not). A quest with a choice of rewards gets none of the choices.
     * `{:step, id, index}` - put the quest at step `index` (0-based): given first if needed, the steps
-      before it filled (`QuestLog.achieve_before/3`), the rest left to play.
+      before it filled (`QuestLog.achieve_before/3`), the rest left to play; a quest already past that
+      step is taken out and given again first.
     * `{:reset, id}` - forget the quest, log and history (`QuestLog.forget/2`).
     * `:list` - the active quests.
 
@@ -114,8 +115,13 @@ defmodule BezgelorWorld.Zone.QuestCommands do
   end
 
   # `{:step, id, index}`: the quest at step `index` (given first when the player does not have it
-  # Accepted), the steps before it filled (`QuestLog.achieve_before/3`), the rest left to play.
+  # Accepted), the steps before it filled (`QuestLog.achieve_before/3`), the rest left to play. A quest
+  # already past that step (progress at or after it, or Achieved) is taken out first, as `{:reset, id}`
+  # does, and given again: the client keeps a step it was told is done, and a unit tied to an open step
+  # (Creature2 questAnimStateId, the Mark IX Rocket Bike of 4670) offers nothing to a player past it.
   def run({:step, id, index}, _snap, info) do
+    {info, reopened} = reopen_past(info, id, index)
+
     {info, out} =
       case QuestLog.quest_state(PlayerQuests.quest_log(info), id) do
         @accepted ->
@@ -131,13 +137,28 @@ defmodule BezgelorWorld.Zone.QuestCommands do
     case QuestLog.achieve_before(PlayerQuests.quest_log(info), id, index) do
       {:ok, _log, _events} = result ->
         {info, more} = PlayerQuests.command(info, :gm_complete, id, result)
-        {info, out ++ more, {:stepped, id, index}}
+        {info, reopened ++ out ++ more, {:stepped, id, index}}
 
       {:error, :no_such_step} ->
-        {info, out, {:no_step, id, index}}
+        {info, reopened ++ out, {:no_step, id, index}}
 
       {:error, _} ->
-        {info, out, {:no_quest, id}}
+        {info, reopened ++ out, {:no_quest, id}}
+    end
+  end
+
+  defp reopen_past(info, id, index) do
+    log = PlayerQuests.quest_log(info)
+
+    with %{state: state, objectives: progress} when state in [@accepted, @achieved] <-
+           Map.get(log.quests, id),
+         {:ok, quest_info} <- Info.get(id),
+         true <- index <= length(quest_info.objectives),
+         true <- state == @achieved or Enum.any?(Enum.drop(progress, index), &(&1 > 0)),
+         {:ok, _log, _events} = result <- QuestLog.forget(log, id) do
+      PlayerQuests.command(info, :gm_reset, id, result)
+    else
+      _ -> {info, []}
     end
   end
 

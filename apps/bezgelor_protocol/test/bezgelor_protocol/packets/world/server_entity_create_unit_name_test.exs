@@ -51,6 +51,15 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
     assert %{unit_name_id: 0} = ServerEntityCreate.from_creature(state(@unlisted))
   end
 
+  test "the members of a group whose units are stated instead send none (GitHub 1021)" do
+    # Blackfrost Security and Blackfrost Analyst, listed by the groups of Toxin Feeders (5347) and
+    # Neurotoxin Samples (5348): with their id in the packet the client marks them for those quests.
+    for id <- [22_680, 22_681] do
+      refute UnitNameGroups.member?(id)
+      assert %{unit_name_id: 0} = ServerEntityCreate.from_creature(state(id))
+    end
+  end
+
   test "the structure is type 1: 2 + 32 + 18 bits instead of type 0's 2 + 1" do
     plain = ServerEntityCreate.from_creature(state(@unlisted))
     named = ServerEntityCreate.from_creature(state(@frazzle))

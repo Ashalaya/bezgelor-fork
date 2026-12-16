@@ -16,6 +16,7 @@ sys.path.insert(0, HERE)
 from shiphand_common import *  # noqa: F401,F403
 from shiphand_common import Build, definition, wl, facing, ring, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals
 import shiphand_kits as K  # noqa: E402
+from expedition_door_props import INFESTATION_DOORS, INFESTATION_DOOR  # noqa: E402
 
 VET_OVERRIDE.update({22669: 69018, 26833: 69019, 36505: 69020, 36506: 69021, 53820: 69023, 36852: 69089, 41722: 69022, 22670: 0, 23837: 0})
 
@@ -85,11 +86,11 @@ for p in JH_CONTAINERS:
 # group 27351 = display 24764, the model of the door) is bound to each by ActivePropId and keeps it shut until it is opened:
 # Scripts.InfestationDoors opens the airlock when the vents are closed (a community tester on retail: "it opens by itself"),
 # the other two when the hull breaches are sealed (guess).
-DOORS = [(1070889, (0.01, -497.2, 100.75), 'the airlock from the Blue Sparrow to the cargo ship'),
-         (2209465, (-72.39, -512.68, 139.18), 'from the Cargo Bay to the Medical Hallway'),
-         (1070904, (-34.13, -522.84, 86.57), 'from the Medical Hallway to the Medical Bay')]
-for prop, p, what in DOORS:
-    d = b.add(0, 22494, p, 0.0, basis='Creature2 22494 "Shiphand Door - W1232" bound to area prop %d (PRP_Shiphand_Door_000.m3, identity rotation), %s (derived: the client\'s area files); shut until Scripts.InfestationDoors opens it' % (prop, what),
+# The places are the props' (expedition_door_props.py INFESTATION_DOORS, which its --check holds against the map).
+DOOR_WAYS = {1070889: 'the airlock from the Blue Sparrow to the cargo ship', 2209465: 'from the Cargo Bay to the Medical Hallway',
+             1070904: 'from the Medical Hallway to the Medical Bay'}
+for prop, p, yaw in INFESTATION_DOORS:
+    d = b.add(0, INFESTATION_DOOR, p, 0.0, basis='Creature2 22494 "Shiphand Door - W1232" bound to area prop %d (PRP_Shiphand_Door_000.m3, identity rotation), %s (derived: the client\'s area files); shut until Scripts.InfestationDoors opens it' % (prop, DOOR_WAYS[prop]),
               prov='derived', entity_type=4, display=24764)
     d['active_prop_id'] = prop
 # The journals (Datacube volumes 145-147 by their Creature2 rows: derived), at their Jabbithole sightings (reference): Captain

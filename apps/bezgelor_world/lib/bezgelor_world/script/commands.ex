@@ -14,6 +14,10 @@ defmodule BezgelorWorld.Script.Commands do
       (#{Enum.join(~w(northern_wilds everstar crimson levian tutorial), ", ")})
     * `/c script damage <percent>` - your target loses that share of its
       maximum health, dealt by you (health phases, kill credit)
+    * `/c script interrupt` - your target's cast stops as if an interrupt got through its armor (a
+      Protogames boss drops its shield, Moment of Opportunity)
+    * `/c script aura [off] <spell id>` - a spell's aura on yourself, as a script's `aura`/`unaura` puts it on (to try
+      a scene's buff before writing it into a stage)
     * `/c script where` - your position as the server has it
     * `/c script mark [label]` - note where you stand and how you face in a list of the world (`marks` shows
       it, `mark clear` empties it); for sending many positions at once (`mark/3`)
@@ -39,7 +43,7 @@ defmodule BezgelorWorld.Script.Commands do
   }
 
   @usage "Usage: /c script list | errors | reload | signal <name> [boss] | cinematic <" <>
-           Enum.join(Map.keys(@cinematics) |> Enum.sort(), "|") <> "> | damage <percent> | where | mark [label] | marks [show [creature id] | hide] | mark clear"
+           Enum.join(Map.keys(@cinematics) |> Enum.sort(), "|") <> "> | damage <percent> | interrupt | aura [off] <spell id> | where | mark [label] | marks [show [creature id] | hide] | mark clear"
 
   @doc "Cinematic names for `/c script cinematic` (and the portal)."
   def cinematics, do: @cinematics
@@ -99,6 +103,14 @@ defmodule BezgelorWorld.Script.Commands do
     end
   end
 
+  def run(["interrupt"], zone, guid) do
+    case Instance.scripts(zone, {:interrupt_target, guid}) do
+      :ok -> "Your target's cast was interrupted (GM)."
+      {:error, :not_casting} -> "Your target is not casting anything right now."
+      {:error, :no_target} -> "Target a creature first."
+    end
+  end
+
   def run(["damage", pct], zone, guid) do
     case Float.parse(pct) do
       {p, ""} when p > 0 and p <= 100 ->
@@ -112,6 +124,11 @@ defmodule BezgelorWorld.Script.Commands do
         @usage
     end
   end
+
+  # A spell's aura on yourself, as a script would put it on (`aura` / `unaura` of the stage data): to try a scene's
+  # buff before writing it into a stage.
+  def run(["aura", "off", id], zone, guid), do: gm_aura(id, :off, zone, guid)
+  def run(["aura", id], zone, guid), do: gm_aura(id, :on, zone, guid)
 
   # Where the server has the player (for placing script positions: a launcher, a landing point).
   def run(["where"], zone, guid) do
@@ -384,6 +401,22 @@ defmodule BezgelorWorld.Script.Commands do
     local = Path.join([File.cwd!(), ".tmp", "places"])
     dir = if File.dir?(Path.join(File.cwd!(), ".tmp")) and File.mkdir_p(local) == :ok, do: local, else: System.tmp_dir!()
     Path.join(dir, "world-#{world_id}.json")
+  end
+
+  @aura_usage "Usage: /c script aura [off] <spell id>"
+
+  defp gm_aura(id, mode, zone, guid) do
+    case Integer.parse(id) do
+      {spell4_id, ""} when spell4_id > 0 ->
+        case Instance.scripts(zone, {:gm_aura, guid, spell4_id, mode}) do
+          :ok when mode == :on -> "Aura #{spell4_id} on you (off with /c script aura off #{spell4_id})."
+          :ok -> "Aura #{spell4_id} taken off you."
+          _ -> "The zone did not take the aura."
+        end
+
+      _ ->
+        @aura_usage
+    end
   end
 
   # A world with several world bosses: `/c script signal summon metal-maw` names one; without a name the boss

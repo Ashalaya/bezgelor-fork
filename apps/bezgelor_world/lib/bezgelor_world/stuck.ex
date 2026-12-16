@@ -118,7 +118,8 @@ defmodule BezgelorWorld.Stuck do
   @doc """
   Where the player goes. `ctx`: `world_id`, `position`, `faction_id`, `bind` (the bind point's
   arrival location or nil; read before the zone is asked, the database is not the zone's to
-  call). Tests may pass `terminals` (bind points), `starts` (start locations) and `instance`
+  call). An optional `checkpoint` replaces the instance start for the player's current objective.
+  Tests may pass `terminals` (bind points), `starts` (start locations) and `instance`
   (the instance data document or nil) instead of the real data.
 
   Returns `{:ok, location, kind, label}`; `location` is a teleport location with
@@ -153,6 +154,9 @@ defmodule BezgelorWorld.Stuck do
   end
 
   defp instance_exit_tier(_ctx), do: {nil, :instance_exit, "where you entered this place"}
+
+  defp instance_start_tier(%{checkpoint: {:ok, location, label}}),
+    do: {location, :instance_start, label}
 
   defp instance_start_tier(ctx) do
     if location = instance_start(ctx), do: {location, :instance_start, "the start of this place"}

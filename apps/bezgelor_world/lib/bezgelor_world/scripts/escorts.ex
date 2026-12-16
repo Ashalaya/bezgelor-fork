@@ -5,14 +5,15 @@ defmodule BezgelorWorld.Scripts.Escorts do
 
   A player whose escort objective can be done now (`Escorts.ready?/2`: its quest accepted, the objective
   open, the required objectives before it done) and who stands within `Escorts.start_range/0` of the
-  route's start (a watch: within `Escorts.watch_range/0` of its end) gets their own copy of the unit there,
-  facing along the route. It walks the route point by point (`{:move_to, ...}`, the creature mover) at the
+  route's start, or of its end (a watch: within `Escorts.watch_range/0` of its end), gets their own copy of
+  the unit at the route's start, facing along the route. It walks the route point by point (`{:move_to, ...}`, the creature mover) at the
   route's speed:
 
     * at a point that has a node event it uses the nearest unit of the event's creature for the player
       (`{:use_unit, ...}`: Calidor's Strange Panels, 6878);
     * an escort's unit waits at a point while its player is farther than `Escorts.wait_range/0` from it,
-      and goes on when they come back;
+      and goes on when they come back; a player who went on ahead along the way (nearest a point it
+      has not yet passed) is not waited for, and not lost;
     * where the route rises higher than a player can jump (`route.jumps`), a follower within
       `Escorts.jump_range/0` of the foot, once the unit has left it, casts the jump spells on themselves,
       again every `Escorts.jump_again_ms/0` while they stay (4526's two rises);
@@ -20,11 +21,11 @@ defmodule BezgelorWorld.Scripts.Escorts do
       `Escorts.park_ms/0`, then goes.
 
   The escort fails, and its unit goes, when the player leaves the zone or logs out, dies, abandons the
-  quest, falls farther than `Escorts.fail_range/0` behind (a watch: leaves `Escorts.watch_range/0` of its
-  end), or the unit dies (it is passive, and can be attacked as its faction allows). The objective stays
-  open: the player starts it again by coming back. The world's own units of that creature (Calidor where he
-  gives his quests) are out of the escorting player's view while their copy walks (`{:hide_from, ...}`),
-  and back after it.
+  quest, falls farther than `Escorts.fail_range/0` behind the unit (one ahead of it is not lost; a watch:
+  leaves `Escorts.watch_range/0` of its end), or the unit dies (it is passive, and can be attacked as its
+  faction allows). The objective stays open: the player starts it again by coming back. The world's own
+  units of that creature (Calidor where he gives his quests) are out of the escorting player's view while
+  their copy walks (`{:hide_from, ...}`), and back after it.
 
   One copy per player: two players escort two units, each credited for their own. Designed
   (docs/design/designed-values.md, "Escorts and tours").
@@ -111,7 +112,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
       Enum.reduce(s.routes, acc, fn route, {actions, s} ->
         key = {player.guid, route.objective_id}
 
-        if not Map.has_key?(s.runs, key) and player.alive? and near_start?(player, route) and
+        if not Map.has_key?(s.runs, key) and player.alive? and starts_for?(player, route) and
              Escorts.ready?(Context.quest_log(ctx, player.guid), route) do
           {more, s} = start(s, key, route, ctx)
           {actions ++ more, s}
@@ -122,11 +123,16 @@ defmodule BezgelorWorld.Scripts.Escorts do
     end)
   end
 
-  defp near_start?(player, %{kind: :watch, points: points}),
+  # A watch starts near its end. An escort starts near its start, and also near its end: a player who waits at
+  # the destination (the quest's marker is there) has the unit come to them from the start (docs/design/
+  # designed-values.md, "Escorts and tours", rule 1).
+  defp starts_for?(player, %{kind: :watch, points: points}),
     do: flat(player.position, List.last(points)) <= Escorts.watch_range()
 
-  defp near_start?(player, %{points: [start | _]}),
-    do: flat(player.position, start) <= Escorts.start_range()
+  defp starts_for?(player, %{points: [start | _] = points}),
+    do:
+      flat(player.position, start) <= Escorts.start_range() or
+        flat(player.position, List.last(points)) <= Escorts.start_range()
 
   defp start(s, {guid, _} = key, route, ctx) do
     n = s.n + 1
@@ -187,9 +193,10 @@ defmodule BezgelorWorld.Scripts.Escorts do
           unit == nil or player == nil ->
             :ok
 
-          # Still at the point it reached: wait for the player (an escort only).
+          # Still at the point it reached: wait for the player who fell behind (an escort only).
           run.route.kind == :escort and not last? and
-              flat(player.position, unit.position) > Escorts.wait_range() ->
+            flat(player.position, unit.position) > Escorts.wait_range() and
+              not ahead?(player, run) ->
             {[{:timer, {:leg, key, leg}, @wait_ms}], put_run(s, %{run | waiting: true})}
 
           last? ->
@@ -283,8 +290,21 @@ defmodule BezgelorWorld.Scripts.Escorts do
         flat(player.position, List.last(run.route.points)) > Escorts.watch_range()
 
       true ->
-        flat(player.position, unit.position) > Escorts.fail_range()
+        flat(player.position, unit.position) > Escorts.fail_range() and not ahead?(player, run)
     end
+  end
+
+  # Has the follower gone on ahead along the way: is the route's point nearest them (sideways) one the unit
+  # has not yet passed, and within `Escorts.fail_range/0` of them? The quest's marker is often where the walk
+  # ends ("Follow Sera Melfield to the Hologram Base", 5014): a player who went there is not waited for and
+  # not lost; the unit goes on to them. One nearest a point it has passed has fallen behind.
+  defp ahead?(player, %{route: %{points: points}, leg: leg}) do
+    {nearest, index} =
+      points
+      |> Enum.with_index()
+      |> Enum.min_by(fn {point, _index} -> flat(player.position, point) end)
+
+    index >= leg and flat(player.position, nearest) <= Escorts.fail_range()
   end
 
   # End the runs `match?` picks: their units go and the world's are shown again.

@@ -73,17 +73,6 @@ defmodule BezgelorWorld.Zone.TouchCollectablesTest do
     assert progress(id) == 1
   end
 
-  test "switched off, neither counts", %{id: id, zone: zone, page: page} do
-    Application.put_env(:bezgelor_world, :touch_collectables, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :touch_collectables) end)
-    guid = join(zone, id, beside(page))
-
-    Instance.activate_unit(zone, guid, page.entity.guid, :plain)
-    Instance.player_moved(zone, guid, page.entity.position, nil)
-    _ = Instance.info(zone)
-    assert progress(id) == 0
-  end
-
   test "only the pages: collectables with something to press, and other kinds, stay as they were" do
     # The one creature of the rule among every quest objective in the client tables, and the one
     # among the Item and Collect challenge panes: Record Time's Data Beacon (33085, issue #982).

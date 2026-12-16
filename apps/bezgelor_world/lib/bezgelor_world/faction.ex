@@ -200,13 +200,13 @@ defmodule BezgelorWorld.Faction do
   # the Stormseeker Arcanist 31223; reports 1111, 1233, 1823). A player can't hurt it. No quest
   # objective counts the kill of such a walker (`kill_target?/1` still names 31223 and 19720: its
   # reading of the objective rows leaves out that an escort is done on arrival), so that is not
-  # asked. Walkers of other factions keep their faction's answer. Designed: `config :bezgelor_world, :escorts_protected, false` turns it off.
+  # asked. Walkers of other factions keep their faction's answer. Designed.
   @doc false
   def protected_escort?(creature) do
     creature_id = Map.get(creature, :creature_id)
 
-    is_integer(creature_id) and Application.get_env(:bezgelor_world, :escorts_protected, true) and
-      friendly_to_all?(creature) and MapSet.member?(escort_walkers(), creature_id)
+    is_integer(creature_id) and friendly_to_all?(creature) and
+      MapSet.member?(escort_walkers(), creature_id)
   end
 
   defp escort_walkers do
@@ -246,6 +246,10 @@ defmodule BezgelorWorld.Faction do
   @friendly_to_all 219
 
   defp friendly_to_all?(creature), do: @friendly_to_all in ancestors(Map.get(creature, :faction) || 0)
+
+  @doc "Is `faction_id` Friendly To All (219) or a child of it?"
+  @spec friendly_to_all_faction?(non_neg_integer() | nil) :: boolean()
+  def friendly_to_all_faction?(faction_id), do: friendly_to_all?(%{faction: faction_id})
 
   @doc """
   Is a creature the player sees as neutral one of a faction it is at peace
@@ -290,7 +294,9 @@ defmodule BezgelorWorld.Faction do
   or uses: `freed_by_use?/1`), counts for a challenge (Combat,
   General, Item and Collect target groups, `Challenge.creature_groups/1`) or a
   public event's kill objective (KillTargetGroup, KillClusterTargetGroup), or
-  that a Soldier holdout sends at the player (its waves and bosses).
+  that a Soldier holdout sends at the player (its waves and bosses). Not a Friendly
+  To All unit a quest has the player free from an object before the kill (Firewalker
+  Jarrok in his cage, 3166): `Quest.Foes` turns it when that step opens.
   """
   @spec kill_target?(integer() | nil) :: boolean()
   def kill_target?(creature_id) when is_integer(creature_id), do: MapSet.member?(kill_targets(), creature_id)
@@ -329,12 +335,67 @@ defmodule BezgelorWorld.Faction do
           },
           id <- objective_candidates(objective),
           BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, BezgelorWorld.Quest.Relations.target_groups(id)),
-          do: {id, objective.type}
+          do: {id, objective.type, Map.get(o, :id) || Map.get(o, :ID)}
 
     used =
-      for {id, @activate_entity} <- hits, freed_by_use?(id), into: MapSet.new(), do: id
+      for {id, @activate_entity, _} <- hits, freed_by_use?(id), into: MapSet.new(), do: id
 
-    for {id, _type} <- hits, not MapSet.member?(used, id), into: MapSet.new(), do: id
+    held = held_kill_targets(hits)
+
+    for {id, _type, _objective} <- hits,
+        not MapSet.member?(used, id) and not MapSet.member?(held, id),
+        into: MapSet.new(),
+        do: id
+  end
+
+  # QuestObjectiveType SucceedCSI: the player uses an object (opens a cage, works controls).
+  @succeed_csi 12
+  # Quest2 questPlayerFactionEnum of a quest for one side: 0 Exile, 1 Dominion (`Quest.Foes`).
+  @one_side [0, 1]
+
+  # Friendly To All creatures held by an earlier quest step: every quest kill objective that names
+  # one belongs to a quest for one side and is a sequential step after a required SucceedCSI step of
+  # that quest (`held_objectives/0`): the player frees it from an object first. "Maintaining One's
+  # Honor" (3166, reports 607 and 1447): open the Mercenary Prison Cage (9885), then slay Firewalker
+  # Jarrok (9799); the quest's summary (text 89781) says "When freed, he demanded a warrior's death
+  # and attacked". The Astrovoid Prisoners of "Sim Core: Marvelous Mimicry" (8833) wait on the
+  # Transimulator Interface the same way. Designed (2026-12-14): such a creature is no quest kill target, so it is at peace
+  # while held, and once its step opens `Quest.Foes` turns it to Hates Player and it attacks.
+  defp held_kill_targets(hits) do
+    held_objectives = held_objectives()
+
+    hits
+    |> Enum.group_by(fn {id, _type, _objective} -> id end, fn {_id, _type, objective} -> objective end)
+    |> Enum.filter(fn {id, objectives} ->
+      Enum.all?(objectives, &MapSet.member?(held_objectives, &1)) and friendly_to_all_creature?(id)
+    end)
+    |> MapSet.new(fn {id, _} -> id end)
+  end
+
+  # The kill objectives (by QuestObjective id) of one-side quests that are sequential steps after
+  # a required SucceedCSI step of the same quest.
+  defp held_objectives do
+    for q <- Store.list(:quests),
+        quest_id = Map.get(q, :id) || Map.get(q, :ID),
+        is_integer(quest_id),
+        {:ok, info} <- [BezgelorWorld.Quest.Info.get(quest_id)],
+        BezgelorWorld.Quest.Info.field(info, :questPlayerFactionEnum) in @one_side,
+        {objective, index} <- Enum.with_index(info.objectives),
+        objective.type in BezgelorWorld.Quest.Foes.kill_types(),
+        BezgelorWorld.Quest.Info.sequential?(objective),
+        Enum.any?(
+          Enum.take(info.objectives, index),
+          &(&1.type == @succeed_csi and not BezgelorWorld.Quest.Info.optional?(&1))
+        ),
+        into: MapSet.new(),
+        do: objective.id
+  end
+
+  defp friendly_to_all_creature?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} -> friendly_to_all?(%{faction: Map.get(creature, :factionId)})
+      _ -> false
+    end
   end
 
   @doc """
@@ -343,17 +404,21 @@ defmodule BezgelorWorld.Faction do
   Imprisoned Survivor 14124; "Rescue ... from the Dominion", 4880: the Captive Exile Soldiers
   12537/21015/21016), not one to kill (reports 84 and 168: captives took damage and died, and the
   kill counted). Designed (2026-12-01): such a unit is no quest kill target (`kill_target?/1`),
-  whatever other objective names it, and no quest foe (`Quest.Foes.turn?/2`): 12537 is also in a
-  type 9 group nested in the yeti and grimspore kill group of 4918 ("Securing the Area", 3797). Its
-  activation still credits the objective; a challenge, public event or holdout can still make it a
-  target.
+  whatever other objective names it, and no quest foe (`Quest.Foes.turn?/2`). Its activation still credits
+  the objective; a challenge, public event or holdout can still make it a target.
+
+  So is a unit the player frees by moving through it (`Quest.ObjectiveRules.pass_through_unit?/1`): the
+  Protostar Employees 26138 of "Abduction Junction" (8842, "Move through abduction beams to break their hold
+  on Protostar Employees"; GitHub #1070, reports 1595, 1778, 2279, 2360: they could be fought, and only their
+  kill counted). Designed (2026-12-14).
   """
   @spec freed_by_use?(integer() | nil) :: boolean()
   def freed_by_use?(creature_id) when is_integer(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, creature} ->
-        friendly_to_all?(%{faction: Map.get(creature, :factionId)}) and
-          Enum.any?(0..3, &((Map.get(creature, :"spell4IdActivate0#{&1}") || 0) != 0))
+        (friendly_to_all?(%{faction: Map.get(creature, :factionId)}) and
+           Enum.any?(0..3, &((Map.get(creature, :"spell4IdActivate0#{&1}") || 0) != 0))) or
+          BezgelorWorld.Quest.ObjectiveRules.pass_through_unit?(creature_id)
 
       _ ->
         false
@@ -401,6 +466,19 @@ defmodule BezgelorWorld.Faction do
     do: BezgelorWorld.Quest.Relations.service_creature?(id)
 
   def service_npc?(_unit), do: false
+
+  @doc """
+  The disposition the player's reputation alone gives towards a unit of faction `target`: from the
+  amount with `target` or its nearest ancestor that has one, nil when none has
+  (`client_level/3` without the relationship rows).
+  """
+  @spec reputation_disposition(non_neg_integer(), map()) :: disposition() | nil
+  def reputation_disposition(target, reputation) do
+    case reputation_level(ancestors(target), reputation) do
+      nil -> nil
+      level -> level_disposition(level)
+    end
+  end
 
   # The player's reputation with the target or its nearest ancestor that has one.
   defp reputation_level(_chain, reputation) when map_size(reputation) == 0, do: nil
