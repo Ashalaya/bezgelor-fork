@@ -13,7 +13,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7815 of 10031 (78%) | 32 |
 | Prerequisites | 273 | 63 | 25 | 144 | 41 | 43008 of 49184 (87%) | 2 |
 | Spell effects | 151 | 16 | 45 | 16 | 74 | 127403 of 131010 (97%) | 52 |
-| Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 169 |
+| Public event objectives | 33 | 11 | 16 | 6 | 0 | 1301 of 3703 (35%) | 194 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -128,13 +128,13 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1218` | id list attribute `@stand_in_steps` | 40_448, 6341, 33_624, 5925 | bez-6t8 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1223` | id list attribute `@stand_in_pickups` | 26_429, 26_667, 26_668 | #1581 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1438` | id list attribute `@scripted_purchases` | 18_069, 47_172, 54_409 | #1532 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1896` | id list attribute `@player_factions` | 166, 167 | **unlisted** |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2149` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2162` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 13_692, 21_182, 21_183 | bez-83i0 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2232` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2246` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2259` | id list attribute `@scouting_tallies` | 8_565 | #959 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2275` | id list attribute `@communique_steps` | 9_998 | #972 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1897` | id list attribute `@player_factions` | 166, 167 | **unlisted** |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2150` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2163` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 13_692, 21_182, 21_183 | bez-83i0 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2233` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2247` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2260` | id list attribute `@scouting_tallies` | 8_565 | #959 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2276` | id list attribute `@communique_steps` | 9_998 | #972 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:86` | id list attribute `@designed` | 6_342, 26_541 | #826 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:100` | id list attribute `@aimed` | 40_662, 29_062, 26_606, 26_541 | #826 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:104` | id list attribute `@alike` | 26_542, 26_541, 26_543, 26_541 | **unlisted** |
@@ -849,7 +849,7 @@ Coverage (data rows our implementation handles generically, from the generalisat
 
 * all rows: **1301 of 3703** (35%);
 * rows of established or probable values: **1251 of 3581** (35%);
-* special cases: **161** registered; the lint finds 169 per-id code paths in the implementation (8 unlisted).
+* special cases: **186** registered; the lint finds 194 per-id code paths in the implementation (8 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -860,21 +860,21 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | battleground_arena | 8 | 28 | 3 | 20 | 0 | 5 |
 | dungeon | 145 | 1159 | 470 | 143 | 0 | 546 |
 | expedition | 9 | 207 | 129 | 1 | 0 | 77 |
-| no_definition | 341 | 2028 | 537 | 0 | 0 | 1491 |
+| no_definition | 341 | 2028 | 537 | 18 | 0 | 1473 |
 | no_event_row | 16 | 93 | 0 | 0 | 93 | 0 |
 | open_world | 70 | 188 | 162 | 0 | 0 | 26 |
 
 | publicEventObjectiveTypeEnum | name | status | rows | handled | scripted | consumers |
 |---:|---|---|---:|---:|---:|---|
 | 0 | KillTargetGroup | established | 269 | 85% | 0 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.Quest.Relations.target_groups/1` +2 |
-| 1 | KillEventUnit | probable | 26 | 12% | 0 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` |
+| 1 | KillEventUnit | probable | 26 | 12% | 1 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` |
 | 2 | CollectItem | hypothesis | 6 | 0% | 0 | `BezgelorWorld.PublicEvent.credit/4` |
 | 3 | ActivateTargetGroup | established | 253 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
 | 4 | ActivateTargetGroupChecklist | established | 102 | 88% | 3 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.ClientObjectiveDisplay` |
-| 5 | Script | established | 1068 | 2% | 114 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
-| 6 | ParticipantsInTriggerVolume | established | 245 | 69% | 0 | `BezgelorWorld.PublicEvent.tick/3`, `BezgelorWorld.Zone.PublicEvents.presence/2` |
+| 5 | Script | established | 1068 | 2% | 122 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
+| 6 | ParticipantsInTriggerVolume | established | 245 | 69% | 4 | `BezgelorWorld.PublicEvent.tick/3`, `BezgelorWorld.Zone.PublicEvents.presence/2` |
 | 7 | InteractDepot | established | 45 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
-| 8 | KillEventObjectiveUnit | probable | 268 | 7% | 0 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
+| 8 | KillEventObjectiveUnit | probable | 268 | 7% | 2 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
 | 9 | ScriptWithoutCount | probable | 132 | 2% | 9 | `BezgelorWorld.PublicEvent.advance/5` |
 | 10 | KillOtherTeam | hypothesis | 2 | 0% | 0 |  |
 | 11 | ControlPointDefend | hypothesis | 9 | 0% | 0 |  |
@@ -888,7 +888,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | 19 | Turnstile | established | 67 | 31% | 3 | `BezgelorWorld.ClientObjectiveDisplay`, `BezgelorWorld.PublicEvent.tick/3` |
 | 20 | Exterminate | probable | 350 | 13% | 0 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
 | 21 | ResourcePool | probable | 73 | 0% | 16 |  |
-| 22 | VirtualCollect | probable | 34 | 0% | 0 |  |
+| 22 | VirtualCollect | probable | 34 | 0% | 3 |  |
 | 23 | ContestedArea | probable | 1 | 0% | 0 |  |
 | 24 | State | probable | 1 | 0% | 0 |  |
 | 25 | ScriptWithoutMax | established | 136 | 1% | 11 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.PublicEvent.set_count/4` |
@@ -968,19 +968,19 @@ Every type's used columns have an entry in the registry (with the data's statist
 | publicEventObjectiveTypeEnum | name | unhandled | errors | sample ids |
 |---:|---|---:|---:|---|
 | 0 | KillTargetGroup | 24 of 269 | 0 | 519, 521, 523, 525, 526, 527, 532, 533 |
-| 1 | KillEventUnit | 21 of 26 | 0 | 748, 789, 965, 984, 1053, 1054, 1055, 1056 |
+| 1 | KillEventUnit | 20 of 26 | 0 | 748, 789, 965, 984, 1053, 1054, 1055, 1056 |
 | 3 | ActivateTargetGroup | 15 of 253 | 0 | 407, 528, 529, 530, 531, 536, 537, 538 |
 | 4 | ActivateTargetGroupChecklist | 3 of 102 | 0 | 403, 404, 3079 |
-| 5 | Script | 913 of 1068 | 0 | 35, 36, 41, 42, 43, 44, 54, 60 |
-| 6 | ParticipantsInTriggerVolume | 73 of 245 | 0 | 267, 1273, 1456, 1489, 1585, 1615, 1719, 1723 |
-| 8 | KillEventObjectiveUnit | 243 of 268 | 0 | 13, 37, 179, 185, 194, 202, 218, 253 |
+| 5 | Script | 905 of 1068 | 0 | 35, 36, 41, 42, 43, 44, 54, 60 |
+| 6 | ParticipantsInTriggerVolume | 69 of 245 | 0 | 267, 1273, 1456, 1489, 1585, 1615, 1719, 1723 |
+| 8 | KillEventObjectiveUnit | 241 of 268 | 0 | 13, 37, 179, 185, 194, 202, 218, 253 |
 | 9 | ScriptWithoutCount | 118 of 132 | 0 | 275, 309, 489, 814, 878, 879, 883, 884 |
 | 12 | DefendObjectiveUnit | 62 of 68 | 0 | 236, 238, 239, 243, 252, 752, 753, 808 |
 | 13 | TimedWin | 3 of 213 | 0 | 2057, 4570, 5161 |
 | 19 | Turnstile | 42 of 67 | 0 | 517, 520, 522, 524, 579, 581, 590, 594 |
 | 20 | Exterminate | 304 of 350 | 0 | 50, 63, 64, 65, 67, 68, 75, 77 |
 | 21 | ResourcePool | 55 of 73 | 0 | 311, 408, 762, 763, 797, 798, 1027, 1492 |
-| 22 | VirtualCollect | 32 of 34 | 0 | 656, 952, 953, 1265, 1584, 1645, 1741, 1748 |
+| 22 | VirtualCollect | 29 of 34 | 0 | 656, 952, 953, 1265, 1584, 1645, 1803, 1974 |
 | 23 | ContestedArea | 1 of 1 | 0 | 760 |
 | 25 | ScriptWithoutMax | 122 of 136 | 0 | 877, 972, 1123, 1126, 1152, 1153, 1154, 1155 |
 | 26 | GatherResource | 2 of 4 | 0 | 881, 882 |
@@ -1055,6 +1055,31 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/halls_of_the_bloodsworn.ex:50` | event objective id in a content script `@round_objective %{1 => 5173, 2 => 5174, 3 => 5203}` | 5173, 5174, 5203 | #243 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/halls_of_the_bloodsworn.ex:51` | event objective id in a content script `@prep_objective %{1 => 5157, 2 => 5159, 3 => 5175}` | 5157, 5159, 5175 | #243 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/halls_of_the_bloodsworn.ex:52` | event objective id in a content script `@fight_objective %{1 => 5158, 2 => 5160, 3 => 5176}` | 5158, 5160, 5176 | #243 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:36` | event objective id in a content script `@investigate 1769` | 1769 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:37` | event objective id in a content script `@meet 1768` | 1768 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:38` | event objective id in a content script `@core 1740` | 1740 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:39` | event objective id in a content script `@modules 1741` | 1741 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:40` | event objective id in a content script `@security 1743` | 1743 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:41` | event objective id in a content script `@personnel 1742` | 1742 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:42` | event objective id in a content script `@command 1744` | 1744 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:43` | event objective id in a content script `@lab_cube 1745` | 1745 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:44` | event objective id in a content script `@briefing 2471` | 2471 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:45` | event objective id in a content script `@mainframe 1747` | 1747 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:46` | event objective id in a content script `@earth_fire 1777` | 1777 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:47` | event objective id in a content script `@earth 1748` | 1748 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:48` | event objective id in a content script `@fire 1802` | 1802 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:49` | event objective id in a content script `@water_air 1778` | 1778 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:50` | event objective id in a content script `@holdout 1749` | 1749 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:51` | event objective id in a content script `@life 1750` | 1750 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:52` | event objective id in a content script `@life_boss 1751` | 1751 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:53` | event objective id in a content script `@logic 1752` | 1752 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:54` | event objective id in a content script `@logic_boss 1753` | 1753 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:55` | event objective id in a content script `@primal_cube 1754` | 1754 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:56` | event objective id in a content script `@enter 1755` | 1755 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:57` | event objective id in a content script `@speak 1756` | 1756 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:58` | event objective id in a content script `@cube 1757` | 1757 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:59` | event objective id in a content script `@return 1759` | 1759 | #1563 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex:60` | event objective id in a content script `@escape 1770` | 1770 | #1563 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex:23` | event objective id in a content script `@veteran_only [4701, 4697, 4700]` | 4701, 4697, 4700 | **unlisted** |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex:136` | event objective id in a content script `@gold_timer 4702` | 4702 | **unlisted** |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13.ex:137` | event objective id in a content script `@cargo_hold 1442` | 1442 | **unlisted** |

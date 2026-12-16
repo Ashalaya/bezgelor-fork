@@ -3777,8 +3777,8 @@
       "handled": 537,
       "no_event": 0,
       "rows": 2028,
-      "scripted": 0,
-      "unhandled": 1491
+      "scripted": 18,
+      "unhandled": 1473
     },
     "no_event_row": {
       "events": 16,
@@ -3845,8 +3845,8 @@
         "event_unit": 3
       },
       "rows": 26,
-      "scripted": 0,
-      "unhandled_count": 21,
+      "scripted": 1,
+      "unhandled_count": 20,
       "unhandled_sample": [
         748,
         789,
@@ -3862,7 +3862,6 @@
         1060,
         1061,
         1647,
-        1753,
         2626,
         4318,
         4381,
@@ -4034,7 +4033,7 @@
       ]
     },
     "17": {
-      "also_scripted": 1,
+      "also_scripted": 4,
       "errors": [],
       "handled": 157,
       "no_event": 2,
@@ -4195,8 +4194,8 @@
       "no_event": 2,
       "routes": {},
       "rows": 34,
-      "scripted": 0,
-      "unhandled_count": 32,
+      "scripted": 3,
+      "unhandled_count": 29,
       "unhandled_sample": [
         656,
         952,
@@ -4204,9 +4203,6 @@
         1265,
         1584,
         1645,
-        1741,
-        1748,
-        1802,
         1803,
         1974,
         2076,
@@ -4222,7 +4218,10 @@
         4431,
         4502,
         4503,
-        4504
+        4504,
+        4505,
+        4639,
+        4640
       ]
     },
     "23": {
@@ -4352,7 +4351,7 @@
       ]
     },
     "3": {
-      "also_scripted": 1,
+      "also_scripted": 5,
       "errors": [],
       "handled": 235,
       "no_event": 3,
@@ -4477,8 +4476,8 @@
         "rookie": 14
       },
       "rows": 1068,
-      "scripted": 114,
-      "unhandled_count": 913,
+      "scripted": 122,
+      "unhandled_count": 905,
       "unhandled_sample": [
         35,
         36,
@@ -4516,8 +4515,8 @@
         "presence": 170
       },
       "rows": 245,
-      "scripted": 0,
-      "unhandled_count": 73,
+      "scripted": 4,
+      "unhandled_count": 69,
       "unhandled_sample": [
         267,
         1273,
@@ -4527,10 +4526,6 @@
         1615,
         1719,
         1723,
-        1755,
-        1759,
-        1769,
-        1770,
         1860,
         2029,
         2030,
@@ -4543,7 +4538,11 @@
         2037,
         2038,
         2039,
-        2040
+        2040,
+        2041,
+        2042,
+        2043,
+        2121
       ]
     },
     "7": {
@@ -4568,8 +4567,8 @@
         "event_unit": 20
       },
       "rows": 268,
-      "scripted": 0,
-      "unhandled_count": 243,
+      "scripted": 2,
+      "unhandled_count": 241,
       "unhandled_sample": [
         13,
         37,
@@ -5337,9 +5336,10 @@
         "escort": 9,
         "event": 523,
         "follows_previous": 6,
-        "location": 318,
+        "location": 316,
         "purchase": 1,
         "quest_ability": 13,
+        "quest_script": 2,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,
