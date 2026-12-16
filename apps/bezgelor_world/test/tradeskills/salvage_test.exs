@@ -347,7 +347,8 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
       state = %{session_data: %{character: c, entity_guid: BezgelorCore.EntityId.player(cid)}}
 
-      for id <- [84_947, 83_615] do
+      # (84947 is an OmniBits bag: it opens and grants account currency since PR 1939, so it is not one of the refused.)
+      for id <- [84_942, 83_615] do
         give(cid, id)
         item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == id))
 
