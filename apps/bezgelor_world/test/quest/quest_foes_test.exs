@@ -19,6 +19,8 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
 
   @character_id 4748
   @pyrius 51_440
+  @specialist 37_723
+  @redacted_3752 1_378
   @dominion 166
   @exile 167
   @dominion_npc 170
@@ -41,6 +43,28 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
       assert Foes.wanted(log(6591, [1, 1, 0, 0])) == MapSet.new([@pyrius])
       # done: nothing more to turn
       assert Foes.wanted(log(6591, [1, 1, 1, 1])) == MapSet.new()
+    end
+
+    test "6591: the confrontation still turns Pyrius (a quest of the scan-then-kill shape)" do
+      # The guard of the scan rule: the earlier 16170 is an ActivateEntity of the very creature the
+      # kill counts, so the kill waits for it (`Foes.scanned_first?/2`).
+      {:ok, info} = Info.get(6591)
+      earlier = Enum.at(info.objectives, 1)
+      assert Info.field(info, :questPlayerFactionEnum) == 1
+      assert earlier.type == 5
+      assert @pyrius in Foes.activation_targets(earlier)
+    end
+
+    test "7658: the specialists are no foes until the scan step of 13944 is done" do
+      # Scan first, then kill: 13958 (KillCreature 37723) must not turn the specialists while the
+      # earlier 13944 (ActivateEntity 37723) is open (player report 2677).
+      assert Foes.wanted(log(7658, [0, 0])) == MapSet.new()
+      assert Foes.wanted(log(7658, [1, 0])) == MapSet.new([@specialist])
+    end
+
+    test "a kill with no earlier activation of the same creature still turns at accept" do
+      # 3752 (Dominion, untitled): one KillCreature, so the unit turns from the accept.
+      assert Foes.wanted(log(3752, [0])) == MapSet.new([@redacted_3752])
     end
 
     test "3834: the Black Hood Infiltrators are wanted after the two steps at the marker" do
