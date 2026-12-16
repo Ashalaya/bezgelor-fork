@@ -17,8 +17,9 @@ defmodule BezgelorWorld.Scripts.HoldTheLine do
   is sent away and the fight starts again when one comes back.
 
   The assistant is spent once spoken with: Vog advanced 16115 and can advance nothing else of the quest, so
-  the used-unit rule takes him out of that player's view (`Zone.Instance` `unit_done?`). We leave it so; the
-  waves are his fight and come whether he is drawn or not, and no evidence says retail kept him.
+  the used-unit rule takes him out of that player's view (`Zone.Instance` `unit_done?`). That is the rule, not
+  the objective's flag 0x20, which marks 16115 optional (`Quest.Info.optional?/2`). We leave the assistant as it
+  is: the waves are his fight and come whether he is drawn or not, and no evidence says retail kept him.
   """
   use BezgelorWorld.Script, map: 51
 
