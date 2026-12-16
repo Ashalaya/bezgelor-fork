@@ -5179,8 +5179,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`Quest.ObjectiveRules`), but a player on the cave floor could neither click nor target one. The Squirg Egg,
   Creature2 24352, has a row of the same kind as the snow mound's (uiFlags 0xAF, flags 0x4011, no activation), which
   the client's mouse pick skips (see the snow mound above). It is sent with ServerUnitFlags, its own two words less
-  uiFlags 0x80. Where: `BezgelorData.UnitFlags` `@designed`. Status: derived from the client code, needs a client
-  check (an egg can be targeted and squashed).
+  uiFlags 0x80 and flags bit 0 (its row flags are 0x4011; a unit with bit 0 is refused by the client's cast check as
+  "Invalid Target", as the snow mound was). Where: `BezgelorData.UnitFlags` `@designed`. Status: derived from the
+  client code, needs a client check (an egg can be targeted and squashed).
 - **Meeting with Metal Maw Prime (5827): the elevator step is done in Deepfreeze Containment** (2026-12-10, #1609,
   reports 2283, 2284). "Take the elevator to Deepfreeze Containment" (13147) has only WorldLocation2 27002, a 1 m
   point inside the dome ringed by the Metal Maw Restrictors, where no player stands; it is also done anywhere in

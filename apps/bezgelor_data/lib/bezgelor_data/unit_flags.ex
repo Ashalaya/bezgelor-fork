@@ -31,8 +31,9 @@ defmodule BezgelorData.UnitFlags do
   # Designed likewise (docs/design/designed-values.md, "Walking on Eggshells (5536): the Squirg Egg is a
   # selectable unit"): the Squirg Egg (Creature2 24352), the "Squash" target of objectives 8282 and 8538
   # (`ObjectiveRules`), is a row of the same kind (uiFlags 0xAF, no activation), so a player in the Squirg
-  # Cave could neither click nor target it (Q&A of the 1.2.4 test, T-SQUIRG). It loses uiFlags 0x80 too.
-  @designed %{25_165 => [0, 1, 0, 0x80], 24_352 => [0, 0, 0, 0x80]}
+  # Cave could neither click nor target it (Q&A of the 1.2.4 test, T-SQUIRG). It loses uiFlags 0x80 too, and
+  # flags bit 0 as the mound does (its row flags are 0x4011, so bit 0 is set and a cast on it is refused).
+  @designed %{25_165 => [0, 1, 0, 0x80], 24_352 => [0, 1, 0, 0x80]}
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."
   @spec get(non_neg_integer() | nil) :: {non_neg_integer(), non_neg_integer()} | nil
