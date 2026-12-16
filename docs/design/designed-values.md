@@ -5442,9 +5442,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   an alternative in the quest manager's active map (Accepted or Achieved) or in
   its completed set refuses the quest, and one in its map of inactive quests
   (Botched, Mentioned, Abandoned, Ignored) does not. Where: `quest/quest_log.ex`
-  `excluded?/2` for the accept; `quest/client_activation.ex` `may_take?/3` for
-  what a giver offers (it answered a unit's right click for an excluded quest
-  before, issue #2391). Both read `quest/info.ex` `exclusions/1`. Status:
+  `excluded?/2` for the accept; `quest/client_activation.ex` `may_take?/3`
+  (through `quest/info.ex` `exclusions/1`) for the server's model of what a
+  giver offers, which counted an excluded quest as offered before (issue
+  #2391). `quest/chain.ex` and `why/quest.ex` read the same three columns. Status:
   reference (the client's check).
 - **Quest items drop in the creature's XpMultiplier, rounded** (a Superior 2, a
   Prime 3, ordinary ranks 1), never more than the objective still needs. Basis:
