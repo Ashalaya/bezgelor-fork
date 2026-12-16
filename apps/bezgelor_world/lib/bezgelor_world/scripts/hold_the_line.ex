@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Scripts.HoldTheLine do
 
   The assistant is spent once spoken with: Vog advanced 16115 and can advance nothing else of the quest, so
   the used-unit rule takes him out of that player's view (`Zone.Instance` `unit_done?`). That is the rule, not
-  the objective's flag 0x20, which marks 16115 optional (`Quest.Info.optional?/2`). We leave the assistant as it
+  the objective's flag 0x20, which marks 16115 optional (`Quest.Info.optional?/1`). We leave the assistant as it
   is: the waves are his fight and come whether he is drawn or not, and no evidence says retail kept him.
   """
   use BezgelorWorld.Script, map: 51
@@ -46,9 +46,6 @@ defmodule BezgelorWorld.Scripts.HoldTheLine do
 
   @doc "Where the waves come: the marker's WorldLocation2 12649 in Galeras."
   def sites, do: [%{world: 51, area_id: 973, position: @site}]
-
-  @doc "The marker the waves come at."
-  def site, do: @site
 
   @impl true
   def on_load(_ctx), do: {[{:timer, :check, @check_ms}], nil}
