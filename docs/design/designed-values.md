@@ -8839,10 +8839,16 @@ stated.
   mount, at `/c quest step 4670 1` or later, or after leaving the bike, it is therefore never offered again, which
   the take-it-again rule above (`ride_kept?/4`) cannot change: that rule keeps the unit in view, the client
   decides whether it is offered. The bike is sent with ServerUnitFlags, its own uiFlags less 0x80 (flags unchanged:
-  bit 0 is allowed for the unit's own activation spell). Where: `BezgelorData.UnitFlags` `@designed`. Cost: a player
-  without the quest sees the activate prompt as well; the server decides what a use counts for. The huts (script
-  units 17333, objective 6540) are hit by the ground-aimed Rocket Barrage and are never picked or targeted. Status:
-  derived from the client code, needs a client check (the bike offered at step 0 and after leaving it).
+  bit 0 is allowed for the unit's own activation spell). Where: `BezgelorData.UnitFlags` `@designed`. Correction
+  (2026-12-16, retest): without 0x80 the bike can be selected at any step, but it is used only while objective 0 is
+  open: 0x14046c4d0 marks a unit whose quest step is closed (state word +0x1900 = 1, also without the quest) and
+  0x140479560 then returns before it sets any activation (`if (unit[800] == 1) return`), so no gear and F does
+  nothing. After the first mount, or at `/c quest step 4670 1` or later, the bike cannot be taken again by a real
+  client; `ride_kept?/4` keeps it in view only. The retest failed because the character was at step 2 and
+  `/c quest step 4670 0` left "Get on the bike" done; the step now puts a quest past it back there
+  (`Zone.QuestCommands`). The huts (script units 17333, objective 6540) are hit by the ground-aimed Rocket
+  Barrage and are never picked or targeted, so they need the bike taken at step 0. Status: derived from the
+  client code, needs a client check (the bike offered at step 0).
 - **Ground-targeted telegraphs** (2026-12-12). The client files a spell's TelegraphDamage rows by
   targetTypeFlags (WildStar64.exe 1.7.8.16042, index at 0x14056259e: 0x1 group 0, 0x2 group 1, 0x4
   group 2, 0x8 group 3) and places each group in a mode (0x140541130 -> 0x140543630: group 0 on the

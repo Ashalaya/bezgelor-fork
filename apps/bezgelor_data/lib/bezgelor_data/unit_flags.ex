@@ -38,8 +38,10 @@ defmodule BezgelorData.UnitFlags do
   # selectable"): the Mark IX Rocket Bike (Creature2 17195) loses uiFlags 0x80 only. Its row ties it to the quest
   # (questAnimStateId 4670, questAnimObjectiveIndex 0), so the client treats it as available only while objective
   # 0 ("Get on the bike", 6492) is unfinished (0x1405a8b30); once it is done, or at a step past it, the mouse
-  # pick skips the bike and a pilot who left it cannot take it again. Without 0x80 the pick never skips it and its
-  # activate spell (39310) is offered at any step. Flags bit 0 stays: the cast on it is its own activation spell.
+  # pick skips the bike and a pilot who left it cannot take it again. Without 0x80 the pick never skips it, but
+  # the client still sets no activation (no gear, no F) for a unit whose quest step is closed (0x140479560 returns
+  # when 0x14046c4d0 marked it so): the bike is used only while objective 0 is open. Flags bit 0 stays: the cast on
+  # it is its own activation spell.
   @designed %{25_165 => [0, 1, 0, 0x80], 24_352 => [0, 1, 0, 0x80], 17_195 => [0, 0, 0, 0x80]}
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."
