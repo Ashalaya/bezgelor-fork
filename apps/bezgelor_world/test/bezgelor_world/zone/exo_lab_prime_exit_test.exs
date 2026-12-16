@@ -44,6 +44,33 @@ defmodule BezgelorWorld.Zone.ExoLabPrimeExitTest do
     assert is_function(fun, 1)
   end
 
+  test "walking forward from the portal's arrival does not fire the exit pad" do
+    # Owner report (T2-Q-OPENINGDOORS): after arriving in the lab, the first steps forward sent the
+    # player straight back out. The arrival disarms the pads it stands in, so it must be on the pad.
+    doc = BezgelorData.Instances.for_world(2173)
+    %{position: {x, y, z} = arrival} = BezgelorData.Instances.start(doc, nil)
+
+    pad = Teleporters.get("exo-lab-prime:exit")
+    assert Teleporters.step([pad], arrival, nil) |> elem(1) |> MapSet.member?(pad.id)
+
+    guid = 1
+    cast = fn state, _spell -> state end
+
+    state = %{
+      zone_id: 2173,
+      player_info: %{guid => %{connection: self(), character: %{name: "Walker"}}}
+    }
+
+    state = TeleporterHooks.moved(state, guid, arrival, cast)
+
+    # one metre at a time, 20 m toward the lab (+z)
+    Enum.reduce(1..20, state, fn n, acc ->
+      TeleporterHooks.moved(acc, guid, {x, y, z + n * 1.0}, cast)
+    end)
+
+    refute_received {:run, _, _, _}
+  end
+
   test "an instance exit returns to the location saved at entry, from either entrance" do
     # Quest 8870's portal (world 22, Illium): the open-world place the player entered from.
     illium = %{
