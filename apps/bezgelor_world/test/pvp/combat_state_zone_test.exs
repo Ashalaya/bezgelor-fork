@@ -1246,23 +1246,27 @@ defmodule BezgelorWorld.Pvp.CombatStateZoneTest do
     assert state |> builder_tick(player, later_at, 2_500, 4) |> builder_balance(player) == balance
     assert resource_updates(player) == []
 
-    # The grace period has elapsed, but the fourth creature tick is the first
-    # resource tick. One second later, the same amount should be lost again.
+    # The grace period has elapsed, but an odd creature tick is not a resource
+    # tick: resources step every second tick (500 ms), in half-size steps.
     between = builder_tick(state, player, later_at, 3_500, 3)
     assert builder_balance(between, player) == balance
     assert resource_updates(player) == []
 
     first = builder_tick(state, player, later_at, 3_750, 4)
-    assert_in_delta builder_balance(first, player), balance - 0.1 * cap, 0.0001
+    assert_in_delta builder_balance(first, player), balance - 0.05 * cap, 0.0001
     assert resource_updates(player) == [Vital.as_sent(builder_balance(first, player))]
 
-    info = first.player_info[player]
-
+    # One second later, two more half steps: still a tenth of the cap per second.
     next =
-      builder_tick(first, player, max(info.left_combat_at, info.resource_gained_at), 4_750, 8)
+      Enum.reduce([{4_250, 6}, {4_750, 8}], first, fn {elapsed, tick}, state ->
+        info = state.player_info[player]
+        later_at = max(info.left_combat_at, info.resource_gained_at)
+        state = builder_tick(state, player, later_at, elapsed, tick)
+        assert resource_updates(player) == [Vital.as_sent(builder_balance(state, player))]
+        state
+      end)
 
-    assert_in_delta builder_balance(next, player), balance - 0.2 * cap, 0.0001
-    assert resource_updates(player) == [Vital.as_sent(builder_balance(next, player))]
+    assert_in_delta builder_balance(next, player), balance - 0.15 * cap, 0.0001
   end
 
   # Run the real tick callback on a snapshot, so speeding up the check does not
