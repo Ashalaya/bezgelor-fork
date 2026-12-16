@@ -631,18 +631,16 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
       :error ->
         with vehicle when is_integer(vehicle) <- Escorts.ride_vehicle(id),
-             [_ | _] = spawns <- spawns_of(MapSet.new([vehicle])) do
+             [_ | _] = spawns <- spawns_of(MapSet.new(ride_units(vehicle))) do
           {spawn, _} = nearest(spawns, me)
 
           {:ok, in_front(spawn),
-           "#{creature_name(vehicle)} (#{place(spawn.world_id, spawn.area_id)})"}
+           "#{creature_name(spawn.creature_id)} (#{place(spawn.world_id, spawn.area_id)})"}
         else
           _ -> :none
         end
     end
   end
-
-  defp route_place(_objective, _me), do: :none
 
   # Behind an escort's first point, facing along the route; a watch's last point, facing back along it.
   defp route_start(%{kind: kind, points: points, world_id: world_id}) do
