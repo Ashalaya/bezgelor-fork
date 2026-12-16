@@ -332,16 +332,14 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Activate checklist: more units wanted than the world has is reported with that reason", ctx do
-    # Mission 3205 (Galeras, episode 49): creature 53771, six units wanted, four spawns. A unit counts again
-    # only after its respawn period (300 s by default), so one slice cannot finish it.
+  test "Activate checklist: every unit the mission counts is standing, so one slice finishes it", ctx do
+    # Mission 3205 (Galeras, episode 49): creature 53771, six units wanted. The designed spawns stand six of them
+    # since 000297e27 (several on one location), where four stood before and the mission could not be finished.
     s = bot_near_creature(ctx.port, 53771)
     s = Bot.sweep_path_mission(s, 3205, 120)
 
-    refute Bot.sweep_path_completed?(s, 3205)
-    assert %{result: :stuck} = s.report.paths.missions[3205]
-    assert [%{kind: :path_mission_stuck, detail: detail}] = s.report.blockers
-    assert detail =~ "needs 6 units and the world has 4 spawn(s)"
+    assert Bot.sweep_path_completed?(s, 3205)
+    assert s.report.blockers == []
     Bot.sweep_close(s)
   end
 end
