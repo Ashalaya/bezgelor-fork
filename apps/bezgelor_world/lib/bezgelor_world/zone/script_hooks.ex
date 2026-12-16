@@ -1592,6 +1592,19 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  defp apply_action(state, key, {:engage, who, players}, _e) do
+    players =
+      Enum.reject(players, fn guid ->
+        info = state.player_info[guid]
+        info == nil or BezgelorWorld.Zone.PlayerAuras.stealthed?(info)
+      end)
+
+    for guid <- units(state, key, who),
+        match?(%{ai: %{state: :idle}}, state.zone_creatures.creatures[guid]),
+        reduce: state,
+        do: (state -> attack(state, guid, nearest_player(state, guid, players)))
+  end
+
   defp apply_action(state, key, {:threat_reset, who}, _e),
     do:
       update_creatures(state, units(state, key, who), fn c ->
@@ -2535,25 +2548,26 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
            %{ai: %{target_guid: t}} when is_integer(t) <- state.zone_creatures.creatures[owner] do
         t
       else
-        _ ->
-          position = unit_position(state, guid)
-
-          state.player_info
-          |> Map.keys()
-          |> Enum.filter(
-            &match?(%Entity{health: h} when is_integer(h) and h > 0, state.entities[&1])
-          )
-          |> Enum.reject(&BezgelorWorld.Zone.Arrival.arriving?(state.player_info[&1]))
-          |> Enum.min_by(&Context.distance(state.entities[&1].position, position), fn -> nil end)
+        _ -> nearest_player(state, guid, Map.keys(state.player_info))
       end
 
-    if target,
-      do: %{
-        state
-        | zone_creatures: Creatures.enter_combat(state.zone_creatures, guid, target, now())
-      },
-      else: state
+    attack(state, guid, target)
   end
+
+  # The nearest to `guid` of `players` who is alive and past the loading screen, or nil.
+  defp nearest_player(state, guid, players) do
+    position = unit_position(state, guid)
+
+    players
+    |> Enum.filter(&match?(%Entity{health: h} when is_integer(h) and h > 0, state.entities[&1]))
+    |> Enum.reject(&BezgelorWorld.Zone.Arrival.arriving?(state.player_info[&1]))
+    |> Enum.min_by(&Context.distance(state.entities[&1].position, position), fn -> nil end)
+  end
+
+  defp attack(state, _guid, nil), do: state
+
+  defp attack(state, guid, target),
+    do: %{state | zone_creatures: Creatures.enter_combat(state.zone_creatures, guid, target, now())}
 
   defp despawn(state, guid, effect) do
     if Map.has_key?(state.zone_creatures.creatures, guid) do

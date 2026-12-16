@@ -5763,7 +5763,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     and share the step, and that one who goes more than 80 m away, or drops the quest, is out (the Soldier holdouts'
     ranges); that its attackers turn back once they are 80 m from where their fight began, not at the ordinary 40 m; and
     that a lost holdout, or one that has not run for them yet, starts for a player on the step who is alive within 20 m
-    of the place (6900: and has armed the charge), 10 s after the last one ended at the earliest. A player who is still
+    of the place (6900: and has armed the charge), 10 s after the last one ended at the earliest. Its attackers are sent
+    at the nearest of its players who can be attacked, not at somebody nearer to where they come in; one with nobody left
+    to fight goes back there, and the check every 2 s can send it out again. A player who is still
     arriving ("Arrival grace") does not start one that way. The Exile Defender's run ahead of the player is not done.
   Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.QuestHoldouts` (the start),
   `Scripts.PathHoldout` (the run). Status: designed (the last list), the rest from the client and the recordings.

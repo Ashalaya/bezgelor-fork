@@ -20,7 +20,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
       dropped the quest, and a win does the step for each;
     * the plan's ring lies on the ground and its lines are said while it runs;
-    * its attackers chase up to 80 m from where their fight began, not the default 40 m;
+    * its attackers are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player
+      of the zone), and can be sent again when they have nobody left to fight;
+    * they chase up to 80 m from where their fight began, not the default 40 m;
     * the status before the first wave names no wave (`wave_index/1`);
     * the dead attackers stay as corpses when it ends;
     * the map's scripts are told of the end (`{:quest_holdout_ended, objective_id}`).
@@ -101,10 +103,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp scene(_plan, _position), do: []
 
-  # A quest's attackers come in at its marker, and who took the quest can stand well away from it (Kit Brinny, 33 m):
-  # they follow as far as the holdout reaches (80 m), not the default 40 m.
+  # Who took the quest can stand well away from where its attackers come in (Kit Brinny, 33 m): they follow 80 m from
+  # there, not the default 40 m.
   defp leash(plan),
     do: if(Holdout.quest?(plan), do: [{:set_leash, {:spawned, :wave}, Holdout.leave_range()}], else: [])
+
+  # A quest's attackers are sent at those who take part, not at whoever is nearest to where they come in. One with
+  # nobody left to fight (dead, out of the zone or out of reach) goes back there and can be sent again by the area check.
+  defp engage(s),
+    do: if(Holdout.quest?(s.plan), do: [{:engage, {:spawned, :wave}, MapSet.to_list(s.participants)}], else: [])
 
   @impl true
   def on_timer({:line, _text_id}, line, _ctx),
@@ -141,7 +148,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       {leave_packets ++ actions, s}
     else
       joined = for guid <- come, do: {:packet, guid, status_packet(s, ctx)}
-      {leave_packets ++ joined ++ [{:timer, :area, @area_check_ms}], s}
+      {leave_packets ++ joined ++ engage(s) ++ [{:timer, :area, @area_check_ms}], s}
     end
   end
 
@@ -283,7 +290,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       positions = Holdout.positions(s.position, s.wave, max(length(creatures), 1), Holdout.spawn_radius(s.plan))
 
       # (a quest's come in beside its marker, at its height: the terrain can lie under the floor of a building)
-      opts = %{tag: :wave, aggro: true, ground: not Holdout.quest?(s.plan)}
+      soldier? = not Holdout.quest?(s.plan)
+      opts = %{tag: :wave, aggro: soldier?, ground: soldier?}
 
       spawns =
         for {creature, pos} <- Enum.zip(creatures, positions),
@@ -313,7 +321,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       # The wave last: the window writes "Holdout starting!" for a status and "Incoming!" for a wave
       # (PathSoldierMissions.lua), and the recording of "Defend the Gate" shows "Incoming!" at every wave.
-      released = spawns ++ leash(s.plan) ++ status(s, ctx) ++ next ++ timer
+      released = spawns ++ leash(s.plan) ++ engage(s) ++ status(s, ctx) ++ next ++ timer
 
       # The last wave has no attacker (the data tags none for 11 of 97 holdouts) and no earlier one is
       # alive: nothing is left to kill, so no death will ever clear it. The holdout is won now, instead

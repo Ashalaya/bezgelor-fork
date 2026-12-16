@@ -479,6 +479,63 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
              ) >= 4
     end
 
+    # They went for the nearest player of the whole zone, on the quest or not.
+    test "the attackers come for who takes part, not for somebody nearer to where they come in",
+         %{
+           id: id,
+           zone: zone
+         } do
+      marker = QuestHoldouts.get(@gate_step).position
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+
+      enter(zone, connection(),
+        id: other,
+        position: marker,
+        character: [level: 14],
+        health: 5_000_000
+      )
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: @kit,
+          character: [level: 14],
+          health: 5_000_000
+        )
+
+      accept(zone, guid, @gate)
+      assert next_wave(12_000) == {85, 0}
+      assert targets(wave_units(zone, [@soldier, @cadet], 4)) == [guid]
+    end
+
+    test "attackers whose player died come for another who takes part", %{id: id, zone: zone} do
+      scale_time(0.5)
+      {guid, second} = two_on_the_step(zone, id)
+      assert next_wave(12_000) == {85, 0}
+      assert targets(wave_units(zone, [@soldier, @cadet], 4)) == [second]
+      assert {:ok, :killed} = Instance.death_admin(zone, second, :kill)
+
+      assert eventually(
+               fn -> targets(wave_units(zone, [@soldier, @cadet], 4)) == [guid] end,
+               12_000
+             )
+    end
+
+    test "a stealthed player is passed over for one the attackers can see", %{id: id, zone: zone} do
+      {guid, second} = two_on_the_step(zone, id)
+
+      Instance.cast_spell(zone, second, %{
+        spell4_id: 46_073,
+        target_id: second,
+        user_initiated: false
+      })
+
+      _ = await_packet(:server_unit_stealth, 5_000)
+      assert next_wave(12_000) == {85, 0}
+      assert targets(wave_units(zone, [@soldier, @cadet], 4)) == [guid]
+    end
+
     test "a player who drops the quest is out of it", %{id: id, zone: zone} do
       scale_time(0.2)
 
@@ -610,6 +667,24 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   # -- helpers -------------------------------------------------------------------------------------
+
+  # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
+  defp two_on_the_step(zone, id) do
+    other = id + 1
+    on_exit(fn -> MemoryStore.reset(other) end)
+    for i <- [id, other], do: save(i, @gate, 1, [0])
+
+    guid =
+      enter(zone, connection(), id: id, position: @kit, character: [level: 14], health: 5_000_000)
+
+    marker = QuestHoldouts.get(@gate_step).position
+    stalker = [level: 14, class: 5]
+
+    {guid,
+     enter(zone, connection(), id: other, position: marker, character: stalker, health: 5_000_000)}
+  end
+
+  defp targets(units), do: for(c <- units, uniq: true, do: c.ai.target_guid)
 
   defp zone(_context) do
     id = 83_000 + 10 * System.unique_integer([:positive])
