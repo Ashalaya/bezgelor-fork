@@ -15,10 +15,11 @@ defmodule BezgelorWorld.Zone.StrangeEldanArtifactTest do
   temple. A player with 6794 in the log cannot take 6785 (`QuestLog.excluded?/2`), so the client
   offers no 6785 then: `Quest.ClientActivation` is the server's model of what a real client offers.
 
-  The unit also carries his own gate, `prerequisiteIdAnimState` 11808: item 17404 ("Strange Eldan
-  Relic", the item that starts 6785) not held, and 6785 not in the log (QuestState, Equal, 0). A
-  player who has taken or finished 6785, or who holds the relic, sees nothing at all on the
-  artifact; the states below are that gate's two ends.
+  The unit also carries a gate of its own, `prerequisiteIdAnimState` 11808: item 17404 ("Strange
+  Eldan Relic", the item that starts 6785) not held, and 6785 not in the log (QuestState, Equal, 0).
+  A player who has taken or finished 6785, or who holds the relic, is offered nothing at all on the
+  artifact: the relic is the way into 6785 for them. The second state below is the end of that gate;
+  the third is 6785's exclusion.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -73,14 +74,14 @@ defmodule BezgelorWorld.Zone.StrangeEldanArtifactTest do
   end
 
   # A right-click on a quest giver: ClientEntityInteract TalkTo, answered with ServerDialogStart.
-  defp talk(zone, guid, unit) do
+  defp talk(zone, guid, unit, id) do
     {world_id, instance_id} = zone
 
     session = %{
       world_id: world_id,
       instance_id: instance_id,
       entity_guid: guid,
-      character: %{id: guid}
+      character: %{id: id}
     }
 
     NpcHandler.handle_interact(
@@ -107,7 +108,7 @@ defmodule BezgelorWorld.Zone.StrangeEldanArtifactTest do
     assert ClientActivation.dialog(@artifact, client_quests(id)) == [{:new, @quest}]
 
     # The right-click is the quest dialog, and the quest is accepted from it.
-    assert talk(zone, guid, unit) == unit.entity.guid
+    assert talk(zone, guid, unit, id) == unit.entity.guid
     assert :server_quest_state_change in accept(zone, guid, @quest)
     assert get_in(MemoryStore.dump(id), [:quests, @quest, :state]) == 1
 

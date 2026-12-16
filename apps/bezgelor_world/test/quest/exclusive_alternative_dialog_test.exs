@@ -8,6 +8,10 @@ defmodule BezgelorWorld.Quest.ExclusiveAlternativeDialogTest do
   of a board: each city's board gives the same work under another number, and a quest of one board names the
   same work's quest of the other as its exclusion (the Work Order Board 27676 of Whitevale names 10359 for
   its work order 10358).
+
+  Of the eight Creature2 rows of 31341's shape (a `questIdGiven`, an activate spell and flags 65585: 18899,
+  27676, 29576, 32277, 32280, 32281, 42463 and 63077), only the four work order boards' dialogs change:
+  12 of each board's 18 work orders name a same-work quest of another city. The other four name no exclusion.
   """
   use ExUnit.Case, async: true
 
