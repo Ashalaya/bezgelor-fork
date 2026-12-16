@@ -1437,6 +1437,17 @@ Within each area the most gameplay-relevant entries come first.
 - **On equal threat a creature keeps its target,** else it takes the lowest guid. An Intimidate leaves the tank and
   the leader with the same threat, and the creature went to whichever guid came first. Where: `bezgelor_core/ai.ex`
   `highest_threat_target/1`. Status: designed.
+- **Hyper Wave's threat buff raises threat generation, not the Focus cost.** Its nine rows (178272-178280) name
+  property 135, FocusCostModifier; the tooltip says "increase Threat generation by N%" and prints the same rows' amount
+  (1% at tier 1 to 9% at tier 9), an Engineer has no Focus, and every other threat buff names 132. The rows are read as
+  132. Basis: the client's tooltip over the row. Where: `spell/property_modifiers.ex` `property/1`. Status: derived.
+- **Landing a Taunt or an Intimidate on a creature is proc trigger 182.** Basis: derived (the tooltips of the Engineer
+  AMPs 43189, an absorb, and 57446, Dirty Tricks, whose rows have it). Fired for those two; the Catch-22 rune (82070) has
+  it too and is "Disabled while in PvE instances", so it stays off. The Fearless rune (82021) says "Casting a Taunt or
+  Intimidate" and listens to its caster's casts of group 629. Where: `spell/procs.ex`. Status: derived.
+- **Blunder (Dirty Tricks) adds its 15% to the deflect roll of its holder's attacks,** after Strikethrough has reduced
+  the victim's own deflect, so Strikethrough does not reduce it. Basis: the tooltip ("Adds 15% chance to be Deflected");
+  the order is ours. Where: `spell/forced_action.ex`, `spell/damage_calculator.ex`. Status: designed.
 - **Code Red's siphon and Tactical Retreat's threat drop reach the units round the caster.** Both are spells the
   ability casts on its player (41602 and its tiers, ThreatTransfer; 34298, ThreatModification) whose rows aim at
   telegraph targets, with no telegraph, only AoE target constraints: 15 m and the 2 closest, 10 m and the 10 closest

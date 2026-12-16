@@ -174,6 +174,81 @@ defmodule BezgelorWorld.Combat.TankThreatTest do
     end
   end
 
+  # The tooltips print each tier's share: 25% at tier 1, 45% at tier 5, 65% at tier 9 (41602, 56090, 56094).
+  for {tier, spell, share} <- [{5, 55_091, 0.45}, {9, 55_095, 0.65}] do
+    test "Code Red, tier #{tier}: an ally hands over #{round(share * 100)}% of their threat",
+         ctx do
+      npc_at = ahead(@pos, 0.0, 4.0)
+      engineer = enter(ctx, 2, @engineer, @pos)
+      ally = enter(ctx, 1, @warrior, ahead(@pos, 0.0, -6.0))
+      npc = spawn_creature(ctx.world_id, npc_at, level: 50, health: 1_000_000_000)
+      cast(ctx.zone, engineer, {:spell4, unquote(spell)}, npc)
+
+      eventually(
+        fn ->
+          match?(
+            [{^engineer, s}] when abs(s - unquote(share)) < 0.001,
+            transfers(ctx.zone, ally)
+          )
+        end,
+        3_000,
+        "the ally's Code Red buff does not transfer the tooltip's share"
+      )
+    end
+  end
+
+  # "Increase Threat generation by N%" for 6 s: 1% at tier 1, 9% at tier 9 (rows 178272 and 178280).
+  for {tier, spell, percent} <- [{1, 41_275, 1}, {9, 54_931, 9}] do
+    test "Hyper Wave, tier #{tier}: the Engineer generates #{percent}% more threat", ctx do
+      {_leader, engineer, npc} = fight(ctx, @engineer, [])
+      before = threat_multiplier(ctx.zone, engineer)
+      cast(ctx.zone, engineer, {:spell4, unquote(spell)}, npc)
+
+      eventually(
+        fn ->
+          abs(threat_multiplier(ctx.zone, engineer) - before - unquote(percent) / 100) < 0.0001
+        end,
+        3_000,
+        "Hyper Wave did not raise the Engineer's threat generation"
+      )
+    end
+  end
+
+  # (43189 "Landing a Taunt or Intimidate grants you a ... absorb", 57446 "... applies a Blunder", 82021
+  # "Casting a Taunt or Intimidate grants a Defense")
+  for {what, passive, buff, on} <- [
+        {"the Engineer's absorb AMP", 43_189, 43_190, :caster},
+        {"Dirty Tricks", 57_446, 57_449, :creature},
+        {"the Fearless rune", 82_021, 82_022, :caster}
+      ],
+      {name, press} <- [{"a Taunt", @code_red}, {"an Intimidate", 25_472}] do
+    test "#{what} answers #{name}", ctx do
+      {_leader, engineer, npc} = fight(ctx, @engineer, [])
+      cast(ctx.zone, engineer, {:spell4, unquote(passive)}, engineer)
+
+      eventually(
+        fn -> unquote(passive) in aura_spells(ctx.zone, engineer) end,
+        3_000,
+        "the passive is not on the Engineer"
+      )
+
+      refute unquote(buff) in aura_spells(ctx.zone, engineer)
+      cast(ctx.zone, engineer, unquote(press), npc, 2)
+      holder = if unquote(on) == :caster, do: engineer, else: npc
+
+      eventually(
+        fn -> unquote(buff) in aura_spells(ctx.zone, holder) end,
+        3_000,
+        "nothing came of landing #{unquote(name)}"
+      )
+
+      if unquote(passive) == 57_446 do
+        attacker = BezgelorWorld.Spell.Unit.from_creature(creature(ctx.zone, npc))
+        assert_in_delta attacker.deflected_chance, 0.15, 0.001
+      end
+    end
+  end
+
   test "Tactical Retreat drops the Stalker from the creatures within 10 m at once, stealthed or not",
        ctx do
     {leader, stalker, near} = fight(ctx, @stalker, [])
@@ -248,6 +323,16 @@ defmodule BezgelorWorld.Combat.TankThreatTest do
 
   defp transfers(zone, guid),
     do: Auras.threat_transfers(Map.get(zone_state(zone).player_info[guid], :auras) || %{})
+
+  defp threat_multiplier(zone, guid) do
+    auras = Map.values(Map.get(zone_state(zone).player_info[guid], :auras) || %{})
+    BezgelorWorld.Spell.PropertyModifiers.apply(%{132 => 1.0}, auras, 50)[132]
+  end
+
+  defp aura_spells(zone, guid) do
+    unit = zone_state(zone).player_info[guid] || creature(zone, guid)
+    for {_, aura} <- Map.get(unit, :auras) || %{}, do: aura.spell4_id
+  end
 
   defp taunted_by?(c, caster) do
     now = System.monotonic_time(:millisecond)

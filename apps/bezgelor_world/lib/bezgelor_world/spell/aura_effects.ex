@@ -213,7 +213,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       do: duration > 0 and duration < @endless_duration
 
   def handles?(%{effectType: @effect_forced_action} = effect),
-    do: lasting?(effect) and match?({:lethal_stealth_crit, _}, ForcedAction.rule(effect))
+    do: lasting?(effect) and ForcedAction.rule(effect) != nil
 
   def handles?(%{effectType: @effect_unit_property_conversion} = effect),
     do: lasting?(effect) and is_map(PropertyModifiers.conversion_from_effect(effect))

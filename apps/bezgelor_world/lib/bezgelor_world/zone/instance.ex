@@ -5129,7 +5129,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:apply_aura, target_guid, aura}) do
     eligible_threat? = &living_player?(state, &1)
     zone_creatures = Creatures.apply_aura(state.zone_creatures, target_guid, aura, now(), eligible_threat?)
-    state = %{state | zone_creatures: zone_creatures}
+    state = taunt_landed(%{state | zone_creatures: zone_creatures}, target_guid, aura)
 
     # An interrupting CC that got through stops the creature's cast.
     if is_integer(aura[:cc_state]) and
@@ -6620,6 +6620,21 @@ defmodule BezgelorWorld.Zone.Instance do
     source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
     fire_player_procs(state, guid, :spell_cast, guid, source: source)
   end
+
+  # A player's Taunt or Intimidate that landed on a creature (one it refused is not among its auras): the
+  # procs on landing one (Spell.Procs, trigger 182).
+  @cc_taunt 13
+  defp taunt_landed(state, target, %{cc_state: @cc_taunt, caster_guid: caster, effect_unique_id: id} = aura) do
+    with true <- Map.has_key?(state.player_info, caster),
+         %{auras: %{^id => _}} <- Creatures.get(state.zone_creatures, target, now()) do
+      source = %{spell4_id: aura.spell4_id, root_spell4_id: aura.spell4_id}
+      fire_player_procs(state, caster, :taunt_landed, target, source: source)
+    else
+      _ -> state
+    end
+  end
+
+  defp taunt_landed(state, _target, _aura), do: state
 
   # A stack of Psi Charge landed on its Esper: its proc is due (Spell.EsperProcs).
   defp psi_charge_landed(state, caster, target, aura) do

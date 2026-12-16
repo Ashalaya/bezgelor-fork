@@ -51,6 +51,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 51 | the holder avoided (deflected) an attack | Nano Skin: Evasive's "Deflect Addition" (87860) |
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
+  | 182 | the holder landed a Taunt or an Intimidate on a creature (fired for the Engineer's two AMPs) | their tooltips: "Landing a Taunt or Intimidate grants you a ... absorb" (43189), "Landing a Taunt or Intimidate applies a Blunder" (Dirty Tricks, 57446) |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
   | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
@@ -116,6 +117,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @spell_cast 10
   @crit_landed 49
   @resource_gained 95
+  @taunt_landed 182
   @moved 11
   @stopped 214
 
@@ -124,7 +126,10 @@ defmodule BezgelorWorld.Spell.Procs do
   # Renewable Probes (the Medic AMP's 58910) takes trigger 27 too: its rows name the probes' detonations.
   @only_spells %{
     @spell_landed => [51_963, 56_992, 58_910],
-    @spell_cast => [41_594],
+    # (82021: the Fearless rune, "Casting a Taunt or Intimidate grants a Defense"; its row names their group, 629)
+    @spell_cast => [41_594, 82_021],
+    # (the Catch-22 rune, 82070, has the trigger too, but is "Disabled while in PvE instances")
+    @taunt_landed => [43_189, 57_446],
     @crit_landed => [41_579, 61_006],
     @resource_gained => [57_786],
     @moved => [57_745],
@@ -188,6 +193,7 @@ defmodule BezgelorWorld.Spell.Procs do
       actuators_spent: @spell_cast,
       crit_landed: @crit_landed,
       resource_gained: @resource_gained,
+      taunt_landed: @taunt_landed,
       moved: @moved,
       stopped: @stopped
     }
