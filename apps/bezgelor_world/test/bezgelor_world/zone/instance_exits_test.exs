@@ -218,7 +218,7 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
   # their own faction's; the first entrance of the document is not everyone's way back.
   test "an instance with entrances on both continents sends each faction out on its own" do
     split =
-      for i <- instances(),
+      for i <- BezgelorData.Instances.all(),
           worlds = i |> open_world_entrances() |> Enum.map(& &1["world_id"]) |> Enum.uniq(),
           length(worlds) > 1,
           do: i
