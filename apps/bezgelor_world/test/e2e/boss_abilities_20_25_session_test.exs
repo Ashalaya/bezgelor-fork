@@ -356,6 +356,11 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
       fn -> GroupRun.public_event(zone, @ether_event).members == 5 end,
       "the five in the event in the Medical Bay"
     )
+
+    # The re-entry is a new player unit: its health is raised again, as `GroupRun.instance_zone/3` does at the start, so
+    # the group stands through Kondovich's swings.
+    for g <- group,
+        do: :ok = Instance.update_entity(zone, g, &%{&1 | health: 50_000_000, max_health: 50_000_000})
     wait_count(zone, 71_283, 1)
     advance(zone, 4937)
     wait_count(zone, 71_322, 3)
