@@ -198,15 +198,18 @@ defmodule BezgelorWorld.E2E.FragmentZeroIncubationTest do
     status(key, 4425, :succeeded)
 
     # The step that leads to the wing, and the Life-Overseer's projection (Creature2 69058) that marks its place.
+    # The projection stands on the projector pedestal outside the Incubation Complex, where its place was measured in
+    # the game (fragment-zero.json), not on the step's anchor 48711 (1774).
     status(key, 4426, :active)
+    pedestal = {9747.32, -769.07, -6081.8}
 
     assert eventually(fn ->
              Enum.find(
-               Instance.creatures_in_range(key, wl(48_711), 10.0, true),
+               Instance.creatures_in_range(key, pedestal, 5.0, true),
                &(&1.entity.creature_id == 69_058)
              )
            end),
-           "no Life-Overseer projection at the Incubation Complex airlock"
+           "no Life-Overseer projection on the pedestal outside the Incubation Complex"
 
     # The reported spot, at the airlock.
     move.({9697.5, -767.4, -6097.2})
