@@ -5890,7 +5890,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A pet casts with its owner's power (Zone.Pets.with_owner_power/2); other creatures with their own.
   defp with_owner_power(unit, state, guid) do
-    case Pets.owner(state, guid) do
+    case Pets.power_owner(state, guid) do
       nil -> unit
       owner -> Pets.with_owner_power(unit, unit_of(state, owner, now()))
     end
@@ -10890,15 +10890,12 @@ defmodule BezgelorWorld.Zone.Instance do
          true <- unit_done?(state, guid, unit_id, creature_id),
          :idle <- own_cast_left(state, unit_id),
          :now <- if(now? or not PlayerQuests.done_look?(creature_id), do: :now, else: :later) do
-      if connection in BezgelorWorld.CreatureViewers.viewers(unit_id) do
-        {:ok, writer} =
-          ServerEntityDestroy.write(%ServerEntityDestroy{guid: unit_id}, PacketWriter.new())
+      # A unit its script keeps (`{:keep_used, ...}`: an opened cage) stays before the player who used it; once out of
+      # range it is kept out like any spent unit, so it is not offered again while its use counts nothing.
+      if MapSet.member?(Map.get(info, :kept_units, MapSet.new()), unit_id),
+        do: send(connection, {:hide_creature_later, unit_id}),
+        else: hide_from_view(connection, unit_id)
 
-        Connection.send_packet(connection, :server_entity_destroy, PacketWriter.to_binary(writer))
-        BezgelorWorld.CreatureViewers.remove(unit_id, connection)
-      end
-
-      send(connection, {:hide_creature, unit_id})
       # (Shown again when its earliest quest record runs out: used_at + the respawn period; with a
       # public event's record as well, when the later of the two does.)
       ref = unit_key(state, unit_id, creature_id)
@@ -11592,6 +11589,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp script_effect(state, {:hide_unit, player, unit_id}),
     do: hide_unit_for(state, player, unit_id)
+
+  defp script_effect(state, {:keep_unit, player, unit_id}),
+    do:
+      update_player_info(state, player, fn info ->
+        Map.update(info, :kept_units, MapSet.new([unit_id]), &MapSet.put(&1, unit_id))
+      end)
 
   defp script_effect(state, {:show_unit, player, unit_id}),
     do: show_unit_to(state, player, unit_id)

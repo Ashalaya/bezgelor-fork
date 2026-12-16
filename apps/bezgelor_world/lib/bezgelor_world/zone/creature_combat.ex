@@ -162,10 +162,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   @doc """
-  Does this creature fight at all? Objects spawned as creatures (props,
+  Does this creature fight on its own? Objects spawned as creatures (props,
   effects, a "creature" that is an avalanche) have no attack and never enter
-  combat or aggro. Nor does a unit that stays still (`still?/1`). Either can
-  still be hit.
+  combat or aggro. Nor does a unit that stays still, nor a player's pet or
+  companion, which fights through `pet_tick/5` (`still?/1`). A hit can still
+  take health from a unit that is no combatant.
   """
   @spec combatant?(map()) :: boolean()
   def combatant?(creature_state), do: not (still?(creature_state) or profile(creature_state).object?)
@@ -174,9 +175,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # (Zone.SceneProps `:corpse`): it neither starts a fight nor gets up when hit. A scripted
   # unit is its script's business.
   defp still?(c) do
-    not Map.has_key?(c, :script_flags) and
-      (match?(%{corpse: true}, Map.get(c, :spawn_def)) or
-         SceneProps.passive?(get_in(c, [Access.key(:entity), Access.key(:creature_id)])))
+    # A pet or a companion fights through `pet_tick/5`, never as a creature of its own.
+    match?(%{pet: %{}}, Map.get(c, :spawn_def)) or
+      (not Map.has_key?(c, :script_flags) and
+         (match?(%{corpse: true}, Map.get(c, :spawn_def)) or
+            SceneProps.passive?(get_in(c, [Access.key(:entity), Access.key(:creature_id)]))))
   end
 
   @doc """

@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.PetSearchCostTest do
   @moduledoc """
-  A Defensive or Aggressive pet looks over the creatures around it on every creature tick, and every pet looks
-  at its owner's target. Whether a creature can be attacked is read from a few of its fields: no whole spell
+  On a creature tick an Aggressive pet can look over the creatures around it, a Defensive one over those that
+  are fighting, and both at their owner's target. Whether a creature can be attacked is read from a few of its fields: no whole spell
   unit (every property of its level) is built for it.
   """
   use ExUnit.Case, async: false

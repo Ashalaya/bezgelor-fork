@@ -148,6 +148,13 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
+    * `{:keep_used, player, who}` - the units of `who` stay before the player when they are used up, and are only
+      not sent again once out of range (an opened cage: `BezgelorWorld.Scripts.ReleaseTheHounds`). Sent from
+      `on_activate`. It can come too late for a unit with no activate spell, or with one that advances a quest
+      itself: those can be taken from view before the scripts run
+    * `{:companion, player, creature_id, {x, y, z}}` - a creature that comes in at the point, goes along with the
+      player and attacks what fights them, until `{:dismiss_companion, player, creature_id}` sends it away
+      (`BezgelorWorld.Zone.Pets.companion/4`; `Context.companion?/3` tells whether they have one)
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps
     * `{:quest_finish, player, quest_id}` - complete an Achieved quest with its
@@ -254,7 +261,7 @@ defmodule BezgelorWorld.Script.Actions do
             set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate threat_reset
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
-            path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
+            path_mission finish keep_used companion dismiss_companion quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn)a
 
   @doc "Every action verb."
