@@ -5117,6 +5117,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   are guesses. Evidence that would settle it: footage or a clear memory of the energy Yaenna summoned. Where:
   `quest/primal_life_energy.ex`, `zone/instance.ex` `primal_energy_moved/4`. Status: guess, invented by us, needs confirmation from footage or
   players' memory of the original game.
+  The anomalies are shown while 12888 or 12891 is the player's step (2026-12-16, GitHub #2396), not by their
+  Prerequisite 12357 (IsObjectiveActive 7025 index 1), which took them out of view after the first pass while
+  every delivery still needs one. Where: `zone/visibility_gates.ex` `@step_gates`. Status: guess, follows the loop above.
 - **Into the Wild (5633): the Augmentor tally is done with the scouting** (2026-12-10, GitHub #959). QuestObjective
   8565 is hidden, required, without text: ActivateEntity, `data` 2815 (a TargetGroup of the A37 Augmentors 26194 and
   26325), count 3; 8566 after it has nothing to use. The only Augmentors in the spawn data (4 of 26194, Leviathan's
