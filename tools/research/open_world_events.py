@@ -123,6 +123,10 @@ class Ctx:
         for w in self.wls.values():
             if w.get('worldZoneId'):
                 self.wls_by_zone[w['worldZoneId']].append(w)
+        # The creatures Jabbithole recorded taking part in each event (tools/ground_truth/jabbithole_event_units.py).
+        ref = os.path.join(g.DATA, 'public_event_units_reference.json')
+        self.event_units = ({int(k): v['creatures'] for k, v in json.load(open(ref))['events'].items()}
+                            if os.path.exists(ref) else {})
         self.quests_by_event = self._quests_by_event()
         self.run_before = self._run_before()
 
@@ -344,6 +348,18 @@ def in_area(ctx, world, cid, pos, radius):
     return [p for p in ctx.spawn_by_cid[world].get(cid, ()) if dist(p, pos) <= radius * 2]
 
 
+def named_elsewhere(ctx, ev, o):
+    """Creature ids the texts of the event's other objectives name (a Creature2 reference or a creature's name)."""
+    ids = set()
+    for other in objective_rows(ctx, ev.id):
+        if other['id'] == o['id']:
+            continue
+        ids.update(text_creatures(ctx, other['text']))
+        for _i, _n, _variant, allids in name_candidates(ctx, other['text']):
+            ids.update(allids)
+    return ids
+
+
 def resolve_creatures(ctx, ev, o, pos, radius, use_group=True, want=None, group_first=False):
     """Creature ids an objective is about: the text's creature references, a name of two or more words, the
     objective's TargetGroup, a word of the text found on the creatures of the area. (ids, why). `want` 'activate'
@@ -383,9 +399,38 @@ def resolve_creatures(ctx, ev, o, pos, radius, use_group=True, want=None, group_
     if pos:
         ids, tok = area_token(ctx, ev, text, pos, radius)
         ids = usable(ids)
-        if ids:
-            return ids, 'the word "%s" of the text names %d captured creature kinds in the area (%s)' % (
-                tok, len(ids), ', '.join(sorted({ctx.cname(c) for c in ids})[:3]))
+        found = (ids, 'the word "%s" of the text names %d captured creature kinds in the area (%s)' % (
+            tok, len(ids), ', '.join(sorted({ctx.cname(c) for c in ids})[:3]))) if ids else None
+        if found and '(the nearest' not in tok:
+            return found
+        # Before the nearest creature of a word of the text, captured far from the event: the units Jabbithole's
+        # players recorded in this event, those captured in the area first. A creature another objective of the
+        # event names (its boss) is that objective's, not one of these units.
+        if o['type'] in EVENT_UNITS:
+            rec = [c for c in usable(ctx.event_units.get(ev.id, ()))
+                   if c in ctx.ours.creatures and is_unit_name(ctx.cname(c)) and c not in named_elsewhere(ctx, ev, o)]
+            # When a word of the text names some of the recorded kinds (their name or description), only those:
+            # the Hidden Mines of Algoroc record each other's units, and "Exterminate Skeech" is not a skug. When it
+            # names none and every recorded kind was also recorded in another event, the record is that mix, not
+            # this event's own: the creature of the text's word found above is kept.
+            toks = text_tokens(text)
+            named = [c for c in rec if toks & creature_words(ctx, c)]
+            shared = all(any(c in units for e, units in ctx.event_units.items() if e != ev.id) for c in rec)
+            if named:
+                rec = named
+            elif found and shared:
+                return found
+            near = [c for c in rec if in_area(ctx, ev.world, c, pos, radius)]
+            if near or rec:
+                # The weakest kind first (Creature2Difficulty), then the most captured in the world: the event spawns
+                # its first kind when none stands in the area, and a camp's boss is not its rank and file.
+                ids = sorted(near or rec, key=lambda c: (ctx.ours.creatures[c].get('difficulty_id') or 0,
+                                                         -len(ctx.spawn_by_cid[ev.world].get(c, ())), c))
+                return ids, 'Jabbithole recorded %d creature kinds in the event (%s)%s' % (
+                    len(rec), ', '.join(sorted({ctx.cname(c) for c in ids})[:3]),
+                    ', %d captured in the area' % len(near) if near else '')
+        if found:
+            return found
     return [], ''
 
 
@@ -393,6 +438,20 @@ STOP = {'kill', 'slay', 'destroy', 'eliminate', 'defeat', 'wipe', 'clear', 'defe
         'invading', 'escaped', 'within', 'vicinity', 'around', 'inside', 'their', 'these', 'those', 'other', 'before',
         'after', 'while', 'until', 'enemies', 'creatures', 'forces', 'troops', 'exterminate', 'stop', 'attack',
         'ancient', 'large', 'giant', 'every', 'remaining', 'nearby', 'using', 'from', 'with', 'into', 'that', 'this'}
+
+
+def text_tokens(text):
+    """The distinctive words of an objective text (five letters or more, not STOP), plural s dropped."""
+    clean = re.sub(r'\$[a-z]*\([^)]*\)', ' ', text or '')
+    return {w[:-1] if w.endswith('s') else w for w in (x.lower() for x in re.findall(r"[A-Za-z']+", clean))
+            if len(w) >= 5 and w not in STOP}
+
+
+def creature_words(ctx, cid):
+    """The words of a creature's name and of its Creature2 description, plural s dropped."""
+    c = ctx.ours.creatures.get(cid) or {}
+    words = re.findall(r"[a-z']+", ('%s %s' % (ctx.cname(cid), c.get('description') or '')).lower())
+    return {w[:-1] if w.endswith('s') else w for w in words}
 
 
 def area_token(ctx, ev, text, pos, radius):
@@ -821,7 +880,7 @@ def render(ctx, events):
     names = [('run', 'a run of the event (open-world, or instanced in the world the quest is done in)'),
              ('stand-in', 'a map marker standing in for an event the server does not run'),
              ('paired', 'the step before it (no event, no marker)'),
-             ('instance', 'only a run of an adventure, dungeon or arena of another world (a quest at or above its entry level)')]
+             ('instance', 'only a run of an adventure, dungeon or arena of another world')]
     for k, text in names:
         L.append('| %s | %d | %d |' % (text, eq.summary(b)[k], eq.summary(a)[k]))
     L.append('')
@@ -832,9 +891,9 @@ def render(ctx, events):
              'Whitevale adventure (PublicEvent type 11, map AdventureWhitevale, entry level 40) and 148 "No Merrier Place Than '
              'Hell" is the Skullcano dungeon (type 1, entry level 35). The objective texts ("Protect the Provisions from enraged '
              'wildlife", "Eliminate Ancient Skeletons in caverns near ...") describe open-world tasks at the objective\'s marker '
-             'in Deradune, and the quests are level 6 and 8. A quest never waits for content its level cannot enter (below): '
-             'both are completed at their markers now, with %d more quests of the same kind. See [#343](%s343).\n' % (
-                 sum(1 for q in b if b[q] == 'instance' and a.get(q) != 'instance'), ISSUES))
+             'in Deradune, and the quests are level 6 and 8. A quest is not held by a run of another world (below): '
+             'both are completed at their markers now, with %d more quests of the same kind. See [#343](%s343) and '
+             '[#2020](%s2020).\n' % (sum(1 for q in b if b[q] == 'instance' and a.get(q) != 'instance'), ISSUES, ISSUES))
 
     # --- mechanics built -----------------------------------------------------------------------
     L.append('## Mechanics added with the generated definitions\n')
@@ -848,9 +907,9 @@ def render(ctx, events):
                  1 for e in main if e.definition and e.definition.get('not_required')))
     L.append('* **Plain activation counts for events**: pressing the key on a unit with no activate spell credited quests and '
              'paths but not public events or challenges (`Zone.Instance`); it does now.')
-    L.append('* **A quest never waits for content its level cannot enter** (`ObjectiveRules.out_of_reach?/1`): a CompleteEvent '
-             'that names an event of an adventure, dungeon or arena of another world, entered at a level above the quest\'s, is '
-             'stood in for by the objective\'s marker like an event the server does not run (designed). %d quests.' % sum(
+    L.append('* **A quest is not held by a run of another world** (`ObjectiveRules.unserved?/1`): a CompleteEvent that names '
+             'an event of an adventure, dungeon or arena of a world that is none of the quest\'s is stood in for by the '
+             'objective\'s marker like an event the server does not run, at any level (designed; #343, then #2020). %d quests.' % sum(
                  1 for q in b if b[q] == 'instance' and a.get(q) != 'instance'))
     L.append('* **A quest that waits for an event restarts it**: an event resting after a run starts again for a player in its '
              'area (or zone) whose quest has an unfinished CompleteEvent objective naming it (`QuestLog.waiting_for_event?/2`).')
@@ -923,13 +982,12 @@ def render(ctx, events):
         L.append('')
 
     # --- instanced quests ----------------------------------------------------------------------------
-    L.append('## Quests that still wait for an instance run (#343)\n')
-    L.append('The server completes a CompleteEvent objective whose event is defined and instanced in another world only by a '
-             'run of that instance (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`), unless the quest\'s level is below '
-             'the instance\'s entry level. These quests are at or above it, have a marker in the open world and an objective '
-             'text that describes an open-world task, but name a step of an adventure, a dungeon or an arena. Their events '
-             'are the instances\' own, so a run completes them; whether the open-world task should too is for the quest '
-             'owner to say:\n')
+    L.append('## Quests that still wait for an instance run (#343, #2020)\n')
+    L.append('A CompleteEvent objective whose event is defined and instanced in a world that is none of the quest\'s is '
+             'stood in for by its marker (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`): the 15 quests listed '
+             'here until #2020 (In Too Deep, Field Study, the Overlord quests, Heresy Cubed and others) have a marker in the '
+             'open world and an objective text that describes an open-world task. Any left below have no marker, or name '
+             'an instance of their own world:\n')
     L.append('| Quest | Level | Zone | Event | Its map | Objective text |')
     L.append('|---:|---:|---|---|---|---|')
     for qid, lvl, zone, eid, ename, emap, text in ctx.instance_blocked:

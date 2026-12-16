@@ -11,6 +11,7 @@ defmodule BezgelorPortalWeb.DashboardLive do
   alias BezgelorDb.BugReports
   alias BezgelorDb.PlayerIdeas
   alias BezgelorDb.Schema.BugReport
+  alias BezgelorWorld.BugReport.{Categories, Challenges}
 
   def mount(_params, _session, socket) do
     {reports, count} =
@@ -145,7 +146,11 @@ defmodule BezgelorPortalWeb.DashboardLive do
     """
   end
 
-  @doc "What a report is about, for the player: its quest's title, or its area."
+  @doc "What a report is about, for the player: a challenge, a quest or an area."
+  def about(%{area: "challenge"} = r) do
+    Challenges.label(r.context["challenge"]) || Categories.area_label(r.area)
+  end
+
   def about(r) do
     get_in(r.context, ["quest", "title"]) ||
       r.area |> to_string() |> String.replace("_", " ") |> String.capitalize()

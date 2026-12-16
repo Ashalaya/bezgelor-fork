@@ -55,6 +55,10 @@ defmodule BezgelorWorld.Telemetry.Observe do
     end)
   end
 
+  @doc "A zone's `{players, creatures}`, as the tick's stop event counts them."
+  @spec population(map()) :: {non_neg_integer(), non_neg_integer()}
+  def population(state), do: {player_count(state), creature_count(state)}
+
   defp stop_metadata(state, zone_id, instance_id) do
     {:message_queue_len, queue_len} = Process.info(self(), :message_queue_len)
 

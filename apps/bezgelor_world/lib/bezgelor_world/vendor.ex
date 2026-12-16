@@ -36,6 +36,7 @@ defmodule BezgelorWorld.Vendor do
   }
 
   alias BezgelorWorld.{Durability, Inventory}
+  alias BezgelorWorld.Marketplace.Rules
 
   require Logger
 
@@ -282,8 +283,9 @@ defmodule BezgelorWorld.Vendor do
   when the vendor has no usable list. The archived retail pages (`reference`) and their derivatives
   (`derived`) are offered as they are, and a `guess` record offers its filtered generated stock: the
   generator has dropped the client rows retail never sold ("Deprecated", "zz", "TEST", "[PH]") and
-  the rows it cannot price, and the basis says what was filtered. An empty list gives `:error` and
-  so an empty shop.
+  the rows it cannot price, and the basis says what was filtered. A retired item (Item2 `flags`
+  0x4000, `Marketplace.Rules.retired_item?/1`) is never offered, whatever the list says (designed,
+  issue 1264). An empty list gives `:error` and so an empty shop.
 
   The page names no categories, so the items carry category 0 and no tabs are sent: the client files
   an item whose group it does not know under "General" (`Vendor:ArrangeGroups`). Index = position on
@@ -297,6 +299,7 @@ defmodule BezgelorWorld.Vendor do
       when provenance in ["reference", "derived", "guess"] ->
         entries =
           items
+          |> Enum.reject(&Rules.retired_item?(&1.item_id))
           |> Enum.with_index(1)
           |> Enum.map(fn {item, index} ->
             %{index: index, item_id: item.item_id, category_index: 0}

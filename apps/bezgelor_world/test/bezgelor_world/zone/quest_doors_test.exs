@@ -198,6 +198,31 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
     refute_receive {:connection_message, {:hide_creature, ^door}}, 500
   end
 
+  # Player report 2138 (level 11 Exile): the Sylvan Glade Spider Burrow (Creature2 48214, "Surface
+  # Entrace - DJU", Spell4 1817 Activate only) did nothing. It leads into Shadow Queen's Den by its micro
+  # exit (48215), and the way back lands beside it (WorldLocation2 38759 and 38760).
+  for {name, creature, at, to} <- [
+        {"the Sylvan Glade Spider Burrow into Shadow Queen's Den", 48_214,
+         {2825.5, -914.0, -2675.8}, {2350.69, -1032.52, -1909.88}},
+        {"the den's Spider Burrow exit back to Sylvan Glade", 48_215, {2349.0, -1032.5, -1906.0},
+         {2827.49, -913.3, -2680.4}}
+      ] do
+    test "#{name} moves a level 11 player with no quest", %{id: id} do
+      zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+      at = unquote(Macro.escape(at))
+
+      guid =
+        enter(zone, connection(), id: id, position: at, character: [level: 11], health: 10_000)
+
+      collect_packets(200)
+      press(zone, guid, unit(zone, unquote(creature), at))
+
+      assert_receive {:teleport_to, location}, 8_000
+      assert location.world_id == 51
+      assert distance(location.position, unquote(Macro.escape(to))) < 0.5
+    end
+  end
+
   test "a player with none of the quests can use a door and leave by its exit", %{id: id} do
     zone = start_zone(world_id: @world, instance_id: 800_000 + System.unique_integer([:positive]))
     at = {-1580.7, -906.8, -928.8}

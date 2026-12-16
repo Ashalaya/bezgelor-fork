@@ -213,6 +213,9 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_group_loot_rules_change, GroupHandler.LootRulesChange},
     {:client_group_send_ready_check, GroupHandler.SendReadyCheck},
     {:client_group_mark_unit, GroupHandler.MarkUnit},
+    {:client_group_mentor, GroupHandler.Mentor},
+    {:client_group_cancel_mentoring, GroupHandler.CancelMentoring},
+    {:client_group_close_mentoring_dialog, GroupHandler.CloseMentoringDialog},
     # Zone map pings, relayed to the group (from the client; not in NexusForever)
     {:client_zone_map_ping, GroupHandler.MapPing},
     # The group finder (NexusForever Handler/Matching and what it lacks; BezgelorWorld.Matching)
@@ -290,6 +293,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Cinematics (NexusForever ClientCinematicStateHandler; the queue is the zone's,
     # BezgelorWorld.Zone.ScriptHooks)
     {:client_cinematic_state, CinematicHandler},
+    # Weapons drawn or sheathed (NexusForever ClientToggleWeaponsHandler)
+    {:client_toggle_weapons, BezgelorWorld.Handler.ToggleWeaponsHandler},
     # Loot (not handled in NexusForever; BezgelorWorld.Zone.Loot)
     {:client_loot_item, LootHandler.LootItem},
     {:client_loot_vacuum, LootHandler.Vacuum},

@@ -13,7 +13,7 @@ FK.Config = {
 	DisplayName = "Bezgelor Field Kit",
 	-- What the hello says (a hello must stay a small message: docs/design/field-kit.md, "Sending").
 	ShortName = "FieldKit",
-	Version = "1.1.13",
+	Version = "1.1.14",
 
 	-- The ICComm channel the server answers on (BezgelorWorld.FieldKit.channel_name/0).
 	ChannelName = "BezgelorFieldKit",
@@ -43,9 +43,8 @@ FK.Config = {
 FK.Addon = FK.Addon or {}
 FK.Addon.__index = FK.Addon
 
--- The client's bug subcategory standing for each area, for the fallback when the server does not
--- answer (GameLib.ReportBug). The server maps them back to the same area
--- (BezgelorWorld.BugReport.Categories).
+-- The closest client bug subcategory for the fallback (GameLib.ReportBug). The client has no
+-- Challenges or PvP subcategory. Both use Other (BezgelorWorld.BugReport.Categories).
 FK.FallbackSubcategory = {
 	quest = 23,
 	combat = 8,
@@ -54,6 +53,7 @@ FK.FallbackSubcategory = {
 	housing = 38,
 	crafting = 17,
 	pvp_instance = 37,
+	challenge = 37,
 	other = 37,
 }
 
@@ -67,6 +67,7 @@ FK.DefaultAreas = {
 	{ id = "housing", label = "Housing" },
 	{ id = "crafting", label = "Crafting" },
 	{ id = "pvp_instance", label = "PvP or an instance" },
+	{ id = "challenge", label = "Challenges" },
 	{ id = "other", label = "Something else" },
 }
 

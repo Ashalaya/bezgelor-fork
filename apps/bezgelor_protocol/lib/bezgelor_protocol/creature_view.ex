@@ -192,7 +192,14 @@ defmodule BezgelorProtocol.CreatureView do
     hidden = session_data[:hidden_creatures] || MapSet.new()
 
     # The zone works out the difference: only the newcomers' states come back.
-    {entering, leaving} = view_diff(zone(session_data, world_id), position, known, hidden)
+    {entering, leaving} =
+      view_diff(
+        zone(session_data, world_id),
+        position,
+        known,
+        hidden,
+        session_data[:entity_guid]
+      )
 
     # (A unit spawned for another player alone stays out too, `shown_to?/2`.)
     entering =
@@ -250,8 +257,8 @@ defmodule BezgelorProtocol.CreatureView do
   end
 
   # With the zone gone there is nothing in view: every known creature leaves it.
-  defp view_diff(zone, position, known, hidden) do
-    CreatureManager.view_diff(zone, position, @view_range, @forget_range, known, hidden)
+  defp view_diff(zone, position, known, hidden, rider) do
+    CreatureManager.view_diff(zone, position, @view_range, @forget_range, known, hidden, rider)
   catch
     :exit, reason ->
       Logger.warning("CreatureManager unavailable for view sync: #{inspect(reason)}")
@@ -274,8 +281,11 @@ defmodule BezgelorProtocol.CreatureView do
 
   defp now, do: System.monotonic_time(:millisecond)
 
-  # Build a movement packet for a creature that's already moving
-  # Calculates remaining path based on elapsed time to avoid sending stale movement
+  # Build a movement packet for a creature that's already moving: the rest of its path from
+  # where it is now (it is created there, `Zone.Creatures.view_diff/7`), through every point
+  # still ahead. A waypoint patrol's path runs through every waypoint up to the next pause, a
+  # whole lap for some captured patrols; a straight line to its end (or, past 80% of it,
+  # nothing) left the client drawing the creature far from where the server had it (issue 1857).
   defp build_movement_packet(creature_state) do
     alias BezgelorCore.Movement
 
@@ -289,29 +299,14 @@ defmodule BezgelorProtocol.CreatureView do
     elapsed = if ai.movement_start_time, do: now - ai.movement_start_time, else: 0
     duration = ai.movement_duration || 0
 
-    # If more than 80% of movement time has elapsed, the AI tick will soon
-    # determine movement is complete and start a new segment. Don't send stale movement.
-    # Instead, let the creature appear at its last path point (destination).
-    if duration > 0 and elapsed >= duration * 0.8 do
+    # Done: the AI tick is about to start its next segment, which its viewers are sent.
+    if duration > 0 and elapsed >= duration do
       []
     else
-      # Calculate remaining path from estimated current position
-      {adjusted_path, _remaining_duration} =
-        if elapsed > 0 and duration > 0 and length(path) >= 2 do
-          # Estimate current position along the path
-          progress = min(1.0, elapsed / duration)
-          current_pos = Movement.interpolate_path(path, progress)
-
-          # Build remaining path from current position to destination
-          destination = List.last(path)
-          remaining_path = Movement.direct_path(current_pos, destination)
-          # At least 100ms
-          remaining_duration = max(100, duration - elapsed)
-
-          {remaining_path, remaining_duration}
-        else
-          {path, duration}
-        end
+      adjusted_path =
+        if elapsed > 0 and duration > 0,
+          do: Movement.remaining_path(path, elapsed / duration),
+          else: path
 
       # Only send if we have a valid path
       if length(adjusted_path) >= 2 do

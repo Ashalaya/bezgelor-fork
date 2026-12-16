@@ -9,7 +9,9 @@ defmodule BezgelorDb.Schema.Mail do
 
   Beyond NexusForever: `sender_name` (system mail's display name, a snapshot
   for player mail), `deliver_at` (a timed delivery is invisible until then) and
-  `expires_at` (nil: never; see `BezgelorWorld.Mail.Rules.expires_at/3`).
+  `expires_at` (nil: never; see `BezgelorWorld.Mail.Rules.expires_at/3`), and
+  `held_mute_id` (set: sent by a shadow-muted character, held back from the recipient until an
+  administrator releases or returns it).
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -38,6 +40,7 @@ defmodule BezgelorDb.Schema.Mail do
     field :create_time, :utc_datetime_usec
     field :deliver_at, :utc_datetime_usec
     field :expires_at, :utc_datetime_usec
+    field :held_mute_id, :integer
 
     has_many :attachments, MailAttachment, foreign_key: :mail_id, preload_order: [asc: :index]
   end
@@ -60,7 +63,8 @@ defmodule BezgelorDb.Schema.Mail do
     :delivery_time,
     :create_time,
     :deliver_at,
-    :expires_at
+    :expires_at,
+    :held_mute_id
   ]
 
   @doc false

@@ -2865,7 +2865,7 @@
          "basis": "a 4 m circle under a random player every 1.5 s for the channel's 15 s (66607: channel 15000, pulse 1500); spell, cast time and telegraphs derived (Spell4 66608); it is cast as part of Reckless Plasma Barrage (the order and the gaps are a guess)",
          "hazard": {
           "creature": 26762,
-          "linger_ms": 800,
+          "linger_ms": 2000,
           "faction": 881
          },
          "burst": {
@@ -2883,7 +2883,7 @@
          "basis": "the same from the right hand (66609); the right-hand missile row 66610 has no telegraph, so the left's circle is drawn; spell, cast time and telegraphs derived (Spell4 66608); it is cast as part of Reckless Plasma Barrage (the order and the gaps are a guess)",
          "hazard": {
           "creature": 26762,
-          "linger_ms": 800,
+          "linger_ms": 2000,
           "faction": 881
          },
          "burst": {
