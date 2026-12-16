@@ -857,7 +857,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 |---|---:|---:|---:|---:|---:|---:|
 | battleground_arena | 8 | 28 | 3 | 20 | 0 | 5 |
 | dungeon | 145 | 1159 | 470 | 143 | 0 | 546 |
-| expedition | 9 | 207 | 129 | 1 | 0 | 77 |
+| expedition | 9 | 207 | 129 | 7 | 0 | 71 |
 | no_definition | 341 | 2028 | 537 | 18 | 0 | 1473 |
 | no_event_row | 16 | 93 | 0 | 0 | 93 | 0 |
 | open_world | 70 | 188 | 162 | 0 | 0 | 26 |
@@ -869,14 +869,14 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | 2 | CollectItem | hypothesis | 6 | 0% | 0 | `BezgelorWorld.PublicEvent.credit/4` |
 | 3 | ActivateTargetGroup | established | 253 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
 | 4 | ActivateTargetGroupChecklist | established | 102 | 88% | 3 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.ClientObjectiveDisplay` |
-| 5 | Script | established | 1068 | 2% | 122 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
+| 5 | Script | established | 1068 | 2% | 123 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
 | 6 | ParticipantsInTriggerVolume | established | 245 | 69% | 4 | `BezgelorWorld.PublicEvent.tick/3`, `BezgelorWorld.Zone.PublicEvents.presence/2` |
 | 7 | InteractDepot | established | 45 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
-| 8 | KillEventObjectiveUnit | probable | 268 | 7% | 2 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
+| 8 | KillEventObjectiveUnit | probable | 268 | 7% | 5 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
 | 9 | ScriptWithoutCount | probable | 132 | 2% | 9 | `BezgelorWorld.PublicEvent.advance/5` |
 | 10 | KillOtherTeam | hypothesis | 2 | 0% | 0 |  |
 | 11 | ControlPointDefend | hypothesis | 9 | 0% | 0 |  |
-| 12 | DefendObjectiveUnit | probable | 68 | 0% | 0 | `BezgelorWorld.PublicEvent.defend_lost/4`, `BezgelorWorld.PublicEvent.add_unit/4` |
+| 12 | DefendObjectiveUnit | probable | 68 | 0% | 1 | `BezgelorWorld.PublicEvent.defend_lost/4`, `BezgelorWorld.PublicEvent.add_unit/4` |
 | 13 | TimedWin | established | 213 | 95% | 0 | `BezgelorWorld.PublicEvent.tick/3`, `BezgelorWorld.ClientObjectiveDisplay` |
 | 14 | KillClusterTargetGroup | hypothesis | 57 | 86% | 0 | `BezgelorWorld.PublicEvent.unit_killed/6` |
 | 15 | KillClusterEventUnit | hypothesis | 4 | 25% | 0 | `BezgelorWorld.PublicEvent.unit_killed/6` |
@@ -889,7 +889,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | 22 | VirtualCollect | probable | 34 | 0% | 3 |  |
 | 23 | ContestedArea | probable | 1 | 0% | 0 |  |
 | 24 | State | probable | 1 | 0% | 0 |  |
-| 25 | ScriptWithoutMax | established | 136 | 1% | 11 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.PublicEvent.set_count/4` |
+| 25 | ScriptWithoutMax | established | 136 | 1% | 12 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.PublicEvent.set_count/4` |
 | 26 | GatherResource | probable | 4 | 0% | 2 | `BezgelorWorld.PublicEvent.advance/5` |
 | 27 | CapturePointDefend | probable | 17 | 0% | 0 | `BezgelorWorld.PublicEvent.status_view/1`, `BezgelorWorld.PublicEvent.set_owner/4` +1 |
 | 28 | VirtualItemDeposit | probable | 10 | 0% | 0 |  |
@@ -969,18 +969,18 @@ Every type's used columns have an entry in the registry (with the data's statist
 | 1 | KillEventUnit | 20 of 26 | 0 | 748, 789, 965, 984, 1053, 1054, 1055, 1056 |
 | 3 | ActivateTargetGroup | 15 of 253 | 0 | 407, 528, 529, 530, 531, 536, 537, 538 |
 | 4 | ActivateTargetGroupChecklist | 3 of 102 | 0 | 403, 404, 3079 |
-| 5 | Script | 905 of 1068 | 0 | 35, 36, 41, 42, 43, 44, 54, 60 |
+| 5 | Script | 904 of 1068 | 0 | 35, 36, 41, 42, 43, 44, 54, 60 |
 | 6 | ParticipantsInTriggerVolume | 69 of 245 | 0 | 267, 1273, 1456, 1489, 1585, 1615, 1719, 1723 |
-| 8 | KillEventObjectiveUnit | 241 of 268 | 0 | 13, 37, 179, 185, 194, 202, 218, 253 |
+| 8 | KillEventObjectiveUnit | 238 of 268 | 0 | 13, 37, 179, 185, 194, 202, 218, 276 |
 | 9 | ScriptWithoutCount | 118 of 132 | 0 | 275, 309, 489, 814, 878, 879, 883, 884 |
-| 12 | DefendObjectiveUnit | 62 of 68 | 0 | 236, 238, 239, 243, 252, 752, 753, 808 |
+| 12 | DefendObjectiveUnit | 61 of 68 | 0 | 236, 238, 239, 243, 752, 753, 808, 809 |
 | 13 | TimedWin | 3 of 213 | 0 | 2057, 4570, 5161 |
 | 19 | Turnstile | 42 of 67 | 0 | 517, 520, 522, 524, 579, 581, 590, 594 |
 | 20 | Exterminate | 304 of 350 | 0 | 50, 63, 64, 65, 67, 68, 75, 77 |
 | 21 | ResourcePool | 55 of 73 | 0 | 311, 408, 762, 763, 797, 798, 1027, 1492 |
 | 22 | VirtualCollect | 29 of 34 | 0 | 656, 952, 953, 1265, 1584, 1645, 1803, 1974 |
 | 23 | ContestedArea | 1 of 1 | 0 | 760 |
-| 25 | ScriptWithoutMax | 122 of 136 | 0 | 877, 972, 1123, 1126, 1152, 1153, 1154, 1155 |
+| 25 | ScriptWithoutMax | 121 of 136 | 0 | 877, 972, 1123, 1126, 1152, 1153, 1154, 1155 |
 | 26 | GatherResource | 2 of 4 | 0 | 881, 882 |
 | 27 | CapturePointDefend | 17 of 17 | 0 | 971, 973, 974, 1002, 1003, 1312, 1313, 1401 |
 | 28 | VirtualItemDeposit | 8 of 10 | 0 | 59, 1726, 1734, 1933, 1936, 1937, 1997, 2544 |
