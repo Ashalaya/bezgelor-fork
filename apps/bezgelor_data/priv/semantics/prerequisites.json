@@ -509,7 +509,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Model the local player's display gender (unit +0x34) in prereq_oracle.py, add type 10 to COVERED_TYPES and regenerate the fixture; a client session on a gender-gated spell's tooltip would then say which value is which gender."
   },
   "100": {
    "consumers": [],
@@ -834,7 +835,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerPathMissionUpdate's objective flags for a mission with one objective done, replayed through the client's type 107 function, would settle that the bit is read from +0x1c and not from the mission's state."
   },
   "108": {
    "consumers": [],
@@ -1019,7 +1021,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 110 function under the oracle with a faked path mission whose objective flags have 3 of 5 bits set, once for a checklist type and once for another: the answers settle the popcount against the flags read as a number."
   },
   "111": {
    "consumers": [],
@@ -1490,7 +1493,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 12 function under the prerequisite oracle with a unit whose death fields (+0x250, +0x254) are set and clear and one whose state (+0x80) is 23: the four answers settle whether the state alone makes a unit dead for the condition."
   },
   "120": {
    "consumers": [
@@ -1802,7 +1806,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerChallengeUpdate for a challenge that goes on and off cooldown, replayed through the client's type 125 function, would settle that +0x34 is the OnCooldown bit."
   },
   "126": {
    "consumers": [],
@@ -2037,7 +2042,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 13 function under the oracle with a faked inventory holding the row's Item2 equipped and only in the bags: the two answers settle that the scan's flag 1 is the equipped items alone."
   },
   "130": {
    "consumers": [
@@ -2659,8 +2665,23 @@
      "note": "names it WorldDifficulty"
     }
    ],
+   "hypotheses": [
+    {
+     "confidence": "medium",
+     "counter_evidence": [
+      "the server keeps a difficulty only for an encounter's boss, so the same reading needs a world difficulty it does not have"
+     ],
+     "evidence": [
+      "case 143 (0x14049ef70) compares the game global's field +0x6424 with `value`, one value for the whole world the unit is in",
+      "all 113 conditions compare Equal, 39 against 0 and 74 against 1",
+      "Spell4 76107's two vulnerability rows give 10 s under value 0 and 5 s under value 1, the pair a normal and a veteran version of one spell"
+     ],
+     "statement": "The difficulty is one value for the world the unit is in (normal 0, veteran 1), not a property of the unit or the encounter"
+    }
+   ],
    "meaning": "The difficulty of the content the unit is in equals `value`: 0 normal, 1 veteran. Read from the row pairs it gates (Spell4 76107: Vulnerability 10 s under value 0, 5 s under value 1). The server knows it for an encounter's boss only.",
    "name": "Difficulty",
+   "next_experiment": "A retail capture of the client's +0x6424 in a normal and a veteran run of one expedition (or of the two Spell4 76107 rows' vulnerability tooltip in each) would settle that the field is the instance's difficulty.",
    "special_cases": [],
    "status": "probable",
    "tests": []
@@ -3193,7 +3214,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's GetMissionState (0x14056b410) under the oracle for a mission of each type in each of the five states and compare it with Path.Missions.client_state/2; a retail capture of a mission being unlocked and completed fixes its boundaries."
   },
   "159": {
    "consumers": [],
@@ -3279,7 +3301,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 16 function under the oracle with a unit placed just inside and just outside a sampled row's WorldLocation2 radius, and in another world: the three answers settle the float compare and the world check."
   },
   "160": {
    "consumers": [],
@@ -4498,7 +4521,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of a pet flair being unlocked, replayed through the client's type 190 function, would settle whether the condition reads the player's flair count or the row's unlockBitIndex01."
   },
   "191": {
    "consumers": [],
@@ -4739,7 +4763,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 196 function under the oracle with a faked unit carrying each UnitRace id the 40 rows name (35, 61, 97, 121, 169, 241-243): the answers settle the Equal/NotEqual read, and a character-creation capture names which race is which."
   },
   "197": {
    "consumers": [],
@@ -5038,7 +5063,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of an achievement's checklist progressing (its data0 then data1) replayed through the client's type 201 function would settle the bit order of the two 32-bit halves."
   },
   "203": {
    "consumers": [],
@@ -5571,7 +5597,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 215 function under the oracle with the unit's shield at 0, `value` and its maximum, since 34 rows compare > and >=: the boundaries settle the float compare."
   },
   "216": {
    "consumers": [],
@@ -5826,7 +5853,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerPathMissionUpdate in which one objective flag bit changes, replayed through the client's type 220 function, would settle that it reads the same +0x1c flags as type 107 with the bit in `value`."
   },
   "221": {
    "consumers": [
@@ -6347,7 +6375,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerUnlockedAmps with a known EldanAugmentation id, replayed through the client's type 231 function, would confirm that the condition scans the u16 list at +0x6df4."
   },
   "232": {
    "consumers": [],
@@ -6937,7 +6966,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of a dye being unlocked, replayed through the client's type 245 function, would settle whether the DyeColorRamp row's own prerequisiteId (+0x18) is evaluated in place of the generic unlock or as well as it."
   },
   "246": {
    "consumers": [
@@ -6978,7 +7008,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 246 function under the oracle with a faked inventory holding the item in the bags, the bank and the shared realm bank in turn (flags 0x2, 0x4, 0x400): each answer settles which of them the client counts."
   },
   "248": {
    "consumers": [],
@@ -8001,7 +8032,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of a costume item being unlocked, replayed through the client's type 275 function, would confirm the binary search over the sorted unlocked ids and which item slot list it reads (row +0x17c)."
   },
   "276": {
    "consumers": [],
@@ -8866,7 +8898,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Model the client's unit list in prereq_oracle.py and run a type 31 row with a creature of its Creature2 id just inside and just outside `value` metres, one of them dead: the answers settle the inclusive comparison and whether dead units count."
   },
   "33": {
    "consumers": [
@@ -9235,7 +9268,8 @@
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs",
     "apps/bezgelor_world/test/spell/harvest_faction_prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Add type 4 to prereq_oracle.COVERED_TYPES (the unit state already carries its faction) and regenerate the differential fixture; agreement over the 299 rows would confirm the vtable +0x58 read against the client's own evaluator."
   },
   "40": {
    "consumers": [
@@ -9757,7 +9791,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 51 function under the oracle with a faked inventory count below, equal to and above `value`, once with the items in the bags and once equipped: the answers settle both the comparison and which containers the 0x303 count reads."
   },
   "52": {
    "consumers": [
@@ -9892,7 +9927,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerPathMissionUpdate for a Holdout, an Assassinate to SWAT and one other mission type, replayed through the client's type 54 function, would settle what 'under way' reads for each type."
   },
   "55": {
    "consumers": [],
@@ -10416,7 +10452,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 67 function under the oracle on one mission of each type in the not-given, started and complete states: the three answers settle whether the Completed bit (+0x24) is the only field it reads."
   },
   "68": {
    "consumers": [
@@ -10514,7 +10551,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerChallengeUpdate for a challenge before and after it activates, replayed through the client's type 69 function, would settle that +0x30 is the Activated bit outside the decompile."
   },
   "7": {
    "consumers": [
@@ -10640,7 +10678,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 71 function under the oracle for each vital (1 Health, 3 Shield, 15 Focus and a class resource) at 0, `value` and its maximum: the boundaries settle the float compare the 166 rows use."
   },
   "73": {
    "consumers": [
@@ -10734,7 +10773,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "A retail capture of ServerChallengeUpdate where a challenge is unlocked and later activated, replayed through the client's type 74 function, would settle that +0x2c is the Unlocked bit rather than another state field."
   },
   "76": {
    "consumers": [
@@ -11439,7 +11479,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 91 function under the oracle with a faked path manager at a level either side of a type 91 row's value (134 of the 139 rows compare >=): the answers settle that the indexed dword is the level, not the experience."
   },
   "92": {
    "consumers": [
@@ -11560,7 +11601,8 @@
    "status": "established",
    "tests": [
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
-   ]
+   ],
+   "next_experiment": "Run the client's type 94 function under the oracle on a checklist objective with one QuestChecklistIdx bit set and another clear, with the checking unit a creature carrying that idx: the two answers settle the bit read."
   },
   "95": {
    "consumers": [
