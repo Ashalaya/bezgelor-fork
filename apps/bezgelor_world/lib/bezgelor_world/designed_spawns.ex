@@ -52,6 +52,10 @@ defmodule BezgelorWorld.DesignedSpawns do
     "museum_displays" => :museum_displays
   }
 
+  @doc "The settings (`config :bezgelor_world, <switch>`) that switch designed spawns on and off."
+  @spec switches() :: [atom()]
+  def switches, do: Map.values(@switches)
+
   @doc """
   Spawn definitions of the designed spawns in `world_id`, without the entries whose switch is
   off (`switched_on?/1`).
