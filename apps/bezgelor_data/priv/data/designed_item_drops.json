@@ -1,0 +1,61 @@
+{
+ "_comment": "Items a kill drops that no table names: a creature an archived Jabbithole NPC page saw dropping the item. Each entry is a designed value (docs/design/designed-values.md, \"Creature item drops\"): `chance` is the page's recorded share of drops (not a per-kill rate), used as the chance per kill; the item drops only while the player holds none. `basis` names the page and its snapshot.",
+ "drops": [
+  {
+   "item_id": 6200,
+   "creature_id": 23450,
+   "chance": 0.4386,
+   "provenance": "reference",
+   "basis": "Jabbithole NPC page deadwind-jackal-15 (snapshot 2019-08-21T16:18:12Z) lists item 6200 (Humanoid Skull, a quest item) with a 43.86% drop chance"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 23456,
+   "chance": 0.4414,
+   "provenance": "reference",
+   "basis": "Jabbithole NPC page deadwind-caster-15 (snapshot 2019-07-22T12:23:02Z) lists item 6200 (Humanoid Skull, a quest item) with a 44.14% drop chance"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 61496,
+   "chance": 0.3982,
+   "provenance": "reference",
+   "basis": "Jabbithole NPC page deadwind-executioner-15 (snapshot 2022-08-09T02:09:00Z) lists item 6200 (Humanoid Skull, a quest item) with a 39.82% drop chance"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 61528,
+   "chance": 0.4371,
+   "provenance": "reference",
+   "basis": "Jabbithole NPC page deadwind-elder-witchdoctor-15 (snapshot 2019-08-25T01:04:24Z) lists item 6200 (Humanoid Skull, a quest item) with a 43.71% drop chance"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9636,
+   "chance": 0.4308,
+   "provenance": "reference",
+   "basis": "Jabbithole NPC page shadeleaf-mystic-15 (snapshot 2017-09-02T01:06:01Z) lists item 6200 (Humanoid Skull, a quest item) with a 43.08% drop chance"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9637,
+   "chance": 0.381,
+   "provenance": "reference",
+   "basis": "Jabbithole NPC page shadeleaf-novice-15 (snapshot 2017-09-02T00:51:58Z) lists item 6200 (Humanoid Skull, a quest item) with a 38.1% drop chance"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9739,
+   "chance": 0.5,
+   "provenance": "reference",
+   "basis": "Jabbithole NPC page ullana-shadeleaf-15 (snapshot 2022-05-22T19:37:53Z) lists item 6200 (Humanoid Skull, a quest item) with a 50.0% drop chance"
+  },
+  {
+   "item_id": 6200,
+   "creature_id": 9773,
+   "chance": 0.5,
+   "provenance": "reference",
+   "basis": "Jabbithole NPC page ullana-shadeleaf-15 (snapshot 2022-05-22T19:37:53Z) lists item 6200 (Humanoid Skull, a quest item) with a 50.0% drop chance"
+  }
+ ]
+}

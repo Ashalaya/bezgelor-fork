@@ -61,7 +61,7 @@ defmodule BezgelorWorld.Spell.MedicActuatorsZoneTest do
     empty_actuators(ctx.zone, player)
     refute in_combat?(ctx.zone, player)
 
-    # One Actuator per 1.5 s out of combat (the zone regenerates every second).
+    # One Actuator per 1.5 s out of combat (the zone regenerates every 500 ms).
     eventually(
       fn -> Map.get(vitals(ctx.zone, player), @actuators, 0.0) >= 1.0 end,
       6_000,

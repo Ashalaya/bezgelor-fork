@@ -16,6 +16,7 @@ sys.path.insert(0, HERE)
 from shiphand_common import *  # noqa: F401,F403
 from shiphand_common import Build, definition, wl, facing, ring, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals
 import shiphand_kits as K  # noqa: E402
+from expedition_door_props import INFESTATION_DOORS, INFESTATION_DOOR, INFESTATION_DOOR_BASIS  # noqa: E402
 
 VET_OVERRIDE.update({22669: 69018, 26833: 69019, 36505: 69020, 36506: 69021, 53820: 69023, 36852: 69089, 41722: 69022, 22670: 0, 23837: 0})
 
@@ -58,6 +59,12 @@ for a in CONTAINERS:
     b.add(0, 69877, wl(a), 0.0, basis='Objective 4699 "Tag valuable cargo scattered around the ship" (6, TargetGroup 12593 = Creature2 69877 "Cargo Container") (derived); a container on the unreferenced Cargo Bay anchor %d is a guess' % a)
 for k, a in enumerate((33170, 50724)):
     b.add(0, 22778, wl(a), 0.0, basis='Creature2 22778 "Dead Shiphand" (W1232: "Shiphand Corpse") on the Blue Sparrow: flavour, a guess')
+# The map's doors (issue 1240): a door unit bound to each door prop on the event's way (expedition_door_props.py), open.
+for prop, pos, yaw in INFESTATION_DOORS:
+    s = b.add(0, INFESTATION_DOOR, pos, yaw, basis=INFESTATION_DOOR_BASIS % prop, prov='derived', name='Shiphand Door', faction=219,
+              entity_type=4, display=24764)
+    s['active_prop_id'] = prop
+    s['open'] = True
 
 # Phase 1 (active:1007): the hull breaches and the shiphands they trapped.
 for a in BREACHES:

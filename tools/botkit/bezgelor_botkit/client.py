@@ -385,7 +385,8 @@ class Bot:
             finally:
                 self._move_task = None
 
-    async def _walk(self, target: Vector3, speed: float, within: float) -> Vector3:
+    async def _walk(self, target: Vector3, speed: float, within: float, *, pace: bool = True) -> Vector3:
+        """Only an offline movement recorder should disable pacing."""
         me = self.me
         interval = max(self.world.update_interval_ms, 50) / 1000
         last_velocity: Vector3 | None = None
@@ -411,7 +412,8 @@ class Bot:
                     last_yaw = yaw
                 await self._send_movement(commands)
                 me.position = here  # the server does not echo the player's own movement
-                await asyncio.sleep(interval)
+                if pace:
+                    await asyncio.sleep(interval)
         finally:
             if last_velocity is not None:
                 await self._send_movement(

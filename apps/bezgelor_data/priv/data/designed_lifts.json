@@ -85,6 +85,24 @@
    "reach": 2.5,
    "provenance": "guess",
    "basis": "No capture has a unit here. Creature2 33523 is described 'N22 Elevator - Celestion T2E2 (Utility)', a Platform unit with the same display group as 53664 (28139, Creature2DisplayInfo 25552), and no other N22 elevator is in the client data. The client's Spline2 9889 (world 51), at Exo-Site N22, waits 5 s at 2735.75 -949.20 -1649.65, descends 31.3 m to 2740.28 -980.48 -1647.80 in 13.1 s and waits 5 s; reports 1000 and 1571 were filed at its foot and its top. The unit on this spline is our reading of the name. It rests at the spline's start, the top. The yaw is the spline's facing (quaternion 0, 0.924, 0, 0.383). What is not in any data: what makes it move and how long it waits; chosen as for the Arboretum lift: it rests at the spline's start, a player standing on it (or at its landing) for 1.5 s calls it, it waits 4 s after arriving and goes back to the start after 15 s with nobody aboard. GitHub #932."
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 48235,
+   "name": "Levian Bay, The Elder Vault: the platform of Hacking the Grid",
+   "entity_type": 11,
+   "area_id": 1306,
+   "display_info": 27225,
+   "position": [-2746.72, -1329.72, -6113.14],
+   "rotation": [0.0, 0.0, 0.0],
+   "spline": 14767,
+   "controls": [48259],
+   "dwell_ms": 4000,
+   "board_ms": 1500,
+   "return_ms": 15000,
+   "reach": 2.5,
+   "provenance": "guess",
+   "basis": "Creature2 48235 ('Eldan Platform - Levian Bay - Act 2 - m1340 - Explorer Vista') is a Platform unit of the Explorer vista 'SURVEILLANCE: Hacking the Grid' (1340) that no capture has; the Platform Control Panel of the same mission (48259, captured at -2746.7 -1330.5 -6122.9) has an activate spell (Spell4 46659) of Activate, SetBusy and RavelSignal rows, nothing that brings a platform, so retail's server did. The client's Spline2 14767 (world 1387) starts 9.8 m from the panel on the vault floor, waits 5 s, rises 19.6 m to the upper floor (y -1310.1; the vista, WorldLocation2 20055, is at y -1309.2) and waits 5 s; its facing is the identity. Chosen: the platform rests at the start of that spline, using the panel sends it to the other end, and the Arboretum lift's rules (standing on it or at its landing for 1.5 s, the 4 s wait, the return after 15 s) apply as well, so a player at the top can call it down."
   }
  ]
 }

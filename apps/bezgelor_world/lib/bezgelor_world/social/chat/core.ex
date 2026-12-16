@@ -410,7 +410,7 @@ defmodule BezgelorWorld.Social.Chat.Core do
   end
 
   defp find_member(state, channel, target_name) do
-    lower = String.downcase(String.trim(target_name))
+    lower = target_name |> String.trim() |> BezgelorDb.BotNames.bare() |> String.downcase()
 
     case Enum.find(Map.keys(channel.members), fn id ->
            String.downcase(name(state, id) || "") == lower

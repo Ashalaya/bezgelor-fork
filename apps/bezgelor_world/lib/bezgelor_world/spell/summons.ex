@@ -38,6 +38,17 @@ defmodule BezgelorWorld.Spell.Summons do
   `dataBits05` degrees round from the caster's facing, facing as the caster; on the caster's
   faction and level; a player's creature only fights back, a creature's joins its summoner's fight;
   a row with no duration lasts `undated_ms/0`.
+
+  ## A trail to the step it is for
+
+  A row whose caster prerequisite is only "objective N of quest Q is the active one" (type 43,
+  Equal) is put for that step, and when objective N is about a unit (its `data` is a Creature2),
+  the creature runs to the nearest of those units (`goal_creature_id`, `Zone.Summons.send_off/4`).
+  Across the client data three rows match: Sylvan Test of Spirit's Sense (Spell4 36715) puts the
+  Scent Trail 33496, 33498 or 33499 for the dig on (objectives 3, 4 and 5, prerequisites
+  12683-12685), each dig a Dig Spot (33216, 33224, 33225). That it runs, straight, at the
+  creature's run speed, is **designed** (docs/design/designed-values.md, "Spells: auras and
+  effects"); the data gives no path or speed, and retail moved it from a server script.
   """
 
   @effect_summon_creature 0x15
@@ -45,6 +56,7 @@ defmodule BezgelorWorld.Spell.Summons do
   @undated_ms 300_000
 
   @type t :: %{
+          optional(:goal_creature_id) => pos_integer() | nil,
           creature_id: pos_integer(),
           source_spell4_id: non_neg_integer(),
           count: pos_integer(),
@@ -55,6 +67,10 @@ defmodule BezgelorWorld.Spell.Summons do
           max_distance: float(),
           duration_ms: pos_integer()
         }
+
+  # Prerequisite type 43, IsObjectiveActive; comparison 1, Equal (`Spell.Prerequisite`).
+  @prerequisite_objective_active 43
+  @equal 1
 
   @doc "The SummonCreature effect type."
   @spec type() :: non_neg_integer()
@@ -97,8 +113,37 @@ defmodule BezgelorWorld.Spell.Summons do
         case Map.get(effect, :durationTime) do
           ms when is_integer(ms) and ms > 0 -> ms
           _ -> @undated_ms
-        end
+        end,
+      goal_creature_id: goal_creature_id(effect)
     }
+  end
+
+  @doc """
+  The Creature2 a row's creature runs to, or nil: the unit of objective N of quest Q when the
+  row's caster prerequisite is only "objective N of Q is active" (see the moduledoc).
+  """
+  @spec goal_creature_id(map()) :: pos_integer() | nil
+  def goal_creature_id(effect) do
+    with id when is_integer(id) and id > 0 <- Map.get(effect, :prerequisiteIdCasterApply),
+         {:ok, p} <- BezgelorData.get_prerequisite(id),
+         [{@prerequisite_objective_active, @equal, quest_id, index}] <- conditions(p),
+         {:ok, info} <- BezgelorWorld.Quest.Info.get(quest_id),
+         %{data: creature_id} when is_integer(creature_id) and creature_id > 0 <-
+           Enum.at(info.objectives, index),
+         {:ok, _creature} <- BezgelorData.get_creature(creature_id) do
+      creature_id
+    else
+      _ -> nil
+    end
+  end
+
+  defp conditions(p) do
+    for i <- 0..2,
+        type = Map.get(p, :"prerequisiteTypeId#{i}", 0) || 0,
+        type != 0,
+        do:
+          {type, Map.get(p, :"prerequisiteComparisonId#{i}", 0), Map.get(p, :"objectId#{i}", 0),
+           Map.get(p, :"value#{i}", 0)}
   end
 
   @doc """

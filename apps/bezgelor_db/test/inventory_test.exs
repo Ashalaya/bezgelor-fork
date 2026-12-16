@@ -275,6 +275,35 @@ defmodule BezgelorDb.InventoryTest do
       assert %{slot: 2, quantity: 2} = new
     end
 
+    test "checks all stacks before deleting any of them", %{character: character} do
+      a = insert!(character, %{item_id: 3, slot: 0})
+      b = insert!(character, %{item_id: 4, slot: 1})
+      changes = [{:check_stack, b}, {:check_stack, a}, {:delete, b}, {:delete, a}]
+
+      for stale <- [%{a | quantity: 2}, %{b | character_id: b.character_id + 1}] do
+        assert {:error, :stale_stack} = Inventory.apply_changes([{:check_stack, stale} | changes])
+        assert length(Inventory.get_items(character.id)) == 2
+      end
+
+      assert {:ok, []} = Inventory.apply_changes([{:check_stack, a} | changes])
+      assert Inventory.get_items(character.id) == []
+    end
+
+    test "does not create a destination for a split of a stale source", %{character: character} do
+      source = insert!(character, %{item_id: 3, slot: 0, quantity: 2, max_stack: 20})
+      assert {:ok, []} = Inventory.apply_changes([{:quantity, source, 1}])
+
+      assert {:error, :stale_stack} =
+               Inventory.apply_changes([
+                 {:check_stack, source},
+                 {:quantity, source, 1},
+                 {:insert, %{character_id: character.id, item_id: 3, slot: 1, quantity: 1}}
+               ])
+
+      id = source.id
+      assert [%{id: ^id, quantity: 1}] = Inventory.get_items(character.id)
+    end
+
     test "money maps currency columns to CurrencyType ids", %{character: character} do
       assert Inventory.money(character.id) == %{}
       {:ok, _} = Inventory.modify_currency(character.id, :gold, 1234)

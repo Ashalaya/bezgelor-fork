@@ -5487,6 +5487,61 @@
       ]
     },
     {
+      "vendor_id": 883,
+      "creature_id": 6304,
+      "vendor_type": "reputation",
+      "name": "[DELETE] Carter Wynn",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 25,
       "creature_id": 6456,
       "vendor_type": "weapons",
@@ -7480,6 +7535,60 @@
         },
         {
           "item_id": 13195,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 884,
+      "creature_id": 6462,
+      "vendor_type": "reputation",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
           "quantity": -1,
           "price_multiplier": 1.0
         }
@@ -30380,6 +30489,370 @@
       ]
     },
     {
+      "vendor_id": 885,
+      "creature_id": 13386,
+      "vendor_type": "reputation",
+      "name": "Merchant Holdster",
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor page \"merchant-holdster-17\" (Algoroc, snapshot 2017-09-14, Jabbithole last seen in: Drop 5): the 59 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20170914212924/http://www.jabbithole.com/npcs/merchant-holdster-17",
+      "items": [
+        {
+          "item_id": 12912,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 477
+        },
+        {
+          "item_id": 13136,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 1499,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 13139,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 13142,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 13145,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 1661,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 18065,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 477
+        },
+        {
+          "item_id": 6629,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 6597,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 15342,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 24234
+        },
+        {
+          "item_id": 6795,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 8875,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 9073,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 20469,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 5027
+        },
+        {
+          "item_id": 15341,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 37906
+        },
+        {
+          "item_id": 8877,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 1461,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 1673,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 8848,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 18736,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1990
+        },
+        {
+          "item_id": 14198,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 8847,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 8890,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 13025,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1990
+        },
+        {
+          "item_id": 31372,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 221
+        },
+        {
+          "item_id": 20746,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 60
+        },
+        {
+          "item_id": 3317,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 40211,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 40212,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 41705,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 3321,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 3322,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 3324,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 41692,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 3320,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 3319,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 31559,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2914
+        },
+        {
+          "item_id": 41665,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 40208,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 44398,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41671,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 40210,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 40209,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 41639,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41633,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41734,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41737,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 44415,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 40207,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 40206,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 41578,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41567,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9291
+        },
+        {
+          "item_id": 41579,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9291
+        },
+        {
+          "item_id": 44408,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 44404,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41569,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41599,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41608,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        }
+      ]
+    },
+    {
       "vendor_id": 104,
       "creature_id": 15143,
       "vendor_type": "general_goods",
@@ -34102,6 +34575,116 @@
       ]
     },
     {
+      "vendor_id": 886,
+      "creature_id": 19540,
+      "vendor_type": "reputation",
+      "name": "Tech Sergeant Prox",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 887,
+      "creature_id": 19559,
+      "vendor_type": "reputation",
+      "name": "Provisions Officer Windfree",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 122,
       "creature_id": 19584,
       "vendor_type": "general_goods",
@@ -37395,6 +37978,61 @@
       ]
     },
     {
+      "vendor_id": 888,
+      "creature_id": 22008,
+      "vendor_type": "reputation",
+      "name": "Merchant Griknarg",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 147,
       "creature_id": 22389,
       "vendor_type": "general_goods",
@@ -40524,6 +41162,61 @@
           "quantity": -1,
           "price_multiplier": 1.0,
           "retail_price_copper": 12878
+        }
+      ]
+    },
+    {
+      "vendor_id": 889,
+      "creature_id": 25145,
+      "vendor_type": "reputation",
+      "name": "Merchant Voxic",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
         }
       ]
     },
@@ -47657,6 +48350,61 @@
           "quantity": -1,
           "price_multiplier": 1.0,
           "retail_price_copper": 134
+        }
+      ]
+    },
+    {
+      "vendor_id": 890,
+      "creature_id": 31110,
+      "vendor_type": "reputation",
+      "name": "Merchant Marlo",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
         }
       ]
     },
@@ -56145,6 +56893,1470 @@
           "item_id": 30848,
           "quantity": -1,
           "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 891,
+      "creature_id": 35429,
+      "vendor_type": "reputation",
+      "name": "Merchant Clara Clearfield",
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor page \"merchant-clara-clearfield-17\" (Algoroc, snapshot 2025-12-05, Jabbithole last seen in: Drop 5): the 76 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20251205045737/http://www.jabbithole.com/npcs/merchant-clara-clearfield-17",
+      "items": [
+        {
+          "item_id": 3321,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 20434,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 44404,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 20436,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 44398,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 20435,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 8840,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 8845,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 8841,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 41639,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41599,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 44408,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41578,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 44415,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 20433,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 41567,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9291
+        },
+        {
+          "item_id": 20437,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 41579,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9291
+        },
+        {
+          "item_id": 3320,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 41737,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41665,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 20845,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 2718,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 60730
+        },
+        {
+          "item_id": 3319,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 41734,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 21457,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 21781
+        },
+        {
+          "item_id": 8844,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 8846,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 3324,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 41608,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41692,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41633,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41569,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 8842,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 3322,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 3317,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 31559,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2914
+        },
+        {
+          "item_id": 31372,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 221
+        },
+        {
+          "item_id": 41671,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41705,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 14198,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 8877,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 20469,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 5027
+        },
+        {
+          "item_id": 8875,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 1673,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 40212,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 1661,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 6629,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 6795,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 13139,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 8847,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 31356,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 915
+        },
+        {
+          "item_id": 13145,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 20746,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 60
+        },
+        {
+          "item_id": 13142,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 6597,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 8848,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 8890,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 18065,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 477
+        },
+        {
+          "item_id": 18736,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1990
+        },
+        {
+          "item_id": 12912,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 477
+        },
+        {
+          "item_id": 9073,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 15342,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 24234
+        },
+        {
+          "item_id": 13136,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 13025,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1990
+        },
+        {
+          "item_id": 15341,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 37906
+        },
+        {
+          "item_id": 40211,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 1499,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 1461,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 21917,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 76727
+        },
+        {
+          "item_id": 40208,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 40210,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 40209,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 40207,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 40206,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8491
+        },
+        {
+          "item_id": 50762,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 250000
+        }
+      ]
+    },
+    {
+      "vendor_id": 892,
+      "creature_id": 35431,
+      "vendor_type": "reputation",
+      "name": "Zephix",
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor page \"zephix-2\" (Whitevale, snapshot 2023-04-26, Jabbithole last seen in: Drop 5): the 88 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20230426042606/http://www.jabbithole.com/npcs/zephix-2",
+      "items": [
+        {
+          "item_id": 18515,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2069
+        },
+        {
+          "item_id": 14861,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3104
+        },
+        {
+          "item_id": 18522,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2069
+        },
+        {
+          "item_id": 20467,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 22320
+        },
+        {
+          "item_id": 14848,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2908
+        },
+        {
+          "item_id": 41649,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 37164,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 54993
+        },
+        {
+          "item_id": 41583,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44399,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41741,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44392,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 20375,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 23798
+        },
+        {
+          "item_id": 21954,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 221
+        },
+        {
+          "item_id": 18820,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8623
+        },
+        {
+          "item_id": 21528,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 57161
+        },
+        {
+          "item_id": 37162,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 91655
+        },
+        {
+          "item_id": 37172,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 54993
+        },
+        {
+          "item_id": 44409,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44414,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41632,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 31362,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6033
+        },
+        {
+          "item_id": 41643,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 37173,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 54993
+        },
+        {
+          "item_id": 21769,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3394
+        },
+        {
+          "item_id": 37181,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 54993
+        },
+        {
+          "item_id": 21455,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9551
+        },
+        {
+          "item_id": 37163,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 91655
+        },
+        {
+          "item_id": 41609,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 20377,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 23798
+        },
+        {
+          "item_id": 37170,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 91655
+        },
+        {
+          "item_id": 21605,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 915
+        },
+        {
+          "item_id": 37179,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 91655
+        },
+        {
+          "item_id": 37178,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 91655
+        },
+        {
+          "item_id": 44417,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44413,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44410,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44405,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44401,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44400,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44397,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44395,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 37165,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 54993
+        },
+        {
+          "item_id": 41679,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41725,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 30579,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 221
+        },
+        {
+          "item_id": 41611,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41711,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41638,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 20376,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 23798
+        },
+        {
+          "item_id": 44422,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 21953,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 221
+        },
+        {
+          "item_id": 44418,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 37180,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 54993
+        },
+        {
+          "item_id": 37171,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 91655
+        },
+        {
+          "item_id": 36438,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 23798
+        },
+        {
+          "item_id": 18813,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8623
+        },
+        {
+          "item_id": 20374,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 36435,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20368,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20372,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 36437,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 36436,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 20367,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20370,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20378,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 36440,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 20380,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 20371,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 20369,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 36439,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 20379,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 20373,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 36434,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20366,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20381,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 31363,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 915
+        },
+        {
+          "item_id": 20662,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 12624
+        },
+        {
+          "item_id": 20695,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 25497
+        },
+        {
+          "item_id": 40264,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40263,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 49150,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3104
+        },
+        {
+          "item_id": 50378,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40262,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40260,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40261,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40259,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40258,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 53704,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 750000
+        }
+      ]
+    },
+    {
+      "vendor_id": 893,
+      "creature_id": 35432,
+      "vendor_type": "reputation",
+      "name": "Fenan Sunstrider",
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor page \"fenan-sunstrider-2\" (Whitevale, snapshot 2024-12-14, Jabbithole last seen in: Drop 5): the 75 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20241214204945/http://www.jabbithole.com/npcs/fenan-sunstrider-2",
+      "items": [
+        {
+          "item_id": 18515,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2069
+        },
+        {
+          "item_id": 14861,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3104
+        },
+        {
+          "item_id": 18522,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2069
+        },
+        {
+          "item_id": 20391,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 23798
+        },
+        {
+          "item_id": 20392,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 23798
+        },
+        {
+          "item_id": 20393,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 23798
+        },
+        {
+          "item_id": 36431,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 23798
+        },
+        {
+          "item_id": 20467,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 22320
+        },
+        {
+          "item_id": 14848,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2908
+        },
+        {
+          "item_id": 41649,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41583,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44399,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41741,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44392,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 18820,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8623
+        },
+        {
+          "item_id": 21528,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 57161
+        },
+        {
+          "item_id": 44409,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44414,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41632,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 31362,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6033
+        },
+        {
+          "item_id": 41643,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 21769,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3394
+        },
+        {
+          "item_id": 21455,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9551
+        },
+        {
+          "item_id": 41609,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 21605,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 915
+        },
+        {
+          "item_id": 44417,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44413,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44410,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44405,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44401,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44400,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44397,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44395,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41679,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41725,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 30579,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 221
+        },
+        {
+          "item_id": 41611,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41711,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 41638,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 21603,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 915
+        },
+        {
+          "item_id": 44422,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 44418,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15446
+        },
+        {
+          "item_id": 18813,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8623
+        },
+        {
+          "item_id": 20389,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 36427,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 36429,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 20388,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 36433,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 20395,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 20390,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 20394,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 36428,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20396,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 36432,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 20397,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 15780
+        },
+        {
+          "item_id": 36430,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 20383,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20384,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20387,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 35342
+        },
+        {
+          "item_id": 20386,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20382,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 20385,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 55800
+        },
+        {
+          "item_id": 31363,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 915
+        },
+        {
+          "item_id": 20662,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 12624
+        },
+        {
+          "item_id": 20695,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 25497
+        },
+        {
+          "item_id": 40263,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 49150,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3104
+        },
+        {
+          "item_id": 40264,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 50378,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40262,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40260,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40261,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40259,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 40258,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 38611
+        },
+        {
+          "item_id": 53704,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 750000
         }
       ]
     },
@@ -65507,6 +67719,602 @@
       ]
     },
     {
+      "vendor_id": 894,
+      "creature_id": 36391,
+      "vendor_type": "reputation",
+      "name": "Melri Gladewalker",
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor page \"melri-gladewalker-5\" (Celestion, snapshot 2021-09-20, Jabbithole last seen in: Drop 5): the 70 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20210920042109/http://www.jabbithole.com/npcs/melri-gladewalker-5",
+      "items": [
+        {
+          "item_id": 18458,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 477
+        },
+        {
+          "item_id": 18453,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 477
+        },
+        {
+          "item_id": 21917,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 76727
+        },
+        {
+          "item_id": 41629,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 27675,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 1748,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 20457,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 1813,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 20454,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 20424,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 15342,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 24234
+        },
+        {
+          "item_id": 1698,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 44404,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 44398,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 20456,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 20840,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 20839,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 20841,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 20451,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 10480,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 20458,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 41698,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 27964,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 20472,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 5027
+        },
+        {
+          "item_id": 10479,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 41639,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 27967,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 44408,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41578,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41573,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 20452,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 13819,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 15341,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 37906
+        },
+        {
+          "item_id": 41728,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 44415,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41675,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 1709,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 1648,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 41579,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9291
+        },
+        {
+          "item_id": 20460,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 20461,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 20423,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 20427,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 20450,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 41734,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 20459,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 7919
+        },
+        {
+          "item_id": 1772,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 21457,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 21781
+        },
+        {
+          "item_id": 18937,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1990
+        },
+        {
+          "item_id": 20842,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 41608,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41572,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9291
+        },
+        {
+          "item_id": 10478,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 20426,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 18754,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1990
+        },
+        {
+          "item_id": 20425,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 20453,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 27614,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 9482
+        },
+        {
+          "item_id": 41642,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 1708,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 13775,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11062
+        },
+        {
+          "item_id": 31559,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2914
+        },
+        {
+          "item_id": 31372,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 221
+        },
+        {
+          "item_id": 20746,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 60
+        },
+        {
+          "item_id": 31357,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 915
+        },
+        {
+          "item_id": 41671,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 41705,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 6820
+        },
+        {
+          "item_id": 40223,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11321
+        },
+        {
+          "item_id": 40225,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11321
+        },
+        {
+          "item_id": 40224,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 11321
+        }
+      ]
+    },
+    {
+      "vendor_id": 895,
+      "creature_id": 36392,
+      "vendor_type": "reputation",
+      "name": "Provisioner Grayfur",
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor page \"provisioner-grayfur-5\" (Celestion, snapshot 2019-08-25, Jabbithole last seen in: Drop 5): the 26 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20190825002111/http://www.jabbithole.com/npcs/provisioner-grayfur-5",
+      "items": [
+        {
+          "item_id": 18458,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 477
+        },
+        {
+          "item_id": 18453,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 477
+        },
+        {
+          "item_id": 1748,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 1813,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 20454,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 15342,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 24234
+        },
+        {
+          "item_id": 1698,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 20840,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 20839,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 20841,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 20451,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 27964,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 20472,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 5027
+        },
+        {
+          "item_id": 27967,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 20452,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 15341,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 37906
+        },
+        {
+          "item_id": 1709,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 1648,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 20450,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3642
+        },
+        {
+          "item_id": 1772,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2401
+        },
+        {
+          "item_id": 18937,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1990
+        },
+        {
+          "item_id": 20842,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 18754,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1990
+        },
+        {
+          "item_id": 20453,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 4249
+        },
+        {
+          "item_id": 1708,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 2058
+        },
+        {
+          "item_id": 20746,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 60
+        }
+      ]
+    },
+    {
       "vendor_id": 366,
       "creature_id": 36411,
       "vendor_type": "technologist_supplies",
@@ -70111,6 +72919,61 @@
       ]
     },
     {
+      "vendor_id": 896,
+      "creature_id": 38265,
+      "vendor_type": "reputation",
+      "name": "Lord Gavius",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 391,
       "creature_id": 38281,
       "vendor_type": "weapons",
@@ -70647,6 +73510,61 @@
           "quantity": -1,
           "price_multiplier": 1.0,
           "retail_price_copper": 7950
+        }
+      ]
+    },
+    {
+      "vendor_id": 897,
+      "creature_id": 38287,
+      "vendor_type": "reputation",
+      "name": "Reputation Dispensary A.R.S.",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
         }
       ]
     },
@@ -71559,6 +74477,61 @@
           "quantity": -1,
           "price_multiplier": 1.0,
           "retail_price_copper": 39211
+        }
+      ]
+    },
+    {
+      "vendor_id": 898,
+      "creature_id": 38337,
+      "vendor_type": "reputation",
+      "name": "Sergeant Jack Starling",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
         }
       ]
     },
@@ -87846,6 +90819,226 @@
       ]
     },
     {
+      "vendor_id": 899,
+      "creature_id": 45674,
+      "vendor_type": "reputation",
+      "name": "Merchant Sandstone",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 900,
+      "creature_id": 45675,
+      "vendor_type": "reputation",
+      "name": "Lady Chandir",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 901,
+      "creature_id": 45676,
+      "vendor_type": "reputation",
+      "name": "Shipper Darkpaw",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 902,
+      "creature_id": 45677,
+      "vendor_type": "reputation",
+      "name": "Merchant Dahzri",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 537,
       "creature_id": 45703,
       "vendor_type": "general_goods",
@@ -89545,6 +92738,61 @@
       ]
     },
     {
+      "vendor_id": 903,
+      "creature_id": 47036,
+      "vendor_type": "reputation",
+      "name": "Fairos",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 550,
       "creature_id": 47172,
       "vendor_type": "tradeskill_research",
@@ -90913,6 +94161,61 @@
           "quantity": -1,
           "price_multiplier": 1.0,
           "retail_price_copper": 7950
+        }
+      ]
+    },
+    {
+      "vendor_id": 904,
+      "creature_id": 48672,
+      "vendor_type": "reputation",
+      "name": "Fairos",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
         }
       ]
     },
@@ -95072,6 +98375,61 @@
       ]
     },
     {
+      "vendor_id": 905,
+      "creature_id": 53330,
+      "vendor_type": "reputation",
+      "name": "Mayor Hamhorn",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 604,
       "creature_id": 53335,
       "vendor_type": "amps",
@@ -95106,6 +98464,330 @@
       "provenance": "guess",
       "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
       "items": []
+    },
+    {
+      "vendor_id": 906,
+      "creature_id": 53371,
+      "vendor_type": "reputation",
+      "name": "Vesna Taranoft",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 907,
+      "creature_id": 53375,
+      "vendor_type": "reputation",
+      "name": "Warden Rhadman",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 908,
+      "creature_id": 53376,
+      "vendor_type": "reputation",
+      "name": "Coldburrow Queen",
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor page \"coldburrow-queen-2\" (Whitevale, snapshot 2017-09-16, Jabbithole last seen in: Drop 5): the 7 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20170916183057/http://www.jabbithole.com/npcs/coldburrow-queen-2",
+      "items": [
+        {
+          "item_id": 14861,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3104
+        },
+        {
+          "item_id": 14461,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 726
+        },
+        {
+          "item_id": 14845,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1370
+        },
+        {
+          "item_id": 18499,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1811
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 8623
+        },
+        {
+          "item_id": 49150,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3104
+        },
+        {
+          "item_id": 49148,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1370
+        }
+      ]
+    },
+    {
+      "vendor_id": 909,
+      "creature_id": 53377,
+      "vendor_type": "reputation",
+      "name": "Tempest Refuge Grunt",
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor page \"tempest-refuge-grunt-2\" (Whitevale, snapshot 2017-09-02, Jabbithole last seen in: Drop 4): the 7 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20170902122937/http://www.jabbithole.com/npcs/tempest-refuge-grunt-2",
+      "items": [
+        {
+          "item_id": 14861,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3104
+        },
+        {
+          "item_id": 18499,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1811
+        },
+        {
+          "item_id": 14862,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3721
+        },
+        {
+          "item_id": 18502,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 1811
+        },
+        {
+          "item_id": 36467,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 14842
+        },
+        {
+          "item_id": 49150,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3104
+        },
+        {
+          "item_id": 49151,
+          "quantity": -1,
+          "price_multiplier": 1.0,
+          "retail_price_copper": 3104
+        }
+      ]
+    },
+    {
+      "vendor_id": 910,
+      "creature_id": 53378,
+      "vendor_type": "reputation",
+      "name": "Protostar Agent",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 911,
+      "creature_id": 53379,
+      "vendor_type": "reputation",
+      "name": "Caravan Master Braithwait",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
     },
     {
       "vendor_id": 608,
@@ -96962,6 +100644,226 @@
       "creature_id": 54208,
       "vendor_type": "general_goods",
       "name": "Protostar Supply Specialist 42R",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 912,
+      "creature_id": 54573,
+      "vendor_type": "reputation",
+      "name": "Reya Resinbough",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 913,
+      "creature_id": 54575,
+      "vendor_type": "reputation",
+      "name": "Provisioner Zanogez",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 914,
+      "creature_id": 54576,
+      "vendor_type": "reputation",
+      "name": "Dakahari",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 915,
+      "creature_id": 54577,
+      "vendor_type": "reputation",
+      "name": "Merchandiser Noriom",
       "provenance": "guess",
       "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
       "items": [
@@ -112888,6 +116790,226 @@
       ]
     },
     {
+      "vendor_id": 916,
+      "creature_id": 54704,
+      "vendor_type": "reputation",
+      "name": "Merchant Snowglimmer",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 917,
+      "creature_id": 54708,
+      "vendor_type": "reputation",
+      "name": "Provisioner Jazira",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 918,
+      "creature_id": 54709,
+      "vendor_type": "reputation",
+      "name": "Merchant Grignik",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 919,
+      "creature_id": 54710,
+      "vendor_type": "reputation",
+      "name": "Merchant Morgia",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 628,
       "creature_id": 54714,
       "vendor_type": "pvp_leveling",
@@ -118881,6 +123003,61 @@
       ]
     },
     {
+      "vendor_id": 920,
+      "creature_id": 56122,
+      "vendor_type": "reputation",
+      "name": "The Caretaker",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 636,
       "creature_id": 56657,
       "vendor_type": "general_goods",
@@ -119251,6 +123428,116 @@
       ]
     },
     {
+      "vendor_id": 921,
+      "creature_id": 56664,
+      "vendor_type": "reputation",
+      "name": "Trader Nexa",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 922,
+      "creature_id": 56666,
+      "vendor_type": "reputation",
+      "name": "Broker Kelsasite",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 637,
       "creature_id": 56676,
       "vendor_type": "general_goods",
@@ -119275,6 +123562,171 @@
           "quantity": -1,
           "price_multiplier": 1.0,
           "retail_price_copper": 1990
+        }
+      ]
+    },
+    {
+      "vendor_id": 923,
+      "creature_id": 56677,
+      "vendor_type": "reputation",
+      "name": "Dealer Fozzy",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 924,
+      "creature_id": 56684,
+      "vendor_type": "reputation",
+      "name": "Shopkeeper Thriftyroot",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 925,
+      "creature_id": 56690,
+      "vendor_type": "reputation",
+      "name": "Supplier Serra",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
         }
       ]
     },
@@ -120025,6 +124477,61 @@
           "quantity": -1,
           "price_multiplier": 1.0,
           "retail_price_copper": 7900
+        }
+      ]
+    },
+    {
+      "vendor_id": 926,
+      "creature_id": 56787,
+      "vendor_type": "reputation",
+      "name": "Merchant Regulus",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
         }
       ]
     },
@@ -120827,6 +125334,61 @@
           "quantity": -1,
           "price_multiplier": 1.0,
           "retail_price_copper": 7900
+        }
+      ]
+    },
+    {
+      "vendor_id": 927,
+      "creature_id": 56796,
+      "vendor_type": "reputation",
+      "name": "Sergeant Nate Farvale",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
         }
       ]
     },
@@ -129733,6 +134295,281 @@
       ]
     },
     {
+      "vendor_id": 928,
+      "creature_id": 58907,
+      "vendor_type": "reputation",
+      "name": "Evaluator Gypsum",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 929,
+      "creature_id": 58909,
+      "vendor_type": "reputation",
+      "name": "Evaluator Crobyt",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 930,
+      "creature_id": 58911,
+      "vendor_type": "reputation",
+      "name": "Evaluator Zelos Ivyvine",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 931,
+      "creature_id": 58915,
+      "vendor_type": "reputation",
+      "name": "Evaluator Lyrri Sunwood",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 932,
+      "creature_id": 58916,
+      "vendor_type": "reputation",
+      "name": "Evaluator Leena Universe",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 693,
       "creature_id": 59250,
       "vendor_type": "guild_bank",
@@ -130950,6 +135787,61 @@
       "provenance": "guess",
       "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
       "items": []
+    },
+    {
+      "vendor_id": 933,
+      "creature_id": 59614,
+      "vendor_type": "reputation",
+      "name": "Vendbot",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
     },
     {
       "vendor_id": 714,
@@ -134946,6 +139838,61 @@
       ]
     },
     {
+      "vendor_id": 934,
+      "creature_id": 59880,
+      "vendor_type": "reputation",
+      "name": "Life-Trader",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 725,
       "creature_id": 60007,
       "vendor_type": "quartermaster",
@@ -136846,6 +141793,61 @@
           "quantity": -1,
           "price_multiplier": 1.0,
           "retail_price_copper": 5318
+        }
+      ]
+    },
+    {
+      "vendor_id": 935,
+      "creature_id": 62799,
+      "vendor_type": "reputation",
+      "name": "SCS-001 Provisioner",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
         }
       ]
     },
@@ -142877,6 +147879,116 @@
       ]
     },
     {
+      "vendor_id": 936,
+      "creature_id": 69849,
+      "vendor_type": "reputation",
+      "name": "Jonti Jun",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 937,
+      "creature_id": 69852,
+      "vendor_type": "reputation",
+      "name": "Ravaak",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 787,
       "creature_id": 69997,
       "vendor_type": "advanced_gear",
@@ -148542,6 +153654,61 @@
       ]
     },
     {
+      "vendor_id": 938,
+      "creature_id": 70217,
+      "vendor_type": "reputation",
+      "name": "Herald Anku'mar",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 800,
       "creature_id": 70419,
       "vendor_type": "rep_exchange",
@@ -150424,6 +155591,61 @@
       ]
     },
     {
+      "vendor_id": 939,
+      "creature_id": 71454,
+      "vendor_type": "reputation",
+      "name": "Survivalist Paddley",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 840,
       "creature_id": 71501,
       "vendor_type": "stylist",
@@ -150648,6 +155870,61 @@
       "creature_id": 71506,
       "vendor_type": "quartermaster",
       "name": "Quartermaster Cato",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
+      "vendor_id": 940,
+      "creature_id": 71507,
+      "vendor_type": "reputation",
+      "name": "Supply Sergeant Egongo",
       "provenance": "guess",
       "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
       "items": [
@@ -152679,6 +157956,61 @@
       ]
     },
     {
+      "vendor_id": 941,
+      "creature_id": 75426,
+      "vendor_type": "reputation",
+      "name": "Supply Officer Her'mel",
+      "provenance": "guess",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable.",
+      "items": [
+        {
+          "item_id": 12044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20759,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20760,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31813,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 12050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        }
+      ]
+    },
+    {
       "vendor_id": 881,
       "creature_id": 75889,
       "vendor_type": "shared_realm_bank",
@@ -152735,13 +158067,13 @@
     }
   ],
   "metadata": {
-    "total_vendors": 882,
+    "total_vendors": 941,
     "total_items": 71918,
     "generated_by": "tools/vendor_inventory_generator.py",
     "vendors_by_provenance": {
       "derived": 1,
-      "guess": 476,
-      "reference": 405
+      "guess": 527,
+      "reference": 413
     },
     "source_ranking": [
       "client tables (items, Item2VendorPrice, item and vendor name texts)",

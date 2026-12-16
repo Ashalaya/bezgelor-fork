@@ -5,10 +5,9 @@ defmodule BezgelorWorld.Spell.PlayerGoTimingTest do
   the swing); a spell set off for the player (a proxy, a proc, a periodic proxy, a designed link:
   `user_initiated: false`) waits for its Spell4Effects delayTime as before 1.1.1, because that
   delay is when its rows are due and only the hits, heals and proxies were held back for an early
-  Go. `player_go_waits_for_effect_delay: true` makes a press wait too.
+  Go.
   """
-  # Application env (player_go_waits_for_effect_delay) is global.
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias BezgelorWorld.Spell.{Caster, PlayerProperties}
 
@@ -47,23 +46,6 @@ defmodule BezgelorWorld.Spell.PlayerGoTimingTest do
     auras: []
   }
 
-  setup do
-    previous = Application.fetch_env(:bezgelor_world, :player_go_waits_for_effect_delay)
-
-    on_exit(fn ->
-      case previous do
-        {:ok, value} ->
-          Application.put_env(:bezgelor_world, :player_go_waits_for_effect_delay, value)
-
-        :error ->
-          Application.delete_env(:bezgelor_world, :player_go_waits_for_effect_delay)
-      end
-    end)
-
-    Application.put_env(:bezgelor_world, :player_go_waits_for_effect_delay, false)
-    :ok
-  end
-
   # When the cast's (single) execution, and with it its ServerSpellGo, is scheduled.
   defp go_at(request) do
     {_caster, actions} = Caster.cast(Caster.new(), request, @unit, 0)
@@ -80,14 +62,7 @@ defmodule BezgelorWorld.Spell.PlayerGoTimingTest do
     assert go_at(%{spell4_id: @core_decay, user_initiated: false}) == @core_decay_delay
   end
 
-  test "the setting makes a press wait too" do
-    Application.put_env(:bezgelor_world, :player_go_waits_for_effect_delay, true)
-
-    assert go_at(%{spell4_base_id: @kick}) == @kick_delay
-    assert go_at(%{spell4_id: @remove_stance, user_initiated: false}) == @remove_stance_delay
-  end
-
-  test "a creature's cast waits, whatever the setting" do
+  test "a creature's cast waits" do
     creature = %{@unit | type: :creature, entity_type: 0, guid: 0x4000_0001}
     {_caster, actions} = Caster.cast(Caster.new(), %{spell4_id: @remove_stance}, creature, 0)
     assert [@remove_stance_delay] = for({:schedule, delay, _id} <- actions, do: delay)

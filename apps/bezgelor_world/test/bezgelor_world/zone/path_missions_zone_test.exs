@@ -49,6 +49,14 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   @fray_beacon 26_129
   @sky_beacon 26_715
 
+  # Ellevar (zone 37): Dominion Scientist episode 251. Experimentation mission 1808 is
+  # PathScientistExperimentation 8, at the Collegium Microscope (Creature2 33072); its patterns are
+  # PathScientistExperimentationPattern 22, 23, 24 and 29.
+  @ellevar 37
+  @primal_engineering 1808
+  @collegium_microscope 33_072
+  @experiment_8_patterns [22, 23, 24, 29]
+
   setup do
     previous = Application.get_env(:bezgelor_world, :holdout_time_scale)
     Application.put_env(:bezgelor_world, :holdout_time_scale, 0.02)
@@ -87,7 +95,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   defp start(path, id, world_zone_id \\ @northern_wilds, opts \\ []) do
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    world_id = 961_000 + System.unique_integer([:positive])
+    world_id = opts[:world_id] || 961_000 + System.unique_integer([:positive])
     zone = start_zone(world_id: world_id, scripts: [{:map, [world_id], Spawner, nil}])
     conn = connection()
 
@@ -136,7 +144,8 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   # Kill whatever the holdout spawned around its place (not its beacon) until it
   # ends: the ServerPathSoldierHoldoutEnd payload and `{creature_id, level}` of
   # every unit hit.
-  defp fight(zone, guid, position, deadline, seen \\ [], hit \\ MapSet.new()) do
+  # `spare` lists Creature2 ids left alone (a Defend holdout's protected units).
+  defp fight(zone, guid, position, deadline, seen \\ [], hit \\ MapSet.new(), spare \\ []) do
     if System.monotonic_time(:millisecond) > deadline do
       flunk(
         "the holdout never ended: #{inspect(script_errors(zone))} #{inspect(Enum.frequencies(seen))}"
@@ -144,7 +153,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     else
       targets =
         for c <- Instance.creatures_in_range(zone, position, 60.0),
-            c.entity.creature_id not in [nil, 0],
+            c.entity.creature_id not in [nil, 0 | spare],
             BezgelorData.Paths.holdout_for_beacon(c.entity.creature_id) == nil,
             (c.entity.health || 0) > 0 do
           Instance.damage_creature(zone, c.entity.guid, guid, 1_000_000)
@@ -160,9 +169,9 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
 
         {:sent, op, _data, verdict} ->
           assert verdict == :ok, "#{op} rejected: #{inspect(verdict)}"
-          fight(zone, guid, position, deadline, [op | seen], hit)
+          fight(zone, guid, position, deadline, [op | seen], hit, spare)
       after
-        200 -> fight(zone, guid, position, deadline, seen, hit)
+        200 -> fight(zone, guid, position, deadline, seen, hit, spare)
       end
     end
   end
@@ -442,6 +451,78 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   defp start_fray(id),
     do: start(0, id, @levian_bay, position: @fray_place, faction_id: @dominion, level: 4)
 
+  # GitHub #1104 (report 324): "DEFEND: Chua Augmentation Gone Wrong" (mission 1116, PathSoldierEvent 169,
+  # type 1 Defend) in Deradune's Carnivore Enclosure, WorldZone 483 (Soldier episode 13). Killing every
+  # attacker did not end it. Its defend unit is Tester Koree (Creature2 24527).
+  describe "Defend holdouts: killing every attacker wins (#1104)" do
+    @chua 1116
+    @chua_place {-4618.85, -912.09, -1269.61}
+    @koree 24_527
+    # Deradune, the world of WorldZone 483: the terrain heights are looked up by world.
+    @deradune 22
+
+    test "Chua Augmentation Gone Wrong: the protected unit lives, every attacker dies, the holdout is won" do
+      id = 9_101_104
+
+      {zone, guid} =
+        start(0, id, 483, position: @chua_place, faction_id: @dominion, level: 13)
+
+      Instance.path_mission(zone, guid, {:start_holdout, @chua})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      {ending, hit} =
+        fight(
+          zone,
+          guid,
+          @chua_place,
+          System.monotonic_time(:millisecond) + 120_000,
+          [],
+          MapSet.new(),
+          [@koree]
+        )
+
+      assert ending_reason(ending) == {169, 9}, inspect(hit)
+      assert %{completed: true} = await_mission(@chua)
+    end
+
+    @tag :terrain
+    test "the attackers of wave one stand on the terrain, none under it" do
+      id = 9_101_105
+
+      {zone, guid} =
+        start(0, id, 483,
+          position: @chua_place,
+          faction_id: @dominion,
+          level: 13,
+          world_id: @deradune
+        )
+
+      Instance.path_mission(zone, guid, {:start_holdout, @chua})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      attackers =
+        Enum.find_value(1..100, [], fn _ ->
+          found =
+            for c <- Instance.creatures_in_range(zone, @chua_place, 60.0),
+                c.entity.creature_id in [24_795, 25_737, 38_565],
+                do: c.entity.position
+
+          if found == [], do: Process.sleep(200) && nil, else: found
+        end)
+
+      assert attackers != []
+
+      under =
+        for {x, y, z} <- attackers,
+            h = BezgelorData.Terrain.height_at(@deradune, x, z),
+            is_number(h),
+            y < h - 0.5,
+            do: {Float.round(y * 1.0, 1), Float.round(h * 1.0, 1)}
+
+      assert under == [], "attackers stand under the ground (y, terrain): #{inspect(under)}"
+    end
+  end
+
   describe "Soldier beacons: Assassinate, Demolition, Rescue, SWAT (PathHooks)" do
     # Galeras (WorldZone 29): Soldier episode 51. "SWAT: EMP-athizing with
     # Spiderbots" (3181): beacon Creature2 53559, tool Spell4 58012 "EMP-athizer"
@@ -537,6 +618,49 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       Instance.activate_unit(zone, guid, second, :cast)
       assert %{id: 3172, completed: false, flags: 0b11} = await_mission(3172)
       assert MemoryStore.dump(id).missions[3172].objective_flags == 0b11
+    end
+
+    test "SWAT: Fire in the Hole (1028, Algoroc): a Burrow Buster Grenade closes a Canimid Burrow and counts it" do
+      # Reports 270, 1381, 1884, 1907, 1960: the grenade played its animation, the burrow stayed and
+      # the counter did not move. Beacon Creature2 23911, tool Spell4 28564, PathSoldierSWAT 27:
+      # 8 of TargetGroup 2103 (Creature2 20627). The burrow as the world spawns it: faction 219,
+      # level 12, 4953 health (creature_spawns.json, spawn 1656).
+      id = 9_101_016
+      {zone, guid} = start(0, id, 13)
+      beacon = spawn_beacon(zone, 23_911)
+      Instance.activate_unit(zone, guid, beacon, :plain)
+      assert %{completed: false, flags: 0, state: 1} = await_mission(1028)
+
+      assert %{spell: 28_564, reason: 0, source: 1028, add: true} =
+               shortcut(await_packet(:server_quest_spell_shortcut, 30_000))
+
+      {:ok, burrow} = Instance.spawn_creature(zone, 1, {4162.0, -744.0, -5536.0})
+
+      :ok =
+        Instance.update_creature(zone, burrow, fn c ->
+          entity = %{
+            c.entity
+            | creature_id: 20_627,
+              health: 4_953,
+              max_health: 4_953,
+              position: {4162.0, -744.0, -5536.0},
+              level: 12
+          }
+
+          c
+          |> Map.put(:entity, entity)
+          |> Map.put(:spawn_def, %{faction1: 219, faction2: 219, entity_type: 0})
+        end)
+
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: 28_564,
+        target_id: burrow,
+        client_cast_id: 7
+      })
+
+      assert %{id: 1028, completed: false, flags: 1} = await_mission(1028)
+      assert MemoryStore.dump(id).missions[1028].objective_flags == 1
+      assert (Instance.get_creature(zone, burrow) || %{entity: %{health: 0}}).entity.health == 0
     end
 
     test "a spiderbot killed before the beacon counts nothing and leaves the beacon usable" do
@@ -736,6 +860,45 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       BezgelorWorld.CreatureViewers.add(unit, conn)
       assert await_marker(unit, 10_000), "the crystal was not marked again on its return"
     end
+
+    # #1013: ServerPathScientistExperimentationInvoke's 16 bytes are the code, four
+    # PathScientistExperimentationPattern ids (handler 0x140618ed0 keeps them, then fills the choices
+    # up to four with the experiment's other patterns). The server sent zeros: id 0 is no pattern, so
+    # one of the four choices had no data (the Lua error at PathScientistExperimentation.lua:182) and
+    # the code could never be matched. The client scores attempts itself and sends
+    # ClientPathMissionAttemptScientistExperimentation only when all four match (0x140619220).
+    test "the experiment window gets a code of the experiment's patterns, and that code completes it" do
+      # Mission 1808 (Ellevar, Dominion episode 251), experiment 8 at the Collegium Microscope.
+      {zone, guid} = start(2, 9_101_024, @ellevar, faction_id: @dominion)
+      microscope = spawn_beacon(zone, @collegium_microscope, {4158.0, -744.0, -5536.0})
+      Instance.activate_unit(zone, guid, microscope, :plain)
+
+      invoke = await_packet(:server_path_scientist_experimentation_invoke, 30_000)
+      {:ok, ^microscope, r} = PacketReader.read_bits(PacketReader.new(invoke), 32)
+      {:ok, code, _} = PacketReader.read_bytes(r, 16)
+      ids = for <<id::little-32 <- code>>, do: id
+
+      assert length(ids) == 4
+      assert Enum.all?(ids, &(&1 in @experiment_8_patterns)), "code #{inspect(ids)}"
+
+      # Choices that are not the code complete nothing.
+      wrong = for id <- ids, into: <<>>, do: <<rotate(id)::little-32>>
+      Instance.path_mission(zone, guid, {:attempt_experiment, wrong})
+      refute_packet(:server_path_mission_update, 2_000)
+
+      Instance.activate_unit(zone, guid, microscope, :plain)
+      invoke = await_packet(:server_path_scientist_experimentation_invoke, 30_000)
+      {:ok, _, r} = PacketReader.read_bits(PacketReader.new(invoke), 32)
+      {:ok, code, _} = PacketReader.read_bytes(r, 16)
+
+      Instance.path_mission(zone, guid, {:attempt_experiment, code})
+      assert %{completed: true} = await_mission(@primal_engineering)
+    end
+  end
+
+  defp rotate(id) do
+    i = Enum.find_index(@experiment_8_patterns, &(&1 == id))
+    Enum.at(@experiment_8_patterns, rem(i + 1, length(@experiment_8_patterns)))
   end
 
   # ServerPathScientistAddCreatureInfoToCreature for `unit` within `timeout` ms.

@@ -153,6 +153,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     # Galactic Archive (not handled by NexusForever; BezgelorWorld.Lore.Archive)
     {:client_galactic_archive_viewed, LoreHandler.ArchiveViewed},
     {:client_galactic_archive_unlock, LoreHandler.ArchiveUnlock},
+    # Crowd control (the stunned player's directional input).
+    {:client_cc_state_stun_update, BezgelorWorld.Handler.StunBreakoutHandler},
     # Unit interaction (NexusForever ClientEntityInteractionHandler)
     {:client_entity_interact, NpcHandler},
     # Chairs (NexusForever ClientEntityInteractChairHandler)
@@ -295,6 +297,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_cinematic_state, CinematicHandler},
     # Weapons drawn or sheathed (NexusForever ClientToggleWeaponsHandler)
     {:client_toggle_weapons, BezgelorWorld.Handler.ToggleWeaponsHandler},
+    # GameLib.ReplayLevelUp (NexusForever ClientReplayLevelHandler)
+    {:client_replay_level_request, BezgelorWorld.Handler.ReplayLevelHandler},
     # Loot (not handled in NexusForever; BezgelorWorld.Zone.Loot)
     {:client_loot_item, LootHandler.LootItem},
     {:client_loot_vacuum, LootHandler.Vacuum},

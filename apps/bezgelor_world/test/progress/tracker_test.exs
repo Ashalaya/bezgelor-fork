@@ -35,11 +35,15 @@ defmodule BezgelorWorld.Progress.TrackerTest do
   end
 
   setup do
+    # Starting a tracker reads the character's tradeskills: on this test's own connection, not one
+    # another test is about to close.
+    owner = Ecto.Adapters.SQL.Sandbox.start_owner!(BezgelorDb.Repo, shared: true)
     MemoryStore.reset(@character_id)
 
     on_exit(fn ->
       Progress.stop(@character_id)
       MemoryStore.reset(@character_id)
+      Ecto.Adapters.SQL.Sandbox.stop_owner(owner)
     end)
 
     :ok
@@ -74,7 +78,11 @@ defmodule BezgelorWorld.Progress.TrackerTest do
     {:ok, _} = Progress.start_tracker(conn, character())
     Progress.publish(@character_id, {:quest_complete, 6167})
     Progress.state(@character_id)
+    assert_receive {:sent, :server_achievement_list, _}, 1_000
 
+    # relog: a new connection gets the list, with what was earned
+    Progress.stop(@character_id)
+    {:ok, _} = Progress.start_tracker(fake_connection(), character())
     Progress.send_initial(@character_id)
     assert_receive {:sent, :server_achievement_list, data}, 1_000
     assert {:ok, count, _} = BezgelorProtocol.PacketReader.read_bits(BezgelorProtocol.PacketReader.new(data), 32)

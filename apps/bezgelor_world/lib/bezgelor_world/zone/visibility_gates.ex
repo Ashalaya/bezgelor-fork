@@ -76,6 +76,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       (any of): 3673 achieved or completed. The creatures carry no gate of their own; their names
       ("... - Northern Wilds - Prop") and the quest say what they stand for: our reading.
 
+  The Caretaker of Deradune's Exo-Lab A37 comes in two copies with no gate of their own: The Caretaker A
+  (26203, captured) gives and takes in "Security Sync" (5992) and "Fragmented Memory" (5993); The Caretaker
+  B (26204, designed on A's spot) takes both in as well and gives "Organic Dismemberment" (5905), which
+  needs both completed. B is shown once 5992 and 5993 are completed (`{:all_completed, [5992, 5993]}`),
+  A until then (`{:not, ...}`), so one Caretaker stands (production report 1614: "several copies of The
+  Caretaker", #1300). That the later copy takes over there is our reading of the two rows. A player who
+  still has a quest to hand in to A keeps A in view (`stand_ins/3`).
+
   The earlier copy of a pair can be hidden once the later copy shows: the Exo-Lab Artemis Zin,
   26072, is hidden once 50949's gate (19189: 8826 achieved, completed or its objective done) is
   met, so one copy stands. Its gate is `{:not, 19189}`. Not 5861's completion: 26072 also gives
@@ -95,6 +103,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       its designed spawn stood at the marker from the start (reports 538, 591, 1187, 1616). It shows
       while 11579 is the current step and stays once the quest is achieved, until the hand-in, so it
       does not vanish under a rider. `config :bezgelor_world, step_gates_off: [47728]` turns it off.
+    * 36601, the Building Teleporter of "Horizon" (6959), a build animation prop at the marker of the
+      wait 13760 (index 4): the construction. A recording of the quest on the retail servers shows no
+      construction before the materials are used, and the construction standing in their place, with
+      its smoke, from then until the teleporter is built. It shows from the wait on and while the quest
+      is achieved, so its last animation (Default_Death, under 6959 achieved or completed) plays;
+      `BezgelorWorld.Scripts.HorizonTeleporter` takes it out of view once that has played.
+      `step_gates_off: [36601]` turns it off.
 
   A unit can also be shown only while a quest is held, or while one objective is the player's
   current step (`@step_gates`: `{:quest_held, quest}`, or `{:objective_active, quest, index}`, read
@@ -112,6 +127,21 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       offered while she lived (reports 463, 525, 652, 1687, 1688). Shown from the recovery on; that she
       arrives then is our reading. `config :bezgelor_world, step_gates_off: [31923]` turns it off.
 
+    * 17359, 17361, 22312, 22313 and 22318, the Stormwing Falkrin and Murgh of "Skywatch Must Hold" (4733,
+      Galeras): "Kill the Stormwing Falkrin and Murgh attacking Skywatch Outpost" (6538, index 1, after "Fall
+      back to Skywatch"). No capture has them; their designed spawns stand on the step's marker (WorldLocation2
+      12815) inside the outpost, so they were there for everyone, the quest held or not (GitHub #2153). Shown
+      while the kill is the player's current step: the attack comes when the player has fallen back. No other
+      spawn has these creatures. `step_gates_off: [17359, ...]` turns each off.
+
+    * 46525, the Loving Mutation of "An All-Consuming Passion" (Exile 8806, Dominion 8818, #969): what the
+      Dazed Mutation becomes once she has devoured her mate ("Once there, she lovingly devoured him before
+      mutating again and turning on you", the quest's summary, text 427048), the target of the kill step
+      (index 3, 15817 / 15827) after the reunion. Its row has no visibility prerequisite, and its designed
+      spawns stood beside Varill Goldwood and Fezar from the start, a hostile level 25 unit in front of every
+      player who came by. One creature serves both quests, so its gate is either quest's kill
+      step (`{:any, gates}`). `config :bezgelor_world, step_gates_off: [46525]` turns it off.
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -127,6 +157,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Lore.Datacubes
+  alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.{Decontamination, Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
 
@@ -147,6 +179,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @designed %{
     # The earlier Exo-Lab Artemis Zin: hidden once 50949's gate (19189) is met (one copy stands).
     26_072 => {:not, 19_189},
+    # The Exo-Lab A37 Caretaker: A until Security Sync and Fragmented Memory are completed, then B.
+    26_203 => {:not, {:all_completed, [5992, 5993]}},
+    26_204 => {:all_completed, [5992, 5993]},
     26_859 => 19_516,
     13_659 => 3564,
     13_660 => 3564,
@@ -160,11 +195,59 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The second Greenbough Guardian of Journey to Woodhaven: from its step (11579, index 2) on.
     47_728 => {:from_step, 6805, 2},
     # Spirit Guardian Bohumir of Sylvan Test of Courage: from the stone's use to his kill.
-    33_560 => 13_084
+    33_560 => 13_084,
+    # The Stormwing attackers of Skywatch Must Hold (#2153): while their kill (6538, index 1) is the step.
+    17_359 => {:objective_active, 4733, 1},
+    17_361 => {:objective_active, 4733, 1},
+    22_312 => {:objective_active, 4733, 1},
+    22_313 => {:objective_active, 4733, 1},
+    22_318 => {:objective_active, 4733, 1},
+    # The construction of Horizon's teleporter: from the wait (13760, index 4) on.
+    36_601 => {:from_step, 6959, 4},
+    # The Loving Mutation of An All-Consuming Passion: on the kill step of either quest (#969).
+    46_525 => {:any, [{:objective_active, 8806, 3}, {:objective_active, 8818, 3}]}
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]
   @replaced_by %{53_739 => 53_740, 53_756 => 53_757}
+
+  # Exo-Lab Prime places both variants at each marker. Only the discovered
+  # Creature2 row owns the lore entry. Its companion carries Activate (1817).
+  # Limit this reading of the visibility prerequisites to these three pairs.
+  @datacubes %{
+    48_443 => {573, true},
+    48_444 => {573, false},
+    48_445 => {574, true},
+    48_446 => {574, false},
+    48_447 => {575, true},
+    48_448 => {575, false}
+  }
+
+  @type datacube_gates :: %{non_neg_integer() => {non_neg_integer(), boolean()}}
+
+  @doc "Index the datacube models that change with a player's discoveries."
+  @spec datacube_index(non_neg_integer(), map()) :: datacube_gates()
+  def datacube_index(2173, %{creatures: creatures}) do
+    for {unit, creature} <- creatures,
+        gate = Map.get(@datacubes, creature_id(creature)),
+        into: %{},
+        do: {unit, gate}
+  end
+
+  def datacube_index(_world, _creatures), do: %{}
+
+  @doc "Hide exactly one of the two models for each datacube."
+  @spec datacube_hidden(datacube_gates(), integer() | nil) :: MapSet.t()
+  def datacube_hidden(gates, _character_id) when map_size(gates) == 0, do: MapSet.new()
+
+  def datacube_hidden(gates, character_id) do
+    found = PlayerCache.datacubes(character_id)
+
+    for {unit, {id, discovered?}} <- gates,
+        Datacubes.has?(found, :datacube, id) != discovered?,
+        into: MapSet.new(),
+        do: unit
+  end
 
   @type gate ::
           non_neg_integer()
@@ -172,7 +255,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
              non_neg_integer()}
           | {:quest_held, non_neg_integer()}
           | {:from_step, non_neg_integer(), non_neg_integer()}
-          | {:not, non_neg_integer()}
+          | {:all_completed, [non_neg_integer()]}
+          | {:not, non_neg_integer() | {:all_completed, [non_neg_integer()]}}
+          | {:any, [gate()]}
 
   @doc "Is `creature_id` a unit with a designed gate (`@designed` in the moduledoc)?"
   @spec designed?(non_neg_integer() | nil) :: boolean()
@@ -496,6 +581,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # The earlier copy of a unit, shown while the later copy's prerequisite is not met.
   def shown?({:not, prerequisite}, log), do: not shown?(prerequisite, log)
 
+  # One creature for the twin quests of the two factions: shown when either gate is met.
+  def shown?({:any, gates}, log), do: Enum.any?(gates, &shown?(&1, log))
+
   def shown?({:objective_active, quest_id, index}, log),
     do: match?(%QuestLog{}, log) and QuestLog.objective_active?(log, quest_id, index)
 
@@ -505,6 +593,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       match?(%QuestLog{}, log) and
         (QuestLog.objective_active?(log, quest_id, index) or
            QuestLog.quest_state(log, quest_id) == @achieved)
+
+  # Every one of the quests completed (handed in).
+  def shown?({:all_completed, quest_ids}, log),
+    do:
+      match?(%QuestLog{}, log) and
+        Enum.all?(quest_ids, &(QuestLog.quest_state(log, &1) == @completed))
 
   # Held: accepted, or achieved and not yet handed in (completed, 3, is no longer held).
   def shown?({:quest_held, quest_id}, log),

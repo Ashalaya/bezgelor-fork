@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
   `:unhandled` (skipped, as NexusForever skips types it has no handler for).
   """
 
-  alias BezgelorWorld.Spell.{AuraEffects, SupportEffects, Traps, UnitEffects}
+  alias BezgelorWorld.Spell.{AuraEffects, SettlerCampfire, SupportEffects, Traps, UnitEffects}
 
   @table :bezgelor_spell_effect_stats
 
@@ -64,6 +64,8 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
       type == Traps.type() -> :handled
       # NpcExecutionDelay: how long the creature stands for its cast (CastMethod.stand_ms/1).
       type == 0x23 -> :handled
+      # SettlerCampfire (Spell.SettlerCampfire): the caster puts the fire (Zone.Summons).
+      type == SettlerCampfire.type() -> :handled
       true -> :unhandled
     end
   end
@@ -189,7 +191,7 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
         end
       end)
 
-    (alternate ++ thresholds ++ effects ++ BezgelorWorld.Spell.DesignedLinks.on_finish(spell4))
+    (alternate ++ thresholds ++ effects ++ BezgelorWorld.Spell.DesignedLinks.reachable(spell4))
     |> Enum.filter(&(is_integer(&1) and &1 > 0))
   end
 

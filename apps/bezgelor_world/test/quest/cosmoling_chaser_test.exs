@@ -26,6 +26,9 @@ defmodule BezgelorWorld.Quest.CosmolingChaserTest do
   @objective 9848
   @cryoflash 33_426
   @cosmoling 28_530
+  # The Cryoflash's caster prerequisite 36541 (type 26, InSubZone, NotEqual) refuses it in WorldZone 1482;
+  # the player stands in the quest's own WorldZone, 1480.
+  @halon_ring 1_480
 
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
@@ -46,7 +49,7 @@ defmodule BezgelorWorld.Quest.CosmolingChaserTest do
     MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: [0], reset: nil})
 
     zone = start_zone(scripts: [{:map, :all, BezgelorWorld.Quest.CosmolingChaserTest.Map, nil}])
-    guid = enter(zone, connection(), id: id, position: {0.0, 0.0, 0.0}, character: [level: 10])
+    guid = enter(zone, connection(), id: id, position: {0.0, 0.0, 0.0}, character: [level: 10, world_zone_id: @halon_ring])
     [unit] = eventually(fn -> creatures_of(zone, @cosmoling, {3.0, 0.0, 0.0}, 5.0) end, 2_000)
     cosmoling = unit.entity.guid
     collect_packets(200)

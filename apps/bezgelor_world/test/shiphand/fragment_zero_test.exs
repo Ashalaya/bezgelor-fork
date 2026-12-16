@@ -17,6 +17,44 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
   defp zone, do: shiphand_zone(FragmentZero, FragmentZero.Event, @event)
   defp map_hook(zone, hook, args), do: trigger(zone, "FragmentZero", hook, args)
 
+  # Every packet within `ms` from now (the surface's hordes keep the zone talking, so it is never quiet for long).
+  defp packets_within(ms), do: packets_until(System.monotonic_time(:millisecond) + ms)
+
+  # ServerEntityVisualUpdate: {unit, [{slot, display, colour set, dye}]}
+  defp visual_update(data) do
+    alias BezgelorProtocol.PacketReader, as: R
+    {:ok, unit, r} = R.read_uint32(R.new(data))
+
+    r =
+      Enum.reduce([5, 2, 18, 17, 15], r, fn n, r ->
+        {:ok, _, r} = R.read_bits(r, n)
+        r
+      end)
+
+    {:ok, _, r} = R.read_uint32(r)
+    {:ok, _, r} = R.read_bits(r, 1)
+    {:ok, count, r} = R.read_uint32(r)
+
+    {visuals, _} =
+      Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
+        {:ok, slot, r} = R.read_bits(r, 7)
+        {:ok, display, r} = R.read_bits(r, 15)
+        {:ok, colour, r} = R.read_bits(r, 14)
+        {:ok, dye, r} = R.read_uint32(r)
+        {{slot, display, colour, dye}, r}
+      end)
+
+    {unit, visuals}
+  end
+
+  defp packets_until(deadline) do
+    receive do
+      {:sent, op, data, _verdict} -> [{op, data} | packets_until(deadline)]
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> []
+    end
+  end
+
   describe "the data" do
     test "the instance document is valid and every definition names known objectives" do
       doc = Instances.for_world(@world)
@@ -54,11 +92,16 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       eggs =
         for {:spawn, cid, _pos, opts} <- Expedition.phase_actions(@world, 3), cid in [68_811, 68_812], do: opts.level
 
-      assert length(eggs) == 30
+      assert length(eggs) == 31
       assert Enum.all?(eggs, &(&1 == 1))
 
+      # (and the eggs that hatch: Creature2 69132 / 69133, level 1 as well)
+      hatching = for {:spawn, cid, _pos, opts} <- Expedition.phase_actions(@world, 3), cid in [69_132, 69_133], do: opts.level
+      assert hatching != [] and Enum.all?(hatching, &(&1 == 1))
+
       # the rest of the phase keeps the instance's level
-      others = for {:spawn, cid, _pos, opts} <- Expedition.phase_actions(@world, 3), cid not in [68_811, 68_812], do: opts[:level]
+      others =
+        for {:spawn, cid, _pos, opts} <- Expedition.phase_actions(@world, 3), cid not in [68_811, 68_812, 69_132, 69_133], do: opts[:level]
       assert others != [] and Enum.all?(others, &(&1 == 6))
     end
 
@@ -84,10 +127,13 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
              |> Enum.reject(&(&1.creature_id in [67_965, 65_769]))
              |> Enum.all?(&(&1.entity_type == nil))
 
-      phase0 =
-        for {:spawn, 67_965, _, opts} <- Expedition.phase_actions(@world, 0), do: opts.entity_type
+      # (they come with their objective when the first wing is done: phase 4, not the start)
+      assert for({:spawn, 67_965, _, _} <- Expedition.phase_actions(@world, 0), do: 1) == []
 
-      assert phase0 == List.duplicate(8, 10)
+      phase4 =
+        for {:spawn, 67_965, _, opts} <- Expedition.phase_actions(@world, 4), do: opts.entity_type
+
+      assert phase4 == List.duplicate(8, 10)
     end
 
     test "the friendly Skeech that leads the group is the one phase 1 spawns, and it walks from its anchor to the ambush" do
@@ -99,6 +145,32 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
 
       assert [{:spawn, 67_991, _, _}] =
                for({:spawn, _, _, _} = a <- Expedition.phase_actions(@world, 1), do: a)
+    end
+
+    test "the three defence panels stand on the places objective 4635's quest direction points at, facing the room" do
+      # QuestDirection 2346 of objective 4635: WorldLocation2 49354, 49355, 49356 (and the wing's door 49230)
+      panels = for {:spawn, 68_856, pos, _} <- Expedition.phase_actions(@world, 4), do: pos
+      assert length(panels) == 3
+
+      # (the first and third stand where they were measured in game: the third's anchor lies in the wall)
+      for {anchor, pos} <- Enum.zip([{10_245.36, -824.38, -6_270.26}, 49_355, {10_437.25, -839.6, -6_220.31}], panels) do
+        {ax, ay, az} = if is_tuple(anchor), do: anchor, else: wl(anchor)
+        {x, y, z} = pos
+        assert abs(x - ax) < 0.01 and abs(y - ay) < 0.01 and abs(z - az) < 0.01, "panel at #{inspect(pos)}, anchor #{inspect(anchor)}"
+      end
+
+      doc = Instances.for_world(@world)
+      yaws = for s <- doc["spawns"], s["creature_id"] == 68_856, do: s["yaw"]
+      assert yaws == [125.27, 83.8, -139.56]
+    end
+
+    test "the X-825 Exploders and L-768 Looters stand only in the veteran document (the client has no normal row)" do
+      normal = for p <- 0..7, {:spawn, id, _, _} <- Expedition.phase_actions(@world, p), do: id
+      veteran = for p <- 0..7, {:spawn, id, _, _} <- Expedition.phase_actions(@world, p, :veteran), do: id
+
+      assert 69_794 not in normal and 69_767 not in normal and nil not in normal
+      assert Enum.count(veteran, &(&1 == 69_794)) == 10
+      assert Enum.count(veteran, &(&1 == 69_767)) == 4
     end
 
     test "the veteran document spawns the veteran rows of the bosses" do
@@ -118,10 +190,16 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert eventually(fn -> event(zone, @event) end, 3_000)
       assert %{status: :active} = objective(zone, @event, 4397)
 
-      for id <- [4416, 4431, 4448, 4632, 4635, 4690],
+      for id <- [4416, 4690],
           do: assert(%{status: :active} = objective(zone, @event, id))
 
+      # the wings' optional objectives come with their wing (phase 3: recordings, eggs; phase 4: crates, defences)
+      for id <- [4448, 4632, 4635], do: assert(%{status: :inactive} = objective(zone, @event, id))
+
       assert %{status: :inactive} = objective(zone, @event, 4422)
+      # the Cargo Crates and their objective come when the first wing is done (phase 4)
+      assert %{status: :inactive} = objective(zone, @event, 4431)
+      assert count_of(zone, 67_965) == 0
 
       # The first search is done by standing at its anchor; the friendly Skeech waits there (phase 1).
       move(zone, player, wl(48_709))
@@ -145,7 +223,7 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
                10_000
              )
 
-      assert count_of(zone, 68_811) + count_of(zone, 68_812) == 30
+      assert count_of(zone, 68_811) + count_of(zone, 68_812) == 31
       move(zone, player, wl(48_711))
       await_status(zone, @event, 4426, :succeeded)
       move(zone, player, wl(48_521))
@@ -164,13 +242,18 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       move(zone, player, wl(48_717))
       await_status(zone, @event, 4427, :succeeded)
 
-      # The Biomatics Chamber (phase 4): three panels and Crewmate Syrus arrive before the boss.
+      # The Biomatics Chamber (phase 4): three panels, Crewmate Syrus; the Cargo Crates on the surface.
       await_status(zone, @event, 4429, :active)
 
       assert eventually(
-               fn -> count_of(zone, 68_856) == 3 and count_of(zone, 67_931) == 1 end,
+               fn ->
+                 count_of(zone, 68_856) == 3 and count_of(zone, 67_931) == 1 and
+                   count_of(zone, 67_965) == 10
+               end,
                10_000
              )
+
+      await_status(zone, @event, 4431, :active)
 
       move(zone, player, wl(48_712))
       await_status(zone, @event, 4420, :active)
@@ -343,10 +426,10 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
                {p["at"], p["start"]["objective"], p["start"]["status"], p["stop"]["objective"]}}
 
       assert shown == %{
-               69_061 => {49_225, 4425, "active", 4426},
-               69_058 => {48_711, 4425, "succeeded", 4426},
-               69_059 => {48_712, 4427, "succeeded", 4417},
-               69_060 => {48_713, 4417, "succeeded", 4444}
+               69_061 => {[9894.12, -783.82, -6047.37], 4425, "active", 4426},
+               69_058 => {[9747.32, -769.07, -6081.8], 4425, "succeeded", 4426},
+               69_059 => {[10062.82, -765.96, -6131.3], 4427, "succeeded", 4417},
+               69_060 => {[9849.89, -779.64, -6103.77], 4417, "succeeded", 4444}
              }
 
       for p <- projections do
@@ -378,8 +461,8 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert eventually(fn -> shown.() == [69_061, 69_058] end, 10_000),
              "after the ambush: #{inspect(shown.())}"
 
-      assert [_] = creatures_of(zone, 69_058, wl(48_711), 3.0),
-             "the projection waits outside the Incubation Complex"
+      assert [_] = creatures_of(zone, 69_058, {9747.32, -769.07, -6081.8}, 3.0),
+             "the projection waits on its pedestal outside the Incubation Complex"
 
       move(zone, player, wl(48_711))
       await_status(zone, @event, 4426, :succeeded)
@@ -391,7 +474,7 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert eventually(fn -> shown.() == [69_059] end, 10_000),
              "out of the Incubation Complex: #{inspect(shown.())}"
 
-      assert [_] = creatures_of(zone, 69_059, wl(48_712), 3.0)
+      assert [_] = creatures_of(zone, 69_059, {10062.82, -765.96, -6131.3}, 3.0)
 
       for id <- [4429, 4420, 4417], do: advance(zone, @event, id)
       await_status(zone, @event, 4417, :succeeded)
@@ -399,7 +482,7 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert eventually(fn -> shown.() == [69_060] end, 10_000),
              "Matron defeated: #{inspect(shown.())}"
 
-      assert [_] = creatures_of(zone, 69_060, wl(48_713), 3.0)
+      assert [_] = creatures_of(zone, 69_060, {9849.89, -779.64, -6103.77}, 3.0)
 
       for id <- [4432, 4418, 4430, 4443, 4444], do: advance(zone, @event, id)
       await_status(zone, @event, 4444, :succeeded)
@@ -483,6 +566,23 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
   end
 
   describe "Level 2: what else the mission does" do
+    # (Spell4 77905 / 78215: DisguiseOutfit, Creature2OutfitInfo 9286 = ItemDisplay 3038 AMR_Helm_ShipHand_Bubble_Head, whose
+    # Item2Type 186 is ArmorHead, ItemSlot 3)
+    test "the space helmet is seen: the player's visuals carry the bubble helmet in the head slot" do
+      zone = zone()
+      player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_701)
+      assert_action(zone, {:apply_aura, ^player, 78_215})
+
+      updates =
+        for {:server_entity_visual_update, data} <- packets_within(1_500),
+            {unit, visuals} = visual_update(data),
+            unit == player,
+            do: visuals
+
+      assert updates != [], "no visual update for the player"
+      assert Enum.any?(updates, &({3, 3_038, 0, 0} in &1)), "visuals sent: #{inspect(updates)}"
+    end
+
     test "a player who joins gets Fragment Zero's low gravity and a space helmet" do
       zone = zone()
       player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_701)
@@ -490,7 +590,8 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert_action(zone, {:apply_aura, ^player, 78_215})
     end
 
-    test "the ambush roots the group for 6 s when its phase begins, and the Skeech come out of the anchors round it" do
+    # (retail: https://youtu.be/bHhX3veSBsM?t=103; a player's own cast of the root would not land, it is a crowd control)
+    test "the ambush's Bone Trap appears at each player and roots them, and the Skeech come out of the anchors round it" do
       zone = zone()
       player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_701)
       flush()
@@ -499,11 +600,103 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       await_status(zone, @event, 4422, :active)
       move(zone, player, wl(49_225))
       await_status(zone, @event, 4425, :active)
-      assert_action(zone, {:apply_aura, :players, 76_786})
+      assert eventually(fn -> count_of(zone, 68_969) == 1 end, 3_000), "no Bone Trap"
+      assert_action(zone, {:apply_aura, ^player, 76_786, {:spawned, {:trap, 68_969, ^player}}})
+      refute Enum.any?(actions(zone), &match?({_, {:apply_aura, :players, 76_786}}, &1))
       assert eventually(fn -> count_of(zone, 67_999) + count_of(zone, 68_000) == 8 end, 10_000)
+      assert script_errors(zone) == []
+      # the trap goes when its root is over
+      assert eventually(fn -> count_of(zone, 68_969) == 0 end, 10_000), "the Bone Trap stays"
     end
 
-    test "a smashed Xenobite egg lets a hatchling out, which attacks" do
+    # (the client's "Objective Ring - Shiphand Level 6" units: each one's visibility prerequisite is one objective being active)
+    test "the trigger-volume objectives have their rings while they are active" do
+      rings = Instances.for_world(@world)["shiphand"]["rings"]
+
+      assert Enum.map(rings, &{&1["start"]["objective"], &1["creature"], &1["at"]}) ==
+               [{4418, 67_976, 48_657}, {4420, 67_979, 48_732}, {4421, 68_035, 48_521}, {4422, 67_998, 49_225}, {4426, 68_006, 48_711}, {4427, 67_973, 48_717}, {4429, 68_007, 48_712}, {4430, 68_008, 48_713}]
+
+      zone = zone()
+      player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_701)
+      assert eventually(fn -> event(zone, @event) end, 3_000)
+      assert count_of(zone, 67_998) == 0
+
+      # the friendly Skeech's step: its ring stands at the ambush, an entity type 10 unit raised over the anchor
+      move(zone, player, wl(48_709))
+      await_status(zone, @event, 4422, :active)
+      assert eventually(fn -> count_of(zone, 67_998) == 1 end, 3_000), "no ring at the ambush"
+      [ring] = creatures_of(zone, 67_998, wl(49_225), 10.0)
+      {_, ay, _} = wl(49_225)
+      {_, ry, _} = ring.entity.position
+      assert_in_delta ry - ay, 2.52, 0.01
+      assert ring.spawn_def[:entity_type] == 10
+
+      # done, it goes; the next one is not up before its objective is
+      move(zone, player, wl(49_225))
+      await_status(zone, @event, 4422, :succeeded)
+      assert eventually(fn -> count_of(zone, 67_998) == 0 end, 3_000), "the ring stays"
+      assert count_of(zone, 68_006) == 0
+      assert script_errors(zone) == []
+    end
+
+    # (shiphand beams: Spell4 78327 held by the beam itself, Creature2 69317, along its Jabbithole track, with a projector 32601
+    # above each, until objective 4635)
+    test "the defence beams come with the Biomatics Chamber and go when the panels are off" do
+      beams = Instances.for_world(@world)["shiphand"]["beams"]
+      assert length(beams["points"]) == 13 and length(beams["tracks"]) == 13 and beams["spell"] == 78_327
+
+      zone = zone()
+      _player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_701)
+      assert eventually(fn -> event(zone, @event) end, 3_000)
+      assert count_of(zone, 69_317) == 0
+
+      activity(zone, {:activate, @event, 4429})
+      # (the last beam's: the script log keeps the last 100 actions, and the 13 beams and their projectors fill it)
+      assert_action(zone, {:cast, {:spawned, {:beam, 12}}, 78_327, :self, _})
+      assert eventually(fn -> count_of(zone, 69_317) == 13 and count_of(zone, 68_960) == 2 and count_of(zone, 32_601) == 13 end, 10_000),
+             "no beams"
+
+      # a beam walks to one of the ground points of its track
+      track = for p <- hd(beams["tracks"]), do: List.to_tuple(Enum.map(p, &(&1 / 1)))
+      map_hook(zone, :on_timer, [{:beam, 0}, nil])
+      moved = fn -> for {_, {:move_to, {:spawned, {:beam, 0}}, to, _}} <- actions(zone), do: to end
+      assert eventually(fn -> Enum.any?(moved.(), &(&1 in track)) end, 3_000), "the beam does not walk its track"
+
+      advance(zone, @event, 4635, 3)
+      await_status(zone, @event, 4635, :succeeded)
+      assert eventually(fn -> count_of(zone, 69_317) == 0 and count_of(zone, 68_960) == 0 and count_of(zone, 32_601) == 0 end, 10_000),
+             "the beams stay"
+      assert script_errors(zone) == []
+    end
+
+    # (creature_pre_fight_look.json: the barrier and the green glow are his look before the fight)
+    test "the Life-Overseer loses his barrier and green glow when the fight begins" do
+      zone = zone()
+      player = enter_sturdy(zone, connection(), position: wl(48_663), id: 7_701)
+      assert eventually(fn -> event(zone, @event) end, 3_000)
+      flush()
+      activity(zone, {:activate, @event, 4430})
+      assert eventually(fn -> count_of(zone, 67_522) == 1 end, 10_000), "no Life-Overseer"
+      [lo] = creatures_of(zone, 67_522, wl(48_663), 50.0)
+      guid = lo.entity.guid
+
+      damage(zone, guid, player, 1)
+      sent = packets_within(1_500)
+      assert {:server_unit_entered_combat, <<guid::little-32, 1::8>>} in sent
+
+      removed =
+        for {:server_spell_visual_effect_remove_list, <<n::little-32, ids::binary>>} <- sent,
+            do: {n, for(<<h::little-32 <- ids>>, do: h)}
+
+      [{:server_spell_visual_effect_remove_list, expected}] =
+        BezgelorProtocol.CreatureView.visual_effects_remove_packet(guid, 67_522)
+
+      assert removed != [], "his effects were not taken off"
+      assert {:server_spell_visual_effect_remove_list, expected} in sent
+      assert script_errors(zone) == []
+    end
+
+    test "a smashed Xenobite egg of the objective lets nothing out (only the eggs that spawn Xenobites hatch)" do
       zone = zone()
       player = enter_sturdy(zone, connection(), position: wl(48_725), id: 7_701)
       flush()
@@ -516,7 +709,7 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       await_status(zone, @event, 4425, :active)
       kill_all(zone, [67_999, 68_000])
       await_status(zone, @event, 4426, :active)
-      assert eventually(fn -> count_of(zone, 68_811) + count_of(zone, 68_812) == 30 end, 10_000)
+      assert eventually(fn -> count_of(zone, 68_811) + count_of(zone, 68_812) == 31 end, 10_000)
       assert count_of(zone, 69_134) == 0
 
       [egg | _] =
@@ -524,7 +717,10 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
           creatures_of(zone, 68_812, {0.0, 0.0, 0.0}, 100_000.0)
 
       damage(zone, egg.entity.guid, player_guid(), 100_000_000)
-      assert eventually(fn -> count_of(zone, 69_134) == 1 end, 10_000)
+      assert eventually(fn -> alive_of(zone, 68_811) + alive_of(zone, 68_812) == 30 end, 10_000)
+      Process.sleep(500)
+      assert count_of(zone, 69_134) == 0
+      assert script_errors(zone) == []
     end
 
     test "the surface refills while the hordes are the optional goal, up to twelve, and stops when it is done" do
@@ -591,8 +787,8 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert eventually(fn -> count_of(zone, 68_860) == 1 end, 10_000)
       move(zone, player, wl(49_299))
       map_hook(zone, :on_timer, [:escort, nil])
-      {x, y, z} = wl(48_719)
-      assert_action(zone, {:move_to, {:spawned, :escort}, {^x, ^y, ^z}, 7.0})
+      # (the first point of the way Jabbithole saw him run)
+      assert_action(zone, {:move_to, {:spawned, :escort}, {9_870.0, -783.5, -6_168.0}, 7.0})
 
       move(zone, player, wl(48_683))
       map_hook(zone, :on_timer, [:escort, nil])

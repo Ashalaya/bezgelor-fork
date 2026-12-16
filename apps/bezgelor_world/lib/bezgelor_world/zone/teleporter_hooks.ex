@@ -28,7 +28,9 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   `[:bezgelor, :teleporter, :use]` with the pad's `id`, `rule` and `provenance`.
   """
 
+  alias BezgelorWorld.Scripts.OpeningDoors
   alias BezgelorWorld.Teleporters
+  alias BezgelorWorld.Zone.{ScriptHooks, Scripts}
 
   require Logger
 
@@ -50,11 +52,60 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
         info |> Map.put(:teleporters, disarmed) |> note_near(guid, pads, position, fired, state)
 
       state = put_in(state.player_info[guid], info)
-      if fired, do: use_pad(state, guid, info, fired, cast), else: state
+
+      if fired && available?(state, guid, fired),
+        do: use_pad(state, guid, info, fired, cast),
+        else: state
     else
       _ -> state
     end
   end
+
+  @doc """
+  A step that fires a pad is a move of the server's: no fall counts for the grace that follows
+  (`Zone.FallDamage.exempt/3`). Called before the step's fall is judged, because the pad's carry
+  arrives a moment after the step and the client reports its landing in between: the Squirg Cave's
+  pit is a 45 m drop whose landing is the pad, and it took most of the player's health or killed.
+  """
+  @spec fall_exempt(map(), non_neg_integer(), tuple()) :: map()
+  def fall_exempt(state, guid, position) do
+    with [_ | _] = pads <- Teleporters.live(state.zone_id),
+         %{} = info <- state.player_info[guid],
+         {%{} = fired, _} <- Teleporters.step(pads, position, Map.get(info, :teleporters)),
+         true <- available?(state, guid, fired) do
+      BezgelorWorld.Zone.FallDamage.exempt(state, guid)
+    else
+      _ -> state
+    end
+  end
+
+  # The lab's ordinary instance start is the rescue trigger. Both the
+  # Holo-Crypt and /c stuck must use the lab end of the pad during escape.
+  def escape_checkpoint(%{zone_id: 2173} = state, guid) do
+    with true <- OpeningDoors.escaping?(lab_run(state, guid)),
+         %{} = pad <- Teleporters.get("exo-lab-prime-genesis-chamber:out") do
+      {:ok, Teleporters.destination(pad), "Primal Lab"}
+    else
+      _ -> nil
+    end
+  end
+
+  def escape_checkpoint(_state, _guid), do: nil
+
+  defp lab_run(state, guid) do
+    case Scripts.get(ScriptHooks.scripts(state), {:map, OpeningDoors, nil}) do
+      %{state: runs} when is_map(runs) -> runs[guid]
+      _ -> nil
+    end
+  end
+
+  # Only the inbound pad is gated. Leave the return trip and the legacy
+  # location fallback available even when no event data is installed.
+  defp available?(state, guid, %{id: "exo-lab-prime-genesis-chamber:in"}) do
+    OpeningDoors.chamber_open?(lab_run(state, guid))
+  end
+
+  defp available?(_state, _guid, _pad), do: true
 
   # A debug line when a player comes near a pad without stepping into its trigger (within a few units of it,
   # sideways): its distance, the trigger's radius, and where the player and the trigger are, once each time the
@@ -135,11 +186,14 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
         state = put_in(state.player_info[guid][:teleporter_carry], {pad.id, until})
         state = cast.(state, Teleporters.depart_spell())
 
-        Process.send_after(
-          connection,
-          {:teleport_to, Map.put(Teleporters.destination(pad), :source, :teleporter)},
-          Teleporters.carry_delay_ms()
-        )
+        # An instance exit goes to the place the player entered from (`Instances.exit_instance/2`, the same
+        # call as the exit portal and `/c leave`); any other pad carries the player to its fixed destination.
+        message =
+          if Teleporters.instance_exit?(pad),
+            do: {:run, self(), make_ref(), &BezgelorWorld.Instances.exit_instance(&1, :exit_pad)},
+            else: {:teleport_to, Map.put(Teleporters.destination(pad), :source, :teleporter)}
+
+        Process.send_after(connection, message, Teleporters.carry_delay_ms())
 
         state
 

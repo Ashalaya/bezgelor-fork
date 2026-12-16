@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Spell.Vital do
     * Focus (15) is Stat Focus (1), capped by property BaseFocusPool (5): the
       client's `GetMaxFocus` reads that property's value (unit property array
       at +0x5c0, 8 bytes each: 5 * 8 + 4 = +0x5ec, WildStar64.exe 0x14064a810).
-    * Spells and prerequisites test them (Rampage: Kinetic Energy > 250;
+    * Spells and prerequisites test them (Plasma Wall: Kinetic Energy > 250;
       Spell4 casterInnateRequirement) and spend them (Spell4 innateCostType /
       innateCost, see `costs/1`).
 
@@ -31,7 +31,10 @@ defmodule BezgelorWorld.Spell.Vital do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Spell.{DamageCalculator, RunicHealing}
 
+  @health 1
+  @shield 3
   @focus 15
   @dash 16
 
@@ -84,12 +87,18 @@ defmodule BezgelorWorld.Spell.Vital do
   end
 
   # NexusForever CastResult CasterVitalCostResource0..6 (0x32..0x38), Focus
-  # (0xA7), Resource7 / Dash (0xB1); other vitals report the generic CasterVitalCost.
+  # (0xA7), and Resource7 / Dash (0xB1). Health and shield capacity have their
+  # own results; unsupported vitals report generic CasterVitalCost.
   @cast_result_vital_cost 0xAF
 
   @doc "The CastResult for a caster (of `class_id`) lacking `vital`."
   @spec cast_result(non_neg_integer(), non_neg_integer() | nil) :: non_neg_integer()
-  def cast_result(vital, class_id \\ nil) do
+  def cast_result(vital, class_id \\ nil)
+
+  def cast_result(@health, _class_id), do: 0x2C
+  def cast_result(@shield, _class_id), do: 0xB0
+
+  def cast_result(vital, class_id) do
     case canonical(vital, class_id) do
       {:ok, @focus} -> 0xA7
       {:ok, @dash} -> 0xB1
@@ -98,27 +107,63 @@ defmodule BezgelorWorld.Spell.Vital do
     end
   end
 
-  # casterInnateRequirementEval: 2 is "at least" (Rampage needs Kinetic Energy
-  # 2/250; its prerequisite 19411 fails with "Not enough Kinetic Energy" and
-  # uses comparison 3, which the client's evaluator reads as "more than", so
-  # the two differ at exactly 250: see the semantic registry, prerequisites.json). The other evals (0, 1, 3-9) mix
-  # with value ranges that aren't decoded yet; the client still checks them.
-  @eval_at_least 2
-
   @doc """
   Does `unit` meet a spell's caster requirements (`[vital, value, eval]` rows)?
-  `:ok` or `{:error, vital}`. Only eval 2 (at least) is enforced.
+  Returns `:ok` or `{:error, vital}`. Unknown comparisons or vitals not
+  represented by the unit are left unchecked.
+
+  With a legacy casting export, only the old minimum check is applied. That
+  export cannot tell us whether a caster prerequisite waives a failed check.
   """
-  @spec check_requirements(map(), [list()]) :: :ok | {:error, non_neg_integer()}
-  def check_requirements(unit, requirements) do
+  @spec check_requirements(map(), [list()], :all | :legacy) :: :ok | {:error, non_neg_integer()}
+  def check_requirements(unit, requirements, mode \\ :all) do
     Enum.find_value(requirements || [], :ok, fn
-      [vital, required, @eval_at_least] ->
+      [vital, required, 2] when mode == :legacy ->
         if value(unit, vital) < required, do: {:error, vital}
+
+      [vital, required, eval] when mode == :all and eval in 0..9 and is_number(required) ->
+        {current, maximum} = requirement_vital(unit, vital)
+
+        cond do
+          is_number(current) and eval < 5 ->
+            unless compare_requirement(eval, current, required), do: {:error, vital}
+
+          is_number(current) and is_number(maximum) and maximum > 0 ->
+            unless compare_requirement(eval - 5, current * 100.0 / maximum, required),
+              do: {:error, vital}
+
+          true ->
+            nil
+        end
 
       _other ->
         nil
     end)
   end
+
+  defp requirement_vital(unit, @health), do: {Map.get(unit, :health), Map.get(unit, :max_health)}
+  defp requirement_vital(unit, @shield), do: {Map.get(unit, :shield), Map.get(unit, :max_shield)}
+
+  defp requirement_vital(unit, vital) do
+    vitals = Map.get(unit, :vitals) || %{}
+
+    case resource(vital, Map.get(unit, :class)) do
+      {:ok, canonical, _stat, property} ->
+        {Map.get(vitals, canonical, 0.0), Map.get(Map.get(unit, :properties) || %{}, property)}
+
+      :error ->
+        {Map.get(vitals, vital), nil}
+    end
+  end
+
+  # Build 16042's caster vital check converts evals 5..9 to percent of max
+  # (0x1403b1c9e), then uses the same comparison table as evals 0..4 (0x1407a1750).
+  # These aren't the comparison IDs in the separate Prerequisite table.
+  defp compare_requirement(0, actual, required), do: actual == required
+  defp compare_requirement(1, actual, required), do: actual > required
+  defp compare_requirement(2, actual, required), do: actual >= required
+  defp compare_requirement(3, actual, required), do: actual < required
+  defp compare_requirement(4, actual, required), do: actual <= required
 
   @doc """
   A spell's innate costs (Spell4 innateCostType0/1, innateCost0/1,
@@ -143,6 +188,36 @@ defmodule BezgelorWorld.Spell.Vital do
         }
   end
 
+  @doc """
+  A spell's scaled innate costs. Build 16042 rounds scaled innate Focus to
+  whole points for admission (0x1403b3320). The execution check and debit use
+  that same cost.
+  """
+  @spec costs(map() | non_neg_integer(), map()) :: [map()]
+  def costs(spell4, unit) do
+    costs = spell4 |> costs() |> RunicHealing.focus_costs(spell4, unit) |> scale_costs(unit, true)
+
+    # Build 16042 tooltip 515178: the second Nano Field press uses no Suit
+    # Power while the Tier 4 free-cost aura is active. Row 188986 targets the
+    # second press's base (23531), and the zone's aura view excludes expired auras.
+    if nano_field_contract?(spell4) and 73_025 in Map.get(unit, :auras, []) do
+      Enum.reject(costs, &(&1.vital == 8))
+    else
+      costs
+    end
+  end
+
+  defp nano_field_contract?(%{base_spell_id: base}), do: base == 23_531
+
+  defp nano_field_contract?(id) when is_integer(id) do
+    case Store.get(:spells, id) do
+      {:ok, spell4} -> nano_field_contract?(spell4)
+      :error -> false
+    end
+  end
+
+  defp nano_field_contract?(_spell4), do: false
+
   # UnitProperty2 135 FocusCostModifier: default 1.0, a multiplier on what a spell costs in Focus.
   # The client's Character window shows it times 100 as a percentage, and the 9 AMPs that carry it
   # (Esper, Medic, Spellslinger "efficiency" ranks) add -0.02 to the 1.0 default. Only Focus costs
@@ -150,21 +225,43 @@ defmodule BezgelorWorld.Spell.Vital do
   @property_focus_cost_modifier 135
 
   @doc """
-  `costs` with the unit's FocusCostModifier (property 135, 1.0 when it has none) applied to a
-  Focus cost. Other vitals are left alone, and so is the EMM extra of a Focus cost.
+  Scale threshold Focus costs by FocusCostModifier plus the Intensity cost bonus.
+  Threshold amounts retain their precision. Other vitals and EMM extras are unchanged.
   """
   @spec scale_costs([map()], map()) :: [map()]
-  def scale_costs(costs, unit) do
-    factor = property_factor(unit, @property_focus_cost_modifier)
+  def scale_costs(costs, unit), do: scale_costs(costs, unit, false)
 
-    if factor == 1.0 do
-      costs
-    else
-      Enum.map(costs, fn %{vital: vital, amount: amount} = cost ->
-        if canonical(vital, Map.get(unit, :class)) == {:ok, @focus},
-          do: %{cost | amount: amount * factor},
-          else: cost
-      end)
+  defp scale_costs(costs, unit, round_focus?) do
+    Enum.map(costs, fn
+      %{vital: @focus, amount: amount} = cost ->
+        factor = property_factor(unit, @property_focus_cost_modifier) + intensity_focus_cost(unit)
+        if factor == 1.0 do
+          cost
+        else
+          scaled = amount * factor
+          %{cost | amount: if(round_focus?, do: round(scaled), else: scaled)}
+        end
+
+      cost ->
+        cost
+    end)
+  end
+
+  # The client's Focus cost helper (0x140462a90) adds Intensity times
+  # GameFormula 1267 datafloat01 (1.0 in build 16042, with a 0.5 fallback).
+  defp intensity_focus_cost(unit) do
+    case DamageCalculator.intensity(unit) do
+      intensity when intensity == 0 ->
+        0.0
+
+      intensity ->
+        scale =
+          case Store.get_game_formula(1267) do
+            {:ok, %{datafloat01: scale}} when is_number(scale) -> scale
+            _ -> 0.5
+          end
+
+        intensity * scale
     end
   end
 
@@ -244,6 +341,28 @@ defmodule BezgelorWorld.Spell.Vital do
     case canonical(vital, Map.get(unit, :class)) do
       {:ok, v} -> Map.get(vitals, v, 0.0)
       :error -> Map.get(vitals, vital, 0.0)
+    end
+  end
+
+  @doc """
+  A vital's current value and maximum on a spell unit, `{value, max}`, as the client's vital
+  getters read them (WildStar64.exe 0x140466520 and 0x1404667c0, both a switch on the Vital):
+  Health (1) the unit's health and maximum, ShieldCapacity (3) its shield and maximum, and a
+  resource (`resource/2`: Focus, Resource0..7 and the class vitals) its value and max property.
+  `:error` for any other vital.
+  """
+  @spec current_and_max(map(), non_neg_integer()) :: {number(), number()} | :error
+  def current_and_max(unit, 1), do: {Map.get(unit, :health) || 0, Map.get(unit, :max_health) || 0}
+  def current_and_max(unit, 3), do: {Map.get(unit, :shield) || 0, Map.get(unit, :max_shield) || 0}
+
+  def current_and_max(unit, vital) do
+    case resource(vital, Map.get(unit, :class)) do
+      {:ok, v, _stat, max_property} ->
+        {Map.get(Map.get(unit, :vitals) || %{}, v, 0.0),
+         Map.get(Map.get(unit, :properties) || %{}, max_property, 0.0)}
+
+      :error ->
+        :error
     end
   end
 

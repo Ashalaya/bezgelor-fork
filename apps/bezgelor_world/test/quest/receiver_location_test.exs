@@ -93,6 +93,30 @@ defmodule BezgelorWorld.Quest.ReceiverLocationTest do
            )
   end
 
+  test "Soulrot Survivor (7907): Adventurer Kiyai stands at the Ulgar Skybridge alternate location 30729" do
+    # The quest is handed in to Kiyai (37927, no visibility prerequisite) at the camp (31409, where the
+    # capture has her) or, once 7904 is completed and while 7909 is neither achieved nor completed
+    # (prerequisite 15671), at 30729 on the Ulgar Skybridge in Kel Ulgar, where its completion text sends
+    # the player ("Return to Kiyai on the Ulgar Skybridge", WorldLocation2 29914, 6 m away). Nobody
+    # stood there but Shinequester Andro (report 2512).
+    {:ok, quest} = Store.get_quest(7907)
+    assert Map.get(quest, :worldLocation2IdAltReceiver00) == 30_729
+    assert Map.get(quest, :prerequisiteIdAltReceiver00) == 15_671
+    assert 37_927 in Relations.receivers(7907)
+
+    at = location(30_729)
+    {:ok, %{creature_spawns: captured}} = Store.get_creature_spawns(22)
+
+    spots =
+      for(s <- captured, s.creature_id == 37_927, do: List.to_tuple(s.position)) ++
+        for s <- DesignedSpawns.for_world(22),
+            s.creature_id == 37_927,
+            do: List.to_tuple(s.position)
+
+    assert Enum.any?(spots, &(dist(&1, at) <= 50.0)),
+           "no Adventurer Kiyai within 50 m of alternate receiver location 30729"
+  end
+
   defp location(id) do
     {:ok, wl} = Store.get(:world_locations, id)
     {wl.position0, wl.position1, wl.position2}

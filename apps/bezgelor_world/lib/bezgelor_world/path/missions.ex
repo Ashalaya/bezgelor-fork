@@ -234,6 +234,30 @@ defmodule BezgelorWorld.Path.Missions do
   @scout 27
 
   @doc """
+  The mission's state as the client's PathMission `GetMissionState` answers it
+  (WildStar64.exe `0x14056b410`, vtable +0xd0): 4 when complete; otherwise by
+  pathMissionTypeEnum - Scan and ScanChecklist (2, 14) 3 when started else 1,
+  Assassinate to SWAT (4-7) 3 when started else 2, ScavengerHunt (13) 3 when state
+  flag bit 30 is set else 2, any other type 3. Holdout (0) and PowerMap (18) ask
+  their own object (an active holdout, a running power map): here 3 when started
+  else 2 (designed). A mission the client was not given reads 0.
+  """
+  @spec client_state(progress() | nil, map() | nil) :: 0..4
+  def client_state(nil, _row), do: 0
+  def client_state(%{completed: true}, _row), do: 4
+
+  def client_state(progress, %{pathMissionTypeEnum: type}) when type in [@scan, @scan_checklist],
+    do: if(started?(progress), do: 3, else: 1)
+
+  def client_state(progress, %{pathMissionTypeEnum: type}) when type in [@holdout, @power_map] or type in 4..7,
+    do: if(started?(progress), do: 3, else: 2)
+
+  def client_state(progress, %{pathMissionTypeEnum: @scavenger_hunt}),
+    do: if(band(progress.state_flags, bsl(1, 30)) != 0, do: 3, else: 2)
+
+  def client_state(_progress, _row), do: 3
+
+  @doc """
   How the client counts a mission's objective flags: `:count` (the flags are a
   number: Scan percent, Assassinate, SWAT, Hub, Infrastructure, Datacube,
   PowerMap), `:bits` (a checklist bitmask: Area, Vista, Scout, ScavengerHunt,

@@ -441,6 +441,17 @@ defmodule BezgelorWorld.VendorTest do
       assert Vendor.offered?(mika), "Mika (10004) is not offered as a vendor"
     end
 
+    test "a merchant whose affiliation the client marks as a reputation vendor is offered, with a shop (issue 366)" do
+      # MiniMapMarker VendorReputation on the affiliation: Merchant Holdster (The Algoroc Accord), Fenan
+      # Sunstrider (The Whitevale Frontier), Melri Gladewalker (Protectors of Celestion) and the Coldburrow
+      # Queen (Sim Core Incentivizer), none of them in tools/npc_vendors.py's affiliation map.
+      for id <- [13_386, 35_432, 36_391, 53_376] do
+        assert {:ok, %{vendor_type: "reputation"}} = BezgelorData.Store.get_vendor_by_creature(id)
+        assert Vendor.offered?(id), "creature #{id} is not offered as a vendor"
+        assert {:ok, _shop} = Vendor.stock(id)
+      end
+    end
+
     test "a creature that is no vendor is not offered" do
       refute Vendor.offered?(25_992)
       refute Vendor.offered?(999_999_999)

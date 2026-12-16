@@ -431,7 +431,7 @@ defmodule BezgelorProtocol.Packets.World.ServerMatchingListPlayersQueuedForMap d
       w
       |> PacketWriter.write_bits(Map.get(pl, :realm_id) || BezgelorCore.Realm.id(), 14)
       |> PacketWriter.write_uint64_bits(pl.character_id)
-      |> PacketWriter.write_wide_string(pl.name)
+      |> PacketWriter.write_character_name(pl.name)
       |> PacketWriter.write_bits(pl.faction, 14)
       |> PacketWriter.write_bits(pl.race, 14)
       |> PacketWriter.write_bits(pl.class, 14)

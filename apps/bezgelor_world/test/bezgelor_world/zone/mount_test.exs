@@ -666,4 +666,66 @@ defmodule BezgelorWorld.Zone.MountTest do
       assert speed > 1.5
     end
   end
+
+  describe "the tutorial hoverboard (Navigating Nexus)" do
+    # "Hoverboard Equip - NPEU - Part 1" (85562), cast by the Hoverboard Projector's 86744: a
+    # SummonMount, then a Proxy on the rider of "Ability Disable - NPEU - Part 1" (85563): CCStateSet
+    # AbilityRestriction (27) and a FallingDamageMultiplier modifier, both until removed.
+    @board_equip 85_562
+    @ability_disable 85_563
+    @ability_restriction 27
+
+    defp board_up(zone) do
+      Instance.cast_spell(zone, @rider, %{
+        spell4_id: @board_equip,
+        target_id: @rider,
+        user_initiated: false
+      })
+
+      assert_receive {:control, :rider, mount_guid} when is_integer(mount_guid), 3_000
+      mount_guid
+    end
+
+    defp player_info({world_id, instance_id}, guid) do
+      GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state).player_info[guid]
+    end
+
+    defp restricted?(zone) do
+      @ability_restriction in BezgelorWorld.Spell.Auras.cc_states(
+        Map.get(player_info(zone, @rider), :auras) || %{}
+      )
+    end
+
+    test "the board holds its rider's abilities, and an ability leaves the rider on the board",
+         %{zone: zone} do
+      enter(zone, connection(:rider), @rider, 81)
+      board = board_up(zone)
+      # On the board, under its Ability Disable.
+      assert BezgelorWorld.TestHelpers.wait_until(fn -> restricted?(zone) end)
+      flush_sent(:rider)
+
+      # Relentless Strikes (Spell4Base 38017): refused, and the rider stays aboard.
+      Instance.cast_spell(zone, @rider, %{spell4_base_id: 38017, client_cast_id: 7})
+      sent = collect_for(:rider, 1_500)
+      refute :server_vehicle_passenger_remove in ops(sent)
+      refute :server_spell_start in ops(sent)
+      assert :server_spell_cast_result in ops(sent)
+      assert %{guid: ^board} = mount_of(zone, @rider)
+    end
+
+    test "the ride's end lifts the board's restriction", %{zone: zone} do
+      enter(zone, connection(:rider), @rider, 81)
+      board_up(zone)
+      assert BezgelorWorld.TestHelpers.wait_until(fn -> restricted?(zone) end)
+
+      Instance.dismount(zone, @rider)
+      collect_until(:rider, :server_vehicle_passenger_remove)
+      refute restricted?(zone)
+
+      refute Enum.any?(
+               Map.values(Map.get(player_info(zone, @rider), :auras) || %{}),
+               &(&1.spell4_id == @ability_disable)
+             )
+    end
+  end
 end

@@ -32,6 +32,7 @@ defmodule Bezgelor.MixProject do
           bezgelor_realm: :permanent,
           bezgelor_world: :permanent,
           bezgelor_api: :permanent,
+          bezgelor_bots: :permanent,
           bezgelor_portal: :permanent
         ],
         include_executables_for: [:unix],

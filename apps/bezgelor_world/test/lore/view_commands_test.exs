@@ -57,6 +57,9 @@ defmodule BezgelorWorld.Lore.ViewCommandsTest do
 
   describe "GM commands" do
     setup do
+      # Starting a tracker reads the character's tradeskills: on this test's own connection, not one
+      # another test is about to close.
+      owner = Ecto.Adapters.SQL.Sandbox.start_owner!(BezgelorDb.Repo, shared: true)
       MemoryStore.reset(@character_id)
       test = self()
 
@@ -79,6 +82,7 @@ defmodule BezgelorWorld.Lore.ViewCommandsTest do
       on_exit(fn ->
         Progress.stop(@character_id)
         MemoryStore.reset(@character_id)
+        Ecto.Adapters.SQL.Sandbox.stop_owner(owner)
       end)
 
       session = %{character_id: @character_id, guid: 0x2000_0001, position: {1.0, 2.0, 3.0}, race: 1, faction_id: 167, zone_id: 35, world_id: 426}

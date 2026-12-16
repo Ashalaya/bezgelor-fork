@@ -23,9 +23,6 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
 
   setup do
     packet_log()
-    # The feature is off in the test config; this module turns it on (global: this
-    # module is not async).
-    Application.put_env(:bezgelor_world, :creature_abilities, true)
     {zone, world_id} = start_zone()
     # The ability list, as the data or a designed override would give it (the file is
     # read again when the test ends).
@@ -33,7 +30,6 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
 
     on_exit(fn ->
       CreatureAbilities.reload()
-      Application.put_env(:bezgelor_world, :creature_abilities, false)
     end)
 
     {:ok, zone: zone, world_id: world_id}
@@ -154,20 +150,6 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
     cs = %{cs | creatures: Map.update!(cs.creatures, guid, &Map.merge(&1, timers))}
     back = Creatures.respawn(cs, guid).creatures[guid]
     assert {back.ability_ready, back.ability_last_at} == {nil, nil}
-  end
-
-  test "with the feature off, the creature only swings", ctx do
-    Application.put_env(:bezgelor_world, :creature_abilities, false)
-    {player, creature} = fight(ctx)
-    flush_sent()
-    Instance.creature_enter_combat(ctx.zone, creature, player)
-
-    {_low, high} = CreatureAbilityRotation.timings().first_use_ms
-    packets = collect(high + 1_500, 1)
-
-    refute started?(packets, @charged_attack), "cast an ability with the feature off"
-    assert player(ctx.zone, player).health < 1_000_000, "it no longer swings"
-    assert_consistent(ctx.zone)
   end
 
   test "the shipped lists give about two thousand creatures abilities they can cast" do

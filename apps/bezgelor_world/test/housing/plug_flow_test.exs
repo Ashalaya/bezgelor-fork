@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   alias BezgelorWorld.{Housing, Instances, Tradeskills}
   alias BezgelorWorld.Housing.Commands
   alias BezgelorWorld.Instances.Manager
-  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
 
   @open 625
   @mining_plot_info 167
@@ -352,7 +352,24 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     Housing.zone_request(state.session_data, {:flags, %{residence: {1, rid}, flags: 0, harvest_split: 0, garden_split: 5}})
     _ = summary(key)
 
-    [node | _] = nodes(key)
+    # The plug lays plantable ground: the owner sows Honeywheat (plant 3) on one, and it has grown.
+    grounds = nodes(key)
+    assert Enum.all?(grounds, &(&1.kind == :garden))
+    assert grounds |> Enum.map(& &1.spawn_def.housing.slot) |> Enum.sort() == Enum.to_list(0..5)
+    [ground | _] = grounds
+    oguid = state.session_data.entity_guid
+
+    :sys.replace_state(pid, fn st ->
+      st = HousingPlugs.plant(st, oguid, ground.guid, 3)
+      garden =
+        Map.new(st.housing.residence.garden, fn {k, [plant, sown]} -> {k, [plant, sown - 86_400]} end)
+
+      st = put_in(st.housing.residence.garden, garden)
+      Enum.reduce(Map.keys(garden), st, &HousingPlugs.grown(&2, &1))
+    end)
+
+    assert [node] = Enum.filter(nodes(key), &(&1.kind == :plant))
+    assert node.creature_id == 5_096
     vguid = join(key, visitor, forwarder(:visitor), node.position)
     Instance.activate_unit(key, vguid, node.guid, :plain)
     Instance.loot_list(pid)

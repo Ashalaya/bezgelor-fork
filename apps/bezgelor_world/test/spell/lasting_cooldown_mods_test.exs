@@ -42,13 +42,6 @@ defmodule BezgelorWorld.Spell.LastingCooldownModsTest do
     assert cooldown_after(unit) == @kick_cooldown
   end
 
-  test "the switch off gives the table cooldown back" do
-    Application.put_env(:bezgelor_world, :lasting_cooldown_mods, false)
-    on_exit(fn -> Application.put_env(:bezgelor_world, :lasting_cooldown_mods, true) end)
-    unit = Map.put(@unit, :cooldown_mods, [{:modify_cooldown, 0, @kick, 0, 0.5}])
-    assert cooldown_after(unit) == @kick_cooldown
-  end
-
   test "fold: mode 0 is taken from the original base, the last one wins; 1.5 gives the base; 2 adds and floors at 0" do
     assert CooldownModifier.fold(1000, 1, [{:modify_cooldown, 4, 0, 0, 0.5}, {:modify_cooldown, 4, 0, 0, 0.8}]) == 800
     assert CooldownModifier.fold(1000, 1, [{:modify_cooldown, 4, 0, 0, 1.5}]) == 1000

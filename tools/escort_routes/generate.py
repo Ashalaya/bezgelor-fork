@@ -14,7 +14,8 @@ The objectives (of a quest of conLevel 1 to MAX_LEVEL):
 
   * `ride`: an objective of a quest vehicle's quest (`vehicle_routes.json`) that comes after the boarding
     objective and names the vehicle (its TargetGroup, `data` or a `$(creature=ID)` link), shares the boarding
-    objective's TargetGroup, or has a map marker within END_RANGE of where the vehicle's route ends ("Take the
+    objective's TargetGroup, or has a map marker within END_RANGE of where the vehicle's route ends, past the
+    MARKER_RADIUS the server counts the smallest marker in (tools/vehicle_routes/generate.py) ("Take the
     first tour of Thayd", 18896; "Ride the Hoverbike to your destination", 12984; "Travel with the Greenbough
     Guardian to Woodhaven", 11579). It is done when the ride ends; its route is the vehicle's.
   * `escort` and `watch`: an objective whose full or short text says "escort", "follow", "tour" or "travel
@@ -209,7 +210,8 @@ def ride_of(t, rides, objectives, i, o, qid):
             return route, 'shares its TargetGroup (%d)' % tg
         for w in t.markers(o['ID']):
             loc = t.location(w)
-            if loc and loc[0] == route['world_id'] and vr.h(loc[1], route['destination']) <= END_RANGE:
+            if loc and loc[0] == route['world_id'] and \
+                    vr.h(loc[1], route['destination']) - vr.MARKER_RADIUS <= END_RANGE:
                 return route, 'its marker (WorldLocation2 %d) is where the route ends' % w
     return None, None
 
@@ -254,7 +256,7 @@ def anchors(t, world, qid, objectives, i, units):
 def goals_of(t, world, qid, oid, units):
     """[(what, position, reach)]: where the objective goes (see the docstring)."""
     out = [('%s (WorldLocation2 %d)' % (what, wid), p, max(END_RANGE, t.radius(wid)))
-           for what, wid, p, _rank in vr.targets(t, world, qid, oid)]
+           for what, wid, p, _rank, _reach in vr.targets(t, world, qid, oid)]
     out += [('%d, a unit whose description names Q%d' % (c, qid), p, END_RANGE)
             for w, c, p in t.captured if w == world and c not in units and t.tagged(c, qid)]
     return out
@@ -327,7 +329,7 @@ def designed_goal(t, world, qid, oid, start):
     own = [('a marker of objective %d (WorldLocation2 %d)' % (oid, wid), loc[1]) for wid, loc in own
            if loc and loc[0] == world and vr.h(loc[1], start) > START_RANGE]
     later = [('%s (WorldLocation2 %d)' % (what, wid), p)
-             for what, wid, p, rank in sorted(vr.targets(t, world, qid, oid), key=lambda g: (g[3] != 1, g[3]))
+             for what, wid, p, rank, _reach in sorted(vr.targets(t, world, qid, oid), key=lambda g: (g[3] != 1, g[3]))
              if rank < 3 and vr.h(p, start) > START_RANGE]
     return (own + later or [None])[0]
 

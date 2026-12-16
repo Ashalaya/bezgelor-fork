@@ -372,17 +372,16 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   defp presence(state, event) do
     enter = Map.get(event.definition, :enter, [])
     radii = Map.get(event.definition, :radii, %{})
+    centers = Map.get(event.definition, :centers, %{})
     enter_zones = enter_zones(event.definition)
     zones = get(state).zones
 
     for {oid, %{status: :active, def: %{type: type, location: loc}}} <- event.objectives,
         type == :participants_in_trigger_volume or oid in enter,
-        loc > 0,
-        {:ok, wl} <- [BezgelorData.get_world_location(loc)],
+        {center, wl_radius} <- area_of(loc, centers[oid]),
         into: %{} do
-      center = {wl.position0, wl.position1, wl.position2}
       # (the definition's radius where it gives one, `radii`)
-      r = radii[oid] || max(wl.radius || 0.0, 5.0)
+      r = radii[oid] || max(wl_radius || 0.0, 5.0)
       # An `enter` objective of `enter_zones` is also done by a member inside that WorldZone (as its client last reported it).
       zone = if oid in enter, do: enter_zones[oid]
 
@@ -399,13 +398,19 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
-  # `enter_zones` (designed reading of the client data, docs/design/designed-values.md, Public events):
-  # `config :bezgelor_world, event_enter_zones: false` leaves every `enter` objective to its place alone.
-  defp enter_zones(definition) do
-    if Application.get_env(:bezgelor_world, :event_enter_zones, true),
-      do: Map.get(definition, :enter_zones, %{}),
-      else: %{}
+  # An objective's area: its WorldLocation2, or the definition's centre (`centers`) where it gives one.
+  defp area_of(loc, nil) when loc > 0 do
+    case BezgelorData.get_world_location(loc) do
+      {:ok, wl} -> [{{wl.position0, wl.position1, wl.position2}, wl.radius}]
+      _ -> []
+    end
   end
+
+  defp area_of(_loc, nil), do: []
+  defp area_of(_loc, {_, _, _} = center), do: [{center, nil}]
+
+  # `enter_zones` (designed reading of the client data, docs/design/designed-values.md, Public events).
+  defp enter_zones(definition), do: Map.get(definition, :enter_zones, %{})
 
   defp idle_check(state, id, now, effect) do
     pe = get(state)
@@ -614,7 +619,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     if map_size(pe.events) == 0 do
       state
     else
-      groups = Relations.target_groups(cid)
+      # A veteran twin counts for its normal row's TargetGroups (`BezgelorData.Instances.normal_rows/1`).
+      groups =
+        [cid | BezgelorData.Instances.normal_rows(cid)]
+        |> Enum.flat_map(&Relations.target_groups/1)
+        |> Enum.uniq()
+
       killer = Enum.find(List.wrap(credited), &Map.has_key?(state.player_info, &1))
 
       Enum.reduce(Map.keys(pe.events), state, fn id, state ->
@@ -1063,12 +1073,14 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   client knows exactly the events it was told about (it reads a status of 0 for
   an objective of any other event). Type 120 reads `:public_event_teams`, event
   id => the team the player joined (the `PublicEventTeamId` of its
-  ServerPublicEventStart), for the active events the player is in.
+  ServerPublicEventStart), for the active events the player is in; type 123 reads
+  `:public_event_objective_counts`, objective id => its count, for those active events.
   """
   @spec unit_view(map(), non_neg_integer()) :: %{
           public_events: MapSet.t(),
           public_event_objectives: map(),
-          public_event_teams: %{non_neg_integer() => non_neg_integer()}
+          public_event_teams: %{non_neg_integer() => non_neg_integer()},
+          public_event_objective_counts: %{non_neg_integer() => non_neg_integer()}
         }
   def unit_view(state, guid) do
     mine = for {id, e} <- get(state).events, PublicEvent.member?(e, guid), do: {id, e}
@@ -1078,7 +1090,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       public_event_objectives:
         for({_id, e} <- mine, {oid, o} <- e.objectives, into: %{}, do: {oid, status_code(o.status)}),
       public_event_teams:
-        for({id, e} <- mine, PublicEvent.active?(e), team = PublicEvent.team_of(e, guid), into: %{}, do: {id, team})
+        for({id, e} <- mine, PublicEvent.active?(e), team = PublicEvent.team_of(e, guid), into: %{}, do: {id, team}),
+      # Type 123: the count of each objective of the active events the player is in.
+      public_event_objective_counts:
+        for({_id, e} <- mine, PublicEvent.active?(e), {oid, o} <- e.objectives, into: %{}, do: {oid, o.count})
     }
   end
 

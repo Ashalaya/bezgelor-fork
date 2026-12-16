@@ -132,9 +132,9 @@
    "creature_id": 36884,
    "entity_type": 0,
    "position": [
-    5054.32,
-    -713.39,
-    -5770.76
+    5057.5,
+    -712.5,
+    -5787.5
    ],
    "rotation": [
     0.0,
@@ -150,7 +150,7 @@
    "quest_id": 3783,
    "stand_in": false,
    "role": "kill",
-   "basis": "The Coldburrow Xenobreeder (Creature2 36884, 'Northern Wilds - 1 - Skeech Queen - RangedDPS [NW-CBC]', levels 5-6, faction 463) drops Xenobreeder's Head (item 6954), which starts 'Off with Her Head!' (3783; quest_starter_drops.json, Jabbithole item page xenobreeders-head-6954). Neither the capture nor the generator has her: the quest has no objective and no marker to place her by, so the quest could never start. She stands at the back of Coldburrow Cavern (zone 597), 63 m past the deepest captured skeech (15728 at 4989.6, -708.6, -5770.4) and the Xenobite Eggs (12836) of the cave. The x and z are those a player read for the quest from a walkthrough video of the zone's quests; the height is the cave floor there. The same position was played on a NexusForever-based server: she stood on the floor, could be reached and fought, and her head started the quest. Level and respawn as the generator gives a kill target (Creature2 maxLevel, 60 s); display from her Creature2DisplayGroup (27243, its one entry). Position: guess.",
+   "basis": "The Coldburrow Xenobreeder (Creature2 36884, 'Northern Wilds - 1 - Skeech Queen - RangedDPS [NW-CBC]', levels 5-6, faction 463) drops Xenobreeder's Head (item 6954), which starts 'Off with Her Head!' (3783; quest_starter_drops.json, Jabbithole item page xenobreeders-head-6954). Neither the capture nor the generator has her: the quest has no objective and no marker to place her by, so the quest could never start. She stands at the back of Coldburrow Cavern (zone 597), 63 m past the deepest captured skeech (15728 at 4989.6, -708.6, -5770.4) and the Xenobite Eggs (12836) of the cave. Position (2026-12-11, a community tester: retail screenshots show her further in): the median of the 31 Jabbithole sightings of her (creatures 657 and 27684, 5044-5064, -710..-713, -5771..-5795), whole metres to the metre's middle (x + 0.5, y - 0.5, z - 0.5). Before: (5054.32, -713.39, -5770.76), read from a walkthrough video, 17 m short of them. Level and respawn as the generator gives a kill target (Creature2 maxLevel, 60 s); display from her Creature2DisplayGroup (27243, its one entry). Position: derived (retail sightings).",
    "provenance": "guess"
   },
   {
@@ -429,31 +429,6 @@
    "quest_id": 0,
    "role": "scenery",
    "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70783 arrives here; the unit (Creature2 70781, a client portal row the captures do not use, whose client row is drawn and clickable for faction 166 from level 48, the departure's own gate) stands 3 m from the arrival and returns the player to the departure unit 70783's spot. Placement a designed value.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 3335,
-   "creature_id": 44777,
-   "entity_type": 10,
-   "position": [
-    -151.0,
-    -897.667,
-    -237.72
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 4767,
-   "display_info": 24632,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 0,
-   "quest_id": 0,
-   "role": "scenery",
-   "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70782 arrives here; the unit (Creature2 44777, a client portal row the captures do not use, whose client row is drawn and clickable for faction 167 from level 48, the departure's own gate) stands 3 m from the arrival and returns the player to the departure unit 70782's spot. Placement a designed value.",
    "provenance": "guess"
   },
   {
@@ -2509,6 +2484,665 @@
    "role": "scenery",
    "basis": "The small green Caretaker hologram over Exo-Lab 14's second console of Last One In (4853): Creature2 23585 'The Caretaker - SMALL_HoldoutTWO_GREEN' (display group 27692 -> Creature2DisplayInfo 25105, scale 0.5), visibility prerequisite 7839 (QuestObjective 4853 objective 4 done). It replaces the red hologram 23583 (prerequisite 7837, the same objective not done), which the capture places at this spot and facing; no capture places the green one. Retail (a community tester): each small hologram turns green once its console's holdout is won.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23556,
+   "entity_type": 32,
+   "position": [
+    5165.28,
+    -1226.63,
+    -4185.47
+   ],
+   "rotation": [
+    0.012741,
+    0.0,
+    0.0
+   ],
+   "area_id": 13,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "respawn_time_ms": 0,
+   "quest_id": 5261,
+   "role": "scenery",
+   "basis": "Eldan Cage of Caged Science (5261) in Exo-Lab 14: Creature2 23556 'Algoroc Tract 3 - Exo-Lab - Forcefield - For XAS Scientists - NEWONE' (sent as a SimpleCollidable, entity type 32, so a player cannot walk into it: a client test walked into it as a Simple unit), the cage of the Cage Panels 35249 ('... Cage Panel - For XAS Scientists - NEWONE'), where Jabbithole's users saw an Eldan Cage (5165, -1226, -4187; Jabbithole creatures 11679, 29552); place and facing measured in a client test at the cage (5165.28, -1226.63, -4185.47, yaw 0.73 degrees), 1.6 m from the Jabbithole sighting",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23437,
+   "entity_type": 0,
+   "position": [
+    5165.28,
+    -1226.63,
+    -4185.47
+   ],
+   "rotation": [
+    0.012741,
+    0.0,
+    0.0
+   ],
+   "area_id": 13,
+   "display_info": 25987,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "quest_id": 5261,
+   "role": "scenery",
+   "basis": "XAS Scientist held in an Eldan Cage of Caged Science (5261) in Exo-Lab 14: Creature2 23437 ('XAS Scientist - ... - Algoroc - Tract 3 ExoLab', shown until 5261 is done: prerequisiteIdVisibility 7760), in the cage at (5165, -4187) where Jabbithole's users saw an XAS Scientist (Jabbithole creature 8499); which of the three scientists stands in which cage is not known; place and facing measured in a client test at the cage (5165.28, -1226.63, -4185.47, yaw 0.73 degrees), 1.6 m from the Jabbithole sighting",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23556,
+   "entity_type": 32,
+   "position": [
+    5177.69,
+    -1226.61,
+    -4193.42
+   ],
+   "rotation": [
+    0.700575,
+    0.0,
+    0.0
+   ],
+   "area_id": 13,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "respawn_time_ms": 0,
+   "quest_id": 5261,
+   "role": "scenery",
+   "basis": "Eldan Cage of Caged Science (5261) in Exo-Lab 14: Creature2 23556 'Algoroc Tract 3 - Exo-Lab - Forcefield - For XAS Scientists - NEWONE' (sent as a SimpleCollidable, entity type 32, so a player cannot walk into it: a client test walked into it as a Simple unit), the cage of the Cage Panels 35249 ('... Cage Panel - For XAS Scientists - NEWONE'), where Jabbithole's users saw an Eldan Cage (5177, -1226, -4194; Jabbithole creatures 11679, 29552); place and facing measured in a client test at the cage (5177.69, -1226.61, -4193.42, yaw 40.14 degrees), 0.9 m from the Jabbithole sighting",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23438,
+   "entity_type": 0,
+   "position": [
+    5177.69,
+    -1226.61,
+    -4193.42
+   ],
+   "rotation": [
+    0.700575,
+    0.0,
+    0.0
+   ],
+   "area_id": 13,
+   "display_info": 26730,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "quest_id": 5261,
+   "role": "scenery",
+   "basis": "XAS Scientist held in an Eldan Cage of Caged Science (5261) in Exo-Lab 14: Creature2 23438 ('XAS Scientist - ... - Algoroc - Tract 3 ExoLab', shown until 5261 is done: prerequisiteIdVisibility 7760), in the cage at (5177, -4194) where Jabbithole's users saw an XAS Scientist (Jabbithole creature 8499); which of the three scientists stands in which cage is not known; place and facing measured in a client test at the cage (5177.69, -1226.61, -4193.42, yaw 40.14 degrees), 0.9 m from the Jabbithole sighting",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23556,
+   "entity_type": 32,
+   "position": [
+    5180.27,
+    -1226.6,
+    -4223.56
+   ],
+   "rotation": [
+    2.188468,
+    0.0,
+    0.0
+   ],
+   "area_id": 13,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "respawn_time_ms": 0,
+   "quest_id": 5261,
+   "role": "scenery",
+   "basis": "Eldan Cage of Caged Science (5261) in Exo-Lab 14: Creature2 23556 'Algoroc Tract 3 - Exo-Lab - Forcefield - For XAS Scientists - NEWONE' (sent as a SimpleCollidable, entity type 32, so a player cannot walk into it: a client test walked into it as a Simple unit), the cage of the Cage Panels 35249 ('... Cage Panel - For XAS Scientists - NEWONE'), where Jabbithole's users saw an Eldan Cage (5179, -1226, -4222; Jabbithole creatures 11679, 29552); place and facing measured in a client test at the cage (5180.27, -1226.6, -4223.56, yaw 125.39 degrees), 2.0 m from the Jabbithole sighting",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23439,
+   "entity_type": 0,
+   "position": [
+    5180.27,
+    -1226.6,
+    -4223.56
+   ],
+   "rotation": [
+    2.188468,
+    0.0,
+    0.0
+   ],
+   "area_id": 13,
+   "display_info": 25686,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "quest_id": 5261,
+   "role": "scenery",
+   "basis": "XAS Scientist held in an Eldan Cage of Caged Science (5261) in Exo-Lab 14: Creature2 23439 ('XAS Scientist - ... - Algoroc - Tract 3 ExoLab', shown until 5261 is done: prerequisiteIdVisibility 7760), in the cage at (5179, -4222) where Jabbithole's users saw an XAS Scientist (Jabbithole creature 8499); which of the three scientists stands in which cage is not known; place and facing measured in a client test at the cage (5180.27, -1226.6, -4223.56, yaw 125.39 degrees), 2.0 m from the Jabbithole sighting",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23556,
+   "entity_type": 32,
+   "position": [
+    5168.57,
+    -1226.63,
+    -4233.61
+   ],
+   "rotation": [
+    2.582913,
+    0.0,
+    0.0
+   ],
+   "area_id": 13,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 13,
+   "respawn_time_ms": 0,
+   "quest_id": 5261,
+   "role": "scenery",
+   "basis": "Eldan Cage of Caged Science (5261) in Exo-Lab 14: Creature2 23556 'Algoroc Tract 3 - Exo-Lab - Forcefield - For XAS Scientists - NEWONE' (sent as a SimpleCollidable, entity type 32, so a player cannot walk into it: a client test walked into it as a Simple unit), the cage of the Cage Panels 35249 ('... Cage Panel - For XAS Scientists - NEWONE'), where Jabbithole's users saw an Eldan Cage (5168, -1226, -4232; Jabbithole creatures 11679, 29552); place and facing measured in a client test at the cage (5168.57, -1226.63, -4233.61, yaw 147.99 degrees), 1.7 m from the Jabbithole sighting",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 23437,
+   "entity_type": 0,
+   "position": [
+    5168.57,
+    -1226.63,
+    -4233.61
+   ],
+   "rotation": [
+    2.582913,
+    0.0,
+    0.0
+   ],
+   "area_id": 13,
+   "display_info": 25987,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "quest_id": 5261,
+   "role": "scenery",
+   "basis": "XAS Scientist held in an Eldan Cage of Caged Science (5261) in Exo-Lab 14: Creature2 23437 ('XAS Scientist - ... - Algoroc - Tract 3 ExoLab', shown until 5261 is done: prerequisiteIdVisibility 7760), in the cage at (5168, -4232) where Jabbithole's users saw an XAS Scientist (Jabbithole creature 8499); which of the three scientists stands in which cage is not known; place and facing measured in a client test at the cage (5168.57, -1226.63, -4233.61, yaw 147.99 degrees), 1.7 m from the Jabbithole sighting",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36596,
+   "entity_type": 10,
+   "position": [
+    1891.673,
+    -737.044,
+    -3406.384
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2942,
+   "display_info": 27559,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "quest_id": 6959,
+   "role": "scenery",
+   "basis": "The Teleporter (Creature2 36596, 'Q6959 Teleporter - Celestion T3E1', PRP_Quest_Teleporter_000) of 'Horizon' (6959), built at the end of the quest: its visibility prerequisite 14224 is 6959 achieved or completed (BezgelorWorld.Zone.VisibilityGates). Neither the capture nor any client table places it. It stands where the construction stands: the Building Teleporter 36601 (designed_spawns.json, at objective 13760's marker WorldLocation2 28756), the build animation prop that plays its last animation when the quest is achieved (prerequisite 14224); a recording of the quest on the retail servers shows the teleporter there once the wait is done. Display from its Creature2DisplayGroup 29887 (27559). Facing: not in the data (0).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 45547,
+   "entity_type": 10,
+   "position": [
+    3504.0425,
+    -961.8445,
+    220.9566
+   ],
+   "rotation": [
+    -1.4068,
+    0.0,
+    0.0
+   ],
+   "area_id": 1249,
+   "display_info": 21386,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 5725,
+   "active_prop_id": 1624941,
+   "role": "activate",
+   "basis": "Critical Condition (objective 15716). Medical Station 45547 at the position and facing of Eastern map prop 1624941, one of the two PRP_MedicalStation_ImperiumMilitary_White_000 props inside marker 37359. Display 21386 matches the prop. Binding and respawn follow the captured stations for quest 5705.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 45547,
+   "entity_type": 10,
+   "position": [
+    3507.9297,
+    -961.9668,
+    222.4606
+   ],
+   "rotation": [
+    -1.0718,
+    0.0,
+    0.0
+   ],
+   "area_id": 1249,
+   "display_info": 21386,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 5725,
+   "active_prop_id": 1624943,
+   "role": "activate",
+   "basis": "Critical Condition (objective 15716). Medical Station 45547 at the position and facing of Eastern map prop 1624943, one of the two PRP_MedicalStation_ImperiumMilitary_White_000 props inside marker 37359. Display 21386 matches the prop. Binding and respawn follow the captured stations for quest 5705.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 44777,
+   "entity_type": 10,
+   "position": [
+    -151.0,
+    -897.667,
+    -237.72
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4767,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70782 arrives here; the unit (Creature2 44777, a ship home to the departure's capital for faction 167 with an entry of its own, drawn and clickable from level 48; no row the captures do not use is described as transport there) stands 3 m from the arrival and takes the player where its own entry says. Placement a designed value.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 44777,
+   "entity_type": 10,
+   "position": [
+    5886.0,
+    -495.5,
+    -4950.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2086,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's ship home for the Exile, at Walker's Landing (WorldLocation2 36742, 42 m) (#309): where Jabbithole's users saw it, beside the landing of the ship from Thayd, 0.5 m under the stored height (cut toward zero); the archive has no rotation.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 44779,
+   "entity_type": 10,
+   "position": [
+    5346.0,
+    -495.5,
+    -4560.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2087,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's ship home for the Dominion, at Virtue's Landing (WorldLocation2 36743, 40 m) (#309): where Jabbithole's users saw it, beside the landing of the ship from Illium, 0.5 m under the stored height (cut toward zero); the archive has no rotation.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17376,
+   "entity_type": 0,
+   "position": [
+    4349.0,
+    -928.5,
+    -3353.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 20,
+   "display_info": 25987,
+   "outfit_info": 9481,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17376, 'Q4741 - Captured Grim Slave - Human Male') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4349 -3353 in this pen (y at the pen's captured units: -928.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17377,
+   "entity_type": 0,
+   "position": [
+    4351.0,
+    -928.5,
+    -3341.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 20,
+   "display_info": 25769,
+   "outfit_info": 9481,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17377, 'Q4741 - Captured Grim Slave - Human Female') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4351 -3341 in this pen (y at the pen's captured units: -928.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17378,
+   "entity_type": 0,
+   "position": [
+    4466.0,
+    -916.1,
+    -3341.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 25821,
+   "outfit_info": 9001,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17378, 'Q4741 - Captured Grim Slave - Granok Male') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4466 -3341 in this pen (y at the pen's captured units: -916.1). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17380,
+   "entity_type": 0,
+   "position": [
+    4466.0,
+    -916.1,
+    -3328.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 26838,
+   "outfit_info": 9000,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17380, 'Q4741 - Captured Grim Slave - Aurin Female') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4466 -3328 in this pen (y at the pen's captured units: -916.1). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17379,
+   "entity_type": 0,
+   "position": [
+    4519.0,
+    -919.5,
+    -3389.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 25865,
+   "outfit_info": 9001,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17379, 'Q4741 - Captured Grim Slave - Granok Female') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4519 -3389 in this pen (y at the pen's captured units: -919.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17376,
+   "entity_type": 0,
+   "position": [
+    4519.0,
+    -919.5,
+    -3394.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 25987,
+   "outfit_info": 9481,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17376, 'Q4741 - Captured Grim Slave - Human Male') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4519 -3394 in this pen (y at the pen's captured units: -919.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17381,
+   "entity_type": 0,
+   "position": [
+    4523.0,
+    -919.5,
+    -3385.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 21349,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17381, 'Q4741 - Captured Grim Slave - Grumpel Male') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4523 -3385 in this pen (y at the pen's captured units: -919.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 17377,
+   "entity_type": 0,
+   "position": [
+    4524.0,
+    -919.5,
+    -3393.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 715,
+   "display_info": 25769,
+   "outfit_info": 9481,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 4741,
+   "role": "scenery",
+   "basis": "Captured Grim Slave (Creature2 17377, 'Q4741 - Captured Grim Slave - Human Female') in the Grim Slave Pens of Breakout (4741), Grim Valley (GitHub #2161). No capture has the slaves; the Jabbithole archive's users saw 'Captured Grim Slave' (its creature 18896) at 4524 -3393 in this pen (y at the pen's captured units: -919.5). Which race stands at each sighting is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 33564,
+   "entity_type": 0,
+   "position": [
+    2795.0,
+    -881.1,
+    -2519.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 315,
+   "display_info": 21720,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7025,
+   "role": "scenery",
+   "basis": "Primal Life Energy of Sylvan Test of Heart (quest 7025, GitHub #1092): 'Jump through Primal Life Energy to collect it' (QuestObjective 12888, no unit named, marker WorldLocation2 25910, 10 m) and the quest text 'Yaenna must summon life essence'. Creature2 33564 'Q7025 Primal Life Anomaly - Celestion - Tract 2' (display group 24307 -> display 21720) has no spawn in any capture; retail summoned it from a server script the data does not carry. Invented by owner decision: four anomalies on the corners of a 10 m square about the marker, 1 m above it, never dying. The count, the spots and that they stay are guesses that need confirmation (footage or memory of where the energy appeared). How they are collected: BezgelorWorld.Quest.PrimalLifeEnergy: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 33564,
+   "entity_type": 0,
+   "position": [
+    2805.0,
+    -881.1,
+    -2519.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 315,
+   "display_info": 21720,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7025,
+   "role": "scenery",
+   "basis": "Primal Life Energy of Sylvan Test of Heart (quest 7025, GitHub #1092): 'Jump through Primal Life Energy to collect it' (QuestObjective 12888, no unit named, marker WorldLocation2 25910, 10 m) and the quest text 'Yaenna must summon life essence'. Creature2 33564 'Q7025 Primal Life Anomaly - Celestion - Tract 2' (display group 24307 -> display 21720) has no spawn in any capture; retail summoned it from a server script the data does not carry. Invented by owner decision: four anomalies on the corners of a 10 m square about the marker, 1 m above it, never dying. The count, the spots and that they stay are guesses that need confirmation (footage or memory of where the energy appeared). How they are collected: BezgelorWorld.Quest.PrimalLifeEnergy: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 33564,
+   "entity_type": 0,
+   "position": [
+    2795.0,
+    -881.1,
+    -2529.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 315,
+   "display_info": 21720,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7025,
+   "role": "scenery",
+   "basis": "Primal Life Energy of Sylvan Test of Heart (quest 7025, GitHub #1092): 'Jump through Primal Life Energy to collect it' (QuestObjective 12888, no unit named, marker WorldLocation2 25910, 10 m) and the quest text 'Yaenna must summon life essence'. Creature2 33564 'Q7025 Primal Life Anomaly - Celestion - Tract 2' (display group 24307 -> display 21720) has no spawn in any capture; retail summoned it from a server script the data does not carry. Invented by owner decision: four anomalies on the corners of a 10 m square about the marker, 1 m above it, never dying. The count, the spots and that they stay are guesses that need confirmation (footage or memory of where the energy appeared). How they are collected: BezgelorWorld.Quest.PrimalLifeEnergy: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 33564,
+   "entity_type": 0,
+   "position": [
+    2805.0,
+    -881.1,
+    -2529.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 315,
+   "display_info": 21720,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7025,
+   "role": "scenery",
+   "basis": "Primal Life Energy of Sylvan Test of Heart (quest 7025, GitHub #1092): 'Jump through Primal Life Energy to collect it' (QuestObjective 12888, no unit named, marker WorldLocation2 25910, 10 m) and the quest text 'Yaenna must summon life essence'. Creature2 33564 'Q7025 Primal Life Anomaly - Celestion - Tract 2' (display group 24307 -> display 21720) has no spawn in any capture; retail summoned it from a server script the data does not carry. Invented by owner decision: four anomalies on the corners of a 10 m square about the marker, 1 m above it, never dying. The count, the spots and that they stay are guesses that need confirmation (footage or memory of where the energy appeared). How they are collected: BezgelorWorld.Quest.PrimalLifeEnergy: guess",
+   "provenance": "guess"
   }
  ]
 }

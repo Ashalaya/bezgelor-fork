@@ -217,6 +217,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 883,
+      "creature_id": 6304,
+      "vendor_type": "reputation",
+      "affiliation_id": 7,
+      "name_text_id": 62186,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 25,
       "creature_id": 6456,
       "vendor_type": "weapons",
@@ -267,6 +276,15 @@
       "vendor_type": "arcane_weapons",
       "affiliation_id": 9,
       "name_text_id": 64323,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 884,
+      "creature_id": 6462,
+      "vendor_type": "reputation",
+      "affiliation_id": 77,
+      "name_text_id": 64324,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -937,6 +955,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 885,
+      "creature_id": 13386,
+      "vendor_type": "reputation",
+      "affiliation_id": 544,
+      "name_text_id": 120297,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 104,
       "creature_id": 15143,
       "vendor_type": "general_goods",
@@ -1095,6 +1122,24 @@
       "vendor_type": "general_goods",
       "affiliation_id": 14,
       "name_text_id": 160178,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 886,
+      "creature_id": 19540,
+      "vendor_type": "reputation",
+      "affiliation_id": 550,
+      "name_text_id": 169189,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 887,
+      "creature_id": 19559,
+      "vendor_type": "reputation",
+      "affiliation_id": 199,
+      "name_text_id": 169300,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -1320,6 +1365,15 @@
       "vendor_type": "quartermaster",
       "affiliation_id": 62,
       "name_text_id": 187920,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 888,
+      "creature_id": 22008,
+      "vendor_type": "reputation",
+      "affiliation_id": 199,
+      "name_text_id": 187923,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -1653,6 +1707,15 @@
       "vendor_type": "settler",
       "affiliation_id": 117,
       "name_text_id": 212249,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 889,
+      "creature_id": 25145,
+      "vendor_type": "reputation",
+      "affiliation_id": 333,
+      "name_text_id": 212267,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -2350,6 +2413,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 890,
+      "creature_id": 31110,
+      "vendor_type": "reputation",
+      "affiliation_id": 103,
+      "name_text_id": 269429,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 261,
       "creature_id": 31112,
       "vendor_type": "weapons",
@@ -3043,6 +3115,33 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 891,
+      "creature_id": 35429,
+      "vendor_type": "reputation",
+      "affiliation_id": 7,
+      "name_text_id": 316663,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 892,
+      "creature_id": 35431,
+      "vendor_type": "reputation",
+      "affiliation_id": 439,
+      "name_text_id": 316674,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 893,
+      "creature_id": 35432,
+      "vendor_type": "reputation",
+      "affiliation_id": 438,
+      "name_text_id": 316676,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 338,
       "creature_id": 35457,
       "vendor_type": "ellevar_rep",
@@ -3295,6 +3394,24 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 894,
+      "creature_id": 36391,
+      "vendor_type": "reputation",
+      "affiliation_id": 547,
+      "name_text_id": 329855,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 895,
+      "creature_id": 36392,
+      "vendor_type": "reputation",
+      "affiliation_id": 547,
+      "name_text_id": 329864,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 366,
       "creature_id": 36411,
       "vendor_type": "technologist_supplies",
@@ -3520,6 +3637,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 896,
+      "creature_id": 38265,
+      "vendor_type": "reputation",
+      "affiliation_id": 435,
+      "name_text_id": 351986,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 391,
       "creature_id": 38281,
       "vendor_type": "weapons",
@@ -3574,6 +3700,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 897,
+      "creature_id": 38287,
+      "vendor_type": "reputation",
+      "affiliation_id": 394,
+      "name_text_id": 352063,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 397,
       "creature_id": 38331,
       "vendor_type": "quartermaster",
@@ -3624,6 +3759,15 @@
       "vendor_type": "corporate",
       "affiliation_id": 236,
       "name_text_id": 352207,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 898,
+      "creature_id": 38337,
+      "vendor_type": "reputation",
+      "affiliation_id": 434,
+      "name_text_id": 352208,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -4834,6 +4978,42 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 899,
+      "creature_id": 45674,
+      "vendor_type": "reputation",
+      "affiliation_id": 436,
+      "name_text_id": 420748,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 900,
+      "creature_id": 45675,
+      "vendor_type": "reputation",
+      "affiliation_id": 437,
+      "name_text_id": 420750,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 901,
+      "creature_id": 45676,
+      "vendor_type": "reputation",
+      "affiliation_id": 433,
+      "name_text_id": 420752,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 902,
+      "creature_id": 45677,
+      "vendor_type": "reputation",
+      "affiliation_id": 432,
+      "name_text_id": 420753,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 537,
       "creature_id": 45703,
       "vendor_type": "general_goods",
@@ -4951,6 +5131,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 903,
+      "creature_id": 47036,
+      "vendor_type": "reputation",
+      "affiliation_id": 429,
+      "name_text_id": 430979,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 550,
       "creature_id": 47172,
       "vendor_type": "tradeskill_research",
@@ -5055,6 +5244,15 @@
       "vendor_type": "consumables",
       "affiliation_id": 157,
       "name_text_id": 441746,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 904,
+      "creature_id": 48672,
+      "vendor_type": "reputation",
+      "affiliation_id": 429,
+      "name_text_id": 442427,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -5437,6 +5635,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 905,
+      "creature_id": 53330,
+      "vendor_type": "reputation",
+      "affiliation_id": 547,
+      "name_text_id": 498118,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 604,
       "creature_id": 53335,
       "vendor_type": "amps",
@@ -5469,6 +5676,60 @@
       "vendor_type": "amps",
       "affiliation_id": 408,
       "name_text_id": 498255,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 906,
+      "creature_id": 53371,
+      "vendor_type": "reputation",
+      "affiliation_id": 409,
+      "name_text_id": 499100,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 907,
+      "creature_id": 53375,
+      "vendor_type": "reputation",
+      "affiliation_id": 409,
+      "name_text_id": 499181,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 908,
+      "creature_id": 53376,
+      "vendor_type": "reputation",
+      "affiliation_id": 409,
+      "name_text_id": 499183,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 909,
+      "creature_id": 53377,
+      "vendor_type": "reputation",
+      "affiliation_id": 409,
+      "name_text_id": 499185,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 910,
+      "creature_id": 53378,
+      "vendor_type": "reputation",
+      "affiliation_id": 409,
+      "name_text_id": 499187,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 911,
+      "creature_id": 53379,
+      "vendor_type": "reputation",
+      "affiliation_id": 409,
+      "name_text_id": 499188,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -5523,6 +5784,42 @@
       "vendor_type": "general_goods",
       "affiliation_id": 14,
       "name_text_id": 514717,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 912,
+      "creature_id": 54573,
+      "vendor_type": "reputation",
+      "affiliation_id": 412,
+      "name_text_id": 520827,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 913,
+      "creature_id": 54575,
+      "vendor_type": "reputation",
+      "affiliation_id": 412,
+      "name_text_id": 520829,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 914,
+      "creature_id": 54576,
+      "vendor_type": "reputation",
+      "affiliation_id": 413,
+      "name_text_id": 520832,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 915,
+      "creature_id": 54577,
+      "vendor_type": "reputation",
+      "affiliation_id": 413,
+      "name_text_id": 520839,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -5653,6 +5950,42 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 916,
+      "creature_id": 54704,
+      "vendor_type": "reputation",
+      "affiliation_id": 433,
+      "name_text_id": 523979,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 917,
+      "creature_id": 54708,
+      "vendor_type": "reputation",
+      "affiliation_id": 432,
+      "name_text_id": 523996,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 918,
+      "creature_id": 54709,
+      "vendor_type": "reputation",
+      "affiliation_id": 436,
+      "name_text_id": 524008,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 919,
+      "creature_id": 54710,
+      "vendor_type": "reputation",
+      "affiliation_id": 437,
+      "name_text_id": 524018,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 628,
       "creature_id": 54714,
       "vendor_type": "pvp_leveling",
@@ -5725,6 +6058,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 920,
+      "creature_id": 56122,
+      "vendor_type": "reputation",
+      "affiliation_id": 394,
+      "name_text_id": 528624,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 636,
       "creature_id": 56657,
       "vendor_type": "general_goods",
@@ -5734,11 +6076,56 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 921,
+      "creature_id": 56664,
+      "vendor_type": "reputation",
+      "affiliation_id": 481,
+      "name_text_id": 535815,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 922,
+      "creature_id": 56666,
+      "vendor_type": "reputation",
+      "affiliation_id": 481,
+      "name_text_id": 535827,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 637,
       "creature_id": 56676,
       "vendor_type": "general_goods",
       "affiliation_id": 14,
       "name_text_id": 535851,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 923,
+      "creature_id": 56677,
+      "vendor_type": "reputation",
+      "affiliation_id": 480,
+      "name_text_id": 535865,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 924,
+      "creature_id": 56684,
+      "vendor_type": "reputation",
+      "affiliation_id": 428,
+      "name_text_id": 535913,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 925,
+      "creature_id": 56690,
+      "vendor_type": "reputation",
+      "affiliation_id": 480,
+      "name_text_id": 535930,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -5793,6 +6180,15 @@
       "vendor_type": "consumables",
       "affiliation_id": 157,
       "name_text_id": 537307,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 926,
+      "creature_id": 56787,
+      "vendor_type": "reputation",
+      "affiliation_id": 487,
+      "name_text_id": 537309,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -5856,6 +6252,15 @@
       "vendor_type": "general_goods",
       "affiliation_id": 14,
       "name_text_id": 537316,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 927,
+      "creature_id": 56796,
+      "vendor_type": "reputation",
+      "affiliation_id": 488,
+      "name_text_id": 537318,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -6238,6 +6643,51 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 928,
+      "creature_id": 58907,
+      "vendor_type": "reputation",
+      "affiliation_id": 441,
+      "name_text_id": 559434,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 929,
+      "creature_id": 58909,
+      "vendor_type": "reputation",
+      "affiliation_id": 443,
+      "name_text_id": 559451,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 930,
+      "creature_id": 58911,
+      "vendor_type": "reputation",
+      "affiliation_id": 441,
+      "name_text_id": 559453,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 931,
+      "creature_id": 58915,
+      "vendor_type": "reputation",
+      "affiliation_id": 441,
+      "name_text_id": 559464,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 932,
+      "creature_id": 58916,
+      "vendor_type": "reputation",
+      "affiliation_id": 443,
+      "name_text_id": 559465,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 693,
       "creature_id": 59250,
       "vendor_type": "guild_bank",
@@ -6427,6 +6877,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 933,
+      "creature_id": 59614,
+      "vendor_type": "reputation",
+      "affiliation_id": 434,
+      "name_text_id": 568582,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 714,
       "creature_id": 59616,
       "vendor_type": "armor",
@@ -6522,6 +6981,15 @@
       "vendor_type": "weapons",
       "affiliation_id": 4,
       "name_text_id": 570864,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 934,
+      "creature_id": 59880,
+      "vendor_type": "reputation",
+      "affiliation_id": 394,
+      "name_text_id": 570878,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -6648,6 +7116,15 @@
       "vendor_type": "settler",
       "affiliation_id": 117,
       "name_text_id": 572398,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 935,
+      "creature_id": 62799,
+      "vendor_type": "reputation",
+      "affiliation_id": 491,
+      "name_text_id": 587006,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -7084,6 +7561,24 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 936,
+      "creature_id": 69849,
+      "vendor_type": "reputation",
+      "affiliation_id": 103,
+      "name_text_id": 654900,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 937,
+      "creature_id": 69852,
+      "vendor_type": "reputation",
+      "affiliation_id": 103,
+      "name_text_id": 654908,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 787,
       "creature_id": 69997,
       "vendor_type": "advanced_gear",
@@ -7197,6 +7692,15 @@
       "vendor_type": "harvest",
       "affiliation_id": 534,
       "name_text_id": 677667,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 938,
+      "creature_id": 70217,
+      "vendor_type": "reputation",
+      "affiliation_id": 409,
+      "name_text_id": 678373,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -7561,6 +8065,15 @@
       "sell_price_multiplier": 0.25
     },
     {
+      "id": 939,
+      "creature_id": 71454,
+      "vendor_type": "reputation",
+      "affiliation_id": 564,
+      "name_text_id": 695600,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
       "id": 840,
       "creature_id": 71501,
       "vendor_type": "stylist",
@@ -7602,6 +8115,15 @@
       "vendor_type": "quartermaster",
       "affiliation_id": 62,
       "name_text_id": 696459,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 940,
+      "creature_id": 71507,
+      "vendor_type": "reputation",
+      "affiliation_id": 565,
+      "name_text_id": 696461,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },
@@ -7926,6 +8448,15 @@
       "vendor_type": "shiny",
       "affiliation_id": 607,
       "name_text_id": 761465,
+      "buy_price_multiplier": 1.0,
+      "sell_price_multiplier": 0.25
+    },
+    {
+      "id": 941,
+      "creature_id": 75426,
+      "vendor_type": "reputation",
+      "affiliation_id": 609,
+      "name_text_id": 762193,
       "buy_price_multiplier": 1.0,
       "sell_price_multiplier": 0.25
     },

@@ -54,7 +54,7 @@ defmodule BezgelorProtocol.Packets.World.Group do
   def write_character(writer, c) do
     writer =
       writer
-      |> PacketWriter.write_wide_string(Map.get(c, :name, ""))
+      |> PacketWriter.write_character_name(Map.get(c, :name, ""))
       |> PacketWriter.write_bits(Map.get(c, :faction, 0), 14)
       |> PacketWriter.write_bits(Map.get(c, :race, 0), 14)
       |> PacketWriter.write_bits(Map.get(c, :class, 0), 14)
@@ -149,7 +149,7 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupInviteResult do
     {:ok,
      writer
      |> PacketWriter.write_uint64(p.group_id)
-     |> PacketWriter.write_wide_string(p.name)
+     |> PacketWriter.write_character_name(p.name)
      |> PacketWriter.write_bits(p.result, 5)}
   end
 end
@@ -690,7 +690,7 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupReferral do
      writer
      |> PacketWriter.write_uint64(p.group_id)
      |> Group.write_identity(p.invitee)
-     |> PacketWriter.write_wide_string(p.name)}
+     |> PacketWriter.write_character_name(p.name)}
   end
 end
 
@@ -727,7 +727,7 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupRequestJoinResult do
     {:ok,
      writer
      |> PacketWriter.write_uint64(p.group_id)
-     |> PacketWriter.write_wide_string(p.name)
+     |> PacketWriter.write_character_name(p.name)
      |> PacketWriter.write_bits(p.result, 5)
      |> PacketWriter.write_bits(Group.bit(p.is_join), 1)}
   end

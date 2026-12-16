@@ -97,17 +97,66 @@ defmodule BezgelorWorld.Social.ChatServicesTest do
       assert [%ServerChatAccept{}] = whisper(a, String.upcase(b.name), "x")
     end
 
-    test "to an offline player, an unknown name, yourself or the other faction: whisper fail", %{a: a, b: b} do
-      offline = create_character("Delta")
+    test "across factions, both ways: the recipient gets the line and can reply", %{a: a} do
       enemy = create_character("Enemy", %{race: 4, faction_id: 167})
       login(enemy, :e)
+      packets(:e)
+      assert record(enemy).faction != record(a).faction
 
-      for name <- [offline.name, "Nobodyatall", a.name, enemy.name] do
+      assert [%ServerChatAccept{sender_name: name}] = whisper(a, enemy.name, "well met")
+      assert name == enemy.name
+
+      assert expect(:e, :server_chat) ==
+               encode(%ServerChat{channel_type: 6, from_realm_id: 1, from_id: a.id, from_name: a.name, text: "well met"})
+
+      assert [%ServerChatAccept{sender_name: back}] = whisper(enemy, a.name, "and you")
+      assert back == a.name
+
+      assert expect(:a, :server_chat) ==
+               encode(%ServerChat{channel_type: 6, from_realm_id: 1, from_id: enemy.id, from_name: enemy.name, text: "and you"})
+    end
+
+    test "across factions the other limits still hold: ignore, invisible, offline", %{a: a} do
+      enemy = create_character("Enemy", %{race: 4, faction_id: 167})
+      login(enemy, :e)
+      Friends.add_by_name(enemy.id, a.name, "", 1, nil)
+      settle()
+      packets(:e)
+
+      assert [%ServerChatAccept{}] = whisper(a, enemy.name, "unheard")
+      assert packets(:e) == []
+
+      Friends.set_presence(enemy.id, 3)
+      settle()
+      assert [%P.WhisperFail{}] = whisper(a, enemy.name, "x")
+    end
+
+    test "to an offline player, an unknown name or yourself: whisper fail", %{a: a, b: b} do
+      offline = create_character("Delta")
+
+      for name <- [offline.name, "Nobodyatall", a.name] do
         assert [%P.WhisperFail{recipient: ^name, chat_message_id: 7, account_whisper: false}] = whisper(a, name, "x")
       end
 
       assert packets(:b) == []
       _ = b
+    end
+
+    test "a failed whisper is logged at info with its reason and the names, so it can be counted", %{a: a} do
+      offline = create_character("Delta")
+      # The test config logs warnings and above only.
+      previous = Logger.level()
+      Logger.configure(level: :info)
+      on_exit(fn -> Logger.configure(level: previous) end)
+
+      log =
+        ExUnit.CaptureLog.capture_log([level: :info], fn ->
+          assert [%P.WhisperFail{}] = whisper(a, offline.name, "x")
+          assert [%P.WhisperFail{}] = whisper(a, a.name, "x")
+        end)
+
+      assert log =~ "[Whisper] failed reason=offline from=#{a.name} to=#{offline.name}"
+      assert log =~ "[Whisper] failed reason=self from=#{a.name} to=#{a.name}"
     end
 
     test "a player who ignores the sender receives nothing, the sender sees nothing different", %{a: a, b: b} do

@@ -27,6 +27,10 @@ import sys
 
 SKIP_TYPES = {11}
 
+# The door units bound to the door props they stand on (ActivePropId), by spawn id (issue 1575).
+from expedition_door_props import EFTE_BINDINGS, efte_basis  # noqa: E402
+BINDINGS = {3404: (EFTE_BINDINGS, efte_basis)}
+
 
 def parse(sql_path):
     sql = open(sql_path).read()
@@ -91,6 +95,10 @@ def main(sql_path, doc_path):
         }
         if e['script']:
             spawn['npc_script'] = e['script']
+        bindings, basis = BINDINGS.get(doc.get('world_id'), ({}, None))
+        if spawn['id'] in bindings:
+            spawn['active_prop_id'] = bindings[spawn['id']]
+            spawn['basis'] += basis(spawn['id'])
         spawns.append(spawn)
     doc['spawns'] = spawns
     doc['spawn_source'] = 'instance'
