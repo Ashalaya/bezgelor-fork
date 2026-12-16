@@ -5769,6 +5769,37 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     arriving ("Arrival grace") does not start one that way. The Exile Defender's run ahead of the player is not done.
   Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.QuestHoldouts` (the start),
   `Scripts.PathHoldout` (the run). Status: designed (the last list), the rest from the client and the recordings.
+- **Quest holdout "Gallow's Departed" (2026-12-16, #1513):** the memorial of 4023 (step 5281, event 92, marker
+  WorldLocation2 13150) runs as the quest holdouts above, with attackers who run in from far off, a wave that comes
+  after its announcement, and the speeches of the memorial.
+  - From the client: the kind, the first wave's delay (3 s), the time between waves (40 s), the limit (180 s), the
+    attackers' rows ("Q4023 Holdout"): reference.
+  - From the recording ([Menelamdir, 2018](https://www.youtube.com/watch?v=NtYtp_dlICg&t=1865), 31:05 to 32:25, read
+    at 4 to 12 frames a second): talking to Chronicler Holt (17748) starts it; a Throg Pounder and two Carvers, then a
+    Gunner and two Carvers, then a Breaker and two Carvers; the next wave 5 s after a wave is dead, twice; the third
+    wave's attackers 5 s after "Incoming!"; Holt's two lines before, 4 to 4.5 s apart, and two after, 8 s apart, and
+    four bubbles of the mourners; in the fight the mourners cower, weep or kneel (4 s after the first wave they are on
+    screen again) and stand up 5 to 12 s after the victory; no marker over Holt while it runs: reference.
+  - The mourners' poses are the client's own pose spells that look like the recording's: Cower Pose 38184 (17750,
+    17751), Cry Pose 38181 (17752, 17754), Cry Kneeling Pose 38182 (17753): derived. The server has to send them:
+    Creature2 has a cower as their animation (5555) under prerequisite 6522, type 126, which the client always reads as
+    false (WildStar64.exe 0x1404a3dae, 0x140001ba0), and it plays the other animation of four of them over an emote.
+    When 17752 stands up is ours: another mourner hides it.
+  - The four points the attackers come from, 28 to 39 m from the coffin, are read off the recording's minimap (0.97
+    pixels a metre, from four captured units shown on it), to 2 m, the southwest one to 5 m: derived. They stand on the
+    terrain there.
+  - Designed: that Holt greets when a player on the step comes within 20 m of the coffin (looked for every 2 s, at most
+    once in 10 s whoever comes, not while the holdout runs); that the mourners take their poses with the first wave and
+    stand up after a defeat as after a victory; that the mourners' lines go by the clock of the wave they were heard in;
+    that a lost holdout waits for Holt to be talked to again.
+  - Designed, for every quest holdout: that the unit it is started with is shown as in use to its players while it runs
+    (ServerUnitInUse; the charge of "Ravenous Dusk" too, for those who still have it in view).
+  Where: as above. Status: designed (the last two points and when 17752 stands
+  up), the rest from the client and the recording.
+- **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
+  row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
+  client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
+  concerns the Soldier missions 1336, 1536, 1604 and 2279. Where: `Path.Holdout.wave_number/2`. Status: reference.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:

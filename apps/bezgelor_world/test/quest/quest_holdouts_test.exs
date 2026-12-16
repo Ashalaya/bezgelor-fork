@@ -3,12 +3,16 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   Quest steps that are a holdout (`BezgelorData.QuestHoldouts`, `BezgelorWorld.Scripts.QuestHoldouts`): "Defend the
   Gate" (4954, Galeras, #1294) and "Ravenous Dusk" (6900, Celestion, #1332). Their CompleteEvent step was read as
   naming a public event the server does not run, so its marker did it and no enemy came. Recordings show a holdout:
-  three waves, the holdout window, and the step done when the last wave is dead.
+  three waves, the holdout window, and the step done when the last wave is dead. "Gallow's Departed" (4023, Algoroc,
+  #1513) adds attackers who run in from points of their own, a wave that comes a while after it is announced, and
+  what the mourners say.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.ServerPathSoldierHoldOutNextWave
+  alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Zone.{CreatureCombat, PlayerQuests}
@@ -18,12 +22,21 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @dusk 6900
   @dusk_step 12_928
   @charge 32_826
+  @memorial 4023
+  @memorial_step 5281
 
   @soldier 19_174
   @cadet 19_694
   @ghoul 33_741
   @wight 33_742
   @malignant 33_743
+  @carver 17_974
+  @pounder 17_975
+  @breaker 17_976
+  @gunner 17_977
+  # Chronicler Holt, who speaks at the memorial, and the mourners
+  @holt 17_748
+  @citizens [17_750, 17_751, 17_752, 17_753, 17_754]
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -43,6 +56,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   describe "the data" do
     test "each record is a quest's step of type 25 whose event is a holdout with that many waves" do
       assert Enum.map(QuestHoldouts.all(), & &1.objective_id) |> Enum.sort() == [
+               @memorial_step,
                @gate_step,
                @dusk_step
              ]
@@ -55,7 +69,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         waves =
           for w <- Store.list(:path_soldier_event_waves), w.pathSoldierEventId == event, do: w
 
-        assert length(waves) == length(h.waves), h.name
+        # (event 92 has each of its three waves three times over: the client counts an index once)
+        assert waves |> Enum.map(& &1.waveIndex) |> Enum.uniq() |> length() == length(h.waves),
+               h.name
+
         assert h.provenance in ["reference", "derived", "guess"] and h.basis != ""
       end
     end
@@ -735,6 +752,333 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  describe "Gallow's Departed" do
+    setup :zone
+
+    # The recording (Menelamdir, part 9, from 31:30) starts it by talking to Chronicler Holt. The marker, at the coffin
+    # 6 m from him, did the step (reports 1738, 2218).
+    test "standing at the coffin neither does the step nor starts it; talking to Holt does, and three waves come",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.05)
+      guid = mourner(zone, id)
+      Process.sleep(3_000)
+      assert objectives(id, @memorial) == [0]
+      refute_received {:sent, :server_path_soldier_holdout_status, _, _}
+
+      talk_to_holt(zone, guid)
+      stop_clock(zone)
+
+      assert %{event: 92, mode: 2, wave: 0xFFFFFFFF} =
+               status(await_packet(:server_path_soldier_holdout_status, @patience))
+
+      for {index, expected} <- [
+            {1, %{@carver => 2, @pounder => 1}},
+            {2, %{@gunner => 1, @carver => 2}},
+            {3, %{@breaker => 1, @carver => 2}}
+          ] do
+        # (the event's waves are numbered 1, 2, 3: the client counts the numbers up to the one sent, 0x140616cf0)
+        assert next_wave() == {92, index}
+        units = throgs(zone, 3)
+        assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
+        assert objectives(id, @memorial) == [0], "wave #{index}"
+        kill(zone, units, guid)
+      end
+
+      assert ending() == {92, @success}
+      assert eventually(fn -> objectives(id, @memorial) == [1] end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "the attackers run in from far off, each wave from three of the same four points", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.05)
+      guid = mourner(zone, id)
+      talk_to_holt(zone, guid)
+      stop_clock(zone)
+      {mx, _, mz} = QuestHoldouts.get(@memorial_step).position
+
+      for expected <- [
+            [{@carver, :north}, {@carver, :south}, {@pounder, :southeast}],
+            [{@gunner, :north}, {@carver, :south}, {@carver, :southwest}],
+            [{@breaker, :north}, {@carver, :south}, {@carver, :southeast}]
+          ] do
+        _ = next_wave()
+        units = throgs(zone, 3)
+
+        from =
+          for u <- units, {x, _, z} = u.spawn_position do
+            assert :math.sqrt((x - mx) ** 2 + (z - mz) ** 2) > 25.0
+
+            side =
+              cond do
+                z < mz - 25 -> :north
+                z > mz + 25 -> :south
+                x > mx -> :southeast
+                true -> :southwest
+              end
+
+            {u.entity.creature_id, side}
+          end
+
+        assert Enum.sort(from) == Enum.sort(expected)
+        kill(zone, units, guid)
+      end
+    end
+
+    test "the last wave's attackers come 5 s after it is announced, and it is not won before they are dead",
+         %{
+           id: id,
+           zone: zone
+         } do
+      assert Holdout.wave_delay_ms(QuestHoldouts.get(@memorial_step), 2) == 5_000
+      scale_time(0.2)
+      guid = mourner(zone, id)
+      talk_to_holt(zone, guid)
+      assert next_wave() == {92, 1}
+      kill(zone, throgs(zone, 3), guid)
+      assert next_wave() == {92, 2}
+      left = throgs(zone, 3)
+      # The second wave outlives the clock's 40 s (8 s here) and dies once the third is announced.
+      assert next_wave() == {92, 3}
+      kill(zone, left, guid)
+      refute_receive {:sent, :server_path_soldier_holdout_end, _, _}, 500
+      units = throgs(zone, 3)
+      log = Instance.scripts(zone, :log)
+
+      announced =
+        Enum.find(
+          log,
+          &match?({:packet, _, %ServerPathSoldierHoldOutNextWave{wave_index: 3}}, &1.action)
+        )
+
+      came = Enum.find(log, &match?({:spawn, @breaker, _, _}, &1.action))
+      # (1 s here; a busy zone can be late with it)
+      assert (came.at - announced.at) in 950..4_000
+      kill(zone, units, guid)
+      assert ending() == {92, @success}
+    end
+
+    test "Holt speaks to a player who comes up, the mourners cry out, and Holt goes on after the victory",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.05)
+      guid = mourner(zone, id)
+      assert_action(zone, {:say, {:creature_id, @holt}, {:text_id, 184_251}}, @patience)
+      assert_action(zone, {:say, {:creature_id, @holt}, {:text_id, 194_356}}, @patience)
+      refute said?(zone, 174_737)
+
+      talk_to_holt(zone, guid)
+      stop_clock(zone)
+      # (a bubble only: the recording's chat does not have them)
+      assert eventually(fn -> cried?(zone, 174_760) end, @patience)
+      assert eventually(fn -> cried?(zone, 174_761) end, @patience)
+      assert eventually(fn -> cried?(zone, 174_762) end, @patience)
+
+      for _ <- 1..3 do
+        _ = next_wave()
+        kill(zone, throgs(zone, 3), guid)
+      end
+
+      assert ending() == {92, @success}
+      assert eventually(fn -> cried?(zone, 193_028) end, @patience)
+      assert_action(zone, {:say, {:creature_id, @holt}, {:text_id, 174_737}}, @patience)
+      assert_action(zone, {:say, {:creature_id, @holt}, {:text_id, 193_103}}, @patience)
+    end
+
+    test "Holt has nothing to say to a player without the step, nor while it is fought", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.05)
+      save(id, @memorial, 2, [1])
+
+      enter(zone, connection(),
+        id: id,
+        position: coffin(),
+        character: [level: 10],
+        health: 5_000_000
+      )
+
+      Process.sleep(2_500)
+      refute said?(zone, 184_251)
+
+      first = id + 1
+      on_exit(fn -> MemoryStore.reset(first) end)
+      guid = mourner(zone, first, {4051.0, -1054.0, -3890.0})
+      talk_to_holt(zone, guid)
+      run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
+      # (its time limit is 9 s here, and a slow machine can need as long to get this far)
+      hold_timers(zone, run.id)
+      Instance.player_moved(zone, guid, coffin(), nil)
+      assert eventually(fn -> noticed(zone) == [guid] end, @patience)
+      Process.sleep(500)
+      assert script(zone, "PathHoldout")
+      refute said?(zone, 184_251)
+    end
+
+    test "a player who comes up while it is fought is not greeted once it is over", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.5)
+      guid = mourner(zone, id, {4051.0, -1054.0, -3890.0})
+      talk_to_holt(zone, guid)
+      run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
+      Instance.player_moved(zone, guid, coffin(), nil)
+      assert eventually(fn -> noticed(zone) == [guid] end, @patience)
+      Instance.scripts(zone, {:trigger, run.id, :on_signal, [:cancel, nil]})
+      assert eventually(fn -> script(zone, "PathHoldout") == nil end, @patience)
+      # (the second line of a greeting is due 2.1 s after it)
+      Process.sleep(2_600)
+      refute said?(zone, 184_251)
+      refute said?(zone, 194_356)
+    end
+
+    test "a greeting stops when the holdout starts", %{id: id, zone: zone} do
+      guid = mourner(zone, id)
+      assert_action(zone, {:say, {:creature_id, @holt}, {:text_id, 184_251}}, @patience)
+      talk_to_holt(zone, guid)
+      assert eventually(fn -> script(zone, "PathHoldout") end, @patience)
+      # (its second line is due 4.25 s after the first)
+      Process.sleep(4_600)
+      assert script(zone, "PathHoldout")
+      refute said?(zone, 194_356)
+    end
+
+    test "Holt greets once when players come up one after another", %{id: id, zone: zone} do
+      first = mourner(zone, id)
+      assert_action(zone, {:say, {:creature_id, @holt}, {:text_id, 184_251}}, @patience)
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+      second = mourner(zone, other)
+
+      assert eventually(
+               fn -> Enum.sort(noticed(zone)) == Enum.sort([first, second]) end,
+               @patience
+             )
+
+      Process.sleep(300)
+      assert Enum.count(actions(zone), &match?({_, {:say, _, {_, 184_251}}}, &1)) == 1
+    end
+
+    # The town's bank (a Personal Depositron at this place) is 22 m from where the northern attacker comes in, the
+    # coffin 33 m.
+    test "the attackers come for who takes part, not for somebody nearer to where they come in",
+         %{id: id, zone: zone} do
+      guid = mourner(zone, id)
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+
+      enter(zone, connection(),
+        id: other,
+        position: {4068.3, -1051.8, -3949.5},
+        character: [level: 10],
+        health: 5_000_000
+      )
+
+      talk_to_holt(zone, guid)
+      assert next_wave() == {92, 1}
+      assert for(c <- throgs(zone, 3), uniq: true, do: c.ai.target_guid) == [guid]
+    end
+
+    # The client never plays the mourners' own cower (Creature2 animation 5555): its prerequisite, type 126, is always
+    # false there (0x1404a3dae -> 0x140001ba0), and an emote does not show over the animation four of them have instead.
+    # The recording's mourners do not cower before the fight.
+    test "the mourners cower and weep from the first wave on, and stand up one after another once it is over",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.2)
+      guid = mourner(zone, id)
+      assert cowering(zone) == []
+      talk_to_holt(zone, guid)
+      stop_clock(zone, 3_000)
+      assert next_wave() == {92, 1}
+      assert eventually(fn -> cowering(zone) == @citizens end, @patience)
+      # (nobody before the wave is announced)
+      log = actions(zone)
+
+      announced =
+        Enum.find_index(log, &match?({_, {:packet, _, %ServerPathSoldierHoldOutNextWave{}}}, &1))
+
+      first = Enum.find_index(log, &match?({_, {:apply_aura, {:creature_id, _}, _}}, &1))
+      assert announced < first
+      assert eventually(fn -> posed(zone) == @citizens end, @patience)
+      kill(zone, throgs(zone, 3), guid)
+
+      for _ <- 2..3 do
+        _ = next_wave()
+        kill(zone, throgs(zone, 3), guid)
+      end
+
+      assert risen(zone) == []
+      assert ending() == {92, @success}
+      assert eventually(fn -> Enum.sort(risen(zone)) == @citizens end, @patience)
+      assert List.last(risen(zone)) == 17_753
+      assert eventually(fn -> posed(zone) == [] end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "Holt cannot be used while it runs, and can again once it is lost", %{id: id, zone: zone} do
+      scale_time(0.05)
+      guid = mourner(zone, id)
+      [holt] = creatures_of(zone, @holt, coffin(), 15.0)
+      talk_to_holt(zone, guid)
+      stop_clock(zone)
+      assert in_use() == {holt.entity.guid, 1}
+      assert next_wave() == {92, 1}
+      assert eventually(fn -> posed(zone) == @citizens end, @patience)
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert in_use() == {holt.entity.guid, 0}
+      # (the mourners stand up after a defeat too)
+      assert eventually(fn -> posed(zone) == [] end, @patience)
+    end
+
+    test "Holt is in use for a player who joins, and free for one who goes away", %{
+      id: id,
+      zone: zone
+    } do
+      guid = mourner(zone, id)
+      [holt] = creatures_of(zone, @holt, coffin(), 15.0)
+      talk_to_holt(zone, guid)
+      assert in_use() == {holt.entity.guid, 1}
+      test = self()
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+      relay = spawn_link(fn -> relay(test) end)
+      second = mourner(zone, other, coffin(), connection(relay))
+      assert_receive {:other, {:sent, :server_unit_in_use, joined, _}}, @patience
+      assert in_use_of(joined) == {holt.entity.guid, 1}
+      Instance.player_moved(zone, second, {4051.0, -1054.0, -3820.0}, nil)
+      assert_receive {:other, {:sent, :server_unit_in_use, away, _}}, @patience
+      assert in_use_of(away) == {holt.entity.guid, 0}
+    end
+
+    test "a lost one waits for Holt to be talked to again", %{id: id, zone: zone} do
+      scale_time(0.05)
+      guid = mourner(zone, id)
+      talk_to_holt(zone, guid)
+      stop_clock(zone)
+      assert next_wave() == {92, 1}
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {92, @fail_death}
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      refute_receive {:sent, :server_path_soldier_hold_out_next_wave, _, _}, 3_500
+      # (nobody thanks for a defence that was lost)
+      refute said?(zone, 174_737)
+      talk_to_holt(zone, guid)
+      assert next_wave() == {92, 1}
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
 
   # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
@@ -784,6 +1128,84 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           do: c.ai.target_guid
 
     {BezgelorWorld.Zone.PlayerAuras.aggro_immune?(state.player_info[guid]), targets}
+  end
+
+  defp coffin, do: QuestHoldouts.get(@memorial_step).position
+
+  # Who `QuestHoldouts` saw at the memorial at its last check.
+  defp noticed(zone), do: Map.get(script_state(zone, "QuestHoldouts").near, @memorial_step, [])
+
+  defp mourner(zone, id, position \\ nil, conn \\ connection()) do
+    save(id, @memorial, 1, [0])
+
+    enter(zone, conn,
+      id: id,
+      position: position || coffin(),
+      character: [level: 10],
+      health: 5_000_000
+    )
+  end
+
+  defp talk_to_holt(zone, guid) do
+    [holt] = creatures_of(zone, @holt, coffin(), 15.0)
+    Instance.activate_unit(zone, guid, holt.entity.guid)
+  end
+
+  # The living attackers of the memorial, once all `count` are there.
+  defp throgs(zone, count) do
+    ids = [@carver, @pounder, @breaker, @gunner]
+
+    assert eventually(fn -> length(alive(zone, ids, coffin())) == count end, @patience),
+           "#{length(alive(zone, ids, coffin()))} of #{count}"
+
+    alive(zone, ids, coffin())
+  end
+
+  # The people given a pose spell, and those it was taken off again, in that order.
+  defp cowering(zone),
+    do:
+      Enum.sort(
+        for {_, {:apply_aura, {:creature_id, who}, _spell}} <- actions(zone), uniq: true, do: who
+      )
+
+  # The mourners who have a pose's aura.
+  defp posed(zone) do
+    poses = for {who, spell, _ms} <- QuestHoldouts.get(@memorial_step).poses, do: {who, spell}
+
+    Enum.sort(
+      for {who, spell} <- poses,
+          c <- creatures_of(zone, who, coffin(), 15.0),
+          Enum.any?(Map.get(c, :auras, %{}), fn {_, aura} -> aura.spell4_id == spell end),
+          do: who
+    )
+  end
+
+  defp risen(zone),
+    do:
+      for(
+        {_, {:remove_aura, {:creature_id, who}, _, :any}} <- actions(zone),
+        uniq: true,
+        do: who
+      )
+
+  defp in_use(timeout \\ @patience), do: in_use_of(await_packet(:server_unit_in_use, timeout))
+
+  defp in_use_of(data) do
+    r = PacketReader.new(data)
+    {:ok, unit, r} = PacketReader.read_bits(r, 32)
+    {:ok, in_use, _} = PacketReader.read_bits(r, 1)
+    {unit, in_use}
+  end
+
+  defp said?(zone, text_id),
+    do: Enum.any?(actions(zone), fn {_, action} -> match?({:say, _, {_, ^text_id}}, action) end)
+
+  # A mourner's speech bubble.
+  defp cried?(zone, text_id) do
+    Enum.any?(actions(zone), fn
+      {_, {:say, {:creature_id, who}, {:line, ^text_id}}} -> who in @citizens
+      _ -> false
+    end)
   end
 
   defp zone(_context) do

@@ -20,12 +20,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
       dropped the quest, and a win does the step for each;
     * the plan's ring lies on the ground and its lines are said while it runs;
-    * its attackers are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player
-      of the zone), and can be sent again when they have nobody left to fight;
-    * they chase up to 80 m from where their fight began, not the default 40 m;
+    * its attackers can come from points of their own, and a while after their wave is announced;
+    * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
+      zone), and can be sent again when they have nobody left to fight;
+    * the people its plan names take their poses (they cower, weep) at the first wave;
+    * the unit that started it is shown as in use to its players: the client offers it no more while it runs;
+    * its attackers chase up to 80 m from where their fight began, not the default 40 m;
     * the status before the first wave names no wave (`wave_index/1`);
     * the dead attackers stay as corpses when it ends;
-    * the map's scripts are told of the end (`{:quest_holdout_ended, objective_id}`).
+    * the map's scripts are told of the end and its reason (`{:quest_holdout_ended, objective_id}`).
   """
   use BezgelorWorld.Script, name: "PathHoldout"
 
@@ -35,7 +38,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     ServerPathSoldierHoldoutDeath,
     ServerPathSoldierHoldoutEnd,
     ServerPathSoldierHoldOutNextWave,
-    ServerPathSoldierHoldoutStatus
+    ServerPathSoldierHoldoutStatus,
+    ServerUnitInUse
   }
 
   alias BezgelorWorld.CreatureProperties
@@ -61,6 +65,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       started_at: now,
       wave_at: now,
       next_wave_at: now + Holdout.initial_delay_ms(plan),
+      # (a wave was announced whose attackers are still to come)
+      coming: false,
+      starter: starter(plan, position, ctx),
       mode: :initial_delay,
       done: false
     }
@@ -88,36 +95,72 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       defend ++
         scene(plan, position) ++
         [{:timer, :wave, Holdout.initial_delay_ms(plan)}, {:timer, :area, @area_check_ms}] ++
-        limit ++ status(state, ctx)
+        limit ++ status(state, ctx) ++ starter_in_use(state, state.participants, true)
 
     {actions, state}
   end
 
-  # A quest holdout's ring on the ground and its lines.
-  defp scene(%{ring: ring, lines: lines}, position) do
+  # The units at its place a quest's holdout can be started with.
+  defp starter(%{start: {:use, creature_id}}, position, ctx) do
+    for unit <- Context.creatures(ctx, creature_id),
+        Context.distance(unit.position, position) <= Holdout.join_range(),
+        do: unit.guid
+  end
+
+  defp starter(_plan, _position, _ctx), do: []
+
+  # Shown as in use to `players`, or free again: the client draws no marker over a unit in use and offers no use of it.
+  # The recording of "Gallow's Departed" shows Chronicler Holt so while it runs.
+  defp starter_in_use(s, players, in_use?) do
+    for unit <- Map.get(s, :starter, []),
+        player <- players,
+        do: {:packet, player, %ServerUnitInUse{unit_id: unit, in_use: in_use?}}
+  end
+
+  # A pose is a spell's, not an emote: the client plays a Creature2 row's own animation over an emote, and four of the
+  # five mourners of "Gallow's Departed" have one.
+  defp poses(%{plan: %{poses: poses}, wave: 0}),
+    do: for({creature, spell, _ms} <- poses, do: {:apply_aura, {:creature_id, creature}, spell})
+
+  defp poses(_s), do: []
+
+  # A quest holdout's ring on the ground and the lines said from its start on.
+  defp scene(%{ring: ring} = plan, position) do
     # (entity type 10, Simple: its Creature2 CreationTypeEnum)
     opts = own_level(%{tag: :ring, entity_type: 10}, ring)
     ring = if ring, do: [{:spawn, ring, position, opts}], else: []
-    ring ++ for(line <- lines, do: {:timer, {:line, line.text_id}, line.at_ms, line})
+    ring ++ lines(plan, :start)
   end
 
   defp scene(_plan, _position), do: []
+
+  # The lines of a quest's holdout that go with `on` (`BezgelorData.QuestHoldouts`), each at its time.
+  defp lines(%{lines: lines}, on),
+    do: for(%{on: ^on} = line <- lines, do: {:timer, {:line, line.text_id}, Holdout.scale(line.at_ms), line})
+
+  defp lines(_plan, _on), do: []
 
   # Who took the quest can stand well away from where its attackers come in (Kit Brinny, 33 m): they follow 80 m from
   # there, not the default 40 m.
   defp leash(plan),
     do: if(Holdout.quest?(plan), do: [{:set_leash, {:spawned, :wave}, Holdout.leave_range()}], else: [])
 
-  # A quest's attackers are sent at those who take part, not at whoever is nearest to where they come in. One with
-  # nobody left to fight (dead, out of the zone or out of reach) goes back there and can be sent again by the area check.
+  # A quest's attackers are sent at those who take part, not at whoever is nearest to where they come in (the town's
+  # bank is nearer to the north point of "Gallow's Departed" than the coffin). One with nobody left to fight (dead,
+  # out of the zone or out of reach) goes back there and can be sent again by the area check: that point can be too far
+  # from the marker for it to notice a player there.
   defp engage(s),
     do: if(Holdout.quest?(s.plan), do: [{:engage, {:spawned, :wave}, MapSet.to_list(s.participants)}], else: [])
 
   @impl true
-  def on_timer({:line, _text_id}, line, _ctx),
-    do: [{:say, {:creature_id, line.creature_id}, {:text_id, line.text_id}}]
+  def on_timer({:line, _text_id}, line, _ctx), do: [QuestHoldouts.say(line)]
 
   def on_timer(:wave, _data, ctx), do: release_wave(state(ctx), ctx)
+
+  def on_timer(:attackers, spawns, ctx) do
+    s = state(ctx)
+    {spawns ++ leash(s.plan) ++ engage(s), %{s | coming: false}}
+  end
 
   def on_timer(:time_up, _data, ctx) do
     s = state(ctx)
@@ -135,10 +178,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         end
       end)
 
-    leave_packets =
-      for guid <- left,
-          Context.player(ctx, guid) != nil,
-          do: {:packet, guid, ending(s, :fail_leave_area)}
+    left = Enum.filter(left, &(Context.player(ctx, &1) != nil))
+    leave_packets = for(guid <- left, do: {:packet, guid, ending(s, :fail_leave_area)}) ++ starter_in_use(s, left, false)
 
     come = for guid <- arrivals(s, ctx), guid not in stay, do: guid
     s = %{s | participants: MapSet.new(stay ++ come)}
@@ -147,7 +188,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
       {leave_packets ++ actions, s}
     else
-      joined = for guid <- come, do: {:packet, guid, status_packet(s, ctx)}
+      joined = for(guid <- come, do: {:packet, guid, status_packet(s, ctx)}) ++ starter_in_use(s, come, true)
       {leave_packets ++ joined ++ engage(s) ++ [{:timer, :area, @area_check_ms}], s}
     end
   end
@@ -252,7 +293,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       guid in Context.spawned(ctx, :wave) ->
         s = %{s | killed: MapSet.put(s.killed, guid)}
-        cleared? = Enum.all?(Context.spawned(ctx, :wave), &MapSet.member?(s.killed, &1))
+        cleared? = wave_cleared?(s, ctx)
         last? = s.wave >= Holdout.wave_count(s.plan)
 
         cond do
@@ -286,25 +327,29 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       :ok
     else
       now = now(ctx)
-      creatures = s.plan |> Holdout.wave_creatures(s.wave) |> Enum.filter(&attackable?(&1, s, ctx))
-      positions = Holdout.positions(s.position, s.wave, max(length(creatures), 1), Holdout.spawn_radius(s.plan))
-
-      # (a quest's come in beside its marker, at its height: the terrain can lie under the floor of a building)
-      soldier? = not Holdout.quest?(s.plan)
-      opts = %{tag: :wave, aggro: soldier?, ground: soldier?}
+      attackers = for {c, _} = a <- Holdout.attackers(s.plan, s.wave), attackable?(c, s, ctx), do: a
+      ring = Holdout.positions(s.position, s.wave, max(length(attackers), 1), Holdout.spawn_radius(s.plan))
 
       spawns =
-        for {creature, pos} <- Enum.zip(creatures, positions),
-            do: {:spawn, creature, pos, own_level(opts, creature)}
+        for {{creature, point}, place} <- Enum.zip(attackers, ring),
+            do: spawn_attacker(s, creature, point, place)
+
+      delay = if attackers == [], do: 0, else: Holdout.wave_delay_ms(s.plan, s.wave)
+
+      come =
+        if delay > 0,
+          do: [{:timer, :attackers, delay, spawns}],
+          else: spawns ++ leash(s.plan) ++ engage(s)
 
       boss = Holdout.boss_wave?(s.plan, s.wave)
-      s = %{s | wave: s.wave + 1, mode: :active, wave_at: now}
+      scene = poses(s) ++ lines(s.plan, {:wave, s.wave})
+      s = %{s | wave: s.wave + 1, mode: :active, wave_at: now, coming: delay > 0}
       more? = s.wave < count
       between = Holdout.between_waves_ms(s.plan)
       s = %{s | next_wave_at: if(more?, do: now + between, else: 0)}
 
       Logger.debug(
-        "[PathHoldout] #{label(s)} wave #{s.wave}/#{count} (#{length(creatures)} creatures)"
+        "[PathHoldout] #{label(s)} wave #{s.wave}/#{count} (#{length(attackers)} creatures)"
       )
 
       next =
@@ -321,18 +366,30 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       # The wave last: the window writes "Holdout starting!" for a status and "Incoming!" for a wave
       # (PathSoldierMissions.lua), and the recording of "Defend the Gate" shows "Incoming!" at every wave.
-      released = spawns ++ leash(s.plan) ++ engage(s) ++ status(s, ctx) ++ next ++ timer
+      released = come ++ status(s, ctx) ++ next ++ scene ++ timer
 
       # The last wave has no attacker (the data tags none for 11 of 97 holdouts) and no earlier one is
       # alive: nothing is left to kill, so no death will ever clear it. The holdout is won now, instead
       # of failing at maxEventTime with nothing to fight.
-      if creatures == [] and not more? and not Holdout.timed?(s.plan) and wave_cleared?(s, ctx) do
+      if attackers == [] and not more? and not Holdout.timed?(s.plan) and wave_cleared?(s, ctx) do
         {ending, s} = finish(s, :success, ctx)
         {released ++ ending, s}
       else
         {released, s}
       end
     end
+  end
+
+  # From its record's point, on the ground there, at the holdout's height where the terrain is not near it.
+  defp spawn_attacker(s, creature, {x, z}, _place) do
+    {_, y, _} = s.position
+    {:spawn, creature, {x, y, z}, own_level(%{tag: :wave, ground: true}, creature)}
+  end
+
+  # (a quest's come in beside its marker, at its height: the terrain can lie under the floor of a building)
+  defp spawn_attacker(s, creature, nil, place) do
+    soldier? = not Holdout.quest?(s.plan)
+    {:spawn, creature, place, own_level(%{tag: :wave, aggro: soldier?, ground: soldier?}, creature)}
   end
 
   # Can a participant attack the creature? The data tags a wave's creatures by the mission's description, and
@@ -355,9 +412,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     end
   end
 
-  # Is every creature spawned so far for the waves dead (none spawned counts)?
+  # Is every creature spawned so far for the waves dead (none spawned counts), with none still to come?
   defp wave_cleared?(s, ctx),
-    do: Enum.all?(Context.spawned(ctx, :wave), &MapSet.member?(s.killed, &1))
+    do: not Map.get(s, :coming, false) and Enum.all?(Context.spawned(ctx, :wave), &MapSet.member?(s.killed, &1))
 
   defp finish(s, reason, ctx, opts \\ [])
 
@@ -377,21 +434,23 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     rewards = if reason == :success, do: for(p <- s.participants, do: reward(s, p)), else: []
 
-    {ends ++ rewards ++ clean_up(s) ++ [{:cancel_timers}, {:finish}], %{s | done: true, mode: :inactive}}
+    free = starter_in_use(s, notify, false)
+
+    {ends ++ free ++ rewards ++ clean_up(s, reason) ++ [{:cancel_timers}, {:finish}], %{s | done: true, mode: :inactive}}
   end
 
   defp reward(%{plan: %{objective_id: objective}}, player), do: {:advance_objective, player, objective, 1}
   defp reward(s, player), do: {:path_mission, player, s.mission, :complete}
 
   # A quest's attackers lie where they fell (the recording shows the last wave's bodies after the victory).
-  defp clean_up(%{plan: %{objective_id: objective}}),
+  defp clean_up(%{plan: %{objective_id: objective}}, reason),
     do: [
       {:despawn, {:alive, {:spawned, :wave}}},
       {:despawn, {:spawned, :ring}},
-      {:signal, :map, {:quest_holdout_ended, objective}, nil}
+      {:signal, :map, {:quest_holdout_ended, objective}, reason}
     ]
 
-  defp clean_up(_s), do: [{:despawn, {:spawned, :wave}}, {:despawn, {:spawned, :defend}}]
+  defp clean_up(_s, _reason), do: [{:despawn, {:spawned, :wave}}, {:despawn, {:spawned, :defend}}]
 
   defp label(%{plan: %{objective_id: objective, quest_id: quest}}), do: "Quest #{quest} (objective #{objective})"
   defp label(s), do: "Mission #{s.mission}"
@@ -444,15 +503,16 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     max(now - since, 0)
   end
 
-  # `wave_index` is the index of the last wave released, from 0: the client counts the
-  # PathSoldierEventWave indexes up to it for `GetWavesReleased` (0x140616cf0) and for "last wave"
-  # (equal to the event's wave count, +0x90). Sent as the count it made the last wave come one early.
+  # `wave_index` is the client's number of the last wave released (`Holdout.wave_number/2`): the client counts the
+  # different PathSoldierEventWave numbers up to it for `GetWavesReleased` (0x140616cf0) and for "last wave" (equal to
+  # the event's wave count, +0x90). For an event numbered from 0, the count in its place makes the last wave come one
+  # early.
   #
   # Before a quest holdout's first wave it is -1, no wave: the client then counts every wave (its
   # comparison is unsigned) and its clock shows the whole event's time, "Next wave in: 2:59" running from
   # the start, as the retail recording of "Defend the Gate" does. With 0 it would count down initialSpawnTime.
   defp wave_index(%{wave: 0, plan: %{quest_id: _}}), do: 0xFFFFFFFF
-  defp wave_index(s), do: max(s.wave - 1, 0)
+  defp wave_index(s), do: Holdout.wave_number(s.plan, s.wave)
 
   defp offset({x, y, z}, d), do: {x + d, y, z}
 

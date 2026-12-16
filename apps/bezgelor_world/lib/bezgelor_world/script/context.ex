@@ -70,6 +70,9 @@ defmodule BezgelorWorld.Script.Context do
   def owner(%__MODULE__{owner: guid} = ctx) when is_integer(guid), do: creature(ctx, guid)
   def owner(_ctx), do: nil
 
+  @doc "Does a script run under `key` in this zone (one loaded on demand, `{:start_script, key, ...}`)?"
+  def running?(%__MODULE__{z: z}, key), do: BezgelorWorld.Zone.ScriptHooks.running?(z, key)
+
   # -- players ---------------------------------------------------------------------
 
   @doc "Every player in the zone."

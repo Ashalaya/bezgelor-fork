@@ -2529,6 +2529,16 @@ defmodule BezgelorWorld.DayOne.Bot do
     end
   end
 
+  # The unit that starts a holdout counts for no step: go to it and use it once.
+  defp start_holdout(s, holdout, creature) do
+    s = travel(s, holdout.world, holdout.position)
+
+    case nearest_live(s, [creature], 60.0) do
+      nil -> s
+      unit -> s |> move_to(near(unit.entity.position, s.position, 3.0), unit.entity.position) |> use_unit(unit, :activate)
+    end
+  end
+
   defp escort_follow(s, quest, index, route, max, until) do
     if progress_of(s, quest.id, index) >= max or now_ms() > until do
       s
@@ -2586,6 +2596,7 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp do_objective(s, quest, objective, index, {:holdout, holdout}) do
     s =
       case Knowledge.holdout_start(holdout) do
+        {:unit, creature} -> start_holdout(s, holdout, creature)
         {o, i} -> if progress_of(s, quest.id, i) > 0, do: s, else: use_for(s, quest, o, i, [elem(holdout.start, 1)], :activate)
         nil -> s
       end

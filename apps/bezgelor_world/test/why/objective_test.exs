@@ -67,6 +67,10 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
       assert result.answer == :nothing_wrong, holdout.name
       assert inspect(first_step(result)) =~ "defeat the waves of attackers", holdout.name
+
+      # (standing at the memorial starts nothing: the text names who does)
+      counts = inspect(first_step(result), printable_limit: :infinity)
+      assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
     end
   end
 

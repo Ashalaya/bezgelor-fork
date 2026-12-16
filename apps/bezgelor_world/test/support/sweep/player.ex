@@ -797,6 +797,7 @@ defmodule BezgelorWorld.Sweep.Player do
 
     p =
       case Knowledge.holdout_start(holdout) do
+        {:unit, creature} -> start_holdout(p, holdout, creature)
         {o, i} -> if progress(p, i) > 0, do: p, else: p |> drive(o, i, {:activate, [elem(holdout.start, 1)]}, 1) |> elem(0)
         nil -> p
       end
@@ -892,6 +893,16 @@ defmodule BezgelorWorld.Sweep.Player do
   end
 
   defp drive(p, _o, _idx, plan, _max), do: {p, [check("objective", "skipped", skip_reason(plan))]}
+
+  # The unit that starts a holdout counts for no step: go to it and use it once.
+  defp start_holdout(p, holdout, creature) do
+    p = go(p, holdout.world, holdout.position)
+
+    case live_unit(p, creature, holdout.position) do
+      nil -> add(p, "holdout_start", "fail", "creature #{creature}, which starts the holdout, is not there")
+      unit -> p |> go(holdout.world, unit.entity.position) |> act(:activate, unit)
+    end
+  end
 
   # One round uses each unit of `order` once, in order, at the spawn of it nearest the player (a unit used
   # out of order starts the server's order again); the objective counts on the last. A second round is for a

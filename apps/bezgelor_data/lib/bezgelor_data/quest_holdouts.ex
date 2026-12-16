@@ -6,13 +6,24 @@ defmodule BezgelorData.QuestHoldouts do
 
   That `data` is a PathSoldierEvent and not a PublicEvent rests on the client's tables and on recordings: of the 141
   events the type 25 steps name, 138 are PathSoldierEvent rows (467, 471 and 474 are not) and 97 are PublicEvent rows;
-  the attackers' Creature2 rows are described "Q4954 Holdout", "Q6900 Holdout"; and the recordings show those events'
-  waves and times in the holdout window.
+  the attackers' Creature2 rows are described "Q4954 Holdout", "Q6900 Holdout", "Q4023 Holdout"; and the recordings show
+  those events' waves and times in the holdout window.
 
   From the client: the event's kind and times (PathSoldierEvent), the world and the place (the objective's first
   marker, a WorldLocation2). From `priv/data/designed_quest_holdouts.json`, per step, with its provenance: what starts
   it, the attackers of each wave, the pause after a wave is dead, the ring on the ground and the lines said. A
   quest without a record here keeps what it had (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`).
+
+  In a record:
+
+    * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
+      on the ground), else close together at the marker; or `{"delay_ms", "spawns"}` when its attackers come that long
+      after the wave is announced;
+    * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
+      `wave` (the first is 1), or the victory (`won`); `bubble` keeps it out of the chat;
+    * `poses` lists the people who cower, weep or kneel from the first wave to the end, `[creature, spell, ms]`: the
+      Spell4 is a pose ("Cower Pose" 38184, "Cry Pose" 38181, "Cry Kneeling Pose" 38182), and each stands up again `ms`
+      after the end.
 
   `BezgelorWorld.Scripts.QuestHoldouts` starts them, `BezgelorWorld.Scripts.PathHoldout` runs them.
   """
@@ -23,7 +34,8 @@ defmodule BezgelorData.QuestHoldouts do
 
   @typedoc """
   A holdout's plan, in the shape of a Soldier holdout's (`BezgelorData.Paths.holdout/1`) with what a quest adds.
-  `start` is `:accept` (the quest accepted) or `{:use, creature2_id}` (the unit used).
+  `start` is `:accept` (the quest accepted) or `{:use, creature2_id}` (the unit used). A wave's `from` has, for each
+  of its attackers in the order of `spawns`, the point it comes from, `{x, z}`, or nil (at the marker).
   """
   @type t :: %{
           objective_id: pos_integer(),
@@ -40,10 +52,25 @@ defmodule BezgelorData.QuestHoldouts do
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
           waves: [
-            %{wave: non_neg_integer(), boss: boolean(), spawns: [{pos_integer(), pos_integer()}]}
+            %{
+              wave: non_neg_integer(),
+              boss: boolean(),
+              spawns: [{pos_integer(), pos_integer()}],
+              from: [{float(), float()} | nil],
+              delay_ms: non_neg_integer()
+            }
           ],
           defend: [],
-          lines: [%{creature_id: pos_integer(), text_id: pos_integer(), at_ms: non_neg_integer()}],
+          lines: [
+            %{
+              on: :start | :approach | {:wave, non_neg_integer()} | :won,
+              creature_id: pos_integer(),
+              text_id: pos_integer(),
+              at_ms: non_neg_integer(),
+              bubble: boolean()
+            }
+          ],
+          poses: [{pos_integer(), pos_integer(), non_neg_integer()}],
           provenance: String.t(),
           basis: String.t()
         }
@@ -120,20 +147,10 @@ defmodule BezgelorData.QuestHoldouts do
         start: start(r["start"]),
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
-        waves:
-          for {spawns, i} <- Enum.with_index(r["waves"]) do
-            %{
-              wave: i,
-              boss: false,
-              spawns: for([creature, count] <- spawns, do: {creature, count})
-            }
-          end,
+        waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
         defend: [],
-        lines:
-          for(
-            l <- r["lines"] || [],
-            do: %{creature_id: l["creature_id"], text_id: l["text_id"], at_ms: l["at_ms"]}
-          ),
+        lines: Enum.map(r["lines"] || [], &line/1),
+        poses: for([creature, spell, ms] <- r["poses"] || [], do: {creature, spell, ms}),
         provenance: r["provenance"],
         basis: r["basis"]
       }
@@ -141,6 +158,40 @@ defmodule BezgelorData.QuestHoldouts do
       _ -> nil
     end
   end
+
+  defp wave(spawns, i, points) when is_list(spawns), do: wave(%{"spawns" => spawns}, i, points)
+
+  defp wave(%{"spawns" => spawns} = wave, i, points) do
+    %{
+      wave: i,
+      boss: false,
+      spawns: for([creature, count | _] <- spawns, do: {creature, count}),
+      from: for([_creature, count | point] <- spawns, _ <- 1..count//1, do: point(point, points)),
+      delay_ms: wave["delay_ms"] || 0
+    }
+  end
+
+  defp point([], _points), do: nil
+
+  defp point([name], points) do
+    [x, z] = Map.fetch!(points, name)
+    {x / 1, z / 1}
+  end
+
+  defp line(l) do
+    %{
+      on: on(l),
+      creature_id: l["creature_id"],
+      text_id: l["text_id"],
+      at_ms: l["at_ms"],
+      bubble: l["bubble"] == true
+    }
+  end
+
+  defp on(%{"on" => "approach"}), do: :approach
+  defp on(%{"on" => "won"}), do: :won
+  defp on(%{"on" => "wave", "wave" => wave}), do: {:wave, wave - 1}
+  defp on(l) when not is_map_key(l, "on"), do: :start
 
   defp start(%{"on" => "accept"}), do: :accept
   defp start(%{"on" => "use", "creature_id" => creature_id}), do: {:use, creature_id}

@@ -306,8 +306,8 @@ defmodule BezgelorWorld.Why.Objective do
         {"It counts when you arrive in #{zone_name(zone)}.", false}
 
       BezgelorData.QuestHoldouts.holdout?(o.id) ->
-        {"It counts when you defeat the waves of attackers at the place marked on your map.",
-         false}
+        {"It counts when you defeat the waves of attackers at the place marked on your map." <>
+           holdout_start(o.id), false}
 
       ObjectiveRules.location_objective?(o) ->
         {"It counts when you reach the place marked on your map.", false}
@@ -593,6 +593,18 @@ defmodule BezgelorWorld.Why.Objective do
       name
     else
       _ -> "items"
+    end
+  end
+
+  # The unit that has to be used before the attackers come, where the holdout is the quest's first step. ("Ravenous
+  # Dusk" has a step of its own for its charge, and a lost one starts again for who stands at the place.)
+  defp holdout_start(objective_id) do
+    with %{start: {:use, creature_id}, quest_id: quest_id} <-
+           BezgelorData.QuestHoldouts.get(objective_id),
+         {:ok, %{objectives: [%{id: ^objective_id} | _]}} <- Info.get(quest_id) do
+      " Using #{creature_name(creature_id)} starts them."
+    else
+      _ -> ""
     end
   end
 

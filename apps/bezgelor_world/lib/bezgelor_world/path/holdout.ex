@@ -36,7 +36,9 @@ defmodule BezgelorWorld.Path.Holdout do
       holdout's place).
 
   A quest's holdout brings its own waves and pause (`clear_pause_ms`), read from recordings, and its
-  attackers come in close together, as recorded: their ring has a radius of 3 units, not 20.
+  attackers come in close together, as recorded: their ring has a radius of 3 units, not 20. Where a recording
+  shows them running in from far off, its record has the points they come from (`attackers/2`), and a wave can
+  come a while after it is announced (`wave_delay_ms/2`).
   """
 
   @leave_range 80.0
@@ -45,7 +47,8 @@ defmodule BezgelorWorld.Path.Holdout do
   @default_initial_ms 10_000
   @default_between_ms 30_000
   @spawn_radius 20.0
-  # A quest's attackers come out from under the holdout's marker on the recording's minimap, in a group.
+  # A quest's attackers with no point of their own come in at the marker, in a group ("Defend the Gate": out from under
+  # its icon on the recording's minimap).
   @quest_spawn_radius 3.0
 
   @timed [2, 3, 6, 8]
@@ -126,6 +129,36 @@ defmodule BezgelorWorld.Path.Holdout do
       nil -> []
       %{spawns: spawns} -> for {creature, n} <- spawns, _ <- 1..n//1, do: creature
     end
+  end
+
+  @doc """
+  The creatures of a wave, one `{creature, point}` per creature to spawn: the `{x, z}` a quest's record gives it, or nil
+  for a place on the ring (`positions/4`).
+  """
+  @spec attackers(map(), non_neg_integer()) :: [{non_neg_integer(), {float(), float()} | nil}]
+  def attackers(plan, wave_index) do
+    from = Map.get(Enum.at(plan.waves, wave_index) || %{}, :from, [])
+    for {creature, i} <- plan |> wave_creatures(wave_index) |> Enum.with_index(), do: {creature, Enum.at(from, i)}
+  end
+
+  @doc "How long after a wave is announced its attackers come (a quest's record), or 0."
+  def wave_delay_ms(plan, wave_index) do
+    case Enum.at(plan.waves, wave_index) do
+      %{delay_ms: ms} when ms > 0 -> scale(ms)
+      _ -> 0
+    end
+  end
+
+  @doc """
+  The client's number of the last wave released, `wave` of them in all: the `waveIndex` of its PathSoldierEventWave row.
+  Most events number theirs 0, 1, 2 and on; 28 do not ("Gallow's Departed": 1, 2, 3, each three times over; the Soldier
+  missions 1336, 1536, 1604 and 2279: from 1). The client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the
+  different numbers up to the one it was sent, so the position in the list would leave that count behind.
+  """
+  @spec wave_number(map(), non_neg_integer()) :: non_neg_integer()
+  def wave_number(plan, wave) do
+    index = max(wave - 1, 0)
+    plan.event |> BezgelorData.Paths.event_waves() |> Enum.map(& &1.waveIndex) |> Enum.dedup() |> Enum.at(index, index)
   end
 
   @doc "Is wave `wave_index` the boss wave?"

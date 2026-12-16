@@ -222,7 +222,8 @@ defmodule BezgelorWorld.Script.Actions do
       (`LuaEvent.tbl`; `ServerQuestLuaEvent`); `args` is a list of ints, bools or
       `{type, value}`
     * `{:remove_aura, who, spell4_id}` - take an aura off a player, or off the script's own
-      creature (`:self`)
+      creature (`:self`); `{:remove_aura, who, spell4_id, :any}` takes it off the creatures of
+      `who` too (a pose a script put on the people of a scene with `:apply_aura`)
     * `{:reset_cooldowns, who}` - end every running spell cooldown of players
     * `{:award, player, achievement_id}` - award a scripted achievement (Achievement type 12,
       which nothing in the event stream completes) to the players of `player`; one already
