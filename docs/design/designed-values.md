@@ -3870,6 +3870,24 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   3012, 3555, 3752 and 3834 (untitled rows) and 3731 (a test quest) have the same shape. A quest for both sides
   is left alone. Where: `quest/foes.ex`, `zone/quest_foes.ex`. Status: designed (client check: Pyrius's name
   turns red after the confrontation and he attacks).
+- **A quest foe waits for an earlier scan of the same creature** (2026-12-16, report 2677). A kill objective does
+  not turn a creature while an earlier objective of the same quest (a lower index, not optional, not done) asks
+  the player to activate, use or scan that creature: one of the activation types of `ObjectiveRules.matches?/3`
+  (ActivateEntity 5, ActivateEntity2 9, Unknown10 10, SucceedCSI 12, the target-group checklists 14 and 23,
+  GatherResource 21, ClientSideInteraction 28, VirtualCollect 32) that names the creature in `data` or in its
+  TargetGroup. Once that step is done the kill is wanted as before, and `Zone.QuestFoes` re-evaluates the zone
+  on the objective change (a scan credits like any activation). "Outing the Mole" (7658, Dominion, level 20):
+  "Scan his team to discover the mole's identity and then eliminate that spy"; 13944 (index 0, ActivateEntity of
+  Fort Communications Specialist 37723) scans, 13958 (index 1, hidden KillCreature 37723, not sequential) kills.
+  The five specialists of the Gold Legion Listening Post (Faction2 170, friendly to a Dominion player) turned at
+  the accept and attacked, and players killed them before scanning one, so 13944 stayed at 0/1. Basis: the quest
+  text states the order, the objective rows hold it, and the specialists' Spell4 40662 sets Faction2 218 on its
+  target 3 s after the reading, which is retail's own turn. Sweep of the client tables: the shape holds for four
+  quests at the accept, 4950, 7658, 7964 and 8044, and only 7658's creatures are the player's to turn (see
+  `Quest.QuestFoesTest`); 6591 has the shape too (16170 of TargetGroup 6299, sequential before the kill) and
+  behaves as it did. None is an activation meant to happen while the unit is already hostile. Where:
+  `quest/foes.ex` `awaits_activation?/5`, `activation_targets/1`. Status: designed (client check: the
+  specialists stay friendly until one is scanned, then the scanned ones turn).
 - **EnterZone (17) is done on arrival in the WorldZone its `data` names, never at
   its marker; the marker counts only when `data` names no WorldZone.** NexusForever
   reads `data` as the zone id ("data = ZoneId") and credits it on the zone change, and
@@ -5218,10 +5236,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the ability of 13944 (`@designed` in `quest/zone_abilities.ex`); a cast within
   10 m of a specialist does the step. The specialist stays in view (`@aimed`): the
   hidden step 13958 is a kill of the same creature, which the quest foes rule has
-  already turned hostile to the holder. Retail's order (the spell's own FactionSet
-  218 on 37723, 3 s after the reading) is not modelled: the specialists are
-  hostile from accept, and either step may be done first. Which specialist is the
-  mole, and what a wrong reading shows, are not modelled. Switch: `config
+  turned hostile to the holder. The scan comes first: the quest foes rule holds the
+  specialists at their own faction until 13944 is done (report 2677, the entry
+  "A quest foe waits for an earlier scan of the same creature"), so the quest's own
+  order, "Scan his team ... and then eliminate that spy", holds and either step can
+  no longer be done first. The spell's own FactionSet 218 on 37723, 3 s after the
+  reading, is not modelled separately: the quest foes turn does it. Which specialist
+  is the mole, and what a wrong reading shows, are not modelled. Switch: `config
   :bezgelor_world, mole_reading: true` turns it on (read at start); it ships off.
   Status: designed, client check pending.
 - **Reputation objectives (#94):** an ActivateEntity objective with no data, no

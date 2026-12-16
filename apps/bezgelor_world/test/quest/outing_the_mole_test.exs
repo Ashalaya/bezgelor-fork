@@ -75,7 +75,9 @@ defmodule BezgelorWorld.Quest.OutingTheMoleTest do
 
     # Accepted, not scanned: the specialist is the player's own side's, and does not attack.
     refute eventually(
-             fn -> Instance.get_creature(zone, specialist).entity.faction == Foes.turned_faction() end,
+             fn ->
+               Instance.get_creature(zone, specialist).entity.faction == Foes.turned_faction()
+             end,
              1_000
            )
 
@@ -85,11 +87,18 @@ defmodule BezgelorWorld.Quest.OutingTheMoleTest do
     collect_packets(200)
 
     # The scan credits 13944, and that is what turns the specialist.
-    Instance.cast_objective_ability(zone, guid, %{spell4_id: @reading, target_id: 0, client_cast_id: 7})
+    Instance.cast_objective_ability(zone, guid, %{
+      spell4_id: @reading,
+      target_id: 0,
+      client_cast_id: 7
+    })
+
     assert eventually(fn -> match?([1, 0], objectives(id)) end, 8_000), inspect(objectives(id))
 
     assert eventually(
-             fn -> Instance.get_creature(zone, specialist).entity.faction == Foes.turned_faction() end,
+             fn ->
+               Instance.get_creature(zone, specialist).entity.faction == Foes.turned_faction()
+             end,
              5_000
            )
 
@@ -102,6 +111,6 @@ defmodule BezgelorWorld.Quest.OutingTheMoleTest do
            inspect(quest(id))
   end
 
-  defp quest(id), do: (id |> MemoryStore.dump() |> get_in([:quests, @quest])) || %{}
+  defp quest(id), do: id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{}
   defp objectives(id), do: quest(id)[:objectives]
 end
