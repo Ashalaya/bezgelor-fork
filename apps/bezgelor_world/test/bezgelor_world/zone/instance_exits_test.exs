@@ -213,6 +213,32 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     assert astray == [], "exits that do not lead to their entrance: #{inspect(astray)}"
   end
 
+  # An instance with open-world entrances on both continents (one per faction: Olyssia 22 for the Dominion,
+  # Alizar 51 for the Exiles, as the entrances' Creature2 descriptions name them) sends each player out to
+  # their own faction's; the first entrance of the document is not everyone's way back.
+  test "an instance with entrances on both continents sends each faction out on its own" do
+    split =
+      for i <- instances(),
+          worlds = i |> open_world_entrances() |> Enum.map(& &1["world_id"]) |> Enum.uniq(),
+          length(worlds) > 1,
+          do: i
+
+    assert Enum.map(split, & &1["world_id"]) |> Enum.sort() == [1232, 1319, 3094, 3180, 3406]
+
+    wrong =
+      for i <- split,
+          {faction, continent} <- [{166, 22}, {167, 51}],
+          back = Instances.default_return(i["world_id"], %{faction_id: faction}),
+          back.world_id != continent,
+          do: "#{label(i)}: faction #{faction} -> world #{back.world_id}"
+
+    assert wrong == [], "sent to the other faction's continent: #{inspect(wrong)}"
+
+    # The Supermall's two teleporters: Illium (68653) and Thayd (68654).
+    assert %{world_id: 22, position: {-3497.18, -884.964, -991.757}} = Instances.default_return(3094, %{faction_id: 166})
+    assert %{world_id: 51, position: {3717.78, -834.297, -1650.86}} = Instances.default_return(3094, %{faction_id: 167})
+  end
+
   # An adventure a group joins through the group finder has no portal in the open world for the way back to
   # land on (no `open_world_portal` entrance at all): the player came from a capital, so the way out returns them
   # to the location they entered from (the session's `instance_return`, the database's
