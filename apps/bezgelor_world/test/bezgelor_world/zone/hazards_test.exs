@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
 
   alias BezgelorCore.{AI, Entity, EntityId}
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
+  alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Zone.{Hazards, Instance, InstanceSupervisor}
 
   @player EntityId.player(92)
@@ -164,6 +165,68 @@ defmodule BezgelorWorld.Zone.HazardsTest do
           assert BezgelorData.Names.text(base.localizedTextIdName) == base_name
       end
     end
+  end
+
+  # The client draws a TelegraphDamage row with targetTypeFlags 0 or 0x2 and neither 0x1000 nor
+  # 0x4000 on the cast's primary target, moving with it (WildStar64.exe 0x140546e60). The server
+  # must place such a row where that target stands, or the circle the player sees is not where
+  # the hit is: the Strainpod's (42183) followed the player while the blast hit round the pod.
+  test "every hazard's telegraph the client draws on its target is placed where the target stands" do
+    pod = {1000.5, 10.0, 1000.0}
+
+    for {creature_id, %{spell: spell}} <- Hazards.all() do
+      {state, players} = in_reach(creature_id, pod)
+      assert {_, [{guid, request}]} = Hazards.cast(state, players, 0)
+      assert {:ok, spell4} = BezgelorData.Store.get(:spells, spell)
+
+      target_at =
+        cond do
+          request.target_id == guid -> pod
+          request.target_id == @player -> @at
+        end
+
+      unit = %{guid: guid, position: pod, rotation: {0.0, 0.0, 0.0}, hit_radius: 0.5}
+
+      telegraphs = Caster.telegraphs(spell4, unit, Map.get(request, :target_position))
+
+      for t <- telegraphs, on_target?(t.telegraph_damage) do
+        assert t.position == target_at,
+               "#{creature_id} (#{spell}): row #{t.telegraph_damage.id} at #{inspect(t.position)}, " <>
+                 "drawn on the target at #{inspect(target_at)}"
+      end
+    end
+
+    # The Strainpod is its own target: its circle is round the pod, and the walker is hit through it.
+    assert Hazards.at_self?(42_183)
+    refute Hazards.at_self?(35_998)
+  end
+
+  defp on_target?(td) do
+    flags = td.telegraphDamageFlags || 0
+    ttf = td.targetTypeFlags || 0
+
+    (ttf == 0 or Bitwise.band(ttf, 0x2) != 0) and Bitwise.band(flags, 0x1000) == 0 and
+      Bitwise.band(flags, 0x4000) == 0
+  end
+
+  # A hazard's state and a walker at `@at` within its reach.
+  defp in_reach(creature_id, position) do
+    guid = EntityId.build(:creature, 900_001)
+
+    state = %{
+      entity: %Entity{
+        guid: guid,
+        type: :creature,
+        creature_id: creature_id,
+        position: position,
+        health: 100,
+        max_health: 100
+      },
+      ai: AI.new(position, wander_enabled: false)
+    }
+
+    players = %{@player => %{position: @at, alive?: true, hit_radius: 0.5}}
+    {state, players}
   end
 
   test "a scripted unit is left to its script" do
