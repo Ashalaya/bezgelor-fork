@@ -86,6 +86,23 @@ defmodule BezgelorWorld.Zone.SquirgCaveTest do
       assert Enum.sort(for p <- Teleporters.live(@whitevale), p.id in @pads, do: p.id) == @pads
     end
 
+    test "the fall into the pit costs nothing: the pad carries the player in before the landing counts", %{id: id} do
+      # Owner's test of 1.2.4: "I did get damaged and die on the way down a couple of times". The 45 m fall into
+      # the pit took 44 000 of 50 000 health, and a third one killed, because the client reports its landing
+      # (`Instance.fall_landed/3`) a moment after the pad has fired, and the carry is a server move the zone only
+      # learns of when it happens.
+      {zone, guid} = enter_at_rim(id)
+      {:ok, before} = Instance.get_entity(zone, guid)
+      Instance.player_moved(zone, guid, {3786.0, -974.0, -30.0}, nil)
+      Instance.player_moved(zone, guid, @on_the_side, nil)
+      Instance.player_moved(zone, guid, @in_the_pit, nil)
+      Instance.fall_landed(zone, guid, 45.1)
+      assert_receive {:teleport_to, _}, 3_000
+
+      {:ok, after_fall} = Instance.get_entity(zone, guid)
+      assert after_fall.health == before.health
+    end
+
     test "a record marked default_off is still held off until teleporters_on names it" do
       pad = %{id: "test-pad:in", default_off: true}
       assert Teleporters.held_off?(pad)
