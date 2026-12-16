@@ -263,9 +263,13 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
   end
 
   test "an unverified 1.0 damage row does not bypass armor" do
-    # Q4951 Loftite Railgun has a nonzero damage base and an unconfirmed 1.0 field.
+    # Effect 6512 (spell 161) has a nonzero damage base and an unconfirmed 1.0 field. It is not a share of
+    # the target's health: such a row pierces as much armor as its row says (Protogames Academy, PR #1590),
+    # which the Loftite Railgun's 45735 (a 100% health share) used here before now does.
     assert {:ok, %{damageType: 1, dataBits04: 1_065_353_216} = effect} =
-             Store.get(:spell4_effects, 45_735)
+             Store.get(:spell4_effects, 6_512)
+
+    refute DamageCalculator.health_share?(effect)
 
     armored = %{@mob | properties: %{42 => 300.0}}
     armor_hit = hit_damage(@player, armored, effect)

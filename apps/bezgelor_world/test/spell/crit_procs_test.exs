@@ -300,7 +300,8 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
     assert {_, [], []} = fire.(auras, slotted, 34_756, 0, 0)
     assert {auras, [], [{caster_guid, request}]} = fire.(auras, slotted, 43_498, 43_468, 0)
     assert caster_guid == slotted.guid
-    assert request == %{spell4_id: @flame_fluff, user_initiated: false}
+    # Procs.fire names the unit the proc is cast at, the caster itself included (#2206, PR #2285).
+    assert request == %{spell4_id: @flame_fluff, target_id: caster_guid, user_initiated: false}
 
     {_caster, actions} = cast_and_execute(slotted, request, foe, 10_000)
 
