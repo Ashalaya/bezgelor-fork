@@ -66,8 +66,9 @@ defmodule BezgelorWorld.Quest.HiddenVirtualCollectTest do
 
       {info, _out} = PlayerQuests.activated(info, @field_journal_page, 1_073_816_201, 2)
 
+      # The page counts the note too: Jabbithole recorded the page for it (PR #878, read as a source by PR #2010).
       quest = info.quests |> QuestLog.active() |> Enum.find(&(&1.id == 7752))
-      assert quest.objectives == [1, 1, 3, 0]
+      assert quest.objectives == [1, 1, 3, 1]
       assert quest.state == QuestLog.state(:accepted)
     end
   end

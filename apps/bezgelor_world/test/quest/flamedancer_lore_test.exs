@@ -63,12 +63,15 @@ defmodule BezgelorWorld.Quest.FlamedancerLoreTest do
     assert {@quest, QuestLog.state(:achieved)} in states(out)
   end
 
-  test "the tallies wait for the visible step" do
+  # The units Jabbithole recorded for the tallies' virtual item are the Flamedancers (`virtual_collect_reference.json`, PR
+  # #878, which PR #2010 reads as a source), so each kill adds one to every tally as it does to the visible step; what the
+  # tallies do not do is finish before it.
+  test "the tallies count the kills but finish only with the visible step" do
     info = quest_info([5, 0, 0, 0, 0])
 
     {info, _out} = PlayerQuests.creature_killed(info, @acolyte)
 
-    assert quest(info).objectives == [6, 0, 0, 0, 0]
+    assert quest(info).objectives == [6, 1, 1, 1, 1]
     assert quest(info).state == QuestLog.state(:accepted)
   end
 

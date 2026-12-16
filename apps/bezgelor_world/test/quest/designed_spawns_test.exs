@@ -23,9 +23,10 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # 1658 (Northern Wastes), 2997 (Crimson Badlands) and 3335 (Arcterra) have no captured spawns: their
     # designed units are the derived ways back of the one-way ships, each at its ship's arrival marker
     # (designed_scenery.json, tools/transport_returns). Farside (1421) has the Jabbithole sightings, and the
-    # quest units they lack (#309).
+    # quest units they lack (#309). Star-Comm Basin (2979) has its Jabbithole sightings too (PR #2145), so its quests get
+    # the units they lack.
     for {world, spawns} <- DesignedSpawns.all(), s <- spawns do
-      assert world in [426, 51, 990, 1387, 870, 22, 1061, 1421, 1537, 1634, 1658, 2997, 3335, 3460]
+      assert world in [426, 51, 990, 1387, 870, 22, 1061, 1421, 1537, 1634, 1658, 2979, 2997, 3335, 3460]
       assert is_binary(s.label) and s.label != ""
       assert {:ok, creature} = BezgelorData.get_creature(s.creature_id)
       assert [_, _, _] = s.position

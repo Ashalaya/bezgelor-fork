@@ -6,7 +6,7 @@ defmodule BezgelorWorld.E2E.SmallModificationsSessionTest do
   alias BezgelorProtocol.{ClientOracle, PacketReader, TcpListener}
   alias BezgelorWorld.{TestClient, TestHelpers}
   alias BezgelorWorld.DayOne.Wire
-  alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog}
+  alias BezgelorWorld.Quest.{Abilities, Info, KillCredit, MemoryStore, QuestLog}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @moduletag timeout: 180_000
@@ -80,11 +80,16 @@ defmodule BezgelorWorld.E2E.SmallModificationsSessionTest do
       |> TestClient.send_packet(:client_entity_select, Wire.entity_select(first))
       |> TestClient.send_packet(:client_cast_default_attack, Wire.default_attack())
 
+    # A kill of a dynamic objective is worth the creature's weight (PR #1860, `Quest.KillCredit`), not one kill in eight.
+    {:ok, info} = Info.get(@quest)
+    kill = Enum.at(info.objectives, 1)
+    credit = KillCredit.permille(kill, @enhanced) || div(1000, kill.count)
+
     {client, _} =
       expect_packet(
         client,
         :server_quest_objective_update,
-        &(Wire.objective_update(&1) == {@quest, 1, 125})
+        &(Wire.objective_update(&1) == {@quest, 1, credit})
       )
 
     # The enhancer's caster condition requires the player to be out of combat.
