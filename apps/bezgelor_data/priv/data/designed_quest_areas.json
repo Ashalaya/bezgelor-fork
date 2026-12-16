@@ -106,6 +106,14 @@
    "switch": "metal_maw_deepfreeze",
    "provenance": "guess",
    "basis": "Meeting with Metal Maw Prime (5827): 'Take the elevator to Deepfreeze Containment atop Augment Facility X426' (EnterArea) has only WorldLocation2 27002, a 1 m point inside the containment dome ringed by the Metal Maw Restrictors (62378), where a player cannot stand; the two players who reported it stood 39 m and 53 m from it, in zone 1335, and the step never completed (#1609; reports 2283, 2284; production: 5 characters at the step, none past it). WorldZone 1335 is 'Deepfreeze Containment' (parent 1315 'Augment Facility X426'), the place the text names; the objective's data 4109 is 'Osun Bunker 1' (allow_access false), not the destination. Being in zone 1335 also completes the step. Settles with the retail TriggerVolume2. Switch: config :bezgelor_world, metal_maw_deepfreeze: false leaves the record out."
+  },
+  {
+   "objective_id": 12591,
+   "quest_id": 6889,
+   "world_locations": [25100],
+   "stand_in": true,
+   "provenance": "guess",
+   "basis": "Better, Faster, Stronger (level 9; issue 1056, reports 1216, 1461, 2374). \"Find the Webwood Queen\" is an ActivateEntity with no data and TargetGroup 6699 (the Webwood Queen, an elite). In retail the Spiderbot Controller turned the player into a Webwood Spiderbot (Spell4 36101) who sneaked up to her. No client table links the controller's spell (36063) to that disguise and the server does not change a player's model yet, so the step could only be done by defeating the elite. Reaching the queen's own marker, WorldLocation2 25100 (radius 7, read as 15 m), also does the step; the objective's other marker, 25101, is the controller and is not used. Defeating her still counts. Interim: it stays until the spiderbot disguise is built and checked in a client."
   }
  ]
 }

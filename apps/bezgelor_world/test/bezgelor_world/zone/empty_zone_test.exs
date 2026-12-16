@@ -74,11 +74,4 @@ defmodule BezgelorWorld.Zone.EmptyZoneTest do
     quiet = %Scripts{instances: %{{:zone, 1} => %{update?: false, disabled: false, key: {:zone, 1}}}}
     assert EmptyZone.rest?(Map.put(state, :scripts, quiet), 1)
   end
-
-  test "off by configuration" do
-    state = looked(zone())
-    Application.put_env(:bezgelor_world, :empty_zone_rest, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :empty_zone_rest) end)
-    refute EmptyZone.rest?(state, 1)
-  end
 end

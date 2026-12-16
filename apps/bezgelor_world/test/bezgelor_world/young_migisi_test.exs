@@ -36,6 +36,18 @@ defmodule BezgelorWorld.YoungMigisiTest do
     assert dist(migisi.position, @reporter_1703) < 15.0
   end
 
+  # GitHub #1091 (reports 1895 and 1896, server build 1.1.5, before the correction): the player of 1896 found and
+  # targeted Migisi 2 m away at the hull door outside; the player of 1895 stood in the room inside and found nothing.
+  @reporter_1895_inside [3963.9, -1194.0, -154.4]
+  @reporter_1896_hull_door [4141.6, -992.5, -196.8]
+
+  test "GitHub #1091: Young Migisi is in the room where report 1895 stood, not at the hull door of report 1896" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(@whitevale)
+    assert [migisi] = for(d <- defs, d.creature_id == @migisi, do: d)
+    assert dist(migisi.position, @reporter_1895_inside) < 20.0
+    assert dist(migisi.position, @reporter_1896_hull_door) > 200.0
+  end
+
   test "control: the stake and the captors stay, and every other designed spawn of the world is where the data puts it" do
     {:ok, defs, designed} = Creatures.world_spawn_defs(@whitevale)
     assert [stake] = for(d <- defs, d.creature_id == 25_412, do: d)

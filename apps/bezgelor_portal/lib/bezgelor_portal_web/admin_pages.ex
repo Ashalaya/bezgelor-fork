@@ -51,6 +51,7 @@ defmodule BezgelorPortalWeb.AdminPages do
     # Server
     Admin.ServerLive => "server.view_logs",
     Admin.NoticesLive => "events.broadcast_message",
+    Admin.BotsLive => "bots.manage",
     Admin.InstancesLive => "server.view_logs",
     Admin.MatchingLive => "server.view_logs",
     Admin.ScriptsLive => "server.view_logs",
@@ -71,6 +72,9 @@ defmodule BezgelorPortalWeb.AdminPages do
 
   @paths %{
     "/admin/dashboard" => "server.view_metrics",
+    # Caddy's forward_auth check for Grafana (GrafanaAuthController); server.manage_monitoring
+    # makes the account a Grafana administrator
+    "/admin/grafana-auth" => "server.view_metrics",
     "/admin/event-stream/export" => "stream.export"
   }
 

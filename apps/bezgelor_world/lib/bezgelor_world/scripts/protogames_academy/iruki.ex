@@ -7,17 +7,20 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
 
   A set, in order:
 
-    * **Annihilate**: he is untouchable (no damage, and no spell takes him as a target) and casts `annihilate.spell` (10 s) at a Donut Anchor (67690) at one of the
-      two `annihilate.spots`, chosen at random: the ring telegraph lies around it, with a 10 m hole. Whoever is outside it when the
-      cast ends loses all health.
+    * **Annihilate**: he casts `annihilate.spell` (10 s) at a Donut Anchor (67690) at one of the two `annihilate.spots`,
+      chosen at random: the ring telegraph lies around it, with a 10 m hole. Whoever is outside it when the cast ends loses
+      all health. He is untouchable (no damage, and no spell takes him as a target) for as long as the cast's own
+      immunity rows last (its UnitPropertyModifier rows on the caster: 9.5 s of the 10 s cast).
     * As it ends, **Meteor Fire** and **Shield and Destroy** together. Shield and Destroy is the
       `Scripts.ProtogamesAcademy.Cycle` (15 s, interrupt armor 2; the interrupt that gets through ends the set and
-      gives the 5 s Moment of Opportunity; a cast that completes wipes the group). Meteor Fire falls once on up to
-      `meteor_fire.targets` players within `range`: a unit (67838) casts the 6 m circle (`spell`) at each player, and the
-      client draws it on the player and moves it with them itself (below). After `follow_ms` the circle stops where the
-      player is: the unit goes, which ends its cast, and a field unit there casts `field_spell` on itself; `drop_ms`
-      later the meteor lands and the ground hurts whoever stands in the circle with `damage_spell` every `tick_ms` for
-      `field_ms`. Each volley has its own units and timers: a field burns its own time and goes by itself, unless the
+      gives the 5 s Moment of Opportunity; a cast that completes takes half of each player's maximum health). Meteor Fire
+      falls once on up to `meteor_fire.targets` players within `range`: a unit (67838) casts the 6 m circle (`spell`) at
+      each player as the selection cast (`select`) would proxy it, 0.7 s in, and the client draws it on the player and
+      moves it with them itself (below). 0.1 s before the circle's 5 s cast would complete it stops where the player is:
+      the unit goes, which ends its cast, and a field unit there casts `field_spell` on itself; when that proxies its
+      field (2.5 s on) the meteor lands and the ground hurts whoever stands in the circle with `damage_spell` as often
+      as the field's Proxy row ticks (1 s) for as long as the field lasts (20 s). The timings are those rows' own
+      (`Script.SpellRows`). Each volley has its own units and timers: a field burns its own time and goes by itself, unless the
       next Annihilate starts first: its cast clears every volley, so their red never covers the safe zone.
 
   The circle follows on the client: TelegraphDamage 14078 has no 0x1000 or 0x4000, so the client places it by its
@@ -36,7 +39,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
   """
   use BezgelorWorld.Script.Encounter
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, SpellRows}
   alias BezgelorWorld.Scripts.ProtogamesAcademy.Cycle
 
   @hazard_faction 691
@@ -45,6 +48,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
   @body_m 0.5
   # (the swing Annihilate replaces is held a little past its time, so the creature tick cannot swing before the cast)
   @swing_slack_ms 150
+  # (the circle's caster goes this long before the circle's cast would complete, so its own chain never lands: designed)
+  @lock_margin_ms 100
 
   @impl true
   def on_load(ctx),
@@ -60,8 +65,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
   @impl true
   def on_timer(:annihilate, _data, ctx), do: if(state(ctx).set == :pending, do: annihilate(ctx), else: :ok)
   def on_timer(:annihilate_end, _data, ctx), do: annihilate_end(ctx)
+  def on_timer(:annihilate_immune_end, _data, ctx), do: if(state(ctx).set == :annihilate, do: [{:set_flags, :self, %{invulnerable: false, untargetable: false}}], else: :ok)
   def on_timer(:cycle_begin, _data, ctx), do: Cycle.begin(ctx)
   def on_timer(:cycle_end, _data, ctx), do: Cycle.finish(ctx)
+  def on_timer(name, data, ctx) when name in [:cycle_shielded, :cycle_armor], do: Cycle.shielded(ctx, name, data)
   def on_timer({:meteor_cast, v}, _data, ctx), do: meteor_cast(ctx, v)
   def on_timer({:meteor_lock, v}, _data, ctx), do: meteor_lock(ctx, v)
   def on_timer({:meteor_tick, v}, ticks_left, ctx), do: meteor_tick(ctx, v, ticks_left)
@@ -127,6 +134,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
     cfg = args(ctx).extra["annihilate"]
     [x, y, z] = Enum.random(cfg["spots"])
     position = {x / 1, y / 1, z / 1}
+    cast_ms = SpellRows.cast_ms(cfg["spell"]) || 10_000
+    immune_ms = min(SpellRows.caster_modifier_ms(cfg["spell"]) || cast_ms, cast_ms)
     mechanic(ctx, "annihilate", "cast")
 
     # Meteor Fire's ground goes as the cast starts, circles still following their players too, so its red never
@@ -141,9 +150,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
        # 2026-12-08). Its rows also hurt the 9 m circle of the hole (TelegraphDamage 14157, subtype 1), which our
        # telegraph test counts like any other: who dies is the script's, below.
        {:cast, :self, cfg["spell"], {:spawned, :donut}, spared: Enum.map(Context.players(ctx), & &1.guid)},
-       # (no spell takes him while it goes off, not only no damage: a tester, 2026-12-08, reference videos)
+       # (no spell takes him while it goes off, not only no damage: a tester, 2026-12-08, reference videos), for as long
+       # as the cast's immunity rows on him last
        {:set_flags, :self, %{invulnerable: true, untargetable: true}},
-       {:timer, :annihilate_end, cfg["cast_ms"] + @slack_ms}
+       {:timer, :annihilate_immune_end, immune_ms},
+       {:timer, :annihilate_end, cast_ms + @slack_ms}
      ], %{s | set: :annihilate, meteors: %{}, donut: %{position: position, radius: cfg["radius"] / 1}}}
   end
 
@@ -278,7 +289,29 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Iruki do
     do: [{:cancel_timer, {:meteor_cast, v}}, {:cancel_timer, {:meteor_lock, v}}, {:cancel_timer, {:meteor_tick, v}}] ++
           Enum.flat_map(volley(s, v), fn {tag, _} -> [{:despawn, {:spawned, tag}}, {:despawn, {:spawned, field_tag(tag)}}] end)
 
-  defp meteor(ctx), do: args(ctx).extra["meteor_fire"]
+  # Meteor Fire's block with its timings from the rows (from the volley's start): the circle 0.7 s in, when the selection
+  # cast proxies it (phase 1); followed until `@lock_margin_ms` before its 5 s cast completes (5.6 s); the meteor landing
+  # when the field proxies its ground (2.5 s later); the ground's 1 s ticks (the Proxy's tickTime) for its 20 s (its
+  # duration). A value the block names itself is used in place of the row's (the tests' shorter fights).
+  defp meteor(ctx), do: meteor_timings(args(ctx).extra["meteor_fire"])
+
+  @doc "Meteor Fire's block (`extra.meteor_fire`) with its timings, as the script runs it."
+  def meteor_timings(cfg) do
+    {spell, field} = {cfg["spell"], cfg["field_spell"]}
+    ground = Enum.find(SpellRows.proxied(field), 76_278, &(&1 != field))
+    cast_after = cfg["cast_after_ms"] || (cfg["select"] && SpellRows.proxy_ms(cfg["select"], spell)) || 700
+
+    Map.merge(
+      %{
+        "cast_after_ms" => cast_after,
+        "follow_ms" => cast_after + (SpellRows.cast_ms(spell) || 5_000) - @lock_margin_ms,
+        "drop_ms" => SpellRows.proxy_ms(field, ground) || 2_500,
+        "field_ms" => SpellRows.duration_ms(ground) || 20_000,
+        "tick_ms" => SpellRows.tick_ms(ground, cfg["damage_spell"]) || 1_000
+      },
+      cfg
+    )
+  end
 
   # -- helpers --------------------------------------------------------------------------------------
 

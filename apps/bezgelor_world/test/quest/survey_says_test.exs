@@ -88,13 +88,4 @@ defmodule BezgelorWorld.Quest.SurveySaysTest do
     assert PlayerQuests.unit_spent?(%{quests: log}, id, {{id, position}, 300_000})
     assert PlayerQuests.unit_usable?(%{quests: log}, id, {{id, other}, 300_000})
   end
-
-  test "with the switch off the first surveyor completes the visible objective, as before" do
-    Application.put_env(:bezgelor_world, :checklist_followers, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :checklist_followers) end)
-
-    log = search(new_log(), hd(@units))
-    assert log.quests[@quest].objectives == [1, 1]
-    assert QuestLog.new([log.quests[@quest]]) == log
-  end
 end

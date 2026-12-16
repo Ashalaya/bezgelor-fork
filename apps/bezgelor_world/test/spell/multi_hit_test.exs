@@ -66,8 +66,21 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     }
   end
 
-  # The combat log payloads of one Kick at `foe`, and its damage amounts.
   defp kick(me, foe) do
+    actions = kick_actions(me, foe)
+
+    {for({:to_all, :server_combat_log, data} <- actions, do: data), kick_results(actions),
+     for({:damage, _, n, _} <- actions, do: n)}
+  end
+
+  defp kick_results(actions) do
+    for {:to_all, :server_spell_go, go} <- actions,
+        target <- SpellPacketDecode.go(go).targets,
+        %{damage: %{}} = effect <- target.effects,
+        do: effect
+  end
+
+  defp kick_actions(me, foe) do
     counter = :counters.new(1, [])
 
     world = %{
@@ -87,20 +100,10 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     {c, actions} = Caster.cast(Caster.new(), %{spell4_base_id: @kick, target_id: foe.guid}, me, 0)
     actions = run(c, actions, me, world, actions)
 
-    landed =
-      Enum.flat_map(actions, fn
-        {:impact, _ms, _unit, landed, _blocked} -> landed
-        action -> [action]
-      end)
-
-    results =
-      for {:to_all, :server_spell_go, go} <- actions,
-          t <- SpellPacketDecode.go(go).targets,
-          %{damage: _} = e <- t.effects,
-          do: e
-
-    {for({:to_all, :server_combat_log, data} <- landed, do: data), results,
-     for({:damage, _, n, _} <- landed, do: n)}
+    Enum.flat_map(actions, fn
+      {:impact, _ms, _unit, landed, _blocked} -> landed
+      action -> [action]
+    end)
   end
 
   defp run(_c, [], _me, _world, acc), do: acc
@@ -129,12 +132,21 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     assert dealt == 130
   end
 
-  test "an absorb's remainder is the extra hit's, not the main hit's" do
-    {d, dealt} = DamageCalculator.land(%{health: 1_000, absorb: 110}, hit(30))
+  test "the extra hit can spend the active absorb's remainder but cannot spill into another pool" do
+    {d, dealt} = DamageCalculator.land(%{health: 1_000, absorb_pools: [110, 300]}, hit(30))
     assert d.absorbed_amount == 100
     assert d.multi_hit.absorbed_amount == 10
     assert d.multi_hit.adjusted_damage == 20
     assert dealt == 20
+  end
+
+  test "when the main hit depletes an absorb, the extra hit uses the surviving pool" do
+    {d, dealt} =
+      DamageCalculator.land(%{health: 1_000, absorb_pools: [1, 300]}, %{hit(40) | adjusted_damage: 50})
+
+    assert %{adjusted_damage: 49, absorbed_amount: 1} = d
+    assert %{adjusted_damage: 0, absorbed_amount: 40} = d.multi_hit
+    assert dealt == 49
   end
 
   test "the extra hit can be the killing one, with its overkill" do
@@ -177,6 +189,22 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     assert multi.raw > 0 and multi.shield == 0
   end
 
+  test "a Multi-Hit reports and spends the survivor separately when the main hit breaks the absorb" do
+    foe = Map.merge(enemy(50_000), %{absorb: 1, absorb_pools: [1, 1_000]})
+    actions = kick_actions(warrior(1.0), foe)
+
+    assert [%{damage: main, additional: [multi]}] = kick_results(actions)
+    refute Enum.any?(actions, &match?({:to_all, :server_combat_log, _}, &1))
+    assert %{adjusted: amount, absorbed: 1} = main
+    assert %{adjusted: 0, absorbed: extra} = multi
+    assert amount > 0 and extra > 1 and extra < 1_000
+
+    assert [{foe.guid, [1, extra]}] ==
+             for({:consume_absorb, guid, n} <- actions, do: {guid, n})
+
+    assert [{foe.guid, amount}] == for({:damage, guid, n, _source} <- actions, do: {guid, n})
+  end
+
   test "when the extra hit kills, its overkill is the extra hit's" do
     {_logs, _results, [full]} = kick(warrior(0.0), enemy(50_000))
     {[], [%{damage: main, additional: [multi]}], _} = kick(warrior(1.0), enemy(full + 1))
@@ -184,15 +212,14 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     assert multi.overkill > 0
   end
 
-  # Atomize is lit by the client while the Fluff is on the player (cast prerequisite 22952, which
-  # the server does not enforce).
+  # Atomize is lit by the client while the Fluff is on the player (cast prerequisite 22952).
   test "Atomize's prerequisite is refused without the Fluff and met with it" do
     {:ok, %{prerequisiteTypeId0: 15, value0: @atomize_fluff}} = Store.get_prerequisite(@atomize_prerequisite)
     refute Prerequisite.met?(@atomize_prerequisite, %{warrior(0.0) | class: 4})
     assert Prerequisite.met?(@atomize_prerequisite, %{warrior(0.0) | class: 4, auras: [@atomize_fluff]})
   end
 
-  test "the Medic's On Start passive is cast, and only its Multi-Hit proc fires" do
+  test "the Medic's On Start Multi-Hit works without enabling unknown damage proc rows" do
     assert @medic_start in SpecHooks.aura_spells(%{class: 4, level: 50}, BezgelorDb.ActionSets.new_state(), 50)
 
     proc = fn id, trigger, spell ->
@@ -211,7 +238,7 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     {auras, _} = Auras.add(%{}, proc.(1, 251, @atomize_fluff), 0)
     {auras, _} = Auras.add(auras, proc.(2, 12, 52_449), 0)
 
-    # The Gamma Rays actuator on trigger 12 stays off.
+    # A different damage row stays off even when it requests the same refund spell.
     assert {_, [], []} = Procs.fire(auras, :dealt_damage, 7, 9, 0)
 
     # dataBits05 5 is per window, not a number of charges.

@@ -1,5 +1,5 @@
 {
-  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis is the shared tag in the pad's and the spell's names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; path: the player path it fires for. The direction arrows (Creature2 72051) are not pads and are not listed. jump_pad: the ramps of the hoverboard courses, left out while config :bezgelor_world, jump_pads: false.",
+  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis is the shared tag in the pad's and the spell's names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; path: the player path it fires for. The direction arrows (Creature2 72051) are not pads and are not listed. jump_pad: the ramps of the hoverboard courses.",
   "speed_pads": [
     {"creature_id": 71787, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 71787 (HA15 Jump, Single, Apex 15) and Spell4 82607 (HA15 Hoverboard Jump, 15 Apex): the same tag in their internal names; the spell's ForcedMove (kind 11) has the arc height 15.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "The ramp the rider sees: PRP_Racing_JumpPad_002.m3 is 3.16 m to each side by its header bounds, times modelScale 1.25 = 3.95. The generic hit radius is 1.25."}},
     {"creature_id": 72040, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 72040 (HA15 Jump, Double, Apex 15) and Spell4 82607: as 71787.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 71787: the single ramp's half width; the wider ramp's edges are outside it."}},
@@ -18,7 +18,7 @@
     {"creature_id": 72049, "spell4_id": 82711, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 72049 (HA15 Jump, Triple, Apex 200) and Spell4 82711: as 71793.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 72040."}},
     {"creature_id": 75869, "spell4_id": 88619, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 75869 (Q10611 Jump, Double, Apex 15, Lifty) and Spell4 88619 (Lifty Q10611/Q10613 Hoverboard Jump, 15 Apex): the same tag.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 72040."}},
     {"creature_id": 34306, "spell4_id": 82854, "kind": "waterspout", "on_foot": true, "activates": true, "provenance": "guess", "basis": "Creature2 34306, 'Big Waterspout - Celestion T3 (Utility) Q6666 Q7028', under Godsbreath Terrace. Spell4 82854 is an existing hoverboard jump pad spell whose kind 11 row (targetFlags 1, cast on the rider as a pad casts it) arcs 100 m (dataBits06 = 100.0). The 100 m height is a design pick, not a retail value: it puts the apex at -698.7 m, above the four floating islands of Surf's Way Up 7028 (WorldLocation2 26717 to 26720, surfaces -709 to -726 m), from the spout's ground at -798.7 m. The spout's own trampoline 38247 (96 m) cannot be used: its telegraph flags exclude the caster, so a self-cast never reaches the rider.", "trigger": {"radius": 5.0, "center_height": 0.0, "provenance": "derived", "basis": "Spell4Telegraph 31369 gives 38247 the telegraph TelegraphDamage 10838, a circle of radius 5.0 (param00). Centred on the spawn point on the ground."}},
-    {"creature_id": 33102, "spell4_id": 82554, "kind": "waterspout", "on_foot": true, "provenance": "guess", "basis": "Creature2 33102, 'Waterspout - Celestion T3 (Utility) Q6666 Q7028', the smaller spout. Spell4 82554 is an existing hoverboard jump pad spell whose kind 11 row (targetFlags 1) arcs 50 m (dataBits06 = 50.0), the nearest existing arc below the 64 m of 36349 (whose telegraph flags exclude the caster). The spout's spawns are not under the islands (nearest spawn 7.5 m across and 125 m below one), so the arc is a guess.", "trigger": {"radius": 5.0, "center_height": 0.0, "provenance": "derived", "basis": "As 34306 (the telegraph radius of 31368 is 5.0)."}},
+    {"creature_id": 33102, "spell4_id": 82854, "kind": "waterspout", "on_foot": true, "provenance": "guess", "basis": "Creature2 33102, 'Waterspout - Celestion T3 (Utility) Q6666 Q7028', the smaller spout, on the floor of The Pools of Vitara (-923 m) and on the terrace above it (-851 to -865 m). Spell4 82854 is an existing hoverboard jump pad spell whose kind 11 row (targetFlags 1) arcs 100 m (dataBits06 = 100.0), the smallest existing pad arc at or above the 64 m of the spout's own trampoline 36349 (whose telegraph flags exclude the caster). The next lower one, 50 m (82554), tops out at -873 m from the pool floor, under the terrace of Auger Enhancements 6978 (its Primal Siphoning Drills, Creature2 52860, stand at -848 to -859 m). Which arc the client gives a self-cast row is not checked in a client, so the pairing is a guess.", "trigger": {"radius": 5.0, "center_height": 0.0, "provenance": "derived", "basis": "As 34306 (the telegraph radius of 31368 is 5.0)."}},
     {
       "creature_id": 62476,
       "spell4_id": 72259,
@@ -139,6 +139,51 @@
         "center_height": 2.9,
         "provenance": "guess",
         "basis": "Centred on the cap's top, 2.9 m above the spawn point, 3.2 m round: anywhere on the cap is inside, a player on the ground beside the stem is not (1.5 m from the stem's axis is 3.27 m from the centre). The cap is the mushroom's mesh (display 26872 at scale 1.0, Creature2 modelScale 1.0: PRP_Mushroom_JumpShroom_000.m3), whose bounds, read from the file's header, run -2.94 to 3.08 sideways, -2.99 to 3.05 front to back and -0.76 to 2.90 up; the same reading puts the Water Temple pad's top within 0.01 m of its map marker. A player standing on the cap is 2.9 to 4.2 m from the spawn point, so the first trigger, 2.5 m round the spawn point, never reached one (round 11, case D2). To tune from the near-miss log."
+      }
+    },
+    {
+      "creature_id": 23739,
+      "spell4_id": 27050,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "activates": true,
+      "provenance": "derived",
+      "basis": "Creature2 23739, an Eldan Power Source of the Skywind Ruins in Galeras (no activate spell), is the Eldan Power Converter of If It Ain't Broke, Break It (4908): QuestObjective 7140, \"Gain a jump boost by moving through an Eldan Power Converter\", has its map marker WorldLocation2 14261 within 1.5 m of this unit's spawn, and its `data` 2190 is no creature. Spell4 27050 is \"Q4908 Super Jump Spell\" (Draft of Primal Air): JumpHeight x7, GravityMultiplier x0.5 and MoveSpeedMultiplier x2 for 15 s, and the Wind Cushion fall protection (27058), on its primary target; it is the self-cast twin of 27916, which \"Q4908 Jump Apply\" (27915) hands out within 3 m. The crossing also counts as using the unit, which does step 7140 (objective_rules.ex, designed credit units).",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The 3 m range (max_range) of Q4908 Jump Apply 27915 and Super Jump AOE 27916, round the spawn point. The unit's own model (Creature2ModelInfo 4284) has hitRadius 1.0."
+      }
+    },
+    {
+      "creature_id": 23741,
+      "spell4_id": 27050,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "activates": true,
+      "provenance": "derived",
+      "basis": "Creature2 23741, an Eldan Power Source of the Skywind Ruins in Galeras (no activate spell), is the Eldan Power Converter of If It Ain't Broke, Break It (4908): QuestObjective 7140, \"Gain a jump boost by moving through an Eldan Power Converter\", has its map marker WorldLocation2 14262 within 1.5 m of this unit's spawn, and its `data` 2190 is no creature. Spell4 27050 is \"Q4908 Super Jump Spell\" (Draft of Primal Air): JumpHeight x7, GravityMultiplier x0.5 and MoveSpeedMultiplier x2 for 15 s, and the Wind Cushion fall protection (27058), on its primary target; it is the self-cast twin of 27916, which \"Q4908 Jump Apply\" (27915) hands out within 3 m. The crossing also counts as using the unit, which does step 7140 (objective_rules.ex, designed credit units).",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The 3 m range (max_range) of Q4908 Jump Apply 27915 and Super Jump AOE 27916, round the spawn point. The unit's own model (Creature2ModelInfo 4284) has hitRadius 1.0."
+      }
+    },
+    {
+      "creature_id": 23742,
+      "spell4_id": 27050,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "activates": true,
+      "provenance": "derived",
+      "basis": "Creature2 23742, an Eldan Power Source of the Skywind Ruins in Galeras (no activate spell), is the Eldan Power Converter of If It Ain't Broke, Break It (4908): QuestObjective 7140, \"Gain a jump boost by moving through an Eldan Power Converter\", has its map marker WorldLocation2 14263 within 1.5 m of this unit's spawn, and its `data` 2190 is no creature. Spell4 27050 is \"Q4908 Super Jump Spell\" (Draft of Primal Air): JumpHeight x7, GravityMultiplier x0.5 and MoveSpeedMultiplier x2 for 15 s, and the Wind Cushion fall protection (27058), on its primary target; it is the self-cast twin of 27916, which \"Q4908 Jump Apply\" (27915) hands out within 3 m. The crossing also counts as using the unit, which does step 7140 (objective_rules.ex, designed credit units).",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The 3 m range (max_range) of Q4908 Jump Apply 27915 and Super Jump AOE 27916, round the spawn point. The unit's own model (Creature2ModelInfo 4284) has hitRadius 1.0."
       }
     }
   ]

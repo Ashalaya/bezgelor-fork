@@ -126,16 +126,13 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert state.invites == %{}
     end
 
-    test "an unknown player, a member, the other faction, a full guild, a pending invite" do
+    test "an unknown player, a member, a full guild, a pending invite" do
       s = setup_state()
       {_, e} = Core.invite(s, 2, 7, nil, false, now())
       assert refused?(e, 2, :unknown_character)
 
       {_, e} = Core.invite(s, 2, 7, target(3), false, now())
       assert refused?(e, 2, :already_a_member)
-
-      {_, e} = Core.invite(s, 2, 7, target(6, 167), false, now())
-      assert refused?(e, 2, :privilege_restricted)
 
       {s2, _} = Core.invite(s, 2, 7, target(4), false, now())
       {_, e} = Core.invite(s2, 1, 7, target(4), false, now())
@@ -148,6 +145,33 @@ defmodule BezgelorWorld.Guild.CoreTest do
 
       {_, e} = Core.invite(full, 1, 7, target(45), false, now())
       assert refused?(e, 1, :cannot_invite_guild_full)
+    end
+
+    # The other faction is refused only with the switch off (GuildCrossFactionOffTest).
+    test "a guild crosses factions: a player of the other faction is invited and joins" do
+      {s, e} = Core.invite(setup_state(), 2, 7, target(6, 167), false, now())
+      refute refused?(e, 2, :privilege_restricted)
+      assert :invite_sent in results(sent(e, 2))
+      assert Enum.any?(sent(e, 6), &match?(%P.Invite{type: 1}, &1))
+
+      {s, e} = Core.respond_invite(s, 6, true, now())
+      assert :you_joined in results(sent(e, 6))
+      assert Map.has_key?(guild_in(s).members, 6)
+    end
+
+    # Arena teams and communities are locked the same way (Types.faction_locked?/1, tested there).
+    test "a war party stays to one faction" do
+      s =
+        Core.new()
+        |> Core.put_chars(chars())
+        |> Core.add_guild(guild(7, type: 3, name: "Pvp", members: %{1 => 0}))
+
+      {_, e} = Core.invite(s, 1, 7, target(5), false, now())
+      assert :invite_sent in results(sent(e, 1))
+
+      {s, e} = Core.invite(s, 1, 7, target(6, 167), false, now())
+      assert refused?(e, 1, :privilege_restricted)
+      assert s.invites == %{}
     end
 
     test "circles cross factions" do
@@ -823,8 +847,10 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert [%{type: 0, character_id: 3972}] = events(e)
 
       # a completed achievement does not move again
-      {s2, _} = Core.member_probes(s, 7, [{:kill_group, 7806, 0, 1}], now())
+      {s2, e2} = Core.member_probes(s, 7, [{:kill_group, 7806, 0, 1}], now())
       assert guild_in(s2).achievements[3972] == guild_in(s).achievements[3972]
+      # nor is it sent again: the client would add its points twice (#2211)
+      refute 3972 in for(%{achievements: entries} <- broadcast(e2), entry <- entries, do: entry.achievement_id)
     end
 
     test "quests by any member advance the quest achievement" do
@@ -836,6 +862,28 @@ defmodule BezgelorWorld.Guild.CoreTest do
       {s, _} = Core.add_influence(setup_state(), 7, 1000, now())
       # 2000 gained (doubled by the daily bonus): "The Influential" (2,500,000)
       assert guild_in(s).achievements[2955].data0 == 2000
+    end
+
+    # A guild of both factions earns the faction achievements of its leader's faction,
+    # whoever made the kill. Achievement 4093 "Guild: Exile Nemesis" (kills of target
+    # group 7916) needs a Dominion (166) guild, 4090 "Guild: Dominion Nemesis" (group 26)
+    # an Exile (167) one (BaseFaction, prerequisite type 250).
+    test "a guild of both factions earns its leader's faction achievements" do
+      s = setup_state(members: %{1 => 0, 2 => 1, 3 => 9, 6 => 9})
+      kills = [{:kill_group, 7916, 0, 1}, {:kill_group, 26, 0, 1}]
+
+      # Dominion leader: the Exile member's kills count for Exile Nemesis only.
+      {s, _} = Core.member_probes(s, 7, kills, now())
+      assert guild_in(s).achievements[4093].data0 == 1
+      refute Map.has_key?(guild_in(s).achievements, 4090)
+
+      # The Exile member becomes leader: Dominion Nemesis counts from then on, Exile
+      # Nemesis stops.
+      {s, _} = Core.make_leader(s, 1, 7, "Char6", now())
+      assert guild_in(s).leader_id == 6
+      {s, _} = Core.member_probes(s, 7, kills, now())
+      assert guild_in(s).achievements[4090].data0 == 1
+      assert guild_in(s).achievements[4093].data0 == 1
     end
 
     test "a circle has none" do

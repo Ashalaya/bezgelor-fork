@@ -1,9 +1,14 @@
 defmodule BezgelorDb.Schema.BugReport do
   @moduledoc """
   A bug report a player filed from the game (`/c bug`, the client's Report a Bug window or the Field
-  Kit addon's bug wizard, `source` chat, client_window or field_kit), or an error the Field Kit
-  caught in itself (`field_kit_error`, the details in `context["addon_error"]`); see
+  Kit addon's bug wizard, `source` chat, client_window or field_kit), an error the Field Kit
+  caught in itself (`field_kit_error`, the details in `context["addon_error"]`), or a crash the game
+  client uploaded (`client_crash`, the details in `context["client_crash"]`); see
   `BezgelorDb.BugReports` and docs/design/bug-reports.md.
+
+  A crash upload names no player: the client sends it before or without a login. Its report is
+  filed by the client's system identity, `account_id` `client_account_id/0`, which no real account
+  has, and with no character.
 
   `status` is the player-facing state: `received` (stored, not yet in the tracker), `filed` (a
   bead exists), then what staff decided: `confirmed`, `fixed`, `wont_fix`, `duplicate`, `closed`.
@@ -14,7 +19,7 @@ defmodule BezgelorDb.Schema.BugReport do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @sources ~w(chat client_window field_kit field_kit_error)
+  @sources ~w(chat client_window field_kit field_kit_error client_crash)
   @statuses ~w(received filed confirmed fixed wont_fix duplicate closed)
   # The longest description the client's own window accepts (ErrorDialog.lua: > 500 disables the button).
   @max_description 500
@@ -63,6 +68,13 @@ defmodule BezgelorDb.Schema.BugReport do
   @max_note 300
 
   def sources, do: @sources
+
+  @doc """
+  The account id of reports the game client files itself (`client_crash`): its system identity.
+  Account ids start at 1, so 0 is never a player's.
+  """
+  @spec client_account_id() :: 0
+  def client_account_id, do: 0
   def statuses, do: @statuses
   def max_description, do: @max_description
   def verdicts, do: @verdicts

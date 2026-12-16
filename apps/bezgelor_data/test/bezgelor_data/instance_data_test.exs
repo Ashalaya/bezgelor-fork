@@ -244,7 +244,7 @@ defmodule BezgelorData.InstancesTest do
     assert Instances.for_world(1319) == m13
     assert Instances.validate(m13) == []
     assert %{world_location_id: 16_970} = Instances.start(m13)
-    assert Instances.phases(m13) == [0, 1, 2, 3, 4, 5, 6]
+    assert Instances.phases(m13) == [0, 1, 2, 3, 5, 6, 7, 8]
     assert Instances.encounter_creatures(m13) == %{23_455 => "rorgh", 23_513 => "hive_queen", 69_078 => "hive_queen"}
 
     # Four open-world doors (Creature2 "Transport to Steady Traveler", InstancePortal 15 and 29).
@@ -253,15 +253,68 @@ defmodule BezgelorData.InstancesTest do
     assert %{instance_portal_id: 15} = Instances.portals()[23_765]
 
     # Every spawn has the faction of its Creature2 row (without one a creature stands neutral, faction 219).
-    for s <- Instances.spawns(m13, :normal), s.creature_id != 11_470, s.entity_type != 4, do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466], "#{s.id} #{s.creature_id}")
+    # (The Accelerite Fragments, 23451, are quest objects the marauders steal: they stand neutral and cannot be hurt;
+    # the Exit Panel, 23470, and the Door Controls, 41221, are consoles; the Lonely Lost Larvae, 29718, are friendly to all;
+    # the end's ring, 69886, and the ladder out, 36660, are objects.)
+    for s <- Instances.spawns(m13, :normal), s.creature_id not in [23_451, 23_470, 41_221, 29_718, 69_886, 36_660], s.entity_type != 4,
+        do: assert(s.faction1 in [395, 448, 383, 513, 514, 245, 466, 858, 859, 843], "#{s.id} #{s.creature_id}")
 
-    # The bridge door (reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013, open, behind
-    # the switch m13_bridge_door, which is off unless configured on (review 9: the test server only). Spawned
-    # switched on: outpost_m13_bridge_door_test.
-    assert [%{"creature_id" => 23_591, "faction1" => 219, "active_prop_id" => 1_057_013, "open" => true, "phase" => 0, "switch" => "m13_bridge_door"}] =
-             Enum.filter(m13["spawns"], &(&1["entity_type"] == 4))
+    # The cargo hold (retail): 17 shards on the floor, no marauders waiting (they come in at the exits,
+    # Scripts.OutpostM13Shards), and Rorgh in phase 7 at the lower exit.
+    assert Enum.count(m13["spawns"], &(&1["phase"] == 1 and &1["creature_id"] == 23_451)) == 17
+    refute Enum.any?(m13["spawns"], &(&1["phase"] == 1 and &1["creature_id"] in [23_453, 23_454, 23_455]))
+    assert [%{"phase" => 7, "position" => [9781.8, -945.25, 5186.51]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_455))
 
-    assert Enum.filter(Instances.spawns(m13, :normal), &(&1.entity_type == 4)) == []
+    # The Exit Panel (262 "Go to the asteroid surface": activate 23470) stands in the ship from the start,
+    # where it was measured in the client (the Jabbithole archive's one retail sighting agrees).
+    assert [%{"phase" => 0, "position" => [9687.39, -926.88, 5035.08], "keep_height" => true}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 23_470))
+
+    # The bridge door (issue #965, reports 1575, 1810): a door, its Creature2's faction 219, on map prop 1057013,
+    # open (a client test drew it open).
+    # In the zone: outpost_m13_bridge_door_test.
+    # The barracks gate on the surface (map prop 2502137) stands closed from the start; its Door Controls
+    # (41221) appear with phase 8, when "search the mine" (1439) opens, and open it (Scripts.OutpostM13).
+    assert [
+             %{"creature_id" => 23_591, "faction1" => 219, "active_prop_id" => 1_057_013, "open" => true, "phase" => 0},
+             %{"creature_id" => 41_224, "faction1" => 219, "active_prop_id" => 2_502_137, "phase" => 0} = gate
+           ] = Enum.filter(m13["spawns"], &(&1["entity_type"] == 4))
+
+    refute Map.has_key?(gate, "open")
+    assert [%{creature_id: 23_591, open: true}, %{creature_id: 41_224}] = Enum.filter(Instances.spawns(m13, :normal), &(&1.entity_type == 4))
+    assert [%{creature_id: 23_591}, %{creature_id: 41_224}] = Enum.filter(Instances.spawns(m13, :veteran), &(&1.entity_type == 4))
+    assert [%{"phase" => 8, "position" => [-335.64, -501.54, 152.41], "yaw" => -47.69, "keep_height" => true}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 41_221))
+
+    # The three Lonely Lost Larvae (achievement 1922 "Love of the Larva": activate Creature2 29718), friendly, where they
+    # were measured in the client.
+    assert [[-466.58, -504.69, 434.6], [-478.99, -504.78, 437.44], [-479.85, -504.73, 424.88]] =
+             for(%{"creature_id" => 29_718, "phase" => 2, "faction1" => 219} = s <- m13["spawns"], do: s["position"])
+
+    # The end (retail, measured in the client): the blue ring beside Milo's shuttle and the shuttle's ladder out
+    # (Creature2 36660 "Return to Nexus", a ladder, InstancePortal 16), both with phase 6; no second shuttle unit.
+    assert [%{"phase" => 6, "position" => [-382.42, -500.52, 136.91]}] = Enum.filter(m13["spawns"], &(&1["creature_id"] == 69_886))
+    assert [%{"phase" => 6, "position" => [-403.39, -487.69, 114.59], "entity_type" => 14}] =
+             Enum.filter(m13["spawns"], &(&1["creature_id"] == 36_660))
+    assert %{slug: "outpost-m-13", direction: :exit} = Instances.portals()[36_660]
+    refute Enum.any?(m13["spawns"], &(&1["creature_id"] == 11_470))
+
+    # No Space Fraz in the outpost hall (retail, a community tester): only the six groups outside it
+    # (the hall's outline: M13_OUTPOST_HALL, Scripts.OutpostM13Asteroids).
+    assert [{-223.3, -54.3}, {-198.5, -89.2}, {-180.0, -102.5}, {-146.0, -11.0}, {-141.0, -31.0}, {-139.0, -78.0}] =
+             for(%{"creature_id" => 23_626, "position" => [x, _y, z]} <- m13["spawns"], do: {x, z})
+
+    # Of the Steady Traveler Mercenaries only the two northern sightings; the five M-13 Miners each where seen, the two
+    # guards where the level 50 rows were seen (a community tester).
+    assert [[-200.0, -499.0, -23.0], [-206.0, -499.0, -26.0]] =
+             for(%{"creature_id" => c} = s <- m13["spawns"], c in [23_560, 23_511], do: s["position"])
+    assert 5 == Enum.count(m13["spawns"], &(&1["creature_id"] in [29_469, 29_470]))
+    assert 2 == Enum.count(m13["spawns"], &(&1["creature_id"] in [29_471, 29_477]))
+
+    # The hive from the landing on (phase 2): the 17 pods, one infector at each of two places and four infected miners
+    # at each of three (placed in the client); the hall's young are the event script's (no spawns here).
+    hive = Enum.filter(m13["spawns"], &(&1["creature_id"] in [23_514, 23_536, 23_500]))
+    assert Enum.all?(hive, &(&1["phase"] == 2))
+    assert %{23_514 => 17, 23_536 => 2, 23_500 => 12} == Enum.frequencies_by(hive, & &1["creature_id"])
+    refute Enum.any?(m13["spawns"], &(&1["creature_id"] in [29_612, 29_703]))
   end
 
   test "validation names what is missing" do

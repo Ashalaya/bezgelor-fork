@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Progress.Engine do
   }
 
   alias BezgelorWorld.Lore.Events, as: LoreEvents
-  alias BezgelorWorld.Progress.{Achievements, Reputation, ScriptedAwards, Targets, Titles}
+  alias BezgelorWorld.Progress.{Achievements, Reputation, ReputationOverrides, ScriptedAwards, Targets, Titles}
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
 
   @type t :: %{
@@ -105,13 +105,13 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:path_changed, path}, _now),
     do: {put_character(state, :active_path, path), [], []}
 
-  # the tradeskill tiers (`%{tradeskill_id => tier}`) Prerequisite type 19 reads, and every tier
-  # they reach counts as a TradeskillTier reached (type 37). A tier the character already holds
-  # completes its achievement at the next refresh (world entry, a tradeskill granted by level).
-  defp core_event(state, {:tradeskill_tiers, tiers} = event, now) do
-    state = put_character(state, :tradeskills, tiers)
-    count(state, event, now)
-  end
+  # The tradeskill tiers (`%{tradeskill_id => tier}`) Prerequisite type 19 reads. Every tier up to
+  # the one reached also counts for its tier achievement (type 37, value 1, so a repeat changes
+  # nothing): Cooking is given, not learned ("Cooking", 2708, TradeskillTier 65), and a character
+  # that learned a tradeskill before tiers were counted is credited when the tiers are next sent
+  # (tracker start, BezgelorWorld.Progress.start_tracker/2).
+  defp core_event(state, {:tradeskill_tiers, tiers} = event, now),
+    do: count(put_character(state, :tradeskills, tiers), event, now)
 
   defp core_event(state, {:kill, creature_id, creature_faction} = event, now) do
     {state, effects, follow_ups} = count(state, event, now)
@@ -123,7 +123,31 @@ defmodule BezgelorWorld.Progress.Engine do
 
     awards = for id <- ScriptedAwards.for_kill(creature_id), do: {:scripted_grant, id}
 
-    {state, effects, follow_ups ++ gains ++ awards}
+    standings =
+      for {faction, amount} <- ReputationOverrides.for_kill(creature_id),
+          do: {:reputation_override, faction, amount}
+
+    {state, effects, follow_ups ++ gains ++ awards ++ standings}
+  end
+
+  # A standing with a faction the reputation window does not track (`ReputationOverrides`): kept as
+  # the character's reputation with it, and told to the client by the zone (ServerReputationOverrideAdd,
+  # through `{:zone_reputation, ...}`). Set once: a standing the character holds stays as it is.
+  # Each kill shows the faction's story panel, if it has one (the Skeech "cautiously avoiding you").
+  defp core_event(state, {:reputation_override, faction, amount}, _now) do
+    panel = for p <- [ReputationOverrides.panel(faction)], p != nil, do: {:send, p}
+
+    if Map.has_key?(state.reputation, faction) do
+      {state, panel, []}
+    else
+      {%{state | reputation: Map.put(state.reputation, faction, amount)},
+       [
+         {:save_reputation, faction, amount},
+         {:zone_reputation, faction, amount},
+         {:log, :info,
+          "[Reputation] #{state.name}: standing #{amount} with #{Reputation.name(faction)} (#{faction}), an override"}
+       ] ++ panel, []}
+    end
   end
 
   defp core_event(state, {:quest_complete, quest_id} = event, now) do
@@ -248,13 +272,11 @@ defmodule BezgelorWorld.Progress.Engine do
         ])
       )
 
-    effects = [
-      {:save_achievements, rows},
-      {:send,
-       %ServerAchievementUpdate{
-         achievements: Enum.map(changes, &Achievements.client_entry(&1.id, &1.row))
-       }}
-    ]
+    # The client adds a completed row's points each time it is sent one, so a row that was
+    # complete before this change (a GM or portal edit of its counter) is saved, not sent (#2211).
+    told = for c <- changes, c.completed? or c.row.completed_at == nil, do: Achievements.client_entry(c.id, c.row)
+    sends = if told == [], do: [], else: [{:send, %ServerAchievementUpdate{achievements: told}}]
+    effects = [{:save_achievements, rows} | sends]
 
     Enum.reduce(changes, {state, effects, []}, fn
       %{completed?: false}, acc ->

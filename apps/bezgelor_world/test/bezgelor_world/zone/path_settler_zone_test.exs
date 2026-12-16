@@ -149,6 +149,42 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     assert Enum.map(improvements, & &1.group_id) |> Enum.sort() == [11, 12]
   end
 
+  # ServerPathSettlerBuildStatusList: hub (14 bits), count (32), then per group: id (14), tier
+  # (32), time left (32), bundles (32). `%{group_id => tier}`.
+  defp status_list do
+    r = PacketReader.new(await_packet(:server_path_settler_build_status_list, 60_000))
+    {:ok, hub, r} = PacketReader.read_bits(r, 14)
+    {:ok, count, r} = PacketReader.read_bits(r, 32)
+
+    {tiers, _} =
+      Enum.map_reduce(1..count//1, r, fn _, r ->
+        {:ok, group, r} = PacketReader.read_bits(r, 14)
+        {:ok, tier, r} = PacketReader.read_bits(r, 32)
+        {:ok, _left, r} = PacketReader.read_bits(r, 32)
+        {:ok, _bundles, r} = PacketReader.read_bits(r, 32)
+        {{group, tier}, r}
+      end)
+
+    {hub, Map.new(tiers)}
+  end
+
+  # Report 1570: at the Coldburrow depot (18738, hub 48, groups 14-17, one tier each) the build
+  # window listed all four with a blank button. The client never sets an improvement group's
+  # tier itself (its object, built at load by 0x140492ef0, leaves +0x6c as the allocator gave
+  # it); only the status messages do (0x140618400, 0x1406187e0). Its "none" is -1
+  # (SettlerImprovement:GetImprovements, 0x140681e58 and 0x140682053): a tier equal to the
+  # group's is bIsActive, and BuildMap shows an active tier's time left ("" at 0) as its button.
+  test "opening a depot tells the client which of its groups are not built (tier -1)" do
+    {zone, guid, _character} = start(1)
+
+    depot = spawn_at(zone, 18_738, @resource_place)
+    Instance.activate_unit(zone, guid, depot)
+
+    assert {48, tiers} = status_list()
+    assert tiers == %{14 => 0xFFFF_FFFF, 15 => 0xFFFF_FFFF, 16 => 0xFFFF_FFFF, 17 => 0xFFFF_FFFF}
+    _ = await_packet(:server_path_settler_build_invoke, 60_000)
+  end
+
   test "a build away from any opened depot is refused" do
     {zone, guid, _character} = start(1)
     Instance.path_mission(zone, guid, {:build_tier, 11, 0})

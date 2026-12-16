@@ -76,13 +76,19 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   deck (WorldLocation2 50343), phase 18 (the bridge) arms the map script's
   "don't get hit" medal, phase 23 drops the drive schematics where Katja fell,
   phase 25 returns the group to Captain Weir's ship (the expedition's start,
-  WorldLocation2 50210) for the final talk.
+  WorldLocation2 50210) for the final talk. Phase 2 (the group has gathered at
+  the Skyrunner's airlock) takes it into the Shade's Medical Bay
+  (WorldLocation2 50688), where the Medbay Door objective is: no walk leads
+  there from the airlock (designed, issue 1575).
   """
   use BezgelorWorld.Script, public_event: 781
 
   alias BezgelorWorld.Scripts.Expedition
 
   @world 3404
+  # Inside the Medical Bay's north-west door, facing into the room (designed: docs/design/designed-values.md).
+  # The way on from the airlock reaches the Shade at its Crew Quarters, behind doors of later phases (issue 1575).
+  @medical_bay 50688
   @upper_deck 50343
   @start 50210
   @katja 71037
@@ -91,6 +97,7 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   @impl true
   def on_public_event_phase(phase, _ctx), do: Expedition.phase_actions(@world, phase) ++ special(phase)
 
+  defp special(2), do: [{:teleport, :players, {:world_location, @medical_bay}}]
   defp special(16), do: [{:teleport, :players, {:world_location, @upper_deck}}]
   defp special(18), do: [{:signal, :map, :bridge, nil}]
 

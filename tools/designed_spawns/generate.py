@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Designed spawns for the quest creatures the world data does not have (#102).
 
-`creature_spawns.json` is the NexusForever world database: retail captures. Quest
+`creature_spawns.json` is the NexusForever world database: retail captures; a world it
+has none of is read from `creature_spawns_jabbithole.json` (Farside, where the Jabbithole
+archive's users saw each unit), as the server reads them (`world_zone_spawns`). Quest
 NPCs, objects and monsters that were never captured (phased NPCs, script-spawned
 objects) have no spawn, and the quests that need them stop. This tool places them
 where the quest says they are, from the client's own tables:
@@ -14,7 +16,8 @@ where the quest says they are, from the client's own tables:
     vehicle to board, and the ride after it with the same TargetGroup: the
     vehicle alone, not the tour's sights the group also holds); a kill target that hides in
     another unit (the objective's targetGroupIdRewardPane names that unit too)
-    beside that unit's captured spawns within the markers, one per spawn;
+    beside that unit's captured spawns within the markers, one per spawn; so do the units of an
+    objective whose text puts them on another unit (ON_UNIT_OBJECTIVES: Firebomb the Forges 7911);
   * givers: the receiver location of the quest it is given after (the chain
     rule), else its own quest's receiver location when the giver is the receiver
     too, else the first objective's marker;
@@ -23,8 +26,12 @@ where the quest says they are, from the client's own tables:
   * a quest whose completion QuestDirection is one of its objectives' and has the receiver
     location among its entries (the way in): a receiver at the direction's first entry, where the
     last step is done, when none stands within 50 m of it (Search and Rescue 8129);
+  * a CompleteQuest objective (type 24) whose sub-quest has no giver within 50 m of the
+    objective's point marker: a second spawn of the giver there (Lightreach Mission 6603);
   * a quest with no receiver location of its own: a receiver at each alternate
     receiver location that has none within 50 m (Getting a Head 5863);
+  * an alternate receiver location under a prerequisite (the client marks it while the
+    prerequisite holds) with no receiver within 50 m: a receiver there (Soulrot Survivor 7907);
   * a giver whose quest's accept prerequisite is an InSubZone (type 26, Equal)
     condition on a zone the giver does not stand in: a second spawn inside that
     zone, at the quest's receiver location (when it is the receiver too), else
@@ -33,11 +40,16 @@ where the quest says they are, from the client's own tables:
   * an activation objective with no marker in a spawned world that needs more units than
     exist: its QuestDirection's first location in a spawned world (the units stand on a ring
     there); with no direction either, a ring round the target's first captured spawn (guess);
+  * an objective target tied to another step of the quest that names no unit of its own (Creature2
+    questAnimStateId / questAnimObjectiveIndex): that step's marker, not the objective's own
+    (`tied_markers`: the Turret Locations of Burn the Vermin Out 5360);
   * a talk objective with no marker in a spawned world: its QuestDirection's first location
     there (the client's arrow for "Meet with ... inside the Augmentation Chamber");
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
     ActivateChecklist): the mission's own location rows (PathMission
     worldLocation2Id00-03);
+  * a Scientist ScanChecklist mission whose area (a location with a radius) the capture never saw:
+    its scan targets topped up on that area to the checklist's count (Eldan Enigma 1365);
   * a creature none of these places, where Jabbithole's users saw it for that quest
     (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py), provenance reference;
   * with neither: the quest giver's own spawn (labelled so). Above level 30 an objective
@@ -140,6 +152,14 @@ DIRECTION_OBJECTIVES = {
     # (33948) stood beside the quest giver on the surface, 1.37 km from the chamber; QuestDirection 171's first entry,
     # WorldLocation2 26368, is in the chamber (zone 1755), and the player reports filed there stood within 6 m of it.
     12794: 'Follow the Data (6970): the Identity Module in the Identity Core Chamber',
+    # "Advanced Science" (6640, level 13, Ellevar; GitHub 1023, reports 1226, 1227, 1229): the Eldan Tech and Ikthian
+    # Tech Data Centers (31489, 31490) and Cortex Breachscale (31000) stood round the quest giver 30567, about 1 km
+    # from the Diluvian Depths. The first locations of QuestDirections 324, 325 and 884 (WorldLocation2 24904, 24905,
+    # 24060, the Cortex's lab) are in the Depths; Jabbithole's users saw the two Data Centers within 3 m of theirs, and
+    # the first Data Center (31488), captured, stands 3 m from the first location of 12553's QuestDirection 323.
+    12554: 'Advanced Science (6640): the Eldan Tech Data Center in the Diluvian Depths',
+    12555: 'Advanced Science (6640): the Ikthian Tech Data Center in the Diluvian Depths',
+    10444: "Advanced Science (6640): Cortex Breachscale in the Ikthian Cortex's Lab",
 }
 # Objectives whose map marker is the way in, not the place: the marker is the catch-all entry (WorldZone 0, "anywhere
 # else") of the objective's own QuestDirection, and the direction's first entry, for a player already inside, points at
@@ -156,11 +176,58 @@ WAY_IN_MARKER_OBJECTIVES = {
     7778: 'Breaching Security (4828): the Avatar Control Panel inside Exo-Lab 14',
     6883: 'Breaching Security (4828): the Purifiers inside Exo-Lab 14',
 }
+# Objectives whose units go on another unit the objective's text names, beside each captured spawn of it inside the
+# objective's markers, at that spawn's height, rather than on the markers (`place_on_hosts`). Objective -> (the unit
+# they go on, why).
+ON_UNIT_OBJECTIVES = {
+    # "Firebomb the Forges" (7911, Wilderrun), objective 14310: "Plant Timed Explosives on $m(creature=38061) in Kel
+    # Ulgar". Its unit 38957 (TargetGroup 4876, "invisible medium box", Spell4 41157 within 5 m) was never captured; on
+    # the centres of its markers (WorldLocation2 44911-44913, 150 to 160 m wide) it stood in Kel Ulgar's fortress at the
+    # markers' heights, 6.6 m over the floor of report 2012 and 23.7 m over that of report 2510. The Kel Ulgar Forges
+    # (38061, "Q7911 - Firebomb the Forges" in their description; their animation prerequisite 15935 names 7911) are
+    # captured on the fortress's floors: 15 of them inside the markers.
+    14310: (38061, 'Firebomb the Forges (7911): the explosives go on the Kel Ulgar Forges (reports 2012, 2510)'),
+    # "A Frosty Request" (5588, Whitevale), objective 8393: "Build a Snowlopp on $(creature=25165)" (SpellSuccess of
+    # Spell4 30858). The captured mound, Lumpy Snow 25165, is not the spell's target: the client lets Build Snowlopp
+    # be cast only at the units of its Spell4Base 17247 `targetGroupIdCastGroup`, TargetGroup 2596, which holds only
+    # 24571 ("Snowbunny - Spell Target - Personal Spawn", also named Avanti's Snow Mound), and refuses the mound as
+    # "Invalid Target" (Spell4CastResult 89, 0x1403b44b0 through 0x1403b4a20; #954). 24571 was never captured.
+    8393: (25165, "A Frosty Request (5588): the Snowlopp's spell target goes on Avanti's Snow Mound (#954)"),
+}
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
-# 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why). A correction that matches no
-# placed unit, or more than one, stops the run. Captured units are moved in designed_spawn_moves.json instead.
+# 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why), or (list of positions, why) for
+# a creature the rules placed several times for the quest, with an optional rotation (a yaw alone, or yaw, pitch and roll)
+# and an optional provenance ('reference' for a retail sighting). A correction that matches a different number of placed
+# units stops the run. Captured units are moved in designed_spawn_moves.json instead.
+# "I Shall Call Her..." (7668), objective 14229 "Acquire a suitable barrel at the Radiant Beta Down" (the Big Bored
+# Barrel 38720, no capture): the rule stood the barrel on the centre of the marker (WorldLocation2 49372, radius 70 m),
+# 4.9 m from a captured Cinderskin Slitherer (37963) and 3.4 m from a task node, and a creature at the barrel stood
+# inside it (#2082). Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of
+# the centre: it stands at the nearest, beside a captured Ship Debris (37981, 5.6 m), 0.5 m under the stored height.
+BARREL_SEEN = "where Jabbithole's users saw the Big Bored Barrel at the Radiant Beta Down (#2082)"
+FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)"
 CORRECTED_PLACES = {
+    (1061, 38720, 7668): ((3162.0, -973.5, 821.0), BARREL_SEEN, 'reference'),
+    # "Redmoon's Ruin" (5577), objective 8222 "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard"
+    # (ActivateTargetGroupChecklist, 6 of the 10 Fuses 24284, 24389-24397): the rule stood the ten Fuses (Red X, no
+    # capture) on rings 3 to 12 m round the centres of the four markers (WorldLocation2 17781-17784, radius 73 to
+    # 108 m), among the dockyard's buildings, and some could not be used (#2077, report 2651: "inside terrain
+    # pieces"; the player stood 4 m from 24391). Jabbithole's users saw Fuses at 14 places in the dockyard (its
+    # creature 769, one name for the ten rows); each Fuse stands at one of them inside its own marker's area, the
+    # nearest to the centre first (24395: the second Fuse of 17784, whose area holds one sighting, at the nearest
+    # left over, inside 17783's), 0.5 m under the sighting's height (stored cut toward zero, as #1757 reads them).
+    # Provenance reference.
+    (51, 24284, 5577): ((3925.0, -941.5, -234.0), FUSE_SEEN, 'reference'),
+    (51, 24389, 5577): ((3813.0, -929.5, -394.0), FUSE_SEEN, 'reference'),
+    (51, 24390, 5577): ((3629.0, -936.5, -330.0), FUSE_SEEN, 'reference'),
+    (51, 24391, 5577): ((3806.0, -940.5, -228.0), FUSE_SEEN, 'reference'),
+    (51, 24392, 5577): ((3938.0, -942.5, -283.0), FUSE_SEEN, 'reference'),
+    (51, 24393, 5577): ((3692.0, -927.5, -389.0), FUSE_SEEN, 'reference'),
+    (51, 24394, 5577): ((3611.0, -937.5, -297.0), FUSE_SEEN, 'reference'),
+    (51, 24395, 5577): ((3673.0, -938.5, -253.0), FUSE_SEEN, 'reference'),
+    (51, 24396, 5577): ((3889.0, -937.5, -174.0), FUSE_SEEN, 'reference'),
+    (51, 24397, 5577): ((3791.0, -935.5, -328.0), FUSE_SEEN, 'reference'),
     # "The Storm's Power" (6576), objective 10373 "Disable the storm emitters" (ActivateTargetGroupChecklist, 13): of the
     # ring of six emitters on the marker WorldLocation2 23696, the one the rule stood at (-3597.7, -3273.4), on the steep
     # side of the ridge 16 m above where the players stand, was never used: every player of the quest since the 1.2.1
@@ -213,10 +280,35 @@ CORRECTED_PLACES = {
                         "stands on the Warhammer objective 16499's QuestDirection 2163 entry, WorldLocation2 42356 in the museum "
                         "(zone 4380), on the museum floor; the rule put it beside the giver 53840, 1.7 km away (reports 2103, 2119, "
                         "2144; Jabbithole sightings at (-3372, -1032, -1685))"),
+    # "Organic Dismemberment" (5905): its giver, The Caretaker B (26204, "Deradune - 3 - Quest Giver - Caretaker B - Exo-Lab
+    # A37"), never captured, stood by the rule at the receiver location of 5992 (WorldLocation2 20130), 3 m beside the
+    # capture's Caretaker A (26203), who gives and takes in 5992 and 5993. B takes those in too and gives 5905, which needs
+    # both: the later copy of the same NPC. Jabbithole's users saw The Caretaker at one place only, (-5147, -1150, 410),
+    # A's. B stands on A's spot; the server shows one of the two by quest state (BezgelorWorld.Zone.VisibilityGates,
+    # production report 1614: "several copies of The Caretaker", #1300).
+    (22, 26204, 5905): ((-5147.28, -1150.422, 410.0751),
+                        "stood where the capture saw The Caretaker A (26203), the earlier copy of the same NPC, facing "
+                        "as A does; Jabbithole's users saw The Caretaker only there; the server shows one copy by quest "
+                        "state (production report 1614)", 1.570795),
     (51, 53813, 9139): ((22, (-3390.033, -1033.205, -1673.228)),
                         "stands on the Chip objective 16493's QuestDirection 2159 entry, WorldLocation2 42307 in the museum "
                         "(zone 4380, world 22), on the museum floor; the rule put it in world 51 beside the giver 53812 (report 2145; "
                         "Jabbithole sightings at (-3390, -1032, -1673))"),
+    # Exo-Lab 14 (Algoroc, world 51): "Caged Science" (5261). Every objective has the one marker WorldLocation2 37190,
+    # the lab's door on the surface (y -1063.5), so the rules stood the four Cage Panels in a heap at the door, 160 m
+    # above the lab the players are sent into (the lab's floor is at y -1222 to -1229: the captured Security Avatar
+    # 23836 and Eldan Data Terminal 18414). Each stands where Jabbithole's users saw it inside the lab (Jabbithole
+    # creatures 7642/29027), at the place and facing a client test measured on its pillar.
+    # The four Cage Panels stand in pairs, 2 m apart, by the lab's two pairs of Eldan Cages (Jabbithole sees the cages at
+    # (5177, -4194), (5165, -4187), (5179, -4222), (5168, -4232)): one panel for each cage, as the objective counts 4.
+    (51, 35249, 5261): ([(5170.35, -1224.9, -4190.28), (5171.98, -1224.9, -4191.27),
+                         (5172.81, -1224.9, -4227.83), (5174.49, -1224.9, -4226.5)],
+                        "stands where Jabbithole's users saw a Cage Panel inside Exo-Lab 14, by the Eldan Cages (4 places, "
+                        "2 sightings each, Jabbithole creatures 7642, 29027); the marker WorldLocation2 37190 is the lab's "
+                        "door on the surface, 160 m above; place and facing measured on the pillar in a client test (facing then turned "
+                        "half a turn and set 2 m back against the pillar, client tests), "
+                        "height of the panel that showed right",
+                        [(1.003913, 0.0, 0.0), (-0.00384, 0.0, 0.0), (1.654049, 0.0, 0.0), (-3.13688, 0.0, 0.0)]),
     # "Locating the Crash Site" (6613): 30560, Corrigan Doon - Private Spawn, takes it in and gives "Identifying the
     # Deceased" (6617, "The shuttle crash site in the Burning Wood") and 6644. The rule stood him on 6613's receiver
     # location, WorldLocation2 23597, the bar of Lightreach Mission, where the bar's Corrigan Doon (30140) stands too:
@@ -226,6 +318,10 @@ CORRECTED_PLACES = {
     (22, 30560, 6613): ((-2049.3, -743.0872, -3769.503),
                         "stands at the shuttle crash site, 3 m from the captured Sensor Array Scrap (30312) of the quest's last step (10538, marker WorldLocation2 24544), at its height: 6613 summons him to go with the player ('Speak to Corrigan Doon at the Emerald Plains') and this copy gives 6617 for the crash site in the Burning Wood, whose corpses (marker 23609) are 90 m away; on the receiver location 23597 he stood in the bar of Lightreach Mission beside the bar's own Corrigan Doon 30140 (GitHub #1957, report 2543)"),
 }
+# Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
+# client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
+# pair drop to the floor while the other stayed at its height.
+KEEP_HEIGHT = {(51, 35249, 5261)}
 # Repeatable (daily and periodic) quests are left out of the rules by default: there are 650 of them
 # in the band and none was ever placed. These are placed anyway, each with the reason. The audit
 # (docs/design/quest-gear-audit-16-20.md) found "Chomping at the Roots" (Galeras level 20, Oakby Farm
@@ -281,9 +377,9 @@ OWN_MARKER_QUESTS = {
 def repeats(q):
     """Is the quest repeatable (Quest2 questRepeatPeriodEnum) and not one of PLACED_REPEATABLES?"""
     return q.get('questRepeatPeriodEnum', 0) != 0 and q['ID'] not in PLACED_REPEATABLES
-# The zones a character levels through (WorldZone names); chain quests of other zones are not placed. Farside, Arcterra
-# and Star-Comm Basin are listed so their quests are considered, but their worlds (1421, 3335, 2979) have no spawns: their
-# units are listed unplaced, with that reason.
+# The zones a character levels through (WorldZone names); chain quests of other zones are not placed. Arcterra and
+# Star-Comm Basin are listed so their quests are considered, but their worlds (3335, 2979) have no spawns: their units are
+# listed unplaced, with that reason. Farside's world (1421) has the Jabbithole sightings (`world_zone_spawns`).
 LEVELLING_ZONES = {'Northern Wilds', 'Algoroc', 'Celestion', 'Everstar Grove', 'Crimson Isle', 'Levian Bay', 'Deradune', 'Ellevar', 'Galeras', 'Auroria', 'Whitevale',
                    'Wilderrun', 'Farside', 'Murkmire', 'Malgrave', 'Grimvault', 'Arcterra', 'Star-Comm Basin'}
 # The capital cities hold the same faction's low-level quests (the coverage sweep covers them).
@@ -337,17 +433,25 @@ TERRAIN_MARKERS = {
     # ring units (30817-30821) stood 8 to 33 m under the ground.
     23696: "The Storm's Power (6576): the marker is 24 m under the terrain it is in; its ring units stood 8-33 m under the "
            "ground the players stand on (reports 1558, 1619)",
-    # Burn the Vermin Out (5360), objective 7848: WorldLocation2 30951 stands 2.5 m over the terrain (-996.5 at its centre).
-    # The four turrets (22696-22699) stood at its height: 22697 5.3 m under the ground, 22696 2.6 m under, 22698 and 22699
-    # 1.2 to 2.5 m in the air. Report 2188 stood at -992.9 beside 22696, the terrain there being about -993.0.
-    30951: "Burn the Vermin Out (5360): the marker is 2.5 m over the terrain; the turrets stood 5.3 m under to 2.5 m over "
-           "the ground (reports 2140, 2188)",
+    # (Burn the Vermin Out's WorldLocation2 30951, 2.5 m over the terrain, was here: its four turrets now stand on the
+    # markers of the steps they are tied to, `tied_markers`.)
     # Skywatch Must Hold (4733), objective 6538 (kill of 6): WorldLocation2 12815 (Galeras, zone 979) stands at -878.6,
     # 10.6 m under the terrain (-868.0 at its centre). Its six ring units (17359, 17361 twice, 22312, 22313, 22318) stood
     # 8.8 to 10.6 m under the ground and attacked from there. Report 2280 stood at -868.1 beside 22313, the terrain
     # there being -868.1: open ground, not a cave.
     12815: "Skywatch Must Hold (4733): the marker is 10.6 m under the terrain at Skywatch; its six foes stood 9 to 11 m "
            "under the ground and attacked from there (report 2280)",
+    # The Justice Assembly (4784), objective 6634 ("Defend Judge Kain", TargetGroup 7565): WorldLocation2 13034 (Kain's
+    # Camp, zone 2843) stands at -997.3, 2.5 m under the terrain (-994.8 at its centre). The captured Judge Kain (17215)
+    # and Justice Graybank (17633) beside it stand on the terrain (within 0.4 m): open ground. Its three Cartel thugs
+    # (17558-17560) stood 2.2 to 2.8 m under the ground, out of sight while they fought Kain (report 2044, #1267).
+    13034: "The Justice Assembly (4784): the marker is 2.5 m under the terrain at Kain's Camp, where Kain stands; its "
+           "three Cartel thugs stood 2.2-2.8 m under the ground, unseen (report 2044)",
+    # Picking Up the Pieces (6155), objective 9387 (Expedition Supplies 27398): WorldLocation2 21155 (Farside, Ravenous
+    # Ravine, radius 160 m) has its centre at -692.8, while the 65 units Jabbithole's users saw inside its area stand at
+    # -604.5 to -585.5 (creature_spawns_jabbithole.json): its three supplies would stand about 92 m under the camp.
+    21155: "Picking Up the Pieces (6155): the marker's centre is about 92 m under the Ravenous Ravine camp, where every "
+           "unit players saw inside its area stands (Jabbithole sightings)",
 }
 
 # Creatures of the Combat Training Room (an instanced map, #103): placed by its
@@ -480,6 +584,26 @@ def faction_ok(q, world):
     return q['conLevel'] > UNGATED_LEVEL and f in WORLD_ZONE_FACTIONS.get(world, {}).get(_zone_family(q.get('worldZoneId') or 0), ())
 
 
+def world_zone_spawns():
+    """The world's spawns as the server loads them: the capture (creature_spawns.json), then each world of
+    creature_spawns_jabbithole.json the capture has none of (Farside, from the Jabbithole archive's sightings;
+    BezgelorData.Store reads the two files the same way)."""
+    zones = json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']
+    return zones + [z for z in sighted_zone_spawns() if z['world_id'] not in {z['world_id'] for z in zones}]
+
+
+def sighted_zone_spawns():
+    path = DATA + 'creature_spawns_jabbithole.json'
+    return json.load(open(path))['zone_spawns'] if os.path.exists(path) else []
+
+
+def sighted_worlds():
+    """The worlds whose spawns are the Jabbithole sightings (world_zone_spawns), not a capture: Farside (1421).
+    Their spawns carry no area id, and stand where players saw the unit, anywhere in a marker's area."""
+    captured = {z['world_id'] for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']}
+    return {z['world_id'] for z in sighted_zone_spawns()} - captured
+
+
 def load(name):
     # The extracted client tables come first, as the server reads them (BezgelorData.DataDir.resolve/1):
     # BEZGELOR_DATA_DIR, else $XDG_DATA_HOME/bezgelor/data. The committed files are the fallback.
@@ -530,7 +654,7 @@ def main():
     placed_all = collections.defaultdict(list)
     captured_creatures = collections.defaultdict(list)   # captured NonPlayer spawns: where the capture saw a creature
     spawn_areas = collections.defaultdict(list)
-    for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']:
+    for z in world_zone_spawns():
         for kind in ('creature_spawns', 'object_spawns', 'resource_spawns'):
             for s in z.get(kind, []):
                 cid = s['creature_id']
@@ -584,6 +708,9 @@ def main():
             return members(data)
         return []
 
+    # TalkToTargetGroup objectives whose text names the creature (`targets`): one unit per count, each a bit of the checklist.
+    text_named_talk = set()
+
     def targets(o):
         """(role, creature ids) an objective needs, like the day-one bot's plan."""
         t, data, tg = o['type'], o['data'], o.get('targetGroupIdRewardPane', 0)
@@ -626,13 +753,45 @@ def main():
         if t == 32 and tg != 0:
             ms = members(tg)
             return ('activate', ms) if any(has_activate(m) for m in ms) else ('kill', ms)
+        if t == 32:
+            return virtual_collect_text_units(o)
         if t == 3:
             return 'talk', named(data, tg)
         if t == 18:
-            return 'talk', members(data)
+            # A type 9 group lists unit name ids (BezgelorData.UnitNameGroups). When it lists one id and the text
+            # names one other creature, that creature is the target ("Give the ritual scales to the Calmwater
+            # Lightningchanter", 8895: group 2787 lists 25575, a Graveyard wheelbarrow; the chanters are 34846).
+            ms = members(data)
+            g = groups.get(data)
+            text = texts.get(str(o.get('localizedTextIdFull') or 0)) or ''
+            named_in_text = list(dict.fromkeys(int(c) for c in re.findall(r'\$[mp]?\(?creature=(\d+)', text)))
+            if (g and g['type'] == 9 and len(ms) == 1 and len(named_in_text) == 1 and named_in_text[0] != ms[0]
+                    and named_in_text[0] in creatures):
+                text_named_talk.add(o['ID'])
+                return 'talk', named_in_text
+            return 'talk', ms
         if t == 4 and tg != 0:
             return 'activate', members(tg)
         return None, []
+
+    def virtual_collect_text_units(o):
+        """(role, creature ids) of a VirtualCollect (32) with no TargetGroup: the creatures its text names, where its
+        virtual item comes from, as the server counts them (ObjectiveRules.virtual_collect_text_units/1). The short
+        text names the unit the step is done on, the full text the rest of the sentence too, so the short text's
+        creatures come first: "Jump through $m(creature=58900)" (Tresayne's Late Arrival 7759, objective 18016) is
+        done on the Eldan Energy Shards, which the capture never saw (they are shown only to a player on the quest);
+        the full text's Primal Capacitor (58867, captured) is what the shards charge. A text that says to kill the
+        unit ("Collect $vitem=1173 by killing $(creature=27743)", 18496) makes it a kill target."""
+        found = {}
+        for key in ('localizedTextIdShort', 'localizedTextIdFull'):
+            text = texts.get(str(o.get(key) or 0)) or ''
+            ids = [cid for cid in map(int, re.findall(r'\$[mp]?\(?creature=(\d+)', text)) if cid in creatures]
+            if ids:
+                found[key] = list(dict.fromkeys(ids))
+        ids = found.get('localizedTextIdShort') or found.get('localizedTextIdFull') or []
+        full = texts.get(str(o.get('localizedTextIdFull') or 0)) or ''
+        kill = re.search(r'\b(?:kill|killing|defeat|defeating|slay|slaying)\b', full, re.I)
+        return ('kill' if kill else 'activate'), ids
 
     def linked_vehicles(o):
         """Vehicles (Creature2 CreationTypeEnum 3 or 9 with a UnitVehicle) the objective's text names: boarding
@@ -680,6 +839,18 @@ def main():
             givers[q].append(cid)
         for q in ids_of(c, 'questIdReceive'):
             receivers[q].append(cid)
+
+    # A giver that is only the face of the communicator call that delivers its quests: a CommunicatorMessages row
+    # with questIdDelivered = the quest and creatureId = the giver, for every quest it gives, and no quest it takes
+    # in. The call offers the quest (BezgelorWorld.Quest.Communicator). Such a giver is not placed where the capture
+    # has the NPC itself (`drop_call_faces` below).
+    call_faces = collections.defaultdict(set)
+    for m in load('CommunicatorMessages.json'):
+        if m.get('questIdDelivered') and m.get('creatureId'):
+            call_faces[m['creatureId']].add(m['questIdDelivered'])
+    call_only_givers = {cid for cid, qs in call_faces.items() if cid in creatures
+                        and set(ids_of(creatures[cid], 'questIdGiven')) <= qs
+                        and not ids_of(creatures[cid], 'questIdReceive')}
 
     def receiver_for(qid, rec):
         """The one receiver of quest `qid` that stands at its receiver location.
@@ -769,6 +940,46 @@ def main():
         if any(m['worldId'] in instance_worlds for m in markers(o)):
             return mk
         return direction_markers(o, worlds)
+
+    def tied_markers(q, o, cid, worlds):
+        """The markers in `worlds` of the step of `q` that the unit `cid` is tied to (its Creature2
+        questAnimStateId is `q`, questAnimObjectiveIndex that step), when that step is not `o` itself
+        and names no unit of its own (no data, no TargetGroup): the tied unit is the only one that step
+        has, and it is done where its marker is (`Quest.ObjectiveRules.anim_unit_steps/0`).
+        "Place Incendiary Turrets" (7848 of Burn the Vermin Out, 5360) names the four Turret
+        Locations 22696-22699 and has one marker 73 m wide (WorldLocation2 30951); each location is
+        tied to its own hidden step, "Place a turret at Location Alpha" .. "Delta" (7876-7879), whose
+        markers (16413-16416) stand in front of the buildings, on the terrain, where Jabbithole's
+        users saw each location. A ring on the wide marker put them in a 12 m cross in the middle of
+        the camp (reports 2140, 2188, 2234)."""
+        c = creatures.get(cid) or {}
+        if not q or c.get('questAnimStateId') != q['ID']:
+            return []
+        steps = quest_objectives(q)
+        i = c.get('questAnimObjectiveIndex') or 0
+        if i >= len(steps) or steps[i]['ID'] == o['ID'] or steps[i].get('data') \
+                or steps[i].get('targetGroupIdRewardPane'):
+            return []
+        return [m for m in markers(steps[i]) if m['worldId'] in worlds]
+
+    def place_target(world, q, o, role, ids, mk, j, n, label, respawn, repeat=False):
+        """Place the `j`th of an objective's `n` units (`ids[j % len(ids)]`) on its markers `mk`, or,
+        for a unit tied to another step that has markers (`tied_markers`), on that step's markers:
+        the units of that creature are its own `n` share, slot `j // len(ids)`."""
+        cid = ids[j % len(ids)]
+        own = tied_markers(q, o, cid, {world})
+        if own:
+            share = len(range(j % len(ids), n, len(ids)))
+            steps = quest_objectives(q)
+            index = creatures[cid].get('questAnimObjectiveIndex') or 0
+            step = steps[index]['ID']
+            return place_on(world, cid, own, j // len(ids), share, q['ID'], role,
+                            lambda m, o=o, step=step, index=index: ('objective %d: on the marker WorldLocation2 %d of step %d, '
+                                                       'the step the unit is tied to (questAnimStateId %d, '
+                                                       'questAnimObjectiveIndex %d) (%s of %d)'
+                                                       % (o['ID'], m['ID'], step, q['ID'], index, role, n)),
+                            respawn)
+        return place_on(world, cid, mk, j, n, q['ID'], role, label, respawn, repeat=repeat)
 
     def objective_label(o, role, n, m):
         if '_freed' in m:
@@ -994,6 +1205,27 @@ def main():
                      % (o['ID'], hid, o['targetGroupIdRewardPane'], role, n), respawn)
         return True
 
+    def place_on_hosts(world, o, role, ids, mk, qid, respawn):
+        """An objective of ON_UNIT_OBJECTIVES: one unit beside each captured spawn of the unit its text names, inside
+        the objective's markers (`hiding_places`' rule of the area), HIDE_OFFSET from it at its height, nearest the
+        first marker first. One per spawn, so each one a player goes to has one. True when the rule applied."""
+        if o['ID'] not in ON_UNIT_OBJECTIVES:
+            return False
+        host = ON_UNIT_OBJECTIVES[o['ID']][0]
+        areas = [((m['position0'], m['position1'], m['position2']), m['radius']) for m in mk]
+        found = sorted((tuple(p) for p in live_in_world[world].get(host, [])
+                        if any(math.dist(tuple(p), c) <= r for c, r in areas)),
+                       key=lambda p: (math.dist(p, areas[0][0]), p))
+        if not found:
+            return False
+        zone = mk[0].get('worldZoneId', 0)
+        for j, (x, y, z) in enumerate(found):
+            # The spawns of the host may stand closer than NEARBY: `repeat` waives that spacing (the 1 m rule stays).
+            place_on(world, ids[j % len(ids)], [point_marker((x + HIDE_OFFSET, y, z), 0.0, zone)], 0, 1, qid, role,
+                     'objective %d: beside a captured spawn of %d its text names (%d of %d)' % (o['ID'], host, j + 1, len(found)),
+                     respawn, repeat=True)
+        return True
+
     def one_pass():
         before = len(out)
         for world in WORLDS:
@@ -1024,8 +1256,10 @@ def main():
                         w = locs[0]
                         place_on(world, cid, [w], 0, 1, qid, 'receiver',
                                  'quest %d receiver location (WorldLocation2 %d)' % (qid, w['ID']), 0)
-                    elif cid not in any_spawned and guess_beside_giver(q, world, 'receiver', receiver_locations_anywhere(q)):
-                        # (else handed in on another continent, where it stands)
+                    elif cid not in any_spawned and not handed_in_instance(q, cid) and \
+                            guess_beside_giver(q, world, 'receiver', receiver_locations_anywhere(q)):
+                        # (else handed in on another continent, where it stands, or in the quest map whose
+                        # instance spawns it: Corrigan Doon 31899 of Knock Knock 6734 in the Tideborn tower, #996)
                         place_on(world, cid, [point_marker((giver_pos[0] + 4.0, giver_pos[1], giver_pos[2] + 4.0))], 0, 1, qid, 'receiver',
                                  "beside the quest giver %d (no receiver location in Quest2): guess" % giver_cid, 0)
 
@@ -1069,7 +1303,8 @@ def main():
                             continue
                     if not mk and q['conLevel'] > UNGATED_LEVEL and markers(o):
                         # The objective's markers are in another world: its units stand there (`place_missing_creatures`),
-                        # or are listed unplaced when that world has no spawns (Farside, Arcterra); never round a giver here.
+                        # or are listed unplaced when that world has no spawns (Arcterra, Star-Comm Basin); never round a
+                        # giver here.
                         continue
                     # A talk target without a marker stands where its QuestDirection points first ("Meet with
                     # the Augmentation Avatar inside the Augmentation Chamber", 6969: in the chamber, not by the
@@ -1081,17 +1316,18 @@ def main():
                         mk = direction_markers(o, {world})
                     if not mk and not guess_beside_giver(q, world, role, []):
                         continue
-                    count = max(o.get('count', 1), 1) if role != 'talk' else 1
-                    n = max(spawn_target(o, count), len(ids)) if role != 'talk' else len(ids)
+                    count = max(o.get('count', 1), 1) if role != 'talk' or o['ID'] in text_named_talk else 1
+                    n = max(spawn_target(o, count), len(ids)) if role != 'talk' or o['ID'] in text_named_talk else len(ids)
                     respawn = 0 if role == 'talk' else RESPAWN_MS
-                    if mk and place_hiding(world, o, role, ids, mk, n, qid, respawn):
+                    if mk and (place_on_hosts(world, o, role, ids, mk, qid, respawn)
+                               or place_hiding(world, o, role, ids, mk, n, qid, respawn)):
                         continue
                     for j in range(n):
                         cid = ids[j % len(ids)]
                         if mk:
-                            place_on(world, cid, mk, j, n, qid, role,
-                                     lambda m, o=o, role=role, n=n: objective_label(o, role, n, m),
-                                     respawn, repeat='_direction' in mk[0] or qid in CLUSTERED_QUESTS)
+                            place_target(world, q, o, role, ids, mk, j, n,
+                                         lambda m, o=o, role=role, n=n: objective_label(o, role, n, m),
+                                         respawn, repeat='_direction' in mk[0] or qid in CLUSTERED_QUESTS or o['ID'] in text_named_talk)
                         elif cid in KILL_APART:
                             place_on(world, cid, [point_marker(KILL_APART[cid][0], 4.0)], j, n, qid, role,
                                      'objective %d has no marker in this world: %s: guess' % (o['ID'], KILL_APART[cid][1]), respawn)
@@ -1172,7 +1408,8 @@ def main():
     #   * a path mission target: the mission's own location (PathMission worldLocation2Id00-03).
     #
     # Nothing is guessed: a creature with none of these is listed as unplaced with its reason.
-    spawn_worlds = set(z['world_id'] for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns'])
+    spawn_worlds = set(z['world_id'] for z in world_zone_spawns())
+    sighted = sighted_worlds()
     # An instance with a spawn file of its own (instances/*.json: the Exile arkship, the New
     # Player Experience) is placed there, by hand; a designed spawn would stand beside it.
     instance_worlds = set()
@@ -1195,7 +1432,7 @@ def main():
         return zid if zid in zone_rows else None
 
     # The worlds each top-level WorldZone has captured spawns in (Wilderrun: 22; Grimvault and Malgrave: 1061;
-    # Farside and Arcterra: none).
+    # Farside, whose sighted spawns carry no area id, and Arcterra: none).
     root_worlds = collections.defaultdict(set)
     for _cid, _areas in spawn_areas.items():
         for _w, _area in _areas:
@@ -1238,6 +1475,14 @@ def main():
             if ms:
                 return ms
         return []
+
+    def handed_in_instance(q, cid):
+        # The quest is done in an instance's map: its receiver location and an objective's marker are there, and the
+        # instance spawns the receiver. (An expedition's way-in quest, handed in inside, has its steps outside: "Lost in
+        # the Ring" 9837's receiver 71762 beside its giver stays.)
+        inside = lambda ws: any(w['worldId'] in instance_worlds for w in ws)
+        return cid in instance_spawned and inside(receiver_locations_anywhere(q)) and \
+            inside([m for o in quest_objectives(q) for m in markers(o)])
 
     def in_instance(q):
         # The quest's own pointers lead into an instance whose spawn file places its creatures.
@@ -1357,16 +1602,17 @@ def main():
                             continue  # stands in its instance
                         mark_unplaced(cid, role, qid, 'objective %d has no map marker in a world the server spawns' % o['ID'])
                     continue
-                count = max(o.get('count', 1), 1) if role != 'talk' else 1
-                n = max(spawn_target(o, count), len(ids)) if role != 'talk' else len(ids)
+                count = max(o.get('count', 1), 1) if role != 'talk' or o['ID'] in text_named_talk else 1
+                n = max(spawn_target(o, count), len(ids)) if role != 'talk' or o['ID'] in text_named_talk else len(ids)
                 respawn = 0 if role == 'talk' else RESPAWN_MS
-                if place_hiding(mk[0]['worldId'], o, role, ids, [m for m in mk if m['worldId'] == mk[0]['worldId']], n, qid, respawn):
+                same_world = [m for m in mk if m['worldId'] == mk[0]['worldId']]
+                if (place_on_hosts(mk[0]['worldId'], o, role, ids, same_world, qid, respawn)
+                        or place_hiding(mk[0]['worldId'], o, role, ids, same_world, n, qid, respawn)):
                     continue
                 for j in range(n):
-                    cid = ids[j % len(ids)]
-                    place_on(mk[j % len(mk)]['worldId'], cid, mk, j, n, qid, role,
-                             lambda m, o=o, role=role, n=n: objective_label(o, role, n, m), respawn,
-                             repeat='_direction' in mk[0])
+                    place_target(mk[j % len(mk)]['worldId'], q, o, role, ids, mk, j, n,
+                                 lambda m, o=o, role=role, n=n: objective_label(o, role, n, m), respawn,
+                                 repeat='_direction' in mk[0] or o['ID'] in text_named_talk)
         return len(out) - before
 
     # A placed quest giver offers quests of its own, whose receivers and targets
@@ -1437,8 +1683,14 @@ def main():
                         mark_unplaced(cid, 'giver', qid, 'no place inside zone %d the accept prerequisite names' % zone)
                         continue
                     m, where = sources[0]
+                    if m['worldId'] in sighted and any(
+                            math.dist(p, (m['position0'], m['position1'], m['position2'])) <= (m.get('radius') or 0)
+                            for c in qgiv for p in live_in_world[m['worldId']].get(c, [])):
+                        # Sighted spawns have no area id: a giver players saw inside the place's area stands in the zone
+                        # (A Preemptive Strike 6154: Corporal Harlock 27369 at the Ravenous Ravine camp).
+                        continue
                     if m['worldId'] not in spawn_worlds:
-                        # (Farside's Ravenous Ravine, 6154 and 6458: no spawns are made in that world)
+                        # (an Arcterra or Star-Comm Basin place: no spawns are made in that world)
                         mark_unplaced(cid, 'giver', qid, 'the place inside zone %d the accept prerequisite names is in world %d, '
                                       'which the server does not spawn' % (zone, m['worldId']))
                         continue
@@ -1474,6 +1726,11 @@ def main():
 
     def receiver_in_view(rec, loc, within=VIEW_RANGE):
         world = loc['worldId']
+        if world in sighted:
+            # A sighted receiver stands where players saw it: inside the marker's own area is at the hand-in
+            # (Ravenous Ravine's 21155, radius 160 m, whose centre is 92 m under the camp where Specialist
+            # Millburn 27367 was seen).
+            within = max(within, loc.get('radius') or 0)
         at = (loc['position0'], loc['position1'], loc['position2'])
         spots = [tuple(p) for cid in rec for p in live_in_world[world].get(cid, [])]
         spots += [tuple(e['position']) for e in out if e['world_id'] == world and e['creature_id'] in rec]
@@ -1588,6 +1845,43 @@ def main():
 
     place_far_receivers()
 
+    # A quest with a receiver location of its own and an alternate one under a prerequisite: the client marks the
+    # alternate while its prerequisiteIdAltReceiver0N holds, so the receiver has moved there for that part of the
+    # story, and a receiver at the quest's own location does not stand in for it. When no receiver of the quest
+    # stands within MARKER_RANGE of such an alternate, the receiver the client shows there (no visibility
+    # prerequisite, or one naming the quest) gets a spawn on it. Soulrot Survivor (7907, report 2512): Adventurer
+    # Kiyai 37927 is captured at the camp (31409, the quest's own location); once 7904 is completed and while 7909 is
+    # neither achieved nor completed (prerequisite 15671) the hand-in is 30729 on the Ulgar Skybridge in Kel Ulgar,
+    # where the completion text sends the player ("Return to Kiyai on the Ulgar Skybridge", WorldLocation2 29914),
+    # and nobody stood there. An alternate with no prerequisite is left to the rules above: those are mostly the
+    # places of an NPC's quest-state copies (Into Augment Facility X426 5823), which have their own gates.
+    def place_gated_alternate_receivers():
+        before = len(out)
+        for qid in sorted(quests):
+            q = quests[qid]
+            if (beyond_band(q) or q['type'] == 5 or repeats(q)
+                    or (q.get('flags', 0) & 0x80000) or (q.get('flags', 0) & 0x0008)
+                    or not in_scope_with_designed(qid, q)):
+                continue
+            primary = wl.get(q.get('WorldLocation2IdReceiver', 0))
+            if primary is None or primary['worldId'] not in spawn_worlds:
+                continue
+            qrec = [c for c in receivers.get(qid, []) if c in creatures and c not in TRAINING_ROOM]
+            shown = [c for c in qrec if not creatures[c].get('prerequisiteIdVisibility') or gate_names_quest(c, qid)]
+            if not shown:
+                continue
+            for i in range(3):
+                w = wl.get(q.get('worldLocation2IdAltReceiver0%d' % i, 0))
+                prereq = q.get('prerequisiteIdAltReceiver0%d' % i, 0)
+                if not w or not prereq or w['worldId'] not in spawn_worlds or receiver_in_view(qrec, w, MARKER_RANGE):
+                    continue
+                place_on(w['worldId'], receiver_for(qid, shown), [w], 0, 1, qid, 'receiver',
+                         'quest %d alternate receiver location (WorldLocation2 %d), marked while prerequisite %d '
+                         'holds: no receiver of the quest within %d m of it' % (qid, w['ID'], prereq, MARKER_RANGE), 0)
+        return len(out) - before
+
+    place_gated_alternate_receivers()
+
     # A quest handed in where its last step is done, deep inside a place whose way in is the receiver location. The
     # quest's completion direction (Quest2 questDirectionIdCompletion, the client's arrow to the hand-in) is the
     # direction of one of its own objectives, and the receiver location is one of that direction's entries: the
@@ -1675,6 +1969,43 @@ def main():
 
     place_unseen_group_members()
 
+    # A CompleteQuest step (QuestObjectiveType 24, `data` the sub-quest) with a point marker (radius up to REACH) is
+    # marked where the sub-quest's giver stands: the capture has the giver within 1 m of 17 of the 18 such markers in
+    # the spawned worlds (Trials of the Radiant Legion 6400, All In Good Faith 6587, Last-Second Support 4759, ...).
+    # The 18th is Lightreach Mission (6603): "Help Artemis Zin" (objective 10268, sub-quest 6609) is marked at
+    # WorldLocation2 23723, and the capture has Artemis Zin (30240, 6609's only giver) only at the hand-in of A Daring
+    # Escape (5866), 127 m away; players found nobody at the marker (reports 221, 263). When no giver of the sub-quest
+    # (captured live or designed) stands within MARKER_RANGE of such a marker in a spawned world, the giver the client
+    # shows there (no visibility prerequisite, or one naming the sub-quest) gets a second spawn on it. The captured
+    # one stays where it was seen. A wide marker is an area to search, not a place to stand ("Find Farlo Gre among the
+    # oozes", Indigestion 7966: 160 m), and is left alone.
+    COMPLETE_QUEST = 24
+
+    def place_sub_quest_givers():
+        before = len(out)
+        for qid in sorted(quests):
+            q = quests[qid]
+            if (beyond_band(q) or q['type'] == 5 or repeats(q) or (q.get('flags', 0) & 0x80000)
+                    or not in_scope_with_designed(qid, q)):
+                continue
+            for o in quest_objectives(q):
+                sub = o.get('data', 0)
+                if o['type'] != COMPLETE_QUEST or sub not in quests:
+                    continue
+                qgiv = [c for c in givers.get(sub, []) if c in creatures and c not in TRAINING_ROOM]
+                shown = [c for c in qgiv if not creatures[c].get('prerequisiteIdVisibility') or gate_names_quest(c, sub)]
+                if not shown:
+                    continue
+                for m in objective_markers(o):
+                    if m['radius'] > REACH or receiver_in_view(qgiv, m, MARKER_RANGE):
+                        continue
+                    place_on(m['worldId'], receiver_for(sub, shown), [m], 0, 1, sub, 'giver',
+                             'quest %d giver at the marker of objective %d of quest %d (CompleteQuest, WorldLocation2 %d): '
+                             'no giver of the quest within %d m of it' % (sub, o['ID'], qid, m['ID'], MARKER_RANGE), 0)
+        return len(out) - before
+
+    place_sub_quest_givers()
+
     # The units a SpellSuccess objective's spell is cast at (QuestObjectiveType 11, 13, 35, 36), for an objective whose
     # text names a creature with a pronoun: "Take $p(creature=28005) photograph near Giant's Wall" (Everpool Escapade
     # 6372, objective 9771, Spell4 33300). The player casts the spell at a unit, so one has to stand within reach of
@@ -1699,6 +2030,9 @@ def main():
         text = texts.get(str(o.get('localizedTextIdFull') or 0)) or ''
         named = [c for c in (int(x) for x in dict.fromkeys(re.findall(r'\$p\(creature=(\d+)\)', text)))
                  if c in creatures and c not in TRAINING_ROOM]
+        if o['ID'] in ON_UNIT_OBJECTIVES:
+            # The unit the text puts the cast on, in whatever form it names it (reviewed one by one).
+            named = [ON_UNIT_OBJECTIVES[o['ID']][0]]
         group = spell_cast_group.get(spell_base.get(o['data'], 0), 0)
         ms = [c for c in dict.fromkeys(members(group)) if c in creatures and c not in TRAINING_ROOM] if named and group else []
         if not ms or set(named) & set(ms):
@@ -1718,6 +2052,15 @@ def main():
                 if o['type'] not in SPELL_SUCCESS_TYPES or o.get('data', 0) <= 0:
                     continue
                 units, why = objective_units(q, o)
+                if o['ID'] in ON_UNIT_OBJECTIVES:
+                    # The cast group's unit goes beside each captured spawn of the unit the text names
+                    # (`place_on_hosts`), unless one already stands at a marker.
+                    for w in sorted({m['worldId'] for m in markers(o)} & set(WORLDS)):
+                        mk = [m for m in markers(o) if m['worldId'] == w]
+                        if not any(math.dist(tuple(s), (m['position0'], m['position1'], m['position2'])) <= max(MARKER_RANGE, m['radius'])
+                                   for m in mk for cid in units for s in in_world.get(w, {}).get(cid, [])):
+                            place_on_hosts(w, o, 'cast', units, mk, qid, 0)
+                    continue
                 for cid in units:
                     for m in markers(o):
                         w = m['worldId']
@@ -1854,11 +2197,66 @@ def main():
         # checklist objective does (`spawn_target`).
         checklist = m['pathMissionTypeEnum'] in PATH_CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS
         n = max(count if checklist else min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids))
+        # A mission with fewer locations than units stands several units on one location, so a unit after the first
+        # on its location is a repeat: the 40 m same-creature spacing (NEARBY) refused it, and the mission stood short
+        # of its count (Blow up the Bugs 1093: 3 Listening Devices on 3 locations for a count of 5, report 392). The
+        # 1 m rule still keeps them apart.
         for j in range(n):
             cid = ids[j % len(ids)]
             place_on(locs[j % len(locs)]['worldId'], cid, locs, j, n, 0, 'kill' if m['pathMissionTypeEnum'] in (4, 7) else 'activate',
                      lambda w, mid=mid, row=row, n=n: 'path mission %d location WorldLocation2 %d (%s of %d)' % (mid, w['ID'], row.get('count'), n),
-                     RESPAWN_MS if m['pathMissionTypeEnum'] in (4, 7) else 0)
+                     RESPAWN_MS if m['pathMissionTypeEnum'] in (4, 7) else 0, repeat=j >= len(locs))
+
+    # Scientist ScanChecklist missions (14) whose map area the capture never saw. Such a mission counts one bit per
+    # scanned unit (each unit once), so it needs PathScientistCreatureInfo.checklistCount of its scan targets standing.
+    # Where no captured creature (NonPlayer) stands within its area (a PathMission location with a radius, not a pin),
+    # the capture's density says nothing, and, as for a kill objective in an unseen area, the mission's targets are
+    # topped up on its area until `count` of them stand in it: the targets the capture saw in the area first, else
+    # the ones Jabbithole recorded for the mission (scan_targets_reference.json). Eldan Enigma (1365, #1018): two
+    # Eldan Signal Relays on the edge of Security Hub Sigma (WorldLocation2 19383), six counted.
+    scan_missions = json.load(open(DATA + 'path_mission_targets.json')).get('scans', {})
+    scan_reference = json.load(open(DATA + 'scan_targets_reference.json')).get('missions', {})
+    creature_info = {r['ID']: r for r in load('PathScientistCreatureInfo.json')}
+    for mid in sorted(path_mission_rows):
+        m = path_mission_rows[mid]
+        if m['pathMissionTypeEnum'] != 14:
+            continue
+        episode = path_episodes.get(m.get('pathEpisodeId'))
+        if not episode or sweep_zone_family(episode.get('worldZoneId') or 0) is None:
+            continue
+        count = (creature_info.get(m['objectId']) or {}).get('checklistCount', 0)
+        if count < 1 or count > MAX_CHECKLIST_UNITS:
+            continue
+        areas = [wl.get(m.get('worldLocation2Id0%d' % i, 0)) for i in range(4)]
+        areas = [w for w in areas if w and w['worldId'] in spawn_worlds and w['radius'] > 1.5]
+        if not areas:
+            continue
+        world = areas[0]['worldId']
+        areas = [w for w in areas if w['worldId'] == world]
+
+        def in_area(p, slack, areas=areas):
+            return any(math.dist(tuple(p), (w['position0'], w['position1'], w['position2'])) <= w['radius'] + slack
+                       for w in areas)
+
+        if any(in_area(p, NEARBY) for p in captured_creatures[world]):
+            continue
+        reference = scan_reference.get(str(mid), {}).get('creatures', [])
+        scan_ids = list(dict.fromkeys(scan_missions.get(str(mid), {}).get('creatures', []) + reference))
+        scan_ids = [i for i in scan_ids if i in creatures and i not in TRAINING_ROOM]
+        standing = {i: sum(1 for p in live_in_world[world].get(i, []) + placed[(world, i)] if in_area(p, 0.0))
+                    for i in scan_ids}
+        needed = count - sum(standing.values())
+        ids = [i for i in scan_ids if standing[i]] or [i for i in reference if i in scan_ids]
+        if needed <= 0 or not ids:
+            continue
+        base = sum(standing.values())
+        added = attempts = 0
+        while added < needed and attempts < needed * 4 + PLACE_ATTEMPTS:
+            if place_on(world, ids[attempts % len(ids)], areas, base + attempts, count, 0, 'activate',
+                        lambda w, mid=mid, count=count: 'top-up to count %d for scan checklist path mission %d, whose '
+                        'area the capture never saw (WorldLocation2 %d)' % (count, mid, w['ID']), 0, repeat=True):
+                added += 1
+            attempts += 1
 
     # Soldier missions (Assassinate 4, Demolition 5, Rescue 6, SWAT 7) whose beacon (Creature2.pathMissionIdSoldier,
     # the unit the player presses F on to take the mission) the captures lack: the beacon stands at the mission's
@@ -1916,6 +2314,45 @@ def main():
             ((4930.4, -709.2, -5675.5), 'Xenobite Egg 12836 at (4931.8, -709.2, -5676.1)'),
         ],
     }
+
+    # An activation objective whose QuestDirection lists point locations (radius at most DIRECTION_SPOT_RADIUS), one
+    # of which a captured unit of its targets stands on (within DIRECTION_SPOT_MATCH), names its units' own places:
+    # the top-ups stand on the points no unit of its targets holds, in the direction's order, before any marker
+    # ring. Protostar Pure Loftite Survey (4530, objective 6170, checklist of 4 Pure Loftite Veins 16655): the
+    # marker (WorldLocation2 20373, radius 1) is the mouth of Icemaw Cavern, and the three top-ups stood on a 3 m
+    # ring round it, blocking the way in (reports 1563, 1597, 2209). QuestDirection 791 lists four points in the
+    # cavern's sub-zones (12371-12374, radius 1); the captured vein stands 0.3 m from the first.
+    DIRECTION_SPOT_RADIUS = 1.5
+    DIRECTION_SPOT_MATCH = 2.0
+
+    def direction_spots(o, ids):
+        """[(WorldLocation2 row, held?)] of the objective's point direction entries in a world the server
+        spawns, when a captured unit of `ids` stands on one of them; else []."""
+        d = directions.get(o.get('questDirectionId', 0))
+        if not d:
+            return []
+        points = []
+        for i in range(16):
+            e = direction_entries.get(d.get('questDirectionEntryId%02d' % i, 0))
+            w = wl.get(e['worldLocation2Id']) if e else None
+            if w and w['worldId'] in spawn_worlds and w['radius'] <= DIRECTION_SPOT_RADIUS:
+                points.append(w)
+        if not points:
+            return []
+
+        def units(world):
+            return [p for i in ids for p in live_in_world[world].get(i, []) + placed[(world, i)]]
+
+        def held(w):
+            c = (w['position0'], w['position1'], w['position2'])
+            return any(math.dist(tuple(p), c) <= DIRECTION_SPOT_MATCH for p in units(w['worldId']))
+
+        captured = [w for w in points
+                    if any(math.dist(tuple(p), (w['position0'], w['position1'], w['position2'])) <= DIRECTION_SPOT_MATCH
+                           for i in ids for p in live_in_world[w['worldId']].get(i, []))]
+        if not captured:
+            return []
+        return [(w, held(w)) for w in points]
 
     # An activation top-up goes first to the objective's markers that hold the fewest of its
     # units (captured or placed), so no marker the client draws is left empty while another
@@ -2000,6 +2437,18 @@ def main():
                                  '%s: 1.5 m from the captured %s, not on the ring players found inside the cave walls: guess' % (top_up_label(o, count, m0), where),
                                  RESPAWN_MS, repeat=True)
                     continue
+                if role == 'activate':
+                    free = [w for w, held in direction_spots(o, ids) if not held]
+                    for j, w in enumerate(free[:needed]):
+                        d = o['questDirectionId']
+                        if place_on(w['worldId'], ordered[j % len(ordered)], [w], 0, 1, qid, role,
+                                    'top-up to count %d for objective %d on a point of QuestDirection %d '
+                                    '(WorldLocation2 %d), one of which a captured unit stands on'
+                                    % (count, o['ID'], d, w['ID']),
+                                    RESPAWN_MS, repeat=True):
+                            needed -= 1
+                    if needed <= 0:
+                        continue
                 # Ring slots the rules above already used for this objective (one unit of
                 # each member placed so far); the top-up continues after them so it does
                 # not land on the same spot and drop a unit to the 1 m check.
@@ -2175,25 +2624,64 @@ def main():
 
     out = [e for e in out if not redundant_receiver(e)]
 
+    # A call's face placed within STACK_RADIUS of a captured unit of the same name is a second copy of that NPC
+    # beside it. "Vectra's Distress" (6005): its giver 26779 ("Auroria - 2 - Q6005 - Vectra - Comm Call - Quest Giver
+    # - TWH") is the face of call 2643; the place_sighted rule stood it 1 m from the captured Explorer Vectra 26654,
+    # who takes the quest in (production report 1727: "an extra Explorer Vectra", #1300). Elsewhere the face stays
+    # where the rules put it: there it is the only copy of the NPC a player meets.
+    def drop_call_faces():
+        kept = []
+        for e in out:
+            cid = e['creature_id']
+            twin = None
+            if e['role'] == 'giver' and cid in call_only_givers and name(cid):
+                twin = next((o for o, ps in live_in_world[e['world_id']].items() if o != cid and name(o) == name(cid)
+                             and any(math.dist(p, e['position']) <= STACK_RADIUS for p in ps)), None)
+            if twin is None:
+                kept.append(e)
+                continue
+            mark_unplaced(cid, 'giver', e['quest_id'],
+                          'the face of the communicator call that delivers the quest, which gives it; the capture has '
+                          'the NPC (%d) within %d m of where a rule placed it' % (twin, STACK_RADIUS))
+        out[:] = kept
+
+    drop_call_faces()
+
     def correct_places():
         """Stand the units of CORRECTED_PLACES where the table says, once every rule has placed its units.
-        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world.
+        A correction gives its position as (x, y, z) in the unit's world, or as (world, (x, y, z)) to move it to another world;
+        a third item, when given, is the yaw it faces.
         A key of (world, creature, quest, (x, z)) picks, of several units of one creature, the one the rules stood within
-        1 m of (x, z)."""
-        for key, (target, why) in sorted(CORRECTED_PLACES.items()):
+        1 m of (x, z).
+        A list of positions stands that many units of the creature, in the order the rules placed them. An optional third
+        element is the unit's rotation (a yaw alone, or yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
+        a list of rotations, one for each position of a list.
+        A correction may end with its provenance ('reference' for a retail sighting; derived otherwise)."""
+        for key, (target, why, *extra) in sorted(CORRECTED_PLACES.items()):
+            how = [x for x in extra if isinstance(x, str)]
+            turn = [x for x in extra if not isinstance(x, str)]
             world, cid, qid = key[:3]
+            targets = target if isinstance(target, list) else [target]
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)
                     and (len(key) == 3 or math.dist((e['position'][0], e['position'][2]), key[3]) <= 1.0)]
-            if len(hits) != 1:
-                sys.exit('CORRECTED_PLACES: creature %d of quest %d in world %d matches %d placed units, not 1'
-                         % (cid, qid, world, len(hits)))
-            e = hits[0]
-            to_world, pos = target if len(target) == 2 else (world, target)
-            e['world_id'] = to_world
-            e['position'] = [round(v, 4) for v in pos]
-            e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
-            # The spot is a client row (a marker or a direction entry), not a guess.
-            e['provenance'] = 'derived'
+            if len(hits) != len(targets):
+                sys.exit('CORRECTED_PLACES: creature %d of quest %d in world %d matches %d placed units, not %d'
+                         % (cid, qid, world, len(hits), len(targets)))
+            # (a yaw alone turns about the vertical only)
+            turn = [(turn[0], 0.0, 0.0)] if turn and isinstance(turn[0], (int, float)) else turn
+            turns = turn[0] if turn and isinstance(turn[0], list) else [turn[0] if turn else None] * len(targets)
+            for e, t, rotation in zip(hits, targets, turns):
+                to_world, pos = t if len(t) == 2 else (world, t)
+                e['world_id'] = to_world
+                e['position'] = [round(v, 4) for v in pos]
+                if rotation:
+                    e['rotation'] = [round(v, 6) for v in rotation]
+                if (world, cid, qid) in KEEP_HEIGHT:
+                    e['keep_height'] = True
+                e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
+                # The spot is a client row (a marker or a direction entry), not a guess; or a retail sighting, when the
+                # correction says so ('reference').
+                e['provenance'] = how[0] if how else 'derived'
 
     correct_places()
 
@@ -2213,7 +2701,7 @@ def main():
     # read their own checklist bits, so the marker and the explosive of one generator share its index.
     CHECKLIST_REACH = 8.0
     checklist_units = collections.defaultdict(list)   # world -> [(position, rotation, area, index, creature)]
-    for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']:
+    for z in world_zone_spawns():
         for s in z.get('creature_spawns', []):
             if s.get('quest_checklist_idx') is not None:
                 checklist_units[z['world_id']].append(
@@ -2290,6 +2778,29 @@ def main():
                    if r['kind'] == 'watch' and (r.get('spline_ids') or r.get('points')))
     out = [e for e in out if not (e['role'] == 'activate' and (e['world_id'], e['creature_id'], e['quest_id']) in scenery)]
 
+    # A point unit that stands in a designed scenery unit of its quest takes that unit's hit radius (`hit_radius`, read
+    # by Spell.Unit in place of the model's). The Murgh huts of Storm the Gates (4670, objective 6540): each script
+    # unit 17333 (model 2049, hitRadius 0) stands in a hut 17332 (model 3073, hitRadius 8) that designed_scenery.json
+    # places on it. A player aims the Rocket Barrage (36177, a 5 m circle) at the hut they see: a shot 6 m from the
+    # middle set the hut alight and missed the unit that counts (client test, 1.2.4: "I got 25% but then can't get
+    # further"). Designed: a shot that hits the hut hits what it stands for.
+    def model_hit_radius(cid):
+        c = creatures.get(cid) or {}
+        m = model_info.get(c.get('creature2ModelInfoId') or 0)
+        return None if m is None else (m.get('hitRadius') or 0.0) * (c.get('modelScale') or 1.0)
+
+    model_info = {m['ID']: m for m in load('Creature2ModelInfo.json')}
+    with open(DATA + 'designed_scenery.json') as f:
+        props = [s for s in json.load(f)['spawns'] if s.get('quest_id')]
+    for e in out:
+        if model_hit_radius(e['creature_id']) != 0.0:
+            continue
+        sizes = [model_hit_radius(s['creature_id']) or 0.0 for s in props
+                 if s['world_id'] == e['world_id'] and s['quest_id'] == e['quest_id']
+                 and math.dist(s['position'], e['position']) <= 0.5]
+        if sizes and max(sizes) > 0.0:
+            e['hit_radius'] = max(sizes)
+
     # The relic displays (#1544). A "Relic Quest End" unit (Creature2, "... - Relic Quest End Qnnnn - ...") is the object a
     # relic stands as in the museum once its quest is handed in. It is shown by its own quest gate
     # (prerequisiteIdVisibility, a quest state, applied by the server to designed spawns: Zone.VisibilityGates.gate/1), but
@@ -2331,7 +2842,7 @@ def main():
 
     scenery_spawns = json.load(open(DATA + 'designed_scenery.json'))['spawns']
     captured_spawns = [(z['world_id'], s['position'], s.get('area_id', 0), s['creature_id'])
-                       for z in json.load(open(DATA + 'creature_spawns.json'))['zone_spawns']
+                       for z in world_zone_spawns()
                        for kind in ('creature_spawns', 'object_spawns', 'resource_spawns') for s in z.get(kind, [])]
     for cid in sorted(creatures):
         c = creatures[cid]

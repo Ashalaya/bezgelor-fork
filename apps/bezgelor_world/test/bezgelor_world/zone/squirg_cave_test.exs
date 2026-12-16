@@ -18,6 +18,7 @@ defmodule BezgelorWorld.Zone.SquirgCaveTest do
   funnel from the rim (about -975) down to -1019 at the centre, where the pit's geyser stands; reaching the funnel's floor
   carries the player to 20738, and 20738 is the pad inside (the exit marker, as the teleporter generator reads it), which
   carries the player out to the pit's rim, where the reporters stood (the pit's bottom would be the way in again).
+  Review 8 held both pads off; they are on since #2078 and #2080 (the captured eggs round the landing).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -45,13 +46,8 @@ defmodule BezgelorWorld.Zone.SquirgCaveTest do
 
   defp close?({x, y, z}, {a, b, c}, tol), do: abs(x - a) < tol and abs(y - b) < tol and abs(z - c) < tol
 
-  # Both pads are off by default (review 8: the landing stands 50 m above the cave floor; the owner picks the way out):
-  # `config :bezgelor_world, :teleporters_on, ["squirg-cave:in", "squirg-cave:out"]` turns them on.
   @pads ["squirg-cave:in", "squirg-cave:out"]
-  defp pads_on do
-    Application.put_env(:bezgelor_world, :teleporters_on, @pads)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :teleporters_on) end)
-  end
+  @squirg_egg 24_352
 
   defp enter_at_rim(id) do
     zone = start_zone(world_id: @whitevale, instance_id: 850_000 + System.unique_integer([:positive]))
@@ -60,35 +56,86 @@ defmodule BezgelorWorld.Zone.SquirgCaveTest do
     {zone, guid}
   end
 
-  describe "review 8: both pads off by default" do
-    test "by default the two records are held off and falling into the pit moves nobody", %{id: id} do
+  describe "#2078, #2080: the pads are on" do
+    test "the landing stands among the captured Squirg Eggs, on the cave's tunnel, not over the geyser's shaft" do
+      # Review 8 held the pair off: the landing 20738 stands 50 m above the cave-floor geyser 35163. The eggs the
+      # egg steps (5536, 5723) squash stand round the landing at its height, so the tunnel's floor is there.
+      {:ok, spawns} = BezgelorData.Store.get_creature_spawns(@whitevale)
+      {lx, ly, lz} = @cave_landing
+
+      near =
+        for %{creature_id: @squirg_egg, position: p} <- spawns.creature_spawns,
+            {x, y, z} = pos(p),
+            :math.sqrt((x - lx) ** 2 + (z - lz) ** 2) <= 13.0,
+            do: y - ly
+
+      assert length(near) >= 10
+      assert Enum.all?(near, &(abs(&1) < 5.0)), "egg heights off the landing: #{inspect(near)}"
+    end
+
+    test "falling into the pit moves the player in with no switch, and both pads are live", %{id: id} do
       {zone, guid} = enter_at_rim(id)
-      # (a first position on the rim arms the pads, as in the switched-on test below)
+      # (a first position on the rim arms the pads)
       Instance.player_moved(zone, guid, {3786.0, -974.0, -30.0}, nil)
       Instance.player_moved(zone, guid, @on_the_side, nil)
       Instance.player_moved(zone, guid, @in_the_pit, nil)
-      _ = Instance.info(zone)
-      refute_receive {:teleport_to, _}, 1_500
+      assert_receive {:teleport_to, location}, 3_000
+      assert close?(location.position, @cave_landing, 0.01)
 
-      for pad <- @pads, do: assert(Teleporters.held_off?(Teleporters.get(pad)), pad)
-      assert Teleporters.live(@whitevale) |> Enum.filter(&(&1.id in @pads)) == []
-      refute Teleporters.held_off?(Teleporters.get("wl20384-wl37190:in"))
+      for pad <- @pads, do: refute(Teleporters.held_off?(Teleporters.get(pad)), pad)
+      assert Enum.sort(for p <- Teleporters.live(@whitevale), p.id in @pads, do: p.id) == @pads
     end
 
-    test "teleporters_on turns on only the pads it names, and only pads the data holds off" do
-      pads_on()
-      assert Enum.sort(for p <- Teleporters.live(@whitevale), p.id in @pads, do: p.id) == @pads
-      # A pad the data does not hold off is not governed by teleporters_on (the other switch, teleporters_off, of
-      # fix/rpt-falkrin-return is never read here, so turning these on cannot turn its default-off pad on).
-      Application.put_env(:bezgelor_world, :teleporters_on, ["wl20384-wl37190:in"])
-      refute Enum.any?(Teleporters.live(@whitevale), &(&1.id in @pads))
-      assert Application.get_env(:bezgelor_world, :teleporters_off) == nil
+    test "the fall into the pit costs nothing: the step that fires the pad exempts the landing after it" do
+      # Owner's test of 1.2.4, T-SQUIRG: "I did get damaged and die on the way down a couple of times". The vm1 log
+      # has the 45 m fall into the pit taking 44 000 of 50 000 health, and a later one killing: the pad fires
+      # (`Teleporters.step/3`), the carry arrives a moment after, and the landing is counted in between.
+      guid = 7
+      ground = fn _x, _z -> -1018.9 end
+      entity = %BezgelorCore.Entity{guid: guid, type: :player, health: 50_000, max_health: 58_600, level: 50}
+      state = %{zone_id: @whitevale, entities: %{guid => entity}, player_info: %{guid => %{teleporters: MapSet.new()}}}
+      hit = fn state, _guid, amount -> send(self(), {:fall_cost, amount}) && state end
+
+      # Down the funnel at 40 m/s from the rim to its floor, 100 ms a step.
+      steps = for i <- 0..11, do: {3797.0, -975.0 - min(i * 4.0, 43.9), -32.0}
+      pads = Teleporters.for_world(@whitevale)
+      assert Enum.any?(steps, &(Teleporters.inside(pads, &1) != []))
+
+      descend = fn state, exempt? ->
+        steps
+        |> Enum.with_index()
+        |> Enum.reduce(state, fn {position, i}, acc ->
+          acc = if exempt?, do: BezgelorWorld.Zone.TeleporterHooks.fall_exempt(acc, guid, position), else: acc
+          BezgelorWorld.Zone.FallDamage.moved(acc, guid, position, 1_000 + i * 100, ground, hit)
+        end)
+      end
+
+      # The control: with no pad in the way the same descent is a fall that costs health.
+      descend.(%{state | zone_id: 1}, false)
+      assert_received {:fall_cost, cost}
+      assert cost > 0
+
+      descend.(state, true)
+      refute_received {:fall_cost, _}
+    end
+
+    test "a record marked default_off is still held off until teleporters_on names it" do
+      pad = %{id: "test-pad:in", default_off: true}
+      assert Teleporters.held_off?(pad)
+      assert Teleporters.held_off?(%{pad | id: "test-pad:in@marker"})
+      Application.put_env(:bezgelor_world, :teleporters_on, ["test-pad:in"])
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :teleporters_on) end)
+      refute Teleporters.held_off?(pad)
+      refute Teleporters.held_off?(%{pad | id: "test-pad:in@marker"})
+      refute Teleporters.held_off?(%{id: "other:in"})
     end
   end
 
+  defp pos({x, y, z}), do: {x * 1.0, y * 1.0, z * 1.0}
+  defp pos([x, y, z]), do: {x * 1.0, y * 1.0, z * 1.0}
+
   describe "reports 476, 663, 1850, 1853: the way into the Squirg Cave" do
-    test "switched on: falling into the pit carries the player into the cave, onto WorldZone 1283's exit marker", %{id: id} do
-      pads_on()
+    test "falling into the pit carries the player into the cave, onto WorldZone 1283's exit marker", %{id: id} do
       {zone, guid} = enter_at_rim(id)
 
       # Walking round the rim, or down the funnel's side, does nothing.
@@ -128,8 +175,7 @@ defmodule BezgelorWorld.Zone.SquirgCaveTest do
       assert Enum.any?(pads, &(&1.id == "wl20384-wl37190:in"))
     end
 
-    test "switched on, the other pads of the world are live as before" do
-      pads_on()
+    test "the other pads of the world are live as before" do
       assert Enum.any?(Teleporters.live(@whitevale), &(&1.id == "wl20384-wl37190:in"))
     end
   end

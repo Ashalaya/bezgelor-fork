@@ -385,7 +385,7 @@ Fidelity level 1-2. **Not simulated yet.**
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
 | "Ransacker" Rorgh | 1-2 | 4,813 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #167, #146 |
-| Hive Queen | 1-2 | 15,528 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #167, #146 |
+| Hive Queen | 1-2 | 10,489 (retail capture) | 1.0 (default) | not simulated yet |  | none recorded | #167, #146 |
 
 Issues: [#167](https://github.com/jrimmer/bezgelor/issues/167) (client test); #146 kits are guesses.
 

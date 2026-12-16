@@ -168,6 +168,31 @@
    "basis": "Spline2 9447, which nothing else uses, starts 4.5 m from the vehicle and ends 0.1 m from a marker of objective 11579 (WorldLocation2 24596), 676 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 831 runLand 10 u/s (on the ground: its nodes stand a median of 0.3 m above the terrain)."
   },
   {
+   "creature_id": 33812,
+   "world_id": 51,
+   "quest_id": 6901,
+   "objective_id": 12650,
+   "at": [
+    3826.217,
+    -844.213,
+    -2487.238
+   ],
+   "boarded_from": 32821,
+   "spline_ids": [
+    9983
+   ],
+   "destination": [
+    3223.015,
+    -931.716,
+    -2865.361
+   ],
+   "destination_yaw": 1.1001,
+   "speed": 16.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "Boarded by using 32821, its twin (same name, model and display), whose spawn it takes. Spline2 9983, which nothing else uses, starts 4.9 m from the vehicle and ends 31.2 m from a marker of objective 12933 (WorldLocation2 26072, which counts within 15 m), 906 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 1913 runLand 16 u/s (on the ground: its nodes stand a median of 2.4 m above the terrain)."
+  },
+  {
    "creature_id": 34026,
    "world_id": 51,
    "quest_id": 6997,

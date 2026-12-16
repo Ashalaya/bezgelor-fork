@@ -7317,7 +7317,12 @@
      "420,424": 426,
      "421,424": 427,
      "420,425": 427,
-     "421,425": 428
+     "421,425": 428,
+     "420,423": 426,
+     "422,423": 427,
+     "422,424": 428,
+     "421,423": 426,
+     "422,425": 428
     },
     "pool": [
      426,
@@ -7325,7 +7330,7 @@
      428
     ],
     "provenance": "reference",
-    "basis": "GameSkinny (2014) (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). Elijaa and Wildstar Life call the third task random. The four documented pairs are the table; the other five (any pair with Leveling the Field, and The Great Escape with the first two) draw one of the three (guess)"
+    "basis": "GameSkinny (2014) (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). Elijaa and Wildstar Life call the third task random. Retail videos show The Farmer's Daughter, then The Great Escape: Breach of Protocol (https://www.youtube.com/watch?v=B48tvnxukb0, https://www.youtube.com/watch?v=fU8VxLH47Ag, https://www.youtube.com/watch?v=6CCRdURgG-U); a retail video shows Leveling the Field, then The Great Escape: The Thresher Initiative (https://www.youtube.com/watch?v=njFHvyNcXD8); a retail video shows Leveling the Field, then The Keymaster: Midnight Counterstrike (https://youtu.be/wzlKJl_OeJU?t=1717). The last two follow the missions' tags in the client's Creature2 and Spell4 descriptions (derived): every stage has a Merciful, a Tactical and a Militant mission (PE420/423 Merciful, PE421/424/427 Tactical, PE422/425 Militant; Breach's Ayita is \"T3 Merciful\"). The seven reported pairs give one rule: two alike keep their kind, Merciful with Tactical gives Merciful, Tactical with Militant gives Militant, Merciful with Militant gives Tactical. So The Science of Revenge, then The Great Escape: Breach of Protocol; Leveling the Field, then Jailbreak: Midnight Counterstrike (guess; each stage 3 comes from three pairs)"
    },
    "fourth": {
     "426": 48,

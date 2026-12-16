@@ -7,11 +7,15 @@ defmodule BezgelorWorld.Spell.ThresholdTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorData.Store
   alias BezgelorProtocol.ClientOracle
-  alias BezgelorWorld.Spell.Caster
+  alias BezgelorProtocol.Packets.World.ServerSpellCooldownStart
+  alias BezgelorWorld.Spell.{Caster, Charges, PropertyModifiers}
+  alias BezgelorWorld.Zone.SpecHooks
 
   @relentless_base 18309
   @rampage_base 37968
+  @rampage 58524
   # Enough Kinetic Energy (Vital 6) for Rampage, which needs 250.
   @unit %{
     guid: 0x2000_0001,
@@ -100,7 +104,74 @@ defmodule BezgelorWorld.Spell.ThresholdTest do
     assert [:server_spell_cast_result] = ops(a)
   end
 
-  test "Rampage needs 250 Kinetic Energy to start, not to continue" do
+  test "Rampage's last tap applies the current Cooldown Reduction without changing the GCD or recharge" do
+    caster = rampage_before_final_tap()
+    now = 1_800
+
+    for {unit, duration} <- rampage_cooldowns() do
+      {closed, actions, 71_126} = cast_spell_as(caster, @rampage_base, now, unit)
+
+      assert_rampage_cooldown(closed, actions, now, duration)
+      assert Caster.global_cooldown_until(closed) == now + 500
+      assert closed.charges == caster.charges
+    end
+  end
+
+  test "Rampage's window expiry applies the current Cooldown Reduction without changing the GCD or recharge" do
+    caster = rampage_before_final_tap()
+    now = 4_000
+
+    for {unit, duration} <- rampage_cooldowns() do
+      {closed, actions} = Caster.threshold_expired(caster, @rampage, unit, now)
+
+      assert_rampage_cooldown(closed, actions, now, duration)
+      assert closed.global_cooldowns == caster.global_cooldowns
+      assert closed.charges == caster.charges
+    end
+  end
+
+  defp rampage_before_final_tap do
+    # Leave a real Warrior charge recharge pending while the RapidTap window closes.
+    {:ok, tremor} = Store.get_spell4_for_tier(21_806, 5)
+    {charges, [_, {:schedule_recharge, 7_500, 21_806, _}]} = Charges.use(%{}, tremor, 0)
+
+    {caster, _, @rampage} = cast_spell(%Caster{charges: charges}, @rampage_base, 0)
+    {caster, _, 66_987} = cast_spell(caster, @rampage_base, 600)
+    {caster, _, 71_125} = cast_spell(caster, @rampage_base, 1_200)
+    assert caster.cooldowns == %{}
+    caster
+  end
+
+  defp rampage_cooldowns do
+    # The same ranks as the Atomic Surge wire test, applied after the window opens.
+    auras =
+      for spell <- SpecHooks.amp_spells([95, 96, 97]),
+          %{effectType: 11, dataBits00: 136} = effect <- Store.get_spell4_effects(spell),
+          do: %{modifier: PropertyModifiers.from_effect(effect)}
+
+    assert length(auras) == 3
+    properties = PropertyModifiers.apply(%{136 => 1.0}, auras, 15)
+    [{@unit, 8_000}, {Map.put(@unit, :properties, properties), 6_800}]
+  end
+
+  defp assert_rampage_cooldown(caster, actions, now, duration) do
+    assert caster.thresholds == %{}
+    assert caster.cooldowns == %{@rampage => now + duration}
+    assert :server_spell_threshold_clear in ops(actions)
+
+    expected =
+      ClientOracle.encode(ServerSpellCooldownStart, %ServerSpellCooldownStart{
+        spell4_id: @rampage,
+        time_remaining_ms: duration
+      })
+
+    assert [expected] ==
+             for({:to_caster, :server_spell_cooldown_start, payload} <- actions, do: payload)
+
+    refute List.keyfind(actions, :schedule_recharge, 0)
+  end
+
+  test "Rampage needs at least 250 Kinetic Energy or Overdrive to start, not to continue" do
     poor = %{@unit | vitals: %{6 => 249.0}}
 
     {_c, a} =
@@ -120,10 +191,17 @@ defmodule BezgelorWorld.Spell.ThresholdTest do
                }
              )
 
-    # Opened with enough, the follow-ups don't need it.
-    {c, _a} = press(Caster.new(), @rampage_base, 0)
-    {_c, _a, spell} = cast_spell_as(c, @rampage_base, 600, poor)
-    assert spell == 66987
+    eligible = [{250, []}, {251, []}, {249, [42_908]}, {250, [42_908]}, {251, [42_908]}]
+
+    for {energy, auras} <- eligible do
+      unit = Map.merge(@unit, %{auras: auras, vitals: %{6 => energy}})
+      {c, _a, spell} = cast_spell_as(Caster.new(), @rampage_base, 0, unit)
+      assert spell == 58524
+
+      # Later taps in the opened chain need neither Kinetic Energy nor Overdrive.
+      {_c, _a, spell} = cast_spell_as(c, @rampage_base, 600, poor)
+      assert spell == 66987
+    end
   end
 
   test "all threshold packets parse in the client" do

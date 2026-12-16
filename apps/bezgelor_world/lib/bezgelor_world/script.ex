@@ -29,6 +29,12 @@ defmodule BezgelorWorld.Script do
       use BezgelorWorld.Script, public_event: 169       # NF IPublicEventScript
       use BezgelorWorld.Script, player: :all            # NF IPlayerScript
 
+  A script that does quest objectives itself names them: `objectives: [6583, 7525]` beside its
+  binding. The general rules (`BezgelorWorld.Quest.ObjectiveRules`: a use, a talk or a kill of the
+  step's unit, a walk into its marker) do not do those objectives; only the script's
+  `{:advance_objective, ...}` does (`Registry.owned_objective?/1`). For a step retail's server script
+  ran in its own order (Show and Tell's illusions, return and epilogue).
+
   Scripts are found at boot among the world app's modules
   (`BezgelorWorld.Script.Registry`); data-driven encounters come from the
   instance JSON (`BezgelorWorld.Script.Encounter`).
@@ -258,7 +264,7 @@ defmodule BezgelorWorld.Script do
   end
 
   @doc false
-  # The binding from `use` options: %{type, ids, kind, range, name}.
+  # The binding from `use` options: %{type, ids, kind, range, name, objectives}.
   def binding!(opts, module) do
     {type, ids} =
       case Enum.filter(opts, fn {k, _} -> k in @types end) do
@@ -280,7 +286,8 @@ defmodule BezgelorWorld.Script do
       ids: ids,
       kind: Keyword.get(opts, :kind, type),
       range: Keyword.get(opts, :range),
-      name: Keyword.get(opts, :name, module |> Module.split() |> List.last())
+      name: Keyword.get(opts, :name, module |> Module.split() |> List.last()),
+      objectives: List.wrap(Keyword.get(opts, :objectives, []))
     }
   end
 end

@@ -34,7 +34,8 @@ defmodule BezgelorApi.Controllers.PlayerController do
 
   defp get_sessions do
     try do
-      WorldManager.list_sessions()
+      # Bots are not players (BezgelorDb.BotNames)
+      Map.reject(WorldManager.list_sessions(), fn {_account, session} -> session.bot end)
     rescue
       _ -> %{}
     end

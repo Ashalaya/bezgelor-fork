@@ -42,6 +42,9 @@ defmodule BezgelorWorld.Telemetry do
          {BezgelorWorld.Telemetry.Poller, :zones, []},
          {BezgelorWorld.Telemetry.Poller, :connections, []},
          {BezgelorWorld.Telemetry.Poller, :packets, []},
+         {BezgelorWorld.Telemetry.Poller, :stream, []},
+         {BezgelorWorld.Telemetry.Poller, :write_behind, []},
+         {BezgelorWorld.Telemetry.Poller, :abuse, []},
          {BezgelorWorld.Telemetry.Poller, :vm, []}
        ],
        period: Keyword.get(opts, :poll_ms, 10_000)},

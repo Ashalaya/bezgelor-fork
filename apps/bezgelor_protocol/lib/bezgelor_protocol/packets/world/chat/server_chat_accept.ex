@@ -35,7 +35,7 @@ defmodule BezgelorProtocol.Packets.World.Chat.ServerChatAccept do
      |> PacketWriter.write_bits(if(p.gm, do: 1, else: 0), 1)
      |> PacketWriter.write_bits(length(p.item_formats), 5)
      |> write_item_formats(p.item_formats)
-     |> PacketWriter.write_wide_string(p.sender_name)
+     |> PacketWriter.write_character_name(p.sender_name)
      |> PacketWriter.write_wide_string(p.realm_name)
      |> PacketWriter.write_bits(p.unit_id, 32)
      |> PacketWriter.write_bits(p.premium_tier, 8)}

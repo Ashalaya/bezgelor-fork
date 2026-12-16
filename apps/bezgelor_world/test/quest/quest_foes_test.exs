@@ -65,11 +65,16 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
       refute Foes.turn?(player(@dominion), %{faction: @dominion_npc, creature_id: 30_256})
     end
 
-    test "a captive the player frees is never turned (12537, reached by 3797's kill group)" do
+    test "a captive the player frees is never turned, and is no target of 3797's kill group (12537)" do
       # "Securing the Area" (3797, Exile) kills yetis and grimspores through group 1177, which
-      # nests a type 9 group holding the Captive Exile Soldier 12537 of 3781.
+      # nests a type 9 group holding the Captive Exile Soldier 12537 of 3781. That group stands for
+      # nothing (`BezgelorData.UnitNameGroups`); the yetis and grimspores are in its type 1 groups.
       {:ok, info} = Info.get(3797)
-      assert 12_537 in Enum.flat_map(info.objectives, &Foes.targets/1)
+      targets = Enum.flat_map(info.objectives, &Foes.targets/1)
+      refute 12_537 in targets
+
+      # Yeti Frostclaw, Yeti Snowstalker, Rootbrute Grimspore, Rootbrute Deathcap.
+      for id <- [12_844, 11_945, 12_212, 12_213], do: assert(id in targets, "creature #{id}")
       refute Foes.turn?(player(@exile), %{faction: 219, creature_id: 12_537})
     end
 
@@ -94,7 +99,10 @@ defmodule BezgelorWorld.Quest.QuestFoesTest do
       # 6591 is the one in the levelling scope; 3012, 3555, 3752 and 3834 are untitled rows and 3731 a
       # developer's test quest. 3943 (type 16) and 9475 (type 8) name a TargetGroup of type 9, a creature
       # list, which the foes now read (the Truthbound cultists' 5397 found the same gap).
-      assert Enum.sort(found) == [3012, 3555, 3731, 3752, 3834, 3943, 6591, 9475]
+      # 3166's Firewalker Jarrok and 8833's Astrovoid Prisoners (Friendly To All) are held until
+      # the cage is opened or the simulation booted (`Faction.kill_target?/1`), so they are foes
+      # to turn once freed.
+      assert Enum.sort(found) == [3012, 3166, 3555, 3731, 3752, 3834, 3943, 6591, 8833, 9475]
     end
   end
 

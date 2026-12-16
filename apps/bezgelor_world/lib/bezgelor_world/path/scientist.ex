@@ -22,8 +22,9 @@ defmodule BezgelorWorld.Path.Scientist do
       kinds one bit per scanned unit;
     * a datacube discovery counts each distinct datacube creature of the
       zone (Creature2.datacubeId, Datacube type 0) the player activates;
-    * experimentation completes on the first attempt at the experiment unit
-      (the pattern rules aren't known).
+    * an experiment's code is four of its patterns drawn at random (a pattern
+      may repeat), new each time the window opens; the client scores the
+      attempts and reports only a solved code, which completes the mission.
   """
 
   import Bitwise
@@ -160,6 +161,45 @@ defmodule BezgelorWorld.Path.Scientist do
   end
 
   def datacube_step(_row, _creature, _found), do: nil
+
+  @code_length 4
+  @scan_mission_types [@scan, @scan_checklist, @field_study, @specimen_survey]
+
+  @doc """
+  The patterns the client offers for experiment `experiment_id`: its
+  PathScientistExperimentationPattern ids whose pathMissionId is a scan mission
+  (the client's loader 0x1406188b0 keeps a pattern only when that mission's type
+  is Scan, ScanChecklist, FieldStudy or SpecimenSurvey).
+  """
+  @spec experiment_patterns(non_neg_integer()) :: [non_neg_integer()]
+  def experiment_patterns(experiment_id) do
+    for %{id: id, pathMissionId: mission} <- PathData.experimentation_patterns(experiment_id),
+        match?(
+          %{pathMissionTypeEnum: t} when t in @scan_mission_types,
+          PathData.mission(mission)
+        ),
+        do: id
+  end
+
+  @doc """
+  A new code for experiment `experiment_id`: #{@code_length} pattern ids, each
+  drawn from `experiment_patterns/1` (a pattern may repeat), or nil when the
+  experiment has none. The client keeps it as the answer
+  (ServerPathScientistExperimentationInvoke, handler 0x140618ed0) and scores
+  each attempt against it itself.
+  """
+  @spec experiment_code(non_neg_integer(), ([non_neg_integer()] -> non_neg_integer())) ::
+          [non_neg_integer()] | nil
+  def experiment_code(experiment_id, pick \\ &Enum.random/1) do
+    case experiment_patterns(experiment_id) do
+      [] -> nil
+      patterns -> for _ <- 1..@code_length, do: pick.(patterns)
+    end
+  end
+
+  @doc "The 16 bytes of a code (#{@code_length} little-endian uint32 pattern ids), as both messages carry it."
+  @spec code_bytes([non_neg_integer()]) :: binary()
+  def code_bytes(code), do: for(id <- code, into: <<>>, do: <<id::little-32>>)
 
   defp next_bit(flags), do: Enum.find(0..31, 31, &(band(flags, bsl(1, &1)) == 0))
 end

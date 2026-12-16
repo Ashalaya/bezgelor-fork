@@ -204,14 +204,6 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
         assert Enum.any?(modifiers(spell), &(&1.property == 100))
       end
     end
-
-    test "the feature switch turns the pads off" do
-      Application.put_env(:bezgelor_world, :speed_pads, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :speed_pads) end)
-
-      refute SpeedPads.enabled?()
-      assert SpeedPads.index(BezgelorWorld.Zone.Creatures.new(3460)) == []
-    end
   end
 
   defp modifiers(spell4_id) do

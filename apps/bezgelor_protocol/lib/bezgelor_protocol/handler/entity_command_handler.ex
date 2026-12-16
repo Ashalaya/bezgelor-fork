@@ -259,6 +259,10 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
         true -> :ok
       end
 
+      # Swimming starts the breath meter (BezgelorWorld.Zone.Breath).
+      if (mode = ClientEntityCommand.mode(packet)) != nil,
+        do: ZoneInstance.player_mode(zone, guid, mode)
+
       # A facing on a unit or a point (SetRotationFaceUnit, SetRotationFacePosition)
       # beside a SetPosition: the zone resolves it against the new position.
       if position != nil and match?({kind, _} when kind in [:face_unit, :face_position], facing),

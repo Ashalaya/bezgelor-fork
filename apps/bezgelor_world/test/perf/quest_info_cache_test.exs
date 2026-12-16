@@ -1,5 +1,5 @@
 defmodule BezgelorWorld.Perf.QuestInfoCacheTest do
-  # async: false: call counting is global to the node, and one case changes a switch.
+  # async: false: call counting is global to the node.
   use ExUnit.Case, async: false
 
   alias BezgelorData.Store
@@ -30,18 +30,6 @@ defmodule BezgelorWorld.Perf.QuestInfoCacheTest do
     assert Enum.zip(ids, Enum.zip(kept, built)) |> Enum.reject(fn {_, {a, b}} -> a == b end) == []
     assert Info.get(999_999_999) == :error
     assert Info.get(0) == :error
-  end
-
-  test "the event direction switch still changes the places of the quests it governs" do
-    on = Map.new(quest_ids(), &{&1, Info.get(&1)})
-    Application.put_env(:bezgelor_world, :event_direction_places, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :event_direction_places) end)
-
-    changed = for {id, info} <- on, Info.get(id) != info, do: id
-    assert changed != []
-
-    Application.delete_env(:bezgelor_world, :event_direction_places)
-    assert Enum.all?(changed, &(Info.get(&1) == on[&1]))
   end
 
   test "getting a quest's info reads no table once the infos are built" do

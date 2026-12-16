@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
 
   alias BezgelorCore.{AI, Entity, Telegraph}
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{AoeTargets, Caster, PlayerProperties, Unit, Vital}
+  alias BezgelorWorld.Spell.{AoeTargets, Caster, PlayerProperties, Prerequisite, Unit, Vital}
   alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
 
   @mending_probes 41_333
@@ -281,6 +281,25 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
     assert Enum.sort(hit) == Enum.sort([burrow.guid, near.guid])
   end
 
+  test "a Stalker Soldier's delayed Burrow Buster hit closes a Canimid Burrow" do
+    soldier = player(0x2000_0001, 5, @pos)
+    base = creature(0x4000_0021, at(8.0, 0.0), 219)
+    burrow = %{base | creature_id: 20_627}
+    guid = burrow.guid
+
+    hits =
+      for {:impact, ms, ^guid, landed, _blocked} <-
+            channel(28_564, soldier, [burrow], guid),
+          ms > 0,
+          {:resolve_hit, ^guid, hit} <- landed,
+          do: hit
+
+    assert [hit] = hits
+    victim = Unit.damage_impact_fields(%{entity: burrow})
+    actions = Caster.resolve_hit(victim, hit)
+    assert [burrow.health] == for({:damage, ^guid, amount, _} <- actions, do: amount)
+  end
+
   # The real burrow (creature 20627, faction 219, a quest objective unit), not a hostile stand-in.
   test "the Burrow Buster Grenade (28564) hits a real Canimid Burrow (20627)" do
     soldier = player(0x2000_0001, 1, @pos)
@@ -376,7 +395,8 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
       spells =
         encounter |> Enum.flat_map(&with_proxies/1) |> Enum.uniq() |> Enum.filter(&limited?/1)
 
-      assert length(spells) == 266
+      # (267 with Fragment Zero's security beam, Spell4 78327: Spell4AoeTargetConstraints 357, at most 20 units)
+      assert length(spells) == 267
       for id <- spells, do: assert_limit_applied(id)
     end
   end
@@ -436,11 +456,15 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
   defp assert_limit_applied(id) do
     {:ok, spell4} = Store.get(:spells, id)
     %{targetCount: count, targetSelection: selection} = Store.spell4_aoe_target_constraints(id)
-    caster = player(0x2000_0001, 4, @pos)
     disposition = AoeTargets.disposition(spell4)
+    # A spell whose AoE target prerequisite we check (players only: Shield and Destroy 76164, Pillar - Damage
+    # 77139) is a creature's on players.
+    players_only? = Prerequisite.handled?(Store.spell4_aoe_target_prerequisite(id) || 0) and disposition == :foes
+    caster = if players_only?, do: creature(0x4000_0001, @pos, @hostile), else: player(0x2000_0001, 4, @pos)
 
     {wanted, unwanted} =
       case disposition do
+        :foes when players_only? -> {&player(&1, 4, &2), &creature(&1, &2, @hostile)}
         :foes -> {&creature(&1, &2, @hostile), &player(&1, 4, &2)}
         :allies -> {&player(&1, 4, &2), &creature(&1, &2, @hostile)}
         :any -> {&creature(&1, &2, @hostile), nil}
@@ -491,5 +515,19 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
     assert Enum.all?(hit, &(&1 in Enum.map(Enum.take(players, 5), fn p -> p.guid end)))
     # No counter: none of its four tiers is met.
     assert damaged.(boss) == []
+  end
+
+  test "Super-Invulnotron's Pillar - Damage, cast on himself with no telegraph, takes the players round him" do
+    # 77139: Protogames Academy, his pillar's death; up to 20 targets in 200 m, the damage on players at 75 %
+    # health or more. It hit nobody before it was a round caster spell (2026-12-09).
+    explosion = 77_139
+    assert Store.get_spell4_telegraphs(explosion) == []
+    boss = creature(0x4000_0001, @pos, @hostile) |> Map.put(:difficulty, 0)
+    players = for n <- 1..6, do: player(0x2000_0000 + n, 1, at(n * 6.0, n * 50.0))
+    # his Energized Generator (faction 1230, which his side can attack) beside him: its AoE target prerequisite
+    # takes players only (playtest 2026-12-09: the explosion hit the generator for 5,880)
+    generator = creature(0x4000_0002, at(3.0, 10.0), 1230)
+    hit = for {:damage, guid, _, _} <- execute(explosion, boss, [generator | players]), uniq: true, do: guid
+    assert Enum.sort(hit) == Enum.sort(Enum.map(players, & &1.guid))
   end
 end

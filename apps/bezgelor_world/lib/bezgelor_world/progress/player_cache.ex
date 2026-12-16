@@ -24,10 +24,11 @@ defmodule BezgelorWorld.Progress.PlayerCache do
   @type facts :: %{
           achievements: MapSet.t(non_neg_integer()),
           titles: MapSet.t(non_neg_integer()),
-          tradeskills: %{non_neg_integer() => non_neg_integer()}
+          tradeskills: %{non_neg_integer() => non_neg_integer()},
+          achievement_data: %{non_neg_integer() => {non_neg_integer(), non_neg_integer()}}
         }
 
-  @empty %{achievements: MapSet.new(), titles: MapSet.new(), tradeskills: %{}}
+  @empty %{achievements: MapSet.new(), titles: MapSet.new(), tradeskills: %{}, achievement_data: %{}}
 
   @doc "Create the table (once, at application start)."
   @spec init() :: :ok
@@ -53,6 +54,7 @@ defmodule BezgelorWorld.Progress.PlayerCache do
   @spec delete(integer() | nil) :: :ok
   def delete(character_id) do
     :ets.delete(@table, character_id)
+    :ets.delete(@table, {:datacubes, character_id})
     :ok
   rescue
     ArgumentError -> :ok
@@ -71,13 +73,34 @@ defmodule BezgelorWorld.Progress.PlayerCache do
 
   def get(_character_id), do: @empty
 
+  # Keep this separate so building a spell unit never copies the player's lore.
+  @doc "Cache the player's datacubes on login and when the collection changes."
+  @spec put_datacubes(integer(), BezgelorWorld.Lore.Datacubes.t()) :: :ok
+  def put_datacubes(character_id, datacubes) do
+    :ets.insert(@table, {{:datacubes, character_id}, datacubes})
+    :ok
+  rescue
+    ArgumentError -> :ok
+  end
+
+  @doc "The player's datacubes for world object visibility."
+  @spec datacubes(integer() | nil) :: BezgelorWorld.Lore.Datacubes.t()
+  def datacubes(character_id) do
+    :ets.lookup_element(@table, {:datacubes, character_id}, 2)
+  rescue
+    ArgumentError -> %{}
+  end
+
   @doc "The facts of a `BezgelorWorld.Progress.Engine` state."
   @spec facts(BezgelorWorld.Progress.Engine.t()) :: facts()
   def facts(engine) do
     %{
       achievements: MapSet.new(BezgelorWorld.Progress.Achievements.completed_ids(engine.achievements)),
       titles: MapSet.new(BezgelorWorld.Progress.Titles.owned_ids(engine.titles)),
-      tradeskills: Map.get(engine.character, :tradeskills) || %{}
+      tradeskills: Map.get(engine.character, :tradeskills) || %{},
+      # Each achievement's data0/data1 (a checklist's bits; prerequisite type 201).
+      achievement_data:
+        for({id, row} <- engine.achievements.rows, into: %{}, do: {id, {row.data0 || 0, row.data1 || 0}})
     }
   end
 end

@@ -1664,13 +1664,14 @@
    "name": "e444 - To Act 2 Gate - Door - Kel Voreth",
    "opens_on_objective": 444,
    "position": [
-    121.97,
-    -899.21,
-    302.89
+    268.81,
+    -915.3,
+    296.38
    ],
-   "yaw": 0,
-   "basis": "Creature2 32779 \"e444 - To Act 2 Gate - Door\" opens after Grond; WL25150 is the unassigned anchor on the far side of the pit.",
-   "provenance": "guess"
+   "yaw": -133.1,
+   "basis": "Creature2 32779 \"e444 - To Act 2 Gate - Door\" (CreationType 4, a Door; display group 24113, no model: derived) opens after Grond. It is created on the map prop 1382663, PRP_Door_Osun_A_000 (a PROp record of Map/OsunDungeon's area file osundungeon.4040.area: position, rotation and id, derived), as its ActivePropId, so the client plays the prop's open and shut states for the unit's; unbound, the prop stayed shut after Grond died (issue 1257). Guess: which of the arena's three PRP_Door_Osun_A_000 props is this gate. The map has exactly three, in the ring of walls around Grond's anchor WL25145, one per Blood Pit door unit (32777, 32778 \"Grond's Gate\", 32779); 1382663 is the north-east one, where the PRP_Osun_FortKit_Stairs_B flight with its fire pits and lights climbs from the arena floor (-900) towards the rest of the dungeon (-863 to -831 at 170 m out). Beyond the other two (1376281 north-west, 1376282 south-east) the map places no stairs or lit path, only a few drums and pipes. Yaw: the prop's, by the layout rule 2 atan2(y, w) + 180 degrees (the unit has no model). Was [121.97, -899.21, 302.89] (WL25150), a door the client never drew.",
+   "provenance": "guess",
+   "active_prop_id": 1382663
   },
   {
    "creature_id": 34155,

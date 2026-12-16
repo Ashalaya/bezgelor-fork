@@ -187,6 +187,7 @@ defmodule BezgelorPortalWeb.Layouts do
                 <hr class="my-1 border-base-300" />
                 <li><a href="/settings">Account Settings</a></li>
                 <li><a href="/settings/totp/setup">Two-Factor Auth</a></li>
+                <li :if={bot_programs?(@current_account)}><a href="/settings/bots">Bot Programs</a></li>
                 <hr class="my-1 border-base-300" />
                 <li><a href="/logout">Log out</a></li>
               </ul>
@@ -200,6 +201,12 @@ defmodule BezgelorPortalWeb.Layouts do
     </header>
     """
   end
+
+  # Only somebody who may run bots sees the page for them, and only where the server has bots.
+  defp bot_programs?(nil), do: false
+
+  defp bot_programs?(account),
+    do: BezgelorBots.running?() and BezgelorDb.Authorization.has_permission?(account, "bots.run")
 
   @doc """
   Renders the admin sidebar with permission-aware navigation.
@@ -217,6 +224,7 @@ defmodule BezgelorPortalWeb.Layouts do
       assigns
       |> assign(:permission_set, permission_set)
       |> assign(:dev_routes_enabled, dev_routes_enabled)
+      |> assign(:grafana_links, grafana_links())
 
     ~H"""
     <aside class="w-64 bg-base-100 border-r border-base-300 hidden lg:block">
@@ -287,6 +295,7 @@ defmodule BezgelorPortalWeb.Layouts do
           links={[
             %{href: "/admin/server", label: "Server Operations", permission: "server.view_logs"},
             %{href: "/admin/notices", label: "Login Notices", permission: "events.broadcast_message"},
+            %{href: "/admin/bots", label: "Player Bots", permission: "bots.manage"},
             %{href: "/admin/instances", label: "Zone Instances", permission: "server.view_logs"},
             %{href: "/admin/matching", label: "Group Finder", permission: "server.view_logs"},
             %{href: "/admin/scripts", label: "Zone Scripts", permission: "server.view_logs"},
@@ -295,7 +304,8 @@ defmodule BezgelorPortalWeb.Layouts do
             %{href: "/admin/analytics", label: "Analytics", permission: "server.view_logs"},
             %{href: "/admin/metrics", label: "Metrics", permission: "server.view_metrics"},
             %{href: "/admin/logging", label: "Log Levels", permission: "server.view_metrics"},
-            %{href: "/admin/dashboard", label: "LiveDashboard", permission: "server.view_metrics"},
+            %{href: "/admin/dashboard", label: "LiveDashboard", permission: "server.view_metrics"}
+          ] ++ @grafana_links ++ [
             %{href: "/admin/event-stream", label: "Event Stream", permission: "stream.view"},
             %{href: "/admin/insights", label: "Insights", permission: "stream.view"},
             %{href: "/admin/abuse", label: "Abuse", permission: "stream.view"}
@@ -341,6 +351,18 @@ defmodule BezgelorPortalWeb.Layouts do
       </nav>
     </aside>
     """
+  end
+
+  # Grafana, served on this site behind the portal's sign-in (GRAFANA_PATH, config/runtime.exs;
+  # BezgelorPortalWeb.GrafanaAuthController): a page outside the portal, so an ordinary link.
+  defp grafana_links do
+    case Application.get_env(:bezgelor_portal, :grafana_path) do
+      path when is_binary(path) and path != "" ->
+        [%{href: path, label: "Grafana", permission: "server.view_metrics"}]
+
+      _ ->
+        []
+    end
   end
 
   attr :title, :string, required: true

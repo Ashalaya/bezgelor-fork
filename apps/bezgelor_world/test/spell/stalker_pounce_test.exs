@@ -11,8 +11,8 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
   the caster's facing in 250 ms, then (450 ms) the Pounce AE 42683 (snare, Swiftness). No client
   row casts it; which press did is not in the data (archive: the 2014-07-31 notes list Pounce
   among the "forward movement spells", the 2015-05-05 notes speak of a Pounce where "no enemies
-  are hit"). So the no-foe leap is designed and behind `:pounce_without_foe`, on by default
-  (issue 1001 expects it; `POUNCE_WITHOUT_FOE=off` turns it off).
+  are hit"). So the no-foe leap is designed
+  (issue 1001 expects it).
   """
   use ExUnit.Case, async: false
 
@@ -23,20 +23,6 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
   @yaw 1.5
   @pounce 26_865
   @gate 20_325
-
-  setup do
-    previous = Application.get_env(:bezgelor_world, :pounce_without_foe)
-
-    on_exit(fn ->
-      if previous == nil,
-        do: Application.delete_env(:bezgelor_world, :pounce_without_foe),
-        else: Application.put_env(:bezgelor_world, :pounce_without_foe, previous)
-    end)
-
-    :ok
-  end
-
-  defp switch(on?), do: Application.put_env(:bezgelor_world, :pounce_without_foe, on?)
 
   defp player(class) do
     %{
@@ -139,8 +125,7 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
   defp flat({x, _, z}, {px, _, pz}), do: :math.sqrt((x - px) ** 2 + (z - pz) ** 2)
 
   describe "Pounce with no foe in reach" do
-    test "leaps 25 m along the caster's facing when the switch is on (reports 596, 599, 1143, 1428)" do
-      switch(true)
+    test "leaps 25 m along the caster's facing (reports 596, 599, 1143, 1428)" do
       unit = player(5)
       timed = run(%{spell4_base_id: @pounce}, unit, [])
 
@@ -153,17 +138,7 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
       assert 75_208 in successes(timed)
     end
 
-    test "on by default, with no switch set, it leaps (issue 1001: the expected behaviour)" do
-      # No switch(...) call: the configured default decides.
-      unit = player(5)
-      timed = run(%{spell4_base_id: @pounce}, unit, [])
-
-      assert [{_t, to}] = moves(timed, unit.guid)
-      assert_in_delta flat(to, @pos), 25.0, 0.01
-    end
-
     test "tier 9 leaps with Blink no Target's tier 9 (60542)" do
-      switch(true)
       unit = player(5)
       timed = run(%{spell4_base_id: @pounce, tier: 9}, unit, [])
 
@@ -171,20 +146,10 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
       assert [{_t, to}] = moves(timed, unit.guid)
       assert_in_delta flat(to, @pos), 25.0, 0.01
     end
-
-    test "control: with the switch off it does not move, as before" do
-      switch(false)
-      unit = player(5)
-      timed = run(%{spell4_base_id: @pounce}, unit, [])
-
-      assert moves(timed, unit.guid) == []
-      refute 42_678 in successes(timed)
-    end
   end
 
   describe "controls" do
-    test "Pounce with a foe in reach leaps to the foe, never also forward (switch on)" do
-      switch(true)
+    test "Pounce with a foe in reach leaps to the foe, never also forward" do
       foe = creature(1, ahead(10.0))
       unit = player(5)
       timed = run(%{spell4_base_id: @pounce}, unit, [foe])
@@ -195,8 +160,7 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
       refute 42_678 in successes(timed)
     end
 
-    test "another class's leap is unchanged: Gate still blinks 20 m (switch on)" do
-      switch(true)
+    test "another class's leap is unchanged: Gate still blinks 20 m" do
       unit = player(7)
       timed = run(%{spell4_base_id: @gate}, unit, [])
 
