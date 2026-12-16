@@ -102,7 +102,8 @@ defmodule BezgelorWorld.Quest.StormTheGatesRoostTest do
   # is closed). A tester whose quest is at step 2 who types `/c quest step 4670 0` must get step 0 open.
   test "quest step 0 on a quest past it opens Get on the bike again", %{id: id} do
     quest(id, [1, 12, 0])
-    zone = galeras()
+    # (the command needs no Galeras spawns: a plain zone)
+    zone = start_zone()
 
     guid =
       enter(zone, connection(),
