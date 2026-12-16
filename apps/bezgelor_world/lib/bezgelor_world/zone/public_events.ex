@@ -277,7 +277,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
       event ->
         {event, out} = fun.(event, now())
-        ids = for {:transition, {:objective, objective_id, :active, _count}} <- out, do: objective_id
+
+        ids =
+          for {:transition, {:objective, objective_id, :active, _count}} <- out, do: objective_id
+
         {state |> put_event(id, event) |> apply_out(id, out, effect), ids}
     end
   end
