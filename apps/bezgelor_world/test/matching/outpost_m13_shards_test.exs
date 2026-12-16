@@ -95,6 +95,9 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     for shard <- shards do
       create = BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(shard)
       assert create.initial_commands == :explicit, "a shard at #{inspect(shard.entity.position)} is set down by the client"
+      # ... at the hold's floor (-942.5 to -943.1 measured in the client), not lifted on the way
+      {_, y, _} = create.position
+      assert_in_delta y, -942.9, 0.5
     end
 
     # A killed thief's shard is created the same way.
