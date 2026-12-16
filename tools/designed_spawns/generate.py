@@ -973,8 +973,8 @@ def main():
         (8307 of Where Have All the Groomsmen Gone?, 5539) names the four Lopp Groomsmen 24119-24122
         by its TargetGroup and marks Softsnow Meadows (WorldLocation2 44055, 170 m wide); each
         groomsman is the data of its own hidden step, "Find Lopp Groomsman" (8239-8242), whose
-        markers (17756-17759, 1 m) stand 100 to 230 m apart. A ring on the wide marker put the four
-        in one 20 m cluster away from all four (GitHub #2370)."""
+        markers (17756-17759, 1 m) stand 150 to 330 m apart. A ring on the wide marker put the four
+        in one cluster 23 m across away from all four (GitHub #2370)."""
         if not q or o.get('data') == cid:
             return None
         naming = [s for s in quest_objectives(q) if s['ID'] != o['ID'] and s.get('data') == cid]

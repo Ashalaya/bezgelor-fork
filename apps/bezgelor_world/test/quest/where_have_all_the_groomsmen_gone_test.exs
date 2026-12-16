@@ -6,8 +6,8 @@ defmodule BezgelorWorld.Quest.WhereHaveAllTheGroomsmenGoneTest do
 
   "Find $m(creature=24119)" (8307, count 4) names the four Lopp Groomsmen 24119-24122 by its TargetGroup 6249 and marks
   Softsnow Meadows (WorldLocation2 44055, 170 m wide). Each groomsman is also the data of its own hidden step, "Find Lopp
-  Groomsman" (8239-8242), whose marker (WorldLocation2 17756-17759, 1 m wide) is his own place, 100 to 230 m from the
-  others. The generator put all four on a ring round the wide marker, in one 20 m cluster away from every one of those
+  Groomsman" (8239-8242), whose marker (WorldLocation2 17756-17759, 1 m wide) is his own place, 150 to 330 m from the
+  others. The generator put all four on a ring round the wide marker, in one cluster 23 m across away from every one of those
   places; it now places a unit that one other step names alone on that step's point (`named_markers` in
   tools/designed_spawns/generate.py).
   """
