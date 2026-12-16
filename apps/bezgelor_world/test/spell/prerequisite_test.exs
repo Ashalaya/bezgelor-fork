@@ -139,6 +139,198 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       refute Prerequisite.met?(4106, %{level: 1})
     end
 
+    test "type 71 (VitalPercent) is a vital as a percentage of its maximum (client 0x1404a4e30)" do
+      # 7371: Health (1) < 34%.
+      assert Prerequisite.met?(7371, %{health: 330, max_health: 1000})
+      refute Prerequisite.met?(7371, %{health: 340, max_health: 1000})
+      # 20342: Shield (3) < 100%.
+      assert Prerequisite.met?(20_342, %{shield: 50, max_shield: 100})
+      refute Prerequisite.met?(20_342, %{shield: 100, max_shield: 100})
+      # 6909: Resource1 (6) < 50%, its maximum the property ResourceMax_1 (10).
+      assert Prerequisite.met?(6909, %{vitals: %{6 => 40.0}, properties: %{10 => 100.0}})
+      refute Prerequisite.met?(6909, %{vitals: %{6 => 60.0}, properties: %{10 => 100.0}})
+      # 15715: Focus (15) <= 10%, its maximum BaseFocusPool (5).
+      assert Prerequisite.met?(15_715, %{vitals: %{15 => 100.0}, properties: %{5 => 1000.0}})
+      # No maximum: the ordered comparison fails.
+      refute Prerequisite.met?(7371, %{health: 0, max_health: 0})
+    end
+
+    test "type 12 (DeadState) is whether the unit is dead (client 0x14049c800)" do
+      # 896: Equal 0, a living unit; 21: Equal 1, a dead one.
+      assert Prerequisite.met?(896, %{alive?: true, health: 100})
+      refute Prerequisite.met?(896, %{alive?: false, health: 0})
+      assert Prerequisite.met?(21, %{alive?: false, health: 0})
+      refute Prerequisite.met?(21, %{alive?: true, health: 100})
+      # Without the flag, no health is dead.
+      assert Prerequisite.met?(21, %{health: 0})
+    end
+
+    test "type 246 (Inventory) is an item held, the bank included (client 0x14049d240)" do
+      # 33391: NotEqual 40689.
+      assert Prerequisite.met?(33_391, %{items: [1, 2]})
+      refute Prerequisite.met?(33_391, %{items: [40_689]})
+      refute Prerequisite.met?(33_391, %{items: [], bank_items: [40_689]})
+    end
+
+    test "type 4 (Faction) is the unit's current faction (client 0x14049c620)" do
+      # 1716: Equal 219.
+      assert Prerequisite.met?(1716, %{faction: 219})
+      refute Prerequisite.met?(1716, %{faction: 166})
+    end
+
+    test "types 69 and 74 are a challenge activated and unlocked (client 0x14049f990, 0x14049fa80)" do
+      # 4974: challenge 39 activated (Equal); 4973: challenge 39 not unlocked (NotEqual).
+      none = %{challenges_activated: MapSet.new(), challenges_unlocked: MapSet.new()}
+      active = %{challenges_activated: MapSet.new([39]), challenges_unlocked: MapSet.new([39])}
+      refute Prerequisite.met?(4974, none)
+      assert Prerequisite.met?(4974, active)
+      assert Prerequisite.met?(4973, none)
+      refute Prerequisite.met?(4973, %{none | challenges_unlocked: MapSet.new([39])})
+    end
+
+    test "type 190 (PetFlair) is a flair the player has unlocked, false for any other unit (client 0x1404a14d0)" do
+      # 37867: NotEqual flair 105.
+      assert Prerequisite.met?(37_867, %{type: :player, pet_flairs: [1]})
+      refute Prerequisite.met?(37_867, %{type: :player, pet_flairs: [105]})
+      refute Prerequisite.met?(37_867, %{type: :creature, pet_flairs: []})
+    end
+
+    test "type 5 (Reputation) compares the reputation with a faction (client 0x1404a25aa)" do
+      # 55: Faction2 260 >= 8000.
+      assert Prerequisite.met?(55, %{reputation: %{260 => 8000.0}})
+      refute Prerequisite.met?(55, %{reputation: %{260 => 7999.0}})
+      refute Prerequisite.met?(55, %{reputation: %{}})
+    end
+
+    test "type 231 (UnlockedAmp) is an AMP the player has unlocked (client 0x14049d7b0)" do
+      # 28243: NotEqual AMP 400.
+      assert Prerequisite.met?(28_243, %{type: :player, unlocked_amp_ids: [1]})
+      refute Prerequisite.met?(28_243, %{type: :player, unlocked_amp_ids: [400]})
+      refute Prerequisite.met?(28_243, %{type: :creature})
+    end
+
+    test "type 245 (DyeKnown) is a dye the account knows (client 0x1404a1790)" do
+      # 31656: NotEqual DyeColorRamp 2.
+      assert Prerequisite.met?(31_656, %{type: :player, known_dye_ramps: MapSet.new()})
+      refute Prerequisite.met?(31_656, %{type: :player, known_dye_ramps: MapSet.new([2])})
+      refute Prerequisite.met?(31_656, %{type: :creature})
+    end
+
+    test "type 275 (CostumeUnlocked) is a costume item the account has unlocked (client 0x1404a17e0)" do
+      # 39481's second condition: NotEqual costume item 77686.
+      assert {:ok, _, [_, {{275, 2, 77_686, 0}, true}]} =
+               Prerequisite.trace(39_481, %{type: :player, costume_unlocks: []})
+
+      assert {:ok, _, [_, {{275, 2, 77_686, 0}, false}]} =
+               Prerequisite.trace(39_481, %{type: :player, costume_unlocks: [77_686]})
+    end
+
+    test "type 94 (ChecklistUnit) is the other unit's checklist bit of a quest objective (client 0x14049f5b0)" do
+      alias BezgelorWorld.Quest.QuestLog
+
+      # 11688: objective 1 of quest 6780 ("Lighting the Way") active, and the flare's bit clear.
+      log = fn checklist ->
+        QuestLog.new([%{id: 6780, state: QuestLog.state(:accepted), objectives: [0, 1], checklist: checklist}])
+      end
+
+      flare = %{type: :creature, quest_checklist_idx: 2}
+      unit = fn checklist -> %{type: :player, quests: log.(checklist), prerequisite_other_unit: flare} end
+
+      assert {:ok, _, [_, {{94, 2, 6780, 1}, true}]} = Prerequisite.trace(11_688, unit.(%{1 => 0b001}))
+      assert {:ok, _, [_, {{94, 2, 6780, 1}, false}]} = Prerequisite.trace(11_688, unit.(%{1 => 0b100}))
+
+      # No non-player unit: Equal fails, NotEqual holds.
+      assert {:ok, _, [_, {{94, 2, 6780, 1}, true}]} =
+               Prerequisite.trace(11_688, %{type: :player, quests: log.(%{1 => 0b100})})
+    end
+
+    test "path prerequisites 54, 67, 91 and 155 read the client's path manager" do
+      mission = fn type, completed, flags ->
+        %{row: %{pathMissionTypeEnum: type}, progress: %{completed: completed, state_flags: flags, objective_flags: 0}}
+      end
+
+      # 91 (23551): the active path's level >= 21.
+      assert Prerequisite.met?(23_551, %{path_level: 21, path_missions: %{}})
+      refute Prerequisite.met?(23_551, %{path_level: 20, path_missions: %{}})
+
+      # 67 (5907): mission 665 (Demolition) not complete.
+      assert Prerequisite.met?(5907, %{path_missions: %{665 => mission.(5, false, 0)}})
+      refute Prerequisite.met?(5907, %{path_missions: %{665 => mission.(5, true, 0)}})
+      assert Prerequisite.met?(5907, %{path_missions: %{}})
+
+      # 155 (9430): mission 36 (Vista) in state 4, complete.
+      assert Prerequisite.met?(9430, %{path_missions: %{36 => mission.(15, true, 0)}})
+      refute Prerequisite.met?(9430, %{path_missions: %{36 => mission.(15, false, 0)}})
+
+      # 54 (2382): mission 43 (an Area) known; 2670: mission 33 (a Holdout) under way.
+      assert Prerequisite.met?(2382, %{path_missions: %{43 => mission.(3, false, 0)}})
+      refute Prerequisite.met?(2382, %{path_missions: %{}})
+      refute Prerequisite.met?(2670, %{path_missions: %{33 => mission.(0, false, 0)}})
+      assert Prerequisite.met?(2670, %{path_missions: %{33 => mission.(0, false, 1)}})
+    end
+
+    test "types 53 and 61: the current path episode, and how many of an episode's missions are complete" do
+      # 53 (3328, OR): the current episode is 28 or 29.
+      assert Prerequisite.met?(3328, %{path_episode: 28})
+      assert Prerequisite.met?(3328, %{path_episode: 29})
+      refute Prerequisite.met?(3328, %{path_episode: 30})
+      refute Prerequisite.met?(3328, %{path_episode: nil})
+
+      # 61 (3661): exactly one mission of episode 41 (Exile) complete, and path 2.
+      unit = fn completed -> %{path: 2, path_completed: MapSet.new(completed), path_faction: 167, path_episode: 0} end
+      assert Prerequisite.met?(3661, unit.([201]))
+      refute Prerequisite.met?(3661, unit.([]))
+      refute Prerequisite.met?(3661, unit.([201, 218]))
+      # Episode 41's missions are Exile ones: a Dominion player has none of them.
+      refute Prerequisite.met?(3661, %{unit.([201]) | path_faction: 166})
+      # A mission of another episode doesn't count.
+      refute Prerequisite.met?(3661, unit.([860]))
+    end
+
+    test "types 10, 13, 51, 196 and 215 (community table of the client's processors, read in the client)" do
+      # 1917: display gender 1; 20: gender 0.
+      assert Prerequisite.met?(1917, %{type: :player, sex: 1})
+      refute Prerequisite.met?(1917, %{type: :player, sex: 0})
+      # 6489: item 12877 equipped.
+      assert Prerequisite.met?(6489, %{equipped_items: MapSet.new([12_877])})
+      refute Prerequisite.met?(6489, %{equipped_items: MapSet.new()})
+      # 3040: two of item 6747.
+      assert Prerequisite.met?(3040, %{item_counts: %{6747 => 2}})
+      refute Prerequisite.met?(3040, %{item_counts: %{6747 => 1}})
+      # 10374: UnitRace 121; a creature without one reads 0.
+      assert Prerequisite.met?(10_374, %{type: :creature, unit_race: 121})
+      refute Prerequisite.met?(10_374, %{type: :creature})
+      # 23408: shield > 75%.
+      assert Prerequisite.met?(23_408, %{shield: 80, max_shield: 100})
+      refute Prerequisite.met?(23_408, %{shield: 75, max_shield: 100})
+    end
+
+    test "type 16 is the distance to a WorldLocation2 of the unit's world (client 0x14049e490)" do
+      # 4621: less than 20 from location 9357; 1364's location 4694 names no row.
+      {:ok, %{worldId: world, position0: x, position1: y, position2: z}} =
+        BezgelorData.Store.get_world_location(9357)
+
+      assert Prerequisite.met?(4621, %{world_id: world, position: {x + 10.0, y, z}})
+      refute Prerequisite.met?(4621, %{world_id: world, position: {x + 30.0, y, z}})
+      refute Prerequisite.met?(4621, %{world_id: world + 1, position: {x, y, z}})
+      refute Prerequisite.met?(1364, %{world_id: world, position: {x, y, z}})
+    end
+
+    test "type 107 is the other unit's bit in a path mission's objective flags (client 0x14049fff0)" do
+      # 5785: mission 654, Equal.
+      mission = fn flags -> %{654 => %{row: %{pathMissionTypeEnum: 17}, progress: %{completed: false, state_flags: 0, objective_flags: flags}}} end
+      other = %{type: :creature, quest_checklist_idx: 3}
+      assert Prerequisite.met?(5785, %{type: :player, path_missions: mission.(0b1000), prerequisite_other_unit: other})
+      refute Prerequisite.met?(5785, %{type: :player, path_missions: mission.(0b0100), prerequisite_other_unit: other})
+      refute Prerequisite.met?(5785, %{type: :player, path_missions: mission.(0b1000)})
+    end
+
+    test "type 125 is a challenge on cooldown (client 0x14049fac0)" do
+      # 8562: challenge 287 not on cooldown.
+      assert Prerequisite.met?(8562, %{challenges_on_cooldown: MapSet.new()})
+      refute Prerequisite.met?(8562, %{challenges_on_cooldown: MapSet.new([287])})
+    end
+
     test "type 177 (TrueLevel) is the unit's own level (27883: >= 30, the creature telegraphs' CC gate)" do
       assert Prerequisite.met?(27_883, %{level: 30})
       refute Prerequisite.met?(27_883, %{level: 29})
@@ -147,6 +339,48 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       # 26696 (quests 10642 and 10643): TrueLevel == 50.
       assert Prerequisite.met?(26_696, %{level: 50})
       refute Prerequisite.met?(26_696, %{level: 49})
+    end
+
+    test "types 110 and 220: a path mission's completed count and objective bit (clients 0x1404a00e0, 0x14049fe80)" do
+      mission = fn type, flags ->
+        %{row: %{pathMissionTypeEnum: type, objectId: 0}, progress: %{completed: false, state_flags: 0, objective_flags: flags}}
+      end
+
+      # 5885: mission 678's count >= 30: a Scan counts its flags as a number, an Area its bits.
+      assert Prerequisite.met?(5885, %{path_missions: %{678 => mission.(2, 30)}})
+      refute Prerequisite.met?(5885, %{path_missions: %{678 => mission.(3, 30)}})
+      refute Prerequisite.met?(5885, %{path_missions: %{}})
+
+      # 30169: bit 2 of mission 3209's flags; 30152 its NotEqual.
+      assert Prerequisite.met?(30_169, %{path_missions: %{3209 => mission.(13, 0b100)}})
+      refute Prerequisite.met?(30_169, %{path_missions: %{3209 => mission.(13, 0b011)}})
+      assert Prerequisite.met?(30_152, %{path_missions: %{}})
+    end
+
+    test "type 201 is a bit of an achievement's data (client 0x14049f810)" do
+      # 18966: bit 1 of achievement 2696 clear.
+      assert Prerequisite.met?(18_966, %{achievement_data: %{2696 => {0b01, 0}}})
+      refute Prerequisite.met?(18_966, %{achievement_data: %{2696 => {0b10, 0}}})
+      assert Prerequisite.met?(18_966, %{achievement_data: %{}})
+    end
+
+    test "type 123 is a public event objective's count (client 0x1404a09d0)" do
+      # 12836: objective 952's count >= 1.
+      assert Prerequisite.met?(12_836, %{public_event_objective_counts: %{952 => 1}})
+      refute Prerequisite.met?(12_836, %{public_event_objective_counts: %{}})
+    end
+
+    test "type 31 is a creature of a Creature2 id within range (client 0x14049ed50)" do
+      # 791: a Creature2 5468 within 15; 788 its NotEqual.
+      near = fn wanted, at ->
+        fn id, {x, _, _}, range -> id == wanted and abs(x - at) <= range end
+      end
+
+      unit = fn at -> %{position: {0.0, 0.0, 0.0}, creature_near?: near.(5468, at)} end
+      assert Prerequisite.met?(791, unit.(10.0))
+      refute Prerequisite.met?(791, unit.(20.0))
+      assert Prerequisite.met?(788, unit.(20.0))
+      assert {:ok, _, [{_, :unhandled}]} = Prerequisite.trace(791, %{position: {0.0, 0.0, 0.0}})
     end
 
     test "QuestState 0 is a quest not taken, or botched, mentioned, abandoned or ignored (13264: 4834 Equal 0)" do

@@ -157,6 +157,8 @@ defmodule BezgelorWorld.Script.Encounter do
     |> then(&if(spec.aggro_range, do: Map.put(&1, :aggro_range, spec.aggro_range), else: &1))
     |> then(&if(Map.get(spec, :aggressive), do: Map.put(&1, :aggressive, true), else: &1))
     |> then(&if(Map.get(spec, :fixed_facing), do: Map.put(&1, :fixed_facing, true), else: &1))
+    # (`helpers_inherit`: the units it spawns take its difficulty and offensive stats, Zone.ScriptHooks)
+    |> then(&if(Map.get(spec, :helpers_inherit), do: Map.put(&1, :helpers_inherit, true), else: &1))
     |> then(&if(Map.get(spec, :interrupt_armor_recharge) == false, do: Map.put(&1, :armor_recharge, false), else: &1))
     |> then(&if((range = EncounterSpec.cast_range(spec)) > 0, do: Map.put(&1, :cast_range, range), else: &1))
     |> then(&if(range = EncounterSpec.engage_range(spec), do: Map.put(&1, :engage_range, range), else: &1))
@@ -365,6 +367,12 @@ defmodule BezgelorWorld.Script.Encounter do
 
   defp burst_timers(_ability), do: []
 
+  # A hazard's faction: a Faction2 id, or "owner" (its boss's): a hazard on the boss's side spares the
+  # boss and its adds. The invisible casters' faction 691 is not friendly to the boss, so Seek-N-Slaughter's
+  # Homing Missile hit him as well as the players (Protogames Academy playtest, 2026-12-09).
+  defp hazard_faction("owner", ctx), do: (Context.owner(ctx) || %{})[:faction]
+  defp hazard_faction(faction, _ctx), do: faction
+
   # What an ability does when its timer fires: the cast, then its own actions (adds that
   # come with it, a fixate on the player it was aimed at).
   # (an ability with no spell only does its actions: cages that come back, a wave of adds)
@@ -396,8 +404,9 @@ defmodule BezgelorWorld.Script.Encounter do
     positions = for {_guid, position} <- aimed, do: position
 
     opts =
-      if(hazard.level, do: [level: hazard.level], else: []) ++
-        if(hazard.faction, do: [faction: hazard.faction], else: [])
+      [inherit_stats: true] ++
+        if(hazard.level, do: [level: hazard.level], else: []) ++
+        if(hazard.faction, do: [faction: hazard_faction(hazard.faction, ctx)], else: [])
 
     # Each hazard unit has a tag of its own, so it casts at itself and goes on its own timer (with one tag per
     # ability, every unit still standing recast each new one's spell at the oldest, and each cast re-armed one

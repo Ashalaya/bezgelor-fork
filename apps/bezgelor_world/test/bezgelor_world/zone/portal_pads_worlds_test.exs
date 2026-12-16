@@ -166,7 +166,10 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
       ) ++
         [%{id: 9960, state: 3, objectives: [1, 1]}] ++
         # And 3930 accepted: Morek Throg's Lair In (14032) shows only then (visibility prerequisite 7976).
-        [%{id: 3930, state: 1, objectives: [0, 0, 0, 0]}]
+        [%{id: 3930, state: 1, objectives: [0, 0, 0, 0]}] ++
+        # And 6734 accepted: the Q6734 Outside Teleporter (59571) into the Tideborn tower is lit only then
+        # (Creature2 prerequisiteIdPriority00 13048, 6734 not unknown).
+        [%{id: 6734, state: 1, objectives: [1, 0]}]
 
     for quest <- seeds,
         do: MemoryStore.save_quest(@character_id, Map.merge(quest, %{flags: 2, reset: nil}))

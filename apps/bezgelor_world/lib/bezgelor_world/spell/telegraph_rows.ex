@@ -22,10 +22,10 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
   phase, not with the decal in every phase. Per execution, not per spell: Trample's last phase has
   only its impact circle (a decal-like row without 0x40) and its damage runs in that phase.
 
-  Spells without a 0x40 row sometimes still repeat one geometry (two preview rows for the two
-  targeting previews, a placement reticle and its decal, duplicated data); there the rows of identical
-  geometry stay one target (`geometry_key/1`), the stop-gap from before the flag rule, which no client
-  code confirms (docs/research/2026-10-13-telegraph-rows.md).
+  Spells without a 0x40 row sometimes repeat one geometry (two preview rows for the two targeting
+  previews, a placement reticle and its decal, duplicated data) or draw one area with several shapes
+  (Paralytic Surge's square and cone). `BezgelorWorld.Spell.Caster` takes a unit once per execution
+  however many hit areas hold it, so both are one target (docs/research/2026-10-13-telegraph-rows.md).
   """
 
   import Bitwise
@@ -44,15 +44,37 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
   def hidden?(td), do: band(Map.get(td, :telegraphDamageFlags) || 0, @hidden) != 0
 
   @doc """
-  The telegraphs of one execution that select targets: the hidden ones when there are any, else all.
+  The telegraphs of one execution that select targets: the hidden ones when there are any; else, in a
+  phase of a multiphase cast (`phase` >= 0) whose rows include both rows of that phase and rows of
+  every phase (`phaseFlags` 0xFFFFFFFF), the phase's own rows; else all.
+
+  The every-phase row beside per-phase rows is the lane the whole cast is drawn in, the per-phase rows
+  the segments that advance along it: Crushing Rush (Spell4 46797, the Soulcore Vindicator of
+  Augment Facility X426) has a 15 m lane (TelegraphDamage 4890, all phases, drawn only during the cast
+  bar) and one 10 m segment per phase (4886-4889, then the end circle 4891). Counting the lane too
+  selected a player inside both twice in the same step, two hits of about 5.4k that read as one
+  (GitHub #1999). This is the reading the hidden-row rule gives the same layout with the flag set (Ice
+  Field, Trample). Designed (docs/design/designed-values.md, Telegraphs): the client does not say which
+  rows retail hit with; 97 multiphase spells have this layout.
   """
-  @spec hit_areas([Telegraph.t()]) :: [Telegraph.t()]
-  def hit_areas(telegraphs) do
+  @spec hit_areas([Telegraph.t()], integer()) :: [Telegraph.t()]
+  def hit_areas(telegraphs, phase \\ -1) do
     case Enum.filter(telegraphs, &hidden?(&1.telegraph_damage)) do
-      [] -> telegraphs
+      [] -> phase_rows(telegraphs, phase)
       hidden -> hidden
     end
   end
+
+  @all_phases 0xFFFFFFFF
+
+  defp phase_rows(telegraphs, phase) when phase >= 0 do
+    {every, own} = Enum.split_with(telegraphs, &every_phase?(&1.telegraph_damage))
+    if every != [] and own != [], do: own, else: telegraphs
+  end
+
+  defp phase_rows(telegraphs, _phase), do: telegraphs
+
+  defp every_phase?(td), do: Map.get(td, :phaseFlags) == @all_phases
 
   @doc """
   The telegraphs of one execution without the lanes its Proxy spells hit themselves.
@@ -158,8 +180,8 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
   end
 
   @doc """
-  What makes two hit areas the same area: shape, its parameters, placement and facing. Only used
-  when an execution has no hidden row (`merge_identical?/1`).
+  What makes two hit areas the same area: shape, its parameters, placement and facing. The caster
+  no longer needs it (it takes a unit once per execution whatever the geometry).
   """
   @spec geometry_key(Telegraph.t()) :: term()
   def geometry_key(%Telegraph{telegraph_damage: td, position: position, yaw: yaw}) do
@@ -182,7 +204,7 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
   @spec once_per_unit?(non_neg_integer() | nil) :: boolean()
   def once_per_unit?(spell4_id), do: Map.has_key?(@once_per_unit, spell4_id)
 
-  @doc "Do the rows of identical geometry count as one target (no hidden row in the execution)?"
+  @doc "Has the execution no hidden row (the case the identical-geometry stop-gap was for)?"
   @spec merge_identical?([Telegraph.t()]) :: boolean()
   def merge_identical?(hit_areas), do: not Enum.any?(hit_areas, &hidden?(&1.telegraph_damage))
 

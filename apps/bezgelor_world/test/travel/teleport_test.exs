@@ -8,20 +8,25 @@ defmodule BezgelorWorld.Travel.TeleportTest do
   use BezgelorDb.DataCase
 
   alias BezgelorCore.{Entity, EntityId}
-  alias BezgelorDb.{Accounts, Characters, Realms}
+  alias BezgelorDb.{Accounts, ActionSets, Characters, Realms}
   alias BezgelorProtocol.{Connection, PacketReader, PacketWriter, Teleport}
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
+  alias BezgelorWorld.{Death, Instances}
   alias BezgelorWorld.Handler.{ClientChatHandler, ClientCheatHandler}
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Social.Friends
+  alias BezgelorWorld.Spell.{Caster, Vital}
+  alias BezgelorWorld.TestHelpers
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   # Small real worlds (World table entries without creature spawns).
   @world_a 625
   @world_b 170
+  @protogames_academy 3173
   # Palaver Point (Map\MordechaiReturns): no creature spawns, no zone map.
   @palaver_point 3519
 
-  setup do
+  setup context do
     {:ok, account} =
       Accounts.create_account("tele#{System.unique_integer([:positive])}@test.com", "password123")
 
@@ -43,7 +48,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
         name: "Teletester#{System.unique_integer([:positive])}",
         sex: 0,
         race: 1,
-        class: 1,
+        class: Map.get(context, :class, 1),
         faction_id: 167,
         world_id: @world_a,
         world_zone_id: 0,
@@ -185,23 +190,18 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert {:ok, [_ | _], _state} = Teleport.teleport_to(state, %{world_id: @world_a, position: {0.0, 0.0, 0.0}})
   end
 
-  test "a mounted player, and in_world_teleport off, take the full world change" do
+  test "a mounted player takes the full world change" do
     session = %{world_id: @world_a, entity_guid: 5, instance_id: 1}
     location = %{world_id: @world_a, position: {0.0, 0.0, 0.0}, instance_id: 1, instance: nil}
     assert Teleport.in_world?(session, location)
     refute Teleport.in_world?(Map.put(session, :mount_guid, 6), location)
     refute Teleport.in_world?(session, %{location | world_id: @world_b})
     refute Teleport.in_world?(%{session | instance_id: 7}, %{location | instance_id: 7})
-
-    Application.put_env(:bezgelor_world, :in_world_teleport, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :in_world_teleport) end)
-    refute Teleport.in_world?(session, location)
+    refute Teleport.in_world?(session, Map.put(location, :world_change, true))
   end
 
-  test "teleport within the same world with in_world_teleport off: leaves the instance, re-adds the player in NexusForever order",
+  test "teleport within the same world with world_change: leaves the instance, re-adds the player in NexusForever order",
        %{character: character, state: state} do
-    Application.put_env(:bezgelor_world, :in_world_teleport, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :in_world_teleport) end)
     state = log_in(state, character)
     guid = EntityId.player(character.id)
     zone = {@world_a, 1}
@@ -231,7 +231,8 @@ defmodule BezgelorWorld.Travel.TeleportTest do
              Teleport.teleport_to(state, %{
                world_id: @world_a,
                position: destination,
-               rotation: {1.5, 0.0, 0.0}
+               rotation: {1.5, 0.0, 0.0},
+               world_change: true
              })
 
     # SetControl(null), then OnAddToMap's packets from ServerChangeWorld on.
@@ -303,6 +304,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     {:reply_multi_world_encrypted, entry, state} = WorldEntryHandler.handle(<<>>, state)
     assert {:server_player_entered_world, _} = List.last(entry)
     refute :server_quest_list in opcodes(entry)
+    refute :server_spec_changed in opcodes(entry)
     assert state.session_data.world_id == @world_b
     assert {:ok, %Entity{position: {-5.0, 1.0, 7.0}}} = Instance.get_entity({@world_b, 1}, guid)
     assert Instance.player_count({@world_a, 1}) == 0
@@ -310,6 +312,438 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     # Logging out afterwards saves the new world.
     _state = Connection.leave_world(state)
     assert Characters.get_character(character.id).world_id == @world_b
+  end
+
+  for {class, resource, grant} <- [{2, "Volatility", 37.0}, {3, "Psi", 3.0}] do
+    @tag class: class
+    test "a full world transfer discards #{resource} and its decay clock",
+         %{character: character, state: state} do
+      state = log_in(state, character)
+      guid = EntityId.player(character.id)
+      source = {@world_a, 1}
+      source_zone = Instance.via_tuple(@world_a, 1)
+      destination_zone = Instance.via_tuple(@world_b, 1)
+
+      # Exercise transfer with both timestamps present. The combat tests cover how the
+      # exit timestamp is recorded; this fixture does not need a combat encounter.
+      exited_at = System.monotonic_time(:millisecond) - 1_000
+
+      :sys.replace_state(source_zone, fn zone ->
+        put_in(zone.player_info[guid][:left_combat_at], exited_at)
+      end)
+
+      assert resource_updates(take_stat_packets(), guid) == []
+      Instance.change_vital(source, guid, 6, unquote(grant))
+
+      grant = unquote(grant)
+
+      assert %{vitals: %{6 => ^grant}, resource_gained_at: gained_at, left_combat_at: ^exited_at} =
+               GenServer.call(source_zone, :get_state).player_info[guid]
+
+      assert gained_at > exited_at
+      assert resource_updates(take_stat_packets(), guid) == [grant]
+
+      assert {:ok, transfer, state} =
+               Teleport.teleport_to(state, %{world_id: @world_b, position: {-5.0, 1.0, 7.0}})
+
+      assert %{world_id: @world_b} = change_world(transfer)
+      assert :error = Instance.get_entity(source, guid)
+      refute Map.has_key?(GenServer.call(source_zone, :get_state).player_info, guid)
+
+      assert {:reply_multi_world_encrypted, entry, state} = WorldEntryHandler.handle(<<>>, state)
+      assert {:server_player_entered_world, _} = List.last(entry)
+      assert state.session_data.world_id == @world_b
+      destination = GenServer.call(destination_zone, :get_state)
+      assert_fresh_builder_state(destination, guid)
+      assert resource_updates(transfer ++ entry ++ take_stat_packets(), guid) == []
+
+      # Move only the entry time past the grace period and run an actual one-second
+      # resource tick. With no subsequent gain, there must be no old pool to drain.
+      # Tick the snapshot so the live destination's existing timer stays alone.
+      entered_at = System.monotonic_time(:millisecond) - 4_000
+      destination = put_in(destination.player_info[guid].entered_at, entered_at)
+      {:noreply, after_tick} = Instance.handle_info({:creature_tick, 4}, destination)
+
+      assert_fresh_builder_state(after_tick, guid)
+      assert resource_updates(take_stat_packets(), guid) == []
+      assert :error = Instance.get_entity(source, guid)
+    end
+  end
+
+  defp assert_fresh_builder_state(zone, guid) do
+    info = zone.player_info[guid]
+    assert Map.get(info.vitals, 6, 0.0) == 0.0
+    assert info[:resource_gained_at] == nil
+    assert info[:left_combat_at] == nil
+  end
+
+  defp take_stat_packets do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_entity_stat_update_float, payload}} ->
+        [{:server_entity_stat_update_float, payload} | take_stat_packets()]
+    after
+      0 -> []
+    end
+  end
+
+  defp resource_updates(packets, guid, stat \\ 3) do
+    for {:server_entity_stat_update_float, payload} <- packets,
+        {:ok, ^guid, reader} <- [PacketReader.read_uint32(PacketReader.new(payload))],
+        {:ok, ^stat, reader} <- [PacketReader.read_bits(reader, 5)],
+        {:ok, value, _reader} <- [PacketReader.read_float32(reader)],
+        do: value
+  end
+
+  describe "Focus on death travel" do
+    setup do
+      previous = Application.fetch_env(:bezgelor_world, :death_overrides)
+
+      on_exit(fn ->
+        case previous do
+          {:ok, value} -> Application.put_env(:bezgelor_world, :death_overrides, value)
+          :error -> Application.delete_env(:bezgelor_world, :death_overrides)
+        end
+      end)
+    end
+
+    for {wake, label} <- [
+          {:holocrypt, "chosen Holo-Crypt"},
+          {:forced, "forced Holo-Crypt"},
+          {:exit_instance, "Exit Instance"}
+        ] do
+      @tag class: 4, wake: wake
+      test "#{label} restores half Focus before travel and full Focus on world entry",
+           %{character: character, state: state, wake: wake} do
+        Application.put_env(:bezgelor_world, :death_overrides, %{
+          countdown_ms: 0,
+          force_rez_ms: if(wake == :forced, do: 100, else: 0)
+        })
+
+        state = log_in(state, character)
+        {packets, state} = Instances.teleport_in(state, @protogames_academy, %{})
+        assert %{world_id: @protogames_academy} = change_world(packets)
+        state = enter_world(state)
+        assert {@protogames_academy, instance} = source = state.session_data.zone_key
+        refute instance == 1
+        on_exit(fn -> InstanceSupervisor.stop_instance(@protogames_academy, instance) end)
+
+        guid = EntityId.player(character.id)
+        source_zone = Instance.via_tuple(@protogames_academy, instance)
+        focus = Vital.focus()
+        focus_stat = Vital.stat(focus)
+        full_focus = GenServer.call(source_zone, :get_state).player_info[guid].properties[5]
+        assert full_focus > 420.0
+        take_stat_packets()
+
+        # A different effective cap before travel distinguishes revival from entry.
+        # Disable both regeneration rates so only revival can change the seeded value.
+        :sys.replace_state(source_zone, fn zone ->
+          update_in(zone.player_info[guid], fn info ->
+            %{
+              info
+              | properties: Map.merge(info.properties, %{5 => 840.0, 107 => 0.0, 108 => 0.0}),
+                vitals: Map.put(info.vitals, focus, 100.0)
+            }
+          end)
+        end)
+
+        assert {:ok, :killed} = Instance.death_admin(source, guid, :kill)
+
+        case wake do
+          :forced -> :ok
+          method -> Instance.resurrect(source, guid, Death.flag(method))
+        end
+
+        # Both messages come from the zone. A connection would process them in this order.
+        zone_pid = GenServer.whereis(source_zone)
+        assert {:focus, 420.0} = next_death_travel_event(zone_pid, guid, focus_stat)
+
+        {destination, travel} =
+          case {wake, next_death_travel_event(zone_pid, guid, focus_stat)} do
+            {:exit_instance, {:exit_instance, depart}} ->
+              {{@world_a, 1}, depart}
+
+            {wake,
+             {:teleport,
+              %{source: :holocrypt, world_id: @protogames_academy, world_change: true} = location}}
+            when wake in [:holocrypt, :forced] ->
+              {source, &Teleport.teleport_to(&1, location)}
+          end
+
+        assert %{ghost: nil} = origin = GenServer.call(source_zone, :get_state).player_info[guid]
+        assert Vital.value(origin, focus) == 420.0
+
+        {world, instance} = destination
+        assert {:ok, transfer, state} = travel.(state)
+        assert %{world_id: ^world} = change_world(transfer)
+        assert state.session_data.pending_teleport
+        assert :error = Instance.get_entity(source, guid)
+        assert resource_updates(transfer ++ take_stat_packets(), guid, focus_stat) == []
+
+        state = enter_world(state)
+        assert state.session_data.zone_key == destination
+        info = GenServer.call(Instance.via_tuple(world, instance), :get_state).player_info[guid]
+        assert info.properties[5] == full_focus
+        assert Vital.value(info, focus) == full_focus
+        assert resource_updates(take_stat_packets(), guid, focus_stat) == [full_focus]
+
+        Connection.leave_world(state)
+        Friends.sync()
+      end
+    end
+  end
+
+  defp next_death_travel_event(zone_pid, guid, focus_stat) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_entity_stat_update_float, payload}} ->
+        case resource_updates([{:server_entity_stat_update_float, payload}], guid, focus_stat) do
+          [value] -> {:focus, value}
+          [] -> next_death_travel_event(zone_pid, guid, focus_stat)
+        end
+
+      {:teleport_to, location} ->
+        {:teleport, location}
+
+      {:run, ^zone_pid, _ref, travel} when is_function(travel, 1) ->
+        {:exit_instance, travel}
+    after
+      2_000 -> flunk("no Focus update or travel after the death wake")
+    end
+  end
+
+  @tag class: 3
+  test "spent charges and shared cooldowns travel to the next map",
+       %{character: character, state: state} do
+    {:ok, character} = Characters.admin_set_level(character, 4)
+    state = log_in(state, character)
+    guid = EntityId.player(character.id)
+    base = 28_756
+    spell4 = 44_641
+    request = %{spell4_base_id: base, target_id: 0, client_cast_id: 17}
+    source = {@world_a, 1}
+    destination = {@world_b, 1}
+
+    # The client has a full pool on login. Spend one before starting the transfer.
+    assert_ability_charges(base, 2)
+    Instance.cast_spell(source, guid, request)
+    assert_ability_charges(base, 1)
+
+    source_caster = live_caster(source, guid)
+    assert %{spent: 1, due_at: deadline} = source_caster.charges[base]
+    assert_receive {:"$gen_cast", {:send_packet, :server_spell_cooldown_start, _}}, 1_000
+
+    # Seed Haunt's real shared group independently of its cast and targeting.
+    haunt = 32_943
+    group = 229
+
+    :sys.replace_state(Instance.via_tuple(@world_a, 1), fn zone ->
+      update_in(zone.player_info[guid].caster, fn caster ->
+        Caster.with_shared_cooldowns(
+          caster,
+          %{group => {haunt, 8_000}},
+          System.monotonic_time(:millisecond)
+        )
+      end)
+    end)
+
+    assert {:ok, packets, state} =
+             Teleport.teleport_to(state, %{world_id: @world_b, position: {-5.0, 1.0, 7.0}})
+
+    assert {:server_cooldown_list, payload} = List.keyfind(packets, :server_cooldown_list, 0)
+    assert {:ok, count, reader} = PacketReader.read_uint32(PacketReader.new(payload))
+
+    {entries, _reader} =
+      Enum.map_reduce(1..count//1, reader, fn _, reader ->
+        assert {:ok, type, reader} = PacketReader.read_bits(reader, 3)
+        assert {:ok, spell, reader} = PacketReader.read_bits(reader, 18)
+        assert {:ok, id, reader} = PacketReader.read_uint32(reader)
+        assert {:ok, ms, reader} = PacketReader.read_uint32(reader)
+        {{type, spell, id, ms}, reader}
+      end)
+
+    assert [{2, ^haunt, ^group, remaining}] = Enum.filter(entries, &(elem(&1, 0) == 2))
+    assert remaining in 1..8_000
+
+    state = enter_world(state)
+    assert_ability_charges(base, 1)
+
+    destination_caster = live_caster(destination, guid)
+    assert %{spent: 1, due_at: ^deadline} = destination_caster.charges[base]
+    now = System.monotonic_time(:millisecond)
+
+    assert %{^group => {^haunt, remaining}} =
+             Caster.remaining_shared_cooldowns(destination_caster, now)
+
+    assert remaining in 1..8_000
+    refute Map.has_key?(state.session_data, :pending_teleport)
+
+    # The count on the base ability's packet matches what the server accepts.
+    wait_for_personal_cooldown(destination_caster, spell4)
+    Instance.cast_spell(destination, guid, request)
+    assert_ability_charges(base, 0)
+    assert_receive {:"$gen_cast", {:send_packet, :server_spell_cooldown_start, _}}, 1_000
+    wait_for_personal_cooldown(live_caster(destination, guid), spell4)
+    Instance.cast_spell(destination, guid, %{request | client_cast_id: 18})
+
+    assert_receive {:"$gen_cast", {:send_packet, :server_spell_cast_result, payload}}, 1_000
+    assert {:ok, 18, reader} = PacketReader.read_uint32(PacketReader.new(payload))
+    assert {:ok, ^spell4, reader} = PacketReader.read_bits(reader, 18)
+    assert {:ok, 0xB6, _reader} = PacketReader.read_bits(reader, 9)
+  end
+
+  @tag class: 7
+  test "active shared cooldown resets keep their original deadlines across a world transfer",
+       %{character: character, state: state} do
+    state = log_in(state, character)
+    guid = EntityId.player(character.id)
+    now = System.monotonic_time(:millisecond)
+    active_resets = %{212 => now + 8_000}
+
+    :sys.replace_state(Instance.via_tuple(@world_a, 1), fn zone ->
+      put_in(zone.player_info[guid].caster.shared_cooldown_resets, Map.put(active_resets, 271, now - 1))
+    end)
+
+    assert {:ok, _, state} =
+             Teleport.teleport_to(state, %{world_id: @world_b, position: {-5.0, 1.0, 7.0}})
+
+    enter_world(state)
+    assert live_caster({@world_b, 1}, guid).shared_cooldown_resets == active_resets
+    assert state.session_data.pending_teleport.shared_cooldown_resets == active_resets
+  end
+
+  @tag class: 5
+  test "round trips restore Stealth Mastery without reducing running cooldowns again",
+       %{character: character, state: state} do
+    previous_store = Application.get_env(:bezgelor_world, :ability_store, :memory)
+    previous_passives = Application.get_env(:bezgelor_world, :innate_passives, false)
+    Application.put_env(:bezgelor_world, :ability_store, :db)
+    Application.put_env(:bezgelor_world, :innate_passives, true)
+
+    on_exit(fn ->
+      Application.put_env(:bezgelor_world, :ability_store, previous_store)
+      Application.put_env(:bezgelor_world, :innate_passives, previous_passives)
+    end)
+
+    {:ok, character} = Characters.admin_set_level(character, 50)
+    stealth_mastery = 59_417
+    nano_skin = 46_073
+    group = 182
+    build = ActionSets.new_state()
+    set = %{ActionSets.empty_set() | amps: [881]}
+    :ok = ActionSets.save(character.id, %{build | sets: %{1 => set}})
+
+    state = log_in(state, character)
+    guid = EntityId.player(character.id)
+    source = {@world_a, 1}
+    refute has_aura?(source, guid, stealth_mastery)
+
+    started = System.monotonic_time(:millisecond)
+    initial_deadline = started + 30_000
+
+    :sys.replace_state(Instance.via_tuple(@world_a, 1), fn zone ->
+      update_in(zone.player_info[guid].caster, fn caster ->
+        caster
+        |> Caster.with_cooldowns(%{nano_skin => 30_000}, started)
+        |> Caster.with_shared_cooldowns(%{group => {nano_skin, 30_000}}, started)
+      end)
+    end)
+
+    # Applying the AMP for the first time really does shorten both running timers.
+    assert :ok = Instance.spec_request(source, guid, {:set_spec, 1})
+    TestHelpers.wait_until(fn -> has_aura?(source, guid, stealth_mastery) end)
+    expected_deadline = initial_deadline - 3_000
+    caster = live_caster(source, guid)
+    assert caster.cooldowns[nano_skin] == expected_deadline
+    assert caster.shared_cooldowns[group] == {nano_skin, expected_deadline}
+
+    Enum.reduce([@world_b, @world_a, @world_b, @world_a], state, fn world, state ->
+      assert {:ok, _, state} =
+               Teleport.teleport_to(state, %{world_id: world, position: {1.0, 2.0, 3.0}})
+
+      state = enter_world(state)
+      zone = {world, 1}
+      TestHelpers.wait_until(fn -> has_aura?(zone, guid, stealth_mastery) end)
+      now = System.monotonic_time(:millisecond)
+      caster = live_caster(zone, guid)
+      assert caster.cooldowns[nano_skin] == expected_deadline
+      assert caster.shared_cooldowns[group] == {nano_skin, expected_deadline}
+      assert Caster.remaining_cooldowns(caster, now)[nano_skin] in 1..26_999
+      assert {^nano_skin, remaining} = Caster.remaining_shared_cooldowns(caster, now)[group]
+      assert remaining == expected_deadline - now
+      state
+    end)
+  end
+
+  defp has_aura?(zone, guid, spell4) do
+    auras = Map.get(live_info(zone, guid) || %{}, :auras, %{})
+    Enum.any?(auras, fn {_, aura} -> aura.spell4_id == spell4 end)
+  end
+
+  defp live_caster(zone, guid), do: live_info(zone, guid).caster
+
+  defp live_info({world, instance}, guid) do
+    GenServer.call(Instance.via_tuple(world, instance), :get_state).player_info[guid]
+  end
+
+  defp wait_for_personal_cooldown(caster, spell4) do
+    TestHelpers.wait_until(fn ->
+      not Map.has_key?(
+        Caster.remaining_cooldowns(caster, System.monotonic_time(:millisecond)),
+        spell4
+      )
+    end)
+  end
+
+  defp assert_ability_charges(base, count) do
+    assert_receive {:"$gen_cast", {:send_packet, :server_spell_ability_charges, payload}}, 1_000
+    assert {:ok, ^base, reader} = PacketReader.read_bits(PacketReader.new(payload), 18)
+    assert {:ok, ^count, _reader} = PacketReader.read_uint32(reader)
+  end
+
+  test "a world transfer announces the restored or fallback action set after joining",
+       %{character: character, state: state} do
+    previous_store = Application.get_env(:bezgelor_world, :ability_store, :memory)
+    Application.put_env(:bezgelor_world, :ability_store, :db)
+    on_exit(fn -> Application.put_env(:bezgelor_world, :ability_store, previous_store) end)
+
+    assert {:ok, character} = Characters.admin_set_level(character, 17)
+    state = log_in(state, character)
+    guid = EntityId.player(character.id)
+    entry_ref = state.session_data.map_entry_ref
+
+    # A successful zone-side switch does not update the connection's character snapshot.
+    assert :ok = Instance.spec_request({@world_a, 1}, guid, {:set_spec, 1})
+    assert_receive {:ability_slots_changed, ^entry_ref, _, [{:server_spec_changed, _} | _]}
+    assert ActionSets.load(character.id).active == 1
+    assert state.session_data.character.active_spec == 0
+
+    assert {:ok, lowered} = Characters.admin_set_level(character, 5)
+    state = transfer_with_spec(state, @world_b, guid, 0)
+    assert ActionSets.load(character.id).active == 1
+
+    assert {:ok, _} = Characters.admin_set_level(lowered, 17)
+    _state = transfer_with_spec(state, @world_a, guid, 1)
+    assert ActionSets.load(character.id).active == 1
+  end
+
+  defp transfer_with_spec(state, world, guid, expected) do
+    assert {:ok, packets, state} =
+             Teleport.teleport_to(state, %{world_id: world, position: {1.0, 2.0, 3.0}})
+
+    assert :server_action_set in opcodes(packets)
+    refute :server_player_create in opcodes(packets)
+    refute :server_spec_changed in opcodes(packets)
+
+    assert {:reply_multi_world_encrypted, packets, state} = WorldEntryHandler.handle(<<>>, state)
+
+    assert [{:server_spec_changed, data}, {:server_player_entered_world, _}] = Enum.take(packets, -2)
+    assert {:ok, ^expected, reader} = PacketReader.read_bits(PacketReader.new(data), 3)
+    assert {:ok, 0, _} = PacketReader.read_bits(reader, 32)
+    assert state.session_data.character.active_spec == expected
+
+    {:ok, zone} = InstanceSupervisor.get_or_start_instance(world, 1)
+    assert :sys.get_state(zone).player_info[guid].spec.active == expected
+    state
   end
 
   test "the add-to-map sequence uses the character as stored now (level ups in play)",

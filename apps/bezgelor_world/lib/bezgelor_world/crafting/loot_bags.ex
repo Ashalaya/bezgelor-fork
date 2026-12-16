@@ -24,11 +24,11 @@ defmodule BezgelorWorld.Crafting.LootBags do
   account. The amounts are designed, the owner's call: 30 and 140, the small and
   moderate service-token bundles of the client's AccountItem table.
 
-  Listed behind `config :bezgelor_world, omnibit_bags: true` (off by default): the three Daily Reward
+  Listed: the three Daily Reward
   OmniBits bags, Packet 84948 ("a moderate sum"), Satchel 84947 ("a goodly amount") and Bag 84623 ("a random
   amount"), which hold OmniBits, the account currency (AccountCurrencyType 6). The client holds no amount, so
-  the amounts are designed, the owner's call: 25, 50 and (the random one, fixed) 20. With the switch off they
-  stay refused and kept, as before (reports 1514, 1800).
+  the amounts are designed, the owner's call: 25, 50 and (the random one, fixed) 20. They were refused and kept
+  before (reports 1514, 1800).
   """
 
   alias BezgelorData.{Loot, Store}
@@ -67,7 +67,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
           credits: non_neg_integer(),
           tokens: non_neg_integer(),
           currencies: [{pos_integer(), pos_integer()}],
-          dye: nil | :any | {:named, [pos_integer()]}
+          dye: nil | :any | {:named, [pos_integer()]} | {:cost, float()}
         }
 
   @doc "Is this Item2Type a loot bag type (a bag, a dye bag or a decor chest)?"
@@ -86,17 +86,12 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @spec omnibit() :: pos_integer()
   def omnibit, do: @omnibit
 
-  # The OmniBits a designed OmniBits bag gives, or nil (also when the switch is off).
-  defp omnibits_of(item_id) do
-    if Application.get_env(:bezgelor_world, :omnibit_bags, false),
-      do: Map.get(@omnibit_bags, item_id),
-      else: nil
-  end
+  # The OmniBits a designed OmniBits bag gives, or nil.
+  defp omnibits_of(item_id), do: Map.get(@omnibit_bags, item_id)
 
   @doc """
   The contents of a loot bag, or nil when no rule names them: a designed bag (the rucksacks, the token
-  sacks, Challenger's gear, the OmniBits bags when their switch is on), a voucher (`voucher/1`)
-  or a dye bag (`dye_bag/1`).
+  sacks, Challenger's gear, the OmniBits bags), a voucher (`voucher/1`) or a dye bag (`dye_bag/1`).
   """
   @spec contents(non_neg_integer()) :: contents() | nil
   def contents(id) when id in 85_149..85_244 do
@@ -122,7 +117,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
     case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),
           omnibits_of(item_id)} do
       {nil, nil, nil} ->
-        voucher(item_id) || dye_bag(item_id)
+        voucher(item_id) || dye_bag(item_id) || dye_collection(item_id)
 
       {nil, nil, omnibits} ->
         %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: omnibits}
@@ -266,6 +261,31 @@ defmodule BezgelorWorld.Crafting.LootBags do
         true ->
           nil
       end
+    else
+      _ -> nil
+    end
+  end
+
+  # A dye collection's quality (Item2 quality_id) -> the DyeColorRamp costMultiplier of the dyes it can give
+  @collection_costs %{2 => 0.35, 3 => 0.55, 4 => 0.75, 5 => 1.0}
+
+  @doc """
+  A dye collection (Item2Type 349, "Right-click to unlock instructions for dyeing one of five colors."): it
+  rolls one learnable dye of the collection's quality (`roll_dye/2`). The client names none of the five
+  dyes. The dye ramps have no quality column; their price multiplier has four steps (0.35, 0.55, 0.75, 1.0),
+  as the collections have four qualities (average to superb), so an average collection gives a 0.35 dye
+  and a superb one a 1.0 dye (designed, the owner's call 2026-12-14, see designed-values.md "Loot bags").
+
+  Returns the contents (`dye: {:cost, multiplier}`) or nil. The Damaged Protostar Dye Collection (34057) has
+  no such tooltip: it is a quest's salvage item (`BezgelorWorld.Crafting.QuestSalvage`).
+  """
+  @spec dye_collection(non_neg_integer()) :: contents() | nil
+  def dye_collection(item_id) do
+    with {:ok, %{type_id: 349, quality_id: quality} = item} <- BezgelorData.Store.get(:items, item_id),
+         cost when is_float(cost) <- Map.get(@collection_costs, quality),
+         tooltip when is_binary(tooltip) <- BezgelorData.Names.text(item.tooltip_text_id),
+         true <- tooltip =~ ~r/one of five colou?rs/i do
+      dye_contents({:cost, cost})
     else
       _ -> nil
     end

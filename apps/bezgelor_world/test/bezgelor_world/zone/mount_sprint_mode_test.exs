@@ -20,20 +20,14 @@ defmodule BezgelorWorld.Zone.MountSprintModeZoneTest do
   @sprint 2
 
   setup do
-    default = Application.get_env(:bezgelor_world, :mount_sprint_follows_mode)
-    Application.delete_env(:bezgelor_world, :mount_sprint_follows_mode)
     world_id = 970_000 + System.unique_integer([:positive])
     {:ok, _pid} = InstanceSupervisor.start_instance(world_id, 1, %{id: world_id, name: "Test"})
 
     on_exit(fn ->
       InstanceSupervisor.stop_instance(world_id, 1)
-
-      if default == nil,
-        do: Application.delete_env(:bezgelor_world, :mount_sprint_follows_mode),
-        else: Application.put_env(:bezgelor_world, :mount_sprint_follows_mode, default)
     end)
 
-    {:ok, zone: {world_id, 1}, default: default}
+    {:ok, zone: {world_id, 1}}
   end
 
   # A fake connection that reports the speeds the movement check is told.
@@ -164,15 +158,6 @@ defmodule BezgelorWorld.Zone.MountSprintModeZoneTest do
 
   test "a hoverboard keeps the mount sprint in Run mode, as the board's tests pin", %{zone: zone} do
     mount(zone, @flux)
-    Instance.mobility(zone, @guid, {:move_speed, @run})
-    ride(zone)
-    assert has?(zone, @mount_sprint)
-    assert speed(191) == 1.5
-  end
-
-  test "with the switch off the mount sprints in every mode, as before", %{zone: zone} do
-    Application.put_env(:bezgelor_world, :mount_sprint_follows_mode, false)
-    mount(zone, @equivar)
     Instance.mobility(zone, @guid, {:move_speed, @run})
     ride(zone)
     assert has?(zone, @mount_sprint)

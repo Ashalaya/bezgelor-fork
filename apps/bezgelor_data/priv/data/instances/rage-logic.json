@@ -131,6 +131,206 @@
    "faction2": 219
   },
   {
+   "id": "p0-4",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    1129.9,
+    22.54,
+    -1788.82
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1351900, PRP_Shiphand_Door_000 (position and rotation: derived), the Positron bridge's door (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1351900,
+   "open": true
+  },
+  {
+   "id": "p0-5",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    1151.69,
+    6.24,
+    -1788.78
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1350561, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1350561,
+   "open": true
+  },
+  {
+   "id": "p0-6",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    1168.19,
+    22.54,
+    -1788.74
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1351896, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1351896,
+   "open": true
+  },
+  {
+   "id": "p0-7",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    1247.78,
+    12.11,
+    -1836.85
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1351895, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1351895,
+   "open": true
+  },
+  {
+   "id": "p0-8",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    1247.78,
+    12.11,
+    -1740.14
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1350551, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1350551,
+   "open": true
+  },
+  {
+   "id": "p0-9",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    1321.56,
+    22.25,
+    -1889.97
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 1350565, PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1350565,
+   "open": true
+  },
+  {
+   "id": "p0-10",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    1247.7,
+    11.77,
+    -1704.03
+   ],
+   "yaw": 0.1,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door prop 13 of the Positron's layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop 1350125), PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 55835924973,
+   "open": true
+  },
+  {
+   "id": "p0-11",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    1151.53,
+    6.84,
+    -1788.71
+   ],
+   "yaw": 90.6,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door prop 14 of the Positron's layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop 1350125), PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 60130892269,
+   "open": true
+  },
+  {
+   "id": "p0-12",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    1321.56,
+    21.91,
+    -1889.96
+   ],
+   "yaw": 90.1,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door prop 15 of the Positron's layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop 1350125), PRP_Shiphand_Door_000 (position and rotation: derived), on the Positron, between the bridge and the speeder bay of objective 781 (issue 1251). It is bound to the prop by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 64425859565,
+   "open": true
+  },
+  {
+   "id": "p0-13",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    207.06,
+    -756.1,
+    -114.55
+   ],
+   "yaw": 112.9,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door of Map/ShiphandRageLogic's area files placed as prop 2617564, PRP_Shiphand_Door_000 (position and rotation: derived), the way into the Ragebot factory, 10.8 m from objective 786's anchor 36417 (issue 1251). It is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764, the prop's model, no animation prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2617564,
+   "open": true
+  },
+  {
    "id": "p1-1",
    "creature_id": {
     "normal": 32302,
@@ -2408,7 +2608,7 @@
   "provenance": "guess",
   "basis": "Designed rooms (tools/research/rage_logic.py): see public_event_expeditions.json phase_on",
   "counts": {
-   "0": 3,
+   "0": 13,
    "1": 64,
    "2": 48,
    "3": 5

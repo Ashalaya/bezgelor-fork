@@ -20,7 +20,9 @@ defmodule BezgelorDb.Application do
       # Encrypted TOTP secrets, used by the portal and the auth server
       BezgelorDb.Vault,
       # What characters wear, in memory
-      BezgelorDb.WornCache
+      BezgelorDb.WornCache,
+      # The bots' names, in memory: every name sent to a client is looked up there
+      BezgelorDb.BotNames
     ]
 
     # Per-character write-behind, after the Repo: it stops first and writes what is queued.

@@ -7,8 +7,7 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroEarlyKillsTest do
   runs ended with the search done and a prototype objective open, the prototypes dead).
 
   A prototype kill that comes before its objective opens now counts when the objective opens
-  (definition key `early_kills`, event 680 lists the three; `config :bezgelor_world,
-  event_early_kills: false` restores the old reading).
+  (definition key `early_kills`, event 680 lists the three).
   """
   use BezgelorWorld.ScriptCase, async: false
   import BezgelorWorld.ShiphandHelpers
@@ -36,9 +35,9 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroEarlyKillsTest do
     {zone, player}
   end
 
-  test "the definition lists the three prototype objectives and Project \"Matron\"" do
+  test "the definition lists the three prototype objectives, Project \"Matron\" and the Life-Overseer" do
     early_kills = BezgelorWorld.PublicEvent.Definitions.get(@event).early_kills
-    assert Enum.sort(early_kills) == Enum.sort([4417 | @prototypes])
+    assert Enum.sort(early_kills) == Enum.sort([4417, 4444 | @prototypes])
   end
 
   test "prototypes killed before their step opens count when it opens" do
@@ -52,17 +51,5 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroEarlyKillsTest do
     move(zone, player, wl(48_521))
     await_status(zone, @event, 4421, :succeeded, 5_000)
     for id <- @prototypes, do: await_status(zone, @event, id, :succeeded, 5_000)
-  end
-
-  test "with the switch off they do not (the old reading)" do
-    Application.put_env(:bezgelor_world, :event_early_kills, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :event_early_kills) end)
-
-    {zone, player} = to_the_airlock()
-    kill_all(zone, [67_526, 67_527, 67_528])
-    move(zone, player, wl(48_521))
-    await_status(zone, @event, 4421, :succeeded, 5_000)
-    Process.sleep(1_000)
-    for id <- @prototypes, do: assert(%{status: :active} = objective(zone, @event, id))
   end
 end

@@ -43,8 +43,6 @@ defmodule BezgelorWorld.Combat.CreatureTetherAnchorZoneTest do
     Application.put_env(:bezgelor_world, :player_view, range: 0.0)
 
     packet_log(false)
-    Application.put_env(:bezgelor_world, :creature_abilities, true)
-    Application.put_env(:bezgelor_world, :creature_tether_anchors, true)
     {zone, world_id} = start_zone()
 
     CreatureAbilities.put_index(%{
@@ -58,8 +56,6 @@ defmodule BezgelorWorld.Combat.CreatureTetherAnchorZoneTest do
         else: Application.delete_env(:bezgelor_world, :player_view)
 
       CreatureAbilities.reload()
-      Application.put_env(:bezgelor_world, :creature_abilities, false)
-      Application.delete_env(:bezgelor_world, :creature_tether_anchors)
     end)
 
     {:ok, zone: zone, world_id: world_id}
@@ -444,28 +440,18 @@ defmodule BezgelorWorld.Combat.CreatureTetherAnchorZoneTest do
     refute aura.tether.anchor_id == warbot
   end
 
-  test "with the switch off, the stopgap: Loftite Lob is held back again" do
-    Application.put_env(:bezgelor_world, :creature_tether_anchors, false)
-    refute TetherAnchors.enabled?()
+  test "Loftite Lob is not held back" do
     {:ok, lob} = Store.get(:spells, @loftite_lob)
-    assert CreatureAbilityRotation.anchor_missing?(lob)
+    refute CreatureAbilityRotation.anchor_missing?(lob)
 
-    assert @loftite_lob in CreatureAbilityRotation.held_back(
+    refute @loftite_lob in CreatureAbilityRotation.held_back(
              @boulderback,
              CreatureCombat.auto_attacks(@boulderback)
            )
-
-    Application.put_env(:bezgelor_world, :creature_tether_anchors, true)
-    refute CreatureAbilityRotation.anchor_missing?(lob)
   end
 
-  test "/c creature tether switches it on the running server" do
-    session = %{character_name: "Staff"}
-    assert [line] = TetherAnchors.run(["stopgap"], session)
-    assert line =~ "stopgap"
-    refute TetherAnchors.enabled?()
-    assert [_] = TetherAnchors.run(["anchors"], session)
-    assert TetherAnchors.enabled?()
-    assert [_] = TetherAnchors.run([], session)
+  test "/c creature tether with no argument reports the tethers" do
+    assert [line] = TetherAnchors.run([], %{character_name: "Staff"})
+    assert line =~ "Creature tethers"
   end
 end

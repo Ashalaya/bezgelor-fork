@@ -1,5 +1,5 @@
 {
- "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, Transport ships; BezgelorWorld.TransportShips). `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `world_change: true` moves the player by the full world change even within the same world. `trigger_radius` (metres, walk-in portals only) is the size of the trigger round the portal's centre where the portal drawn is wider than half its unit's hit radius (designed); `wide_trigger_radius` is a wider designed trigger taken instead while config wide_portal_triggers is on (the default). Ids and numbers only: no client text. `portals` are InstancePortal units a player walks into (no click), with the same fields. `held_back` lists ships whose destination is known but which are not offered yet; the server does not read it.",
+ "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, Transport ships; BezgelorWorld.TransportShips). `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `world_change: true` moves the player by the full world change even within the same world. `trigger_radius` (metres, walk-in portals only) is the size of the trigger round the portal's centre where the portal drawn is wider than half its unit's hit radius (designed); `wide_trigger_radius` is a wider designed trigger taken instead of it. Ids and numbers only: no client text. `portals` are InstancePortal units a player walks into (no click), with the same fields. `held_back` lists ships whose destination is known but which are not offered yet; the server does not read it.",
  "portals": [
   {
    "creature": 14032,
@@ -9,7 +9,7 @@
     "world_location": 28399
    },
    "provenance": "guess",
-   "basis": "Morek Throg's Lair In: no table names where it lands. WorldLocation2 28399 (world 51, zone Morek Throg's Lair, radius 7.9) is a marker of the lair 48 m inside from the way out (28425) on the way to Morek Throg. The 4.0 m trigger (designed, switch wide_portal_triggers; report 2690): the way out's, the same portal model; on 1.2.3 a player stood 2.8 m from the centre and it did nothing. The way out lands 17 m away (13038)."
+   "basis": "Morek Throg's Lair In: no table names where it lands. WorldLocation2 28399 (world 51, zone Morek Throg's Lair, radius 7.9) is a marker of the lair 48 m inside from the way out (28425) on the way to Morek Throg. The 4.0 m trigger (designed; report 2690): the way out's, the same portal model; on 1.2.3 a player stood 2.8 m from the centre and it did nothing. The way out lands 17 m away (13038)."
   },
   {
    "creature": 17855,
@@ -19,7 +19,7 @@
     "world_location": 13038
    },
    "provenance": "guess",
-   "basis": "Morek Throg's Lair Out: no table names where it lands. WorldLocation2 13038 is a marker of the hidden chamber (zone Throg's Lair) 17 m from the way in (27102), towards Judge Kain. The 4.0 m trigger (designed, switch wide_portal_triggers; report 1809): on 1.1.4 three of six players at the way out walked through it 2.6-3.6 m from its centre and never used it (production near-miss log); the arrival 13038 is far from it, in the chamber above."
+   "basis": "Morek Throg's Lair Out: no table names where it lands. WorldLocation2 13038 is a marker of the hidden chamber (zone Throg's Lair) 17 m from the way in (27102), towards Judge Kain. The 4.0 m trigger (designed; report 1809): on 1.1.4 three of six players at the way out walked through it 2.6-3.6 m from its centre and never used it (production near-miss log); the arrival 13038 is far from it, in the chamber above."
   }
  ],
  "ships": [
@@ -294,6 +294,40 @@
    "basis": "WorldLocation2 49948 is in the place a quest's text sends the player to. The world has no captured units. No table links the marker to the ship. Chosen among the candidate markers in a client test on 2026-12-03. No way back: the zone has no ship home, so a player leaves by recall (the bind point, set at a capital terminal)."
   },
   {
+   "creature": 44777,
+   "faction": 167,
+   "to": {
+    "world_location": 36732
+   },
+   "provenance": "derived",
+   "basis": "Farside's Ship to Thayd (Exile): its own activate spell (Spell4 44078 \"Transportation - To Thayd EXILE\") teleports to WorldLocation2 36732, Spaceport Horizon in Thayd. The unit also stands at Arcterra's arrival as that one-way ship's way back (tools/transport_returns), 121 m from its departure (#309)."
+  },
+  {
+   "creature": 67492,
+   "to": {
+    "world_location": 36743
+   },
+   "provenance": "derived",
+   "basis": "the Teleport effect of the client's older spell for the same trip (Spell4 42161) names WorldLocation2 36743. That the later ship kept it is an assumption. Chosen among the candidate markers in a client test on 2026-12-03. Offered since 2026-12-14 (#309): Farside has its units (#1757) and a ship home at each landing (44777, 44779), seen by Jabbithole's users about 40 m from it."
+  },
+  {
+   "creature": 67487,
+   "to": {
+    "world_location": 36742
+   },
+   "provenance": "derived",
+   "basis": "the Teleport effect of the client's older spell for the same trip (Spell4 44076) names WorldLocation2 36742. That the later ship kept it is an assumption. Chosen among the candidate markers in a client test on 2026-12-03. Offered since 2026-12-14 (#309): Farside has its units (#1757) and a ship home at each landing (44777, 44779), seen by Jabbithole's users about 40 m from it."
+  },
+  {
+   "creature": 44779,
+   "faction": 166,
+   "to": {
+    "world_location": 36729
+   },
+   "provenance": "derived",
+   "basis": "Farside's Ship to Illium (Dominion): its own activate spell (Spell4 44079 \"Transportation - To Illium DOMINION\") teleports to WorldLocation2 36729, Spaceport Alpha in Illium (#309)."
+  },
+  {
    "creature": 46185,
    "faction": 167,
    "world_change": true,
@@ -389,41 +423,8 @@
    },
    "provenance": "derived",
    "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 70783 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
-  },
-  {
-   "creature": 44777,
-   "faction": 167,
-   "to": {
-    "world_id": 51,
-    "zone_id": 0,
-    "position": [
-     3999.56,
-     -803.212,
-     -2322.35
-    ],
-    "yaw": 0.0
-   },
-   "provenance": "derived",
-   "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 70782 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
   }
  ],
- "held_back_reason": "These zones have no captured units and no ship back, so a player who went there could only leave by recall. Farside (67492, 67487) stays held back: no landing was tested there. Move an entry to `ships` when its zone has a way back.",
- "held_back": [
-  {
-   "creature": 67492,
-   "to": {
-    "world_location": 36743
-   },
-   "provenance": "derived",
-   "basis": "the Teleport effect of the client's older spell for the same trip (Spell4 42161) names WorldLocation2 36743. That the later ship kept it is an assumption. Chosen among the candidate markers in a client test on 2026-12-03."
-  },
-  {
-   "creature": 67487,
-   "to": {
-    "world_location": 36742
-   },
-   "provenance": "derived",
-   "basis": "the Teleport effect of the client's older spell for the same trip (Spell4 44076) names WorldLocation2 36742. That the later ship kept it is an assumption. Chosen among the candidate markers in a client test on 2026-12-03."
-  }
- ]
+ "held_back_reason": "Ships whose destination is known but which are not offered yet. Move an entry to `ships` when its zone has a way back.",
+ "held_back": []
 }

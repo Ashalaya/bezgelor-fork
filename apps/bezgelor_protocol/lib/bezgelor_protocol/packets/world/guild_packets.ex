@@ -134,7 +134,7 @@ defmodule BezgelorProtocol.Packets.World.Guild do
     writer
     |> identity(m.identity)
     |> PacketWriter.write_bits(m.rank, 32)
-    |> PacketWriter.write_wide_string(m.name)
+    |> PacketWriter.write_character_name(m.name)
     |> PacketWriter.write_bits(m.sex, 2)
     |> PacketWriter.write_bits(m.class, 32)
     |> PacketWriter.write_bits(m.path, 32)
@@ -315,14 +315,14 @@ defmodule BezgelorProtocol.Packets.World.Guild.Messages do
     w
     |> Guild.guild(p.id)
     |> PacketWriter.write_bits(p.reference_id, 32)
-    |> PacketWriter.write_wide_string(p.target_name)
+    |> PacketWriter.write_character_name(p.target_name)
     |> PacketWriter.write_bits(p.result, 8)
   end
 
   # 0x0491: an invitation. The trailing 64 bits are unused by the client.
   packet Invite, :server_guild_invite, inviter: "", guild_name: "", flags: 0, type: 1 do
     w
-    |> PacketWriter.write_wide_string(p.inviter)
+    |> PacketWriter.write_character_name(p.inviter)
     |> PacketWriter.write_wide_string(p.guild_name)
     |> PacketWriter.write_bits(p.flags, 32)
     |> PacketWriter.write_bits(p.type, 4)
@@ -529,7 +529,7 @@ defmodule BezgelorProtocol.Packets.World.Guild.Messages do
     Enum.reduce(p.guilds, w, fn g, w ->
       w = Guild.Messages.recruit_info(w, g)
       w = PacketWriter.write_bits(w, length(g.recruiters), 32)
-      Enum.reduce(g.recruiters, w, &PacketWriter.write_wide_string(&2, &1))
+      Enum.reduce(g.recruiters, w, &PacketWriter.write_character_name(&2, &1))
     end)
   end
 
@@ -578,7 +578,7 @@ defmodule BezgelorProtocol.Packets.World.Guild.Messages do
         |> PacketWriter.write_bits(if(g.recruiting, do: 1, else: 0), 1)
         |> PacketWriter.write_bits(length(g.recruiters), 32)
 
-      w = Enum.reduce(g.recruiters, w, fn {name, _}, w -> PacketWriter.write_wide_string(w, name) end)
+      w = Enum.reduce(g.recruiters, w, fn {name, _}, w -> PacketWriter.write_character_name(w, name) end)
 
       Enum.reduce(g.recruiters, w, fn {_, online?}, w ->
         PacketWriter.write_bits(w, if(online?, do: 1, else: 0), 1)

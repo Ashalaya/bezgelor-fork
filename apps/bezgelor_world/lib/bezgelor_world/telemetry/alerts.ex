@@ -369,7 +369,7 @@ defmodule BezgelorWorld.Telemetry.Alerts do
     Logger.metadata(service: :alerts)
     interval = Keyword.get(opts, :check_ms) || settings()[:check_ms]
     Process.send_after(self(), :check, interval)
-    {:ok, %{interval: interval, active: %{}, stream: nil}}
+    {:ok, %{interval: interval, active: %{}, stream: nil, gauges: MapSet.new()}}
   end
 
   @impl true
@@ -421,7 +421,36 @@ defmodule BezgelorWorld.Telemetry.Alerts do
       end)
 
     :ets.insert(@table, {:active, active |> Map.values() |> Enum.sort_by(&{&1.severity != :critical, &1.since})})
-    %{state | active: active, stream: stream}
+    gauges = emit_gauges(active, state.gauges)
+    %{state | active: active, stream: stream, gauges: gauges}
+  end
+
+  @zone_rules [:zone_tick_p95, :zone_tick_lateness, :zone_tick_missed, :zone_queue, :zone_stalled]
+
+  @doc """
+  The metrics exporter's view of the active alerts (pure): the distinct `{rule, zone_id}` pairs,
+  with `zone_id` `""` for a rule that is not about a zone. Never a zone instance or an abuse key
+  (an account, character or IP hash), so the label set stays small.
+  """
+  @spec gauge_keys([map()]) :: MapSet.t()
+  def gauge_keys(alerts) do
+    MapSet.new(alerts, fn
+      %{rule: rule, id: {rule, zone_id, _instance}} when rule in @zone_rules -> {rule, to_string(zone_id)}
+      %{rule: rule} -> {rule, ""}
+    end)
+  end
+
+  # `[:bezgelor, :alert, :active]` per `{rule, zone_id}`: 1 while active, and a last 0 when it
+  # clears, so a gauge (last value) stops reading 1. Plain telemetry, not the event stream.
+  defp emit_gauges(active, previous) do
+    now = gauge_keys(Map.values(active))
+    for key <- now, do: execute_gauge(key, 1)
+    for key <- MapSet.difference(previous, now), do: execute_gauge(key, 0)
+    now
+  end
+
+  defp execute_gauge({rule, zone_id}, value) do
+    :telemetry.execute([:bezgelor, :alert, :active], %{active: value}, %{rule: rule, zone_id: zone_id})
   end
 
   defp write_behind do

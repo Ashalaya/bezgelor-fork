@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Zone.HoverboardSprintZoneTest do
   @moduledoc """
-  The hoverboard flame trail in a zone instance (`:hoverboard_trail`): the
+  The hoverboard flame trail in a zone instance: the
   board moves and costs what it did without it, in every movement mode, in and
   out of combat, with and without the sprint key; Hoverboard Sprint Visual
   82298 appears while the rider moves where the client sprints.
@@ -23,20 +23,14 @@ defmodule BezgelorWorld.Zone.HoverboardSprintZoneTest do
   @sprint 2
 
   setup do
-    default = Application.get_env(:bezgelor_world, :hoverboard_trail)
-    Application.put_env(:bezgelor_world, :hoverboard_trail, true)
     world_id = 970_000 + System.unique_integer([:positive])
     {:ok, _pid} = InstanceSupervisor.start_instance(world_id, 1, %{id: world_id, name: "Test"})
 
     on_exit(fn ->
       InstanceSupervisor.stop_instance(world_id, 1)
-
-      if default == nil,
-        do: Application.delete_env(:bezgelor_world, :hoverboard_trail),
-        else: Application.put_env(:bezgelor_world, :hoverboard_trail, default)
     end)
 
-    {:ok, zone: {world_id, 1}, default: default}
+    {:ok, zone: {world_id, 1}}
   end
 
   # A fake connection that reports the speeds the movement check is told.
@@ -167,10 +161,6 @@ defmodule BezgelorWorld.Zone.HoverboardSprintZoneTest do
     end
   end
 
-  test "the switch is on by default", %{default: default} do
-    assert default == true
-  end
-
   test "Sprint mode: a trail while moving, none standing, back on the next ride", %{zone: zone} do
     mount(zone, @flux)
     Instance.mobility(zone, @guid, {:move_speed, @sprint})
@@ -267,13 +257,5 @@ defmodule BezgelorWorld.Zone.HoverboardSprintZoneTest do
     ride(zone)
     refute has?(zone, @trail)
     assert has?(zone, 80_530)
-  end
-
-  test "with the switch off there is no trail", %{zone: zone} do
-    Application.put_env(:bezgelor_world, :hoverboard_trail, false)
-    mount(zone, @flux)
-    Instance.mobility(zone, @guid, {:move_speed, @sprint})
-    ride(zone)
-    refute has?(zone, @trail)
   end
 end

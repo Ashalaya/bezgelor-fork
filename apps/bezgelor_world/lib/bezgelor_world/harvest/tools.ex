@@ -25,7 +25,6 @@ defmodule BezgelorWorld.Harvest.Tools do
   tradeskill that has tools (Mining, Survivalist, Relic Hunter; farming has none)
   is gathered that way only with a matching tool equipped, and a tool gathers
   nodes up to its tier (its power level / 10; the Multi-Tool tier 5; `check/2`).
-  The rule can be switched off with `config :bezgelor_world, :require_gathering_tool, false`.
   A tool's own damage is the client's: each pulse of the 500 ms / 1 s channel
   takes a share of the node's health that rises with the tool's tier (15, 18,
   20, 22, 25%). Such a pulse (`node_pulse?/3`) lands exactly that share: the
@@ -43,9 +42,6 @@ defmodule BezgelorWorld.Harvest.Tools do
 
   @doc "The EquippedItem slot of the tool (6)."
   def slot, do: @tool_slot
-
-  @doc "Is the tool rule for pressing F on a node on?"
-  def required?, do: Application.get_env(:bezgelor_world, :require_gathering_tool, true)
 
   @doc "Does a gathering tradeskill (Mining 13, Survivalist 15, Relic Hunter 18) have a tool of its own?"
   @spec needs_tool?(non_neg_integer() | nil) :: boolean()

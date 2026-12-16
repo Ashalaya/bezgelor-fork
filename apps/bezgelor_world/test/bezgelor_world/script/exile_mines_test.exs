@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Script.ExileMinesTest do
   @moduledoc """
-  The Exile Mines of "Beware of Mines and Scrabions" (5593; `BezgelorWorld.Scripts.ExileMines`), at a
+  The Exile Mines of "Beware of Mines and Scrabions" (5593; `BezgelorWorld.Scripts.DisarmedMines`), at a
   mine of Mondo's Beachhead (world 870): disarmed, the mine casts 26537 and its explosion 30675 at
   itself, and 30675's DespawnUnit takes it away.
 
@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Script.ExileMinesTest do
   alias BezgelorCore.Telegraph
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.MemoryStore
-  alias BezgelorWorld.Scripts.ExileMines
+  alias BezgelorWorld.Scripts.DisarmedMines
 
   @moduletag timeout: 60_000
 
@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Script.ExileMinesTest do
     on_exit(fn -> MemoryStore.reset(id) end)
     MemoryStore.save_quest(id, %{id: 5593, state: 1, flags: 2, objectives: [0, 0], reset: nil})
 
-    zone = start_zone(world_id: 870, scripts: [{:creature, [24_251], ExileMines, nil}])
+    zone = start_zone(world_id: 870, scripts: [{:creature, [24_251], DisarmedMines, nil}])
     {:ok, id: id, zone: zone}
   end
 

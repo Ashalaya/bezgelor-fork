@@ -2,20 +2,22 @@ defmodule BezgelorWorld.Zone.StepBars do
   @moduledoc """
   The action bar a quest step shows its player while they stand near the unit the step is about.
 
-  Show and Tell (4766), step 1, "Use Radu's illusions on the Captured Crimson Airman" (QuestObjective 6583):
-  the illusions are the four threat spells of ActionBarShortcutSet 138 (26718 to 26721). No client table
-  grants that bar (no ActionBarSet effect names set 138), so the server shows it: a planned bar, sent with
-  ServerShowActionBar through `BezgelorWorld.Zone.PlayerAuras.action_bar/3`, the packet an ActionBarSet
-  aura sends.
+  Training the XAS (4621), step 1, "Demonstrate proper weapon skills to the XAS Researchers" (QuestObjective
+  6342): ActionBarShortcutSet 131, the three demonstrations (26541 to 26543), set by Spell4 26544 "Q4621 - Instruct
+  XAS - Action Bar", which no client table grants, so the server shows the bar: a planned bar, sent with
+  ServerShowActionBar through `BezgelorWorld.Zone.PlayerAuras.action_bar/3`, the packet an ActionBarSet aura
+  sends. A bar's `creature` is one Creature2 or a list of them (the researchers are 16950 and 16951).
 
   A bar is wanted while its quest's step is open (`QuestLog.objective_active?/3`) and a unit of its
   creature is within its reach. It is hidden again when the player leaves that reach, the step is done or
-  the quest is no longer held. `plan/3` is checked by the zone on each move of the player and after each
+  the quest is no longer held. `plan/4` is checked by the zone on each move of the player and after each
   cast of theirs (`BezgelorWorld.Zone.Instance`). The zone keeps the bar it showed as `:step_bar` in the
   player's info, so a bar is only sent when it changes, and a new session starts with none.
 
-  The reach (20 m) and the bar's slot (0) are designed, not client data (docs/design/designed-values.md,
-  "Show and Tell").
+  The slot is the FloatingSpellBar (7), as for an ActionBarSet row whose slot word is 0
+  (`BezgelorWorld.Spell.AuraEffects`): 26544's is one, and in the VehicleBar slot (0) the stock ActionBarFrame
+  hides the player's own action bar. The reach (20 m) is designed, not client data
+  (docs/design/designed-values.md, "Training the XAS").
   """
 
   alias BezgelorWorld.Quest.QuestLog
@@ -23,11 +25,11 @@ defmodule BezgelorWorld.Zone.StepBars do
 
   @bars [
     %{
-      quest: 4_766,
+      quest: 4_621,
       index: 1,
-      creature: 17_621,
-      shortcut_set: 0,
-      set: 138,
+      creature: [16_950, 16_951],
+      shortcut_set: 7,
+      set: 131,
       reach: 20.0
     }
   ]
@@ -85,6 +87,7 @@ defmodule BezgelorWorld.Zone.StepBars do
   end
 
   defp wanted?(bar, log, near?) do
-    QuestLog.objective_active?(log, bar.quest, bar.index) and near?.(bar.creature, bar.reach)
+    QuestLog.objective_active?(log, bar.quest, bar.index) and
+      Enum.any?(List.wrap(bar.creature), &near?.(&1, bar.reach))
   end
 end

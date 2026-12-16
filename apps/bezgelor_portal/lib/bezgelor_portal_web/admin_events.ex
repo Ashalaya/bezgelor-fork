@@ -38,6 +38,14 @@ defmodule BezgelorPortalWeb.AdminEvents do
       "restore_account" => "users.restore",
       "toggle_role" => "admin.assign_roles"
     },
+    Admin.BotsLive => %{
+      "show" => :open,
+      "span" => :open,
+      "hide" => :open,
+      "switch" => "bots.manage",
+      "log_out" => "bots.manage",
+      "revoke" => "bots.manage"
+    },
     Admin.CharacterDetailLive => %{
       "change_tab" => :open,
       "show_level_modal" => :open,

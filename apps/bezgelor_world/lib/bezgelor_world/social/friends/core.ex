@@ -96,7 +96,9 @@ defmodule BezgelorWorld.Social.Friends.Core do
       inviter.id == invitee.id ->
         {:error, :cannot_invite_self}
 
-      inviter.faction != invitee.faction ->
+      # Friends and rivals stay within a faction; an ignore doesn't, because whispers cross factions
+      # and a player must be able to silence whoever whispers them.
+      inviter.faction != invitee.faction and type != 1 ->
         {:error, :request_denied}
 
       existing == 1 and type != 1 ->

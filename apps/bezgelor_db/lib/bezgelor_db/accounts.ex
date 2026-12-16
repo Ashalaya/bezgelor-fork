@@ -57,7 +57,7 @@ defmodule BezgelorDb.Accounts do
   ## Returns
 
   - `Account` struct if found
-  - `nil` if not found
+  - `nil` if not found, or a bot's account (`BezgelorDb.Bots`): nobody signs in to one
 
   ## Example
 
@@ -65,7 +65,7 @@ defmodule BezgelorDb.Accounts do
   """
   @spec get_by_email(String.t()) :: Account.t() | nil
   def get_by_email(email) when is_binary(email) do
-    Repo.get_by(Account, email: String.downcase(email))
+    Repo.get_by(Account, email: String.downcase(email), kind: "human")
   end
 
   @doc """
@@ -329,7 +329,7 @@ defmodule BezgelorDb.Accounts do
       from a in Account,
         where:
           a.email == ^String.downcase(email) and a.session_key == ^session_key and a.id == ^account_id and
-            is_nil(a.deleted_at)
+            a.kind == "human" and is_nil(a.deleted_at)
 
     case Repo.one(query) do
       nil ->
@@ -1186,7 +1186,7 @@ defmodule BezgelorDb.Accounts do
   # ============================================================================
 
   @doc """
-  Count total accounts.
+  Count total accounts. Bots' accounts (`BezgelorDb.Bots`) are not counted, nor listed below.
 
   ## Options
 
@@ -1200,7 +1200,7 @@ defmodule BezgelorDb.Accounts do
   def count_accounts(opts \\ []) do
     include_deleted = Keyword.get(opts, :include_deleted, false)
 
-    query = from(a in Account)
+    query = from(a in Account, where: a.kind == "human")
 
     query =
       if include_deleted do
@@ -1267,6 +1267,7 @@ defmodule BezgelorDb.Accounts do
 
     query =
       from(a in Account,
+        where: a.kind == "human",
         order_by: [desc: a.inserted_at],
         limit: ^limit,
         offset: ^offset
@@ -1320,6 +1321,7 @@ defmodule BezgelorDb.Accounts do
 
     query =
       from(a in Account,
+        where: a.kind == "human",
         left_join: cc in subquery(character_counts),
         on: cc.account_id == a.id,
         order_by: [desc: a.inserted_at],

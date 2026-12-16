@@ -45,7 +45,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   @doc "The zone loaded its residence: spawn the nodes, arm the decay timers."
   @spec loaded(map()) :: map()
-  def loaded(%{housing: %{residence: _}} = state), do: state |> start_upkeep() |> sync() |> arm_all()
+  def loaded(%{housing: %{residence: _}} = state), do: state |> start_upkeep() |> sync() |> restore_garden() |> arm_all()
   def loaded(state), do: state
 
   # A finished plug with upkeep that has no expiry yet (placed before upkeep
@@ -149,7 +149,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   end
 
   defp node_spawns(r, index, plug, gen, anchor) do
-    for spawn_def <- Plugs.node_spawns(r.id, index, plug, anchor),
+    for spawn_def <- Plugs.node_spawns(r.id, index, plug, anchor, Plugs.plot_socket_id(r.property_info_id, index)),
         do: put_in(spawn_def.housing[:gen], gen)
   end
 
@@ -168,6 +168,12 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   @doc "A gathered node comes back (the `{:harvest_respawn, spawn_def}` timer), unless its plug is gone or decayed."
   @spec respawn(map(), map()) :: map()
+  def respawn(%{housing: %{residence: r}} = state, %{housing: %{kind: :plant, ground: ground}}) do
+    key = garden_key(ground.housing)
+    state = if Map.has_key?(r.garden || %{}, key), do: save_garden(state, Map.delete(r.garden, key)), else: state
+    respawn(put_in(state.housing[:planted], Map.delete(Map.get(state.housing, :planted, %{}), key)), ground)
+  end
+
   def respawn(state, %{housing: %{plot: index, plug_id: plug} = h} = spawn_def) do
     if get_in(state, [:housing, :nodes, index]) == {plug, Map.get(h, :gen)} do
       {_, creatures} = Creatures.spawn_dynamic(state.zone_creatures, spawn_def)
@@ -178,6 +184,74 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   end
 
   def respawn(state, _spawn_def), do: state
+
+  @doc """
+  A seed sown on garden ground `ground` (HousingPlantSeed): the ground's residence rules
+  who may sow (`permit/3`). The sowing is stored (`garden`, "plot:slot" => [plant, unix s]);
+  the plant shows sprouting, adolescent at half its growth time, then harvestable.
+  """
+  @spec plant(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) :: map()
+  def plant(%{housing: %{residence: r}} = state, planter, ground, plant_id) do
+    with %{spawn_def: %{housing: %{kind: :garden} = h} = spawn_def} <- Map.get(state.zone_creatures.creatures, ground),
+         key = garden_key(h),
+         false <- Map.has_key?(r.garden || %{}, key),
+         :ok <- permit(state, planter, spawn_def),
+         {_stages, _ms} <- Plugs.plant(plant_id) do
+      state = save_garden(state, Map.put(r.garden || %{}, key, [plant_id, System.os_time(:second)]))
+      Logger.info("[Housing] plant #{plant_id} sown on #{key} of residence #{r.id}")
+      show_plant(state, key, ground)
+    else
+      _ -> state
+    end
+  end
+
+  def plant(state, _planter, _ground, _plant_id), do: state
+
+  @doc "A sown plant's next stage is due."
+  @spec grown(map(), String.t()) :: map()
+  def grown(state, key) do
+    case get_in(state, [:housing, :planted, key]) do
+      guid when is_integer(guid) -> show_plant(state, key, guid)
+      _ -> state
+    end
+  end
+
+  @doc "The zone loaded its residence: the sown ground shows its plants again."
+  @spec restore_garden(map()) :: map()
+  def restore_garden(%{housing: %{residence: %{garden: %{} = garden}}} = state) when map_size(garden) > 0 do
+    for(%{spawn_def: %{housing: %{kind: :garden} = h}, entity: %{guid: guid}} <- Creatures.list(state.zone_creatures),
+        Map.has_key?(garden, garden_key(h)),
+        do: {garden_key(h), guid})
+    |> Enum.reduce(state, fn {key, guid}, st -> show_plant(st, key, guid) end)
+  end
+
+  def restore_garden(state), do: state
+
+  defp garden_key(%{plot: plot, slot: slot}), do: "#{plot}:#{slot}"
+
+  defp save_garden(%{housing: %{residence: r}} = state, garden) do
+    BezgelorDb.Housing.update(r.id, %{garden: garden})
+    put_in(state.housing.residence, Residence.update(r, %{garden: garden}))
+  end
+
+  # Replace the unit on the sown ground with the plant's current stage; arm the next one.
+  defp show_plant(%{housing: %{residence: r}} = state, key, guid) do
+    with [plant_id, sown] <- Map.get(r.garden || %{}, key),
+         {stages, total} <- Plugs.plant(plant_id),
+         %{spawn_def: sd} <- Map.get(state.zone_creatures.creatures, guid) do
+      ground = Map.get(sd.housing, :ground, sd)
+      {stage, next} = Plugs.stage(total, max(System.os_time(:second) - sown, 0) * 1000)
+      cs = Creatures.remove(state.zone_creatures, guid)
+      {result, cs} = Creatures.spawn_dynamic(cs, Plugs.grown_spawn(ground, Enum.at(stages, stage), stage))
+      if stage < 2, do: Process.send_after(self(), {:housing_plant_grown, key}, max(next, 1_000))
+
+      planted = Map.get(state.housing, :planted, %{})
+      planted = if match?({:ok, _}, result), do: Map.put(planted, key, elem(result, 1)), else: Map.delete(planted, key)
+      put_in(%{state | zone_creatures: cs}.housing[:planted], planted)
+    else
+      _ -> state
+    end
+  end
 
   # -- who may harvest, and the split ---------------------------------------------------
 
@@ -198,7 +272,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
             {:error, :not_neighbour}
 
           _ ->
-            if kind == :garden and Plugs.owner_share(:garden, r.garden_sharing) == :forbidden,
+            if kind in [:garden, :plant] and Plugs.owner_share(:garden, r.garden_sharing) == :forbidden,
               do: {:error, :owner_only},
               else: :ok
         end
@@ -230,10 +304,10 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   def harvested(_state, _guid, _spawn_def, drops), do: drops
 
-  defp split_of(:garden), do: :garden
+  defp split_of(kind) when kind in [:garden, :plant], do: :garden
   defp split_of(_), do: :harvest
 
-  defp split_value(r, :garden), do: r.garden_sharing
+  defp split_value(r, kind) when kind in [:garden, :plant], do: r.garden_sharing
   defp split_value(r, _), do: r.resource_sharing
 
   defp send_to_owner(r, character, owner_items, plug, plot, percent, connection) do

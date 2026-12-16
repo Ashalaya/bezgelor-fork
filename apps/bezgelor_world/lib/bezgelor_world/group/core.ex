@@ -98,7 +98,6 @@ defmodule BezgelorWorld.Group.Core do
   @busy 19
   @sent_to_leader 20
   @leader_offline 21
-  @wrong_faction 22
 
   # GroupActionResult
   @leave_success 1
@@ -361,7 +360,6 @@ defmodule BezgelorWorld.Group.Core do
         ignores?(invitee, inviter) -> {state, @declined, [], false}
         group_of(state, invitee) != nil -> {state, @grouped, [], false}
         Map.has_key?(state.invited, invitee) -> {state, @pending_invite, [], false}
-        mixed_refused?(state, invitee, inviter) -> {state, @wrong_faction, [], false}
         invitee == inviter -> {state, @not_inviting_self, [], false}
         true -> invite_into_group(state, inviter, invitee, now_ms)
       end
@@ -561,9 +559,6 @@ defmodule BezgelorWorld.Group.Core do
 
         ignores?(target, requester) ->
           {state, @declined, [], true}
-
-        mixed_refused?(state, target, requester) ->
-          {state, @wrong_faction, [], true}
 
         group_of(state, target) == nil ->
           {state, group, out} = create_group(state, requester)
@@ -1560,12 +1555,6 @@ defmodule BezgelorWorld.Group.Core do
       _ -> []
     end
   end
-
-  # The other faction is refused unless the server allows mixed groups.
-  defp mixed_refused?(state, invitee, inviter),
-    do:
-      not BezgelorWorld.Matching.Rules.cross_faction?() and
-        get_in(state.players, [invitee, :faction]) != get_in(state.players, [inviter, :faction])
 
   defp action_result(group_id, cid, result),
     do: %ServerGroupActionResult{group_id: group_id, target: identity(cid), result: result}

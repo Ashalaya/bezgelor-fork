@@ -149,6 +149,25 @@ chat tabs. It is optional: every request it sends stands for a `/c` command, nee
 ([admin commands](admin-commands.md)) and writes the same audit log entry. A player without the add-on types
 the commands instead. The [design notes](../../design/field-kit.md) describe the protocol.
 
+## Store banners and crash reports (optional)
+
+The game client fetches two things from the website on its own, when a loader points it there (#2071, #2072).
+Both use plain HTTP; an `http://` address that redirects to `https://` works. Their files live in the
+server's data folder, `$XDG_DATA_HOME/bezgelor` (by default `~/.local/share/bezgelor`), next to the site
+pictures.
+
+- **Store banners**: the client asks for `/banners/data.json`, then each picture at `/banners/uploads/<path>`.
+  Put your list in `banners/data.json` and the pictures (`.png`, `.jpg`, `.jpeg` or `.tga`) in
+  `banners/uploads/`. Without a file the client gets `[]` and shows no banner. The format: a JSON array of
+  objects with `id` (a number), and as strings `location` (`"0"` the rotating banner of the store and the
+  welcome window, `"1"` upper right, `"2"` lower right), `order`, `path` (the picture), `type` (`"0"` product,
+  `"1"` search, `"2"` category, `"3"` web link, `"4"` offer group, `"6"` Signature) with `sup_id` or
+  `filter_url` as the type needs, and `title` / `body` objects keyed by `en`, `de`, `fr`, `ch` (always
+  include `en`). The full reading of the client is in #2071.
+- **Crash reports**: the client posts them to `/errors.php`. Each is kept in
+  `crash-reports/<hash>/<date and time>/` (`id.txt`, `info.txt`, `dump.dmp`, `log.txt`); reports of the same
+  crash share the hash folder. At most 1,000 are kept and each may be up to 64 MB. Delete old ones by hand.
+
 ## Development or a release
 
 `./scripts/start.sh` runs the development setup: the code reloads as it changes, errors show their details in

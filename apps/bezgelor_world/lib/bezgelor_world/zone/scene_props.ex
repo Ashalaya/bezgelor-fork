@@ -101,12 +101,9 @@ defmodule BezgelorWorld.Zone.SceneProps do
   # 13 of them are spawned (45 spawns) and pass the rest of the rule; 10 (42 spawns) become props,
   # among them the Chua Datacenter Interface, a Chua figure beside each datacenter of Disturbing
   # Data (#1578: players hit it, it dropped loot and fought back). The three Eldan floor pod
-  # spawners of 4987 are path scan units and stay as they are. Designed, setting
-  # `:scene_props_unit_objects` (SCENE_PROPS_UNIT_OBJECTS); `false` keeps the old rule.
+  # spawners of 4987 are path scan units and stay as they are. Designed.
   defp object?(row, archetype) do
-    archetype == @object_archetype and
-      not (Application.get_env(:bezgelor_world, :scene_props_unit_objects, true) and
-             (Map.get(row, :CreationTypeEnum, 0) || 0) == 0)
+    archetype == @object_archetype and (Map.get(row, :CreationTypeEnum, 0) || 0) != 0
   end
 
   @doc "Does the Creature2 row give the unit something to use (see the moduledoc)?"
@@ -195,7 +192,10 @@ defmodule BezgelorWorld.Zone.SceneProps do
                # Things: parked bikes and a speeder, a war drum, a bloom and a gland to destroy,
                # an ore deposit, inactive power map visuals, a spark effect, a lava field, a caged captive.
                [30_872, 32_881, 37_926, 48_894, 49_984, 51_190, 52_037, 52_988] ++
-               [60_004, 60_005, 60_026, 60_027, 60_207, 60_217]
+               [60_004, 60_005, 60_026, 60_027, 60_207, 60_217] ++
+               # Armed civilians of one side that would count as guards (issue 1015): field medics,
+               # a pub patron, a receptionist, a builder, scientists and researchers, an event's speaker.
+               [31_299, 40_627, 42_178, 45_563, 45_582, 52_474, 60_260, 60_261, 62_448, 63_324]
            )
 
   @doc "Is Creature2 `creature_id` on the designed passive list?"

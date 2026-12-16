@@ -1670,7 +1670,17 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@logic_boss 1753",
+     "ids": [
+      1753
+     ],
+     "issue": "#1563",
+     "reason": "Defeating Pure Logic completes the last elemental trial."
+    }
+   ],
    "next_experiment": "Find the creature tables or Lua that mark event units (the PublicEventUnitUpdate/UnitAdd messages carry only guids).",
    "columns": {
     "objectId": {
@@ -1915,7 +1925,44 @@
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@cube 1757",
+     "ids": [
+      1757
+     ],
+     "issue": "#1563",
+     "reason": "After the reveal, either the first activation or a repeat interaction with the Genesis Chamber datacube advances this player's story."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@lab_cube 1745",
+     "ids": [
+      1745
+     ],
+     "issue": "#1563",
+     "reason": "The lab datacube advances the investigation before the player speaks to Drusera again."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@mainframe 1747",
+     "ids": [
+      1747
+     ],
+     "issue": "#1563",
+     "reason": "Activating the Genesis Mainframe starts the elemental trials."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@primal_cube 1754",
+     "ids": [
+      1754
+     ],
+     "issue": "#1563",
+     "reason": "After the Logic trial, the player must use the Primal Labs datacube before entering the Genesis Chamber."
+    }
+   ],
    "next_experiment": "",
    "columns": {
     "objectId": {
@@ -3130,6 +3177,78 @@
      ],
      "issue": "#809",
      "reason": "Walatiki Temple's battleground script (PR 809): the sub event 366 is driven by the match state, not by the data. Objective 1392 (type 5) of event 366 is activated when the match goes to its preparation (the countdown) and completed when the fight starts, as the Slaughterdome does (designed); the data (type, count, TargetGroup) gives no way to say when that happens."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@core 1740",
+     "ids": [
+      1740
+     ],
+     "issue": "#1563",
+     "reason": "The player reinitializes Core Systems Control before collecting Nano Modules."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@security 1743",
+     "ids": [
+      1743
+     ],
+     "issue": "#1563",
+     "reason": "The Security Fail-Safe Control advances its own step after the player collects the Nano Modules."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@personnel 1742",
+     "ids": [
+      1742
+     ],
+     "issue": "#1563",
+     "reason": "The Personnel Index Panel advances its own step after the player collects the Nano Modules."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@earth_fire 1777",
+     "ids": [
+      1777
+     ],
+     "issue": "#1563",
+     "reason": "The Earth and Fire trial opens the two separate core collections."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@water_air 1778",
+     "ids": [
+      1778
+     ],
+     "issue": "#1563",
+     "reason": "The Water and Air trial requires both sets of cores."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@holdout 1749",
+     "ids": [
+      1749
+     ],
+     "issue": "#1563",
+     "reason": "The player must survive the Water and Air trial. The script times the encounter."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@life 1750",
+     "ids": [
+      1750
+     ],
+     "issue": "#1563",
+     "reason": "The Life trial starts after the player survives the Water and Air encounter."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@logic 1752",
+     "ids": [
+      1752
+     ],
+     "issue": "#1563",
+     "reason": "Defeating the Life boss lets the player start the Logic trial."
     }
    ],
    "next_experiment": "",
@@ -3328,6 +3447,42 @@
      ],
      "issue": "#820",
      "reason": "Protogames Academy's ready circles (PR 820): the script opens the gather objective before each boss and spawns the boss when the event counts every member inside (8.5 m, the definition's radii: designed). Which of the Seminar's three gathers (4491, 4494, 4343) goes with which of its bosses is a guess (docs/design/designed-values.md)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@enter 1755",
+     "ids": [
+      1755
+     ],
+     "issue": "#1563",
+     "reason": "Opening Doors advances Genesis Prime when this player reaches the Genesis Chamber. The pad marks the way in, so crossing the pad alone cannot establish arrival."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@return 1759",
+     "ids": [
+      1759
+     ],
+     "issue": "#1563",
+     "reason": "Genesis Prime requires the player to return to the lab pad after the datacube. The chamber pad points the player back to the lab."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@escape 1770",
+     "ids": [
+      1770
+     ],
+     "issue": "#1563",
+     "reason": "The escape marker is also the instance entrance. Opening Doors awards credit only after the player returns from the chamber and the rescue finishes."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@investigate 1769",
+     "ids": [
+      1769
+     ],
+     "issue": "#1563",
+     "reason": "Reaching the Core Control Room starts the investigation before Drusera can brief the player."
     }
    ],
    "next_experiment": "Find what places the trigger volume in the client (objectId resolves as a TargetGroup in 204 of 243 rows; the TargetGroup may name volume creatures).",
@@ -3587,7 +3742,26 @@
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@command 1744",
+     "ids": [
+      1744
+     ],
+     "issue": "#1563",
+     "reason": "The Security Command Construct is the target of this step. Defeating the other lab constructs does not count."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@life_boss 1751",
+     "ids": [
+      1751
+     ],
+     "issue": "#1563",
+     "reason": "Only the boss of the Life trial counts toward this step."
+    }
+   ],
    "next_experiment": "",
    "columns": {
     "objectId": {
@@ -4806,6 +4980,33 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 678 (type 17, Main) of event 202 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@speak 1756",
+     "ids": [
+      1756
+     ],
+     "issue": "#1563",
+     "reason": "Several Genesis Prime conversations use Drusera's target group. Only talking to her in the chamber advances this player's reveal."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@meet 1768",
+     "ids": [
+      1768
+     ],
+     "issue": "#1563",
+     "reason": "The first conversation with Drusera in the Core Control Room unlocks the core systems panel."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@briefing 2471",
+     "ids": [
+      2471
+     ],
+     "issue": "#1563",
+     "reason": "After the lab datacube, speaking with Drusera directs the player to the Genesis Mainframe."
     }
    ],
    "next_experiment": "",
@@ -5574,7 +5775,35 @@
    ],
    "consumers": [],
    "tests": [],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@modules 1741",
+     "ids": [
+      1741
+     ],
+     "issue": "#1563",
+     "reason": "Eldan constructs in the Core Control Room supply the Nano Modules needed to access the two panels."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@earth 1748",
+     "ids": [
+      1748
+     ],
+     "issue": "#1563",
+     "reason": "The player collects seven Earth cores. Fire cores count toward a separate objective."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
+     "match": "@fire 1802",
+     "ids": [
+      1802
+     ],
+     "issue": "#1563",
+     "reason": "The player collects seven Fire cores. Earth cores count toward a separate objective."
+    }
+   ],
    "next_experiment": "The PublicEventVirtualItem table (1,046 rows) is not extracted; extract it and the pickup rules (#244).",
    "columns": {
     "objectId": {

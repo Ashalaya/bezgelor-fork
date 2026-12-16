@@ -252,6 +252,26 @@
    "basis": "capture spawn 1142 stands 0.001 m from the map prop 3349258 (Cine_EverstarGrove_AurinArrival_collision.m3); a map prop's ActivePropId is its id, as for the 2 captured units bound to one"
   },
   {
+   "world_id": 22,
+   "creature_id": 26211,
+   "position": [
+    -4815.041,
+    -959.347,
+    -377.21
+   ],
+   "active_prop_id": 1593676,
+   "prop": 1593676,
+   "prop_model": "PRP_Corpse_Meomoth_Exotic_000.m3",
+   "move_to": [
+    -4815.31,
+    -959.38,
+    -376.31
+   ],
+   "yaw": -2.168,
+   "provenance": "derived",
+   "basis": "Designed spawn of 26211 (objective 8877 marker WorldLocation2 19430 (activate of 1)); the unit is drawn as the mammodin corpse and the map prop 1593676 (PRP_Corpse_Meomoth_Exotic_000.m3), 0.9 m away, is that corpse: it is bound to it and moved onto it, so the client draws one corpse, the unit"
+  },
+  {
    "world_id": 990,
    "creature_id": 36247,
    "position": [

@@ -1,0 +1,15 @@
+{
+ "_comment": "Creatures whose lasting visual effects (creature_visual_effects.json) are their look before a fight: they lose them when they enter combat and get them back when they evade (BezgelorData.CreatureVisualEffects.until_combat?/1, Zone.CreatureCombat).",
+ "creatures": [
+  {
+   "creature_id": 67522,
+   "provenance": "guess",
+   "basis": "Fragment Zero's Life-Overseer (Creature2 67522, veteran 69635). Its six effects (VisualEffect, derived): 45786 Shield_MysticBarrier_NoAuraSmoke_BLU at 4x scale, 45788 Life_Generic_GRN, 45789 LifeDrain_GRN, 45790 LifeDrain_Swirl_GRN, 45822 a model sequence (6008) and 46519 a looping sound: a translucent barrier and a green life-drain glow round the body. None is a hologram (the projections 69058 / 69061 have that, Generic_Holo_GRN, VisualEffect 45903 through their Spell4VisualGroup 21232), and his own attached visual (Spell4VisualGroup 17875) is only green dots on his weapon. In retail the look is seen before his cinematic and he fights as a dark, solid body (a player's recollection): the captured effects are his look before the fight, taken off when he enters combat and put back when he evades (guess)"
+  },
+  {
+   "creature_id": 69635,
+   "provenance": "guess",
+   "basis": "Fragment Zero's Life-Overseer (Creature2 67522, veteran 69635). Its six effects (VisualEffect, derived): 45786 Shield_MysticBarrier_NoAuraSmoke_BLU at 4x scale, 45788 Life_Generic_GRN, 45789 LifeDrain_GRN, 45790 LifeDrain_Swirl_GRN, 45822 a model sequence (6008) and 46519 a looping sound: a translucent barrier and a green life-drain glow round the body. None is a hologram (the projections 69058 / 69061 have that, Generic_Holo_GRN, VisualEffect 45903 through their Spell4VisualGroup 21232), and his own attached visual (Spell4VisualGroup 17875) is only green dots on his weapon. In retail the look is seen before his cinematic and he fights as a dark, solid body (a player's recollection): the captured effects are his look before the fight, taken off when he enters combat and put back when he evades (guess)"
+  }
+ ]
+}

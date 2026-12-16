@@ -24,21 +24,24 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
       # Kneel before ... (9689), Bribe the Queue Supervisor (/makeitrain, 10640), Escort
       # Calidor as he explores (6878), Hop on Belle Walker (9898), Use ... to destroy
       # the Loftite Formation (4771), Kick Ball at Stormseeker Totem (6594), Collect
-      # Bingberries using a Bingberry Basket (2581).
+      # Bingberries using a Gravitic Destabilizer (2581: its berries are pass-through units by
+      # the means rule below, not by this text).
       for objective_id <- [18_563, 21_529, 12_598, 18_895, 6603, 10_259, 3050],
           do: refute(ObjectiveRules.pass_through_text?(objective_id), "#{objective_id}")
     end
 
     test "only units such an objective names are pass-through units" do
-      # Dominion Soldiers, Loftite Crystal, Primal Manifestation, Weave Knot, Whimfibers.
-      for creature_id <- [47_687, 47_688, 13_120, 73_500, 52_989, 20_791, 20_870, 20_875],
+      # Dominion Soldiers, Loftite Crystal, Primal Manifestation, Weave Knot, Whimfibers, and the
+      # Ripe Bingberry that "Collect Bingberries using a Gravitic Destabilizer" (2581) reaches
+      # (`ObjectiveRules.means_unit?/2`, issue #997).
+      for creature_id <- [47_687, 47_688, 13_120, 73_500, 52_989, 20_791, 20_870, 20_875, 25_214],
           do: assert(ObjectiveRules.pass_through_unit?(creature_id), "#{creature_id}")
 
       # Inert units that are used otherwise: the Spectre of Despair and the Font of Shed
       # Tears (emotes, 9689), the Queue Supervisor (emote, 10640), Calidor Antevian
       # (escort, 6878), the Strange Panel (an escort's checklist, 6878), Belle Walker
       # (tour, 9898), Rogum (tour, 9087), the Loftite Formation (4771), the Stormseeker
-      # Totem (6594), the Ripe Bingberry (2581), Laveka (a boss, 10598) and a Torine
+      # Totem (6594), Laveka (a boss, 10598) and a Torine
       # Battlemaiden (killed for Primal Blades, 6952).
       for creature_id <- [
             65_411,
@@ -50,7 +53,6 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
             53_147,
             17_581,
             30_742,
-            25_214,
             65_997,
             32_523
           ] do

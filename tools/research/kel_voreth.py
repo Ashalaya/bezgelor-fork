@@ -445,6 +445,28 @@ OBJECTS = [
 BLASTERS = nv(33090, 33091)
 
 
+# The Act 2 gate (issue 1257): Creature2 32779 has no model (display group 24113 -> Creature2DisplayInfo
+# 21526, no model path), so it stands in for a door the client draws itself, as Stormtalon's Lair's Stone
+# Walls do. Without an ActivePropId the client keeps that door shut whatever the unit says.
+ACT2_GATE = {
+    'position': [268.81, -915.3, 296.38],
+    'yaw': -133.1,
+    'active_prop_id': 1382663,
+    'provenance': 'guess',
+    'basis': 'Creature2 32779 "e444 - To Act 2 Gate - Door" (CreationType 4, a Door; display group 24113, no model: '
+             'derived) opens after Grond. It is created on the map prop 1382663, PRP_Door_Osun_A_000 (a PROp record '
+             'of Map/OsunDungeon\'s area file osundungeon.4040.area: position, rotation and id, derived), as its '
+             'ActivePropId, so the client plays the prop\'s open and shut states for the unit\'s; unbound, the prop '
+             'stayed shut after Grond died (issue 1257). Guess: which of the arena\'s three PRP_Door_Osun_A_000 '
+             'props is this gate. The map has exactly three, in the ring of walls around Grond\'s anchor WL25145, '
+             'one per Blood Pit door unit (32777, 32778 "Grond\'s Gate", 32779); 1382663 is the north-east one, '
+             'where the PRP_Osun_FortKit_Stairs_B flight with its fire pits and lights climbs from the arena floor '
+             '(-900) towards the rest of the dungeon (-863 to -831 at 170 m out). Beyond the other two (1376281 '
+             'north-west, 1376282 south-east) the map places no stairs or lit path, only a few drums and pipes. '
+             'Yaw: the prop\'s, by the layout rule 2 atan2(y, w) + 180 degrees (the unit has no model). Was [121.97, -899.21, 302.89] (WL25150), a door the client never drew.',
+}
+
+
 def spawn_entry(sid, creature, name, pos, yaw, basis, source='guess', **extra):
     s = {'id': sid, 'creature_id': creature, 'name': name, 'position': pos, 'yaw': yaw, 'source': source, 'basis': basis}
     s.update(extra)
@@ -583,6 +605,8 @@ def main():
             d['basis'] = 'Creature2 34155 "[KV] e446 - Drokk - Door"; open until the fight: it closes behind the group when Drokk is engaged (no retreat) and opens when he is down or the fight resets (guess)'
         if d['creature_id'] == 54221:
             d['basis'] = 'Creature2 54221 "e446 - Drokk - Post Drokk Forcefield": closed until Drokk is down (guess); it stands between his room and the forges'
+        if d['creature_id'] == 32779:
+            d.update(ACT2_GATE)
         if d['creature_id'] == 32777 and 'Not spawned' not in d['basis']:
             d['basis'] += ' Not spawned: the geometry of the entry is unknown, the group drops into the pit (reference) and there is nothing to close.'
     doc['entrances'] = [e for e in doc['entrances'] if e.get('kind') == 'start'] + ENTRANCES

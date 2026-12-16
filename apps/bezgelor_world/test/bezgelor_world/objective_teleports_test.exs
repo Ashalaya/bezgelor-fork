@@ -102,6 +102,22 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert ObjectiveTeleports.completed(log([{5866, [1, 1]}]), log([{5866, [1, 1]}])) == []
   end
 
+  # The Emissary (5263, Whitevale; GitHub #2181): each Special Agent Boyd offers "Go to Avra's Lair?" (Spell4 40565,
+  # a client Yes/No with no teleport). A Yes takes a player on the quest into Avra's Lair (WorldZone 1117), at its
+  # exit marker (WorldLocation2 20731), where the debriefing with Avra Darkos and the pads back are.
+  test "Special Agent Boyd takes a player on The Emissary into Avra's Lair, and nobody else" do
+    {:ok, marker} = BezgelorData.Store.get_world_location(20_731)
+
+    for boyd <- [21_688, 27_100, 27_101], progress <- [[0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0]] do
+      entry = ObjectiveTeleports.exit_unit(boyd, log([{5263, progress}]))
+      assert entry.to.world_id == 51
+      assert entry.to.position == {marker.position0, marker.position1, marker.position2}
+    end
+
+    assert ObjectiveTeleports.exit_unit(21_688, log([])) == nil
+    assert ObjectiveTeleports.exit_unit(21_688, nil) == nil
+  end
+
   test "the Portal to Celestion moves a player on The Path to Celestion into Greenbough Glen, and nobody else" do
     entry = ObjectiveTeleports.exit_unit(32269, log([{6844, [0]}]))
     assert entry.to.world_id == 51
@@ -233,9 +249,10 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # rule also writes the Explorer doors whose units have a prompt and no activate spell (18 units, 9 pairs,
     # issue 922: the Necrohive Entrance 26655, the Chua exits 25037 and 25038, ...), and the Harmonious Portal's
     # way to the Keeper's Sanctuary (59643, quest 9068, bez-933). Plus the Sylvan Glade Spider Burrow into
-    # Shadow Queen's Den and its way back (48214, 48215; report 2138). Plus the XAS Warp Pipe from the pond
-    # back to the XAS camp (37651; report 2693).
-    assert length(entries) == 78
+    # Shadow Queen's Den and its way back (48214, 48215; report 2138). Plus the three Special Agent Boyds of The
+    # Emissary into Avra's Lair (21688, 27100, 27101; GitHub #2181). Plus the XAS Warp Pipe from the pond back to
+    # the XAS camp (37651; report 2693).
+    assert length(entries) == 81
     assert Enum.any?(entries, &(&1.creature == 33_186 and &1.quest == nil))
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     assert Enum.any?(entries, &(&1.creature == 37049 and &1.to.world_id == 990))

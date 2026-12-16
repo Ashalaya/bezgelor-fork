@@ -38,7 +38,6 @@ defmodule BezgelorWorld.Zone.MorekLairOutTest do
     id = 77_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :wide_portal_triggers) end)
     {:ok, id: id}
   end
 
@@ -129,11 +128,5 @@ defmodule BezgelorWorld.Zone.MorekLairOutTest do
 
     assert :math.sqrt((l.position0 - x) ** 2 + (l.position2 - z) ** 2) >
              PortalPads.radius_of(@lair_in) + 6.0
-  end
-
-  test "the switch: wide_portal_triggers false puts both ways back to 1.5 m" do
-    Application.put_env(:bezgelor_world, :wide_portal_triggers, false)
-    assert PortalPads.radius_of(@lair_out) == 1.5
-    assert PortalPads.radius_of(@lair_in) == 1.5
   end
 end

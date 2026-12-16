@@ -108,7 +108,7 @@ defmodule BezgelorProtocol.Packets.World.Who do
       w =
         Enum.reduce(p.players, w, fn pl, w ->
           w
-          |> PacketWriter.write_wide_string(pl.name)
+          |> PacketWriter.write_character_name(pl.name)
           |> PacketWriter.write_wide_string(Map.get(pl, :realm, ""))
           |> PacketWriter.write_uint32(pl.level)
           |> PacketWriter.write_bits(pl.race, 5)

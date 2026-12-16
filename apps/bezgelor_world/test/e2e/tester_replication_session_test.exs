@@ -25,8 +25,9 @@ defmodule BezgelorWorld.E2E.TesterReplicationSessionTest do
 
   @unchecked [:server_entity_create, :server_entity_command, :server_item_add]
   # What the creatures around the player send while a test listens for a reply: their ambient emotes
-  # (ServerEmote) and their moves (ServerEntityCommand). They are not part of any reply checked here.
-  @ambient [:server_emote, :server_entity_command]
+  # (ServerEmote), the stand state they go back to when an emote ends (ServerEntityStandState, PR #1977) and their moves
+  # (ServerEntityCommand). They are not part of any reply checked here.
+  @ambient [:server_emote, :server_entity_stand_state, :server_entity_command]
 
   # Gallow, Algoroc (world 51): a quiet start for characters that teleport to a giver.
   @gallow {4203.1, -1044.3, -4006.7}
@@ -372,6 +373,11 @@ defmodule BezgelorWorld.E2E.TesterReplicationSessionTest do
     p = player(position: @pikefall_camp)
     c = p.character
     client = enter(port, p)
+
+    # Pikefall starts only from a GM command since PR #1982 (a client crash on joining it), no longer by the player's
+    # coming near.
+    _ = BezgelorWorld.Portal.start_public_event(51, 1, @pikefall)
+    on_exit(fn -> BezgelorWorld.Portal.stop_public_event(51, 1, @pikefall, :reset) end)
     assert wait_until_pikefall_member(c.id, true), "not in Pikefall Expedition at its camp"
 
     {client, lines, _} = slash(client, "quest setup 5284 reset level 8")

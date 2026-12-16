@@ -69,7 +69,7 @@ defmodule BezgelorWorld.Zone.PilferingPearlsZoneTest do
   end
 
   @tag skip: @needs_client_data
-  test "a mollusk used before the challenge was started is logged as unlocked but not started" do
+  test "a mollusk used before the challenge was started starts it, and the use counts" do
     {zone, player} = enter_levian_bay()
     assert :ok = activity(zone, {:challenge, player, :unlock, @pearls, 1})
 
@@ -81,9 +81,9 @@ defmodule BezgelorWorld.Zone.PilferingPearlsZoneTest do
       end)
 
     assert log =~
-             ~r/\[Challenge\] Character \d+ used creature #{@mollusk}: not counted, \[#{@pearls}\] unlocked but not started/
+             ~r/\[Challenge\] Character \d+ used creature #{@mollusk}: counted for \[#{@pearls}\]/
 
-    assert activity(zone, {:player_challenges, player}).challenges.active == %{}
+    assert activity(zone, {:player_challenges, player}).challenges.active[@pearls].count == 1
   end
 
   test "a press of a unit that is not in the zone is logged" do

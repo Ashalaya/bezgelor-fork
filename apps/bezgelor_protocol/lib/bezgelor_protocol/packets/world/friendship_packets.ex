@@ -63,7 +63,7 @@ defmodule BezgelorProtocol.Packets.World.Friendship do
   @doc false
   def account_character(writer, c) do
     writer
-    |> PacketWriter.write_wide_string(c.name)
+    |> PacketWriter.write_character_name(c.name)
     |> identity(c.identity)
     |> PacketWriter.write_bits(c.class, 14)
     |> PacketWriter.write_bits(c.race, 14)
@@ -120,7 +120,7 @@ defmodule BezgelorProtocol.Packets.World.Friendship do
       |> PacketWriter.write_bits(i.seen, 3)
       |> PacketWriter.write_float32(i.expiry_days * 1.0)
       |> PacketWriter.write_wide_string(i.note || "")
-      |> PacketWriter.write_wide_string(i.name)
+      |> PacketWriter.write_character_name(i.name)
       |> PacketWriter.write_bits(i.class, 14)
       |> PacketWriter.write_bits(i.path, 3)
       |> PacketWriter.write_bits(i.level, 8)
