@@ -3178,8 +3178,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # ponytail: with a bot out and an aura's bar in the same slot the press is read as the bot
     # bar's, whichever the client showed last; keep the shown set per slot if that ever matters.
     with set_id when is_integer(set_id) <-
-           Pets.shown_bar(info, b.set) || PlayerAuras.shown_bar(info, b.set) ||
-             Mounts.shown_bar(info[:mount], b.set) || StepBars.shown_bar(info, b.set),
+           shown_bar_set(info, b.set) || shown_bar_set(info, floating_for(info, b.set)),
          {type, spell4_id} when type in [6, 7, 10] and spell4_id > 0 <-
            BezgelorData.Store.action_bar_shortcut(set_id, b.index) do
       request = %{
@@ -9117,6 +9116,23 @@ defmodule BezgelorWorld.Zone.Instance do
         state
     end
   end
+
+  # The bar shown in `slot`, whichever source shows it (the slot is nil for none).
+  defp shown_bar_set(_info, nil), do: nil
+
+  defp shown_bar_set(info, slot) do
+    Pets.shown_bar(info, slot) || PlayerAuras.shown_bar(info, slot) ||
+      Mounts.shown_bar(info[:mount], slot) || StepBars.shown_bar(info, slot)
+  end
+
+  # The client numbers the press of a button of the form bar of a quest step (Sylvan Test of Spirit's
+  # vind bar, 23:24 on the 1.2.4 candidate: set 0, index 0 to 2) 0, the vehicle slot, though the
+  # server shows that bar in the floating slot (7), where the press of a challenge's bar arrives as 7.
+  # With no bar in the vehicle slot, a press numbered 0 is read against the floating bar.
+  @vehicle_bar_slot 0
+  @floating_bar_slot 7
+  defp floating_for(_info, @vehicle_bar_slot), do: @floating_bar_slot
+  defp floating_for(_info, _slot), do: nil
 
   # Another source holds bar slot `slot`: a pet's bar, an ActionBarSet aura's or a vehicle's.
   defp bar_occupied?(info, slot) do
