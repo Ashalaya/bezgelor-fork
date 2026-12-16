@@ -31,6 +31,13 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
   Every one of those Damage rows lands as a damage-over-time aura and ticks for the spell's
   whole duration: `Spell.Caster.bound_periodic_damage/2` bounds an until-removed row by its
   spell's duration (Spell.AuraEffects.bounded/2), and Zone.Instance runs the auras' ticks.
+
+  The four reports predate that rule: the periodic Damage and Transference rows of a spell with
+  a duration are bounded when the field cast runs, so each of these abilities ticks for its
+  whole duration on main, and every count below passes there unchanged. The tests are kept as
+  the guard for it; no spell or aura code was changed for them. Each player is the class's own
+  (Warrior 1, Engineer 2, Esper 3) at level 20, above the 6 to 9 the four abilities need, and
+  casts at an ordinary hostile creature that cannot hit back.
   """
   use BezgelorDb.DataCase
 
