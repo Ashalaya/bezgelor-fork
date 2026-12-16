@@ -57,6 +57,28 @@ defmodule BezgelorWorld.Zone.SnowMoundTargetTest do
     assert ui_flags == (row.uiFlags &&& bnot(0x80))
   end
 
+  test "Build Snowlopp's own target (24571) stands beside the mound in world 51" do
+    # The client lets Build Snowlopp (Spell4 30858, Spell4Base 17247) be cast only at the units of the base's
+    # targetGroupIdCastGroup, TargetGroup 2596, and refuses any other unit as "Invalid Target" (Spell4CastResult 89,
+    # 0x1403b44b0 through 0x1403b4a20), whatever its flags. The group holds 24571 ("Spell Target - Personal Spawn",
+    # also named Avanti's Snow Mound) and not the mound 25165, so a unit of 24571 has to stand at the mound.
+    assert BezgelorData.Paths.target_group_creatures(2596) == [24_571]
+
+    {_count, zone} =
+      InstanceHooks.load_spawns(%{zone_id: 51, zone_data: %{}, zone_creatures: Creatures.new(51)})
+
+    creatures = Map.values(zone.creatures)
+    mound = Enum.find(creatures, &(&1.entity.creature_id == 25_165))
+    target = Enum.find(creatures, &(&1.entity.creature_id == 24_571))
+    assert mound, "Avanti's Snow Mound is not spawned in world 51"
+    assert target, "Build Snowlopp's target (24571) is not spawned in world 51"
+
+    {mx, my, mz} = mound.entity.position
+    {tx, ty, tz} = target.entity.position
+    distance = :math.sqrt((mx - tx) ** 2 + (my - ty) ** 2 + (mz - tz) ** 2)
+    assert distance <= 5.0, "24571 stands #{distance} m from the mound"
+  end
+
   test "the switch snow_mound_target: false keeps the captured Simple entity" do
     Application.put_env(:bezgelor_world, :snow_mound_target, false)
 
