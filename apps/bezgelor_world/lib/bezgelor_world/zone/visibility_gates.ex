@@ -203,7 +203,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @primal_anomaly_gate {:any,
                         [
                           {:objective_active, 7025, 1},
-                          {:all, [{:objective_active, 7025, 2}, {:not, {:objective_active, 7025, 0}}]}
+                          {:all,
+                           [{:objective_active, 7025, 2}, {:not, {:objective_active, 7025, 0}}]}
                         ]}
   @step_gates %{
     31_923 => {:objective_active, 6810, 1},
