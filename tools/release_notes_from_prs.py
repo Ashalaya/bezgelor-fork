@@ -25,7 +25,7 @@ fenced code block (an example of the format) is not read.
 A merged pull request on the milestone with neither form is an error, so none is forgotten. The text is checked
 the way the server checks it (BezgelorWorld.BugReport.ReleaseNotes.Parser): no markup, issue ids, commit
 hashes or names we do not publish. Within a section the groups come in the order the notes page uses: Everyone,
-the classes, Quests, World, Website, then any other, and a pull request keeps its number order inside a group.
+the classes, Paths, Quests, Instances, World, Tradeskills, Website, then any other, and a pull request keeps its number order inside a group.
 
 Without --write the entry is printed as JSON. With --write it is put at the top of the notes file; then run
 `python3 -I tools/release_notes.py` and commit both. Standard library and the `gh` command only.
@@ -133,7 +133,14 @@ def parse_body(body, where="pull request"):
     credit = fields.get("credit") or None
     if credit:
         check_text(credit, f"{where} credit")
+    if group in PATHS:
+        group = "Paths"  # one Paths heading, not one per path
     return {"section": section, "group": group, "text": text, "credit": credit}
+
+
+PATHS = ("Explorer", "Scientist", "Settler", "Soldier")
+# Everyone, the classes, then Paths (a path's own name files under it), the content areas and the website.
+AREA_ORDER = ("Paths", "Quests", "Instances", "World", "Tradeskills", "Website")
 
 
 def group_rank(group):
@@ -141,8 +148,10 @@ def group_rank(group):
         return (0, "")
     if group in CLASSES:
         return (1, group)
-    if group in FIXED_GROUPS:
-        return (1 + FIXED_GROUPS.index(group), "")
+    if group in PATHS:
+        group = "Paths"
+    if group in AREA_ORDER:
+        return (2 + AREA_ORDER.index(group), "")
     return (9, group)
 
 

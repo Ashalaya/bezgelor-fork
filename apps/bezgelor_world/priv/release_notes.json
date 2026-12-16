@@ -56,6 +56,16 @@
         "credit": "Reported by players"
       },
       {
+        "text": "Invulnotron, Gromka the Flamewitch and Iruki Boldbeard in Protogames Academy now follow the game's own timings for their abilities. A failed interrupt against Invulnotron now makes every later cast of his deadly.",
+        "group": "Instances",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Protogames Academy now hits at retail strength instead of its reduced damage, and units a boss spawns hit with that boss's strength. A failed Shield and Destroy takes half your maximum health on normal.",
+        "group": "Instances",
+        "credit": "Community contribution"
+      },
+      {
         "text": "Testers can now check bot walks against terrain, buildings and objects across maps and see where a route may be blocked.",
         "group": "World",
         "credit": "Community contribution"
@@ -78,16 +88,6 @@
       {
         "text": "The Northern Wastes and the Crimson Badlands now have their creatures, objects and quest givers.",
         "group": "World",
-        "credit": "Community contribution"
-      },
-      {
-        "text": "Invulnotron, Gromka the Flamewitch and Iruki Boldbeard in Protogames Academy now follow the game's own timings for their abilities. A failed interrupt against Invulnotron now makes every later cast of his deadly.",
-        "group": "Instances",
-        "credit": "Reported by players, community contribution"
-      },
-      {
-        "text": "Protogames Academy now hits at retail strength instead of its reduced damage, and units a boss spawns hit with that boss's strength. A failed Shield and Destroy takes half your maximum health on normal.",
-        "group": "Instances",
         "credit": "Community contribution"
       }
     ],
@@ -216,6 +216,11 @@
         "credit": "Reported by players, community contribution"
       },
       {
+        "text": "Engineer bot abilities now change to Barrage and Blitz while the bot is out, instead of summoning the bot again.",
+        "group": "Engineer",
+        "credit": "Reported by players"
+      },
+      {
         "text": "Tier 8 Gamma Rays now refunds one Actuator for a landed beam, and Tier 4 and higher Fissure refunds one on your next ability that spends Actuators in combat.",
         "group": "Medic",
         "credit": "Community contribution"
@@ -229,6 +234,46 @@
         "text": "Void Slip now takes you out of combat: creatures forget you and leave you alone while you are in the Void.",
         "group": "Spellslinger",
         "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Tactical Retreat: the Stalker stays in stealth after the short buff ends.",
+        "group": "Stalker",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Augmented Blade turns itself off when Kinetic Energy runs low, and its stacks and visual now fade when it ends.",
+        "group": "Warrior",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Settler's Campfire now appears where it is placed.",
+        "group": "Paths",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Scientist experimentation puzzle now shows four real choices and can be solved.",
+        "group": "Paths",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Settlers can now repair broken banners, broken science bots and other broken or unbuilt Settler objects; the repaired object stands for ten minutes.",
+        "group": "Paths",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Settler resources such as Salvaged Machine Parts, Pulsating Power Crystals and Structural Carbon Rods can be collected again.",
+        "group": "Paths",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Defend holdouts such as Chua Augmentation Gone Wrong no longer place attackers under the ground, where they could not be seen or killed.",
+        "group": "Paths",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Blow up the Bugs in Auroria and nine other Soldier missions now have enough targets to be finished.",
+        "group": "Paths",
+        "credit": "Reported by players"
       },
       {
         "text": "More quest steps that ask you to collect something now count when you kill or use what gives it, among them Lucido's Last Nap, Refrigerator Raiders and Scrolls of Flamedancer Lore.",
@@ -530,6 +575,26 @@
         "credit": "Reported by players"
       },
       {
+        "text": "Exo-Lab Prime now has a walk-in exit pad that returns you to where you entered.",
+        "group": "Instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Blade-Wind the Invoker no longer stalls after each Lightning Strike in Stormtalon's Lair.",
+        "group": "Instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "In Ruins of Kel Voreth, the way out of the Blood Pit opens after Grond is defeated.",
+        "group": "Instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Doors in Evil from the Ether, Infestation and Rage Logic now open, and in Evil from the Ether the group is taken into the Medical Bay when the second phase starts.",
+        "group": "Instances",
+        "credit": "Reported by players"
+      },
+      {
         "text": "Faction merchants such as Merchant Holdster in Algoroc, Fenan Sunstrider in Whitevale and Melri Gladewalker in Celestion now open their shop. Until their retail stock is added they sell a provisional list.",
         "group": "World",
         "credit": "Community contribution"
@@ -605,74 +670,9 @@
         "credit": "Reported by players"
       },
       {
-        "text": "Exo-Lab Prime now has a walk-in exit pad that returns you to where you entered.",
-        "group": "Instances",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "Blade-Wind the Invoker no longer stalls after each Lightning Strike in Stormtalon's Lair.",
-        "group": "Instances",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "In Ruins of Kel Voreth, the way out of the Blood Pit opens after Grond is defeated.",
-        "group": "Instances",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "Doors in Evil from the Ether, Infestation and Rage Logic now open, and in Evil from the Ether the group is taken into the Medical Bay when the second phase starts.",
-        "group": "Instances",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "The Settler's Campfire now appears where it is placed.",
-        "group": "Paths",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "The Scientist experimentation puzzle now shows four real choices and can be solved.",
-        "group": "Paths",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "Settlers can now repair broken banners, broken science bots and other broken or unbuilt Settler objects; the repaired object stands for ten minutes.",
-        "group": "Settler",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "Settler resources such as Salvaged Machine Parts, Pulsating Power Crystals and Structural Carbon Rods can be collected again.",
-        "group": "Settler",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "Defend holdouts such as Chua Augmentation Gone Wrong no longer place attackers under the ground, where they could not be seen or killed.",
-        "group": "Soldier",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "Blow up the Bugs in Auroria and nine other Soldier missions now have enough targets to be finished.",
-        "group": "Soldier",
-        "credit": "Reported by players"
-      },
-      {
         "text": "Having Cooking now completes the Cooking entry in the Cooking tech tree, and other tradeskill tier entries complete for characters who were given the tradeskill.",
         "group": "Tradeskills",
         "credit": "Reported by players"
-      },
-      {
-        "text": "Tactical Retreat: the Stalker stays in stealth after the short buff ends.",
-        "group": "Stalker",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "Engineer bot abilities now change to Barrage and Blitz while the bot is out, instead of summoning the bot again.",
-        "group": "Engineer",
-        "credit": "Reported by players"
-      },
-      {
-        "text": "Augmented Blade turns itself off when Kinetic Energy runs low, and its stacks and visual now fade when it ends.",
-        "group": "Warrior",
-        "credit": "Reported by players, community contribution"
       }
     ]
   },
