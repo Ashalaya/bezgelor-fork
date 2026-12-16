@@ -100,6 +100,7 @@ defmodule BezgelorWorld.Zone.BlademothersTrialTest do
     # The crystal itself does nothing: the step waits for the third wave.
     assert count(zone, 1) == 0 and count(zone, 2) == 0
     assert objectives(id) == [1, 0]
+    assert script_errors(zone) == []
   end
 
   test "the waves come in order, and the step is done when the third falls", %{id: id, zone: zone} do
@@ -141,6 +142,7 @@ defmodule BezgelorWorld.Zone.BlademothersTrialTest do
 
     kill(zone, 2, player)
     assert wait_until(fn -> objectives(id) == [1, 1] end, 8_000), inspect(objectives(id))
+    assert script_errors(zone) == []
   end
 
   test "nothing comes before Deathbringer Sybil's talk is done", %{id: id, zone: zone} do
@@ -151,6 +153,7 @@ defmodule BezgelorWorld.Zone.BlademothersTrialTest do
 
     refute eventually(fn -> alive(zone, @all) != [] end, 5_000), "a wave came before the talk"
     assert objectives(id) == [0, 0]
+    assert script_errors(zone) == []
   end
 
   test "a player leaving the arena sends the living wave away", %{id: id, zone: zone} do
@@ -173,5 +176,6 @@ defmodule BezgelorWorld.Zone.BlademothersTrialTest do
            "the wave stayed after the player left"
 
     assert objectives(id) == [1, 0]
+    assert script_errors(zone) == []
   end
 end
