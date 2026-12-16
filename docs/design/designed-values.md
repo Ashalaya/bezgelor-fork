@@ -3058,7 +3058,10 @@ table or NF data has drop rates) and **to tune**.
   beast. Where: `tools/loot/generate_loot_tables.py` `build_families`,
   `FAMILY_ALIASES`. Status: designed.
 - **Materials (crafting, for later):** beasts drop leather, pelt, bone or meat;
-  birds poultry; bugs bug meat; fish fish (Item2 category 110 tiers): the
+  birds poultry; bugs bug meat; fish fish; humanoids cloth (2026-12-16, GitHub
+  #2394: Item2Type 211 Fiber, Canvas, Silk, Whimfiber, Rowsdowool and Denimite,
+  whose tooltips name the Tailor as their user; salvage was the only other
+  source) (Item2 category 110 tiers): the
   highest tier at or below the level, or 50% a meat named after the family;
   1..material_max of them. Signs (category 177, types 339-345) by the same tier
   rule. Generic food tiers only (Tough/Tender/Choice Meat...), not other
