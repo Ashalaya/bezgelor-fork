@@ -82,13 +82,18 @@ defmodule BezgelorWorld.Zone.BrokenWeaponTest do
     |> Repo.insert!()
   end
 
-  # A connection that takes whatever the zone sends it.
+  # A connection reporting every packet the zone sends as `{:sent, opcode, payload}`.
   defp connection do
+    test = self()
+
     spawn_link(fn ->
       loop = fn loop ->
         receive do
-          _ -> loop.(loop)
+          {:"$gen_cast", {:send_packet, opcode, payload}} -> send(test, {:sent, opcode, payload})
+          _ -> :ok
         end
+
+        loop.(loop)
       end
 
       loop.(loop)
@@ -164,6 +169,8 @@ defmodule BezgelorWorld.Zone.BrokenWeaponTest do
 
     assert_in_delta unit(via, guid).properties[@assault_rating], props[@assault_rating], 0.01
 
+    # (The character sheet the client is sent had them too, on entry.)
+    assert sent_rating(base_properties()[@assault_rating] + weapon_properties()[@assault_rating])
     damage_before = base_damage(via, guid)
     assert damage_before > bare_damage()
 
@@ -188,6 +195,9 @@ defmodule BezgelorWorld.Zone.BrokenWeaponTest do
     unit_props = unit(via, guid).properties
     assert_in_delta unit_props[@assault_rating], base_properties()[@assault_rating], 0.01
     assert_in_delta unit_props[@support_rating], base_properties()[@support_rating], 0.01
+
+    # (And the client is told: the character sheet it is sent drops the weapon's rating.)
+    assert sent_rating(base_properties()[@assault_rating])
 
     assert base_damage(via, guid) == bare_damage()
     assert base_damage(via, guid) < damage_before
@@ -229,6 +239,46 @@ defmodule BezgelorWorld.Zone.BrokenWeaponTest do
     }
 
     DamageCalculator.base_damage(bare, @dummy, effect)
+  end
+
+  # ServerEntityPropertiesUpdate: unit id (32), count (8), then per property its id (8),
+  # base value and value (two float32s); all byte aligned.
+  defp decode_properties(<<_unit::little-32, count::8, rest::binary>>) do
+    entries =
+      for <<id::8, _base::little-float-32, value::little-float-32 <- rest>>, do: {id, value}
+
+    entries
+    |> Enum.take(count)
+    |> Map.new()
+  end
+
+  # Did a ServerEntityPropertiesUpdate carrying assault rating `value` (a float32 on the wire)
+  # arrive within `timeout`? The earlier updates on the way are skipped.
+  defp sent_rating(value, timeout \\ 3_000) do
+    deadline = System.monotonic_time(:millisecond) + timeout
+    await_rating(value, deadline)
+  end
+
+  defp await_rating(value, deadline) do
+    left = max(deadline - System.monotonic_time(:millisecond), 0)
+
+    receive do
+      {:sent, :server_entity_properties_update, payload} ->
+        case decode_properties(payload) do
+          %{@assault_rating => sent} when is_float(sent) ->
+            if BezgelorWorld.Durability.f32(value) == sent,
+              do: true,
+              else: await_rating(value, deadline)
+
+          _ ->
+            await_rating(value, deadline)
+        end
+
+      {:sent, _, _} ->
+        await_rating(value, deadline)
+    after
+      left -> false
+    end
   end
 
   defp stored_durability(character) do
