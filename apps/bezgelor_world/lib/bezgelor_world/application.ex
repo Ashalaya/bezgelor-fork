@@ -59,6 +59,8 @@ defmodule BezgelorWorld.Application do
       BezgelorWorld.WorldManager,
       # Registry for zone instance processes
       {Registry, keys: :unique, name: BezgelorWorld.ZoneRegistry},
+      # Each open world's spawn list, built once and shared by its zones (Zone.SpawnDefs)
+      BezgelorWorld.Zone.SpawnDefs,
       # Every authenticated world connection by account id, in the world or not, for kicks
       {Registry, keys: :duplicate, name: BezgelorWorld.AccountConnections},
       # One supervisor per running world (Zone.WorldSupervisor), by world id

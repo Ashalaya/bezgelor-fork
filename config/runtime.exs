@@ -247,6 +247,15 @@ case config_env() != :test && String.trim(System.get_env("CREATURE_INDEX_CHECK_E
     end
 end
 
+# SPAWN_DEF_CACHE (on or off): each open world's spawn definitions are kept in :persistent_term and shared
+# by its zones (BezgelorWorld.Zone.SpawnDefs), or every zone builds its own (off). config.exs reads it when
+# the release is built; this reads it when the server starts. Unset keeps the built value.
+case config_env() != :test && String.downcase(String.trim(System.get_env("SPAWN_DEF_CACHE", ""))) do
+  value when value in [false, ""] -> :ok
+  value when value in ["on", "off"] -> config :bezgelor_world, spawn_def_cache: value == "on"
+  value -> raise "SPAWN_DEF_CACHE is not on or off: #{inspect(value)}"
+end
+
 # CREATURE_TICK_CULL (on or off): the creature tick looks only at the creatures that can act (on), or at every
 # creature as 1.2.0 did (off, the default). config.exs reads it when the release is built; this reads it at start.
 case config_env() != :test &&

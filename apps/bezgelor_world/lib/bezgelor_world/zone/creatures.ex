@@ -118,10 +118,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp excluding(spawns, exclude),
     do: Enum.reject(spawns, &MapSet.member?(exclude, &1.creature_id))
 
-  defp with_entity_types(spawns, nil), do: spawns
-  defp with_entity_types(spawns, types) when map_size(types) == 0, do: spawns
+  @doc false
+  # The spawns of the creatures in `types` (`%{creature_id => entity_type}`) given that entity type.
+  def with_entity_types(spawns, nil), do: spawns
+  def with_entity_types(spawns, types) when map_size(types) == 0, do: spawns
 
-  defp with_entity_types(spawns, types) do
+  def with_entity_types(spawns, types) do
     Enum.map(spawns, fn s ->
       case Map.fetch(types, s.creature_id) do
         {:ok, type} -> Map.put(s, :entity_type, type)
@@ -130,31 +132,34 @@ defmodule BezgelorWorld.Zone.Creatures do
     end)
   end
 
+  # The world's spawn list stored for this node (Zone.SpawnDefs), shared by its zones, or, when there is
+  # none, built here. The stored list has the `entity_types:` applied (they change a definition before
+  # VehicleSeats.mark/2 reads it), so each set of them has its own list.
   defp load_world_spawns(%__MODULE__{world_id: world_id} = cs, exclude, entity_types) do
+    case BezgelorWorld.Zone.SpawnDefs.fetch(world_id, entity_types) do
+      {:ok, %{defs: defs, designed: designed}} ->
+        spawns = excluding(defs, exclude)
+
+        {count, cs} = spawn_from_definitions(cs, spawns)
+        cs = spawn_harvest_companions(cs, spawns)
+
+        Logger.info(
+          "Loaded #{count} creature spawns for world #{world_id} (#{designed} designed)"
+        )
+
+        {count, %{cs | loaded: true}}
+
+      :uncached ->
+        load_world_spawns_here(cs, exclude, entity_types)
+    end
+  end
+
+  defp load_world_spawns_here(%__MODULE__{world_id: world_id} = cs, exclude, entity_types) do
     case world_spawn_defs(world_id) do
       {:ok, defs, designed} ->
         # A designed spawn on a captured one of its creature, or a capture twice, would be two
         # units in one place (SpawnOverlap): the data test keeps the files clean, this is the net.
-        {defs, overlaps} = SpawnOverlap.reject_overlapping(defs, variant_lookup(defs))
-        {variants, overlaps} = Enum.split_with(overlaps, &variant_pair?/1)
-
-        if variants != [] do
-          dropped =
-            variants |> Enum.map(&elem(&1, 1).creature_id) |> Enum.uniq() |> Enum.join(", ")
-
-          Logger.info(
-            "[Spawns] world #{world_id}: #{length(variants)} captured spawn point(s) held " <>
-              "two copies of one NPC (#{dropped} dropped, one kept)"
-          )
-        end
-
-        for {kept, dropped, distance} <- overlaps do
-          Logger.warning(
-            "[Spawns] world #{world_id}: creature #{dropped.creature_id} spawned twice " <>
-              "(#{Float.round(distance, 3)} m apart, #{if(dropped[:designed], do: "designed", else: "captured")} one dropped)",
-            creature_id: kept.creature_id
-          )
-        end
+        defs = reject_overlapping(world_id, defs)
 
         spawns = defs |> excluding(exclude) |> with_entity_types(entity_types)
 
@@ -171,6 +176,34 @@ defmodule BezgelorWorld.Zone.Creatures do
         Logger.debug("No spawn data found for world #{world_id}")
         {0, %{cs | loaded: true}}
     end
+  end
+
+  @doc false
+  # `defs` without the spawns SpawnOverlap drops, which are logged: copies of one NPC as one info
+  # line, any other overlap as a warning each. Zone.SpawnDefs builds its stored list with it too.
+  def reject_overlapping(world_id, defs) do
+    {defs, overlaps} = SpawnOverlap.reject_overlapping(defs, variant_lookup(defs))
+    {variants, overlaps} = Enum.split_with(overlaps, &variant_pair?/1)
+
+    if variants != [] do
+      dropped =
+        variants |> Enum.map(&elem(&1, 1).creature_id) |> Enum.uniq() |> Enum.join(", ")
+
+      Logger.info(
+        "[Spawns] world #{world_id}: #{length(variants)} captured spawn point(s) held " <>
+          "two copies of one NPC (#{dropped} dropped, one kept)"
+      )
+    end
+
+    for {kept, dropped, distance} <- overlaps do
+      Logger.warning(
+        "[Spawns] world #{world_id}: creature #{dropped.creature_id} spawned twice " <>
+          "(#{Float.round(distance, 3)} m apart, #{if(dropped[:designed], do: "designed", else: "captured")} one dropped)",
+        creature_id: kept.creature_id
+      )
+    end
+
+    defs
   end
 
   defp variant_pair?({kept, dropped, _distance}), do: kept.creature_id != dropped.creature_id
@@ -2581,6 +2614,27 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         {:ok, CreatureRest.spawned(creature_state), templates}
     end
+  end
+
+  @doc false
+  # A spawn definition with the steps of spawn_creature_from_def/2 that read only the definition and the
+  # data, in its order: the vehicle mark, the event unit's checklist index, the interrupt armor when the
+  # spawn names its own level (otherwise the level is the unit's draw, and the armor waits for it), the
+  # vendor flag and the scene prop marks. Zone.SpawnDefs stores definitions this way; on one of them each
+  # step in spawn_creature_from_def/2 puts what is already there and returns the definition itself.
+  def prepare_def(%{creature_id: creature_id} = spawn_def) do
+    spawn_def = BezgelorWorld.Zone.VehicleSeats.mark(spawn_def, creature_id)
+    spawn_def = BezgelorWorld.Quest.ChecklistIndex.event_unit(spawn_def)
+
+    spawn_def =
+      case spawn_level(spawn_def, nil) do
+        nil -> spawn_def
+        level -> with_table_armor(spawn_def, creature_id, level)
+      end
+
+    spawn_def
+    |> Map.put(:vendor, vendor?(creature_id))
+    |> BezgelorWorld.Zone.SceneProps.mark(creature_id)
   end
 
   # The facing a spawn was captured with (NexusForever creature.Rotation: yaw,
