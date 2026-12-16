@@ -1071,7 +1071,11 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   # The living units of the zone `[ {guid, creature_id, position} ]`, without the ones this event already holds.
   defp standing_units(state, id) do
-    taken = for {guid, _} <- get(state).events[id].units, into: MapSet.new(), do: guid
+    taken =
+      case get(state).events[id] do
+        nil -> MapSet.new()
+        event -> for {guid, _} <- event.units, into: MapSet.new(), do: guid
+      end
 
     for {guid, c} <- state.zone_creatures.creatures,
         (c.entity.health || 0) > 0,
