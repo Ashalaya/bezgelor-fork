@@ -110,6 +110,9 @@ defmodule BezgelorWorld.Sweep.Semantics do
       o.type == @complete_event and BezgelorWorld.Scripts.ExoLab14Defence.handles?(o.id) ->
         :quest_script
 
+      o.type == @complete_event and BezgelorWorld.Scripts.BlademothersTrial.handles?(o.id) ->
+        :quest_script
+
       o.type == @complete_event and BezgelorWorld.Scripts.StrangeIdol.handles?(o.id) ->
         :quest_script
 
