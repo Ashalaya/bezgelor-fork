@@ -59,7 +59,8 @@ defmodule BezgelorWorld.Scripts.BlademothersTrial do
       {:pause, []} -> {[tick], nil}
       {:pause, _} -> {[tick], :pause}
       {wave, []} when is_integer(wave) -> {[tick, {:despawn, {:alive, {:spawned, wave}}}], nil}
-      _ -> {[tick]}
+      # Nobody on the step in the arena and no fight, or a fight under way: only the next check.
+      _ -> [tick]
     end
   end
 
