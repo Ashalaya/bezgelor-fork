@@ -33,6 +33,11 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Catch and Release: releasing a critter now shows a rescued critter beside you for a short time. (Reported by players)
 - Explorers can now break open the cracked floors of the Lost Caverns in Deradune. Other Explorer holes and tornadoes are not fixed yet: report them with your zone and position (/c loc). (Reported by players)
 
+**Instances**
+
+- Invulnotron, Gromka the Flamewitch and Iruki Boldbeard in Protogames Academy now follow the game's own timings for their abilities. A failed interrupt against Invulnotron now makes every later cast of his deadly. (Reported by players, community contribution)
+- Protogames Academy now hits at retail strength instead of its reduced damage, and units a boss spawns hit with that boss's strength. A failed Shield and Destroy takes half your maximum health on normal. (Community contribution)
+
 **World**
 
 - Testers can now check bot walks against terrain, buildings and objects across maps and see where a route may be blocked. (Community contribution)
@@ -40,11 +45,6 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Star-Comm Basin: creatures, objects and gathering nodes now stand where players saw them in the original game. (Community contribution)
 - The ships from Illium and Thayd to Farside now take you there, and a ship home waits near each landing. (Community contribution)
 - The Northern Wastes and the Crimson Badlands now have their creatures, objects and quest givers. (Community contribution)
-
-**Instances**
-
-- Invulnotron, Gromka the Flamewitch and Iruki Boldbeard in Protogames Academy now follow the game's own timings for their abilities. A failed interrupt against Invulnotron now makes every later cast of his deadly. (Reported by players, community contribution)
-- Protogames Academy now hits at retail strength instead of its reduced damage, and units a boss spawns hit with that boss's strength. A failed Shield and Destroy takes half your maximum health on normal. (Community contribution)
 
 ### 🔧 Fixes
 
@@ -76,6 +76,10 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - The world map you have explored now comes back, and keeps filling in, when you log in again soon after closing the game. (Reported by players)
 - Waking where you fell after a fight no longer leaves you moving slower than normal. (Reported by players, community contribution)
 
+**Engineer**
+
+- Engineer bot abilities now change to Barrage and Blitz while the bot is out, instead of summoning the bot again. (Reported by players)
+
 **Medic**
 
 - Tier 8 Gamma Rays now refunds one Actuator for a landed beam, and Tier 4 and higher Fissure refunds one on your next ability that spends Actuators in combat. (Community contribution)
@@ -84,6 +88,23 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 **Spellslinger**
 
 - Void Slip now takes you out of combat: creatures forget you and leave you alone while you are in the Void. (Reported by players, community contribution)
+
+**Stalker**
+
+- Tactical Retreat: the Stalker stays in stealth after the short buff ends. (Reported by players)
+
+**Warrior**
+
+- Augmented Blade turns itself off when Kinetic Energy runs low, and its stacks and visual now fade when it ends. (Reported by players, community contribution)
+
+**Paths**
+
+- The Settler's Campfire now appears where it is placed. (Reported by players)
+- The Scientist experimentation puzzle now shows four real choices and can be solved. (Reported by players)
+- Settlers can now repair broken banners, broken science bots and other broken or unbuilt Settler objects; the repaired object stands for ten minutes. (Reported by players)
+- Settler resources such as Salvaged Machine Parts, Pulsating Power Crystals and Structural Carbon Rods can be collected again. (Reported by players)
+- Defend holdouts such as Chua Augmentation Gone Wrong no longer place attackers under the ground, where they could not be seen or killed. (Reported by players)
+- Blow up the Bugs in Auroria and nine other Soldier missions now have enough targets to be finished. (Reported by players)
 
 **Quests**
 
@@ -148,6 +169,13 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Soulrot Survivor: Adventurer Kiyai now waits on the Ulgar Skybridge in Kel Ulgar, where the quest sends you to hand it in. (Reported by players)
 - Burn the Vermin Out: the four turret locations now stand in front of the buildings of Sunderstone Hold, where they can be found and used. (Reported by players)
 
+**Instances**
+
+- Exo-Lab Prime now has a walk-in exit pad that returns you to where you entered. (Reported by players)
+- Blade-Wind the Invoker no longer stalls after each Lightning Strike in Stormtalon's Lair. (Reported by players)
+- In Ruins of Kel Voreth, the way out of the Blood Pit opens after Grond is defeated. (Reported by players)
+- Doors in Evil from the Ether, Infestation and Rage Logic now open, and in Evil from the Ether the group is taken into the Medical Bay when the second phase starts. (Reported by players)
+
 **World**
 
 - Faction merchants such as Merchant Holdster in Algoroc, Fenan Sunstrider in Whitevale and Melri Gladewalker in Celestion now open their shop. Until their retail stock is added they sell a provisional list. (Community contribution)
@@ -166,43 +194,9 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Exile turrets in Levian Bay now fire at Dominion players, and other turrets with a known attack fire too. (Reported by players)
 - On the tutorial hoverboard in the Nexus Virtuality, using an ability no longer knocks you off the board; abilities are unavailable while you ride it, as intended. (Reported by players)
 
-**Instances**
-
-- Exo-Lab Prime now has a walk-in exit pad that returns you to where you entered. (Reported by players)
-- Blade-Wind the Invoker no longer stalls after each Lightning Strike in Stormtalon's Lair. (Reported by players)
-- In Ruins of Kel Voreth, the way out of the Blood Pit opens after Grond is defeated. (Reported by players)
-- Doors in Evil from the Ether, Infestation and Rage Logic now open, and in Evil from the Ether the group is taken into the Medical Bay when the second phase starts. (Reported by players)
-
-**Paths**
-
-- The Settler's Campfire now appears where it is placed. (Reported by players)
-- The Scientist experimentation puzzle now shows four real choices and can be solved. (Reported by players)
-
-**Settler**
-
-- Settlers can now repair broken banners, broken science bots and other broken or unbuilt Settler objects; the repaired object stands for ten minutes. (Reported by players)
-- Settler resources such as Salvaged Machine Parts, Pulsating Power Crystals and Structural Carbon Rods can be collected again. (Reported by players)
-
-**Soldier**
-
-- Defend holdouts such as Chua Augmentation Gone Wrong no longer place attackers under the ground, where they could not be seen or killed. (Reported by players)
-- Blow up the Bugs in Auroria and nine other Soldier missions now have enough targets to be finished. (Reported by players)
-
 **Tradeskills**
 
 - Having Cooking now completes the Cooking entry in the Cooking tech tree, and other tradeskill tier entries complete for characters who were given the tradeskill. (Reported by players)
-
-**Stalker**
-
-- Tactical Retreat: the Stalker stays in stealth after the short buff ends. (Reported by players)
-
-**Engineer**
-
-- Engineer bot abilities now change to Barrage and Blitz while the bot is out, instead of summoning the bot again. (Reported by players)
-
-**Warrior**
-
-- Augmented Blade turns itself off when Kinetic Energy runs low, and its stacks and visual now fade when it ends. (Reported by players, community contribution)
 
 ## 2026-12-13: 1.2.3: Group Finder scaling, Challenge reports, Chat Moderation shadow mutes, and 101 quest, combat and world fixes
 
