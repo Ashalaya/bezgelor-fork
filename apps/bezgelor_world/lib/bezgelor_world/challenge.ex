@@ -999,6 +999,48 @@ defmodule BezgelorWorld.Challenge do
 
   defp legacy_auto_start(s, _what, _now, _ctx), do: {s, []}
 
+  # -- the challenge's own ability --------------------------------------------------------------
+
+  @doc """
+  The Spell4 an Ability challenge (type 1) asks the player to cast, while it runs: its `target`,
+  when that is a Spell4 (`spell_target`). The player has no item that casts it (challenge 457's
+  "Vigilant Bell" is no Item2 and no ItemSpecial casts Spell4 35155), so the challenge hands it to
+  them instead (`shortcut/2`).
+  """
+  @spec ability_spell(non_neg_integer()) :: non_neg_integer() | nil
+  def ability_spell(id) do
+    case info(id) do
+      %{type: @type_ability, target: spell} = info when spell > 0 ->
+        if Map.get(info, :spell_target, false), do: spell, else: nil
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc """
+  The `{spell4_id, challenge_id}` shortcuts the player's running Ability challenges call for: the
+  spell button the challenge tracker draws for `ChallengeType_Ability` (ChallengeTracker.xml's
+  `ListItemSpell`, a `TSMBar` button) casts them with ClientCastObjectiveAbility. The client
+  resolves that button's spell through the same shortcut table the path tracker's tool uses
+  (WildStar64.exe `0x6c5440`: `TSMBar` -> reason 0, then `0x3ba420` by source id), so a challenge
+  files its spell under reason 0 with the challenge id as the source.
+
+  `except` leaves the given challenge ids out (a challenge of the player's own that does not want
+  its button).
+  """
+  @spec ability_shortcuts(t(), [non_neg_integer()]) :: MapSet.t({non_neg_integer(), non_neg_integer()})
+  def ability_shortcuts(%__MODULE__{} = s, except \\ []) do
+    for id <- Map.keys(s.active), id not in except, spell = ability_spell(id), into: MapSet.new() do
+      {spell, id}
+    end
+  end
+
+  @doc "Is `spell4_id` the spell of one of the player's running Ability challenges?"
+  @spec ability_cast?(t(), non_neg_integer()) :: boolean()
+  def ability_cast?(%__MODULE__{} = s, spell4_id),
+    do: Enum.any?(Map.keys(s.active), &(ability_spell(&1) == spell4_id))
+
   # The first event that counts for an unlocked challenge without flag 0x04 starts it, anywhere in
   # its area, as a log Activate would; the event then counts. A challenge with flag 0x04 starts at
   # its start place instead (`arrived/3`). Retail recordings (FlamingGnats' Dominion playthrough,
