@@ -26,7 +26,8 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   # Creature2 id => the spell, the ground distance (m, plus the player's hit radius) at which
   # the unit casts it, and the least time between its casts (ms). The cast is aimed at the
-  # player in reach (a telegraph still lands around the unit).
+  # player in reach, or at the unit itself when its spell has a telegraph the client draws on
+  # the primary target (`at_self?/1`).
   @hazards %{
     # Eldan Security Beam, the moving spot on the floor: Exo-Lab 71 (Everstar), Celestion.
     36_198 => %{spell: 35_998, reach: 2.0, every_ms: 1_000},
@@ -80,7 +81,7 @@ defmodule BezgelorWorld.Zone.Hazards do
          position = CreatureCombat.current_position(creature_state, now),
          {guid, player} <- nearest(players, position, hazard.reach) do
       {Map.put(creature_state, :hazard_ready_at, now + hazard.every_ms),
-       [{creature_state.entity.guid, request(hazard, guid, player)}]}
+       [{creature_state.entity.guid, request(hazard, creature_state.entity.guid, guid, player)}]}
     else
       _ -> {creature_state, []}
     end
@@ -106,11 +107,41 @@ defmodule BezgelorWorld.Zone.Hazards do
     )
   end
 
-  defp request(hazard, guid, player),
-    do: %{
-      spell4_id: hazard.spell,
-      target_id: guid,
-      target_position: player.position,
-      user_initiated: false
-    }
+  defp request(hazard, self, guid, player) do
+    if at_self?(hazard.spell),
+      do: %{spell4_id: hazard.spell, target_id: self, user_initiated: false},
+      else: %{
+        spell4_id: hazard.spell,
+        target_id: guid,
+        target_position: player.position,
+        user_initiated: false
+      }
+  end
+
+  # A TelegraphDamage row with targetTypeFlags 0 and neither 0x1000 nor 0x4000 is drawn by the
+  # client on the spell's primary target, moving with it (WildStar64.exe 0x140546e60, the branch
+  # `targetTypeFlags == 0 or & 0x2`; docs/research/2026-10-13-telegraph-rows.md), while the
+  # server places it on the caster (`Spell.Caster.telegraphs/3`). Cast at the player, the
+  # Strainpod's 5 m circle (42183, row 2011) followed the player who stepped on the pod while the
+  # blast hit round the pod (1.2.4 test, GitHub #1955). Cast at the unit itself, both are round
+  # the unit; such a spell reaches the player through its telegraph rows (Spell4Effects
+  # targetFlags 0x4). Of the list only 42183 has such a row: the others are drawn on the caster
+  # (0x1), at its InitialPosition (falling rock, 0x1000) or at the field point (the tendril, 0x8),
+  # and the beam's, the Snap Trap's and the Bee Swarm's hits are on the primary target itself.
+  @drawn_at_position 0x1000
+  @drawn_at_server_position 0x4000
+
+  @doc "Is the hazard spell cast at the hazard itself (a telegraph the client draws on the target)?"
+  @spec at_self?(non_neg_integer()) :: boolean()
+  def at_self?(spell4_id) do
+    spell4_id
+    |> BezgelorData.Store.get_spell4_telegraphs()
+    |> Enum.any?(fn row ->
+      flags = Map.get(row, :telegraphDamageFlags) || 0
+
+      (Map.get(row, :targetTypeFlags) || 0) == 0 and
+        Bitwise.band(flags, @drawn_at_position) == 0 and
+        Bitwise.band(flags, @drawn_at_server_position) == 0
+    end)
+  end
 end
