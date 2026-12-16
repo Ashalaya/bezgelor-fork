@@ -43,6 +43,9 @@ where the quest says they are, from the client's own tables:
   * an objective target tied to another step of the quest that names no unit of its own (Creature2
     questAnimStateId / questAnimObjectiveIndex): that step's marker, not the objective's own
     (`tied_markers`: the Turret Locations of Burn the Vermin Out 5360);
+  * an objective target that another step of the quest names alone (its data, count 1) with a
+    point marker (1 m wide or so): that point, not the objective's own wider marker
+    (`named_markers`: the four Lopp Groomsmen of Where Have All the Groomsmen Gone? 5539);
   * a talk objective with no marker in a spawned world: its QuestDirection's first location
     there (the client's arrow for "Meet with ... inside the Augmentation Chamber");
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
@@ -407,6 +410,7 @@ def spawn_target(o, count):
     return min(count, MAX_SPAWNS_PER_OBJECTIVE)
 RESPAWN_MS = 60_000              # kill targets and objects to use
 NEARBY = 40.0                    # the same creature isn't placed twice this close
+POINT_MARKER_RADIUS = 5.0        # a marker no wider than this marks one unit's place (`named_markers`)
 HIDE_OFFSET = 2.0                # a kill target that hides in another unit stands this far beside it
 PLACE_ATTEMPTS = 24              # ring places tried before a unit is dropped for want of a free spot
 STACK_RADIUS = 5.0               # two receivers of one quest this close are one hand-in, one too many
@@ -962,11 +966,42 @@ def main():
             return []
         return [m for m in markers(steps[i]) if m['worldId'] in worlds]
 
+    def named_markers(q, o, cid, worlds):
+        """`(step, markers)`: the one other step of `q` that names the unit `cid` alone (its data, a
+        count of 1), when `o` does not name it itself, and marks one point for it (markers no wider than POINT_MARKER_RADIUS) in `worlds`, or
+        None. The unit stands on that point, not on `o`'s wider marker. "Find $m(creature=24119)"
+        (8307 of Where Have All the Groomsmen Gone?, 5539) names the four Lopp Groomsmen 24119-24122
+        by its TargetGroup and marks Softsnow Meadows (WorldLocation2 44055, 170 m wide); each
+        groomsman is the data of its own hidden step, "Find Lopp Groomsman" (8239-8242), whose
+        markers (17756-17759, 1 m) stand 100 to 230 m apart. A ring on the wide marker put the four
+        in one 20 m cluster away from all four (GitHub #2370)."""
+        if not q or o.get('data') == cid:
+            return None
+        naming = [s for s in quest_objectives(q) if s['ID'] != o['ID'] and s.get('data') == cid]
+        # One step only: a unit several steps name stands at several places in turn (the Invis Soul Sprount Song Trail
+        # 22243, at three points of quest 5119), so no one of them is its place.
+        if len(naming) != 1 or naming[0].get('count', 1) != 1:
+            return None
+        mk = [m for m in markers(naming[0]) if m['worldId'] in worlds]
+        if mk and all(m['radius'] <= POINT_MARKER_RADIUS for m in mk):
+            return naming[0], mk
+        return None
+
     def place_target(world, q, o, role, ids, mk, j, n, label, respawn, repeat=False):
         """Place the `j`th of an objective's `n` units (`ids[j % len(ids)]`) on its markers `mk`, or,
         for a unit tied to another step that has markers (`tied_markers`), on that step's markers:
-        the units of that creature are its own `n` share, slot `j // len(ids)`."""
+        the units of that creature are its own `n` share, slot `j // len(ids)`; or, for a unit
+        another step names alone with a point marker (`named_markers`), on that point."""
         cid = ids[j % len(ids)]
+        named = named_markers(q, o, cid, {world})
+        if named:
+            step, point = named
+            share = len(range(j % len(ids), n, len(ids)))
+            return place_on(world, cid, point, j // len(ids), share, q['ID'], role,
+                            lambda m, o=o, step=step: ('objective %d: on the marker WorldLocation2 %d of step %d, '
+                                                       'the step that names the unit alone (%s of %d)'
+                                                       % (o['ID'], m['ID'], step['ID'], role, n)),
+                            respawn)
         own = tied_markers(q, o, cid, {world})
         if own:
             share = len(range(j % len(ids), n, len(ids)))
