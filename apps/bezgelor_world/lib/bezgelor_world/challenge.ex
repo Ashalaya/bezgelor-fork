@@ -1029,9 +1029,13 @@ defmodule BezgelorWorld.Challenge do
   `except` leaves the given challenge ids out (a challenge of the player's own that does not want
   its button).
   """
-  @spec ability_shortcuts(t(), [non_neg_integer()]) :: MapSet.t({non_neg_integer(), non_neg_integer()})
+  @spec ability_shortcuts(t(), [non_neg_integer()]) ::
+          MapSet.t({non_neg_integer(), non_neg_integer()})
   def ability_shortcuts(%__MODULE__{} = s, except \\ []) do
-    for id <- Map.keys(s.active), id not in except, spell = ability_spell(id), into: MapSet.new() do
+    for id <- Map.keys(s.active),
+        id not in except,
+        spell = ability_spell(id),
+        into: MapSet.new() do
       {spell, id}
     end
   end

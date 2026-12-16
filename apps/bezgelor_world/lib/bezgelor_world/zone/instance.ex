@@ -2411,11 +2411,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:cast_objective_ability, guid, %{spell4_id: spell4_id} = request}, state) do
     info = state.player_info[guid]
+
     # A quest objective's spell, a started path mission's tool (a SWAT gun on the path tracker) or a
     # running Ability challenge's spell (the challenge tracker's button, `Challenge.ability_spell/1`)
     source = info && PlayerQuests.quest_cast_source(info, spell4_id)
-    challenge? = info != nil and BezgelorWorld.Zone.PlayerChallenges.ability_cast?(state, guid, spell4_id)
-    allowed = info != nil and (source != nil or PlayerPaths.mission_ability?(info, spell4_id) or challenge?)
+
+    challenge? =
+      info != nil and BezgelorWorld.Zone.PlayerChallenges.ability_cast?(state, guid, spell4_id)
+
+    allowed =
+      info != nil and
+        (source != nil or PlayerPaths.mission_ability?(info, spell4_id) or challenge?)
 
     # A zone ability (Quest.ZoneAbilities) is for one of its objective's units in reach; the
     # client checks only the subzone, so a press with none in reach is refused here, before the
