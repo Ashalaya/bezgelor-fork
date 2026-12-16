@@ -5165,6 +5165,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   0x80 (the client stores the second word as the unit's uiFlags, handler 0x1403dede0), as the retail captures show
   the server doing for the Sacrificial Warpig (23138, 0x4080 removed). Of the creatures a unit-target SpellSuccess
   objective names, it is the only one with no way to be picked. Where: `BezgelorData.UnitFlags` `@designed`.
+  The cast was then refused with "Invalid Target" (2026-12-15): the client's cast check (0x1403b2240, through
+  0x1403b44b0) returns Spell4CastResult 89 (TargetGroup) for a unit whose flag word (ServerUnitFlags word 1, stored
+  at unit + 0x24 by 0x1403dede0) has bit 0, unless the spell is the unit's activation spell (0x14046c580) or its
+  cast group holds the unit. Build Snowlopp is neither, and the mound's row flags are 0x16091. The mound is therefore
+  also sent without flags bit 0 (`[0, 1, 0, 0x80]`). Spell4ValidTargets 10 (mask 3) is not the cause: its bit 1 skips
+  the faction check (0x1403ad540) and bit 0 only refuses player entities (0x1403b2240). The XAS Researchers (flags
+  0x1002093, no ServerUnitFlags) take casts, which shows a unit's flag word is not preset from its row.
   Status: derived from the client code, needs a client check (the mound selectable, the snowlopp grows, no health
   bar oddity).
 - **Walking on Eggshells (5536, 5723): the Squirg Egg is a selectable unit** (2026-12-15, 1.2.4 test, T-SQUIRG).
