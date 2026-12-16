@@ -52,7 +52,8 @@ is per player and ends with the connection. The server asks short questions; the
 
 | The player types | What happens |
 |---|---|
-| `!bug` | Asks which part of the game: 1 Quest, 2 Combat or an ability, 3 An item or a vendor, 4 A character in the world (NPC or creature), 5 Housing, 6 Crafting, 7 PvP or an instance, 8 Something else |
+| `!bug` | Asks which part of the game: 1 Quest, 2 Combat or an ability, 3 An item or a vendor, 4 A character in the world (NPC or creature), 5 Housing, 6 Crafting, 7 PvP or an instance, 8 Challenges, 9 Something else |
+| `!bug 8` (Challenges) | Lists the character's Challenges when available. Choose one or use `!bug 0` to skip. |
 | `!bug 1` | Quest: lists the player's current quests by name; `!bug 0` is "none of these" |
 | `!bug 2` (after the quest list) | What went wrong: 1 An objective didn't count, 2 The quest didn't appear or I can't get it, 3 I can't hand it in, 4 Something else |
 | `!bug 2` (combat) | Shows the current target and the last abilities used; the player picks the one that went wrong (0 = none or all) |
@@ -80,7 +81,7 @@ A quest report looks like this to the player:
 > !bug
 Let's report a problem. Which part of the game is it about?
 Reply with !bug and a number (for example !bug 1):
-1. Quest ... 8. Something else
+1. Quest ... 8. Challenges  9. Something else
 > !bug 1
 Which quest is it? Reply with !bug and a number:
 1. Reporting for Duty
@@ -114,7 +115,7 @@ pipeline.
 ### 3. The Field Kit add-on's wizard
 
 Players who install the Bezgelor Field Kit ([field-kit.md](field-kit.md)) get a step-by-step window
-that asks what `!bug` asks (area, quest and problem, ability, creature, words) and sends one
+that asks what `!bug` asks (area, quest and problem, Challenge, ability, creature, words) and sends one
 `bug.submit` request over the add-on's private channel. `BezgelorWorld.FieldKit.Requests` files it
 through the same `Reports.file/3`, as source `field_kit`, and answers with the report's number;
 a status change later reaches the window as a push. The add-on is optional: `!bug` (`/c bug`) does
@@ -132,6 +133,17 @@ messages in `"messages"`; once staff closed that report, the same error files a 
 the player's: they do not count against the player's rate limit and are not in the player's own list
 or retest queue (`BezgelorDb.BugReports`). The add-on's text is inspected in the server log, so it
 cannot start a log line of its own.
+
+The game client's own crash uploads (`POST /errors.php`, `BezgelorPortalWeb.Plugs.CrashReport`) are
+filed the same way, as source `client_crash`, area `other`, the description *Client crash: <type> at
+<address> in <program>, build <build>*, and in the context under `"client_crash"` those lines, the
+crash hash and the upload folders (the files themselves stay under the server's data folder). An
+upload names no player, so the report is filed by the client's system identity: account 0
+(`BugReport.client_account_id/0`), which no account has, and no character. One crash hash is one
+report while it is open, and later uploads add to its `"reports"` count; once staff closed it, the
+same crash files a new one. Nobody is mailed about it, and like the add-on's errors it is in no
+player's list or rate limit. The `Machine=` line (the player's computer name) is not copied into the
+report.
 
 A report started from the add-on's quest tracker entries or its Quests page (`bug.submit` with
 `origin` `tracker` and `objective`) carries the step and the server's own "why" answer, computed
@@ -191,6 +203,9 @@ Built once, in the reporting player's connection, when the report is filed
   commit when known;
 * **quest**: the chosen quest's state and every objective with its progress (also for a quest the
   player does not have: then "not in the quest log");
+* **challenge** holds the selected ID and table title. When zone state is available it includes
+  unlock, completion, failure and cooldown data. Only a running Challenge has live progress,
+  tier and time remaining. If the player skips the choice this field is empty.
 * **target**: a player from the entity lookup (GUID, kind, creature id, name, level, health);
   anything else from the zone's creature state (`Instance.get_creature/2`): GUID, creature id,
   level, health / max health, AI state, in combat, evading / leashing, the top of its threat
@@ -370,11 +385,13 @@ Only the last `Retest:` comment is shown (to testers), never the bead's own text
 `mix bezgelor.bugs.triage [--all] [--delta PATH]` lists the player-report beads nobody has looked
 at (open, not `confirmed`, not `triaged`): per bead the report, the area, the quest and its stuck
 objective, what the player wrote, how many log lines and events were captured, and the link to the
-full context in the portal. It groups likely duplicates (same quest and same stuck objective; same
-ability; same target creature), and it **flags reports that touch a known guess**: it reads
+full context in the portal. It groups Challenge reports by their selected ID and keeps reports
+without a Challenge selection separate. The tracker labels a selected Challenge with
+`area-challenge` and `challenge-<id>`. Other reports group by quest and stuck objective,
+ability or target creature. Triage **flags reports that touch a known guess** using
 `docs/community/wildstar-delta.md` and shows the bullets that admit a guess and mention the
-report's quest title, objective ids, target or ability. A flag is *evidence*, not a verdict: read
-the guess's basis before you call the behaviour a bug. It decides nothing and runs no loop.
+report's Challenge name or ID, quest title, objective IDs, target or ability. Check the basis
+for each guess before you decide whether the behaviour is a bug.
 
 Triaging one group:
 

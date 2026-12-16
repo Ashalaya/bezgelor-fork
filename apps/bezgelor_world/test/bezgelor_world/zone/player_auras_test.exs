@@ -77,6 +77,46 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
              check(out)
   end
 
+  test "source buffs refresh the destination rating of an active conversion" do
+    conversion = %{property: 60, conversion: {47, 0.5}}
+    source = %{property: 47, priority: 0, percentage: 0.0, flat: 50.0, per_level: 0.0}
+    buff = aura(1, 2, %{modifier: source})
+
+    {initial, _, changes} = PlayerAuras.apply(info(), @guid, buff, 0)
+    assert changes.properties == [47]
+    {_, _, changes} = PlayerAuras.remove(initial, @guid, {:spell4, 1}, :removed)
+    assert changes.properties == [47]
+
+    {converted, _, changes} =
+      PlayerAuras.apply(info(), @guid, aura(58_994, 1, %{type: 145, modifier: conversion}), 0)
+
+    assert changes.properties == [60]
+    {boosted, _, changes} = PlayerAuras.apply(converted, @guid, buff, 0)
+    assert changes.properties == [47, 60]
+    {_, _, changes} = PlayerAuras.remove(boosted, @guid, {:spell4, 1}, :removed)
+    assert changes.properties == [47, 60]
+  end
+
+  test "an ActionBarSet aura of slot 0 floats its bar above the action bar, as retail showed" do
+    # "Project Fears" 26722 (Show and Tell): ActionBarShortcutSet 138, the effect's slot word (dataBits02) 0.
+    # The retail recording shows it as a separate bar above the normal one (C-F1 to C-F4), the stock
+    # ActionBarShortcut add-on's FloatingSpellBar (7); in the VehicleBar slot (0) the stock ActionBarFrame
+    # hides the whole action bar instead.
+    {:ok, spell4} = BezgelorData.Store.get(:spells, 26_722)
+    [effect] = BezgelorData.Store.get_spell4_effects(26_722)
+    t = %{unit: %{guid: @guid}, effects: []}
+
+    {_, [{:apply_aura, @guid, aura}], _} =
+      BezgelorWorld.Spell.AuraEffects.apply(effect, 9, t, 0, spell4, %{guid: @guid}, {[t], [], []})
+
+    assert aura.action_bar == %{shortcut_set: 7, set_id: 138}
+
+    {info, out, _} = PlayerAuras.apply(info(), @guid, Map.put(aura, :cast_id, 1), 0)
+    assert [shown] = for({:to_player, :server_show_action_bar, bin} <- out, do: bin)
+    assert bits(shown) == {7, 138, @guid}
+    assert PlayerAuras.shown_bar(info, 7) == 138 and PlayerAuras.shown_bar(info, 0) == nil
+  end
+
   test "an ActionBarSet aura shows its bar to the holder and hides it when it ends" do
     # "c957 - charge retractor action bar" 44469: ActionBarShortcutSet 409 in the pet bar slot (1).
     {:ok, spell4} = BezgelorData.Store.get(:spells, 44_469)
@@ -126,16 +166,102 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     {set, id, unit}
   end
 
-  test "an absorb aura's removal says the shield is gone" do
-    {info, _, _} = PlayerAuras.apply(info(), @guid, aura(32823, 1, %{absorb: true}), 0)
-    {_info, _out, changes} = PlayerAuras.expire(info, @guid, 5_000)
-    assert changes.absorb_gone
+  test "weak absorb expiry or dispel leaves the stronger pool in either cast order" do
+    strong = aura(32_823, 1, %{absorb: 500})
+    weak = aura(32_823, 2, %{absorb: 200, caster_guid: @guid + 1, duration: 1_000})
+
+    for [first, second] <- [[strong, weak], [weak, strong]] do
+      {info, _, _} = PlayerAuras.apply(info(), @guid, first, 0)
+      {info, _, _} = PlayerAuras.apply(info, @guid, second, 100)
+      assert %{1 => _, 2 => _} = info.auras
+      assert %{effect_unique_id: 1} = PlayerResources.active_absorb(info, 100)
+      assert PlayerResources.absorb_left(info, 100) == 500
+
+      {expired, _, _} = PlayerAuras.expire(info, @guid, 1_100)
+      {dispelled, _, _} = PlayerAuras.remove(info, @guid, {:effect_unique_id, 2}, :dispelled)
+
+      for remaining <- [expired, dispelled] do
+        assert Map.keys(remaining.auras) == [1]
+        assert %{effect_unique_id: 1} = PlayerResources.active_absorb(remaining, 1_100)
+        assert PlayerResources.absorb_left(remaining, 1_100) == 500
+      end
+
+      {owner_dispelled, _, _} =
+        PlayerAuras.remove(info, @guid, {:effect_unique_id, 1}, :dispelled)
+
+      assert Map.keys(owner_dispelled.auras) == [2]
+
+      assert %{effect_unique_id: 2, amount: 200} =
+               PlayerResources.active_absorb(owner_dispelled, 100)
+    end
   end
 
-  test "a re-cast absorb replaces its aura without saying the shield is gone" do
-    {info, _, _} = PlayerAuras.apply(info(), @guid, aura(32823, 1, %{absorb: true}), 0)
-    {_info, _out, changes} = PlayerAuras.apply(info, @guid, aura(32823, 2, %{absorb: true}), 100)
-    refute Map.get(changes, :absorb_gone)
+  test "a recast rebinds its retained pool or replaces it if stronger" do
+    {info, _, _} = PlayerAuras.apply(info(), @guid, aura(32_823, 1, %{absorb: 500}), 0)
+    info = PlayerResources.consume_absorb(info, 80, 50)
+
+    weak = aura(32_823, 2, %{absorb: 100, duration: 7_000})
+    {weak_recast, _, _} = PlayerAuras.apply(info, @guid, weak, 100)
+    assert Map.keys(weak_recast.auras) == [2]
+    assert %{effect_unique_id: 2} = PlayerResources.active_absorb(weak_recast, 100)
+    assert PlayerResources.absorb_left(weak_recast, 4_999) == 420
+    assert PlayerResources.absorb_left(weak_recast, 5_000) == 0
+
+    {dispelled, _, _} = PlayerAuras.remove(weak_recast, @guid, {:effect_unique_id, 2}, :dispelled)
+    assert PlayerResources.absorb_left(dispelled, 100) == 0
+
+    strong = aura(32_823, 3, %{absorb: 600, duration: 6_000})
+    {strong_recast, _, _} = PlayerAuras.apply(weak_recast, @guid, strong, 200)
+    assert Map.keys(strong_recast.auras) == [3]
+    assert %{effect_unique_id: 3} = PlayerResources.active_absorb(strong_recast, 200)
+    assert PlayerResources.absorb_left(strong_recast, 6_199) == 600
+
+    {expired, _, _} = PlayerAuras.expire(strong_recast, @guid, 6_200)
+    assert PlayerResources.active_absorb(expired, 6_200) == nil
+    assert expired.auras == %{}
+  end
+
+  test "an expired owner yields to the survivor's unspent remainder before aura cleanup" do
+    weak = aura(32_823, 1, %{absorb: 500})
+    strong = aura(32_823, 2, %{absorb: 600, caster_guid: @guid + 1, duration: 1_000})
+
+    {info, _, _} = PlayerAuras.apply(info(), @guid, weak, 0)
+    info = PlayerResources.consume_absorb(info, 100, 50)
+    {info, _, _} = PlayerAuras.apply(info, @guid, strong, 100)
+    info = PlayerResources.consume_absorb(info, 250, 150)
+
+    assert %{effect_unique_id: 2, amount: 350} = PlayerResources.active_absorb(info, 1_099)
+    assert %{effect_unique_id: 1, amount: 400} = PlayerResources.active_absorb(info, 1_100)
+
+    # A hit can arrive before the zone processes the expired aura.
+    info = PlayerResources.consume_absorb(info, 100, 1_100)
+    {info, _, _} = PlayerAuras.expire(info, @guid, 1_100)
+    assert Map.keys(info.auras) == [1]
+    assert %{effect_unique_id: 1, amount: 300} = PlayerResources.active_absorb(info, 1_100)
+    assert PlayerResources.absorb_left(info, 5_000) == 0
+  end
+
+  test "successive strikes only see one absorb per surviving application" do
+    grants = [
+      aura(32_823, 1, %{absorb: 500}),
+      aura(32_823, 2, %{absorb: 400, cast_id: 1, effect_id: 2}),
+      aura(32_823, 3, %{absorb: 200, caster_guid: @guid + 1}),
+      aura(32_823, 4, %{absorb: 300, caster_guid: @guid + 1, cast_id: 3, effect_id: 2}),
+      aura(32_823, 5, %{absorb: 100, caster_guid: @guid + 2})
+    ]
+
+    info =
+      Enum.reduce(grants, info(), fn grant, info ->
+        {info, _, _} = PlayerAuras.apply(info, @guid, grant, 0)
+        info
+      end)
+
+    info = PlayerResources.consume_absorb(info, 250, 50)
+    assert PlayerResources.absorb_pools(info, 50) == [250, 300, 100]
+
+    info = PlayerResources.consume_absorb(info, 250, 100)
+    {info, _, _} = PlayerAuras.remove(info, @guid, {:effect_unique_id, 1}, :consumed)
+    assert PlayerResources.absorb_pools(info, 100) == [300, 100]
   end
 
   test "persistence: Spell Surge's buff goes below 25 Spell Power" do
@@ -221,6 +347,32 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     assert [] = Vital.decay(%{6 => 3.0}, PlayerProperties.base(4, 6), 4, 10_000, 1_000)
   end
 
+  for {resource, class, loss} <- [{"Volatility", 2, 10.0}, {"Psi", 3, 0.5}] do
+    test "#{resource} starts decaying 3 s after the later real gain or combat exit" do
+      {info, _} = PlayerResources.enter(info(unquote(class)), @guid)
+      cap = info.properties[10]
+      info = %{info | vitals: Map.put(info.vitals, 6, cap)}
+
+      for {events, due} <- [
+            {%{entered_at: -20_000, resource_gained_at: -5_000}, -2_000},
+            {%{entered_at: -20_000, left_combat_at: -5_000}, -2_000},
+            {%{entered_at: -20_000, resource_gained_at: -5_000, left_combat_at: -9_000}, -2_000},
+            {%{entered_at: -20_000, resource_gained_at: -9_000, left_combat_at: -5_000}, -2_000},
+            {%{entered_at: -5_000}, -2_000},
+            {%{entered_at: -20_000, resource_gained_at: 0}, 3_000}
+          ] do
+        info = Map.merge(info, events)
+        assert {^info, []} = PlayerResources.regen(info, @guid, false, 1_000, due - 1)
+        assert {^info, []} = PlayerResources.regen(info, @guid, true, 1_000, due)
+
+        assert {%{vitals: %{6 => remaining}}, [{:to_all, :server_entity_stat_update_float, _}]} =
+                 PlayerResources.regen(info, @guid, false, 1_000, due)
+
+        assert remaining == cap - unquote(loss)
+      end
+    end
+  end
+
   describe "Kinetic Energy drain" do
     # The last gain `ago` ms back; `regen` runs on the zone's clock.
     defp warrior(energy, ago, extra \\ %{}) do
@@ -237,6 +389,47 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
       assert after_regen(warrior(500.0, 1_000), true) == 500.0
       assert after_regen(warrior(500.0, 1_500), true) == 470.0
       assert after_regen(warrior(900.0, 1_500), false) == 860.0
+    end
+
+    test "only an actual Kinetic Energy gain restarts the drain clock" do
+      {info, _} = PlayerResources.enter(info(), @guid)
+      cap = info.properties[10]
+      dash = Vital.dash()
+      {info, _} = PlayerResources.modify_vital(info, @guid, 6, cap, nil)
+      assert info.vitals[6] == cap
+
+      # Backdate the real gain so an accidental refresh cannot share its timestamp.
+      gain_at = info.kinetic_gain_at - 1_500
+      due = gain_at + 1_500
+      info = %{info | kinetic_gain_at: gain_at}
+      assert {^info, []} = PlayerResources.modify_vital(info, @guid, 6, 1, nil)
+
+      {info, _} = PlayerResources.modify_vital(info, @guid, dash, -100, nil)
+      {refilled, _} = PlayerResources.modify_vital(info, @guid, dash, 50, nil)
+      assert refilled.vitals[dash] > info.vitals[dash]
+      assert refilled.kinetic_gain_at == gain_at
+
+      {fighting, _} = PlayerResources.regen(refilled, @guid, true, 1_000, due)
+      assert fighting.vitals[6] == cap - 40
+      assert fighting.kinetic_drain_at == due
+
+      # A recent combat exit does not postpone the same first drain.
+      exited = Map.put(refilled, :left_combat_at, due - 1)
+      {exited, _} = PlayerResources.regen(exited, @guid, false, 1_000, due)
+      assert exited.vitals[6] == fighting.vitals[6]
+      assert exited.kinetic_gain_at == gain_at
+
+      # A partly clamped refill still increases the balance and starts a new grace period.
+      {rebuilt, _} = PlayerResources.modify_vital(fighting, @guid, 6, 50, nil)
+      assert rebuilt.vitals[6] == cap
+      assert rebuilt.kinetic_gain_at >= due
+      refute Map.has_key?(rebuilt, :kinetic_drain_at)
+
+      due_again = rebuilt.kinetic_gain_at + 1_500
+      {waiting, _} = PlayerResources.regen(rebuilt, @guid, true, 1_000, due_again - 1)
+      assert waiting.vitals[6] == cap
+      {drained, _} = PlayerResources.regen(waiting, @guid, true, 1_000, due_again)
+      assert drained.vitals[6] == cap - 40
     end
 
     test "not under Overdrive (42908), and the Energy Decay AMPs' property 117 scales it" do

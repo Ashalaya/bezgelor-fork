@@ -3,7 +3,7 @@ defmodule BezgelorPortalWeb.Admin.TeleportersLive do
   Admin LiveView for the Eldan Teleporters (`BezgelorWorld.Teleporters`): every pad the server knows, in and out of
   the Exo-Labs and the other doors, with the rule that found it, its provenance and basis, the quests that point at
   it, and the `/c teleport coordinates` command that takes a GM to it. Read-only: the pairs are generated data
-  (`tools/teleporters/generate.py`); `config :bezgelor_world, :teleporters, false` turns them all off.
+  (`tools/teleporters/generate.py`).
   """
   use BezgelorPortalWeb, :live_view
 
@@ -84,7 +84,7 @@ defmodule BezgelorPortalWeb.Admin.TeleportersLive do
                 </td>
                 <td>{p.world_id}</td>
                 <td>{at(p.position)}</td>
-                <td>{at(p.to.position)}</td>
+                <td>{if p.to, do: at(p.to.position), else: "instance exit (saved return)"}</td>
                 <td>
                   <span class="badge badge-sm">{p.rule}</span>
                   <span class={["badge badge-sm", p.provenance == "guess" && "badge-warning"]}>{p.provenance}</span>

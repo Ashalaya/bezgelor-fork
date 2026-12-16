@@ -17,13 +17,15 @@ description, and this script collects them when the release is built:
 
 `Section` is new, improved, fixed or known_issues. `Group` is Everyone, a class, Quests, World or Website (or
 another heading of up to 40 characters). `Text` is one plain sentence of up to 240 characters. `Credit` is optional.
+When it is missing it is worked out: "Reported by players" if an issue the pull request names has the
+player-report label, "Community contribution" if its author or one of its commits' authors is not the owner.
 A change players do not see (a test, a refactor) says `## Release note` followed by `None`. A section inside a
 fenced code block (an example of the format) is not read.
 
 A merged pull request on the milestone with neither form is an error, so none is forgotten. The text is checked
 the way the server checks it (BezgelorWorld.BugReport.ReleaseNotes.Parser): no markup, issue ids, commit
 hashes or names we do not publish. Within a section the groups come in the order the notes page uses: Everyone,
-the classes, Quests, World, Website, then any other, and a pull request keeps its number order inside a group.
+the classes, Paths, Quests, Instances, World, Tradeskills, Website, then any other, and a pull request keeps its number order inside a group.
 
 Without --write the entry is printed as JSON. With --write it is put at the top of the notes file; then run
 `python3 -I tools/release_notes.py` and commit both. Standard library and the `gh` command only.
@@ -39,6 +41,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "apps", "bezgelor_world", "priv", "release_notes.json")
 REPO = "jrimmer/bezgelor"
+OWNER = "jrimmer"
+PLAYER_LABEL = "player-report"
 
 SECTIONS = ("new", "improved", "fixed", "known_issues")
 CLASSES = ("Engineer", "Esper", "Medic", "Spellslinger", "Stalker", "Warrior")
@@ -48,7 +52,8 @@ MAX_GROUP = 40
 
 HEADING = re.compile(r"^#{1,6}\s*release note\s*$", re.IGNORECASE)
 ANY_HEADING = re.compile(r"^#{1,6}\s")
-FIELD = re.compile(r"^(section|group|text|credit)\s*:\s*(.*)$", re.IGNORECASE)
+# A field line may be a list item ("- Section: Fixed") or have its name in bold ("**Section:** fixed").
+FIELD = re.compile(r"^(?:[-*+]\s+)?\**(section|group|text|credit)\s*:\**\s*(.*)$", re.IGNORECASE)
 FENCE = re.compile(r"^(```|~~~)")
 
 
@@ -114,6 +119,8 @@ def parse_body(body, where="pull request"):
         if m:
             fields[m.group(1).lower()] = m.group(2).strip()
     section = fields.get("section", "").lower()
+    if section == "none":
+        return "none"
     if section not in SECTIONS:
         raise NoteError(f"{where}: Section must be one of {', '.join(SECTIONS)} (got {section!r})")
     group = fields.get("group")
@@ -126,7 +133,14 @@ def parse_body(body, where="pull request"):
     credit = fields.get("credit") or None
     if credit:
         check_text(credit, f"{where} credit")
+    if group in PATHS:
+        group = "Paths"  # one Paths heading, not one per path
     return {"section": section, "group": group, "text": text, "credit": credit}
+
+
+PATHS = ("Explorer", "Scientist", "Settler", "Soldier")
+# Everyone, the classes, then Paths (a path's own name files under it), the content areas and the website.
+AREA_ORDER = ("Paths", "Quests", "Instances", "World", "Tradeskills", "Website")
 
 
 def group_rank(group):
@@ -134,9 +148,29 @@ def group_rank(group):
         return (0, "")
     if group in CLASSES:
         return (1, group)
-    if group in FIXED_GROUPS:
-        return (1 + FIXED_GROUPS.index(group), "")
+    if group in PATHS:
+        group = "Paths"
+    if group in AREA_ORDER:
+        return (2 + AREA_ORDER.index(group), "")
     return (9, group)
+
+
+def derive_credit(pr, explicit, owner=OWNER):
+    """The credit of an item: the one the pull request wrote, else one worked out from the pull request.
+
+    "Reported by players" when an issue it names carries the player-report label (`player_reported`);
+    "Community contribution" when its author, or the author of any of its commits, is not the owner.
+    """
+    if explicit:
+        return explicit
+    people = {a for a in [pr.get("author"), *(pr.get("authors") or [])] if a}
+    community = any(a != owner and not a.endswith("[bot]") for a in people)
+    players = bool(pr.get("player_reported"))
+    if players and community:
+        return "Reported by players, community contribution"
+    if players:
+        return "Reported by players"
+    return "Community contribution" if community else None
 
 
 def build_entry(prs, version, title, date):
@@ -155,6 +189,7 @@ def build_entry(prs, version, title, date):
         elif note == "none":
             skipped.append(pr["number"])
         else:
+            note = {**note, "credit": derive_credit(pr, note["credit"])}
             items[note["section"]].append((pr["number"], note))
     entry = {"version": version, "date": date, "title": title}
     for key in SECTIONS:
@@ -170,14 +205,42 @@ def build_entry(prs, version, title, date):
     return entry, skipped, errors
 
 
+def issue_labels(number, cache={}):
+    """The labels of an issue (or pull request) number, from GitHub; empty when it cannot be read."""
+    if number not in cache:
+        r = subprocess.run(["gh", "api", f"repos/{REPO}/issues/{number}", "--jq", "[.labels[].name]"],
+                           capture_output=True, text=True)
+        try:
+            cache[number] = json.loads(r.stdout) if r.returncode == 0 else []
+        except ValueError:
+            cache[number] = []
+    return cache[number]
+
+
+def commit_authors(number):
+    """The GitHub logins of the authors of a pull request's commits (one call per pull request: a list call with
+    the commits of a hundred pull requests is more than GraphQL allows)."""
+    r = subprocess.run(["gh", "api", "--paginate", f"repos/{REPO}/pulls/{number}/commits", "--jq", ".[].author.login // empty"],
+                       capture_output=True, text=True)
+    return sorted(set(r.stdout.split())) if r.returncode == 0 else []
+
+
 def fetch(milestone, include_open):
     state = "open" if include_open else "merged"
     out = subprocess.run(
         ["gh", "pr", "list", "-R", REPO, "--state", state, "--search", f'milestone:"{milestone}"',
-         "--json", "number,title,body", "--limit", "1000"],
+         "--json", "number,title,body,author,closingIssuesReferences", "--limit", "1000"],
         check=True, capture_output=True, text=True,
     ).stdout
-    return json.loads(out)
+    prs = json.loads(out)
+    for p in prs:
+        p["author"] = (p.get("author") or {}).get("login")
+        p["authors"] = commit_authors(p["number"])
+        refs = {int(n) for n in re.findall(r"#(\d{2,5})\b", p.get("body") or "")}
+        refs |= {i["number"] for i in p.pop("closingIssuesReferences", []) or []}
+        refs.discard(p["number"])
+        p["player_reported"] = any(PLAYER_LABEL in issue_labels(n) for n in sorted(refs))
+    return prs
 
 
 def write_entry(entry, path=SOURCE):

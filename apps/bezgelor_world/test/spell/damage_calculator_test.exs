@@ -1,7 +1,9 @@
 defmodule BezgelorWorld.Spell.DamageCalculatorTest do
   use ExUnit.Case, async: true
 
-  alias BezgelorWorld.Spell.DamageCalculator
+  alias BezgelorData.Store
+  alias BezgelorWorld.Spell.{Caster, DamageCalculator}
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   # Kick's damage effect (Spell4Effects 140383): multiplier 1.0 (dataBits00 =
   # 1.0f), AssaultPower x 0.0656 + SupportPower x 0.0656 + PerLevel x 4.16.
@@ -31,6 +33,15 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     end
   end
 
+  defp hit_damage(attacker, victim, effect, opts \\ []) do
+    opts = Keyword.put(opts, :random, fixed())
+
+    assert {:hit, %{adjusted_damage: amount}} =
+             DamageCalculator.calculate(attacker, victim, effect, opts)
+
+    amount
+  end
+
   test "base damage follows the effect's parameters" do
     # round(0 AP + 0 SP) + (0 + 3 x 4.16) x 1.0 = 12.48 -> 12
     assert DamageCalculator.base_damage(@player, @mob, @kick_damage) == 12
@@ -55,6 +66,53 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
              glance_amount: 0,
              target_vulnerable: false
            }
+  end
+
+  test "Vigor adds rating and base, then scales damage by the attacker's current health" do
+    effect = %{@kick_damage | parameterValue02: 20.0}
+    # At level 50, GameFormula 1244 gives 17.5 points for this rating, plus 7.5 from BaseVigor.
+    attacker = %{@player | level: 50, properties: %{57 => 6_250, 196 => 0.075}}
+    opts = [random: fixed()]
+
+    for {health, expected} <- [{300, 1_250}, {150, 1_125}, {0, 1_000}] do
+      assert {:hit, %{raw_damage: 1_000, adjusted_damage: ^expected}} =
+               DamageCalculator.calculate(%{attacker | health: health}, @mob, effect, opts)
+    end
+
+    assert {:hit, %{adjusted_damage: 1_000}} =
+             DamageCalculator.calculate(%{attacker | properties: %{}}, @mob, effect, opts)
+
+    assert {:hit, %{adjusted_damage: 1_000}} =
+             DamageCalculator.calculate(%{attacker | max_health: 0}, @mob, effect, opts)
+  end
+
+  test "Vigor scales the extra hit and periodic damage without scaling heals or exact damage" do
+    effect = %{@kick_damage | parameterValue02: 20.0}
+
+    attacker = %{
+      @player
+      | level: 50,
+        health: 150,
+        properties: %{196 => 0.2, 154 => 1.0, 112 => 0.5}
+    }
+
+    opts = [random: fixed()]
+
+    assert {:hit, %{adjusted_damage: 1_100, multi_hit: %{raw_scaled_damage: 550}}} =
+             DamageCalculator.calculate(attacker, @mob, effect, opts)
+
+    periodic_opts = Keyword.put(opts, :periodic, true)
+
+    assert {:hit, %{adjusted_damage: 1_100} = tick} =
+             DamageCalculator.calculate(attacker, @mob, effect, periodic_opts)
+
+    refute Map.has_key?(tick, :multi_hit)
+
+    assert {:hit, %{adjusted_damage: 250}} =
+             DamageCalculator.calculate(attacker, @mob, effect, exact: true, share: 0.25)
+
+    heal = %{effect | effectType: 10, damageType: 4}
+    assert %{adjusted_damage: 1_000} = DamageCalculator.heal(attacker, @mob, heal, opts)
   end
 
   test "the victim's Damage Taken Multiplier (159-161) changes a hit of its own damage type only" do
@@ -98,6 +156,182 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     assert d.adjusted_damage == round(base * 0.25)
   end
 
+  test "a share of the target's health whose row pierces all armor is not mitigated" do
+    # Bomb-O-Tron (Spell4 76342): 75% of the target's maximum health, armor pierce 1.0 (dataBits04).
+    share = %{
+      id: 1,
+      spellId: 76_342,
+      targetFlags: 4,
+      effectType: 8,
+      damageType: 1,
+      dataBits00: 1_065_353_216,
+      dataBits04: 1_065_353_216,
+      parameterType00: 7,
+      parameterValue00: 0.75
+    }
+
+    armored = %{@mob | max_health: 4_000, health: 4_000, properties: %{42 => 300.0}}
+    assert DamageCalculator.health_share?(share)
+    refute DamageCalculator.health_share?(@kick_damage)
+
+    {:hit, d} = DamageCalculator.calculate(@player, armored, share, random: fixed())
+    assert d.adjusted_damage == 3_000
+
+    # Kick on the same victim is still mitigated.
+    attacker = %{@player | properties: %{35 => 10_000.0}}
+    base = DamageCalculator.base_damage(attacker, armored, @kick_damage)
+    {:hit, kick} = DamageCalculator.calculate(attacker, armored, @kick_damage, random: fixed())
+    assert kick.adjusted_damage == round(base * 0.6)
+  end
+
+  test "a share of the target's health with no armor pierce of its own is mitigated" do
+    # Super-Invulnotron's Explosion (Spell4 77139): 50% of the target's maximum health, no dataBits04.
+    # Retail: 1,116 + 371 shield on a level 10 character with 4,730 health and 35.84% mitigation.
+    blast = %{id: 1, spellId: 77_139, targetFlags: 4, effectType: 8, damageType: 2, dataBits00: 1_065_353_216, parameterType00: 7, parameterValue00: 0.5}
+    armored = %{@mob | max_health: 4_000, health: 4_000, properties: %{42 => 300.0}}
+    mitigated = DamageCalculator.mitigation(armored, 2)
+
+    assert DamageCalculator.row_pierce(blast) == 0.0
+    assert mitigated > 0.0
+    {:hit, d} = DamageCalculator.calculate(@player, armored, blast, random: fixed())
+    assert d.adjusted_damage == round(2_000 * (1 - mitigated))
+
+    # Half the row's pierce leaves half the mitigation.
+    half = Map.put(blast, :dataBits04, 1_056_964_608)
+    assert DamageCalculator.row_pierce(half) == 0.5
+    {:hit, d} = DamageCalculator.calculate(@player, armored, half, random: fixed())
+    assert d.adjusted_damage == round(2_000 * (1 - mitigated * 0.5))
+  end
+
+  test "a row that mixes a share of health with stat parameters is an ordinary hit" do
+    # Aethros's Tempest (Spell4 39682): 80% of maximum health plus 2.0 assault power.
+    mixed = %{id: 1, spellId: 39_682, targetFlags: 4, effectType: 8, damageType: 3, dataBits00: 1_065_353_216, parameterType00: 7, parameterValue00: 0.8, parameterType01: 12, parameterValue01: 2.0}
+    refute DamageCalculator.health_share?(mixed)
+  end
+
+  test "a share of the target's health does not crit" do
+    # Flameling Detonate (Spell4 76781): 25% of the target's maximum health.
+    share = %{id: 1, spellId: 76_781, targetFlags: 4, effectType: 8, damageType: 3, dataBits00: 1_065_353_216, parameterType00: 7, parameterValue00: 0.25}
+    critter = %{@player | properties: %{102 => 0.5, 35 => 10_000.0}}
+    victim = %{@mob | max_health: 4_000, health: 4_000}
+
+    assert {:hit, %{combat_result: result, adjusted_damage: 1_000}} =
+             DamageCalculator.calculate(critter, victim, share, random: fixed(100, 1))
+
+    refute result == 1
+  end
+
+  test "both Breaching Strikes hits bypass 20% of known armor" do
+    attacker = %{@player | level: 50, properties: %{35 => 10_000.0}}
+    unarmored = %{@mob | level: 50}
+    armored = put_in(unarmored.properties[42], 6_000.0)
+    mitigation = DamageCalculator.mitigation(armored, 1)
+    assert_in_delta mitigation, 0.364, 0.001
+
+    # The two base-rank children each advertise 20%, not one bonus on the parent.
+    for id <- [177_393, 96_242] do
+      assert {:ok, %{damageType: 1, dataBits04: 1_045_220_557} = effect} =
+               Store.get(:spell4_effects, id)
+
+      without_pierce = %{effect | dataBits04: 0}
+      base = hit_damage(attacker, unarmored, without_pierce)
+      assert base > 0
+      assert hit_damage(attacker, unarmored, effect) == base
+      assert hit_damage(attacker, armored, without_pierce) == round(base * (1 - mitigation))
+      assert hit_damage(attacker, armored, effect) == round(base * (1 - mitigation * 0.8))
+
+      # The existing Armor Pierce base (122) stacks additively, capped at 100%.
+      piercing = put_in(attacker.properties[122], 0.25)
+      assert hit_damage(piercing, armored, effect) == round(base * (1 - mitigation * 0.55))
+      assert hit_damage(put_in(attacker.properties[122], 0.9), armored, effect) == base
+    end
+  end
+
+  test "the Warrior gadget Bellow bypasses its documented 50% of armor" do
+    assert {:ok, %{damageType: 1, dataBits04: 1_056_964_608} = effect} =
+             Store.get(:spell4_effects, 124_416)
+
+    armored = %{@mob | properties: %{42 => 300.0}}
+    mitigation = DamageCalculator.mitigation(armored, 1)
+    base = hit_damage(@player, @mob, effect)
+    assert base > 0
+
+    assert hit_damage(@player, armored, %{effect | dataBits04: 0}) ==
+             round(base * (1 - mitigation))
+
+    assert hit_damage(@player, armored, effect) == round(base * (1 - mitigation * 0.5))
+  end
+
+  test "an unverified 1.0 damage row does not bypass armor" do
+    # Effect 6512 (spell 161) has a nonzero damage base and an unconfirmed 1.0 field. It is not a share of
+    # the target's health: such a row pierces as much armor as its row says (Protogames Academy, PR #1590),
+    # which the Loftite Railgun's 45735 (a 100% health share) used here before now does.
+    assert {:ok, %{damageType: 1, dataBits04: 1_065_353_216} = effect} =
+             Store.get(:spell4_effects, 6_512)
+
+    refute DamageCalculator.health_share?(effect)
+
+    armored = %{@mob | properties: %{42 => 300.0}}
+    armor_hit = hit_damage(@player, armored, effect)
+    assert armor_hit == hit_damage(@player, armored, %{effect | dataBits04: 0})
+    assert armor_hit < hit_damage(@player, @mob, effect)
+  end
+
+  test "the documented 100% Stalker rune bypasses armor even on a periodic tick" do
+    assert {:ok, %{damageType: 1, dataBits04: 1_065_353_216} = effect} =
+             Store.get(:spell4_effects, 228_151)
+
+    attacker = %{@player | properties: %{35 => 10_000.0}}
+    armored = %{@mob | properties: %{42 => 300.0}}
+    opts = [periodic: true]
+    base = hit_damage(attacker, @mob, effect, opts)
+    assert hit_damage(attacker, armored, effect, opts) == base
+    assert hit_damage(attacker, armored, %{effect | dataBits04: 0}, opts) < base
+  end
+
+  test "attack category and damage school select separate outgoing multipliers" do
+    attacker = %{@player | level: 50, properties: %{0 => 100.0, 35 => 10_000.0}}
+    modifiers = %{138 => 1.5, 139 => 1.75, 140 => 2.0, 141 => 1.25, 142 => 1.125, 143 => 1.375}
+    empowered = %{attacker | properties: Map.merge(attacker.properties, modifiers)}
+
+    # Relentless Strikes, Pulse Blast, Gamma Rays, Charged Shot C1, Quick Draw,
+    # Concentrated Blade and an unarmed auto-attack.
+    for {id, damage_type, category_factor, school_factor} <- [
+          {177_056, 1, 1.5, 1.25},
+          {79_090, 1, 1.75, 1.25},
+          {69_127, 2, 1.75, 1.125},
+          {83_529, 3, 1.75, 1.375},
+          {99_526, 1, 2.0, 1.25},
+          {103_005, 3, 2.0, 1.375},
+          {12_570, 1, 1.0, 1.25}
+        ] do
+      assert {:ok, %{damageType: ^damage_type} = effect} = Store.get(:spell4_effects, id)
+      base = DamageCalculator.base_value(attacker, @mob, effect)
+      assert base > 0
+      assert hit_damage(empowered, @mob, effect) == trunc(base * school_factor * category_factor)
+    end
+  end
+
+  test "Smackdown's main proxy uses Melee instead of Spell only under its own root" do
+    assert {:ok, %{id: root}} = Store.get_spell4_for_tier(37_482, 1)
+    effect = Enum.find(Store.get_spell4_effects(29_541), &(&1.effectType == 8))
+    attacker = %{@player | properties: %{35 => 10_000.0, 138 => 1.5, 140 => 2.0}}
+    base = DamageCalculator.base_value(attacker, @mob, effect)
+    assert base > 0
+    assert hit_damage(attacker, @mob, effect, root_spell4_id: root) == trunc(base * 1.5)
+    assert hit_damage(attacker, @mob, effect) == trunc(base * 2.0)
+  end
+
+  test "a Spell-category type-zero hit does not apply property 140 twice" do
+    assert {:ok, effect} = Store.get(:spell4_effects, 99_526)
+    type_zero = %{effect | damageType: 0}
+    attacker = %{@player | properties: %{35 => 10_000.0}}
+    empowered = put_in(attacker.properties[140], 1.5)
+    base = DamageCalculator.base_value(attacker, @mob, type_zero)
+    assert base > 0
+    assert hit_damage(empowered, @mob, type_zero) == trunc(base * 1.5)
+  end
+
   test "deflect" do
     dodgy = %{@mob | properties: %{101 => 0.5}}
 
@@ -121,6 +355,75 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     {:hit, d} = DamageCalculator.calculate(@player, shielded, @kick_damage, random: fixed())
     assert d.shield_absorb_amount == 5
     assert d.adjusted_damage == 7
+  end
+
+  test "a delayed roll spends only the impact shield and absorb before reporting damage" do
+    caster =
+      Map.merge(@player, %{
+        guid: 1,
+        type: :player,
+        pvp_team: 0,
+        pvp_active: true,
+        properties: %{48 => 120}
+      })
+
+    target = Map.merge(@mob, %{guid: 2, type: :player, shield: 100, properties: %{175 => 1.0}})
+    effect = %{@kick_damage | parameterValue02: 100.0}
+
+    assert {:hit, %{adjusted_damage: 300, shield_absorb_amount: 0} = roll} =
+             DamageCalculator.calculate(caster, target, effect,
+               random: fixed(),
+               defer_shield: true
+             )
+
+    hit = %{
+      roll: roll,
+      caster: caster,
+      effect: effect,
+      spell4: %{id: effect.spellId},
+      source: %{spell4_id: effect.spellId, root_spell4_id: 0},
+      announce_cast_id: 17
+    }
+
+    # The launch shield is gone for the first hit. For the second, the live
+    # shield takes 25% and PvP scaling affects the remainder, not its debit.
+    for {live_shield, share, team, absorb, shield_used, dealt} <- [
+          {0, 1.0, nil, 200, 0, 100},
+          {200, 0.25, 1, 80, 75, 190}
+        ] do
+      target =
+        Map.merge(target, %{
+          shield: live_shield,
+          properties: %{175 => share},
+          absorb: absorb,
+          pvp_team: team,
+          pvp_active: true
+        })
+
+      actions = Caster.resolve_hit(target, hit)
+
+      assert [{:to_all, :server_spell_effect_result_announce, packet}] =
+               Enum.filter(
+                 actions,
+                 &match?({:to_all, :server_spell_effect_result_announce, _}, &1)
+               )
+
+      assert %{
+               results: [
+                 %{
+                   adjusted_damage: ^dealt,
+                   shield_absorb_amount: ^shield_used,
+                   absorbed_amount: ^absorb
+                 }
+               ]
+             } = SpellPacketDecode.effect_result_announce(packet)
+
+      assert {:consume_absorb, 2, absorb} in actions
+      assert {:damage, 2, dealt, hit.source} in actions
+
+      assert for({:consume_shield, 2, amount} <- actions, do: amount) ==
+               if(shield_used > 0, do: [shield_used], else: [])
+    end
   end
 
   test "effects without a damage multiplier deal only their stat damage" do

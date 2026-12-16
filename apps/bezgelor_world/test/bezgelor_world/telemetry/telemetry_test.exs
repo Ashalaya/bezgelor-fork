@@ -543,10 +543,13 @@ defmodule BezgelorWorld.TelemetryTest do
     end
 
     test "check_now/0 raises once per episode, logs a warning and clears" do
+      # Alerts raised by earlier tests stay active until the next check; clear their sources,
+      # then let a check retire them, so this test starts from none.
       Store.reset()
       BezgelorDb.WriteBehind.Stats.reset()
-      before = length(Alerts.active())
-      assert before == 0
+      BezgelorWorld.Telemetry.Abuse.reset()
+      Alerts.check_now()
+      assert [] = Alerts.active()
 
       for _ <- 1..30 do
         :telemetry.execute(

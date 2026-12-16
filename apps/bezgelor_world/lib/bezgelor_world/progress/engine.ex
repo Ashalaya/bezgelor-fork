@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Progress.Engine do
   }
 
   alias BezgelorWorld.Lore.Events, as: LoreEvents
-  alias BezgelorWorld.Progress.{Achievements, Reputation, ScriptedAwards, Targets, Titles}
+  alias BezgelorWorld.Progress.{Achievements, Reputation, ReputationOverrides, ScriptedAwards, Targets, Titles}
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
 
   @type t :: %{
@@ -105,9 +105,13 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:path_changed, path}, _now),
     do: {put_character(state, :active_path, path), [], []}
 
-  # the tradeskill tiers (`%{tradeskill_id => tier}`) Prerequisite type 19 reads
-  defp core_event(state, {:tradeskill_tiers, tiers}, _now),
-    do: {put_character(state, :tradeskills, tiers), [], []}
+  # The tradeskill tiers (`%{tradeskill_id => tier}`) Prerequisite type 19 reads. Every tier up to
+  # the one reached also counts for its tier achievement (type 37, value 1, so a repeat changes
+  # nothing): Cooking is given, not learned ("Cooking", 2708, TradeskillTier 65), and a character
+  # that learned a tradeskill before tiers were counted is credited when the tiers are next sent
+  # (tracker start, BezgelorWorld.Progress.start_tracker/2).
+  defp core_event(state, {:tradeskill_tiers, tiers} = event, now),
+    do: count(put_character(state, :tradeskills, tiers), event, now)
 
   defp core_event(state, {:kill, creature_id, creature_faction} = event, now) do
     {state, effects, follow_ups} = count(state, event, now)
@@ -119,7 +123,31 @@ defmodule BezgelorWorld.Progress.Engine do
 
     awards = for id <- ScriptedAwards.for_kill(creature_id), do: {:scripted_grant, id}
 
-    {state, effects, follow_ups ++ gains ++ awards}
+    standings =
+      for {faction, amount} <- ReputationOverrides.for_kill(creature_id),
+          do: {:reputation_override, faction, amount}
+
+    {state, effects, follow_ups ++ gains ++ awards ++ standings}
+  end
+
+  # A standing with a faction the reputation window does not track (`ReputationOverrides`): kept as
+  # the character's reputation with it, and told to the client by the zone (ServerReputationOverrideAdd,
+  # through `{:zone_reputation, ...}`). Set once: a standing the character holds stays as it is.
+  # Each kill shows the faction's story panel, if it has one (the Skeech "cautiously avoiding you").
+  defp core_event(state, {:reputation_override, faction, amount}, _now) do
+    panel = for p <- [ReputationOverrides.panel(faction)], p != nil, do: {:send, p}
+
+    if Map.has_key?(state.reputation, faction) do
+      {state, panel, []}
+    else
+      {%{state | reputation: Map.put(state.reputation, faction, amount)},
+       [
+         {:save_reputation, faction, amount},
+         {:zone_reputation, faction, amount},
+         {:log, :info,
+          "[Reputation] #{state.name}: standing #{amount} with #{Reputation.name(faction)} (#{faction}), an override"}
+       ] ++ panel, []}
+    end
   end
 
   defp core_event(state, {:quest_complete, quest_id} = event, now) do
@@ -203,21 +231,30 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:reputation_gain, faction, amount, source, opts}, _now),
     do: reputation_gain(state, faction, amount, source, opts)
 
+  # Achievements made of achievements (type 7) for a character that completed the parts
+  # before the rule existed: every completed one is counted once (idempotent).
+  defp core_event(state, {:achievement_sync}, now) do
+    probes =
+      for id <- Achievements.completed_ids(state.achievements), do: {:achievement, id, 0, 1}
+
+    count_probes(state, probes, now)
+  end
+
   defp core_event(state, event, now), do: count(state, event, now)
 
   # The achievement criteria an event feeds.
   defp count(state, event, now) do
-    case probes(event) do
-      [] ->
-        {state, [], []}
+    count_probes(state, probes(event), now)
+  end
 
-      probes ->
-        {achievements, changes} =
-          Achievements.apply_probes(state.achievements, probes, meets_fun(state), now)
+  defp count_probes(state, [], _now), do: {state, [], []}
 
-        state = %{state | achievements: achievements}
-        achieved(state, changes)
-    end
+  defp count_probes(state, probes, now) do
+    {achievements, changes} =
+      Achievements.apply_probes(state.achievements, probes, meets_fun(state), now)
+
+    state = %{state | achievements: achievements}
+    achieved(state, changes)
   end
 
   # Persist and send the changed rows; reward each completion.
@@ -235,13 +272,11 @@ defmodule BezgelorWorld.Progress.Engine do
         ])
       )
 
-    effects = [
-      {:save_achievements, rows},
-      {:send,
-       %ServerAchievementUpdate{
-         achievements: Enum.map(changes, &Achievements.client_entry(&1.id, &1.row))
-       }}
-    ]
+    # The client adds a completed row's points each time it is sent one, so a row that was
+    # complete before this change (a GM or portal edit of its counter) is saved, not sent (#2211).
+    told = for c <- changes, c.completed? or c.row.completed_at == nil, do: Achievements.client_entry(c.id, c.row)
+    sends = if told == [], do: [], else: [{:send, %ServerAchievementUpdate{achievements: told}}]
+    effects = [{:save_achievements, rows} | sends]
 
     Enum.reduce(changes, {state, effects, []}, fn
       %{completed?: false}, acc ->
@@ -397,7 +432,21 @@ defmodule BezgelorWorld.Progress.Engine do
   # tradeskills: items crafted (objectId = Item2), a TradeskillTier reached
   def probes({:craft, item_id, count}), do: [{:craft_item, item_id, 0, count}]
   def probes({:item_acquired, item_id}), do: [{:item_acquired, item_id, 0, 1}]
+  # an item used up (ItemConsume, type 80): objectId = Item2
+  def probes({:item_consumed, item_id}), do: [{:item_consume, item_id, 0, 1}]
+  # an achievement completed counts for the achievements that list it (type 7)
+  def probes({:achievement_completed, id}), do: [{:achievement, id, 0, 1}]
   def probes({:tradeskill_tier, tier_id}), do: [{:tradeskill_tier, tier_id, 0, 1}]
+
+  # every tier up to the one reached (learning is tier 1); a repeat refresh is a no-op, since a
+  # completed achievement takes no more progress
+  def probes({:tradeskill_tiers, tiers}) do
+    for {tradeskill_id, reached} <- tiers,
+        tier <- BezgelorData.Tradeskills.tiers(tradeskill_id),
+        tier.tier >= 1 and tier.tier <= reached,
+        do: {:tradeskill_tier, tier.id, 0, 1}
+  end
+
   def probes({:schematic_learned, schematic_id}), do: [{:schematic_learned, schematic_id, 0, 1}]
 
   # an item salvaged: counted by its own id (77) and under every objective

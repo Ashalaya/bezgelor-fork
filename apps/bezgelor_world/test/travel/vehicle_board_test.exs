@@ -703,6 +703,34 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
       travel = Enum.find(info.objectives, &(&1.id == 16_393))
       assert ObjectiveRules.at_location?(travel, 51, destination.position)
     end
+
+    # Reports 1009, 1101, 1175, 1742: the dealer talked to (12987 done), "Travel to Sylvan Glade"
+    # (16393) at 0/1, and no ride. Through the normal path: board the Kurg, ride to the end.
+    test "after the dealer's talk, boarding the Kurg rides to Sylvan Glade and does 16393",
+         %{zone: zone} do
+      id = 77_000 + System.unique_integer([:positive])
+      MemoryStore.reset(id)
+      on_exit(fn -> MemoryStore.reset(id) end)
+      MemoryStore.save_quest(id, %{id: 7006, state: 1, flags: 2, objectives: [1, 0], reset: nil})
+
+      [kurg] = creatures_of(zone, @kurg, @kurg_at, 1.0)
+      guid = enter_near(zone, id, @kurg_at)
+      collect_packets(300)
+
+      Instance.board_vehicle(zone, guid, kurg.entity.guid, 3, 0)
+      assert_receive {:connection_message, {:vehicle_route, flight}}, 1_000
+      assert %{splines: [%{spline_id: 10_473}], vehicle: %{creature_id: @kurg}} = flight
+
+      {_packets, state} = TaxiFlight.start(connection_state(zone, guid), flight)
+      state = Enum.reduce_while(1..10, state, fn _, state -> fly_on(state) end)
+      refute Map.has_key?(state.session_data, :taxi_flight)
+
+      {:ok, rider} = Instance.get_entity(zone, guid)
+      assert rider.position == flight.destination.position
+
+      assert eventually(fn -> objectives(id, 7006) == [1, 1] end, 2_000),
+             inspect(objectives(id, 7006))
+    end
   end
 
   describe "at Woodhaven: the Greenbough Guardian has no route" do

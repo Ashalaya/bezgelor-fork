@@ -10,6 +10,8 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  import BezgelorWorld.CombatCase, only: [ahead: 3, cast: 4]
+
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Script.{Encounter, Registry}
@@ -302,6 +304,53 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       drain_packets()
     end
 
+    for {name, spell} <- [{"Atomic Surge", 32_351}, {"Plasma Blast", 32_342}] do
+      test "Kuralak refuses #{name}'s control without rejecting its damage" do
+        zone = raid_zone()
+        boss = unit(zone, @kuralak, @kuralak_at)
+        hold_timers(zone, script_id(zone, Kuralak, boss))
+        leader = join(zone, ahead(@kuralak_at, 0.0, 4.0))
+        off_tank = join(zone, ahead(@kuralak_at, :math.pi(), 4.0), 7_702)
+
+        # Eliminate a random deflect of the damage row without touching the encounter's control immunity.
+        :ok =
+          Instance.update_creature(zone, boss, fn c ->
+            update_in(c.entity, fn entity ->
+              properties =
+                Map.merge(Map.get(entity, :properties) || %{}, %{33 => 0.0, 101 => 0.0})
+
+              Map.put(entity, :properties, properties)
+            end)
+          end)
+
+        assert {:ok, :damaged, _} = damage(zone, boss, leader, 100_000)
+        assert {:ok, :damaged, _} = damage(zone, boss, off_tank, 10)
+        before = Instance.get_creature(zone, boss)
+        assert before.ai.target_guid == leader
+
+        assert :ok = cast(zone, off_tank, {:spell4, unquote(spell)}, boss)
+
+        assert after_cast =
+                 eventually(
+                   fn ->
+                     c = Instance.get_creature(zone, boss)
+                     if c.entity.health < before.entity.health, do: c
+                   end,
+                   3_000
+                 )
+
+        assert after_cast.ai.threat_table[leader] == 100_000
+        assert after_cast.ai.threat_table[off_tank] in 11..99_998
+
+        refute Enum.any?(Map.get(after_cast, :auras, %{}), fn {_id, aura} ->
+                 aura[:cc_state] == 13
+               end)
+
+        assert {:ok, :damaged, _} = damage(zone, boss, off_tank, 1)
+        assert Instance.get_creature(zone, boss).ai.target_guid == leader
+      end
+    end
+
     test "Kuralak: she vanishes behind an outer pillar (interrupt armor 1); an interrupt brings her back; 70 % is phase 2" do
       zone = raid_zone()
       {ax, ay, az} = @kuralak_at
@@ -448,6 +497,8 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       assert 59_741 in casts(zone), "a Moment of Opportunity on every boss"
 
       guids = for r <- roster, do: unit(zone, PhagebornConvergence.members()[r], @convergence_at, 60.0)
+      # (the council are the real kills, not the god unit's adds: no summoner, so they keep their loot)
+      for g <- guids, do: assert(Map.get(Instance.get_creature(zone, g).spawn_def, :add_of) == nil)
       [g1, g2 | rest] = guids
       for g <- [g1, g2], do: damage(zone, g, player, Instance.get_creature(zone, g).entity.health + 1)
       assert eventually(fn -> sstate(zone, PhagebornConvergence, god).end_step > 0 end, 3_000), "two down: Impending Demise"

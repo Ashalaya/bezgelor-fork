@@ -68,6 +68,99 @@ class DisplayAttacks(unittest.TestCase):
         self.assertEqual(rows[4], 0)
 
 
+class SpellCharges(unittest.TestCase):
+    def test_spell_recharge_count_is_emitted(self):
+        for count in (1, 2, 3):
+            with self.subTest(count=count):
+                spell = extract_game_data.transform_spell({"abilityRechargeCount": count})
+                self.assertEqual(spell["ability_recharge_count"], count)
+
+    def test_spell_recharge_count_defaults_to_zero(self):
+        spell = extract_game_data.transform_spell({})
+        self.assertEqual(spell["ability_recharge_count"], 0)
+
+
+class SharedCooldowns(unittest.TestCase):
+    def test_every_shared_cooldown_row_exports_the_reduction_flag(self):
+        transform = extract_game_data.TABLE_CONFIG["Spell4Aura"]["transform"]
+        for tag in (1, 2, 7):
+            with self.subTest(tag=tag):
+                self.assertEqual(transform([
+                    {"ID": 1, "spellCoolDownId02": 229, "spell4TagId04": tag},
+                    {"ID": 2, "spellCoolDownId00": 133, "spell4TagId00": 3},
+                    {"ID": 3, "spell4TagId00": tag},
+                ]), [
+                    {"ID": 1, "spellCoolDownId02": 229, "sharedCooldownUsesReduction": True},
+                    {"ID": 2, "spellCoolDownId00": 133, "sharedCooldownUsesReduction": False},
+                ])
+
+
+class SpellCasting(unittest.TestCase):
+    def test_cast_event_links_keep_their_slots_and_zero_metadata(self):
+        transform = extract_game_data.TABLE_CONFIG["Spell4Casting"]["transform"]
+        self.assertEqual(transform([
+            {"ID": 1, "spell4IdCastEvent01": 11, "castEventConditionEnum01": 0,
+             "castEventTargetFlags01": 1, "castEventTargetFlags00": 2},
+            {"ID": 2, "spell4IdCastEvent00": 12, "spell4IdCastEvent01": 12,
+             "castEventConditionEnum00": 5, "castEventTargetFlags01": 0, "propertyFlags": 0x4000002},
+            {"ID": 3, "spell4IdCastEvent02": 13, "spell4IdCastEvent03": 14,
+             "castEventConditionEnum02": 2, "castEventTargetFlags03": 4, "propertyFlags": 0x200},
+            {"ID": 4, "spell4IdCastEvent00": 0, "castEventConditionEnum00": 5,
+             "castEventTargetFlags00": 1},
+        ]), [
+            {"ID": 1, "spell4IdCastEvent01": 11, "castEventConditionEnum01": 0, "castEventTargetFlags01": 1},
+            {"ID": 2, "spell4IdCastEvent00": 12, "castEventConditionEnum00": 5, "castEventTargetFlags00": 0,
+             "spell4IdCastEvent01": 12, "castEventConditionEnum01": 0, "castEventTargetFlags01": 0},
+            {"ID": 3, "spell4IdCastEvent02": 13, "castEventConditionEnum02": 2, "castEventTargetFlags02": 0,
+             "spell4IdCastEvent03": 14, "castEventConditionEnum03": 0, "castEventTargetFlags03": 4,
+             "propertyFlags": 0x200},
+        ])
+
+    def test_stationary_flag_alone_keeps_a_casting_row(self):
+        transform = extract_game_data.TABLE_CONFIG["Spell4Casting"]["transform"]
+        self.assertEqual(transform([
+            {"ID": 1, "propertyFlags": 0x10000200},
+            {"ID": 2, "propertyFlags": 0x10000000},
+        ]), [
+            {"ID": 1, "propertyFlags": 0x10000200},
+        ])
+
+    def test_cast_prerequisites_keep_rows_without_costs_or_flags(self):
+        transform = extract_game_data.TABLE_CONFIG["Spell4Casting"]["transform"]
+        self.assertEqual(transform([
+            {"ID": 1, "prerequisiteIdCasterCast": 31, "prerequisiteIdTargetCast": 0},
+            {"ID": 2, "prerequisiteIdTargetCast": 32},
+            {"ID": 3, "prerequisiteIdCasterCast": 33, "prerequisiteIdTargetCast": 34,
+             "innateCostType0": 6, "innateCost0": 2, "propertyFlags": 0x200},
+            {"ID": 4, "propertyFlags": 0x40},
+            {"ID": 5, "prerequisiteIdCasterCast": 0, "prerequisiteIdTargetCast": 0},
+            {"ID": 6, "propertyFlags": 0x200},
+        ]), [
+            {"ID": 1, "prerequisiteIdCasterCast": 31},
+            {"ID": 2, "prerequisiteIdTargetCast": 32},
+            {"ID": 3, "prerequisiteIdCasterCast": 33, "prerequisiteIdTargetCast": 34,
+             "innateCostType0": 6, "innateCost0": 2, "propertyFlags": 0x200},
+            {"ID": 4, "propertyFlags": 0x40},
+            {"ID": 6, "propertyFlags": 0x200},
+        ])
+
+    def test_vital_requirements_keep_explicit_zero_and_nonzero_caster_prerequisites(self):
+        transform = extract_game_data.TABLE_CONFIG["Spell4Casting"]["transform"]
+        self.assertEqual(transform([
+            {"ID": 1, "casterInnateRequirement0": 6, "prerequisiteIdCasterCast": 0},
+            {"ID": 2, "casterInnateRequirement1": 6, "prerequisiteIdCasterCast": 11,
+             "propertyFlags": 0x4},
+            {"ID": 3, "casterInnateRequirement0": 6},
+            {"ID": 4, "casterInnateRequirement0": 0, "propertyFlags": 0x40,
+             "prerequisiteIdCasterCast": 0},
+        ]), [
+            {"ID": 1, "prerequisiteIdCasterCast": 0},
+            {"ID": 2, "prerequisiteIdCasterCast": 11, "propertyFlags": 0x4},
+            {"ID": 3, "prerequisiteIdCasterCast": 0},
+            {"ID": 4, "propertyFlags": 0x40},
+        ])
+
+
 class ProducedFiles(unittest.TestCase):
     def test_raw_dumps_have_their_renamed_outputs(self):
         names = {name for name, _ in extract_all.produced_files()}

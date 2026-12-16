@@ -165,11 +165,7 @@ defmodule BezgelorWorld.Zone.ScenePropsTest do
       refute SceneProps.scene_prop?(13_098)
     end
 
-    test "with :scene_props_unit_objects false it is a fighting unit, as before; a floor pod spawner never changes" do
-      Application.put_env(:bezgelor_world, :scene_props_unit_objects, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :scene_props_unit_objects) end)
-      refute SceneProps.scene_prop?(@interface)
-      Application.delete_env(:bezgelor_world, :scene_props_unit_objects)
+    test "a floor pod spawner never changes" do
       assert SceneProps.scene_prop?(@interface)
       # Eldan floor pod spawner of 4987: archetype 29, creation type 0, but a path scan unit
       refute SceneProps.scene_prop?(23_566)

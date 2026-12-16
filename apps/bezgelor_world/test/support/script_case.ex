@@ -217,6 +217,29 @@ defmodule BezgelorWorld.ScriptCase do
     end
   end
 
+  @doc """
+  Every packet within the next `ms`, as `[{opcode, payload}]`, each accepted by the client. Unlike `collect_packets/1`,
+  which waits for `ms` of quiet, it stops at the deadline: a zone with a held cast that never ends is never quiet
+  (Fragment Zero's two defence beams, Spell4 78327, send ServerSpellGo every 250 ms).
+  """
+  def collect_packets_for(ms), do: collect_packets_until(System.monotonic_time(:millisecond) + ms)
+
+  defp collect_packets_until(deadline) do
+    case deadline - System.monotonic_time(:millisecond) do
+      left when left <= 0 ->
+        []
+
+      left ->
+        receive do
+          {:sent, op, data, verdict} ->
+            assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+            [{op, data} | collect_packets_until(deadline)]
+        after
+          left -> []
+        end
+    end
+  end
+
   @doc "No `opcode` within `ms`."
   def refute_packet(opcode, ms \\ 500) do
     packets = collect_packets(ms)

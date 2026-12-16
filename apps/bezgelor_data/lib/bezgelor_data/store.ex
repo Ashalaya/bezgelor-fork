@@ -136,6 +136,8 @@ defmodule BezgelorData.Store do
     :quest_starter_drops,
     # The creatures that drop a CollectItem objective's item beyond its TargetGroup, by creature (designed)
     :collect_drops,
+    # The items a creature drops that no table names, by creature (designed)
+    :creature_item_drops,
     # NPC/Vendor data
     :npc_vendors,
     :vendor_inventories,
@@ -270,6 +272,8 @@ defmodule BezgelorData.Store do
     :spell4_telegraphs,
     :telegraph_damage,
     :spell4_thresholds,
+    # Spell4Prerequisites flags (the event kinds of spell prerequisite 92)
+    :spell4_prerequisites,
     # Spell innate costs / flags (Spell4Casting.json) and multiphase phases (SpellPhase)
     :spell4_casting,
     :spell_phases,
@@ -294,6 +298,8 @@ defmodule BezgelorData.Store do
     # Creature2DisplayGroupEntry / Creature2OutfitGroupEntry, one record per group
     :creature_display_groups,
     :creature_outfit_groups,
+    # Creature2OutfitInfo: the item visuals of an outfit (a DisguiseOutfit on a player)
+    :creature_outfit_infos,
     # Creatures summoned by mount spells (display info, UnitVehicle)
     :mount_creatures,
     # Creature default properties (CreatureLevel x archetype/difficulty/tier multipliers)
@@ -753,6 +759,18 @@ defmodule BezgelorData.Store do
   @spec collect_drops(non_neg_integer()) :: [map()]
   def collect_drops(creature_id) do
     case get(:collect_drops, creature_id) do
+      {:ok, %{drops: drops}} -> drops
+      _ -> []
+    end
+  end
+
+  @doc """
+  The items creature `creature_id` drops that no table names, as `[%{item_id, chance}]`; `[]` when it drops none.
+  A designed set (`priv/data/designed_item_drops.json`; docs/design/designed-values.md, "Creature item drops").
+  """
+  @spec creature_item_drops(non_neg_integer()) :: [%{item_id: non_neg_integer(), chance: float()}]
+  def creature_item_drops(creature_id) do
+    case get(:creature_item_drops, creature_id) do
       {:ok, %{drops: drops}} -> drops
       _ -> []
     end
@@ -1706,6 +1724,18 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
+  The prerequisite every unit a Spell4's area takes must meet (Spell4 `prerequisiteIdAoeTarget`:
+  Super-Invulnotron's Pillar - Damage 77139, players only); `nil` when it names none.
+  """
+  @spec spell4_aoe_target_prerequisite(non_neg_integer()) :: pos_integer() | nil
+  def spell4_aoe_target_prerequisite(spell4_id) do
+    case get(:spell4_aoe_targets, spell4_id) do
+      {:ok, %{prerequisiteIdAoeTarget: id}} when is_integer(id) and id > 0 -> id
+      _ -> nil
+    end
+  end
+
+  @doc """
   A CCStateAdditionalData row (the id a CCStateSet effect names in `dataBits07`): `ccStatesId`,
   `dataInt00`..`dataInt04`, `dataFloat00`..`dataFloat04`. `nil` when there is none or the table
   is missing.
@@ -1842,11 +1872,14 @@ defmodule BezgelorData.Store do
   @spec get_unit_vehicle(non_neg_integer()) :: {:ok, map()} | :error
   def get_unit_vehicle(id), do: get(:unit_vehicles, id)
 
+  @doc "Spell4 ids for every rank of a base ability, without loading the spell records."
+  @spec spell4_ids_for_base(non_neg_integer()) :: [non_neg_integer()]
+  def spell4_ids_for_base(base_id), do: lookup_index(:spells_by_base, base_id)
+
   @doc "The Spell4 entry for a Spell4Base id at a tier (TierIndex), if any."
   @spec get_spell4_for_tier(non_neg_integer(), non_neg_integer()) :: {:ok, map()} | :error
   def get_spell4_for_tier(spell4_base_id, tier) do
-    :spells_by_base
-    |> lookup_index(spell4_base_id)
+    spell4_ids_for_base(spell4_base_id)
     |> then(&fetch_by_ids(:spells, &1))
     |> Enum.find(&(&1.tier_index == tier))
     |> case do
@@ -2223,8 +2256,10 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
-  A Spell4's innate costs and flags (`innateCostType0/1`, `innateCost0/1`,
-  `innateCostEMMId0/1`, `propertyFlags`; zero fields absent), or `%{}`.
+  A Spell4's casting data from `Spell4Casting.json`, or `%{}`.
+
+  Linked cast events retain their original slot, condition and target flags,
+  including zero values for the condition or flags.
   """
   @spec get_spell4_casting(non_neg_integer()) :: map()
   def get_spell4_casting(spell4_id) do
@@ -2360,6 +2395,20 @@ defmodule BezgelorData.Store do
   @spec outfit_info_for_group(non_neg_integer(), float()) :: non_neg_integer()
   def outfit_info_for_group(group_id, pick \\ 0.0),
     do: pick_group_entry(:creature_outfit_groups, group_id, pick)
+
+  @doc """
+  The item visuals of a Creature2OutfitInfo as `{item_slot_id, item_display_id, item_color_set_id}` (the slot from the display's
+  Item2Type); `[]` for an unknown outfit. A DisguiseOutfit (Spell4 effect 112) names one in dataBits00.
+  """
+  @spec outfit_visuals(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer(), non_neg_integer()}]
+  def outfit_visuals(outfit_info_id) when is_integer(outfit_info_id) and outfit_info_id > 0 do
+    case get(:creature_outfit_infos, outfit_info_id) do
+      {:ok, %{visuals: visuals}} when is_list(visuals) -> for [slot, display, colour] <- visuals, do: {slot, display, colour}
+      _ -> []
+    end
+  end
+
+  def outfit_visuals(_outfit_info_id), do: []
 
   defp pick_group_entry(_table, group_id, _pick) when not is_integer(group_id) or group_id <= 0,
     do: 0
@@ -3114,6 +3163,8 @@ defmodule BezgelorData.Store do
       fn -> load_quest_starter_drops() end,
       # The creatures that drop a CollectItem objective's item (designed)
       fn -> load_collect_drops() end,
+      # The items a creature drops that no table names (designed)
+      fn -> load_creature_item_drops() end,
       # Spawn data
       fn -> load_creature_spawns() end,
       # Quest data
@@ -3431,6 +3482,9 @@ defmodule BezgelorData.Store do
         load_client_table(:spell4_thresholds, "Spell4Thresholds.json", "spell4thresholds")
       end,
       fn -> load_client_table(:spell4_casting, "Spell4Casting.json", "spell4casting") end,
+      fn ->
+        load_client_table(:spell4_prerequisites, "Spell4Prerequisites.json", "spell4prerequisites")
+      end,
       fn -> load_client_table(:spell_phases, "SpellPhase.json", "spellphase") end,
       fn -> load_client_table(:spell4_auras, "Spell4Aura.json", "spell4aura") end,
       fn ->
@@ -3484,6 +3538,9 @@ defmodule BezgelorData.Store do
           "Creature2OutfitGroupEntry.json",
           "creature2outfitgroupentry"
         )
+      end,
+      fn ->
+        load_client_table(:creature_outfit_infos, "Creature2OutfitInfo.json", "creature2outfitinfo")
       end,
       fn ->
         load_client_table(
@@ -3932,14 +3989,19 @@ defmodule BezgelorData.Store do
 
   # `designed_vendor_stock.json`: items we add to a vendor on top of its list in vendor_stock.json
   # (kept apart so the generated file can be rebuilt or replaced without losing them). Appended
-  # after the vendor's own items; an item it already sells is not added again.
+  # after the vendor's own items, in file order (a creature may have several entries, each with its
+  # own basis); an item it already sells is not added again.
   defp add_designed_stock(inventories) do
     path = Path.join(DataDir.designed(), "designed_vendor_stock.json")
 
     additions =
       with true <- File.exists?(path),
            {:ok, data} <- load_json_raw(path) do
-        Map.new(Map.get(data, :additions) || [], &{&1.creature_id, &1.item_ids})
+        (Map.get(data, :additions) || [])
+        |> Enum.group_by(& &1.creature_id, & &1.item_ids)
+        |> Map.new(fn {creature_id, lists} ->
+          {creature_id, lists |> Enum.concat() |> Enum.uniq()}
+        end)
       else
         false -> %{}
         {:error, reason} ->
@@ -4253,6 +4315,29 @@ defmodule BezgelorData.Store do
     end
   end
 
+  # Creature item drops (designed): creature id -> [%{item_id, chance}].
+  defp load_creature_item_drops do
+    table_name = table_name(:creature_item_drops)
+    :ets.delete_all_objects(table_name)
+
+    case load_json_raw(DataDir.resolve("designed_item_drops.json")) do
+      {:ok, data} ->
+        drops =
+          for entry <- Map.get(data, :drops, []), reduce: %{} do
+            acc ->
+              drop = %{item_id: entry.item_id, chance: entry.chance}
+              Map.update(acc, entry.creature_id, [drop], &[drop | &1])
+          end
+
+        tuples = for {creature_id, list} <- drops, do: {creature_id, %{drops: Enum.sort(list)}}
+        :ets.insert(table_name, tuples)
+        Logger.debug("Loaded creature item drops for #{length(tuples)} creatures")
+
+      {:error, reason} ->
+        Logger.warning("Failed to load creature item drops: #{inspect(reason)}")
+    end
+  end
+
   defp load_creatures_full do
     table_name = table_name(:creatures_full)
 
@@ -4435,7 +4520,7 @@ defmodule BezgelorData.Store do
 
   # Check if enriched ETF cache is newer than all source files
   # Must check ALL files that contribute to enriched data:
-  # - creature_spawns.json (spawn positions)
+  # - creature_spawns.json and creature_spawns_jabbithole.json (spawn positions)
   # - entity_splines.json (creature->spline mappings)
   # - Spline2.json (spline definitions)
   # - Spline2Node_part1..4.json (spline waypoints)
@@ -4444,6 +4529,7 @@ defmodule BezgelorData.Store do
     Logger.debug("  ETF path: #{etf_path}")
 
     json_path = DataDir.resolve("creature_spawns.json")
+    jabbithole_path = DataDir.resolve("creature_spawns_jabbithole.json")
     entity_splines_path = DataDir.resolve("entity_splines.json")
     spline2_path = DataDir.resolve("Spline2.json")
 
@@ -4455,6 +4541,7 @@ defmodule BezgelorData.Store do
            {:ok, json_stat} <- File.stat(json_path),
            true <- etf_stat.mtime >= json_stat.mtime,
            # Check all optional source files
+           true <- file_not_newer?(jabbithole_path, etf_stat.mtime),
            true <- file_not_newer?(entity_splines_path, etf_stat.mtime),
            true <- file_not_newer?(spline2_path, etf_stat.mtime),
            true <- Enum.all?(spline2_nodes_paths, &file_not_newer?(&1, etf_stat.mtime)) do
@@ -4547,6 +4634,10 @@ defmodule BezgelorData.Store do
         # Load zone spawn data, keyed by world_id
         zone_spawns = Map.get(data, :zone_spawns, [])
 
+        # Worlds the capture has none of, placed from the Jabbithole archive's sightings
+        # (tools/spawn_importer/jabbithole_spawns.py); a world the capture holds stays as captured.
+        zone_spawns = zone_spawns ++ jabbithole_zone_spawns(zone_spawns)
+
         for zone_data <- zone_spawns do
           # Gathering nodes are HarvestUnit (5) object spawns (BezgelorWorld.Zone.Harvest).
           :ets.insert(
@@ -4570,6 +4661,15 @@ defmodule BezgelorData.Store do
       {:error, reason} ->
         Logger.warning("Failed to load creature spawns: #{inspect(reason)}")
         :error
+    end
+  end
+
+  defp jabbithole_zone_spawns(captured) do
+    held = MapSet.new(captured, & &1.world_id)
+
+    case load_json_raw(DataDir.resolve("creature_spawns_jabbithole.json")) do
+      {:ok, data} -> data |> Map.get(:zone_spawns, []) |> Enum.reject(&(&1.world_id in held))
+      {:error, _} -> []
     end
   end
 

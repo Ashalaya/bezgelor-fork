@@ -1,0 +1,173 @@
+{
+ "_comment": "Units of VirtualCollect objectives that name none: the creatures Jabbithole recorded for the objective's quest (quest_creatures), matched to Creature2 by name and world; written by tools/ground_truth/jabbithole_virtual_collect.py, do not edit. Read by BezgelorWorld.Quest.ObjectiveRules (kill: killed for the item; use: used for it).",
+ "provenance": "reference",
+ "objectives": {
+  "12736": {
+   "quest": 6893,
+   "kill": [],
+   "use": [
+    32560
+   ]
+  },
+  "13426": {
+   "quest": 7148,
+   "kill": [
+    34803
+   ],
+   "use": []
+  },
+  "13839": {
+   "quest": 7380,
+   "kill": [
+    35912,
+    35914,
+    35916,
+    37369,
+    50743,
+    62098,
+    62103,
+    62115,
+    62116
+   ],
+   "use": []
+  },
+  "13840": {
+   "quest": 7380,
+   "kill": [
+    35912,
+    35914,
+    35916,
+    37369,
+    50743,
+    62098,
+    62103,
+    62115,
+    62116
+   ],
+   "use": []
+  },
+  "13841": {
+   "quest": 7380,
+   "kill": [
+    35912,
+    35914,
+    35916,
+    37369,
+    50743,
+    62098,
+    62103,
+    62115,
+    62116
+   ],
+   "use": []
+  },
+  "13842": {
+   "quest": 7380,
+   "kill": [
+    35912,
+    35914,
+    35916,
+    37369,
+    50743,
+    62098,
+    62103,
+    62115,
+    62116
+   ],
+   "use": []
+  },
+  "16145": {
+   "quest": 8025,
+   "kill": [],
+   "use": [
+    51030
+   ]
+  },
+  "16147": {
+   "quest": 8848,
+   "kill": [],
+   "use": [
+    51319
+   ]
+  },
+  "16208": {
+   "quest": 3179,
+   "kill": [],
+   "use": [
+    9696
+   ]
+  },
+  "16495": {
+   "quest": 7874,
+   "kill": [],
+   "use": [
+    38816
+   ]
+  },
+  "16508": {
+   "quest": 9149,
+   "kill": [],
+   "use": [
+    60077,
+    60163
+   ]
+  },
+  "16561": {
+   "quest": 6429,
+   "kill": [],
+   "use": [
+    28840
+   ]
+  },
+  "16574": {
+   "quest": 9161,
+   "kill": [],
+   "use": [
+    53879,
+    60164
+   ]
+  },
+  "18061": {
+   "quest": 8076,
+   "kill": [],
+   "use": [
+    48500
+   ]
+  },
+  "18062": {
+   "quest": 7752,
+   "kill": [],
+   "use": [
+    48500
+   ]
+  },
+  "18168": {
+   "quest": 9161,
+   "kill": [],
+   "use": [
+    53879,
+    60164
+   ]
+  },
+  "18170": {
+   "quest": 9149,
+   "kill": [],
+   "use": [
+    60077,
+    60163
+   ]
+  },
+  "19001": {
+   "quest": 9958,
+   "kill": [
+    63554
+   ],
+   "use": [
+    70247,
+    70248,
+    70249,
+    70330
+   ]
+  }
+ }
+}

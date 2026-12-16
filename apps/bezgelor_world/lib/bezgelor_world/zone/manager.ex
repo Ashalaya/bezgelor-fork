@@ -22,8 +22,8 @@ defmodule BezgelorWorld.Zone.Manager do
   # Tutorial arkship worlds that need to be started even without spawn data
   # These are the "Cryo Awakening Protocol" instances where new characters spawn
   @tutorial_worlds [
-    {1634, 4844, "Gambler's Ruin (Exile Tutorial)"},
-    {1537, 4813, "Destiny (Dominion Tutorial)"}
+    {1634, 4844, "Destiny (Dominion Tutorial)"},
+    {1537, 4813, "Gambler's Ruin (Exile Tutorial)"}
   ]
 
   # Maximum concurrent zone starts - scales with CPU cores (minimum 20 for 4-core, up to 50 for 8+ cores)
@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Zone.Manager do
   @spec initialize_zones() :: :ok
   def initialize_zones do
     spawn_zones = Enum.reject(BezgelorData.Store.get_all_spawn_zones(), &Rules.instanced?(&1.world_id))
+    # Every zone reads the datacubes the capture lacks as it loads; build them once, here, not in each.
+    BezgelorWorld.Lore.DatacubeSpawns.warm()
     Logger.info("Starting #{length(spawn_zones)} spawn zones asynchronously...")
 
     spawn_started =

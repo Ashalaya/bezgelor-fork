@@ -34,7 +34,8 @@ defmodule BezgelorDb.AccountFriends do
     email = email |> String.trim() |> String.downcase()
 
     Repo.one(
-      from a in Account, where: fragment("lower(?)", a.email) == ^email and is_nil(a.deleted_at)
+      from a in Account,
+        where: fragment("lower(?)", a.email) == ^email and is_nil(a.deleted_at) and a.kind == "human"
     )
   end
 

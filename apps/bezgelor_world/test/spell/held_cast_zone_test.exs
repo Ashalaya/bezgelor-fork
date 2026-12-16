@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{Duels, Instance}
 
   # Relentless Strikes (RapidTap: each press is the next tap, a global cooldown apart).
   @relentless_strikes 18_309
@@ -122,6 +122,166 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
     assert starts(collect(2_000)) == 0
   end
 
+  describe "ChargeRelease cancellation" do
+    @charged_shot 20_684
+    @charge_root 34_718
+    @slinger_id 82
+
+    defp zone_server({id, instance}), do: Instance.via_tuple(id, instance)
+    defp player_info(zone, guid), do: zone_state(zone).player_info[guid]
+
+    defp start_charge(zone, guid) do
+      request = %{@request | spell4_base_id: @charged_shot} |> Map.put(:hold, true)
+      Instance.cast_spell(zone, guid, request)
+      assert %{cast_id: cast_id} = player_info(zone, guid).caster.thresholds[@charge_root]
+      assert @charged_shot in held_bases(zone, guid)
+
+      # Stop a charge after its initial execution, when only the held window and Fluff remain.
+      eventually(fn -> @charge_root in auras(zone, guid) end, 2_000, "charge Fluff never landed")
+      refute Map.has_key?(player_info(zone, guid).caster.pending, cast_id)
+      cast_id
+    end
+
+    # Deliver an expired timer without waiting all 8.2 s. On a regression,
+    # make the surviving window due so the actual zone timer path can fire it.
+    defp expire_charge_now(zone, guid) do
+      server = zone_server(zone)
+
+      :sys.replace_state(server, fn state ->
+        case get_in(state.player_info, [guid, :caster, Access.key(:thresholds), @charge_root]) do
+          %{opened_at: opened_at, expires_at: expires_at} ->
+            now = System.monotonic_time(:millisecond)
+
+            update_in(state.player_info[guid].caster.thresholds[@charge_root], fn window ->
+              %{window | opened_at: now - (expires_at - opened_at), expires_at: now}
+            end)
+
+          nil ->
+            state
+        end
+      end)
+
+      send(GenServer.whereis(server), {:spell_threshold, guid, @charge_root})
+      zone_state(zone)
+    end
+
+    defp assert_charge_ended(zone, guid, cast_id, result) do
+      assert_receive {:sent, @slinger_id, :server_spell_threshold_clear, _}, 2_000
+
+      assert_receive {:sent, @slinger_id, :server_spell_interrupted1,
+                      <<^cast_id::little-32, _::bits>> = data},
+                     2_000
+
+      {:ok, ^cast_id, reader} = PacketReader.read_uint32(PacketReader.new(data))
+      assert {:ok, ^result, _reader} = PacketReader.read_bits(reader, 9)
+      caster = player_info(zone, guid).caster
+      refute Map.has_key?(caster.thresholds, @charge_root)
+      refute Map.has_key?(caster.finishing, cast_id)
+      refute @charged_shot in held_bases(zone, guid)
+      refute @charge_root in auras(zone, guid)
+    end
+
+    defp assert_no_charge_stage do
+      for {:server_spell_start, payload} <- collect(100, @slinger_id) do
+        {:ok, _id, reader} = PacketReader.read_uint32(PacketReader.new(payload))
+        {:ok, spell4_id, _reader} = PacketReader.read_bits(reader, 18)
+        refute spell4_id in [34_720, 34_722, 36_691]
+      end
+    end
+
+    test "stop-cast closes the matching window after initial execution", %{zone: zone} do
+      guid = enter_player(zone, @slinger_id, class: 7, level: 10)
+      cast_id = start_charge(zone, guid)
+
+      Instance.stop_cast(zone, guid, cast_id + 1)
+      assert %{cast_id: ^cast_id} = player_info(zone, guid).caster.thresholds[@charge_root]
+
+      Instance.stop_cast(zone, guid, cast_id)
+      assert_charge_ended(zone, guid, cast_id, 0x06)
+      Instance.release_spell(zone, guid, @charged_shot)
+      expire_charge_now(zone, guid)
+      assert_no_charge_stage()
+    end
+
+    test "an interrupting knockdown closes the held window and removes its Fluff", %{
+      zone: zone,
+      guid: warrior
+    } do
+      position = ahead(player(zone, warrior).position, 0.0, 3.0)
+      guid = enter_player(zone, @slinger_id, class: 7, level: 10, position: position)
+
+      # Eliminate Kick's chance to be deflected. It can only hit the other player in a duel.
+      :sys.replace_state(zone_server(zone), fn state ->
+        update_in(state.player_info[guid].properties, &Map.merge(&1, %{33 => 0.0, 101 => 0.0}))
+      end)
+
+      Instance.set_target(zone, warrior, guid)
+      Instance.duel(zone, warrior, :initiate)
+      assert_receive {:sent, @slinger_id, :server_duel_challenge, _}, 2_000
+      Instance.duel(zone, guid, :accept)
+      assert_receive {:sent, @slinger_id, :server_duel_countdown, _}, 2_000
+      duel = Duels.duel_of(zone_state(zone).duels, warrior)
+      send(GenServer.whereis(zone_server(zone)), {:duel_timer, duel.id, :countdown})
+      assert_receive {:sent, @slinger_id, :server_duel_start, _}, 2_000
+
+      cast_id = start_charge(zone, guid)
+      cast(zone, warrior, @kick, guid)
+
+      eventually(
+        fn -> Enum.any?(Instance.spell_state(zone, guid).auras, &(&1[:cc_state] == 8)) end,
+        2_000,
+        "Kick never knocked down the caster"
+      )
+
+      assert_charge_ended(zone, guid, cast_id, 0x101)
+    end
+
+    for revive_before_expiry? <- [true, false] do
+      when_revived = if revive_before_expiry?, do: "before", else: "after"
+
+      test "death cancels the charge when revived #{when_revived} its expiry", %{zone: zone} do
+        guid = enter_player(zone, @slinger_id, class: 7, level: 10)
+        cast_id = start_charge(zone, guid)
+
+        assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+        assert player_info(zone, guid).ghost
+
+        if unquote(revive_before_expiry?) do
+          assert {:ok, :revived} = Instance.death_admin(zone, guid, :revive)
+          expire_charge_now(zone, guid)
+        else
+          expire_charge_now(zone, guid)
+          assert {:ok, :revived} = Instance.death_admin(zone, guid, :revive)
+          Instance.release_spell(zone, guid, @charged_shot)
+          expire_charge_now(zone, guid)
+        end
+
+        assert_charge_ended(zone, guid, cast_id, 0x39)
+        assert held(zone, guid) == nil
+        assert_no_charge_stage()
+      end
+    end
+
+    test "zone departure discards the charge instead of transferring it", %{zone: zone} do
+      guid = enter_player(zone, @slinger_id, class: 7, level: 10)
+      start_charge(zone, guid)
+      %{character: character, connection: connection} = player_info(zone, guid)
+      {destination, _} = start_zone()
+
+      assert {:ok, entity, cooldowns} = Instance.transfer_out(zone, guid)
+      assert :ok = Instance.enter(destination, entity, character, connection, cooldowns)
+      expire_charge_now(zone, guid)
+      assert player_info(zone, guid) == nil
+
+      Instance.release_spell(destination, guid, @charged_shot)
+      expire_charge_now(destination, guid)
+      assert player_info(destination, guid).caster.thresholds == %{}
+      assert held(destination, guid) == nil
+      refute @charge_root in auras(destination, guid)
+      assert_no_charge_stage()
+    end
+  end
+
   # Augmented Blade (Warrior): a press turns it on, the next one off (its 1 s cooldown apart).
   @augmented_blade 30_896
   # Its buff (the Proxy the "on" press casts; the "off" press's SpellForceRemove takes it).
@@ -223,6 +383,40 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
     # Nothing is cast from the saddle, and the player stays mounted.
     assert starts(collect(1_500)) == 0
     assert get_in(zone_state(zone).player_info, [guid, :mount])
+  end
+
+  # Flak Cannon (Engineer): the press (Spell4Base 25623, 41426) is instant and proxies its
+  # channel (41090: 2500 ms, a pulse every 500 ms); the press's global cooldown is 1250 ms.
+  @flak_cannon 25_623
+  @flak_channel 41_090
+
+  defp flak_channels(zone, guid) do
+    caster = get_in(zone_state(zone).player_info, [guid, :caster])
+    Enum.count(caster.pending, fn {_id, cast} -> cast.spell4.id == @flak_channel end)
+  end
+
+  # #1568, #1506: each repeat after the global cooldown started a second channel beside the first.
+  test "a held Flak Cannon key runs one channel at a time", %{zone: zone} do
+    engineer = enter_player(zone, 82, class: 2, level: 10)
+    collect(300)
+
+    Instance.cast_spell(
+      zone,
+      engineer,
+      %{@request | spell4_base_id: @flak_cannon} |> Map.put(:hold, true)
+    )
+
+    # Two and a half channels' time, looked at every 100 ms.
+    counts =
+      for _ <- 1..60 do
+        Process.sleep(100)
+        flak_channels(zone, engineer)
+      end
+
+    Instance.release_spell(zone, engineer, @flak_cannon)
+    assert Enum.max(counts) == 1, inspect(counts)
+    # The key went on casting: a channel ran again after the first.
+    assert Enum.count(Enum.chunk_by(counts, &(&1 > 0)), &(hd(&1) > 0)) >= 2, inspect(counts)
   end
 
   # The sprint key (Zone.Mobility's state.key): down after a press, up after letting go.

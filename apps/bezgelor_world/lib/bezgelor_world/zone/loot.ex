@@ -170,7 +170,7 @@ defmodule BezgelorWorld.Zone.Loot do
     config = Config.get()
     profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state)
 
-    if Profile.lootable?(profile) do
+    if Profile.lootable?(profile) and not summoned_add?(state, creature) do
       parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature.position, config)
       Enum.reduce(parties, state, &drop_for_party(&2, &1, profile, creature, config))
     else
@@ -184,6 +184,25 @@ defmodule BezgelorWorld.Zone.Loot do
 
   def killed(state, _killer, _guids, _creature), do: state
 
+  # Designed: an add drops nothing. A creature another unit put into the world (a SummonCreature spell's
+  # `summon`, a creature script's spawn: its spawn def's `add_of`) goes with its summoner, so it is
+  # part of the summoner's fight, not loot of its own. A spawn that says `loot: true` has no summoner, and one the
+  # instance names as a boss (a boss an encounter brings out) still drops. docs/design/designed-values.md ("Loot").
+  defp summoned_add?(state, %Entity{guid: guid, creature_id: id}) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{spawn_def: %{summon: owner}} when not is_nil(owner) -> not instance_boss?(state, id)
+      %{spawn_def: %{add_of: owner}} when not is_nil(owner) -> not instance_boss?(state, id)
+      _ -> false
+    end
+  end
+
+  defp instance_boss?(state, id) do
+    case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
+      %{} = doc -> MapSet.member?(instance_bosses(doc), id)
+      _ -> false
+    end
+  end
+
   # Designed: inside an instance, boss loot is its bosses'. A creature whose Creature2Difficulty is Prime for a
   # group or a raid (the `:group_boss` / `:raid_boss` tiers) that the instance does not name as a boss (an
   # encounter's boss, its `defeated_by`, or a spawn with `role` "boss" or "miniboss") is an add a script brought,
@@ -192,9 +211,43 @@ defmodule BezgelorWorld.Zone.Loot do
   # docs/design/designed-values.md ("Loot").
   @add_tiers %{group_boss: :group_trash, raid_boss: :raid_trash}
 
-  defp instance_add(%Profile{tier: tier, creature_id: id} = profile, state) when is_map_key(@add_tiers, tier) do
+  # A kit unit whose instance entry says `"loot": "none"` drops nothing at all: Wrathbone's Flamelings dropped
+  # nothing on retail (a tester, 2026-12-09); as group trash they still dropped junk and materials.
+  defp instance_add(%Profile{creature_id: id} = profile, state) when is_integer(id) do
+    doc = BezgelorData.Instances.for_world(Map.get(state, :zone_id))
+
+    if is_map(doc) and MapSet.member?(lootless(doc), id),
+      do: %{profile | tier: nil},
+      else: instance_add_tier(profile, doc)
+  end
+
+  defp instance_add(profile, _state), do: profile
+
+  @doc """
+  Is `creature_id` a kit unit of this zone's instance whose entry says `"loot": "none"`? Such a unit gives no kill
+  experience either, and so no OmniBits: Wrathbone's Flamelings gave neither on retail (a tester, 2026-12-10).
+  """
+  @spec rewardless?(map(), integer()) :: boolean()
+  def rewardless?(state, creature_id) when is_integer(creature_id) do
     case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
-      %{"kind" => kind} = doc when kind != "world_boss" ->
+      doc when is_map(doc) -> MapSet.member?(lootless(doc), creature_id)
+      _ -> false
+    end
+  end
+
+  def rewardless?(_state, _creature_id), do: false
+
+  defp lootless(doc) do
+    for %{"loot" => "none", "creature_id" => c} <- List.wrap(doc["trash"]),
+        id <- if(is_map(c), do: Map.values(c), else: [c]),
+        is_integer(id),
+        into: MapSet.new(),
+        do: id
+  end
+
+  defp instance_add_tier(%Profile{tier: tier, creature_id: id} = profile, doc) when is_map_key(@add_tiers, tier) do
+    case doc do
+      %{"kind" => kind} when kind != "world_boss" ->
         bosses = instance_bosses(doc)
         if bosses == MapSet.new() or MapSet.member?(bosses, id), do: profile, else: %{profile | tier: @add_tiers[tier]}
 
@@ -203,7 +256,7 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
-  defp instance_add(profile, _state), do: profile
+  defp instance_add_tier(profile, _doc), do: profile
 
   defp instance_bosses(doc) do
     named =
@@ -737,6 +790,9 @@ defmodule BezgelorWorld.Zone.Loot do
   defp in_reach?(%{drop: %{kind: :cash}}, _position, _config, :vacuum), do: true
   defp in_reach?(entry, position, config, _how), do: distance(position, entry.position) <= config.loot_range
 
+  @doc "Whether `loot_id` names a drop of this instance."
+  def drop?(state, loot_id), do: Map.has_key?(loot(state).drops, loot_id)
+
   defp fetch(state, loot_id) do
     case Map.fetch(loot(state).drops, loot_id) do
       {:ok, entry} -> {:ok, entry}
@@ -847,17 +903,11 @@ defmodule BezgelorWorld.Zone.Loot do
       # gathering and looting fill the satchel); the rest to the bags.
       {count, satchel_packets} = to_satchel(cid, item_id, count, Map.get(entry.drop, :source))
       Enum.each(satchel_packets, &send_packet(conn, &1))
-      model = BezgelorWorld.Inventory.load(cid)
+      reason = if Map.get(entry.drop, :source) == :harvest, do: :harvest, else: :loot
 
       result =
         with true <- count > 0 || :satchel,
-             {:ok, model} <- BezgelorWorld.Inventory.create(model, item_id, count, :loot),
-             {:ok, packets} <-
-               BezgelorWorld.Inventory.commit(model,
-                 reason: if(Map.get(entry.drop, :source) == :harvest, do: :harvest, else: :loot),
-                 # The client is told now; the bags are written behind (bez-7pn).
-                 write_behind: true
-               ) do
+             {:ok, packets} <- BezgelorWorld.Inventory.add_loot(cid, item_id, count, reason) do
           Enum.each(packets, &send_packet(conn, &1))
           open_trade_windows(state, entry, {recipient, cid}, packets, conn)
           :bag

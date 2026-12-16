@@ -441,6 +441,8 @@ defmodule BezgelorDb.Authorization do
       )
       |> Repo.delete_all()
 
+    # A live connection that stands on the role ends with it (Bot Link)
+    :telemetry.execute([:bezgelor, :account, :role_removed], %{count: count}, %{account_id: account.id})
     {:ok, count}
   end
 

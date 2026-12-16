@@ -54,7 +54,7 @@ defmodule BezgelorProtocol.Packets.World.Group do
   def write_character(writer, c) do
     writer =
       writer
-      |> PacketWriter.write_wide_string(Map.get(c, :name, ""))
+      |> PacketWriter.write_character_name(Map.get(c, :name, ""))
       |> PacketWriter.write_bits(Map.get(c, :faction, 0), 14)
       |> PacketWriter.write_bits(Map.get(c, :race, 0), 14)
       |> PacketWriter.write_bits(Map.get(c, :class, 0), 14)
@@ -65,8 +65,8 @@ defmodule BezgelorProtocol.Packets.World.Group do
       |> PacketWriter.write_bits(0, 17)
       |> PacketWriter.write_uint16(Map.get(c, :group_member_id, 0))
       |> write_stat_list()
-      # MentoringTarget (none)
-      |> write_identity({0, 0})
+      # MentoringTarget: the member this one mentors ({0, 0}: none)
+      |> write_identity(Map.get(c, :mentoring_target) || {0, 0})
       |> PacketWriter.write_uint32(0)
 
     writer =
@@ -149,7 +149,7 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupInviteResult do
     {:ok,
      writer
      |> PacketWriter.write_uint64(p.group_id)
-     |> PacketWriter.write_wide_string(p.name)
+     |> PacketWriter.write_character_name(p.name)
      |> PacketWriter.write_bits(p.result, 5)}
   end
 end
@@ -389,6 +389,39 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupMemberFlagsChanged do
      |> Group.write_identity(p.target)
      |> PacketWriter.write_uint32(p.flags)
      |> PacketWriter.write_bits(Group.bit(p.from_promotion), 1)}
+  end
+end
+
+defmodule BezgelorProtocol.Packets.World.ServerGroupMentor do
+  @moduledoc """
+  ServerGroupMentor (0x0441, not in NexusForever): a member starts or stops
+  mentoring another. GroupId uint64, MemberIndex uint32 (the mentor's), Mentor
+  identity, Mentee identity, Cancel 1 bit.
+
+  Read from the client (WildStar64, unpack of message 0x441 and its handler): with
+  Cancel clear the client records the mentee on the mentor's group member, which
+  `GroupLib` reports as `bIsMentoring` / `nMenteeIdx` and fires
+  `Group_MentorRelationship`; with Cancel set it clears it. ServerGroupJoin carries
+  the same relationship in each GroupCharacter's MentoringTarget.
+  """
+  @behaviour BezgelorProtocol.Packet.Writable
+  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.Packets.World.Group
+
+  defstruct group_id: 0, member_index: 0, mentor: {1, 0}, mentee: {1, 0}, cancel: false
+
+  @impl true
+  def opcode, do: :server_group_mentor
+
+  @impl true
+  def write(%__MODULE__{} = p, writer) do
+    {:ok,
+     writer
+     |> PacketWriter.write_uint64(p.group_id)
+     |> PacketWriter.write_uint32(p.member_index)
+     |> Group.write_identity(p.mentor)
+     |> Group.write_identity(p.mentee)
+     |> PacketWriter.write_bits(Group.bit(p.cancel), 1)}
   end
 end
 
@@ -657,7 +690,7 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupReferral do
      writer
      |> PacketWriter.write_uint64(p.group_id)
      |> Group.write_identity(p.invitee)
-     |> PacketWriter.write_wide_string(p.name)}
+     |> PacketWriter.write_character_name(p.name)}
   end
 end
 
@@ -694,7 +727,7 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupRequestJoinResult do
     {:ok,
      writer
      |> PacketWriter.write_uint64(p.group_id)
-     |> PacketWriter.write_wide_string(p.name)
+     |> PacketWriter.write_character_name(p.name)
      |> PacketWriter.write_bits(p.result, 5)
      |> PacketWriter.write_bits(Group.bit(p.is_join), 1)}
   end

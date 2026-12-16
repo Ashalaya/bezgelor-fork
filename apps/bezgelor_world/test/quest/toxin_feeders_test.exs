@@ -1,13 +1,16 @@
 defmodule BezgelorWorld.Quest.ToxinFeedersTest do
   @moduledoc """
-  "Toxin Feeders" (5347, objective 7898) and "Neurotoxin Samples" (5348, objective 7911), Whitevale,
-  Abandoned XAS Research Cave (player reports 2184, 2185, 2190, 2191).
+  "Toxin Feeders" (5347, objective 7898, KillTargetGroups of TargetGroup 2351) and "Neurotoxin
+  Samples" (5348, objective 7911, VirtualCollect with reward-pane TargetGroup 6209), Whitevale,
+  Abandoned XAS Research Caves (GitHub 1021).
 
-  Both objectives' client rows name the Blackfrost group (TargetGroup 2351 and 6209: Blackfrost Security
-  22680 and Blackfrost Analyst 22681), not the creatures the text asks for. The objective texts name the
-  Toxic Fraz 23301 and Toxic Frizlet 23302 ("Kill $m(creature=23301) and $m(creature=23302)", "Collect
-  $m(vitem=284) from Toxic Fraz and Frizlets"), and those are the units players are at the quest location
-  to fight. Designed reading: the text's units count (`ObjectiveRules`, `@designed_credit_units`).
+  Both groups are of type 9 and list Blackfrost Security 22680 and Blackfrost Analyst 22681, units of
+  the Black Hoods quests several hundred metres away. The objectives name Toxic Fraz 23301 and Toxic
+  Frizlet 23302: 7898's text "Kill $m(creature=23301) and $m(creature=23302)", 7911's "from Toxic
+  Fraz and Frizlets", and group 2351's own label "q5345 - Toxic Fraz". The archived Jabbithole pages
+  of both quests list Toxic Fraz and Toxic Frizlet as the units involved, each with the target
+  frame's active-quest icon, and the pages of Blackfrost Security and Blackfrost Analyst list other
+  quests only.
   """
   use ExUnit.Case, async: true
 
@@ -16,6 +19,8 @@ defmodule BezgelorWorld.Quest.ToxinFeedersTest do
 
   @toxic_fraz 23_301
   @toxic_frizlet 23_302
+  @blackfrost_security 22_680
+  @blackfrost_analyst 22_681
   @accepted 1
 
   defp objective(quest_id, objective_id) do
@@ -31,44 +36,35 @@ defmodule BezgelorWorld.Quest.ToxinFeedersTest do
         Relations.target_groups(creature_id)
       )
 
-  defp kill(quest_id, objective_id, creature_id, times) do
+  defp kill(quest_id, creature_id) do
     player = %{
-      character: %{id: nil, level: 23},
+      character: %{id: nil, level: 25},
       quests: QuestLog.new([%{id: quest_id, state: @accepted, objectives: [0]}]),
       guid: 1
     }
 
-    player =
-      Enum.reduce(1..times, player, fn _, player ->
-        {player, _out} = PlayerQuests.creature_killed(player, creature_id)
-        player
-      end)
-
-    %{objectives: progress} =
-      Enum.find(QuestLog.active(player.quests), &(&1.id == quest_id))
-
-    {progress, objective(quest_id, objective_id)}
+    {player, _out} = PlayerQuests.creature_killed(player, creature_id)
+    %{objectives: [progress]} = Enum.find(QuestLog.active(player.quests), &(&1.id == quest_id))
+    progress
   end
 
-  test "Toxin Feeders: killing a Toxic Fraz or a Toxic Frizlet advances objective 7898" do
-    objective = objective(5347, 7898)
-    assert matches?(objective, @toxic_fraz)
-    assert matches?(objective, @toxic_frizlet)
-  end
+  for {quest_id, objective_id} <- [{5347, 7898}, {5348, 7911}] do
+    test "a kill of a Toxic Fraz or a Toxic Frizlet advances objective #{objective_id}" do
+      objective = objective(unquote(quest_id), unquote(objective_id))
 
-  test "Neurotoxin Samples: killing a Toxic Fraz or a Toxic Frizlet advances objective 7911" do
-    objective = objective(5348, 7911)
-    assert matches?(objective, @toxic_fraz)
-    assert matches?(objective, @toxic_frizlet)
-  end
+      for creature_id <- [@toxic_fraz, @toxic_frizlet] do
+        assert matches?(objective, creature_id), "#{creature_id}"
+        assert kill(unquote(quest_id), creature_id) > 0, "#{creature_id}"
+      end
+    end
 
-  test "a kill of a Toxic Fraz progresses Toxin Feeders" do
-    assert {[progress], _} = kill(5347, 7898, @toxic_fraz, 1)
-    assert progress > 0
-  end
+    test "a kill of Blackfrost Security or a Blackfrost Analyst does not advance objective #{objective_id}" do
+      objective = objective(unquote(quest_id), unquote(objective_id))
 
-  test "a kill of a Toxic Fraz progresses Neurotoxin Samples" do
-    assert {[progress], _} = kill(5348, 7911, @toxic_fraz, 1)
-    assert progress > 0
+      for creature_id <- [@blackfrost_security, @blackfrost_analyst] do
+        refute matches?(objective, creature_id), "#{creature_id}"
+        assert kill(unquote(quest_id), creature_id) == 0, "#{creature_id}"
+      end
+    end
   end
 end

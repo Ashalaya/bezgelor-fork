@@ -77,6 +77,32 @@ case config_env() != :test && String.trim(System.get_env("SESSION_MAX_AGE_DAYS",
     end
 end
 
+# SESSION_COOKIE_SECURE: whether the website's session cookie is marked Secure. Unset: when the
+# request came over HTTPS (BezgelorPortalWeb.Endpoint.secure_cookie?/1); true: always; false: never.
+case config_env() != :test && String.downcase(String.trim(System.get_env("SESSION_COOKIE_SECURE", ""))) do
+  value when value in [false, ""] -> :ok
+  value when value in ["true", "1", "on", "yes"] -> config :bezgelor_portal, session_cookie_secure: true
+  value when value in ["false", "0", "off", "no"] -> config :bezgelor_portal, session_cookie_secure: false
+  value -> raise "SESSION_COOKIE_SECURE is not true or false: #{inspect(value)}"
+end
+
+# GRAFANA_PATH: where Grafana is served on this website (docs/observability.md, "Grafana in the
+# admin area"), usually /admin/grafana/. Set, the admin sidebar links to it for accounts with
+# server.view_metrics. Unset: no link.
+case config_env() != :test && String.trim(System.get_env("GRAFANA_PATH", "")) do
+  value when value in [false, ""] ->
+    :ok
+
+  "//" <> _ = value ->
+    raise "GRAFANA_PATH is not a path on this website (it starts with one /): #{inspect(value)}"
+
+  "/" <> _ = path ->
+    config :bezgelor_portal, grafana_path: path
+
+  value ->
+    raise "GRAFANA_PATH is not a path on this website (it starts with one /): #{inspect(value)}"
+end
+
 # ACTIVITY_EXPORT_MAX_ROWS and ACTIVITY_EXPORT_PER_HOUR: a player's own activity download
 # (/activity/export) holds at most this many events (and as many combat rollups; 1 to 100000) and
 # may be asked for this many times an hour per account (1 to 100). Unset: 100000 and 3
@@ -137,26 +163,6 @@ case String.trim(System.get_env("CHAT_LOG_RETENTION_DAYS", "")) do
     end
 end
 
-# CROSS_FACTION_GROUPS: whether groups, join requests and PvE group finder teams may hold both
-# factions. On unless set to false (or 0, off, no).
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CROSS_FACTION_GROUPS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, matching_cross_faction: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, matching_cross_faction: false
-  value -> raise "CROSS_FACTION_GROUPS is not true or false: #{inspect(value)}"
-end
-
-# CREATURE_ABILITIES: whether unscripted creatures cast abilities besides their auto-attack
-# (BezgelorWorld.Zone.CreatureAbilityRotation). On unless set to false (or 0, off, no).
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CREATURE_ABILITIES", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, creature_abilities: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, creature_abilities: false
-  value -> raise "CREATURE_ABILITIES is not true or false: #{inspect(value)}"
-end
-
 # CREATURE_TURN: how a creature's client turns it to the player it fights
 # (BezgelorWorld.Zone.CreatureTurn): snap (at once, the default) or sweep (through the headings
 # between, over half a second). Unset keeps config/config.exs's value; `/c creature turn sweep|snap`
@@ -168,86 +174,11 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("CREATU
   value -> raise "CREATURE_TURN is not sweep or snap: #{inspect(value)}"
 end
 
-# CREATURE_TETHER_ANCHORS: true (the default) places a creature's tether anchor object
-# (BezgelorWorld.Zone.TetherAnchors); false is the stopgap of 1.1.5 (no creature casts such a tether).
-# Unset keeps config/config.exs's value; `/c creature tether anchors|stopgap` switches a running server.
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CREATURE_TETHER_ANCHORS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, creature_tether_anchors: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, creature_tether_anchors: false
-  value -> raise "CREATURE_TETHER_ANCHORS is not true or false: #{inspect(value)}"
-end
-
 # FALL_DAMAGE: off, log or on (the default) (BezgelorWorld.Zone.FallDamage).
 case config_env() != :test && String.downcase(String.trim(System.get_env("FALL_DAMAGE", ""))) do
   value when value in [false, ""] -> :ok
   value when value in ~w(off log on) -> config :bezgelor_world, fall_damage: String.to_atom(value)
   value -> raise "FALL_DAMAGE is not off, log or on: #{inspect(value)}"
-end
-
-# FALSE_RETREAT_MARKER: false puts False Retreat back as in 1.1.5 (BezgelorWorld.Spell.DesignedLinks).
-# Unset keeps config.exs (on).
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("FALSE_RETREAT_MARKER", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, false_retreat_marker: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, false_retreat_marker: false
-  value -> raise "FALSE_RETREAT_MARKER is not true or false: #{inspect(value)}"
-end
-
-# GATHERING_TOOL_VISUAL: false stops sending the gathering tool as an item visual, as NexusForever does
-# (BezgelorProtocol.EquippedSlot). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("GATHERING_TOOL_VISUAL", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_protocol, gathering_tool_visual: true
-  value when value in ~w(0 false off no) -> config :bezgelor_protocol, gathering_tool_visual: false
-  value -> raise "GATHERING_TOOL_VISUAL is not true or false: #{inspect(value)}"
-end
-
-# HOVERBOARD_TRAIL: false turns the hoverboard flame trail off (BezgelorWorld.Zone.BoardTrail).
-# Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("HOVERBOARD_TRAIL", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, hoverboard_trail: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, hoverboard_trail: false
-  value -> raise "HOVERBOARD_TRAIL is not true or false: #{inspect(value)}"
-end
-
-# MOUNT_SPRINT_FOLLOWS_MODE: false makes every ground mount sprint at once in every movement mode, as before
-# (BezgelorWorld.Zone.Mobility). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("MOUNT_SPRINT_FOLLOWS_MODE", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, mount_sprint_follows_mode: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, mount_sprint_follows_mode: false
-  value -> raise "MOUNT_SPRINT_FOLLOWS_MODE is not true or false: #{inspect(value)}"
-end
-
-# SPRINT_RESUME_AFTER_COMBAT: false stops a held sprint key from sprinting again when combat ends
-# (BezgelorWorld.Zone.Mobility). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("SPRINT_RESUME_AFTER_COMBAT", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, sprint_resume_after_combat: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, sprint_resume_after_combat: false
-  value -> raise "SPRINT_RESUME_AFTER_COMBAT is not true or false: #{inspect(value)}"
-end
-
-# COMBAT_PET_CATCH_UP: false leaves a combat pet to walk back to its owner, as before (BezgelorWorld.Zone.Pets).
-# Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("COMBAT_PET_CATCH_UP", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, combat_pet_catch_up: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, combat_pet_catch_up: false
-  value -> raise "COMBAT_PET_CATCH_UP is not true or false: #{inspect(value)}"
-end
-
-# SCENE_PROPS_UNIT_OBJECTS: false keeps quest-gated object-archetype units of the ordinary creation type as fighting
-# units (BezgelorWorld.Zone.SceneProps). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("SCENE_PROPS_UNIT_OBJECTS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, scene_props_unit_objects: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, scene_props_unit_objects: false
-  value -> raise "SCENE_PROPS_UNIT_OBJECTS is not true or false: #{inspect(value)}"
 end
 
 # STACK_PROPERTY_MODIFIERS: trailblazing, all or off: which auras' stacks multiply their property modifiers
@@ -260,97 +191,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("STACK_
   value -> raise "STACK_PROPERTY_MODIFIERS is not trailblazing, all or off: #{inspect(value)}"
 end
 
-# SUMMON_VEHICLE_EFFECT: false ignores SummonVehicle effects (SpellEffectType 0x06), as before the
-# handler existed. Unset keeps config.exs (on). (BezgelorWorld.Spell.Caster.summon_vehicle_ok?/1.)
-case config_env() != :test && String.downcase(String.trim(System.get_env("SUMMON_VEHICLE_EFFECT", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, summon_vehicle_effect: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, summon_vehicle_effect: false
-  value -> raise "SUMMON_VEHICLE_EFFECT is not true or false: #{inspect(value)}"
-end
-
-# JUMP_PADS: false turns the hoverboard courses' jump pads off (BezgelorWorld.Zone.SpeedPads).
-# Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("JUMP_PADS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, jump_pads: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, jump_pads: false
-  value -> raise "JUMP_PADS is not true or false: #{inspect(value)}"
-end
-
-# POUNCE_WITHOUT_FOE: true lets the Stalker's Pounce leap forward with no foe in reach (designed;
-# BezgelorWorld.Spell.DesignedLinks). Unset keeps config.exs (on); false turns the leap off.
-case config_env() != :test && String.downcase(String.trim(System.get_env("POUNCE_WITHOUT_FOE", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, pounce_without_foe: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, pounce_without_foe: false
-  value -> raise "POUNCE_WITHOUT_FOE is not true or false: #{inspect(value)}"
-end
-
-# PROXY_CIRCLE_AT_TARGET: false restores the old reading of a player's proxied area cast with no
-# telegraph, which hit only its primary target (Esper Crush; BezgelorWorld.Spell.Caster).
-# Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("PROXY_CIRCLE_AT_TARGET", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, proxy_circle_at_target: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, proxy_circle_at_target: false
-  value -> raise "PROXY_CIRCLE_AT_TARGET is not true or false: #{inspect(value)}"
-end
-
-# LASTING_COOLDOWN_MODS: false stops lasting, shortening ModifySpellCooldown rows (AMPs, timed reductions)
-# from shortening cooldowns as they start (designed; BezgelorWorld.Spell.Caster). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("LASTING_COOLDOWN_MODS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, lasting_cooldown_mods: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, lasting_cooldown_mods: false
-  value -> raise "LASTING_COOLDOWN_MODS is not true or false: #{inspect(value)}"
-end
-
-# CHALLENGE_PANE_WITH_TARGET: false restores the target-only reading of a General challenge with a
-# target and a reward pane (BezgelorWorld.Challenge, designed). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("CHALLENGE_PANE_WITH_TARGET", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, challenge_pane_with_target: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, challenge_pane_with_target: false
-  value -> raise "CHALLENGE_PANE_WITH_TARGET is not true or false: #{inspect(value)}"
-end
-
-# CHALLENGE_RETRY_WITHOUT_TIER: false gives a failed challenge with no tier reached the 30-minute
-# cooldown again (BezgelorWorld.Challenge.fail/4, designed). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("CHALLENGE_RETRY_WITHOUT_TIER", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, challenge_retry_without_tier: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, challenge_retry_without_tier: false
-  value -> raise "CHALLENGE_RETRY_WITHOUT_TIER is not true or false: #{inspect(value)}"
-end
-
-# TRAMPOLINE_JUMPS_FOR_ALL: false lists the trampoline (kind 11) jumps only for the hoverboard pads
-# (BezgelorWorld.Spell.SupportEffects). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("TRAMPOLINE_JUMPS_FOR_ALL", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, trampoline_jumps_for_all: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, trampoline_jumps_for_all: false
-  value -> raise "TRAMPOLINE_JUMPS_FOR_ALL is not true or false: #{inspect(value)}"
-end
-
-# PLAYER_SELF_CC: false lets a CCState row land only on a hostile target or a creature's own self
-# (BezgelorWorld.Spell.AuraEffects). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("PLAYER_SELF_CC", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, player_self_cc: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, player_self_cc: false
-  value -> raise "PLAYER_SELF_CC is not true or false: #{inspect(value)}"
-end
-
-# QUEST_CHANGE_CALLS: false checks server-started communicator calls on zone entry only, not also when
-# a quest changes state (BezgelorWorld.Zone.PlayerQuests). Unset keeps config.exs (on).
-case config_env() != :test && String.downcase(String.trim(System.get_env("QUEST_CHANGE_CALLS", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, quest_change_calls: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, quest_change_calls: false
-  value -> raise "QUEST_CHANGE_CALLS is not true or false: #{inspect(value)}"
-end
-
 # FRAGMENT_ZERO_EXIT: false leaves the exit ship of Fragment Zero out (BezgelorWorld.Scripts.Shiphand.exit_ship/1). Unset
 # keeps config.exs (on).
 case config_env() != :test && String.downcase(String.trim(System.get_env("FRAGMENT_ZERO_EXIT", ""))) do
@@ -358,15 +198,6 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("FRAGME
   value when value in ~w(1 true on yes) -> config :bezgelor_world, fragment_zero_exit: true
   value when value in ~w(0 false off no) -> config :bezgelor_world, fragment_zero_exit: false
   value -> raise "FRAGMENT_ZERO_EXIT is not true or false: #{inspect(value)}"
-end
-
-# M13_BRIDGE_DOOR: true spawns Outpost M-13's bridge door, open (designed; BezgelorData.Instances).
-# Unset keeps config.exs (off).
-case config_env() != :test && String.downcase(String.trim(System.get_env("M13_BRIDGE_DOOR", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ~w(1 true on yes) -> config :bezgelor_world, m13_bridge_door: true
-  value when value in ~w(0 false off no) -> config :bezgelor_world, m13_bridge_door: false
-  value -> raise "M13_BRIDGE_DOOR is not true or false: #{inspect(value)}"
 end
 
 # CREATURE_INDEX (on or off) and CREATURE_INDEX_CHECK_EVERY (one query in n checked, 0 off): the
@@ -401,6 +232,52 @@ case config_env() != :test &&
   value when value in [false, ""] -> :ok
   value when value in ["on", "off"] -> config :bezgelor_world, creature_tick_cull: value == "on"
   value -> raise "CREATURE_TICK_CULL is not on or off: #{inspect(value)}"
+end
+
+# ZONE_SLOW_TICK_MS: a zone tick that takes this many milliseconds or longer is logged with the time of each of
+# its parts (`[ZoneSlow] zone W/I: tick took ...`, BezgelorWorld.Zone.TickPhases); off turns it off. Unset keeps
+# the default, 40. A running server can change it with
+# `Application.put_env(:bezgelor_world, :zone_slow_tick_ms, ms)`; every zone reads it again within a second.
+case config_env() != :test &&
+       String.downcase(String.trim(System.get_env("ZONE_SLOW_TICK_MS", ""))) do
+  value when value in [false, ""] ->
+    :ok
+
+  "off" ->
+    config :bezgelor_world, zone_slow_tick_ms: nil
+
+  value ->
+    case Integer.parse(value) do
+      {n, ""} when n >= 0 ->
+        config :bezgelor_world, zone_slow_tick_ms: n
+
+      _ ->
+        raise "ZONE_SLOW_TICK_MS is not a whole number of milliseconds or off: #{inspect(value)}"
+    end
+end
+
+# ZONE_SLOW_TICK_LOG_EVERY_MS: a zone writes at most one slow-tick line (ZONE_SLOW_TICK_MS) this often; the next
+# line counts the slow ticks in between ("+N more slow ticks since the last line"), and the
+# [:bezgelor, :zone, :slow_tick] event is still sent for each; a stretch that ends before its next line has its count
+# logged once that long passes with no slow tick. 0 or off logs every slow tick. Unset keeps the
+# default, 10000. A running server can change it with
+# `Application.put_env(:bezgelor_world, :zone_slow_tick_log_every_ms, ms)`; every zone reads it again within a second.
+case config_env() != :test &&
+       String.downcase(String.trim(System.get_env("ZONE_SLOW_TICK_LOG_EVERY_MS", ""))) do
+  value when value in [false, ""] ->
+    :ok
+
+  "off" ->
+    config :bezgelor_world, zone_slow_tick_log_every_ms: nil
+
+  value ->
+    case Integer.parse(value) do
+      {n, ""} when n >= 0 ->
+        config :bezgelor_world, zone_slow_tick_log_every_ms: n
+
+      _ ->
+        raise "ZONE_SLOW_TICK_LOG_EVERY_MS is not a whole number of milliseconds or off: #{inspect(value)}"
+    end
 end
 
 # ZONE_MAP_RETRY_MS: how long a map with no zone file (BezgelorData.ZoneMap) waits before its file is looked for
@@ -441,16 +318,6 @@ player_view =
 
 if player_view != [], do: config(:bezgelor_world, player_view: player_view)
 
-# CREATURE_CHASE_REACH (on or off): the creature chase and reach of PR 865 (BezgelorWorld.Zone.CreatureCombat,
-# `chase_reach?/0`). Unset or on keeps it; off restores the chase, reach and keep-pace from before it.
-# Read when the server starts (a restart is needed to change it).
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CREATURE_CHASE_REACH", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ["on", "off"] -> config :bezgelor_world, creature_chase_reach: value == "on"
-  value -> raise "CREATURE_CHASE_REACH is not on or off: #{inspect(value)}"
-end
-
 # CREATURE_CHASE_TERRAIN (on or off): a chasing creature's leg follows the ground where it rises over the straight
 # line (BezgelorWorld.Zone.ChaseTerrain). Off unless on. Needs the terrain files (BEZGELOR_TERRAIN_DIR).
 case config_env() != :test &&
@@ -463,13 +330,6 @@ case config_env() != :test &&
 
   value ->
     raise "CREATURE_CHASE_TERRAIN is not on or off: #{inspect(value)}"
-end
-
-# CREATURE_SNARE (on or off): a snared creature chases slower (BezgelorWorld.Zone.CreatureCombat). On unless off.
-case config_env() != :test && String.downcase(String.trim(System.get_env("CREATURE_SNARE", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ["on", "off"] -> config :bezgelor_world, creature_snare: value == "on"
-  value -> raise "CREATURE_SNARE is not on or off: #{inspect(value)}"
 end
 
 # LOGOUT_COUNTDOWN_SECONDS: how long a logout outside a capital or a residence waits. Unset keeps
@@ -569,13 +429,6 @@ case config_env() != :test && String.trim(System.get_env("GATHERING_TOOL_DAMAGE_
     end
 end
 
-# The joke "Play to Win" store section for the testing server: STOREFRONT_JOKES=1 shows it. It
-# never shows on production (INSTANCE_NAME=production, or a release without one), whatever this
-# says (BezgelorWorld.Storefront.Jokes).
-if System.get_env("STOREFRONT_JOKES") in ~w(1 true on yes) do
-  config :bezgelor_world, storefront_jokes: true
-end
-
 # Live events (holidays) that are on (docs/design/live-events.md): LIVE_EVENTS, comma separated ids
 # of apps/bezgelor_data/priv/data/designed_live_events.json (`winterfest`). Unset, none. These are on
 # whatever the calendar says. LIVE_EVENT_CALENDAR is a calendar file of your own, or `off`; unset, the
@@ -626,6 +479,41 @@ if instance_name || instance_roles || instance_disposable do
 
   # A new tester's ready-made characters are twelve creations at once.
   if instance_disposable, do: config(:bezgelor_world, :abuse, character_churn: {30, 60})
+end
+
+# Player bots (BezgelorBots; docs/design/bot-link.md). BOTS=on lets bot programs sign in to Bot Link on
+# 127.0.0.1:BOTS_PORT (default 4510). BOTS_EXTERNAL=on says that a TLS proxy on this host passes
+# programs from other machines on to it. BOTS_MAX is how many bots may be in the world at once
+# (default 600), BOTS_PER_PERSON how many of one person's (default 5), BOTS_TOKEN_DAYS how long a
+# program's token works (default 30). Unset: no bots.
+if config_env() != :test and String.downcase(String.trim(System.get_env("BOTS", ""))) in ~w(on true 1) do
+  number = fn name, range ->
+    case String.trim(System.get_env(name, "")) do
+      "" ->
+        nil
+
+      value ->
+        case Integer.parse(value) do
+          {n, ""} -> if n in range, do: n, else: raise("#{name} is not from #{range.first} to #{range.last}: #{n}")
+          _ -> raise "#{name} is not a whole number: #{inspect(value)}"
+        end
+    end
+  end
+
+  external? = String.downcase(String.trim(System.get_env("BOTS_EXTERNAL", ""))) in ~w(on true 1)
+
+  config :bezgelor_bots,
+    enabled: true,
+    link: %{port: number.("BOTS_PORT", 1..65_535) || 4510, external: external?},
+    limits:
+      for(
+        {key, n} <- [total: number.("BOTS_MAX", 0..10_000), per_owner: number.("BOTS_PER_PERSON", 0..10_000)],
+        n != nil,
+        into: %{},
+        do: {key, n}
+      )
+
+  if days = number.("BOTS_TOKEN_DAYS", 1..365), do: config(:bezgelor_db, bot_token_days: days)
 end
 
 # Saving player progress (BezgelorDb.WriteBehind; docs/architecture.md, "Saving Player Progress").
@@ -878,6 +766,18 @@ if config_env() == :prod do
     ciphers: [default: {Cloak.Ciphers.AES.GCM, tag: "AES.GCM.V1", key: cloak_key}]
 end
 
+# The Prometheus endpoint (GET /metrics on 127.0.0.1): off unless METRICS_PORT is set.
+case config_env() != :test && String.trim(System.get_env("METRICS_PORT", "")) do
+  value when value in [false, ""] ->
+    :ok
+
+  value ->
+    case Integer.parse(value) do
+      {n, ""} when n in 1..65_535 -> config :bezgelor_portal, :metrics_port, n
+      _ -> raise "METRICS_PORT is not a port number: #{inspect(value)}"
+    end
+end
+
 if config_env() == :prod do
   # The game servers and the health API. config/config.exs reads the same variables, but in a
   # release config.exs is evaluated when the release is built, so the values that differ per
@@ -953,6 +853,19 @@ if config_env() == :prod do
   config :bezgelor_api,
     port: port.("API_PORT", 4002),
     ip: ip.("API_IP", "0.0.0.0")
+
+  # The admin API (BezgelorApi.Admin.Router): a few game-master actions for tools on this host, on
+  # 127.0.0.1 only. Off unless ADMIN_API_TOKEN (32+ characters) and ADMIN_API_ACCOUNT_ID are set.
+  admin_account_id =
+    case Integer.parse(System.get_env("ADMIN_API_ACCOUNT_ID", "")) do
+      {id, ""} when id > 0 -> id
+      _ -> nil
+    end
+
+  config :bezgelor_api, :admin,
+    token: System.get_env("ADMIN_API_TOKEN"),
+    account_id: admin_account_id,
+    port: port.("ADMIN_API_PORT", 4004)
 
   # Email: Resend (https://resend.com) through Swoosh. The sending domain's DNS records come
   # from Resend's dashboard (docs/deploy/README.md).

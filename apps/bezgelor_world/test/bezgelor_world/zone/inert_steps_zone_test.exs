@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Zone.InertStepsZoneTest do
       (`ElderootTreeTest`), if the client sends one;
     * "Investigate the Ancient Tower" (The Tower 3667, Exile, level 3, Northern Wilds, 4770): being in
       its map marker (WorldLocation2 7778), at the Master Control Panel (11194).
+    * "Check on Research Assistant Jayna" (Taken Away 4508, Galeras, 6159) after the three breaches.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -82,6 +83,60 @@ defmodule BezgelorWorld.Zone.InertStepsZoneTest do
     # Into Elderoot Refuge, below his face, 31 m from the trunk.
     walk(zone, guid, near_edge, @refuge)
     assert objectives(id, 8784) == [1], "coming up to Elderoot did not count"
+  end
+
+  test "Taken Away: approaching Jayna after the three breaches credits only her step", %{id: id} do
+    assert approach_jayna(id, [1, 1, 1, 0, 0, 0]) == [1, 1, 1, 1, 0, 0]
+  end
+
+  test "Taken Away: approaching Jayna before the western breach gives no credit", %{id: id} do
+    assert approach_jayna(id, [1, 1, 0, 0, 0, 0]) == [1, 1, 0, 0, 0, 0]
+  end
+
+  # Issue 974: reports 1457 to 2645 stood at XAS Forward Camp with the three breaches done and "Check on
+  # Research Assistant Jayna" (6159) at 0/1, on builds before the listed approach steps became the rule.
+  # No configuration: the default server.
+  test "Taken Away: coming up to Jayna counts on the default server (issue 974)", %{id: id} do
+    save(id, 4508, [1, 1, 1, 0, 0, 0])
+    zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+    # Report 2539, 0 m from Jayna; report 1457 stood outside her reach.
+    at_jayna = {5602.5, -1012.1, -2424.3}
+    outside = {5619.4, -1013.1, -2426.4}
+    assert [_] = creatures_of(zone, 16_595, at_jayna, 5.0)
+
+    guid = enter(zone, connection(), id: id, position: outside, character: [level: 22])
+    walk(zone, guid, outside, at_jayna)
+
+    assert objectives(id, 4508) == [1, 1, 1, 1, 0, 0],
+           "coming up to Research Assistant Jayna did not count"
+  end
+
+  defp approach_jayna(id, progress) do
+    # The zone indexes listed approach units when it starts.
+    previous = Application.fetch_env(:bezgelor_world, :inert_steps_listed)
+
+    on_exit(fn ->
+      case previous do
+        {:ok, value} -> Application.put_env(:bezgelor_world, :inert_steps_listed, value)
+        :error -> Application.delete_env(:bezgelor_world, :inert_steps_listed)
+      end
+    end)
+
+    Application.put_env(:bezgelor_world, :inert_steps_listed, true)
+    save(id, 4508, progress)
+    zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+    # Reports 1457 and 1059, respectively, outside and inside Jayna's reach at XAS Forward Camp.
+    outside = {5619.4, -1013.1, -2426.4}
+    near = {5605.9, -1012.2, -2425.3}
+    assert [_] = creatures_of(zone, 16_595, near, 5.0)
+
+    guid = enter(zone, connection(), id: id, position: outside, character: [level: 20])
+    midway = {5611.0, -1012.5, -2426.0}
+    walk(zone, guid, outside, midway)
+    assert objectives(id, 4508) == progress
+
+    walk(zone, guid, midway, near)
+    objectives(id, 4508)
   end
 
   test "Investigate the Ancient Tower: done in the marker at the Master Control Panel", %{id: id} do

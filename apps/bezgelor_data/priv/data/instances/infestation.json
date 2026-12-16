@@ -273,6 +273,66 @@
    "faction2": 219
   },
   {
+   "id": "p0-12",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    0.01,
+    -497.2,
+    100.75
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door of Map/ShiphandInfestation's area files placed as prop 1070889, PRP_Shiphand_Door_000 (position and rotation: derived), on the way the event takes (issue 1240). Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764: derived) is the mission's door; it is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1070889,
+   "open": true
+  },
+  {
+   "id": "p0-13",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    -72.39,
+    -512.68,
+    139.18
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door of Map/ShiphandInfestation's area files placed as prop 2209465, PRP_Shiphand_Door_000 (position and rotation: derived), on the way the event takes (issue 1240). Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764: derived) is the mission's door; it is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2209465,
+   "open": true
+  },
+  {
+   "id": "p0-14",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    -34.13,
+    -522.84,
+    86.57
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door of Map/ShiphandInfestation's area files placed as prop 1070904, PRP_Shiphand_Door_000 (position and rotation: derived), on the way the event takes (issue 1240). Creature2 22494 \"Shiphand Door - W1232 - Shiphand Infestation - Door\" (CreationTypeEnum 4, display 24764: derived) is the mission's door; it is bound to the prop by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut. Open from the start: designed (no door locks a group in; when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1070904,
+   "open": true
+  },
+  {
    "id": "p1-1",
    "creature_id": 36844,
    "name": "Hull Breach",
@@ -1541,7 +1601,7 @@
   "provenance": "guess",
   "basis": "Designed rooms (tools/research/infestation.py): see public_event_expeditions.json phase_on",
   "counts": {
-   "0": 11,
+   "0": 14,
    "1": 20,
    "2": 7,
    "3": 13,
@@ -1741,6 +1801,20 @@
     "basis": "Objective 228 (3) and the spells \"Toxic Fumes - Sky Change\" (Spell4 30461) and \"Bio Contamination - Infestation\" (42376: damage every second, tooltip \"Inflicts around... damage every...s\") and \"Closing Vent\" (42366: a 4 s cast within 2 m) (derived); the vents leak the contamination onto whoever stands within 12 m of an open one, every 3 s, until all three are closed: how far and how often are guesses"
    }
   ],
+  "activate_spawns": [
+   {
+    "id": "vent",
+    "creatures": [
+     22493
+    ],
+    "spawn": 22670,
+    "count": 3,
+    "radius": 3.0,
+    "aggro": true,
+    "provenance": "guess",
+    "basis": "Closing a vent (\"Closing Vent\", Spell4 42366) has a single Activate effect, and no SummonCreature effect of the client names a creature of world 1232 (derived: Spell4Effects); NexusForever's InfestationMapScript only runs the event, and no capture or archived page says what a closed vent does. A player recalls a few enemies coming out of a closed vent: three Virulent Parasites (Creature2 22670, \"Horde\", difficulty 2, level 19-20: the weak swarm creature of this ship) come out of it and attack (designed: how many, which and that they attack are guesses)"
+   }
+  ],
   "waves": [
    {
     "id": "medbay",
@@ -1780,6 +1854,6 @@
    }
   ],
   "provenance": "guess",
-  "basis": "The vents' fumes and the medical bay's waves; the rest of the mission is the event's own (the definition and the phases)"
+  "basis": "The vents' fumes and the parasites that come out of a closed vent, and the medical bay's waves; the rest of the mission is the event's own (the definition and the phases)"
  }
 }

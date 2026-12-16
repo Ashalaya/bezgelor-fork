@@ -112,6 +112,15 @@ defmodule BezgelorWorld.Zone.MountTest do
     end
   end
 
+  # Drops the packets already sent to `tag` (not checked again).
+  defp flush_sent(tag) do
+    receive do
+      {:sent, ^tag, _op, _data, _verdict} -> flush_sent(tag)
+    after
+      0 -> :ok
+    end
+  end
+
   defp encode(%module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())
     PacketWriter.to_binary(writer)
@@ -561,6 +570,47 @@ defmodule BezgelorWorld.Zone.MountTest do
     CreatureViewers.remove(guid, rider)
   end
 
+  # The Mark IX Rocket Bike of "Storm the Gates" (4670): activate spell 39310, a SummonVehicle of
+  # Creature2 22404 on UnitVehicle 317. Its vehicle bar is the pilot's own (Zone.Mounts.vehicle_bar/1),
+  # so the pilot stays aboard when a creature hits it (report 4670: the bike vanished on the first hit).
+  @rocket_bike 39_310
+
+  test "a hit from a creature does not take the pilot off the rocket bike", %{
+    zone: zone,
+    world_id: world_id
+  } do
+    rider = connection(:rider)
+    enter(zone, rider, @rider, 81)
+    Instance.cast_spell(zone, @rider, %{spell4_id: @rocket_bike})
+    BezgelorWorld.TestHelpers.wait_until(fn -> mount_of(zone, @rider) != nil end, 6_000)
+    bike = mount_of(zone, @rider).guid
+    # Entry and summon packets are not the hit's: only what comes after the spawn counts.
+    flush_sent(:rider)
+
+    # The same hostile snowstalker as the mount's test above, next to the rider.
+    {:ok, guid} = CreatureManager.spawn_creature(1, {1003.0, 10.0, 1000.0}, world_id)
+
+    :ok =
+      Instance.update_creature(zone, guid, fn c ->
+        %{
+          c
+          | entity: %{c.entity | creature_id: 11441, level: 3},
+            ai: AI.new({1003.0, 10.0, 1000.0}, wander_enabled: false)
+        }
+        |> Map.put(:spawn_def, %{faction1: 166, faction2: 166, entity_type: 0})
+      end)
+
+    CreatureViewers.add(guid, rider)
+
+    # Every hit sends the pilot its health (ServerPlayerHealthUpdate), after whatever the hit
+    # does to the mount. No passenger removal came before it, and the bike is still the mount.
+    sent = collect_until(:rider, :server_player_health_update, 10_000)
+    refute :server_vehicle_passenger_remove in ops(sent)
+    assert %{guid: ^bike} = mount_of(zone, @rider)
+
+    CreatureViewers.remove(guid, rider)
+  end
+
   describe "riding licences (AddSpell and Disembark)" do
     # Advanced Riding License (item 49296): AddSpell 75441 (Riding Skill 2, a MountSpeedMultiplier
     # modifier), then Disembark.
@@ -614,6 +664,68 @@ defmodule BezgelorWorld.Zone.MountTest do
         end)
 
       assert speed > 1.5
+    end
+  end
+
+  describe "the tutorial hoverboard (Navigating Nexus)" do
+    # "Hoverboard Equip - NPEU - Part 1" (85562), cast by the Hoverboard Projector's 86744: a
+    # SummonMount, then a Proxy on the rider of "Ability Disable - NPEU - Part 1" (85563): CCStateSet
+    # AbilityRestriction (27) and a FallingDamageMultiplier modifier, both until removed.
+    @board_equip 85_562
+    @ability_disable 85_563
+    @ability_restriction 27
+
+    defp board_up(zone) do
+      Instance.cast_spell(zone, @rider, %{
+        spell4_id: @board_equip,
+        target_id: @rider,
+        user_initiated: false
+      })
+
+      assert_receive {:control, :rider, mount_guid} when is_integer(mount_guid), 3_000
+      mount_guid
+    end
+
+    defp player_info({world_id, instance_id}, guid) do
+      GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state).player_info[guid]
+    end
+
+    defp restricted?(zone) do
+      @ability_restriction in BezgelorWorld.Spell.Auras.cc_states(
+        Map.get(player_info(zone, @rider), :auras) || %{}
+      )
+    end
+
+    test "the board holds its rider's abilities, and an ability leaves the rider on the board",
+         %{zone: zone} do
+      enter(zone, connection(:rider), @rider, 81)
+      board = board_up(zone)
+      # On the board, under its Ability Disable.
+      assert BezgelorWorld.TestHelpers.wait_until(fn -> restricted?(zone) end)
+      flush_sent(:rider)
+
+      # Relentless Strikes (Spell4Base 38017): refused, and the rider stays aboard.
+      Instance.cast_spell(zone, @rider, %{spell4_base_id: 38017, client_cast_id: 7})
+      sent = collect_for(:rider, 1_500)
+      refute :server_vehicle_passenger_remove in ops(sent)
+      refute :server_spell_start in ops(sent)
+      assert :server_spell_cast_result in ops(sent)
+      assert %{guid: ^board} = mount_of(zone, @rider)
+    end
+
+    test "the ride's end lifts the board's restriction", %{zone: zone} do
+      enter(zone, connection(:rider), @rider, 81)
+      board_up(zone)
+      assert BezgelorWorld.TestHelpers.wait_until(fn -> restricted?(zone) end)
+
+      Instance.dismount(zone, @rider)
+      collect_until(:rider, :server_vehicle_passenger_remove)
+      refute restricted?(zone)
+
+      refute Enum.any?(
+               Map.values(Map.get(player_info(zone, @rider), :auras) || %{}),
+               &(&1.spell4_id == @ability_disable)
+             )
     end
   end
 end

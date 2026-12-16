@@ -99,9 +99,13 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   @entity_type_pinata_loot 18
   @entity_type_player 20
+  # GuildType 1: a guild, whose name the nameplate shows under the character's
+  @guild_type_guild 1
   @entity_type_pet 24
   @entity_type_ghost 23
   @entity_type_simple_collidable 32
+  @entity_type_housing_harvest_plug 34
+  @entity_type_housing_plant 35
 
   # Entity types whose model is {CreatureId(18), QuestChecklistIdx(8)}
   # (NonPlayer/CollectableUnit/Simple/AiTurret/SimpleCollidableEntityModel in
@@ -487,6 +491,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     |> PacketWriter.write_bits(packet.plug_flags, 6)
   end
 
+  # Housing harvest plug (34) and plant ground (35): CreatureId 18, WorldSocket id 14.
+  defp write_entity_model(writer, %{entity_type: type} = packet)
+       when type in [@entity_type_housing_harvest_plug, @entity_type_housing_plant] do
+    writer
+    |> PacketWriter.write_bits(packet.creature_id, 18)
+    |> PacketWriter.write_bits(packet.socket_id, 14)
+  end
+
   defp write_entity_model(writer, %{entity_type: @entity_type_ghost} = packet) do
     write_ghost_entity_model(writer, packet)
   end
@@ -575,7 +587,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     # RealmId (14 bits)
     |> PacketWriter.write_bits(packet.realm_id || BezgelorCore.Realm.id(), 14)
     # Name (wide string)
-    |> PacketWriter.write_wide_string(packet.name)
+    |> PacketWriter.write_character_name(packet.name)
     # Race (5 bits)
     |> PacketWriter.write_bits(packet.race, 5)
     # Class (5 bits)
@@ -607,7 +619,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     writer
     |> PacketWriter.write_bits(packet.character_id, 64)
     |> PacketWriter.write_bits(packet.realm_id || BezgelorCore.Realm.id(), 14)
-    |> PacketWriter.write_wide_string(packet.name)
+    |> PacketWriter.write_character_name(packet.name)
     |> PacketWriter.write_bits(packet.race, 5)
     |> PacketWriter.write_bits(packet.class, 5)
     |> PacketWriter.write_bits(packet.sex, 2)
@@ -873,7 +885,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     ]
 
     visible_items = player_visuals(character)
-    {guild_name, guild_type, guild_ids} = guild_fields(character.id)
+    {guild_name, guild_type, guild_ids} = nameplate_fields(character)
 
     %__MODULE__{
       guid: player_guid,
@@ -911,6 +923,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   # The nameplate guild and the guilds of a character (BezgelorWorld.Guild.Manager,
   # an ETS read; none when the world application isn't running).
+  # The line under the name is a bot's label ("Bot", "Companion"), whatever guild it is in.
+  defp nameplate_fields(character) do
+    case character.name && BezgelorDb.BotNames.label(character.name) do
+      nil -> guild_fields(character.id)
+      label -> {label, @guild_type_guild, []}
+    end
+  end
+
   defp guild_fields(character_id) do
     {name, type} = BezgelorWorld.Guild.Manager.nameplate_info(character_id)
     {name, type, BezgelorWorld.Guild.Manager.guild_ids(character_id)}
@@ -1235,8 +1255,13 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     level = entity.level || template.level || 1
 
     # A harvest node captured with its health is sent with it, its level and its maximum, so the
-    # client shows a unit that can be attacked.
-    node? = spawn_def[:entity_type] == @entity_type_harvest_unit and captured_health?(spawn_def[:stat_overrides])
+    # client shows a unit that can be attacked. So is a quest object of the harvest unit type (one
+    # that needs no tradeskill: the Osun Ore Deposits of "Exanite Examination", the Fallen Trees of
+    # "A Fiery Escape"), which is there to be destroyed: NexusForever's capture holds Health and Level
+    # for every one of them, and sent plain the client offered nothing to attack.
+    node? =
+      spawn_def[:entity_type] == @entity_type_harvest_unit and
+        (captured_health?(spawn_def[:stat_overrides]) or quest_object?(creature_id))
 
     mailbox? =
       spawn_def[:entity_type] in [
@@ -1244,7 +1269,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
         @entity_type_platform,
         @entity_type_bind_point,
         @entity_type_instance_portal,
-        @entity_type_harvest_unit
+        @entity_type_harvest_unit,
+        @entity_type_housing_harvest_plug,
+        @entity_type_housing_plant
       ] and not node?
 
     door? = spawn_def[:entity_type] == @entity_type_door
@@ -1256,6 +1283,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     stats =
       merge_spawn_stats(
         cond do
+          spawn_def[:entity_type] == @entity_type_housing_plant ->
+            [{@stat_health, @stat_type_integer, Map.get(spawn_def, :health) || health}]
+
           mailbox? ->
             []
 
@@ -1285,6 +1315,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
         spawn_def[:stat_overrides]
       )
 
+    stats = door_stand_state(stats, creature_state)
+
     # Properties - BaseHealth for max health display
     properties =
       cond do
@@ -1310,7 +1342,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       passengers: Map.get(creature_state, :passengers) || [],
       quest_checklist_idx: spawn_def[:quest_checklist_idx] || 0,
       active_prop_id: spawn_def[:active_prop_id] || 0,
-      unit_name_id: if(BezgelorData.UnitNameGroups.member?(creature_id), do: creature_id, else: 0),
+      socket_id: spawn_def[:socket_id] || 0,
+      unit_name_id: BezgelorData.UnitNameGroups.name_id(creature_id),
       # (a pet's owner, or the unit a spawn belongs to: a Subdue's Disarmed Weapon, Zone.SubdueHooks)
       owner_id: get_in(spawn_def, [:pet, :owner]) || spawn_def[:owner] || 0,
       create_flags: creature_create_flags(spawn_def),
@@ -1346,15 +1379,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   0x14046e5f0: 2 Default_Hover_Death 621, 0 Default_Death 165). A hover model such as the Eeklu
   (Iruki Boldbeard) has only the hover set: in mode 0 its death resolves to Default_Stand and the
   corpse stays standing. Retail's mode for these units is not captured: designed
-  (docs/design/designed-values.md, "Hover creatures"); `config :bezgelor_world,
-  :hover_creature_mode, false` turns it off. The row is `creature_state[:creature_row]` when given,
+  (docs/design/designed-values.md, "Hover creatures"). The row is `creature_state[:creature_row]` when given,
   else the Creature2 row.
   """
   @spec creature_mode(map(), non_neg_integer()) :: non_neg_integer() | nil
   def creature_mode(creature_state, creature_id) do
     row = Map.get(creature_state, :creature_row) || creature_row(creature_id)
 
-    if Application.get_env(:bezgelor_world, :hover_creature_mode, true) and hover_row?(row),
+    if hover_row?(row),
       do: @mode_hover
   end
 
@@ -1460,6 +1492,13 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   defp captured_health?(_overrides), do: false
 
+  # A harvest unit's creature with harvesting data but no gathering tradeskill (TradeskillHarvestingInfo
+  # tier 0): a quest object to destroy, not a gathering node.
+  defp quest_object?(creature_id) when is_integer(creature_id),
+    do: match?(%{tradeskill_id: nil}, BezgelorData.Tradeskills.harvest_node(creature_id))
+
+  defp quest_object?(_creature_id), do: false
+
   defp merge_spawn_stats(stats, overrides) when is_list(overrides) do
     spawn_stats =
       for %{stat_id: id, value: value} <- overrides,
@@ -1472,6 +1511,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   end
 
   defp merge_spawn_stats(stats, _overrides), do: stats
+
+  # A unit a script opened or shut as a door (`{:door, _, :open | :close}`: a Door, or a Simple unit
+  # such as Kel Ulgar's Osun Door, 59905) is created in that StandState, State1 (4) open or State0 (3)
+  # shut, over a captured one, so a player who comes into view later sees it as it is.
+  defp door_stand_state(stats, %{door_open: open?}) when is_boolean(open?),
+    do: List.keystore(stats, @stat_stand_state, 0, {@stat_stand_state, @stat_type_data, if(open?, do: 4, else: 3)})
+
+  defp door_stand_state(stats, _creature_state), do: stats
 
   defp spawn_entity_type(spawn_def) do
     case spawn_def[:entity_type] do
@@ -1487,6 +1534,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       @entity_type_bind_point -> @entity_type_bind_point
       @entity_type_harvest_unit -> @entity_type_harvest_unit
       @entity_type_instance_portal -> @entity_type_instance_portal
+      @entity_type_housing_harvest_plug -> @entity_type_housing_harvest_plug
+      @entity_type_housing_plant -> @entity_type_housing_plant
       _ -> @entity_type_nonplayer
     end
   end

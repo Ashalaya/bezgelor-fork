@@ -2,12 +2,12 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Gromka do
   @moduledoc """
   Gromka the Flamewitch (objective 4496; Creature2 67594 / 71319): the encounter block in
   `protogames-academy.json` plus her three stages and the Shield and Destroy cycle
-  (`Scripts.ProtogamesAcademy.Cycle`: 35 s, interrupt armor 3, a 5 s Moment of Opportunity; a cast
-  that completes kills everyone).
+  (`Scripts.ProtogamesAcademy.Cycle`: 35 s, interrupt armor 3, a 5 s Moment of Opportunity, the group's cooldowns
+  reset as it begins; a cast that completes takes half of each player's maximum health).
   Research: `docs/dungeons/protogames-academy.md`, `docs/research/2026-10-12-protogames-academy.md`.
 
     * **stage 1** (100%): Fire Totems (67609) stand about her from her spawn (a wipe takes them, and the next pull
-      brings them back); from the pull they hold their Flamethrower (76209) on, each sweeping its cone round all the time (`extra.spin`);
+      brings them back); from the pull they hold their Flamethrower (76209) on, each sweeping its cone round all the time (the Spin rows, below);
     * **stage 2** (66%): she teleports to the far end of her room (Teleport (Bottom) 76206), the totems
       go, red Flame Waves cross the room (`Scripts.ProtogamesAcademy.FlameWave`): from the moment she begins her
       Teleport until the stage's Shield and Destroy ends, each of `extra.wave`'s rows sends a wave every
@@ -18,16 +18,18 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Gromka do
 
   Each stage starts a Shield and Destroy; she never chases (a caster). The totems and waves belong to the
   cast: an interrupt that gets through takes them away, ends the shield (her Dispel, the cycle's `dispel`)
-  and lets her attack, which she does not before (she opens with the cast). Her Teleport to the bottom lands
-  where `extra.teleport_at` says (the unit's `teleport_to`,
-  which also lets her Teleports move her at all).
+  and lets her attack, which she does not before (she opens with the cast). Her Teleports land on their
+  WorldLocations (48386 the top, 48385 the bottom: the unit's `teleport_to`, which also lets them move her at all),
+  and the stage goes on when the Teleport's phases are over (1.25 s). Her swings (Firebolt 76199 / 76200) reach their
+  Spell4's 200 m; she does not swing while she teleports (her auto-attack is off from the stage's start until an
+  interrupt gets through).
 
   ## The totems
 
   The Flamethrower is a held cone (its damage row ticks every 0.5 s until removed) whose proxy is Random
   Spin (76210), a 50 / 50 choice of Spin Left (76211) and Spin Right (76212): ForcedMove rows of no
-  distance that turn the totem `turns` times round in `ms` (veteran 1.5 in 60 s: dataBits08 and dataBits03,
-  our reading; normal 0.3202 in 29 s, as a tester measured it on the client, against those rows' 3 in 180 s). Here the script turns each totem a step every 0.5 s
+  distance that turn the totem dataBits08 times round in dataBits03 ms (our reading), the row of the instance's
+  difficulty: normal 3 in 180 s, veteran 1.5 in 60 s. Here the script turns each totem a step every 0.5 s
   (`{:turn, ...}`). Each totem casts the cone once and holds it on (`repeat_ms:`: its damage every 0.5 s in the
   one cast, placed where the totem then faces), so the client draws the cone once and does not redraw it.
 
@@ -44,22 +46,19 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Gromka do
   """
   use BezgelorWorld.Script.Encounter
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, SpellRows}
   alias BezgelorWorld.Scripts.ProtogamesAcademy.Cycle
 
   @flamethrower 76_209
+  # (Spin Left: the totems turn by the row of the instance's difficulty)
+  @spin_left 76_211
   @tick_ms 500
-  # (her Teleport is a multiphase cast that moves her in its third phase, 1.2 s in: SpellPhase 19951-19954)
-  @after_teleport_ms 1_500
 
   @impl true
   # (she spawns in combat: her auto-attack is off from the start, or she swings before `on_enter_combat` runs)
   def on_load(ctx) do
     Encounter.chain(super(ctx), ctx, fn ctx ->
-      # (her swings reach `extra.attack_range`, not their Spell4's 200 m)
-      reach = if is_number(args(ctx).extra["attack_range"]), do: [{:set_flags, :self, %{attack_range: args(ctx).extra["attack_range"]}}], else: []
-
-      {teleport_places(ctx) ++ reach ++ [{:auto_attack, :self, false}] ++ first_totems(ctx),
+      {teleport_places(ctx) ++ [{:auto_attack, :self, false}] ++ first_totems(ctx),
        Map.merge(state(ctx), Map.merge(Cycle.fresh(), %{spot: "top", spins: %{}, standing: 1}))}
     end)
   end
@@ -86,10 +85,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Gromka do
     stage = stage(ctx, s.retry || s.phase)
 
     if s.retry == nil and stage["spot"] != s.spot do
-      # (no swing as she goes: the Teleport has no cast bar, so nothing else holds her attacks in its 1.2 s; they come
-      # back with the next interrupt that gets through)
+      # (no swing as she goes: the Teleport has no cast bar, so nothing else holds her attacks in its 1.25 s; they come
+      # back with the next interrupt that gets through). The stage goes on when the Teleport's phases are over: it
+      # moves her in its third, 1.2 s in (SpellPhase 19951-19954).
       {[{:cancel_timer, :flame}, {:despawn, {:spawned, "totems"}}, {:auto_attack, :self, false}] ++
-         teleport(ctx, stage["spot"]) ++ waves_go(stage) ++ [{:timer, :stage_go, @after_teleport_ms}],
+         teleport(ctx, stage["spot"]) ++ waves_go(stage) ++ [{:timer, :stage_go, teleport_ms(ctx, stage["spot"])}],
        %{s | spot: stage["spot"], pending: true, spins: %{}} |> Map.merge(%{waves_on: stage["waves"] != nil, standing: nil})}
     else
       stage_go(ctx)
@@ -98,6 +98,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Gromka do
 
   def on_timer(:stage_go, _data, ctx), do: stage_go(ctx)
   def on_timer(:cycle_end, _data, ctx), do: Cycle.finish(ctx)
+  def on_timer(name, data, ctx) when name in [:cycle_shielded, :cycle_armor], do: Cycle.shielded(ctx, name, data)
 
   # The totems' flame: lit once on each totem and held on (`repeat_ms`: its damage every tick in the one cast; cast
   # again each tick, the client drew the cone afresh each time, a flicker: a tester on the client, 2026-12-07), and
@@ -262,28 +263,29 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Gromka do
     end
   end
 
-  # The yaw a totem turns in one step: `turns` times round in `ms`.
+  # The yaw a totem turns in one step: Spin Left's dataBits08 times round in its dataBits03 ms, the row of the
+  # instance's difficulty.
   defp step(ctx) do
-    case args(ctx).extra["spin"] do
-      %{"turns" => turns, "ms" => ms} when is_number(turns) and is_number(ms) and ms > 0 -> 2 * :math.pi() * turns * @tick_ms / ms
+    difficulty = if Encounter.difficulty(ctx) == "veteran", do: 1, else: 0
+
+    case SpellRows.rows(@spin_left, 3, difficulty) do
+      [%{dataBits03: ms} = row | _] when is_integer(ms) and ms > 0 -> 2 * :math.pi() * SpellRows.float(row[:dataBits08]) * @tick_ms / ms
       _ -> 0.0
     end
   end
 
-  # Her Teleports move her (`teleport_to` names each: a creature is moved by no other): to their WorldLocation, or
-  # where `extra.teleport_at` (spot => place) says.
+  # Her Teleports move her (`teleport_to` names each: a creature is moved by no other), to their WorldLocations.
   defp teleport_places(ctx) do
-    extra = args(ctx).extra
-
-    places =
-      for {spot, spell} <- extra["teleport"] || %{}, is_integer(spell), into: %{} do
-        case get_in(extra, ["teleport_at", spot]) do
-          [x, y, z] -> {spell, {x / 1, y / 1, z / 1}}
-          _ -> {spell, :location}
-        end
-      end
-
+    places = for {_spot, spell} <- args(ctx).extra["teleport"] || %{}, is_integer(spell), into: %{}, do: {spell, :location}
     if places == %{}, do: [], else: [{:set_flags, :self, %{teleport_to: places}}]
+  end
+
+  # How long her Teleport to `spot` takes: its phases.
+  defp teleport_ms(ctx, spot) do
+    case get_in(args(ctx).extra, ["teleport", spot]) do
+      spell when is_integer(spell) -> SpellRows.cast_ms(spell) || 1_250
+      _ -> 0
+    end
   end
 
   # Her Teleport to `spot` (`extra.teleport`: the spell that takes her there).

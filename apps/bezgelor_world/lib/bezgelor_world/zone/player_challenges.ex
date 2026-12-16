@@ -30,6 +30,26 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   @doc "A player's challenge state (nil when not in this zone)."
   def get(state, guid), do: players(state)[guid]
 
+  @doc """
+  What prerequisite types 69, 74 and 125 read about a player: `:challenges_activated`,
+  `:challenges_unlocked` and `:challenges_on_cooldown`, as ServerChallengeUpdate tells the client (an active
+  challenge counts as unlocked). Empty for a player whose state isn't loaded.
+  """
+  @spec unit_view(map(), non_neg_integer()) :: %{
+          challenges_activated: MapSet.t(),
+          challenges_unlocked: MapSet.t(),
+          challenges_on_cooldown: MapSet.t()
+        }
+  def unit_view(state, guid) do
+    case get(state, guid) do
+      %{challenges: s} ->
+        Challenge.unit_view(s, now())
+
+      _ ->
+        %{challenges_activated: MapSet.new(), challenges_unlocked: MapSet.new(), challenges_on_cooldown: MapSet.new()}
+    end
+  end
+
   # -- players -------------------------------------------------------------------------------
 
   @doc "A player entered the zone: its records load and every unlocked challenge is sent."
@@ -52,11 +72,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   end
 
   defp load_records(character_id) when is_integer(character_id) do
-    if Application.get_env(:bezgelor_world, :challenge_persistence, true) do
-      BezgelorDb.Challenges.load(character_id)
-    else
-      %{}
-    end
+    BezgelorDb.Challenges.load(character_id)
   rescue
     error ->
       Logger.warning(
@@ -331,8 +347,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   defp apply_item(state, guid, {:save, id, attrs}, _effect) do
     character_id = players(state)[guid] && players(state)[guid].character_id
 
-    if is_integer(character_id) and
-         Application.get_env(:bezgelor_world, :challenge_persistence, true) do
+    if is_integer(character_id) do
       Task.start(fn ->
         try do
           case BezgelorDb.Challenges.upsert(character_id, id, attrs) do
@@ -450,7 +465,11 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   # -- helpers ----------------------------------------------------------------------------------------
 
   defp ctx(state, guid, p) do
-    %{position: state.entities[guid] && state.entities[guid].position, zones: p.zones}
+    %{
+      position: state.entities[guid] && state.entities[guid].position,
+      zones: p.zones,
+      world_id: state.zone_id
+    }
   end
 
   defp zone_and_parents(zone_id, depth \\ 0)

@@ -581,6 +581,13 @@ TABLE_CONFIG = {
         'compact': True
     },
     # Threshold (multi-tap) spells: the spell each further press casts
+    # Spell4Prerequisites: the event-kind flags of spell prerequisite 92
+    'Spell4Prerequisites.tbl': {
+        'output': 'Spell4Prerequisites.json',
+        'key': 'spell4prerequisites',
+        'transform': lambda records: records,
+        'compact': True
+    },
     'Spell4Thresholds.tbl': {
         'output': 'Spell4Thresholds.json',
         'key': 'spell4thresholds',
@@ -591,29 +598,22 @@ TABLE_CONFIG = {
             for r in records],
         'compact': True
     },
-    # Spell casting costs and flags kept apart from spells.json (Spell.Caster,
-    # Spell.Vital): innate vital costs (innateCostType/innateCost, with
+    # Spell casting prerequisites, costs, flags and event links kept apart from spells.json
+    # (Spell.Caster, Spell.Vital): innate vital costs (innateCostType/innateCost, with
     # innateCostEMMId for spells that spend all of a vital, e.g. Mind Burst),
     # and propertyFlags (bit 0x200: interrupted by movement, the client's
     # Spell:IsMovingInterrupted after its remap; bit 0x40, which the client's
-    # cast queue reads, kept as before), and the target's vital requirement at
-    # the start of the cast (targetBeginInnateRequirement, its value and eval:
-    # A Healing Hand's medkit 34519 needs the guard below 100% health, which the
-    # client checks before it sends the cast; Zone.WoundedUnits). Only rows with
-    # a cost, one of these flags or a target requirement; zero fields omitted.
+    # cast queue reads, kept as before; bits 0x10 and 0x1, which let the spell
+    # be cast while another cast runs, Spell.CastMethod.cast_while_casting?).
+    # A Healing Hand's medkit 34519 needs its target below 100% health, which the
+    # client checks before sending the cast (Zone.WoundedUnits). Retain rows with
+    # a caster or target cast prerequisite, vital requirement, cost, cast-event
+    # link or one of these flags.
     'Spell4Casting': {
         'source': 'Spell4.tbl',
         'output': 'Spell4Casting.json',
         'key': 'spell4casting',
-        'transform': lambda records: [
-            sparse(select_fields(r, ['ID', 'innateCostType0', 'innateCostType1', 'innateCost0',
-                                     'innateCost1', 'innateCostEMMId0', 'innateCostEMMId1',
-                                     'propertyFlags', 'targetBeginInnateRequirement',
-                                     'targetBeginInnateRequirementValue',
-                                     'targetBeginInnateRequirementEval']))
-            for r in records
-            if r.get('innateCostType0') or r.get('innateCostType1')
-            or (r.get('propertyFlags', 0) & 0x240) or r.get('targetBeginInnateRequirement')],
+        'transform': lambda records: transform_spell_casting(records),
         'compact': True
     },
     # Aura rules kept apart from spells.json (Spell.Auras, Spell.AuraEffects):
@@ -753,6 +753,14 @@ TABLE_CONFIG = {
         'output': 'Creature2OutfitGroupEntry.json',
         'key': 'creature2outfitgroupentry',
         'transform': lambda records: group_entries(records, 'creature2OutfitGroupId', 'creature2OutfitInfoId'),
+        'compact': True
+    },
+    # The item visuals of each Creature2OutfitInfo (see transform_outfit_infos): what a DisguiseOutfit (Spell4 effect 112,
+    # dataBits00) puts on a player, as Fragment Zero's Space Helmet.
+    'Creature2OutfitInfo.tbl': {
+        'output': 'Creature2OutfitInfo.json',
+        'key': 'creature2outfitinfo',
+        'transform': lambda records: transform_outfit_infos(records),
         'compact': True
     },
     # Each creature model's auto-attack spell (see transform_creature_auto_attacks)
@@ -1517,6 +1525,25 @@ def group_entries(records: list, group_field: str, info_field: str) -> list:
     return [{'ID': g, 'entries': e} for g, e in sorted(groups.items())]
 
 
+def transform_outfit_infos(records: list) -> list:
+    """Creature2OutfitInfo rows as item visuals: [{'ID', 'visuals': [[itemSlotId, itemDisplayId, itemColorSetId], ...]}], the slot
+    from ItemDisplay.item2TypeId -> Item2Type.itemSlotId (a display without a slot is left out). 9286, the shiphand Space Helmet:
+    [[3, 3038, 0]] (ArmorHead, AMR_Helm_ShipHand_Bubble_Head)."""
+    displays = {d['ID']: d for d in TblExtractor(str(TBL_DIR / 'ItemDisplay.tbl')).extract()}
+    slots = {t['ID']: t['itemSlotId'] for t in TblExtractor(str(TBL_DIR / 'Item2Type.tbl')).extract()}
+    out = []
+    for r in sorted(records, key=lambda r: r['ID']):
+        visuals = []
+        for n in range(6):
+            display = r.get('itemDisplayId%02d' % n) or 0
+            slot = slots.get((displays.get(display) or {}).get('item2TypeId') or 0) or 0
+            if display and slot:
+                visuals.append([slot, display, r.get('itemColorSetId%02d' % n) or 0])
+        if visuals:
+            out.append({'ID': r['ID'], 'visuals': visuals})
+    return out
+
+
 def transform_creature_overrides(records: list) -> list:
     """Creature2OverrideProperties rows grouped by creature: [{'ID': creature2Id, 'properties': [[id, value], ...]}]."""
     by_creature = {}
@@ -1552,6 +1579,11 @@ def spell4_aura(record: dict) -> dict:
         v = record.get(f, 0)
         if v and v != defaults.get(f):
             out[f] = v
+    if any(record.get(f"spellCoolDownId0{i}") for i in range(3)):
+        # False is known untagged. An omitted flag means an older export.
+        out["sharedCooldownUsesReduction"] = any(
+            record.get(f"spell4TagId0{i}") in (1, 2, 7) for i in range(5)
+        )
     return out
 
 
@@ -1985,6 +2017,46 @@ def transform_taxi_routes(records: list) -> list:
     return out
 
 
+def transform_spell_casting(records: list) -> list:
+    fields = ['ID', 'innateCostType0', 'innateCostType1', 'innateCost0', 'innateCost1',
+              'innateCostEMMId0', 'innateCostEMMId1', 'propertyFlags',
+              'prerequisiteIdCasterCast', 'prerequisiteIdTargetCast',
+              'targetBeginInnateRequirement', 'targetBeginInnateRequirementValue',
+              'targetBeginInnateRequirementEval']
+    event_slots = [
+        (f'spell4IdCastEvent{i:02}', f'castEventConditionEnum{i:02}', f'castEventTargetFlags{i:02}')
+        for i in range(4)
+    ]
+    rows = []
+
+    for record in records:
+        # Keep each populated slot with its original index and metadata, including zeros.
+        cast_events = {
+            field: record.get(field, 0)
+            for slot in event_slots if record.get(slot[0])
+            for field in slot
+        }
+        has_vital_requirement = (record.get('casterInnateRequirement0')
+                                 or record.get('casterInnateRequirement1'))
+        has_casting_data = (has_vital_requirement or record.get('innateCostType0')
+                            or record.get('innateCostType1') or (record.get('propertyFlags', 0) & 0x251)
+                            or record.get('prerequisiteIdCasterCast') or record.get('prerequisiteIdTargetCast')
+                            or record.get('targetBeginInnateRequirement'))
+        if not (has_casting_data or cast_events):
+            continue
+
+        # An event alone must not change which existing casting rules are exported.
+        row = sparse(select_fields(record, fields)) if has_casting_data else {'ID': record.get('ID', 0)}
+        row.update(cast_events)
+        if has_vital_requirement:
+            # An explicit zero means there is no waiver. Older exports did not
+            # record the prerequisite at all, so they keep the old vital checks.
+            row['prerequisiteIdCasterCast'] = record.get('prerequisiteIdCasterCast', 0)
+        rows.append(row)
+
+    return rows
+
+
 def transform_spell(record: dict) -> dict:
     """Transform spell record to Bezgelor format.
 
@@ -2014,6 +2086,7 @@ def transform_spell(record: dict) -> dict:
         'spell_channel_flags': record.get('spellChannelFlags', 0),
         'ability_charge_count': record.get('abilityChargeCount', 0),
         'ability_recharge_time': record.get('abilityRechargeTime', 0),
+        'ability_recharge_count': record.get('abilityRechargeCount', 0),
         # Caster vital requirements: Vital id, value and comparison (eval)
         'caster_innate_requirements': [
             [record.get(f'casterInnateRequirement{i}', 0),

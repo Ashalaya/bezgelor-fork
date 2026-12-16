@@ -42,6 +42,11 @@ defmodule BezgelorWorld.Quest.Abilities do
   ("Indigenous Mapping" 6963: Spell4 36553 "Release Mapjabbit", one row per place, InSubZone on
   the caster). Read from the tables; the two quests of this shape are 6963 and 6966.
 
+  A fourth: a SpellSuccess objective that names no spell (`data` 0), advanced by the QuestAdvanceObjective
+  row of exactly one spell no item casts. That spell is its ability ("Collect Fresh Water from Frostdawn Bay",
+  Krazog's Gutpunch Brew 5126 and its twin 5463: Spell4 28451). Of the five SpellSuccess objectives with no
+  spell, these two have such a spell; the other three have none.
+
   Where the button goes: the tracker draws an objective's ability only on the rows
   `Quest:GetVisibleObjectiveData()` returns (QuestTracker.lua `DrawObjective`), so a hidden objective
   (QuestObjective flag 0x08) would carry an ability nobody sees. Its shortcut goes on the quest
@@ -78,6 +83,16 @@ defmodule BezgelorWorld.Quest.Abilities do
     7038 => [12_573],
     7091 => [12_689]
   }
+
+  # No Refunds (6779, Ellevar; GitHub #1725): "Use Prototype Veggie Cannon 2.0 (3.0, 4.0, 5.0) to shoot
+  # veggies at the target near Glitterfur Caravan" (QuestObjective 10594-10597: ActivateEntity with no
+  # `data` and no TargetGroup, a marker at the caravan). Each names its prototype, a Spell4 granted by no
+  # table: 34887, 35581, 35582 and 35627 "Prototype Veggie Cannon N.0 - Q6779", each behind prerequisite
+  # 13400 (InSubZone 330, the caravan's) with a RavelSignal to retail's script. With nothing to use, the
+  # four steps were places and the quest was done on arriving after talking to Watti. Here each is that
+  # prototype's quest ability, and its cast does the step (`BezgelorWorld.Scripts.NoRefunds`). Designed,
+  # docs/design/designed-values.md, "Quest abilities".
+  @designed_casts %{10_594 => 34_887, 10_595 => 35_581, 10_596 => 35_582, 10_597 => 35_627}
 
   # Quest2's objective columns.
   @quest_objective_keys [
@@ -132,7 +147,13 @@ defmodule BezgelorWorld.Quest.Abilities do
           {spell, _} <- objective_items(o.id),
           do: {{:item, spell}, o, index}
 
-    Enum.uniq(own ++ advancing ++ item_casts)
+    unnamed =
+      for {o, index} <- indexed,
+          spell = unnamed_spell(quest_id, o, index),
+          spell != nil,
+          do: {spell, o, index}
+
+    Enum.uniq(own ++ advancing ++ item_casts ++ unnamed)
   end
 
   defp shortcut_spell({:item, spell}), do: spell
@@ -166,6 +187,20 @@ defmodule BezgelorWorld.Quest.Abilities do
   end
 
   defp self_advancing(_quest_id, _objective), do: []
+
+  # A SpellSuccess objective that names no spell (`data` 0), and exactly one spell that no item casts
+  # advances it with a QuestAdvanceObjective row (its quest, its index): that spell is its ability.
+  # "Collect Fresh Water from Frostdawn Bay" (Krazog's Gutpunch Brew 5126, objective 7378, index 2; the
+  # Dominion twin 5463, objective 8042): Spell4 28451 "q5126 - Collect Frostdawn Bay Water" has the rows
+  # (5126, 2) and (5463, 2), and Spell4Base 14933 asks for WorldZone 213, Frostdawn Bay. GitHub #2075.
+  defp unnamed_spell(quest_id, %{type: type, data: 0}, index) when type in @spell_success_types do
+    case Map.get(index().unnamed, {quest_id, index}, []) do
+      [spell] -> spell
+      _ -> nil
+    end
+  end
+
+  defp unnamed_spell(_quest_id, _objective, _index), do: nil
 
   @doc """
   The spell the player casts for an objective whose SpellSuccess spell is `spell4_id`:
@@ -246,10 +281,22 @@ defmodule BezgelorWorld.Quest.Abilities do
               into: %{},
               do: {id, quest.id}
 
+        # {quest_id, objective index} => the spells no item casts whose QuestAdvanceObjective rows
+        # advance it (`unnamed_spell/3`).
+        unnamed =
+          for {spell, by_quest} <- quest_advances,
+              not MapSet.member?(item_spells, spell),
+              {quest_id, indexes} <- by_quest,
+              index <- indexes,
+              reduce: %{} do
+            acc -> Map.update(acc, {quest_id, index}, [spell], &Enum.uniq([spell | &1]))
+          end
+
         index = %{
           parents: parents,
           item_spells: item_spells,
           quest_advances: quest_advances,
+          unnamed: unnamed,
           hidden: hidden,
           spell_advanced: spell_advanced(quest_advances, item_spells)
         }
@@ -302,13 +349,28 @@ defmodule BezgelorWorld.Quest.Abilities do
   (`BezgelorWorld.Quest.ObjectiveRules.location_objective?/1`).
   """
   @spec spell_advanced?(term()) :: boolean()
-  def spell_advanced?(objective_id), do: MapSet.member?(index().spell_advanced, objective_id)
+  def spell_advanced?(objective_id),
+    do:
+      MapSet.member?(index().spell_advanced, objective_id) or
+        Map.has_key?(@designed_casts, objective_id)
+
+  @doc "The objective a designed quest ability's cast does (`@designed_casts`), or nil."
+  @spec designed_cast_objective(non_neg_integer()) :: non_neg_integer() | nil
+  def designed_cast_objective(spell4_id),
+    do:
+      Enum.find_value(@designed_casts, fn {objective, spell} ->
+        if spell == spell4_id, do: objective
+      end)
+
+  @doc "The spells of the designed quest abilities (`@designed_casts`)."
+  @spec designed_cast_spells() :: [non_neg_integer()]
+  def designed_cast_spells, do: Map.values(@designed_casts)
 
   defp objective_spell(%{type: type, data: data}) when type in @spell_success_types and data > 0, do: data
   # Small Modifications (5625): the kill step still asks for the Aggression
   # Enhancer after the one-cast SpellSuccess step is finished.
   defp objective_spell(%{id: 8388}), do: 30_849
-  defp objective_spell(%{id: id}), do: ZoneAbilities.spell_for(id)
+  defp objective_spell(%{id: id}), do: Map.get(@designed_casts, id) || ZoneAbilities.spell_for(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()
@@ -338,10 +400,24 @@ defmodule BezgelorWorld.Quest.Abilities do
   """
   @spec packets(MapSet.t(shortcut()), MapSet.t(shortcut())) :: [{:player, atom(), binary()}]
   def packets(old, new) do
+    {removals, additions} = split_packets(old, new)
+    removals ++ additions
+  end
+
+  @doc """
+  `packets/2` as `{removals, additions}`, for a caller that sends the quest log's own packets
+  between them (`BezgelorWorld.Zone.PlayerQuests`): the stock QuestLog redraws the selected
+  quest on every objective update and draws a spell row for each objective the client holds a
+  shortcut for, done or not, so a shortcut must leave before the update that finishes its
+  objective (#1954).
+  """
+  @spec split_packets(MapSet.t(shortcut()), MapSet.t(shortcut())) ::
+          {[{:player, atom(), binary()}], [{:player, atom(), binary()}]}
+  def split_packets(old, new) do
     {old, new} = {tracker(old), tracker(new)}
     removed = MapSet.difference(old, new) |> Enum.sort()
     added = MapSet.difference(new, old) |> Enum.sort()
-    Enum.map(removed, &packet(&1, false)) ++ Enum.map(added, &packet(&1, true))
+    {Enum.map(removed, &packet(&1, false)), Enum.map(added, &packet(&1, true))}
   end
 
   # The tracker's shortcuts for a set of `{spell4_id, objective_id}`: `{spell4_id, reason, source}`,

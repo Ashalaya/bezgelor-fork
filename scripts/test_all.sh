@@ -40,7 +40,7 @@ cd "$ROOT" || exit 2
 export LIMIT_HEAVY="${LIMIT_HEAVY:-1}"
 
 # Dependency order; the world suite is last because it is by far the slowest.
-ALL_APPS=(core crypto data db protocol realm auth api portal dev world)
+ALL_APPS=(core crypto data db protocol realm auth api bots portal dev world)
 
 use_db=auto
 use_oracle=auto

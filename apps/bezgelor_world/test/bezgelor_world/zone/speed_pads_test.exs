@@ -107,8 +107,13 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
         assert {:ok, _} = Store.get(:spells, pad.spell4_id)
         assert pad.basis =~ "derived" == false
 
-        # Pairs by a shared tag in the names are derived; the Loftite Crystal's, by its place, a guess.
-        assert pad.provenance == if(pad.creature_id == 13_120, do: "guess", else: "derived")
+        # Pairs by a shared tag in the names are derived; the Loftite Crystal's, by its place, a guess,
+        # and so are the waterspouts' (a jump chosen by us, docs/design/designed-values.md).
+        assert pad.provenance ==
+                 if(pad.creature_id == 13_120 or pad.kind == "waterspout",
+                   do: "guess",
+                   else: "derived"
+                 )
       end
     end
 
@@ -198,14 +203,6 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
         refute Map.get(SpeedPads.record(creature), :despawn, false)
         assert Enum.any?(modifiers(spell), &(&1.property == 100))
       end
-    end
-
-    test "the feature switch turns the pads off" do
-      Application.put_env(:bezgelor_world, :speed_pads, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :speed_pads) end)
-
-      refute SpeedPads.enabled?()
-      assert SpeedPads.index(BezgelorWorld.Zone.Creatures.new(3460)) == []
     end
   end
 

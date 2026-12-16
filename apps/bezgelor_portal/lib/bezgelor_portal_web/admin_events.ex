@@ -38,6 +38,14 @@ defmodule BezgelorPortalWeb.AdminEvents do
       "restore_account" => "users.restore",
       "toggle_role" => "admin.assign_roles"
     },
+    Admin.BotsLive => %{
+      "show" => :open,
+      "span" => :open,
+      "hide" => :open,
+      "switch" => "bots.manage",
+      "log_out" => "bots.manage",
+      "revoke" => "bots.manage"
+    },
     Admin.CharacterDetailLive => %{
       "change_tab" => :open,
       "show_level_modal" => :open,
@@ -73,6 +81,8 @@ defmodule BezgelorPortalWeb.AdminEvents do
       "search" => "chat.view_logs",
       "mute" => "chat.mute",
       "lift" => "chat.mute",
+      "release_held" => "chat.mute",
+      "return_held" => "chat.mute",
       "close_channel" => "chat.mute",
       "gm_whisper" => "chat.whisper",
       "announce" => "events.broadcast_message",

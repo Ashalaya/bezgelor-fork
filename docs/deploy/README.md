@@ -286,11 +286,34 @@ built with them stay on the server; they are never published or offered for down
 
 ## 4. Operate
 
-* **Update:** deploy again (section 3).
+* **Update:** when upgrading an existing instance to the spell cast, shared cooldown, ability
+  charge and threat-control fixes, refresh `Spell4Casting.json`, `Spell4Aura.json`, `spells.json`,
+  `Spell4CCConditions.json` and `CCStateAdditionalData.json` from client build 16042. With the
+  unpacked tables, this command refreshes just those five files. For a fresh install, use the
+  [full extraction guide](../../tools/extract/README.md) instead.
+
+  ```bash
+  python3 -I tools/tbl_extractor/extract_game_data.py "<unpacked>/DB" "<output dir>" \
+      --only Spell4Casting Spell4Aura Spell4.tbl Spell4CCConditions.tbl CCStateAdditionalData.tbl
+  ```
+
+  Copy all five exports to the instance's `BEZGELOR_DATA_DIR` as described under
+  [Game data](#game-data), then deploy again (section 3), which restarts the server. The
+  regenerated `spells.json` links spells such as Shatter Impairment to their rules in
+  `Spell4CCConditions.json`. Adding the rule table alone does not update an older spell export.
+  `CCStateAdditionalData.json` supplies Intimidate's threat match and the Taunt and Pacify damage
+  multipliers. Without it, eligible targets still receive the control states, but those threat
+  and damage adjustments do not apply. Older casting data keeps the previous vital checks.
+  Older aura data leaves shared cooldown timers off, and older spell data restores only one
+  charge per interval.
+
 * **Status:** `deploy/deploy.sh --host <server> --instance <i> status` lists the releases (current and previous
   marked, with tag and commit), the service state and the health report; `bezgelor-instance list` shows every
   instance.
 * **Settings only:** edit `/etc/bezgelor/<i>.env`, then `systemctl restart bezgelor@<i>`.
+* **Grafana in the admin area:** `GRAFANA_UPSTREAM` and `GRAFANA_PATH` in the env file, then
+  `bezgelor-instance add` again for the Caddy route; Grafana's own settings and firewall rule are in
+  [observability.md](../observability.md#grafana-in-the-admin-area).
 * **Stop and restart** only with `systemctl stop|restart bezgelor@<i>`, never `kill -9`: a clean stop logs players
   out and saves the queued player progress first, and can take up to the unit's `TimeoutStopSec` (three
   minutes) on a slow disk. What a crash costs, and the settings:
@@ -308,9 +331,9 @@ dump, dumps older than 14 days are deleted (`BACKUP_KEEP_DAYS`), but the newest 
 (`BACKUP_KEEP_MIN`). Retention, the backup directory and the copy command can be set for every instance in
 `/etc/bezgelor/backup.env` and overridden for one in `/etc/bezgelor/<i>.backup.env`.
 
-**Off-server copies** are made by `bezgelor-offsite`: each good dump is encrypted by restic and copied to an
-S3-compatible store (`OFFSITE_S3_*` and the key pair in `/etc/bezgelor/offsite.env`), and the copies are kept
-7 daily and 4 weekly. `BACKUP_COPY_COMMAND=/usr/local/sbin/bezgelor-offsite put` in `/etc/bezgelor/backup.env` turns
+**Off-server copies** are made by `bezgelor-offsite`: each good dump is encrypted by restic and copied to a Storage
+Box over SFTP (`OFFSITE_SFTP_*`) or an S3-compatible store (`OFFSITE_S3_*`), set in `/etc/bezgelor/offsite.env`, and
+the copies are kept 7 daily, 4 weekly and 12 monthly. `BACKUP_COPY_COMMAND=/usr/local/sbin/bezgelor-offsite put` in `/etc/bezgelor/backup.env` turns
 it on. `bezgelor-offsite init`, `list`, `check`, `fetch INSTANCE DIR` and `verify INSTANCE` are the other commands
 (the header of [`deploy/bin/bezgelor-offsite`](../../deploy/bin/bezgelor-offsite) lists them). The production
 setup is in [production-go-live.md](production-go-live.md), step 9. Turning on Hetzner's own server backups as well
@@ -325,6 +348,20 @@ bezgelor-backup --instance <i> --dry-run dump       # what it would do
 
 Run `verify` after setting an instance up and from time to time, so the backups are known to restore. Restoring is
 in the runbook above.
+
+**The chat log archive.** The game deletes chat log rows after `CHAT_LOG_RETENTION_DAYS` (production: 30).
+Before that, `bezgelor-chat-archive@<i>.timer` (00:20 UTC) runs `bezgelor-chat-archive --instance <i>`. It writes each
+of the last two whole UTC days to `<BACKUP_DIR>/chat-archive/<i>/<year>/<i>-chat-<day>.csv.gz` (root only), then
+copies it off the server with `bezgelor-offsite archive chat-<i> FILE`. Each copy is a restic snapshot tagged
+`chat-<i>` only. `bezgelor-offsite prune` forgets only dump snapshots (tag `bezgelor`), so the archive is kept for
+good. Nothing deletes the local copies either. Running it again for a day is safe. Pass days to backfill:
+
+```bash
+bezgelor-chat-archive --instance <i> 2026-12-06 2026-12-07   # archive these days now
+bezgelor-offsite archive-list chat-<i>                        # what is off the server
+```
+
+The archive holds whispers. Treat it like the database: root only, for moderation.
 
 ## 6. Health and alerts
 
@@ -350,6 +387,20 @@ configured it only logs, so the journal is then the only record. Test it with
 `ALERT_COMMAND=/path/to/command` in `/etc/bezgelor/alert.env` (every instance) or `/etc/bezgelor/<i>.alert.env`
 (one); it is called as `command <state> <previous state> <summary>`.
 
+### The admin API (game-master actions for the Discord bot)
+
+A second listener of the API app, `BezgelorApi.Admin.Router`, offers four actions to tools on the same host and
+nothing else: move a character to safety (its bind point, else its faction's capital, else its starting place),
+mail a character an item from the Game Master, list a character's removed mail, and send a removed mail's contents
+again. It listens on **127.0.0.1 only** (`ADMIN_API_PORT`, 4004) and only when `ADMIN_API_TOKEN` (32 or more
+characters) and `ADMIN_API_ACCOUNT_ID` (the account every action is audited under, in the portal's audit log) are
+set in the instance's env file; without them it does not start. Requests carry `authorization: Bearer <token>`;
+30 a minute. The Discord status bot's owner commands are its client (`tools/community/discord_testers/README.md`).
+
+```
+openssl rand -hex 32        # the token: into the env file here and the bot's env file, nowhere else
+```
+
 ## 7. Players: connecting a client
 
 We distribute no client files. Players use their own WildStar client (build 16042) and point it at the
@@ -369,7 +420,7 @@ them reach 6600, 23115 and the world port over TCP.
 [`deploy/env.example`](../../deploy/env.example) lists every variable the release reads at runtime
 (`config/runtime.exs` and the apps), with what each does. Required: `DATABASE_URL`, `SECRET_KEY_BASE`,
 `CLOAK_KEY`, `PHX_HOST`, `WORLD_PUBLIC_ADDRESS` (an IPv4 address) and `RESEND_API_KEY`; the release refuses
-to start without them. The per-instance ones, filled in by `bezgelor-instance add`: `PORT`, `API_PORT`, `WORLD_PORT`,
+to start without them. The per-instance ones, filled in by `bezgelor-instance add`: `PORT`, `API_PORT`, `METRICS_PORT`, `WORLD_PORT`,
 `AUTH_PORT`, `REALM_PORT`, `START_AUTH` and `START_REALM` (`off` leaves the login and realm servers to another
 instance), `REALM_ID`, `REALM_NAME` and `RELEASE_NODE`.
 

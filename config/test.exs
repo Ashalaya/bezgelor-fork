@@ -73,6 +73,10 @@ config :bezgelor_world, start_realm_monitor: false
 # by the test that needs them, as before, and a suite does not spend the first seconds on them.
 config :bezgelor_world, :warmup, false
 
+# No slow-tick lines in tests (Zone.TickPhases): a loaded test machine makes ticks of 40 ms and more. The tests of
+# the line set it themselves.
+config :bezgelor_world, zone_slow_tick_ms: nil
+
 # The VM allows one system monitor per node; a test that needs it starts its own
 # (BezgelorWorld.Telemetry.SysMonitorTest).
 config :bezgelor_world, :sys_monitor, enabled: false
@@ -83,6 +87,9 @@ config :bezgelor_world, live_event_calendar: false
 # No listener for the REST API either: the dev server (or another test run) may hold
 # its port, and tests call the router directly through Plug.Test.
 config :bezgelor_api, start_server: false
+
+# No Bot Link listener either: the tests of bezgelor_bots start their own on a free port.
+config :bezgelor_bots, enabled: false
 
 # The health report's warm-up window is off in tests (the report is "ok", not "starting", in the first
 # 90 s of the test VM); the warm-up's own tests set it.
@@ -108,20 +115,12 @@ config :bezgelor_world, innate_passives: false
 # same reason (the sparring tests turn it on).
 config :bezgelor_world, sparring: false
 
-# Unscripted creatures cast their listed abilities (creature_abilities.json) in a
-# fight; off in tests so combat tests see only the swings they expect (the tests of
-# the feature turn it on).
-config :bezgelor_world, creature_abilities: false
-
 # The marketplace sweeper ends orders from its own process; tests call it themselves.
 config :bezgelor_world, marketplace_sweep: false
 
 # The guild manager loads its guilds from its own process, which a test's sandbox
-# cannot cover (tests reload it); a registrar and a banker in reach are checked
-# by the tests that exercise those rules.
+# cannot cover (tests reload it).
 config :bezgelor_world, guild_autoload: false
-config :bezgelor_world, guild_registrar_required: false
-config :bezgelor_world, guild_bank_requires_banker: false
 
 # A taxi's takeoff, landing and exit animations (2 s, 3.4 s and 1.3 s in the
 # game) are waited for in a few milliseconds, and it climbs and comes down 20

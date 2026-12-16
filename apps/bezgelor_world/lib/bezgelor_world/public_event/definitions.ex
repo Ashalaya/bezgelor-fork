@@ -28,13 +28,19 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       objective activates, or on a phase: `%{creature_id, count, radius,
       offset, aggro, if_missing}` (offset from the anchor; `if_missing`: only when no unit of the objective stands, so
       an objective spawn is the replacement of a static unit that was killed early).
+    * `omit` - objective ids of the client table that this server cannot run and never builds: the event has no such
+      objective, so the client is never told of it (Pikefall's "VirtualItemDeposit" supply depots, objective type 28,
+      which the client's own objective enum lacks and nothing here could advance).
     * `sequence` - `[[objective ids], ...]`: each step activates when the
       previous one has succeeded (the first with the initial objectives).
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
+      An objective the client flags initial that is listed here does not open with the event either.
     * `credit` - `%{objective_id => %{kill: [ids], activate: [ids],
-      interact: [ids], collect: [item ids]}}`: what else counts.
+      interact: [ids], collect: [item ids], amount: n, amounts: %{creature_id => n}}}`: what else counts;
+      `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
+      whose creatures weigh differently).
     * `may_fail` - Main objectives whose failure doesn't fail the event.
     * `not_required` - Main objectives that do not hold up an event with no completes-flag objective (the engine ends
       it when every Main objective without the table's NotRequired flag succeeded): a countdown that runs beside the
@@ -64,8 +70,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `early_kills` - `[objective_id]`: kill objectives (TargetGroup kills) of units that stand before the objective opens and
       do not come back (Fragment Zero's three prototypes, which wait from the airlock on while their steps open later, and
       Project "Matron", who spawns with phase 4 before her step): a
-      kill made while the objective is still closed is kept and counts when it opens, so the step cannot be lost
-      (`config :bezgelor_world, event_early_kills: false` drops them as before);
+      kill made while the objective is still closed is kept and counts when it opens, so the step cannot be lost;
     * `phase_on` - `[%{"phase" => n, "on" => "start" | "active:<objective>" |
       "succeeded:<objective>"}]`: phases that begin at those moments (the
       script of the event spawns that phase's creatures);
@@ -76,6 +81,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       without one (a gather objective: the Hycrest Insurrection's "Go into the Basement");
     * `radii` - `%{objective_id => metres}`: the radius of a gather or `enter` objective's area where it is not its
       WorldLocation2's (the area is marked on the ground by a ring that is smaller than the location's radius);
+    * `centers` - `%{objective_id => [x, y, z]}`: the centre of a gather or `enter` objective's area where it is not
+      its WorldLocation2's (Outpost M-13's \"Head to Captain Milo's shuttle\": retail ends the run at a ring beside the
+      shuttle, measured in the client, not on the location's anchor);
     * `faction_teams` - `%{faction id => public event team}`: which team a
       member joins by its faction (a battleground's temporary team factions,
       391 Red -> team 6 and 392 Blue -> team 7);
@@ -170,6 +178,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       spawns: Enum.map(e["spawns"] || [], &spec/1),
       objective_spawns: int_map(e["objective_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
       phase_spawns: int_map(e["phase_spawns"], fn specs -> Enum.map(specs, &spec/1) end),
+      omit: e["omit"] || [],
       sequence: e["sequence"] || [],
       credit:
         int_map(e["credit"], fn c ->
@@ -178,7 +187,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
             activate: c["activate"] || [],
             interact: c["interact"] || [],
             collect: c["collect"] || [],
-            amount: c["amount"] || 1
+            amount: c["amount"] || 1,
+            amounts: int_map(c["amounts"], & &1)
           }
         end),
       may_fail: e["may_fail"] || [],
@@ -197,6 +207,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       thresholds: e["thresholds"] || [25, 50, 100],
       points: int_map(e["points"], & &1),
       radii: int_map(e["radii"], &num/1),
+      centers: int_map(e["centers"], &vec/1),
       locations: int_map(e["locations"], & &1),
       faction_teams: int_map(e["faction_teams"], & &1),
       no_reward: e["no_reward"] == true,

@@ -33,6 +33,7 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:yell, who, text}` - NPCYell (21) to players within 310 units (NF `NpcYell`)
     * `{:whisper, who, player, text}` - NPCWhisper (22) to one player
     * `{:emote, who, emote_id}` - an animated emote (ServerEmote, Emotes.tbl id)
+    * `{:emote, who, emote_id, :silent}` - the same animation without the emote's line in the chat
 
   ## Creatures
 
@@ -43,8 +44,10 @@ defmodule BezgelorWorld.Script.Actions do
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
       `display_info:`, `outfit_info:` (as a world capture has them),
       `active_prop_id:` (the prop of the client's map the unit stands for: a
-      door's gate), `keep_height: true` (sent at its height: the client does not lower it onto
-      the ground, a hologram that floats). The
+      door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
+      `keep_height: true` (keep the supplied height on creation instead of settling
+      onto terrain), `loot: true` (a creature script's spawn is its owner's add
+      and drops no loot without it; a map script's always drops). The
       creature's own scripts load.
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
@@ -55,6 +58,7 @@ defmodule BezgelorWorld.Script.Actions do
       its telegraphs do not take) and `flat: true` (its telegraphs measure only the ground they cover, not height)
       and `repeat_ms:` (its last execution runs again every `repeat_ms` until the unit goes: one cast held on;
       with `quiet_repeats: true` a repeat that strikes nobody sends no ServerSpellGo)
+      and `every_area: true` (each of its hit areas takes the units inside it, also areas of identical geometry)
       and `hold_facing: true` (it keeps the facing it has until the cast is done, as for a telegraphed cast) or
       `hold_facing: {x, y, z}` (it turns to look at the point and holds that) and `target_visuals: false` (its Go leaves
       0x4 off the other units' TargetInfos, so the client plays no hit reaction or impact of it on them: a marker cast
@@ -139,6 +143,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:touch, player, who}` - the player touched the units of `who` (caught a challenge NPC):
       the challenges whose NPCs they are count it (`Challenge.touch_creatures/1`), and so do the
       scripted counters it steps (`Progress.ScriptedAwards.for_touch/1`)
+    * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
+      GiveItemToPlayer spell effect: a collect step counts them)
     * `{:use_unit, player, unit}` - the player used the unit as an activation of it
       would: the objectives that count its activation count it, once per unit (a quest's
       zone ability: `BezgelorWorld.Scripts.CallOfTheGuardian` uses the Flingatron its
@@ -203,6 +209,7 @@ defmodule BezgelorWorld.Script.Actions do
       `{type, value}`
     * `{:remove_aura, who, spell4_id}` - take an aura off a player, or off the script's own
       creature (`:self`)
+    * `{:reset_cooldowns, who}` - end every running spell cooldown of players
     * `{:award, player, achievement_id}` - award a scripted achievement (Achievement type 12,
       which nothing in the event stream completes) to the players of `player`; one already
       completed is left as it is; `{:award, player, achievement_id, bit}` sets one row (`bit`, 0-31)
@@ -252,7 +259,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective reset_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit stand_state award touch settle pose face turn)a
+            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

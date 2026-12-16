@@ -82,6 +82,41 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesTest do
       refute PlayerQuests.quest_ability?(info, 34448)
     end
 
+    test "a finished objective's shortcut goes before its update, the next one's comes after (#1954)" do
+      # Unnatural Selection (6918): Kill Snoglugs (10), Collect Spotted Splorg (10), Speak with
+      # (1), then three sequential SpellSuccess steps: 13076 Spell4 38224 "Spawn Mash", 13080
+      # 38222, 13081 38223. The stock QuestLog redraws the selected quest on every
+      # QuestObjectiveUpdated; an objective it lists as done whose spell the client still holds
+      # makes a SpellItem row with no text above it, and ResizeRight (QuestLog.lua line 758)
+      # adds to a nil height.
+      info = info(log_with([quest(6918, [10, 10, 1, 0, 0, 0])]))
+      assert PlayerQuests.quest_ability?(info, 38224)
+
+      {_info, out} = PlayerQuests.spell_succeeded(info, 38224, [])
+
+      seq =
+        for {:player, opcode, data} <- out,
+            opcode in [:server_quest_spell_shortcut, :server_quest_objective_update] do
+          case opcode do
+            :server_quest_spell_shortcut ->
+              s = decode_shortcut(data)
+              {:shortcut, s.spell4_id, s.source_id, s.add}
+
+            :server_quest_objective_update ->
+              {:ok, quest_id, r} = PacketReader.read_bits(PacketReader.new(data), 15)
+              {:ok, index, r} = PacketReader.read_uint32(r)
+              {:ok, completed, _} = PacketReader.read_uint32(r)
+              {:update, quest_id, index, completed}
+          end
+        end
+
+      assert seq == [
+               {:shortcut, 38224, 13076, false},
+               {:update, 6918, 3, 1},
+               {:shortcut, 38222, 13080, true}
+             ]
+    end
+
     test "abandoning the quest removes it" do
       {info, _} = PlayerQuests.push(info(), 6674)
       {_info, out} = PlayerQuests.abandon(info, 6674)
@@ -180,15 +215,43 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesTest do
     test "ClientCastObjectiveAbility casts the quest spell and credits the objective", %{zone: zone} do
       MemoryStore.save_quest(@character_id, quest(6674, [5, 0, 0]))
       guid = enter(zone)
+      :ok = Instance.zone_entered(zone, guid, 2517)
+      assert {:ok, %Entity{zone_id: 2517}} = Instance.get_entity(zone, guid)
 
-      Instance.cast_objective_ability(zone, guid, %{spell4_id: 34448, target_id: 0, client_cast_id: 5})
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: 34448,
+        target_id: 0,
+        client_cast_id: 5
+      })
+
+      assert_receive {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>}
 
       # 2 s cast, then the objective moves.
+      assert_receive {:sent, :server_spell_go, <<^cast_id::little-32, _::binary>>}, 6_000
       assert_receive {:sent, :server_quest_objective_update, data}, 6_000
       if ClientOracle.available?(), do: assert(:ok = ClientOracle.accepts?(:server_quest_objective_update, data))
       {:ok, 6674, r} = PacketReader.read_bits(PacketReader.new(data), 15)
       {:ok, 1, r} = PacketReader.read_uint32(r)
       assert {:ok, 1, _} = PacketReader.read_uint32(r)
+    end
+
+    test "the objective spell is refused outside its allowed subzones", %{zone: zone} do
+      MemoryStore.save_quest(@character_id, quest(6674, [5, 0, 0]))
+      guid = enter(zone)
+
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: 34448,
+        target_id: 0,
+        client_cast_id: 5
+      })
+
+      assert_receive {:sent, :server_spell_cast_result, data}
+      {:ok, 5, reader} = PacketReader.read_uint32(PacketReader.new(data))
+      {:ok, 34448, reader} = PacketReader.read_bits(reader, 18)
+      assert {:ok, 0x97, _} = PacketReader.read_bits(reader, 9)
+      refute_receive {:sent, :server_spell_start, _}
+      refute_receive {:sent, :server_quest_objective_update, _}
+      assert get_in(MemoryStore.dump(@character_id), [:quests, 6674, :objectives]) == [5, 0, 0]
     end
 
     test "a spell no objective calls for is refused", %{zone: zone} do

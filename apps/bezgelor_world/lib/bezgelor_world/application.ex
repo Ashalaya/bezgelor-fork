@@ -38,8 +38,6 @@ defmodule BezgelorWorld.Application do
     BezgelorWorld.InstanceGuard.enforce!()
     # Nor a test world (Arboria) as live or on live's database.
     BezgelorWorld.TestWorldGuard.enforce!()
-    # The testing server's joke store section: say whether it is on (production refuses it).
-    BezgelorWorld.Storefront.Jokes.announce()
     # The live events (holidays) that are on.
     BezgelorWorld.LiveEvents.announce()
     # Register world handlers with packet registry before starting supervision tree
@@ -50,6 +48,8 @@ defmodule BezgelorWorld.Application do
     # Online characters' achievements, titles and tradeskill tiers for the player spell unit
     # (Progress.PlayerCache).
     BezgelorWorld.Progress.PlayerCache.init()
+    # The players in god mode (`/c death god`, a test tool).
+    BezgelorWorld.GodMode.init()
 
     # Realm-wide processes; each zone instance owns its own players and creatures.
     base_children = [

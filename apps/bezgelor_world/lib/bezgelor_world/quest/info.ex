@@ -88,7 +88,7 @@ defmodule BezgelorWorld.Quest.Info do
   """
   @spec get(non_neg_integer()) :: {:ok, t()} | :error
   def get(quest_id) do
-    case kept() do
+    case :persistent_term.get({__MODULE__, :all}, %{}) do
       %{^quest_id => info} -> {:ok, info}
       _ -> build(quest_id)
     end
@@ -101,7 +101,7 @@ defmodule BezgelorWorld.Quest.Info do
   """
   @spec warm() :: :ok
   def warm do
-    if :persistent_term.get({__MODULE__, :all}, nil) == nil and event_direction_places?() do
+    if :persistent_term.get({__MODULE__, :all}, nil) == nil do
       infos =
         for row <- Store.list(:quests),
             id = Map.get(row, :id) || Map.get(row, :ID),
@@ -119,17 +119,9 @@ defmodule BezgelorWorld.Quest.Info do
   @doc "Drop the kept infos (after reloading static data)."
   def reset do
     :persistent_term.erase({__MODULE__, :all})
+    :persistent_term.erase({__MODULE__, :exit_zones})
     :ok
   end
-
-  # The kept infos were built with the event direction places on; with the switch off every
-  # info is built afresh.
-  defp kept do
-    if event_direction_places?(), do: :persistent_term.get({__MODULE__, :all}, %{}), else: %{}
-  end
-
-  defp event_direction_places?,
-    do: Application.get_env(:bezgelor_world, :event_direction_places, true) == true
 
   defp build(quest_id) do
     with {:ok, stored} <- Store.get_quest(quest_id) do
@@ -159,6 +151,7 @@ defmodule BezgelorWorld.Quest.Info do
           |> put_dark_moodie_magic_fight()
           |> put_direction(o)
           |> put_designed_area()
+          |> put_exit_zones()
           |> put_reputation_faction(entry)
         end
 
@@ -276,7 +269,58 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
+  # An ActivateEntity with a TargetGroup that the designed place also does (`"stand_in": true`): being at
+  # the place counts, as it does for one with only a marker (`ObjectiveRules.location_objective?/1`); using
+  # or defeating its units still counts.
+  defp put_designed_area(%{type: @activate_entity, target_group: group} = o) when group != 0 do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{stand_in: true} = area ->
+        o |> Map.put(:locations, area.world_locations) |> Map.put(:stand_in, true)
+
+      _ ->
+        o
+    end
+  end
+
   defp put_designed_area(o), do: o
+
+  # An EnterArea whose map marker is the exit location of a WorldZone (WorldZone exitLocationId) is done
+  # in that zone too, as a designed zone is (`ObjectiveRules.zone_area?/2`): the marker is the zone's
+  # door, the zone the place the step names. "Locate the Western Embertree" (Restoring the Balance 6677,
+  # QuestObjective 10387): marker 23810 at the tree's entrance, the exit of WorldZone 1641 "Western
+  # Embertree", the cave under the tree where the step's Shrine of Protection stands, 31 m below the
+  # marker (report 425: a player in the cave could not commune). The same holds for each of the
+  # 8 EnterArea rows whose marker is a zone's exit: the Eastern and Northeastern Embertrees (10589,
+  # 10590), Exo-Lab 22 (13526, 13533), the Phage Cannon of the Corrupted Installation (14473, 14534)
+  # and Bladesworn Caverns (14697). Designed (docs/design/designed-values.md, Quests, "Area objectives").
+  defp put_exit_zones(%{type: @enter_area, locations: [_ | _] = locations} = o) do
+    case Enum.flat_map(locations, &Map.get(exit_zones(), &1, [])) do
+      [] -> o
+      zones -> Map.put(o, :zones, Enum.uniq(Map.get(o, :zones, []) ++ zones))
+    end
+  end
+
+  defp put_exit_zones(o), do: o
+
+  # WorldLocation2 id => the WorldZones it is the exit location of. Kept once the zones are loaded.
+  defp exit_zones do
+    case :persistent_term.get({__MODULE__, :exit_zones}, nil) do
+      nil ->
+        exits =
+          for zone <- Store.list(:zones),
+              exit = Map.get(zone, :exit_location_id) || 0,
+              exit > 0,
+              reduce: %{} do
+            acc -> Map.update(acc, exit, [zone.id], &(&1 ++ [zone.id]))
+          end
+
+        if exits != %{}, do: :persistent_term.put({__MODULE__, :exit_zones}, exits)
+        exits
+
+      exits ->
+        exits
+    end
+  end
 
   defp put_travel_locations(o, []), do: o
   defp put_travel_locations(o, ids), do: Map.put(o, :travel_locations, ids)
@@ -298,7 +342,7 @@ defmodule BezgelorWorld.Quest.Info do
   # Insurrection), whose events are another world's. An event of the marker's own world keeps the marker
   # only (13973, event 397). For an event that runs for the quest (a definition it is served by) the place
   # does nothing: the objective is then no place. The stand-in is designed (docs/design/designed-values.md,
-  # Quests); `config :bezgelor_world, event_direction_places: false` turns the added place off.
+  # Quests).
   @complete_event 25
 
   defp absent_event_place?(
@@ -306,8 +350,7 @@ defmodule BezgelorWorld.Quest.Info do
          row
        )
        when is_integer(event) and event > 0 do
-    with true <- Application.get_env(:bezgelor_world, :event_direction_places, true),
-         {:ok, direction} <- Store.get(:quest_directions, Map.get(row, :questDirectionId, 0)),
+    with {:ok, direction} <- Store.get(:quest_directions, Map.get(row, :questDirectionId, 0)),
          {:ok, entry} <-
            Store.get(:quest_direction_entries, Map.get(direction, :questDirectionEntryId00, 0)),
          zone when is_integer(zone) and zone > 0 <- Map.get(entry, :worldZoneId, 0),
@@ -593,16 +636,13 @@ defmodule BezgelorWorld.Quest.Info do
   quest's own text ("None of the dead surveyors have the data?", the Achieved line) is said once all
   five are searched, so 9039 is done when 9038 is (`QuestLog`, the way optional objectives follow).
   This is the only quest of the client data with such a pair (a SucceedCSI by TargetGroup, hidden
-  checklist of the same group with a larger count). A designed reading, switch
-  `config :bezgelor_world, checklist_followers: false` to give it up (docs/design/designed-values.md,
-  Quests).
+  checklist of the same group with a larger count). A designed reading (docs/design/designed-values.md, Quests).
   """
   @spec checklist_follower?(map(), [map()]) :: boolean()
   def checklist_follower?(%{type: @succeed_csi} = objective, objectives) do
     group = Map.get(objective, :target_group, 0)
 
-    Application.get_env(:bezgelor_world, :checklist_followers, true) == true and
-      not hidden?(objective) and Map.get(objective, :data, 0) == 0 and group > 0 and
+    not hidden?(objective) and Map.get(objective, :data, 0) == 0 and group > 0 and
       Enum.any?(objectives, fn o ->
         o.id != objective.id and hidden?(o) and o.type in @group_checklist_types and
           o.data == group and o.count > objective.count
@@ -627,15 +667,52 @@ defmodule BezgelorWorld.Quest.Info do
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
       completed these;
+    * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
+      unit the client ties to it: its `data` is a virtual item, not a unit, so it names
+      nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
+      item 1060 "Researcher Anton's Field Journal Notes", count 4, beside the visible
+      "Collect Anton's Field Journal Pages" (15932). Fifteen required rows in nine quests
+      have this shape, fourteen more are optional;
     * the designed stand-in of audit class `sole_step` (`ObjectiveRules.sole_step_stand_in?/1`:
       "Look to the sky", They're Back! 3766, the quest's only objective). Our design,
-      not retail evidence (bez-8fzv).
+      not retail evidence (bez-8fzv);
+    * a hidden VirtualCollect (32) with no TargetGroup, no map marker and no unit in its text: its
+      `data` is a virtual item, a name and an icon, and no unit hands it over (not a looted one,
+      `ObjectiveRules.looted?/1`, and none Jabbithole recorded for it,
+      `ObjectiveRules.virtual_collect_reference/1`). Lifecaller Initiation (6369): 14698 "Makes the
+      Staff" (VirtualItem 552), beside the visible steps that forge it. "Side Effects" (GitHub #1958:
+      18062, the Field Journal Notes) was the first case found; the pages Jabbithole recorded for it
+      count it too (#2010), and it still finishes with the visible steps. Our reading (docs/design/designed-values.md, Quests).
   """
   def undriven?(objective) do
-    (hidden?(objective) and objective.data == 0 and Map.get(objective, :target_group, 0) == 0 and
-       Map.get(objective, :locations, []) == []) or
+    (hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
+       Map.get(objective, :locations, []) == [] and
+       (objective.data == 0 or unsourced_virtual_collect?(objective))) or
+      unitless_virtual_collect?(objective) or
       BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective)
   end
+
+  @virtual_collect 32
+
+  defp unitless_virtual_collect?(%{type: @virtual_collect, id: _} = objective) do
+    hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
+      Map.get(objective, :locations, []) == [] and
+      BezgelorWorld.Quest.ObjectiveRules.virtual_collect_text_units(objective) == [] and
+      not BezgelorWorld.Quest.ObjectiveRules.anim_tied?(objective)
+  end
+
+  defp unitless_virtual_collect?(_objective), do: false
+
+  defp unsourced_virtual_collect?(%{type: @virtual_collect} = objective),
+    do:
+      not BezgelorWorld.Quest.ObjectiveRules.looted?(objective) and
+        BezgelorWorld.Quest.ObjectiveRules.virtual_collect_text_units(objective) == [] and
+        BezgelorWorld.Quest.ObjectiveRules.virtual_collect_reference(objective) == %{
+          kill: [],
+          use: []
+        }
+
+  defp unsourced_virtual_collect?(_objective), do: false
 
   # QuestObjectiveType: CollectItem (data = item), ObtainSchematic (data = a tradeskill
   # schematic: the player must hold what it makes; "Obtain ... for the Logistic Officers").

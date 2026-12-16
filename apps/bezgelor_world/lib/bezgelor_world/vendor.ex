@@ -24,18 +24,21 @@ defmodule BezgelorWorld.Vendor do
   list is used.
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Paths, Store}
   alias BezgelorDb.Inventory, as: Db
+  alias BezgelorDb.Paths, as: DbPaths
 
   alias BezgelorProtocol.Packets.World.{
     ServerBuybackItemRemoved,
     ServerBuybackItems,
     ServerBuybackItemUpdated,
     ServerCombatReward,
+    ServerGenericError,
     ServerVendorItemsUpdated
   }
 
   alias BezgelorWorld.{Durability, Inventory}
+  alias BezgelorWorld.Marketplace.Rules
 
   require Logger
 
@@ -282,8 +285,9 @@ defmodule BezgelorWorld.Vendor do
   when the vendor has no usable list. The archived retail pages (`reference`) and their derivatives
   (`derived`) are offered as they are, and a `guess` record offers its filtered generated stock: the
   generator has dropped the client rows retail never sold ("Deprecated", "zz", "TEST", "[PH]") and
-  the rows it cannot price, and the basis says what was filtered. An empty list gives `:error` and
-  so an empty shop.
+  the rows it cannot price, and the basis says what was filtered. A retired item (Item2 `flags`
+  0x4000, `Marketplace.Rules.retired_item?/1`) is never offered, whatever the list says (designed,
+  issue 1264). An empty list gives `:error` and so an empty shop.
 
   The page names no categories, so the items carry category 0 and no tabs are sent: the client files
   an item whose group it does not know under "General" (`Vendor:ArrangeGroups`). Index = position on
@@ -297,6 +301,7 @@ defmodule BezgelorWorld.Vendor do
       when provenance in ["reference", "derived", "guess"] ->
         entries =
           items
+          |> Enum.reject(&Rules.retired_item?(&1.item_id))
           |> Enum.with_index(1)
           |> Enum.map(fn {item, index} ->
             %{index: index, item_id: item.item_id, category_index: 0}
@@ -413,7 +418,8 @@ defmodule BezgelorWorld.Vendor do
     with %{} = vendor <- session().vendor || {:ignore, :no_vendor},
          %{} = entry <-
            Enum.find(vendor.items, &(&1.index == vendor_index)) || {:ignore, :no_item},
-         {:ok, _item} <- Store.get(:items, entry.item_id) do
+         {:ok, _item} <- Store.get(:items, entry.item_id),
+         :ok <- check_path_purchase(model.character_id, entry.item_id) do
       {currency, items} = purchase_cost(entry, vendor, qty)
 
       cond do
@@ -436,9 +442,32 @@ defmodule BezgelorWorld.Vendor do
           end
       end
     else
-      {:ignore, _} = ignore -> ignore
-      :error -> {:ignore, :unknown_item}
+      {:error, :path_level_too_low} ->
+        {:error, %ServerGenericError{error: ServerGenericError.vendor_failed_pre_req()}}
+
+      {:ignore, _} = ignore ->
+        ignore
+
+      :error ->
+        {:ignore, :unknown_item}
     end
+  end
+
+  # The September 11, 2014 update limits these Path Hoard-O-Tron purchases
+  # to players who've reached the reward level. Each range is ordered Soldier,
+  # Settler, Scientist, Explorer, matching the build 16042 item names.
+  defp check_path_purchase(character_id, item_id) when item_id in 49_985..49_988,
+    do: check_path_level(character_id, item_id - 49_985, 15)
+
+  defp check_path_purchase(character_id, item_id) when item_id in 49_989..49_992,
+    do: check_path_level(character_id, item_id - 49_989, 30)
+
+  defp check_path_purchase(_character_id, _item_id), do: :ok
+
+  defp check_path_level(character_id, path, minimum) do
+    if Paths.level_for_xp(path, DbPaths.total_xp(character_id, path)) >= minimum,
+      do: :ok,
+      else: {:error, :path_level_too_low}
   end
 
   defp purchase_cost(entry, vendor, qty) do
@@ -659,25 +688,34 @@ defmodule BezgelorWorld.Vendor do
   a currency would go negative.
   """
   def apply_currency(character_id, deltas, reason \\ :vendor) do
-    Enum.flat_map(deltas, fn {type, delta} ->
-      case Db.currency_field(type) do
-        nil ->
-          Logger.warning("[Vendor] currency #{inspect(type)} isn't stored, skipped")
-          []
+    {packets, changes} = stage_currency(character_id, deltas)
+    publish_currency(character_id, changes, reason)
+    packets
+  end
 
-        field ->
-          {:ok, currency} = Db.modify_currency(character_id, field, delta)
-          # currency.changed with its source or sink (the event stream).
-          BezgelorWorld.EconomyEvents.currency(
-            character_id,
-            type,
-            delta,
-            Map.fetch!(currency, field),
-            reason
-          )
+  @doc "Apply deltas and return client packets and event data without emitting it yet."
+  def stage_currency(character_id, deltas, opts \\ []) do
+    changes =
+      Enum.flat_map(deltas, fn {type, delta} ->
+        case Db.currency_field(type) do
+          nil ->
+            Logger.warning("[Vendor] currency #{inspect(type)} isn't stored, skipped")
+            []
 
-          [ServerCombatReward.currency(type, Map.fetch!(currency, field))]
-      end
+          field ->
+            {:ok, currency} = Db.modify_currency(character_id, field, delta, opts)
+            [{type, delta, Map.fetch!(currency, field)}]
+        end
+      end)
+
+    {Enum.map(changes, fn {type, _delta, total} -> ServerCombatReward.currency(type, total) end),
+     changes}
+  end
+
+  @doc "Emit the currency events for a committed vendor operation."
+  def publish_currency(character_id, changes, reason) do
+    Enum.each(changes, fn {type, delta, total} ->
+      BezgelorWorld.EconomyEvents.currency(character_id, type, delta, total, reason)
     end)
   end
 end

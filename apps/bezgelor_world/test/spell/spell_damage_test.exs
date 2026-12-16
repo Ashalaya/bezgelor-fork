@@ -6,10 +6,11 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
   use ExUnit.Case, async: true
 
   alias BezgelorCore.Telegraph
+  alias BezgelorData.Store
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.{ServerCombatLog, ServerSpellGo}
+  alias BezgelorWorld.Spell.{Caster, DamageCalculator}
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Spell.Caster
 
   # Warrior Kick (Spell4Base 38017 -> Spell4 58591): telegraph 168 (7-unit cone),
   # effects 140382 (CCStateSet, unhandled) and 140383 (Damage, physical).
@@ -17,6 +18,8 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
   # Relentless Strikes (18309 -> 32078): Proxy (caster) -> 70033, which damages
   # units in telegraph 2554.
   @relentless_strikes 18309
+  @smackdown 37_482
+  @smackdown_children [29_541, 49_981, 69_572, 69_573, 69_574, 69_575, 69_576, 69_577, 69_578]
 
   @pos {100.0, 0.0, 100.0}
   @yaw 1.5
@@ -192,6 +195,8 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
              :impact,
              :to_all,
              :spell_success,
+             # the player's spell went off on a target (prerequisite 92's kind 8)
+             :recent_event,
              # ServerSpellFinish once the Knockdown is gone (#392)
              :schedule_finish
            ]
@@ -279,6 +284,7 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
     assert [
              {:to_all, :server_spell_go, _},
              {:spell_success, 32078, []},
+             {:recent_event, _player, 8},
              {:delayed_cast, 266, %{spell4_id: 70033} = request},
              # its ServerSpellFinish waits for the threshold window and for 70033 (#392)
              {:schedule_finish, _hold, _}
@@ -293,5 +299,111 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
     assert guid == mob.guid
     # 70033: round(1000 x 0.25 x 0.2285 = 57.125) + 3 x 7.24 = 57 + 21.72 -> 78
     assert amount == 78
+  end
+
+  test "ranked Relentless Strikes grants energy once on a hit, deflect, or killing blow" do
+    player = Map.put(@player, :class, 1)
+    mob = creature(1, ahead(4.0))
+    caster_guid = player.guid
+    target_guid = mob.guid
+
+    outcomes = [
+      {:hit, mob, 9_999},
+      {:deflect, %{mob | properties: %{101 => 1.0}}, 1},
+      {:kill, %{mob | health: 1}, 9_999}
+    ]
+
+    # These damage spells all have two event slots linking the same energy grant.
+    for spell4_id <- Enum.concat([70_037..70_040, 70_049..70_052, 70_058..70_061]),
+        {outcome, target, roll} <- outcomes do
+      world = world([target], roll)
+      request = %{spell4_id: spell4_id, user_initiated: false}
+      {caster, actions} = Caster.cast(Caster.new(), request, player, 0)
+      assert [{at, id}] = for({:schedule, at, id} <- actions, do: {at, id})
+      {caster, strike} = Caster.execute(caster, id, player, at, world)
+
+      case outcome do
+        :hit ->
+          assert [{^target_guid, amount}] = damage_actions(strike)
+          assert amount > 0 and amount < target.health
+
+        :deflect ->
+          assert damage_actions(strike) == []
+
+          assert [{:avoided, ^target_guid, ^caster_guid, %{spell4_id: ^spell4_id}}] =
+                   Enum.filter(landed(strike), &match?({:avoided, _, _, _}, &1))
+
+        :kill ->
+          assert damage_actions(strike) == [{target_guid, target.health}]
+      end
+
+      assert [{wait, child}] = for({:schedule, wait, id} <- strike, do: {wait, id})
+      assert %{spell4: %{id: 79_652}} = caster.pending[child]
+
+      # The target has become a corpse by the time the energy proxy executes.
+      proxy_world =
+        if outcome == :kill, do: world([%{target | health: 0, alive?: false}]), else: world
+
+      {_caster, grant} = Caster.execute(caster, child, player, at + wait, proxy_world)
+
+      refute Enum.any?(strike ++ grant, &match?({:delayed_cast, _, _}, &1))
+      refute Enum.any?(grant, &match?({:schedule, _, _}, &1))
+
+      gains = for {:modify_vital, guid, 6, amount} <- landed(strike ++ grant), do: {guid, amount}
+
+      assert gains == [{caster_guid, 150}],
+             "unexpected energy grant for #{spell4_id} on #{outcome}"
+    end
+  end
+
+  test "Smackdown's main damage proxy inherits its melee category at every rank" do
+    player = %{@player | level: 10, properties: %{35 => 105.0}}
+    raging = %{player | properties: Map.put(player.properties, 138, 1.05)}
+    mob = creature(1, ahead(2.0), %{level: 10, health: 1_000, max_health: 1_000})
+    world = world([mob])
+
+    for {child, tier} <- Enum.with_index(@smackdown_children, 1) do
+      {:ok, %{id: rank}} = Store.get_spell4_for_tier(@smackdown, tier)
+      effect = Enum.find(Store.get_spell4_effects(child), &(&1.effectType == 8))
+      base = DamageCalculator.base_value(player, mob, effect)
+      plain = proxy_damage(rank, child, player, mob.guid, world)
+      boosted = proxy_damage(rank, child, raging, mob.guid, world)
+
+      assert plain == trunc(base)
+      assert boosted == trunc(base * 1.05)
+
+      if tier == 1, do: assert({plain, boosted} == {74, 78})
+    end
+
+    # The same row is not globally melee and another melee root cannot opt it in.
+    {:ok, effect} = Store.get(:spell4_effects, 177_365)
+
+    for root <- [0, 32_078] do
+      assert {:hit, %{adjusted_damage: 74}} =
+               DamageCalculator.calculate(raging, mob, effect,
+                 random: world.random,
+                 root_spell4_id: root
+               )
+    end
+  end
+
+  defp proxy_damage(root, child, player, target, world) do
+    {caster, actions} =
+      Caster.cast(Caster.new(), %{spell4_id: root, target_id: target}, player, 0)
+
+    [{at, cast_id}] = for {:schedule, at, id} <- actions, do: {at, id}
+    {caster, actions} = Caster.execute(caster, cast_id, player, at, world)
+
+    assert [{:delayed_cast, delay, %{root_spell4_id: ^root} = request}] =
+             for({:delayed_cast, _, %{spell4_id: ^child}} = action <- actions, do: action)
+
+    {caster, actions} = Caster.cast(caster, request, player, at + delay)
+    [{wait, id}] = for {:schedule, wait, id} <- actions, do: {wait, id}
+    {_caster, actions} = Caster.execute(caster, id, player, at + delay + wait, world)
+
+    assert [{:damage, ^target, amount, %{spell4_id: ^child, root_spell4_id: ^root}}] =
+             Enum.filter(landed(actions), &match?({:damage, _, _, _}, &1))
+
+    amount
   end
 end

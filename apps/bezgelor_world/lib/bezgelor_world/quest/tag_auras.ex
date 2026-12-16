@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Quest.TagAuras do
   nested prerequisites) names the quest and UnderSpell(S) equal, each unit of objective i with an activate spell
   that is not S and does not name S in its effects gives S when used by a player holding the quest Accepted
   (`for_activation/2`). Over the client data that is exactly the two quests above. Our reading of the client's
-  link, docs/design/designed-values.md, Quests; switch `config :bezgelor_world, quest_tag_auras: false`.
+  link, docs/design/designed-values.md, Quests.
   """
 
   alias BezgelorData.Store
@@ -40,15 +40,11 @@ defmodule BezgelorWorld.Quest.TagAuras do
   """
   @spec for_activation(non_neg_integer(), term()) :: [non_neg_integer()]
   def for_activation(creature_id, quest_log) do
-    if Application.get_env(:bezgelor_world, :quest_tag_auras, true) do
-      for {quest_id, spell} <- Map.get(givers(), creature_id, []),
-          match?(%QuestLog{}, quest_log),
-          QuestLog.quest_state(quest_log, quest_id) == @accepted,
-          uniq: true,
-          do: spell
-    else
-      []
-    end
+    for {quest_id, spell} <- Map.get(givers(), creature_id, []),
+        match?(%QuestLog{}, quest_log),
+        QuestLog.quest_state(quest_log, quest_id) == @accepted,
+        uniq: true,
+        do: spell
   end
 
   @doc "Every giver of the rule, as creature id => [{quest id, spell}], built once from the client tables."

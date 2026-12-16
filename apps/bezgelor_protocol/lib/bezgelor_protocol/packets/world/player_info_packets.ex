@@ -52,7 +52,9 @@ defmodule BezgelorProtocol.Packets.World.ServerPlayerInfoBasicResponse do
 
   @impl true
   def write(%__MODULE__{} = p, writer) do
-    utf16 = :unicode.characters_to_binary(p.name <> <<0>>, :utf8, {:utf16, :little})
+    # A bot's name with its label, as PacketWriter.write_character_name/2 does
+    name = BezgelorDb.BotNames.shown(p.name)
+    utf16 = :unicode.characters_to_binary(name <> <<0>>, :utf8, {:utf16, :little})
 
     {:ok,
      writer

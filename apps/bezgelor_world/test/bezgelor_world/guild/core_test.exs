@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Guild.CoreTest do
   import BezgelorWorld.GuildFixtures
 
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
+  alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.Guild.{Core, Permissions, Types}
 
   # Characters: 1 leader, 2 council, 3 member of guild 7; 4, 5 outsiders; 6 other faction.
@@ -20,6 +21,15 @@ defmodule BezgelorWorld.Guild.CoreTest do
   end
 
   defp target(cid, faction \\ 166), do: %{character_id: cid, name: "Char#{cid}", faction: faction}
+
+  # Members 1..n of one guild: 1 the leader, the rest at the lowest rank. Ids from 1000 up
+  # stand in for characters the core has no facts about (the size checks need none).
+  defp members(n),
+    do:
+      Map.new(
+        Enum.concat(1..min(n, 40), 1000..(1000 + n - 41)//1),
+        &{&1, if(&1 == 1, do: 0, else: 9)}
+      )
 
   defp refused?(effects, cid, result), do: result in results(sent(effects, cid))
 
@@ -116,7 +126,7 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert state.invites == %{}
     end
 
-    test "an unknown player, a member, the other faction, a full guild, a pending invite" do
+    test "an unknown player, a member, a full guild, a pending invite" do
       s = setup_state()
       {_, e} = Core.invite(s, 2, 7, nil, false, now())
       assert refused?(e, 2, :unknown_character)
@@ -124,17 +134,44 @@ defmodule BezgelorWorld.Guild.CoreTest do
       {_, e} = Core.invite(s, 2, 7, target(3), false, now())
       assert refused?(e, 2, :already_a_member)
 
-      {_, e} = Core.invite(s, 2, 7, target(6, 167), false, now())
-      assert refused?(e, 2, :privilege_restricted)
-
       {s2, _} = Core.invite(s, 2, 7, target(4), false, now())
       {_, e} = Core.invite(s2, 1, 7, target(4), false, now())
       assert refused?(e, 1, :character_already_has_a_guild_invite)
 
-      members = Map.new(1..40, &{&1, if(&1 == 1, do: 0, else: 9)})
-      full = Core.new() |> Core.put_chars(chars(50)) |> Core.add_guild(guild(7, members: members))
+      full =
+        Core.new()
+        |> Core.put_chars(chars(50))
+        |> Core.add_guild(guild(7, members: members(Types.max_members(1))))
+
       {_, e} = Core.invite(full, 1, 7, target(45), false, now())
       assert refused?(e, 1, :cannot_invite_guild_full)
+    end
+
+    # The other faction is refused only with the switch off (GuildCrossFactionOffTest).
+    test "a guild crosses factions: a player of the other faction is invited and joins" do
+      {s, e} = Core.invite(setup_state(), 2, 7, target(6, 167), false, now())
+      refute refused?(e, 2, :privilege_restricted)
+      assert :invite_sent in results(sent(e, 2))
+      assert Enum.any?(sent(e, 6), &match?(%P.Invite{type: 1}, &1))
+
+      {s, e} = Core.respond_invite(s, 6, true, now())
+      assert :you_joined in results(sent(e, 6))
+      assert Map.has_key?(guild_in(s).members, 6)
+    end
+
+    # Arena teams and communities are locked the same way (Types.faction_locked?/1, tested there).
+    test "a war party stays to one faction" do
+      s =
+        Core.new()
+        |> Core.put_chars(chars())
+        |> Core.add_guild(guild(7, type: 3, name: "Pvp", members: %{1 => 0}))
+
+      {_, e} = Core.invite(s, 1, 7, target(5), false, now())
+      assert :invite_sent in results(sent(e, 1))
+
+      {s, e} = Core.invite(s, 1, 7, target(6, 167), false, now())
+      assert refused?(e, 1, :privilege_restricted)
+      assert s.invites == %{}
     end
 
     test "circles cross factions" do
@@ -210,12 +247,107 @@ defmodule BezgelorWorld.Guild.CoreTest do
     end
 
     test "the guild filling up while the invite waited" do
-      members = Map.new(1..39, &{&1, if(&1 == 1, do: 0, else: 9)})
-      s = Core.new() |> Core.put_chars(chars(50)) |> Core.add_guild(guild(7, members: members))
+      s =
+        Core.new()
+        |> Core.put_chars(chars(50))
+        |> Core.add_guild(guild(7, members: members(Types.max_members(1) - 1)))
+
       {s, _} = Core.invite(s, 1, 7, target(45), false, now())
       s = put_in(s.guilds[7].members[46], %{rank: 9, note: "", plot: -1, recruitment: 0, joined_at: now(), withdraw: nil})
       {_, e} = Core.respond_invite(s, 45, true, now())
       assert refused?(e, 45, :cannot_invite_guild_full)
+    end
+
+    test "a guild of 41 is not full: a 42nd member is invited and joins" do
+      s =
+        Core.new() |> Core.put_chars(chars(50)) |> Core.add_guild(guild(7, members: members(41)))
+
+      {s, e} = Core.invite(s, 1, 7, target(45), false, now())
+      assert :invite_sent in results(sent(e, 1))
+      refute refused?(e, 1, :cannot_invite_guild_full)
+
+      {s, e} = Core.respond_invite(s, 45, true, now())
+      assert :you_joined in results(sent(e, 45))
+      assert map_size(guild_in(s).members) == 42
+
+      assert %P.MemberChange{member_count: 42} =
+               Enum.find(broadcast(e), &match?(%P.MemberChange{}, &1))
+    end
+
+    test "a guild fills up to 500 members and no further" do
+      assert Types.max_members(1) == 500
+
+      s =
+        Core.new()
+        |> Core.put_chars(chars(50))
+        |> Core.add_guild(guild(7, members: members(499)))
+
+      {s, e} = Core.invite(s, 1, 7, target(45), false, now())
+      assert :invite_sent in results(sent(e, 1))
+
+      {s, e} = Core.respond_invite(s, 45, true, now())
+      assert :you_joined in results(sent(e, 45))
+      assert map_size(guild_in(s).members) == 500
+
+      assert %P.MemberChange{member_count: 500} =
+               Enum.find(broadcast(e), &match?(%P.MemberChange{}, &1))
+
+      {s, e} = Core.invite(s, 1, 7, target(46), false, now())
+      assert refused?(e, 1, :cannot_invite_guild_full)
+      assert s.invites == %{}
+      assert map_size(guild_in(s).members) == 500
+    end
+
+    # The client silently drops a roster over about 89,700 bytes (in game: 89,680 bytes
+    # showed, 89,754 did not). Encoded here as the server sends it.
+    test "a full guild's roster fits the client's limit with the longest names and notes" do
+      full = Types.max_members(1)
+
+      name = fn id ->
+        "Longestnamesix" <> for(k <- 9..0//-1, into: "", do: <<?a + rem(div(id, 26 ** k), 26)>>)
+      end
+
+      chars =
+        Map.new(
+          1..full,
+          &{&1,
+           %{
+             name: name.(&1),
+             sex: 0,
+             class: 1,
+             path: 0,
+             level: 50,
+             faction: 166,
+             last_online: nil
+           }}
+        )
+
+      g = guild(7, members: Map.new(1..full, &{&1, if(&1 == 1, do: 0, else: 9)}))
+
+      g = %{
+        g
+        | members:
+            Map.new(g.members, fn {cid, m} -> {cid, %{m | note: String.duplicate("n", 32)}} end)
+      }
+
+      s = Core.new() |> Core.put_chars(chars) |> Core.add_guild(g)
+
+      assert Enum.all?(Map.values(chars), &(String.length(&1.name) == 24))
+      roster = Core.roster(s, guild_in(s), now())
+      assert length(roster.members) == full
+      {:ok, writer} = P.Roster.write(roster, PacketWriter.new())
+      bytes = byte_size(PacketWriter.to_binary(writer))
+      assert bytes < 89_600, "a #{full}-member roster is #{bytes} bytes"
+    end
+
+    test "other guild types keep their sizes" do
+      s =
+        Core.new()
+        |> Core.put_chars(chars(50))
+        |> Core.add_guild(guild(7, type: 2, name: "Social", members: members(20)))
+
+      {_, e} = Core.invite(s, 1, 7, target(45), false, now())
+      assert refused?(e, 1, :cannot_invite_guild_full)
     end
   end
 
@@ -420,14 +552,25 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert {:delete_rank, 7, 4} in ops(e)
     end
 
-    test "rename and permissions only touch ranks below yours" do
+    test "rename and permissions only touch ranks below yours, but the leader renames their own" do
       s = setup_state()
       {s1, e} = Core.rank_rename(s, 1, 7, 9, "Recruit")
       assert guild_in(s1).ranks[9].name == "Recruit"
       assert :rank_renamed in results(broadcast(e))
 
-      {_, e} = Core.rank_rename(s, 1, 7, 0, "Boss")
-      assert refused?(e, 1, :can_only_modify_lower_ranks)
+      {s0, e} = Core.rank_rename(s, 1, 7, 0, "Boss")
+      assert guild_in(s0).ranks[0].name == "Boss"
+      assert :rank_renamed in results(broadcast(e))
+      assert {:rank, 7, 0, %{name: "Boss"}} in ops(e)
+
+      renamer = put_in(s.guilds[7].ranks[1].permissions, Permissions.bit(:rename_rank))
+      {_, e} = Core.rank_rename(renamer, 2, 7, 0, "Boss")
+      assert refused?(e, 2, :can_only_modify_lower_ranks)
+      {_, e} = Core.rank_rename(renamer, 2, 7, 1, "Officers")
+      assert refused?(e, 2, :can_only_modify_lower_ranks)
+      {s9, _} = Core.rank_rename(renamer, 2, 7, 9, "Recruit")
+      assert guild_in(s9).ranks[9].name == "Recruit"
+
       {_, e} = Core.rank_rename(s, 2, 7, 9, "Recruit")
       assert refused?(e, 2, :rank_lacks_rank_rename_permission)
 
@@ -704,8 +847,10 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert [%{type: 0, character_id: 3972}] = events(e)
 
       # a completed achievement does not move again
-      {s2, _} = Core.member_probes(s, 7, [{:kill_group, 7806, 0, 1}], now())
+      {s2, e2} = Core.member_probes(s, 7, [{:kill_group, 7806, 0, 1}], now())
       assert guild_in(s2).achievements[3972] == guild_in(s).achievements[3972]
+      # nor is it sent again: the client would add its points twice (#2211)
+      refute 3972 in for(%{achievements: entries} <- broadcast(e2), entry <- entries, do: entry.achievement_id)
     end
 
     test "quests by any member advance the quest achievement" do
@@ -717,6 +862,28 @@ defmodule BezgelorWorld.Guild.CoreTest do
       {s, _} = Core.add_influence(setup_state(), 7, 1000, now())
       # 2000 gained (doubled by the daily bonus): "The Influential" (2,500,000)
       assert guild_in(s).achievements[2955].data0 == 2000
+    end
+
+    # A guild of both factions earns the faction achievements of its leader's faction,
+    # whoever made the kill. Achievement 4093 "Guild: Exile Nemesis" (kills of target
+    # group 7916) needs a Dominion (166) guild, 4090 "Guild: Dominion Nemesis" (group 26)
+    # an Exile (167) one (BaseFaction, prerequisite type 250).
+    test "a guild of both factions earns its leader's faction achievements" do
+      s = setup_state(members: %{1 => 0, 2 => 1, 3 => 9, 6 => 9})
+      kills = [{:kill_group, 7916, 0, 1}, {:kill_group, 26, 0, 1}]
+
+      # Dominion leader: the Exile member's kills count for Exile Nemesis only.
+      {s, _} = Core.member_probes(s, 7, kills, now())
+      assert guild_in(s).achievements[4093].data0 == 1
+      refute Map.has_key?(guild_in(s).achievements, 4090)
+
+      # The Exile member becomes leader: Dominion Nemesis counts from then on, Exile
+      # Nemesis stops.
+      {s, _} = Core.make_leader(s, 1, 7, "Char6", now())
+      assert guild_in(s).leader_id == 6
+      {s, _} = Core.member_probes(s, 7, kills, now())
+      assert guild_in(s).achievements[4090].data0 == 1
+      assert guild_in(s).achievements[4093].data0 == 1
     end
 
     test "a circle has none" do

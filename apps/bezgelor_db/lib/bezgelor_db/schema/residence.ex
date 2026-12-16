@@ -29,6 +29,8 @@ defmodule BezgelorDb.Schema.Residence do
     field(:flags, :integer, default: 0)
     field(:resource_sharing, :integer, default: 0)
     field(:garden_sharing, :integer, default: 0)
+    # Sown garden ground: "plot:slot" => [plant id, sown at (unix s)].
+    field(:garden, :map)
 
     has_many(:plots, BezgelorDb.Schema.ResidencePlot, preload_order: [asc: :index])
     has_many(:decor, BezgelorDb.Schema.ResidenceDecor, preload_order: [asc: :id])
@@ -39,7 +41,7 @@ defmodule BezgelorDb.Schema.Residence do
 
   @fields ~w(owner_id guild_owner_id property_info_id name privacy_level wallpaper_id roof_decor_info_id
              entryway_decor_info_id door_decor_info_id ground_wallpaper_id music_id sky_wallpaper_id flags
-             resource_sharing garden_sharing)a
+             resource_sharing garden_sharing garden)a
 
   @doc "The columns a residence update may change."
   def fields, do: @fields

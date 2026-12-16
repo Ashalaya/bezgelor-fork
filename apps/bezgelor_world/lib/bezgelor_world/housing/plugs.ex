@@ -71,12 +71,17 @@ defmodule BezgelorWorld.Housing.Plugs do
     survivalist: %{1 => {24_861, 24_914}, 2 => {27_281, 27_645}, 3 => {29_522, 27_661}, 4 => {29_518, 27_658}, 5 => {29_544, 27_673}}
   }
 
-  # Garden plants (Farmer): Spirovine and Honeywheat alternate.
-  @garden_plants [{20_128, 24_904}, {5_096, 24_902}]
+  # Garden plug: a 3 x 2 grid of plantable ground units, 5 m apart.
+  @garden_ground 5_086
+  @garden_ground_display 22_418
+  @garden_ground_health 135
+  @garden_ground_faction 994
+  @garden_rows 2
+  @garden_cols 3
+  @garden_spacing 5.0
 
   @ring_radius 6.0
   @node_count 4
-  @garden_node_count 6
   # Where plot anchors sit around the residence entrance (designed).
   @anchor_radius 14.0
   @anchor_spread :math.pi() * 2 / 9
@@ -104,13 +109,42 @@ defmodule BezgelorWorld.Housing.Plugs do
   %{residence_id, plot, plug_id, kind}`): HarvestUnits (entity type 5).
   """
   @spec node_spawns(non_neg_integer(), non_neg_integer(), non_neg_integer(), {number(), number(), number()}) :: [map()]
-  def node_spawns(residence_id, plot_index, plug_id, {ax, ay, az}) do
+  def node_spawns(residence_id, plot_index, plug_id, anchor, socket_id \\ 0)
+
+  def node_spawns(residence_id, plot_index, plug_id, {ax, ay, az}, socket_id) do
     case harvest(plug_id) do
       nil ->
         []
 
+      {:garden, tier} ->
+        housing = %{residence_id: residence_id, plot: plot_index, plug_id: plug_id, kind: :garden, tier: tier}
+
+        # Each ground has its own slot: a sowing is stored under "plot:slot" (Zone.HousingPlugs).
+        for row <- 0..(@garden_rows - 1), col <- 0..(@garden_cols - 1) do
+          housing = Map.put(housing, :slot, row * @garden_cols + col)
+
+          %{
+            entity_type: 35,
+            creature_id: @garden_ground,
+            socket_id: socket_id,
+            health: @garden_ground_health,
+            quest_checklist_idx: 0,
+            position: [ax + (col - 1) * @garden_spacing, ay * 1.0, az + (row - 0.5) * @garden_spacing],
+            rotation: {0.0, 0.0, 0.0},
+            area_id: 0,
+            display_info: @garden_ground_display,
+            outfit_info: 0,
+            faction1: @garden_ground_faction,
+            faction2: @garden_ground_faction,
+            respawn_time_ms: 0,
+            patrol_path_id: nil,
+            designed: true,
+            housing: housing
+          }
+        end
+
       {kind, tier} ->
-        count = if kind == :garden, do: @garden_node_count, else: @node_count
+        count = @node_count
 
         for i <- 0..(count - 1) do
           {creature_id, display_info} = node(kind, tier, i)
@@ -136,7 +170,6 @@ defmodule BezgelorWorld.Housing.Plugs do
     end
   end
 
-  defp node(:garden, _tier, i), do: Enum.at(@garden_plants, rem(i, length(@garden_plants)))
   defp node(kind, tier, _i), do: @nodes |> Map.fetch!(kind) |> Map.fetch!(tier)
 
   @doc """
@@ -153,6 +186,66 @@ defmodule BezgelorWorld.Housing.Plugs do
     case Map.get(Application.get_env(:bezgelor_world, :housing_plot_anchors, %{}), {property_id, index}) do
       {_, _, _} = position -> position
       nil -> socket_anchor(property_id, index) || arc_anchor(property_id, index, entrance)
+    end
+  end
+
+  # HousingPlantSeed (effect 135) plant id => {sprouting, adolescent, harvestable Creature2, growth minutes}.
+  @plants %{
+    1 => {28_683, 28_703, 19_814, 80},
+    2 => {28_673, 28_693, 20_128, 25},
+    3 => {28_679, 28_699, 5_096, 30},
+    4 => {28_674, 28_694, 25_897, 30},
+    5 => {28_678, 28_698, 25_898, 35},
+    6 => {28_677, 28_697, 25_899, 60},
+    7 => {28_676, 28_696, 25_901, 25},
+    8 => {28_675, 28_695, 25_900, 20},
+    9 => {28_680, 28_700, 27_930, 35},
+    10 => {28_681, 28_701, 27_953, 60},
+    11 => {28_682, 28_702, 27_961, 40},
+    12 => {28_684, 28_704, 27_967, 40},
+    13 => {28_686, 28_706, 27_975, 90},
+    14 => {28_685, 28_705, 28_013, 65},
+    15 => {28_688, 28_708, 28_015, 80},
+    16 => {28_687, 28_707, 28_019, 60},
+    17 => {28_690, 28_710, 28_022, 120},
+    18 => {28_689, 28_709, 28_027, 90},
+    19 => {28_691, 28_711, 28_031, 55},
+    20 => {28_692, 28_712, 28_034, 105}
+  }
+
+  @doc "`{[sprouting, adolescent, harvestable], growth ms}` of a seed's plant id, or nil."
+  @spec plant(non_neg_integer()) :: {[pos_integer()], pos_integer()} | nil
+  def plant(id) do
+    with {sprout, young, ripe, minutes} <- Map.get(@plants, id), do: {[sprout, young, ripe], minutes * 60_000}
+  end
+
+  @doc "The stage (0 sprouting, 1 adolescent, 2 harvestable) of a plant `elapsed` ms after sowing, and ms to the next."
+  @spec stage(pos_integer(), non_neg_integer()) :: {0..2, non_neg_integer()}
+  def stage(total, elapsed) when elapsed >= total, do: {2, 0}
+  def stage(total, elapsed) when elapsed * 2 >= total, do: {1, total - elapsed}
+  def stage(total, elapsed), do: {0, div(total + 1, 2) - elapsed}
+
+  @doc "The plant at `stage` standing on a garden ground unit (its spawn): only the harvestable one (2) can be gathered, then it is gone."
+  @spec grown_spawn(map(), pos_integer(), 0..2) :: map()
+  def grown_spawn(ground, creature, stage \\ 2) do
+    %{
+      ground
+      | entity_type: if(stage == 2, do: 5, else: 0),
+        creature_id: creature,
+        display_info: 0,
+        faction1: 0,
+        faction2: 0,
+        housing: Map.merge(ground.housing, %{kind: if(stage == 2, do: :plant, else: :growing), ground: ground})
+    }
+    |> Map.drop([:socket_id, :health])
+  end
+
+  @doc "WorldSocket id of plot `index` of property `property_id`, or 0."
+  @spec plot_socket_id(non_neg_integer(), non_neg_integer()) :: non_neg_integer()
+  def plot_socket_id(property_id, index) do
+    case Enum.find(Data.plots_for_property(property_id), &(&1.housingPropertyPlotIndex == index)) do
+      %{worldSocketId: id} -> id
+      _ -> 0
     end
   end
 

@@ -187,20 +187,6 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
     end
   end
 
-  describe "the creature_chase_reach switch" do
-    setup do
-      Application.put_env(:bezgelor_world, :creature_chase_reach, false)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :creature_chase_reach) end)
-    end
-
-    test "off, a creature stops at whole hit radii (before PR 865), not half" do
-      # Range 5 + both hit radii whole (2 and 1) = 8 m; with the switch on it stops at 6.5 m (see above).
-      final = creature() |> fight(fn _ -> 30.0 end, 5_000) |> List.last()
-      assert final.gap > 6.5, "it stopped #{final.gap} m off, at the half radii of the switch on"
-      assert final.gap <= 8.0 + 1.0, "it stopped #{final.gap} m off, beyond whole radii"
-    end
-  end
-
   describe "a snared creature under the chase" do
     # A Chill-like snare (CCState 21, share 0.35): a lasting aura on the creature, as `Spell.AuraEffects` makes it.
     @snare %{1 => %{snare: 0.35, expires_at: nil}}

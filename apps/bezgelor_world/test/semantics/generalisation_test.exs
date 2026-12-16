@@ -41,7 +41,7 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.{Info, Relations}
-  alias BezgelorWorld.Spell.{Caster, EffectCoverage, Prerequisite}
+  alias BezgelorWorld.Spell.{AuraEffects, Caster, EffectCoverage, Prerequisite}
 
   @semantics Path.expand("../../../bezgelor_data/priv/semantics", __DIR__)
   @coverage Path.join(@semantics, "coverage.json")
@@ -138,19 +138,21 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
 
     Store.list(:prerequisites)
     |> Enum.flat_map(fn row ->
+      # The trace follows table slot order but may replace a numeric type with an evaluator alias.
+      types = for i <- 0..2, type = Map.get(row, :"prerequisiteTypeId#{i}", 0), type != 0, do: type
+
       try do
         case Prerequisite.trace(row.id, unit) do
           {:ok, _flags, conditions} ->
-            for {{type, _cmp, _obj, _val}, result} <- conditions,
-                do: {type, {row.id, if(result == :unhandled, do: nil, else: :evaluated)}}
+            Enum.zip_with(types, conditions, fn type, {_condition, result} ->
+              {type, {row.id, if(result == :unhandled, do: nil, else: :evaluated)}}
+            end)
 
           :error ->
             []
         end
       rescue
-        e ->
-          for i <- 0..2, t = Map.get(row, :"prerequisiteTypeId#{i}", 0), t != 0,
-              do: {t, {row.id, {:error, Exception.message(e)}}}
+        e -> Enum.map(types, &{&1, {row.id, {:error, Exception.message(e)}}})
       end
     end)
     |> Enum.group_by(&type_id(elem(&1, 0)), &elem(&1, 1))
@@ -196,8 +198,8 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
   # telegraph (0x04): a player casting at hostile creatures, then at friendly players; then a
   # creature casting at players, for the rows a creature's own spell runs on itself (DespawnUnit
   # on the caster: a mine that went off, "Despawn Self").
-  defp scenarios do
-    player = spell_unit(@caster_guid, :player, 166)
+  defp scenarios(player_overrides \\ %{}) do
+    player = spell_unit(@caster_guid, :player, 166, player_overrides)
     creature = spell_unit(@caster_guid, :creature, @hostile_faction)
 
     for {caster, primary, other} <- [
@@ -230,15 +232,59 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
         end
       end
 
-    Enum.find(routes, & &1) ||
+    Enum.find(routes, & &1) || timed(effect) ||
       if EffectCoverage.outcome(effect) != :unhandled and gated?(effect), do: :gated
   end
 
-  # A caster, target or proxy prerequisite our synthetic units don't meet:
+  # NpcExecutionDelay holds the creature casting it (CastMethod.stand_ms/1) rather than
+  # running at execution: a row with a duration is the cast's timing.
+  defp timed(%{effectType: 0x23} = effect), do: if((Map.get(effect, :durationTime) || 0) > 0, do: :timed)
+  defp timed(_effect), do: nil
+
+  # A caster, target, proxy or persistence prerequisite our synthetic units don't meet:
   # the route exists, the row's own gate stopped it.
   defp gated?(effect) do
     Map.get(effect, :prerequisiteIdCasterApply, 0) != 0 or Map.get(effect, :prerequisiteIdTargetApply, 0) != 0 or
-      (Map.get(effect, :effectType) == 0x1A and Map.get(effect, :dataBits06, 0) != 0)
+      (Map.get(effect, :effectType) == 0x1A and Map.get(effect, :dataBits06, 0) != 0) or
+      AuraEffects.force_remove_prerequisite(effect) != nil or
+      handled_persistence_gate?(effect)
+  end
+
+  # These supported lasting effects check their caster persistence on application.
+  defp handled_persistence_gate?(
+         %{effectType: type, prerequisiteIdCasterPersistence: id} = effect
+       )
+       when type in [0x18, 0x49] and is_integer(id) and id > 0,
+       do: AuraEffects.handles?(effect)
+
+  defp handled_persistence_gate?(_effect), do: false
+
+  test "cooldown coverage counts the instant change even when the aura is gated" do
+    world = %{effect_id: fn -> 1 end}
+
+    # A set-to duration can lengthen a timer, so it only changes running timers.
+    assert {:ok, reset} = Store.get(:spell4_effects, 179_382)
+    refute AuraEffects.handles?(reset)
+    assert spell_effect_route(reset, scenarios(), world) == :action
+    assert spell_effect_route(reset, scenarios(%{in_combat?: true}), world) == :action
+
+    # Power Strike's reduction persists only above 250 Kinetic Energy.
+    assert {:ok, reduction} = Store.get(:spell4_effects, 128_560)
+    assert {:ok, spell} = Store.get(:spells, reduction.spellId)
+
+    for energy <- [250, 251] do
+      units = scenarios(%{vitals: %{6 => energy}})
+      assert spell_effect_route(reduction, units, world) == :action
+      [{caster, targets} | _] = units
+      {_, actions, _} = Caster.run_effect(reduction, spell, caster, {targets, [], []}, world, %{})
+      held? = Enum.any?(actions, &match?({:apply_aura, @caster_guid, %{effect_id: 128_560}}, &1))
+      assert held? == (energy > 250)
+    end
+  end
+
+  test "Kinetic Rage stack removal counts as handled when a synthetic caster fails its gate" do
+    assert {:ok, effect} = Store.get(:spell4_effects, 217_947)
+    assert spell_effect_route(effect, scenarios(), %{effect_id: fn -> 1 end}) == :gated
   end
 
   defp spell_effect_coverage do
@@ -532,6 +578,27 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
   defp ordered(list) when is_list(list), do: Enum.map(list, &ordered/1)
   defp ordered(other), do: other
 
+  defp coverage_entries(coverage) do
+    for {section, types} <- coverage, is_map(types), {type, entry} <- types, into: %{},
+        do: {"#{section}[#{type}]", entry}
+  end
+
+  # Different client exports can change the input counts even with identical handlers.
+  defp coverage_changes(committed, generated) do
+    old = coverage_entries(committed)
+    new = coverage_entries(generated)
+
+    Map.keys(Map.merge(old, new))
+    |> Enum.filter(&(old[&1] != new[&1]))
+    |> Enum.sort()
+    |> Enum.take(10)
+    |> Enum.map_join(", ", fn key ->
+      if old[key]["rows"] == new[key]["rows"],
+        do: key,
+        else: "#{key} rows #{inspect(old[key]["rows"])} -> #{inspect(new[key]["rows"])}"
+    end)
+  end
+
   test "every data row runs through our implementation; coverage.json is current" do
     {event_objectives, event_groups} = public_event_coverage()
 
@@ -565,8 +632,12 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
     else
       committed = if File.exists?(@coverage), do: Jason.decode!(File.read!(@coverage)), else: %{}
 
-      assert committed == Jason.decode!(json),
-             "apps/bezgelor_data/priv/semantics/coverage.json is stale: run " <>
+      generated = Jason.decode!(json)
+
+      assert committed == generated,
+             "apps/bezgelor_data/priv/semantics/coverage.json is stale. " <>
+               "First differences (committed -> generated): #{coverage_changes(committed, generated)}. " <>
+               "Check the client export before regenerating. Run " <>
                "`SEMANTICS_WRITE=1 mix test test/semantics/generalisation_test.exs` in apps/bezgelor_world, " <>
                "then `python3 -I tools/semantics/report.py`"
     end

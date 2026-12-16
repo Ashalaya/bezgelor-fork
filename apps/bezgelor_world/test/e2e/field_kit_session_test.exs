@@ -12,6 +12,7 @@ defmodule BezgelorWorld.E2E.FieldKitSessionTest do
   alias BezgelorDb.Authorization.Sync
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.TestClient
+  alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 300_000
 
@@ -150,6 +151,58 @@ defmodule BezgelorWorld.E2E.FieldKitSessionTest do
     client
   end
 
+  # Let the disconnect and the resulting presence changes finish using this test's database.
+  defp close(client, player) do
+    pid = BezgelorWorld.FieldKit.connection(player.character.id)
+    ref = Process.monitor(pid)
+    TestClient.close(client)
+    assert_receive {:DOWN, ^ref, :process, ^pid, _}, 10_000
+
+    BezgelorWorld.TestHelpers.wait_until(fn ->
+      not BezgelorWorld.Social.Presence.online?(player.character.id)
+    end)
+
+    BezgelorWorld.SocialCase.settle()
+  end
+
+  test "a player picks a running Challenge and can still report it after it ends", ctx do
+    p = player(nil)
+    client = ctx.port |> log_in(p) |> enter_world(p.character)
+    {client, channel_id} = join(client)
+    {client, [], hello} = ask(client, channel_id, 1, "hello", %{})
+    assert %{"data" => %{"gm" => false}} = hello
+
+    # Grinding Up Gronyx, one kill towards the first tier. Set up only this player.
+    guid = BezgelorCore.EntityId.player(p.character.id)
+    zone = {p.character.world_id, 1}
+    assert :ok = Instance.activity(zone, {:challenge, guid, :unlock, 77, 1})
+    assert :ok = Instance.activity(zone, {:challenge, guid, :activate, 77, 1})
+    assert :ok = Instance.activity(zone, {:challenge, guid, :advance, 77, 1})
+    {client, [], menu} = ask(client, channel_id, 2, "bug.context", %{"area" => "challenge"})
+    assert [%{"id" => 77, "title" => title, "active" => true} | _] = menu["data"]["challenges"]
+
+    args = %{"area" => "challenge", "challenge_id" => 77, "description" => "The count froze."}
+    {client, [], filed} = ask(client, channel_id, 3, "bug.submit", args)
+    assert %{"ok" => true, "data" => %{"report_id" => id}} = filed
+    assert %{area: "challenge", source: "field_kit", quest_id: nil} = report = BugReports.get(id)
+
+    assert %{"id" => 77, "title" => ^title, "active" => true, "count" => 1, "goal" => 3} =
+             report.context["challenge"]
+
+    {client, [], status} = ask(client, channel_id, 4, "bug.status", %{})
+
+    assert [%{"id" => ^id, "target" => ^title, "category" => "Challenges"}] =
+             status["data"]["reports"]
+
+    assert :ok = Instance.activity(zone, {:challenge, guid, :abandon, 77, 1})
+    {client, [], second} = ask(client, channel_id, 5, "bug.submit", args)
+    assert %{"ok" => true, "data" => %{"report_id" => second_id}} = second
+    ended = BugReports.get(second_id).context["challenge"]
+    assert %{"id" => 77, "active" => false} = ended
+    refute ended["count"]
+    no_chat!(client) |> close(p)
+  end
+
   test "a Game Master sets a quest up and files a bug through the Field Kit; nothing shows in chat",
        ctx do
     gm = player("Game Master")
@@ -272,7 +325,7 @@ defmodule BezgelorWorld.E2E.FieldKitSessionTest do
     {client, packets} = TestClient.collect(client, 1_500)
     assert Enum.count(packets, fn {op, _} -> op == :server_chat end) >= 2
 
-    TestClient.close(client)
+    close(client, gm)
   end
 
   # The owner's second client test: the addon joined during the loading screen, four seconds
@@ -304,7 +357,7 @@ defmodule BezgelorWorld.E2E.FieldKitSessionTest do
     assert %{"ok" => true, "data" => %{"reports" => []}} = status
     assert BezgelorWorld.FieldKit.connection(p.character.id) != nil
 
-    no_chat!(client) |> TestClient.close()
+    no_chat!(client) |> close(p)
   end
 
   # bez-9l2w: the client sends the join once per session, so the reply is sent again (unchanged)
@@ -344,7 +397,7 @@ defmodule BezgelorWorld.E2E.FieldKitSessionTest do
     # The copy due at three seconds, and the one at eight, are not sent.
     {client, packets} = TestClient.collect(client, 3_000)
     refute Enum.any?(packets, fn {op, _} -> op == :server_ic_comm_channel_join end)
-    TestClient.close(client)
+    close(client, p)
   end
 
   test "a player is refused the tester requests and keeps the bug tools", ctx do
@@ -392,6 +445,6 @@ defmodule BezgelorWorld.E2E.FieldKitSessionTest do
              "error" => %{"code" => "forbidden", "permission" => "characters.teleport"}
            } = refused
 
-    no_chat!(client) |> TestClient.close()
+    no_chat!(client) |> close(p)
   end
 end

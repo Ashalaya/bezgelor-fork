@@ -13,6 +13,9 @@ defmodule BezgelorWorld.Why.Prereq do
   with the client's own failure wording in quotes when the semantic registry
   (`apps/bezgelor_data/priv/semantics/prerequisites.json`) has one for the type.
 
+  A type the evaluator decides but that has no sentence here is reported as known, in the
+  client's own failure wording (`the game says "..."`) when the registry has one.
+
   A reason is `%{kind: :known | :unknown, text: String.t()}`; `[]` means the entry is met.
   """
 
@@ -239,8 +242,29 @@ defmodule BezgelorWorld.Why.Prereq do
   defp describe({73, _cmp, _obj, _v}, _unit, _depth),
     do: [known("needs more (or less) of one of your resources, such as focus")]
 
-  # A handled type with no sentence of its own above (it holds or fails, but the wording is generic).
-  defp describe({type, _cmp, _obj, _v} = c, _unit, _depth), do: [unknown_type(type, c)]
+  # PathEpisode (53): the player's current path episode.
+  defp describe({53, cmp, _obj, episode_id}, _unit, _depth),
+    do: [
+      known(
+        if(cmp == @not_equal,
+          do: "not during the path episode #{episode_name(episode_id)}",
+          else: "only during the path episode #{episode_name(episode_id)}"
+        )
+      )
+    ]
+
+  # PathMissionCountInEpisode (61): missions done in an episode (0: the player's current one).
+  defp describe({61, cmp, episode_id, value}, _unit, _depth),
+    do: [known(mission_count_text(cmp, value, episode_id))]
+
+  # A handled type with no sentence of its own above: the server decided it, so the reason is
+  # known; the client's own failure wording, when the registry has one, says what it is.
+  defp describe({type, _cmp, _obj, _v} = c, _unit, _depth) do
+    case client_wording(type) do
+      nil -> [unknown_type(type, c)]
+      wording -> [known("the game says \"#{wording}\"")]
+    end
+  end
 
   defp or_unknown([]), do: [unknown("a condition we don't fully understand yet")]
   defp or_unknown(reasons), do: reasons
@@ -268,6 +292,31 @@ defmodule BezgelorWorld.Why.Prereq do
       {@not_equal, 3} -> "you must not have finished #{title}"
       {@not_equal, _} -> "not while #{title} is in that state"
       _ -> "finish #{title} first"
+    end
+  end
+
+  defp mission_count_text(cmp, value, episode_id) do
+    episode = if episode_id == 0, do: "of your current path episode", else: "of the path episode #{episode_name(episode_id)}"
+    missions = if value == 1, do: "mission", else: "missions"
+
+    case cmp do
+      @greater_or_equal -> "needs #{value} #{missions} #{episode} done"
+      @greater -> "needs more than #{value} #{missions} #{episode} done"
+      @equal -> "needs exactly #{value} #{missions} #{episode} done"
+      @not_equal -> "not with #{value} #{missions} #{episode} done"
+      @less -> "only with fewer than #{value} #{missions} #{episode} done"
+      @less_or_equal -> "only with at most #{value} #{missions} #{episode} done"
+      _ -> "needs #{value} #{missions} #{episode} done"
+    end
+  end
+
+  defp episode_name(episode_id) do
+    with %{localizedTextIdName: text_id} when is_integer(text_id) and text_id > 0 <-
+           BezgelorData.Paths.episode(episode_id),
+         {:ok, name} <- BezgelorData.get_text(text_id) do
+      "'#{name}'"
+    else
+      _ -> "#{episode_id}"
     end
   end
 

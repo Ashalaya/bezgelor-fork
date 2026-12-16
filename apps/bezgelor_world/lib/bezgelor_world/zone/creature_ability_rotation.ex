@@ -28,13 +28,10 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   It also holds back (`unwarned?/1`) every ability that would hit as its
   telegraph appears, or within 250 ms of it, as the spell pipeline runs it
-  today: there is no time to step out. A spell's NpcExecutionDelay effect
-  (Spell4Effects type 35, the wait between a creature's telegraph and its hit)
-  is not supported yet (#273); the abilities that rely on it come back with it.
+  today: there is no time to step out (#273). A spell's NpcExecutionDelay
+  (Spell4Effects type 35) is how long its caster waits before acting again
+  (`CastMethod.stand_ms/1`): it does not delay the hit.
 
-  `config :bezgelor_world, :creature_abilities, false` turns the feature off
-  (every creature only auto-attacks, as before); it is off in the test config,
-  and the tests of this feature turn it on.
   """
 
   alias BezgelorData.{CreatureAbilities, Store}
@@ -69,10 +66,6 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
           stand_ms: non_neg_integer(),
           cooldown_ms: non_neg_integer()
         }
-
-  @doc "Is the feature on? `config :bezgelor_world, :creature_abilities, false` turns it off."
-  @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :creature_abilities, true)
 
   @doc "The designed timings, for the docs and tests."
   @spec timings() :: map()
@@ -117,15 +110,14 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   leash was anchored on the caster, and the player's client held the player within the length of
   the caster's position: a Shoveljaw Boulderback that dug into the ground took the player under the
   terrain with it. So such an ability is held back when its anchor is not placed: when the unit is
-  no Creature2, or when `config :bezgelor_world, :creature_tether_anchors, false` (the stopgap of
-  1.1.5, `Zone.TetherAnchors.enabled?/0`). Designed (docs/design/designed-values.md). A Tether whose
+  no Creature2. Designed (docs/design/designed-values.md). A Tether whose
   row names no unit (Tether Mine's 193) is anchored on its trap or caster as before.
   """
   @spec anchor_missing?(map()) :: boolean()
   def anchor_missing?(spell4) do
     case Tether.anchor_creature(spell4.id) do
       0 -> false
-      unit -> not (TetherAnchors.enabled?() and TetherAnchors.placeable?(unit))
+      unit -> not TetherAnchors.placeable?(unit)
     end
   end
 

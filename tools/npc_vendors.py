@@ -12,6 +12,12 @@ affiliation's title says what the creature is ("<Weapon Vendor>"), but the slug 
 server files it under is a designed value. Every creature of a mapped affiliation is
 a vendor; the file lists them by creature id.
 
+An affiliation the mapping does not name is still a vendor when the client marks it as
+a reputation vendor: its minimap marker is MiniMapMarker `VendorReputation`, or its
+overhead icon is the reputation vendor's (`UI_CRB_Overhead_A_Vendor_Reputation.m3`).
+Its creatures are filed as `reputation` (issue 366: Merchant Holdster, Fenan Sunstrider
+and the other faction merchants of the levelling zones had no shop).
+
 The name is the creature's own text (Creature2.localizedTextIdName): the record keeps
 its id (`name_text_id`) and `BezgelorData.Names.name(:creature, creature_id)` resolves
 it from the extracted tables when the server loads. The affiliation name is likewise
@@ -59,7 +65,7 @@ AFFILIATION_VENDOR_TYPE = {
     513: 'weaponsmith_supplies', 516: 'tradeskill_research', 517: 'exile_rep', 518: 'primal_pattern',
     519: 'mount_imports', 520: 'mount_flair', 521: 'hoverboard_imports', 522: 'hoverboard_flair',
     523: 'amp_imports', 526: 'pvp_recruiter', 527: 'glory', 528: 'triploon', 530: 'advanced_gear',
-    534: 'harvest', 537: 'rep_exchange', 542: 'dyes', 543: 'tradeskill_goods', 545: 'quartermaster',
+    534: 'harvest', 537: 'rep_exchange', 542: 'dyes', 543: 'tradeskill_goods', 545: 'quartermaster', 548: 'deradune_rep',
     552: 'cooking_trainer', 553: 'architect_supplies', 554: 'bartender', 559: 'companion_pets',
     572: 'fortune', 573: 'rune_exchange', 574: 'master_craftsman', 582: 'event_reward',
     585: 'mod_token', 587: 'runic_fragment', 595: 'chase', 603: 'soulfrost', 604: 'deadmans',
@@ -69,18 +75,53 @@ AFFILIATION_VENDOR_TYPE = {
 BUY_PRICE_MULTIPLIER = 1.0
 SELL_PRICE_MULTIPLIER = 0.25
 
+# The client's marks of a reputation vendor (MiniMapMarker.luaName; Creature2Affiliation.overheadIconAssetPath).
+REPUTATION_MARKER = 'VendorReputation'
+REPUTATION_ICON = 'UI_CRB_Overhead_A_Vendor_Reputation.m3'
 
-def build(db_dir):
+
+def reputation_affiliations(db_dir):
+    """The affiliation ids the client marks as reputation vendors and the mapping does not name."""
     from tbl_extractor import TblExtractor
 
+    markers = {m['ID'] for m in TblExtractor(str(Path(db_dir) / 'MiniMapMarker.tbl')).extract()
+               if m['luaName'] == REPUTATION_MARKER}
+    affiliations = TblExtractor(str(Path(db_dir) / 'Creature2Affiliation.tbl')).extract()
+    return {a['ID'] for a in affiliations
+            if a['ID'] not in AFFILIATION_VENDOR_TYPE
+            and (a['miniMapMarkerId'] in markers
+                 or a['overheadIconAssetPath'].replace('\\', '/').rsplit('/', 1)[-1] == REPUTATION_ICON)}
+
+
+def existing_ids(path):
+    """creature id -> the vendor id the committed file gives it (empty when there is no file)."""
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        return {r['creature_id']: r['id'] for r in json.load(f)['npc_vendors']}
+
+
+def build(db_dir, previous=None):
+    """`previous` keeps the ids the committed file gives its vendors: other files name a vendor by
+    its id (vendor_stock.json), so a new vendor takes the next free id instead of shifting the rest."""
+    from tbl_extractor import TblExtractor
+
+    previous = previous or {}
+    next_id = max(previous.values(), default=0) + 1
     creatures = TblExtractor(str(Path(db_dir) / 'Creature2.tbl')).extract()
+    reputation = reputation_affiliations(db_dir)
     vendors = []
     for c in sorted(creatures, key=lambda r: r['ID']):
-        vendor_type = AFFILIATION_VENDOR_TYPE.get(c.get('creature2AffiliationId'))
+        affiliation = c.get('creature2AffiliationId')
+        vendor_type = AFFILIATION_VENDOR_TYPE.get(affiliation) or ('reputation' if affiliation in reputation else None)
         if vendor_type is None:
             continue
+        vendor_id = previous.get(c['ID'])
+        if vendor_id is None:
+            vendor_id = next_id
+            next_id += 1
         vendors.append({
-            'id': len(vendors) + 1,
+            'id': vendor_id,
             'creature_id': c['ID'],
             'vendor_type': vendor_type,
             'affiliation_id': c['creature2AffiliationId'],
@@ -91,8 +132,8 @@ def build(db_dir):
     return {'npc_vendors': vendors}
 
 
-def render(db_dir):
-    return json.dumps(build(db_dir), indent=2) + '\n'
+def render(db_dir, previous=None):
+    return json.dumps(build(db_dir, previous), indent=2) + '\n'
 
 
 def main():
@@ -102,7 +143,7 @@ def main():
     ap.add_argument('--check', action='store_true', help='exit 1 when the output would change')
     args = ap.parse_args()
 
-    text = render(args.client_db)
+    text = render(args.client_db, existing_ids(args.out))
     if args.check:
         current = open(args.out).read() if os.path.exists(args.out) else ''
         if current != text:

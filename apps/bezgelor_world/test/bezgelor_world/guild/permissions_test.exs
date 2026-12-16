@@ -144,7 +144,7 @@ defmodule BezgelorWorld.Guild.PermissionsTest do
 
   describe "guild types" do
     test "sizes and counts per player" do
-      assert Enum.map(1..7, &Types.max_members/1) == [40, 20, 30, 2, 3, 5, 20]
+      assert Enum.map(1..7, &Types.max_members/1) == [500, 20, 30, 2, 3, 5, 20]
       assert Types.max_per_character(2) == 5
       assert Types.max_per_character(1) == 1
       assert Types.max_per_character(7) == 1
@@ -169,10 +169,10 @@ defmodule BezgelorWorld.Guild.PermissionsTest do
       assert Types.holomark_cost() == 100
     end
 
-    test "circles cross factions, the rest do not" do
+    test "circles and guilds cross factions, the PvP types and communities do not" do
+      refute Types.faction_locked?(1)
       refute Types.faction_locked?(2)
-      assert Types.faction_locked?(1)
-      assert Types.faction_locked?(3)
+      for type <- 3..7, do: assert(Types.faction_locked?(type), "type #{type}")
     end
   end
 

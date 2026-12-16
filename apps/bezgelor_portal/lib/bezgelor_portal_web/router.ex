@@ -20,8 +20,23 @@ defmodule BezgelorPortalWeb.Router do
     plug BezgelorPortalWeb.Plugs.FetchCurrentAccount
   end
 
+  # Caddy's forward_auth request for Grafana (GrafanaAuthController): the session and the account. No
+  # HTML negotiation: the request carries the headers of whatever Grafana's page asked for (JSON,
+  # images, a websocket), and a 406 would lock the operator out.
+  pipeline :forward_auth do
+    plug :fetch_session
+    plug :fetch_flash
+    plug BezgelorPortalWeb.Plugs.FetchCurrentAccount
+  end
+
   pipeline :api do
     plug :accepts, ["json"]
+  end
+
+  # The store banners the game client fetches (#2071): no browser pipeline, no session.
+  scope "/banners", BezgelorPortalWeb do
+    get "/data.json", StoreBannerController, :data
+    get "/uploads/:file", StoreBannerController, :upload
   end
 
   # The public website's pictures, from a folder outside the repository (BezgelorPortalWeb.SiteImages):
@@ -122,6 +137,7 @@ defmodule BezgelorPortalWeb.Router do
       live "/settings", SettingsLive, :index
       live "/settings/totp/setup", TotpSetupLive, :index
       live "/settings/totp/disable", TotpDisableLive, :index
+      live "/settings/bots", BotTokensLive, :index
     end
   end
 
@@ -188,6 +204,7 @@ defmodule BezgelorPortalWeb.Router do
 
       # Duels
       live "/duels", DuelsLive, :index
+      live "/bots", BotsLive, :index
 
       # Guilds: list, roster, bank, logs, GM actions
       live "/guilds", GuildsLive, :index
@@ -258,6 +275,17 @@ defmodule BezgelorPortalWeb.Router do
     end
   end
 
+  # The test plan: cases, quorum states, testers' results, the owner's decisions
+  # (docs/design/field-kit-testing.md).
+  live_session :admin_testing,
+    on_mount: [{BezgelorPortalWeb.Live.Hooks, :require_admin_page}] do
+    scope "/admin", BezgelorPortalWeb.Admin do
+      pipe_through :browser
+
+      live "/testing", TestPlanLive, :index
+    end
+  end
+
   # Login notices: server messages at character select and in game (docs/design/login-notices.md).
   live_session :admin_notices,
     on_mount: [{BezgelorPortalWeb.Live.Hooks, :require_admin_page}] do
@@ -305,6 +333,14 @@ defmodule BezgelorPortalWeb.Router do
 
     get "/admin/event-stream/export", EventStreamExportController, :admin
     get "/activity/export/:format", EventStreamExportController, :player
+  end
+
+  # Grafana in the admin area: Caddy asks this before each request under /admin/grafana/
+  # (deploy/caddy-site.tmpl), with the visitor's cookie; the same rule as the admin pages.
+  scope "/admin", BezgelorPortalWeb do
+    pipe_through :forward_auth
+
+    get "/grafana-auth", GrafanaAuthController, :show
   end
 
   # Phoenix LiveDashboard (metrics, request logger, processes, ETS, Ecto stats):

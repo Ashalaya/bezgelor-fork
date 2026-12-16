@@ -12,8 +12,9 @@ defmodule BezgelorWorld.Spell.CorpsesTest do
       # Fallen Soldier (Northern Wilds "Flavor NPC", Exile 171, attacked a Dominion player): it has
       # an activate text, so it stays usable and only stops aggroing.
       assert %{corpse: true} = SceneProps.mark(%{}, 12579)
-      # Dead Falkrin is usable (a path unit): a corpse too.
-      assert %{corpse: true} = SceneProps.mark(%{}, 22369)
+      # Dead Falkrin was a name-guessed scan target; the archive replaced that guess (PR #2175), so it is
+      # no longer a path unit and, with nothing to use, a plain corpse prop.
+      assert %{scene_prop: true} = SceneProps.mark(%{}, 22369)
       # Corpses with nothing to use are props (never attackable).
       for id <- [51_322, 35_513, 31_855] do
         assert Map.get(SceneProps.mark(%{}, id), :scene_prop) ||
@@ -66,6 +67,54 @@ defmodule BezgelorWorld.Spell.CorpsesTest do
       refute SceneProps.row_corpse?(%{
                description: "Fallen Sigil of Pain - Invisible Unit - Dungeon"
              })
+    end
+
+    test "a unit the client draws dead (Creature2 uiFlags 0x100) is a corpse, whatever its description says" do
+      # Lieutenant Jareus (25031, uiFlags 0x120): the client creates him as a corpse, and nothing in his
+      # description or name says so.
+      assert SceneProps.row_corpse?(%{
+               description:
+                 "Lieutenant Jareus - Quest Object - Q5717 - Whitevale Tract 3.2 - BB2",
+               uiFlags: 0x120
+             })
+
+      refute SceneProps.row_corpse?(%{
+               description:
+                 "Lieutenant Jareus - Quest Object - Q5717 - Whitevale Tract 3.2 - BB2",
+               uiFlags: 0x20
+             })
+    end
+  end
+
+  describe "Lieutenant Jareus (Creature2 25031), Outbreak Fen" do
+    alias BezgelorData.Store
+    alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
+
+    @world 51
+    @jareus 25_031
+    @exile 167
+
+    # Issue 1531: drawn dead by the client (uiFlags 0x100), he aggroed Exile players and fought while lying there.
+    test "his captured spawn is a corpse a quest uses: it never starts a fight nor gets up when hit" do
+      {:ok, zone} = Store.get_creature_spawns(@world)
+      spawn = Enum.find(zone.creature_spawns, &(&1.creature_id == @jareus))
+      assert spawn, "no captured spawn of Lieutenant Jareus"
+
+      {1, cs} = Creatures.load_spawns(Creatures.new(@world), spawns: [spawn])
+      [c] = Map.values(cs.creatures)
+
+      assert c.spawn_def[:corpse] == true
+      refute CreatureCombat.combatant?(c)
+
+      player = %{
+        alive?: true,
+        position: c.entity.position,
+        hit_radius: 0.5,
+        level: 29,
+        faction: @exile
+      }
+
+      assert CreatureCombat.aggro_target(c, %{1 => player}, c.entity.position) == nil
     end
   end
 end

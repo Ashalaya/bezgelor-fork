@@ -20,6 +20,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
           "despawn_on_reset": true,        // a wipe despawns it (world bosses)
           "auto_attack": true,             // or false, or [spell4 ids] replacing its swings
           "stationary": false,             // never chases (casts at range)
+          "helpers_inherit": false,        // the units it spawns take its difficulty and offensive stats
           "fixed_facing": false,           // never turns to its target (faces one way all fight)
           "aggressive": false,             // opens fire on players its faction is at peace with
           "passives": [spell4 ids],        // cast on itself on spawn and after each reset
@@ -82,7 +83,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       player in the zone (ServerStoryPanelCustomShow; by default the Urgent window, a boss's centre-screen
       warning, for 5 s)
     * `{"spawn": creature_id, "count": n, "radius": r, "tag": "adds", "attack": true, "faction": f, "level": l}`
-      (a spawned creature has no faction of its own: name the Creature2 row's, or it is neutral)
+      (a spawned creature has no faction of its own: name the Creature2 row's, or it is neutral; an add drops no
+      loot unless the spawn says `"loot": true` or the instance names its creature a boss)
     * `{"despawn": "adds"}` (a tag) or `{"despawn": "self"}`
     * `{"signal": "map", "name": "boss_reset"}` (to the zone's map scripts)
     * `{"flags": {"invulnerable": true, "passive": false, "stationary": true}}`
@@ -130,6 +132,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       on the timer or when a crowd control ends; it stays taken until the script sets the armor again or the boss
       resets. The script flag `armor_recharge` (`{"flags": {"armor_recharge": false}}`) does the same for the
       length of one mechanic.
+    * `hazard.faction`: the hazard creature's faction, a Faction2 id or `"owner"` (the boss's: it spares the
+      boss and its adds)
     * `hazard.damage_scale` (Skullcano): the damage scale of the hazard creature, so
       that the boss's attack from a unit on the player is tuned like the boss's own.
     * `hazard.cast_at: "player"` (Protogames Academy): the hazard casts at the player it was aimed at, not at
@@ -377,6 +381,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       despawn_on_reset: get(enc, :despawn_on_reset, false),
       auto_attack: get(enc, :auto_attack, true),
       stationary: get(enc, :stationary, false),
+      helpers_inherit: get(enc, :helpers_inherit, false) == true,
       fixed_facing: get(enc, :fixed_facing, false) == true,
       interrupt_armor: get(enc, :interrupt_armor),
       interrupt_armor_recharge: get(enc, :interrupt_armor_recharge, true) != false,
@@ -556,7 +561,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
         count: a["count"] || 1,
         aggro: a["attack"] == true,
         faction: a["faction"],
-        level: a["level"]
+        level: a["level"],
+        loot: if(a["loot"] == true, do: true)
       ]
       |> Enum.reject(fn {_, v} -> is_nil(v) end)
 

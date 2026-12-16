@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
   use BezgelorDb.DataCase
   use ExUnitProperties
 
+  alias BezgelorData.Loot
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorProtocol.Packets.World.ServerAccountCurrencyGrant
   alias BezgelorWorld.Account.{Currencies, Unlocks}
@@ -267,11 +268,111 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert count(cid, @decor) == 2
     end
 
+    test "every Challenger's bag and crate gives the promised slot, class and tier" do
+      # Equipped inventory indices in the order of the eleven named bags in each tier.
+      slots = [15, 7, 8, 10, 4, 5, 3, 2, 1, 0, 16]
+
+      for id <- 85_149..85_244, class <- [1, 2, 3, 4, 5, 7], roll <- [0.0, 1.0] do
+        assert %{gear: spec} = LootBags.contents(id)
+        bag = row(id)
+        crate = id >= 85_237
+        quality = if crate or roll == 1.0, do: bag.quality_id, else: bag.quality_id + 1
+        assert reward = LootBags.roll_gear(spec, class, fn -> roll end)
+        gear = row(reward)
+        assert gear.required_level == bag.power_level
+        assert gear.quality_id == quality
+        assert gear.power_level == bag.power_level + 2 * (quality - 3)
+
+        wearable = BezgelorWorld.DayOne.ScenarioKit.slots(class)
+        assert {_, slot} = List.keyfind(wearable, gear.type_id, 0)
+
+        if crate do
+          assert Loot.gear_item(reward)
+        else
+          assert slot == Enum.at(slots, rem(id - 85_149, 11))
+        end
+      end
+    end
+
+    test "Challenger's gear bags give one level-six item for the character's class" do
+      for class <- [1, 2, 3, 4, 5, 7] do
+        {_, character} = account_with_character(class: class, level: 6)
+        cid = character.id
+        c = %{id: cid, name: character.name, level: 6}
+
+        give(cid, 85_152, 4)
+
+        for {roll, quality} <- [{0.10, 3}, {0.09, 4}], variant <- [0.0, 0.99] do
+          rand = seq([roll, variant])
+          assert {:ok, _, [{id, 1}]} = Salvage.salvage(c, guid(cid, 85_152), rand: rand)
+          assert %{type_id: 301, required_level: 6, quality_id: ^quality} = row(id)
+          # In each Item2 set the class weapon immediately follows its matching implant.
+          assert %{q: ^quality, rl: 6} = weapon = Loot.gear_item(id + 1)
+          assert Loot.usable_by?(weapon, class)
+          assert count(cid, id) == 1
+        end
+
+        assert count(cid, 85_152) == 0
+        give(cid, 85_237)
+        assert {:ok, _, [{id, 1}]} = Salvage.salvage(c, guid(cid, 85_237), rand: fn -> 0.0 end)
+        assert %{required_level: 6, quality_id: 4} = row(id)
+        assert %{q: 4, rl: 6} = gear = Loot.gear_item(id)
+        assert Loot.usable_by?(gear, class)
+        assert count(cid, 85_237) == 0 and count(cid, id) == 1
+        assert SupplySatchel.load(cid) == %{}
+      end
+    end
+
+    test "repeating a bag's guid does not salvage the gear that replaced it", %{c: c, cid: cid} do
+      give(cid, 85_237)
+      request = %{location: 1, bag_index: 0, item_guid: guid(cid, 85_237)}
+
+      assert {:ok, _, [{gear, 1}]} = Salvage.use_item(c, request)
+      assert %{item_id: ^gear} = Inventory.get_item(Inventory.load(cid), 1, 0)
+      assert {:error, :no_item} = Salvage.use_item(c, request)
+      assert count(cid, gear) == 1
+      assert SupplySatchel.load(cid) == %{}
+    end
+
+    test "full bags leave a stack of Challenger's gear bags intact", %{c: c, cid: cid} do
+      give(cid, 85_152, 2)
+      for _ <- 1..15, do: give(cid, 1)
+      assert {:error, :item_inventory_full} = Salvage.salvage(c, guid(cid, 85_152))
+      assert count(cid, 85_152) == 2
+    end
+
+    test "ClientItemUseLootBag explains a refused daily reward and keeps it", %{c: c, cid: cid} do
+      alias BezgelorProtocol.PacketWriter
+      alias BezgelorWorld.Handler.TradeskillHandler
+
+      state = %{session_data: %{character: c, entity_guid: BezgelorCore.EntityId.player(cid)}}
+
+      for id <- [84_947, 83_615] do
+        give(cid, id)
+        item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == id))
+
+        payload =
+          PacketWriter.new()
+          |> PacketWriter.write_bits(item.location, 9)
+          |> PacketWriter.write_uint32(item.index)
+          |> PacketWriter.write_uint64(item.id)
+          |> PacketWriter.to_binary()
+
+        text = "Opening this item isn't enabled on this server. It's still in your inventory."
+        notice = BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)
+
+        assert {:reply_multi_world_encrypted, [BezgelorWorld.Housing.encode(notice)], state} ==
+                 TradeskillHandler.UseLootBag.handle(payload, state)
+
+        assert count(cid, id) == 1
+      end
+    end
+
     # Daily Rewards (1.1.3 report): the login days give loot bags whose contents no client table holds. Opening
     # one used to roll crafting materials (84949 Hefty Sack of Service Tokens into Galactium Chunk, 83615 Nexus
     # Survival Kit into Iron Chunk) and the bag was gone. Every loot bag the 365 days hand out is one of these.
     # (83632, the Common Dye Bag, opens now: it is a dye box)
-    @daily_bags [83_615, 84_947, 84_948, 84_942, 83_618, 83_634, 83_667, 83_616, 84_945, 84_943, 84_944, 75_012]
+    @daily_bags [83_615, 84_942, 83_618, 83_634, 83_667, 83_616, 84_945, 84_943, 84_944, 75_012]
 
     test "a loot bag with no designed contents is refused and kept, never salvaged into materials", %{c: c, cid: cid} do
       for bag <- @daily_bags do
@@ -288,9 +389,9 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     # Production's journal shows 1,099 such salvage events by 422 characters. Every container below is named by
     # SalvageException or is a loot-bag type and has no contents the client holds: refuse it and keep it.
     @containers [
-      # PvP gear kit (447), tradeskill loot bag (448), dye collection (349), rune sack (531), lockbox (562),
-      # coffer (563)
-      27_493, 38_292, 29_666, 74_048, 91_285, 91_331
+      # PvP gear kit (447), tradeskill loot bag (448), rune sack (531), lockbox (562), coffer (563). (A dye
+      # collection, 349, opens now: it rolls a dye of its quality.)
+      27_493, 38_292, 74_048, 91_285, 91_331
     ]
 
     # The client lists these as salvageable containers (owner's call, 2026-12-09): they roll the generic
@@ -346,9 +447,8 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     end
 
     test "a box whose tooltip names no amount, or a random one, is not a voucher and stays shut", %{c: c, cid: cid} do
-      # 84943 Renown Certificate ("a bounty of Renown"), 91009 Contract Commission ("a small amount of Prestige"),
-      # 84623 Bag of OmniBits ("a random amount")
-      for box <- [84_943, 91_009, 84_623] do
+      # 84943 Renown Certificate ("a bounty of Renown"), 91009 Contract Commission ("a small amount of Prestige")
+      for box <- [84_943, 91_009] do
         assert LootBags.voucher(box) == nil, "box #{box}"
         give(cid, box)
         assert {:error, :not_openable} = Salvage.salvage(c, guid(cid, box))
@@ -400,6 +500,40 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert count(cid, 83_632) == 0
     end
 
+    # Report 1331: a Protostar dye collection gave 2 Iron Chunks "instead of 5 dyes". The owner's call (2026-12-14,
+    # option B on the issue): a dye collection ("Right-click to unlock instructions for dyeing one of five colors.")
+    # rolls one learnable dye of its quality. Its quality picks the DyeColorRamp price step: average 0.35, good
+    # 0.55, excellent 0.75, superb 1.0.
+    test "a dye collection rolls one dye of its quality", %{c: c, cid: cid} do
+      account_id = BezgelorDb.Characters.get_character(cid).account_id
+      cost_of = fn entry ->
+        {:ok, %{unlockObject: ramp}} = BezgelorData.Store.get_generic_unlock_entry(entry)
+        {:ok, %{costMultiplier: cost}} = BezgelorData.Store.get_dye_color_ramp(ramp)
+        cost
+      end
+
+      # 33856 Protostar Promotional Collection (average), 30413 Stonebreaker (good), 30403 Antevian (excellent),
+      # 29666 Abraxas (superb)
+      for {box, cost} <- [{33_856, 0.35}, {30_413, 0.55}, {30_403, 0.75}, {29_666, 1.0}] do
+        assert %{dye: {:cost, ^cost}} = LootBags.dye_collection(box), "collection #{box}"
+        pool = Unlocks.learnable_entry_ids(cost)
+        assert length(pool) >= 5, "collection #{box} has at least five dyes to give"
+        assert Enum.all?(pool, &(cost_of.(&1) == cost))
+
+        before = Unlocks.list(account_id)
+        give(cid, box)
+        assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, box), rand: fn -> 0.5 end), "collection #{box}"
+        assert count(cid, box) == 0
+        assert [entry] = Unlocks.list(account_id) -- before
+        assert cost_of.(entry) == cost, "collection #{box} gave a dye of its quality"
+        assert Enum.any?(packets, &match?(%BezgelorProtocol.Packets.World.ServerGenericUnlockAccount{entry_id: ^entry}, &1))
+      end
+
+      assert SupplySatchel.load(cid) == %{}
+      # The Damaged Protostar Dye Collection is the quest's salvage item, not a collection to roll
+      assert LootBags.dye_collection(34_057) == nil
+    end
+
     test "the dye roll is weighted by rarity: a cheap ramp is likelier than a full-price one" do
       weights = for id <- Unlocks.learnable_entry_ids(), do: {id, Unlocks.dye_weight(id)}
       assert Enum.all?(weights, fn {_, w} -> w > 0 end)
@@ -435,11 +569,8 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
     # The Daily Rewards' OmniBits bags (Packet 84948 "a moderate sum", Satchel 84947 "a goodly amount", Bag 84623
     # "a random amount") were refused, so the daily reward could not be used (reports 1514, 1800). OmniBits are the
-    # account currency 6. The amounts are designed (the owner's call), behind `omnibit_bags` (off by default).
-    test "the OmniBits bags open into OmniBits on the account when omnibit_bags is on", %{c: c, cid: cid} do
-      Application.put_env(:bezgelor_world, :omnibit_bags, true)
-      on_exit(fn -> Application.delete_env(:bezgelor_world, :omnibit_bags) end)
-
+    # account currency 6. The amounts are designed (the owner's call).
+    test "the OmniBits bags open into OmniBits on the account", %{c: c, cid: cid} do
       account_id = BezgelorDb.Characters.get_character(cid).account_id
       before = Currencies.balances(account_id)[6] || 0
 
@@ -456,14 +587,6 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert SupplySatchel.load(cid) == %{}
     end
 
-    test "with omnibit_bags off (the default) the OmniBits bags stay refused and kept", %{c: c, cid: cid} do
-      for bag <- [84_948, 84_947, 84_623] do
-        give(cid, bag)
-        assert {:error, :not_openable} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
-        assert count(cid, bag) == 1
-      end
-    end
-
     test "a quest's salvage item gives the items the quest collects (9048: Unusable Crafting Prototype)", %{c: c, cid: cid} do
       # Reports 129 and 149: the ordinary roll gave ore, so quests 9035/9044/9048/9049 never progressed
       assert BezgelorWorld.Crafting.QuestSalvage.contents(32_895) == [{32_896, 1}, {32_897, 1}]
@@ -475,10 +598,24 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert total(cid, 32_897) == 1
     end
 
-    test "only an exception item that a quest pushes is a quest salvage" do
+    test "a quest's salvage item named in its text gives the items the quest collects (9083: Damaged Protostar Dye Collection)",
+         %{c: c, cid: cid} do
+      # Report 1331: the Damaged Protostar Dye Collection gave Iron Chunks. Chromatic Magnificence (9083 in Thayd,
+      # 9102 in Illium) says "recover the $(item=34057) ..., salvage it to obtain $(item=34058)" and collects 34058.
+      # The quest does not push 34057 (it is picked up), so the quest's text names it.
+      assert BezgelorWorld.Crafting.QuestSalvage.contents(34_057) == [{34_058, 1}]
+      give(cid, 34_057)
+      assert {:ok, _packets, [{34_058, 1}]} = Salvage.salvage(c, guid(cid, 34_057))
+      assert count(cid, 34_057) == 0
+      assert total(cid, 34_058) == 1
+    end
+
+    test "only an exception item that a quest pushes or tells the player to salvage is a quest salvage" do
       all = BezgelorWorld.Crafting.QuestSalvage.all()
-      assert Map.keys(all) == [32_895]
+      assert Map.keys(all) |> Enum.sort() == [32_895, 34_057]
       assert BezgelorWorld.Crafting.QuestSalvage.contents(@sword) == nil
+      # The Protostar Promotional Collection (the quest's reward, "one of five colors") names no dyes: not a quest salvage
+      assert BezgelorWorld.Crafting.QuestSalvage.contents(33_856) == nil
     end
 
     test "conservation: the items that leave and arrive are exactly the item and the rolled yield", %{c: c, cid: cid} do

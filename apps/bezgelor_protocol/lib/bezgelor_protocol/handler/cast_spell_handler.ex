@@ -133,7 +133,7 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
   defp release(cast, state) do
     session = state.session_data
 
-    with base when is_integer(base) <- Enum.at(session[:abilities] || [], cast.bag_index),
+    with base when is_integer(base) <- AbilityPackets.learned_at(session[:abilities] || [], cast.bag_index),
          world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid] do
       ZoneInstance.release_spell({world_id, session[:instance_id] || 1}, guid, base)
@@ -225,13 +225,11 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
 
   # The client made its own spell object for a ClientCastSpell (it carries the object's id,
   # ClientSpellCastUniqueId): the cast is answered with ServerSpellConfirmCast
-  # (`BezgelorWorld.Spell.Caster`, #393). ClientCastSpellContinuous carries no id. Turned off
-  # with `config :bezgelor_world, confirm_own_casts: false` (ServerSpellStart, as NexusForever).
+  # (`BezgelorWorld.Spell.Caster`, #393). ClientCastSpellContinuous carries no id.
   @doc false
   # Shared with ClientCastObjectiveAbility (`BezgelorWorld.Handler.QuestHandler`), whose press
   # makes the same client spell object (0x1403988d0).
-  def confirm_cast?(%{client_cast_id: id}) when is_integer(id) and id > 0,
-    do: Application.get_env(:bezgelor_world, :confirm_own_casts, true) == true
+  def confirm_cast?(%{client_cast_id: id}) when is_integer(id) and id > 0, do: true
 
   def confirm_cast?(_cast), do: false
 
@@ -261,7 +259,7 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
         Enum.at(session[:mount_abilities] || [], bag_index - mount_base)
 
       true ->
-        Enum.at(session[:abilities] || [], bag_index)
+        AbilityPackets.learned_at(session[:abilities] || [], bag_index)
     end
   end
 end

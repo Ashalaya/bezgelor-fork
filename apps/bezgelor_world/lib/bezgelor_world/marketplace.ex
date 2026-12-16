@@ -241,7 +241,7 @@ defmodule BezgelorWorld.Marketplace do
   # supply satchel (designed: the client's Sell tabs list commodity items from the inventory and the
   # supply satchel, MarketplaceCommodity.lua `Unit:GetSupplySatchelItems`; report 1871), inside the
   # order's transaction. The bag and satchel packets are left for the reply (in the process
-  # dictionary under `ref`). Switch: `config :bezgelor_world, commodity_sell_from_satchel: false`.
+  # dictionary under `ref`).
   defp escrow_items(character_id, item_id, quantity, ref) do
     model = Bags.load(character_id)
 
@@ -284,7 +284,7 @@ defmodule BezgelorWorld.Marketplace do
   defp satchel_stock(character_id, item_id, needed) do
     material = needed > 0 && SupplySatchel.material_id(item_id)
 
-    if material && Application.get_env(:bezgelor_world, :commodity_sell_from_satchel, true) do
+    if material do
       # The character lock every satchel spender takes before reading it (crafting, salvage, moves,
       # plug payment, quest turn-ins), so a turn-in in flight is not overwritten (review 4, C2).
       BezgelorDb.Tradeskills.lock_character!(character_id)

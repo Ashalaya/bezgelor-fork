@@ -9,10 +9,12 @@ defmodule BezgelorWorld.Social.Whisper do
        administrator's `Social.Moderation` mute: ServerChatResult `GMMuted`),
        and a rate limit (`:whisper_throttle`, 10 per 5 seconds).
     2. The recipient is found among the online characters of the realm. If it
-       isn't online, is the sender, is of the other faction, or has made itself
-       invisible without having the sender as a friend, the sender gets
-       ServerChatWhisperFail and the client prints "<name> can't be reached"
-       (NexusForever fails for the first three).
+       isn't online, is the sender, or has made itself invisible without having
+       the sender as a friend, the sender gets ServerChatWhisperFail and the
+       client prints "<name> can't be reached". The faction plays no part: an
+       Exile and a Dominion character can whisper each other, on every world
+       (NexusForever refuses it; players group and mail across factions, so
+       here whispers cross too).
     3. If the recipient ignores the sender the whisper is dropped without a
        word: the sender gets the usual ServerChatAccept, so an ignore can't be
        told from a whisper that arrived (designed; NexusForever has no ignore
@@ -64,22 +66,32 @@ defmodule BezgelorWorld.Social.Whisper do
         Logger.warning("[Whisper] #{sender.name} is muted")
         Moderation.refusal(sender.character_id, type, 0, message_id, mute)
 
+      match?({:shadow, _}, Moderation.check(sender.character_id, sender.account_id)) ->
+        route(sender, params, type, true)
+
       not RateLimit.allow?({:whisper, sender.character_id}, Config.get(:whisper_throttle)) ->
         Logger.warning("[Whisper] #{sender.name} is throttled")
         result.(@throttled)
 
       true ->
-        route(sender, params, type)
+        route(sender, params, type, false)
     end
   end
 
-  defp route(sender, params, type) do
+  # `shadow?`: the sender is shadow-muted. A recipient who can't be reached fails as ever (that
+  # says nothing of the mute); one who can is not sent the line, and the sender is answered as
+  # for a delivered whisper.
+  defp route(sender, params, type, shadow?) do
     case recipient(sender, params, type) do
+      {:ok, recipient} when shadow? ->
+        shadow_deliver(sender, recipient, params, type)
+
       {:ok, recipient} ->
         deliver(sender, recipient, params, type)
 
       {:error, reason} ->
-        Logger.debug("[Whisper] #{sender.name} to #{params.to_name}: #{reason}")
+        # Info, not debug: production counts failed whispers by reason from the log (names only).
+        Logger.info("[Whisper] failed reason=#{reason} from=#{sender.name} to=#{params.to_name}")
         Social.telemetry(:whisper_failed, %{count: 1}, %{reason: reason})
 
         [
@@ -104,9 +116,6 @@ defmodule BezgelorWorld.Social.Whisper do
 
       found.character_id == sender.character_id ->
         {:error, :self}
-
-      found.faction != sender.faction ->
-        {:error, :other_faction}
 
       found.presence == 3 and not Friends.friend?(found.character_id, sender.character_id) ->
         {:error, :invisible}
@@ -166,6 +175,29 @@ defmodule BezgelorWorld.Social.Whisper do
       recipient_character_id: recipient.character_id,
       ignored: ignored?
     })
+
+    [
+      %ServerChatAccept{
+        chat_message_id: params.chat_message_id,
+        gm: sender[:gm] || false,
+        sender_name: recipient.name,
+        unit_id: sender[:guid] || 0
+      }
+    ]
+  end
+
+  defp shadow_deliver(sender, recipient, params, type) do
+    auto_response(sender, recipient, type)
+
+    Moderation.shadow_log(%{
+      channel_type: type,
+      sender: sender,
+      recipient: recipient,
+      text: params.message,
+      gm: sender[:gm] || false
+    })
+
+    Logger.debug("[Whisper] #{sender.name} to #{recipient.name} (shadowed)")
 
     [
       %ServerChatAccept{

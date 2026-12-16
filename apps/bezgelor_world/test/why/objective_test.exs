@@ -77,7 +77,16 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
       assert result.state == "in_progress"
       assert step.counts =~ "It counts when you defeat"
-      assert hd(step.waiting) == "Still to do: #{o.count - 1} more (1 of #{o.count} so far)."
+      expected =
+        if Info.dynamic?(o) do
+          # A dynamic step reads as a percentage (kills are weighted by rank).
+          done = div(one, 10)
+          "Still to do: #{100 - done}% more (#{done}% so far; tougher enemies count for more)."
+        else
+          "Still to do: #{o.count - 1} more (1 of #{o.count} so far)."
+        end
+
+      assert hd(step.waiting) == expected
       assert [%{status: "near", distance: 31.6, text: near}] = step.units
       assert near =~ "near you (the closest is 32 m away)"
       refute step.blocked
@@ -89,6 +98,16 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
       refute Enum.any?(lines, &(&1 =~ "objective #{o.id}")),
              "internals stay out of the player's words"
+    end
+
+    test "Vital Harvest explains how to feed the farmers after collecting the berries" do
+      {:ok, result} = Objective.explain(6215, 1, snap(%{log: in_progress(6215, 1), world_id: 22}))
+      [step] = Objective.data(result).objectives
+
+      assert step.counts =~ "Bingberry Toss"
+      assert step.counts =~ "quest tracker"
+      assert step.counts =~ "target an unfed Famished Farmer within 5 m"
+      assert Enum.any?(Objective.lines(result), &(&1 =~ step.counts))
     end
 
     test "the units' places: elsewhere in the area, defeated for now, another world, nowhere" do

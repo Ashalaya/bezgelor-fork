@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Zone.CommandHooks do
   alias BezgelorWorld.Spell.Unit
   alias BezgelorWorld.Stuck
   alias BezgelorWorld.Stuck.Cooldowns
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Zone.{Creatures, TeleporterHooks}
 
   require Logger
 
@@ -197,6 +197,7 @@ defmodule BezgelorWorld.Zone.CommandHooks do
       true ->
         case Stuck.destination(%{
                world_id: state.zone_id,
+               checkpoint: TeleporterHooks.escape_checkpoint(state, guid),
                position: entity.position,
                faction_id: Map.get(info.character, :faction_id),
                bind: entry.bind

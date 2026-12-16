@@ -32,9 +32,10 @@ defmodule BezgelorWorld.Social.Friends.CoreTest do
                Core.validate_add(ctx(invitee: %{id: 1, faction: 167}), 0)
     end
 
-    test "only the same faction" do
+    test "friends and rivals only within the faction; an ignore works across factions (whispers cross)" do
       assert {:error, :request_denied} = Core.validate_add(ctx(invitee: %{id: 2, faction: 166}), 0)
-      assert {:error, :request_denied} = Core.validate_add(ctx(invitee: %{id: 2, faction: 166}), 1)
+      assert {:error, :request_denied} = Core.validate_add(ctx(invitee: %{id: 2, faction: 166}), 3)
+      assert :ok = Core.validate_add(ctx(invitee: %{id: 2, faction: 166}), 1)
     end
 
     test "someone you ignore can't be invited or made a rival, but ignoring again says so" do

@@ -41,7 +41,8 @@ defmodule BezgelorWorld.Guild.Core do
   Listed in docs/research/2026-10-11-guilds.md; the main ones: a promotion can
   never make a second leader (`MakeLeader` does that, atomically); a kicked or
   departed member's nameplate falls back to another guild; an invite expires;
-  an ignored inviter's invite is dropped silently; circles may cross factions;
+  an ignored inviter's invite is dropped silently; circles and guilds may cross
+  factions;
   the permission mask is clamped to the permissions the guild type has; nothing
   crashes on a bad request (NexusForever throws).
   """
@@ -112,7 +113,7 @@ defmodule BezgelorWorld.Guild.Core do
 
   @doc "The member of a guild with this name (case-insensitive), `{character_id, member}` or nil."
   def find_member(state, guild, name) do
-    lower = name |> to_string() |> String.trim() |> String.downcase()
+    lower = name |> to_string() |> String.trim() |> BezgelorDb.BotNames.bare() |> String.downcase()
 
     Enum.find(guild.members, fn {cid, _} ->
       String.downcase(get_in(state.chars, [cid, :name]) || "") == lower
@@ -805,13 +806,17 @@ defmodule BezgelorWorld.Guild.Core do
     end
   end
 
-  @doc "`RankRename`."
+  @doc """
+  `RankRename`: a lower rank, or the leader's own rank by the leader. The
+  client's rank editor offers the leader rank's name and locks only its
+  permissions (GuildRoster.lua `OnRemoveRankBtnSignal`).
+  """
   @spec rank_rename(state(), integer(), integer(), integer(), String.t()) :: {state(), effects()}
   def rank_rename(state, actor, gid, index, name) do
     with {:ok, guild} <- member_guild(state, actor, gid),
          :ok <- need(guild, actor, :rename_rank, :rank_lacks_rank_rename_permission),
          {:ok, _rank} <- existing_rank(guild, index),
-         :ok <- outranks(guild, actor, index, :can_only_modify_lower_ranks),
+         :ok <- rank_renamable(guild, actor, index),
          :ok <- unique_rank_name(guild, name),
          :ok <- valid_rank_name(name) do
       guild = put_in(guild.ranks[index].name, name)
@@ -899,6 +904,10 @@ defmodule BezgelorWorld.Guild.Core do
       repair_limit: rank.repair_limit
     }
   end
+
+  # A lower rank, or the leader's own (index 0) by the leader.
+  defp rank_renamable(guild, actor, index),
+    do: if(index == 0 and guild.members[actor].rank == 0, do: :ok, else: outranks(guild, actor, index, :can_only_modify_lower_ranks))
 
   defp valid_new_rank_index(guild, index, name) do
     cond do
@@ -1361,7 +1370,10 @@ defmodule BezgelorWorld.Guild.Core do
   (`BezgelorWorld.Progress.Engine.probes/1`); only guilds (type 1) have them.
   Progress is saved, told to the guild as `ServerAchievementUpdate`, and a
   completion is news in the event log. Prerequisites (the faction) are judged
-  with the leader's facts.
+  with the leader's facts: in a guild of both factions the leader's faction
+  decides which faction's achievements the guild can earn (Guild: Exile Nemesis
+  for a Dominion leader), whoever's deed advanced it, and a new leader of the
+  other faction changes that from then on.
   """
   @spec member_probes(state(), integer(), [tuple()], DateTime.t()) :: {state(), effects()}
   def member_probes(state, gid, probes, now) do

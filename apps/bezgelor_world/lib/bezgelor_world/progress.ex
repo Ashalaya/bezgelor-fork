@@ -24,6 +24,9 @@ defmodule BezgelorWorld.Progress do
       {:currency, currency_type, amount}      earned (loot, quests), never spent
       {:loot, item_id, count, quality}        an item looted (picked up, won, assigned, mailed)
       {:item_acquired, item_id}               an item entered the inventory, from any source
+      {:item_consumed, item_id}               an item was used up (BezgelorWorld.ItemUse; "You consumed ...")
+      {:achievement_completed, id}            an achievement completed (counts for those that list it)
+      {:achievement_sync}                     count every completed achievement once (at tracker start)
       {:taxi_node, taxi_node_id}
       {:group_joined}
       {:emote, creature_id, emote_id}         an emote aimed at a creature
@@ -32,8 +35,9 @@ defmodule BezgelorWorld.Progress do
       {:reputation_gain, faction_id, amount, source}
       {:public_event, event_id, reward_tier}  a public event completed (tier 0-3)
       {:challenge, challenge_id, tiers, first_gold?}  a challenge completed
-      {:craft, item_id, count}                items crafted (BezgelorWorld.Crafting)
+      {:craft, item_id, count}                crafts of a schematic that makes item_id (BezgelorWorld.Crafting)
       {:tradeskill_tier, tier_id}             a TradeskillTier reached (learning is tier 1)
+      {:tradeskill_tiers, tiers}              the character's tiers (`%{tradeskill_id => tier}`); every tier reached counts
 
   `achievement criteria` that no event feeds yet are listed in
   `BezgelorData.AchievementTypes` and the research doc.
@@ -81,6 +85,12 @@ defmodule BezgelorWorld.Progress do
 
   @doc """
   Start (or find) the tracker for `character` whose client is `connection`.
+
+  A tracker that is already running follows `connection` from now on: a
+  teleport re-enters on the same connection, but a player back in the game
+  while the server has not yet seen the closed game's connection drop enters
+  on a new one, and the login packets and everything after them must reach
+  the new client.
   """
   @spec start_tracker(pid(), map()) :: {:ok, pid()} | {:error, term()}
   def start_tracker(connection, character) do
@@ -95,7 +105,11 @@ defmodule BezgelorWorld.Progress do
         {:ok, pid}
 
       {:error, {:already_started, pid}} ->
-        {:ok, pid}
+        case follow(pid, connection) do
+          :ok -> {:ok, pid}
+          # It stopped meanwhile (the old connection's logout): start a fresh one.
+          :stopped -> start_tracker(connection, character)
+        end
 
       {:error, reason} = error ->
         Logger.error("[Progress] Could not start tracker for character #{character.id}: #{inspect(reason)}")
@@ -114,6 +128,12 @@ defmodule BezgelorWorld.Progress do
       :ok
   end
 
+  defp follow(pid, connection) do
+    GenServer.call(pid, {:connection, connection})
+  catch
+    :exit, _ -> :stopped
+  end
+
   @doc "Stop a character's tracker (the player left the world)."
   @spec stop(integer()) :: :ok
   def stop(character_id) do
@@ -125,6 +145,40 @@ defmodule BezgelorWorld.Progress do
     :exit, _ -> :ok
   end
 
+  @doc """
+  Stop a character's tracker if it still serves `connection` (that connection
+  left the world). A tracker a newer connection has taken over (`start_tracker/2`)
+  keeps running.
+  """
+  @spec stop(integer(), pid()) :: :ok
+  def stop(character_id, connection) do
+    with pid when is_pid(pid) <- whereis(character_id) do
+      # Like GenServer.stop/2, return once it has ended, so a relog on the same connection
+      # starts a fresh tracker.
+      ref = Process.monitor(pid)
+
+      case stop_for(pid, connection) do
+        :stopping ->
+          receive do
+            {:DOWN, ^ref, :process, ^pid, _} -> :ok
+          after
+            5_000 -> :ok
+          end
+
+        _kept_or_gone ->
+          Process.demonitor(ref, [:flush])
+      end
+    end
+
+    :ok
+  end
+
+  defp stop_for(pid, connection) do
+    GenServer.call(pid, {:stop_for, connection})
+  catch
+    :exit, _ -> :gone
+  end
+
   @doc "Tell the tracker which zone instance and entity the player is in."
   @spec attach_zone(integer(), {non_neg_integer(), non_neg_integer()}, non_neg_integer()) :: :ok
   def attach_zone(character_id, zone, guid) do
@@ -132,7 +186,7 @@ defmodule BezgelorWorld.Progress do
     :ok
   end
 
-  @doc "Send the client its achievement list (ServerAchievementInit) from the tracker's state."
+  @doc "The player entered a world: send the client its achievement list (once per connection, #2211) and its lore."
   @spec send_initial(integer()) :: :ok
   def send_initial(character_id) do
     if pid = whereis(character_id), do: GenServer.cast(pid, :send_initial)

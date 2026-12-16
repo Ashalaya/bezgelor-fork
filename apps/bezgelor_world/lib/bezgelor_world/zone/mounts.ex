@@ -70,6 +70,7 @@ defmodule BezgelorWorld.Zone.Mounts do
   @hoverboard_type 4
 
   @combat_result_hit 2
+  @effect_proxy 0x1A
 
   # The vehicle action bar (ActionSetLib.CodeEnumShortcutSet 0) of a quest vehicle: Creature2 => the
   # ActionBarShortcutSet its pilot's client shows. No client table links them (no ActionBarSet effect
@@ -109,12 +110,8 @@ defmodule BezgelorWorld.Zone.Mounts do
   Does `mount`'s sprint follow the movement mode (#1560)? A ground mount's does, as the foot sprint
   does (`Zone.Mobility`); its Mount Sprint - Tier 2 (80530) is then cast by the mode and the sprint
   key, not with the mount. A hoverboard keeps it with its riding spells (its tests pin that).
-  Switch `:mount_sprint_follows_mode` (default on).
   """
-  def sprint_follows_mode?(%{} = mount),
-    do:
-      Application.get_env(:bezgelor_world, :mount_sprint_follows_mode, true) == true and
-        not trail?(mount)
+  def sprint_follows_mode?(%{} = mount), do: not trail?(mount)
 
   def sprint_follows_mode?(_mount), do: false
 
@@ -127,12 +124,11 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   @doc """
   Does `mount` have the flame trail (`Zone.BoardTrail`)? A hoverboard as the
-  client tells one (UnitVehicle type 4, 0x14047be40), with `:hoverboard_trail`
-  on. Its riding spells, and so its speed, are those of any mount.
+  client tells one (UnitVehicle type 4, 0x14047be40). Its riding spells,
+  and so its speed, are those of any mount.
   """
   def trail?(%{vehicle_id: id}) do
-    Application.get_env(:bezgelor_world, :hoverboard_trail, true) == true and
-      match?({:ok, %{vehicleTypeEnum: @hoverboard_type}}, Store.get_unit_vehicle(id))
+    match?({:ok, %{vehicleTypeEnum: @hoverboard_type}}, Store.get_unit_vehicle(id))
   end
 
   def trail?(_mount), do: false
@@ -154,12 +150,39 @@ defmodule BezgelorWorld.Zone.Mounts do
   def vehicle_bar(_mount), do: nil
 
   @doc """
+  The spells the summoning spell of `mount` casts on its rider (its Proxy rows aimed at the caster,
+  Spell4Effects targetFlags 1): they belong to the ride, so their until-removed rows land on the
+  rider (`BezgelorWorld.Spell.AuraEffects`) and end with the ride. Of the 244 spells with a
+  SummonMount effect only the tutorial's hoverboard, "Hoverboard Equip - NPEU - Part 1" (85562),
+  has one: "Ability Disable - NPEU - Part 1" (85563), AbilityRestriction and a
+  FallingDamageMultiplier modifier on the rider. [] for no mount.
+  """
+  @spec ride_spells(map() | nil) :: [non_neg_integer()]
+  def ride_spells(%{spell4_id: spell4_id}) when is_integer(spell4_id) do
+    for row <- Store.get_spell4_effects(spell4_id),
+        Map.get(row, :effectType) == @effect_proxy and Map.get(row, :targetFlags) == 1,
+        id = Map.get(row, :dataBits00, 0),
+        is_integer(id) and id > 0,
+        do: id
+  end
+
+  def ride_spells(_mount), do: []
+
+  @doc """
   Does a cast the rider starts take them off `mount`? Yes for an ordinary ride (NexusForever
   UnitEntity.CastSpell dismounts first); no for a vehicle whose bar is how its pilot acts
   (`vehicle_bar/1`): the rocket bike's barrage is fired from the saddle.
   """
   @spec cast_dismounts?(map() | nil) :: boolean()
   def cast_dismounts?(mount), do: vehicle_bar(mount) == nil
+
+  @doc """
+  Does a hit on the rider take them off `mount`? Yes for an ordinary ride (the ride's combat log
+  entry says so); no for a vehicle whose bar is how its pilot acts (`vehicle_bar/1`): the pilot
+  fights from the saddle, and its bar's abilities are its only actions, as `cast_dismounts?/1`.
+  """
+  @spec damage_dismounts?(map() | nil) :: boolean()
+  def damage_dismounts?(mount), do: vehicle_bar(mount) == nil
 
   @doc "The set `mount` shows in ShortcutSet slot `slot` (`vehicle_bar/1` in the vehicle slot, 0), or nil."
   @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil

@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
   use BezgelorDb.DataCase
 
   alias BezgelorCore.{Entity, EntityId}
-  alias BezgelorDb.{Accounts, Characters, Inventory, Realms, Repo}
+  alias BezgelorDb.{Accounts, Achievements, Characters, Inventory, Realms, Repo}
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ClientItemUse
@@ -188,11 +188,14 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
   test "a consumable casts its special's spell, loses one of the stack, and a second use on cooldown consumes nothing",
        ctx do
     %{items: items, state: state, character: character} = ctx
+    {:ok, _} = Registry.register(BezgelorWorld.Progress.Registry, character.id, nil)
 
     assert [] = use_item(state, 101, 0)
     assert_receive {:sent, :server_spell_start, _}, 1_000
     assert_receive {:sent, :server_item_stack_count_update, _}, 2_000
     assert %{quantity: 4} = Inventory.get_item(character.id, items.food.id)
+    # the use is counted for "You consumed ..." achievements (type 80)
+    assert_receive {:progress, {:item_consumed, @food}}, 1_000
 
     # Spell4 39101 has a cooldown: the immediate second use is refused, nothing consumed
     # (refused by the caster, or by the item's own cast still finishing: both ServerSpellCastResult)
@@ -313,17 +316,20 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
     refute_receive {:sent, :server_spell_start, _}, 200
   end
 
-  # Item2 49972 "Blighthaven Ability Tier Point Unlock" (special 8745, spell 67478 GiveAbilityPoints 1),
-  # sold by the renown vendors: its gate 36153 is "achievement 5697 == 0" (Achievement type 79, the
-  # item's use, which the server does not record). Read as the client reads it the gate passes for a
-  # character without 5697, and again for every further copy, so the server keeps refusing it.
-  test "a once-per-character unlock item whose use the server cannot record stays refused and is kept",
+  # Blighthaven's tier point checks achievement 5697 == 0. A stale player unit
+  # without that achievement must not allow a second redemption.
+  test "a saved one-time unlock completion refuses the item even if absent from the player cache",
        ctx do
     %{state: state, character: character} = ctx
 
     assert {:ok,
             %{prerequisiteTypeId0: 7, prerequisiteComparisonId0: 1, objectId0: 5697, value0: 0}} =
              BezgelorData.Store.get_prerequisite(36153)
+
+    :ok =
+      Achievements.save_all(character.id, [
+        %{achievement_id: 5697, data0: 1, data1: 0, date_completed: DateTime.utc_now()}
+      ])
 
     assert BezgelorWorld.Spell.Prerequisite.met?(
              36153,

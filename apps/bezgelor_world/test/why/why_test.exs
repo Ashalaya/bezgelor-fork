@@ -52,6 +52,21 @@ defmodule BezgelorWorld.WhyTest do
       assert is_integer(type)
     end
 
+    test "a path mission count (61) names the missions and the episode" do
+      # 33835: five or more missions of path episode 285 done.
+      [reason] = Prereq.explain(33_835, %{level: 5, quests: QuestLog.new(), path_episode: 0, path_completed: MapSet.new()})
+      assert reason.kind == :known
+      assert reason.text =~ ~r/^needs 5 missions of the path episode '.+' done$/
+    end
+
+    test "a type the server decides with no sentence of its own gives the client's wording as known" do
+      # PetFlair (190), NotEqual: the player has already unlocked the flair.
+      {id, {190, 2, flair, _}} = single_condition_prerequisite(fn t, c, _o, _v, _ -> t == 190 and c == 2 end)
+      [reason] = Prereq.explain(id, %{type: :player, level: 5, quests: QuestLog.new(), pet_flairs: [flair]})
+      assert reason.kind == :known
+      assert reason.text =~ ~r/^the game says ".+"$/
+    end
+
     test "the client's own wording is quoted when the registry has it" do
       {id, _} = single_condition_prerequisite(fn t, _c, _o, _v, _ -> t == 4 end)
       [reason] = Prereq.explain(id, %{level: 5, quests: QuestLog.new()})
@@ -320,6 +335,48 @@ defmodule BezgelorWorld.WhyTest do
       target = creature(%{creature_id: 32_882, name: "Rowsdower", faction: 367, level: 9})
       {lines, _, _} = Why.run("", snap(%{level: 9, log: done, target: target}))
       refute Enum.join(lines, "\n") =~ "Your quest ability for"
+    end
+
+    test "a unit an emote objective counts says which emote to type (Shout at Tempest Refuge Citizens 5207)" do
+      # Objective 7562, TargetGroup 7619: creatures 21039, 21041 and 21053; /shout is its emote.
+      open = QuestLog.new([%{id: 5207, state: 1, flags: 2, objectives: [0], reset: nil}])
+
+      for creature_id <- [21_039, 21_041, 21_053] do
+        target = creature(%{creature_id: creature_id, name: "Tempest Refuge Citizen", distance: 3.0})
+        {lines, offered, meta} = Why.run("", snap(%{log: open, target: target}))
+        text = Enum.join(lines, "\n")
+        refute text =~ "nothing is wrong that I can see", "#{creature_id}: #{text}"
+        assert text =~ "type /shout while you target it", "#{creature_id}: #{text}"
+        assert text =~ "'Evacuate Tempest Refuge' (\"Shout at Tempest Refuge Citizen to warn them in Tempest Refuge\"): type /shout while you target it. Each one counts once."
+        assert meta.answer == :nothing_wrong
+        assert Enum.any?(offered, &(&1.kind == :quest and &1.id == 5207))
+      end
+
+      # Another creature, a quest not taken, and a finished step say nothing of an emote.
+      {lines, _, _} = Why.run("", snap(%{log: open, target: creature(%{creature_id: 1})}))
+      refute Enum.join(lines, "\n") =~ "/shout"
+      {lines, _, _} = Why.run("", snap(%{target: creature(%{creature_id: 21_039})}))
+      refute Enum.join(lines, "\n") =~ "/shout"
+      done = QuestLog.new([%{id: 5207, state: 1, flags: 2, objectives: [5], reset: nil}])
+      {lines, _, _} = Why.run("", snap(%{log: done, target: creature(%{creature_id: 21_039})}))
+      refute Enum.join(lines, "\n") =~ "/shout"
+    end
+
+    test "the still-to-do line of an emote step names the command" do
+      open = QuestLog.new([%{id: 5207, state: 1, flags: 2, objectives: [1], reset: nil}])
+      {lines, _meta} = Why.explain_quest(5207, snap(%{log: open}))
+      text = Enum.join(lines, "\n")
+      assert text =~ "Still to do:"
+      assert text =~ "(1 of 5) (type /shout at them)"
+    end
+
+    test "an emote step whose text names its command gets no second hint (Perform a /kneel, 18563)" do
+      # Quest 9689, its one objective 18563 "Perform a /kneel before the Spectre of Despair".
+      open = QuestLog.new([%{id: 9689, state: 1, flags: 2, objectives: [0], reset: nil}])
+      {lines, _meta} = Why.explain_quest(9689, snap(%{log: open}))
+      text = Enum.join(lines, "\n")
+      assert text =~ "/kneel"
+      refute text =~ "(type /kneel at them)"
     end
 
     test "a Friendly To All creature no content asks to kill is at peace (report 26)" do

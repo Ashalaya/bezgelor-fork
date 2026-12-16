@@ -108,19 +108,4 @@ defmodule BezgelorWorld.Zone.PetTargetsTest do
     assert [%{attack: ^foe}] = Map.values(pets(ordered))
     assert casts_at(state, foe, now) != []
   end
-
-  test "the switch off (pets_attack_only_damageable: false) lets a bot attack the crate again" do
-    old = Application.get_env(:bezgelor_world, :pets_attack_only_damageable)
-    Application.put_env(:bezgelor_world, :pets_attack_only_damageable, false)
-
-    try do
-      {state, target} = with_target(state(), 12_919, 8)
-      now = System.monotonic_time(:millisecond)
-      assert attacked_by_order_or_stance?(state, target, now)
-    after
-      if old == nil,
-        do: Application.delete_env(:bezgelor_world, :pets_attack_only_damageable),
-        else: Application.put_env(:bezgelor_world, :pets_attack_only_damageable, old)
-    end
-  end
 end

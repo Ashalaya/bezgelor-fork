@@ -1,14 +1,14 @@
 defmodule BezgelorWorld.Zone.ExoLab14SpawnsTest do
   @moduledoc """
   Exo-Lab 14 (Algoroc, world 51): "Breaching Security" (4828) and "Caged Science" (5261). Every objective of both
-  quests has the one map marker WorldLocation2 37190, the lab's door on the surface (4872.1, -1063.5, -4229.0). The
-  designed spawns stood the Avatar Control Panel (22115), Purifier Mark I (21009), Purifier Mark II (21571) and the
-  four Cage Panels (35249) in a heap on that marker, about 160 m above the lab the players are sent into, whose floor
-  is at y -1222 to -1229 (the captured Security Avatar 23836 and Eldan Data Terminal 18414).
+  quests has the one map marker WorldLocation2 37190, the lab's door on the surface (4872.1, -1063.5, -4229.0), about
+  160 m above the lab the players are sent into, whose floor is at y -1222 to -1229 (the captured Security Avatar 23836
+  and Eldan Data Terminal 18414).
 
-  The generator's correction (CORRECTED_PLACES in tools/designed_spawns/generate.py) stands each where Jabbithole's
-  users saw it inside the lab: the panel at (5036, -1229, -4218), the Cage Panels in two pairs by the Eldan Cages. The
-  Purifiers have no designed spawn: `Scripts.ExoLab14Purifiers` brings them once the panel is used. The four Eldan Cages (23556) and an XAS
+  The generator's way-in rule (WAY_IN_MARKER_OBJECTIVES) stands the Avatar Control Panel (22115) on WorldLocation2
+  16147, where Jabbithole's users saw it (5036, -1229, -4218); its correction (CORRECTED_PLACES in
+  tools/designed_spawns/generate.py) turns it along its console and hangs the Cage Panels (35249) in two pairs by the
+  Eldan Cages. Purifier Mark I (21009) and Mark II (21571) have no designed spawn: `Scripts.ExoLab14Purifiers` brings them once the panel is used. The four Eldan Cages (23556) and an XAS
   Scientist in each (23437-23439, shown until Caged Science is done) stand where a client test measured them, within
   2 m of Jabbithole's sightings (designed_scenery.json); a client test had found the cages missing. A pad between the lower and
   the upper floor carries a player who stands in it (eldan_teleporters.json, measured in a client test).

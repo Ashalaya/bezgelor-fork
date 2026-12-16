@@ -49,7 +49,8 @@ defmodule BezgelorWorld.WorldManager do
           connection_pid: pid(),
           entity_guid: non_neg_integer() | nil,
           zone_id: non_neg_integer() | nil,
-          instance_id: non_neg_integer() | nil
+          instance_id: non_neg_integer() | nil,
+          bot: boolean()
         }
 
   @type state :: %{
@@ -153,19 +154,25 @@ defmodule BezgelorWorld.WorldManager do
     ArgumentError -> %{}
   end
 
-  @doc "Get session count."
+  @doc "How many people are in the world. Bots are counted by `bot_count/0`, never as players."
   @spec session_count() :: non_neg_integer()
-  def session_count do
-    case :ets.info(@sessions_table, :size) do
-      :undefined -> 0
-      size -> size
-    end
+  def session_count, do: count_sessions(false)
+
+  @doc "How many bots are in the world."
+  @spec bot_count() :: non_neg_integer()
+  def bot_count, do: count_sessions(true)
+
+  defp count_sessions(bot?) do
+    :ets.select_count(@sessions_table, [{{:_, %{bot: bot?}}, [], [true]}])
+  rescue
+    ArgumentError -> 0
   end
 
   @doc "Find session by character name."
   @spec find_session_by_name(String.t()) :: {non_neg_integer(), session()} | nil
   def find_session_by_name(character_name) do
-    GenServer.call(__MODULE__, {:find_session_by_name, character_name})
+    # A client names a bot as it is shown it, with the suffix
+    GenServer.call(__MODULE__, {:find_session_by_name, BezgelorDb.BotNames.bare(character_name)})
   end
 
   @doc "Get session info by character ID."
@@ -231,7 +238,8 @@ defmodule BezgelorWorld.WorldManager do
       connection_pid: connection_pid,
       entity_guid: nil,
       zone_id: nil,
-      instance_id: nil
+      instance_id: nil,
+      bot: character_name != nil and BezgelorDb.BotNames.bot?(character_name)
     }
 
     state = put_session(state, account_id, session)

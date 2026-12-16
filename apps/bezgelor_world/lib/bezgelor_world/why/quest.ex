@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Why.Quest do
   import Bitwise
 
   alias BezgelorWorld.BugReport.Context
-  alias BezgelorWorld.Quest.{Info, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.Prereq
@@ -56,8 +56,7 @@ defmodule BezgelorWorld.Why.Quest do
           found =
             work_order(info) ++
               identity(info, character) ++
-              level(info, snap) ++
-              previous(log, info) ++
+              level_and_previous(log, info, snap) ++
               exclusions(log, info) ++
               prerequisite(info, snap) ++ log_full(log, info)
 
@@ -133,6 +132,18 @@ defmodule BezgelorWorld.Why.Quest do
     need = Info.field(info, :preq_level)
     have = snap.level || Map.get(snap.character, :level) || 1
     if have < need, do: [reason(nil, "needs level #{need} (you are level #{have})")], else: []
+  end
+
+  # Quest2 preq_flags 2: the level or the previous quests suffice (`QuestLog.level_or_previous_quests?/1`).
+  defp level_and_previous(log, info, snap) do
+    level = level(info, snap)
+    previous = previous(log, info)
+
+    cond do
+      not QuestLog.level_or_previous_quests?(info) -> level ++ previous
+      level == [] or previous == [] -> []
+      true -> [reason(nil, Enum.map_join(level, & &1.text) <> ", or " <> Enum.map_join(previous, " and ", & &1.text))]
+    end
   end
 
   defp previous(_log, %Info{prerequisite_quests: []}), do: []
@@ -239,9 +250,18 @@ defmodule BezgelorWorld.Why.Quest do
         []
       else
         text = Context.objective_text(o.id) || "Objective #{i + 1}"
-        [if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)]
+        text = if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)
+        [text <> emote_hint(o, text)]
       end
     end)
+  end
+
+  # A step done with an emote names its command, unless its text already does ("Perform a /kneel ...").
+  defp emote_hint(objective, text) do
+    case ObjectiveRules.emote_command(objective) do
+      nil -> ""
+      command -> if String.contains?(String.downcase(text), "/" <> command), do: "", else: " (type /#{command} at them)"
+    end
   end
 
   # -- helpers -----------------------------------------------------------------------------

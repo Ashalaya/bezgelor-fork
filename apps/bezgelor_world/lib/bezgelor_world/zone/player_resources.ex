@@ -8,9 +8,8 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     * Entry (`enter/2`): the resources that start full (Focus, Suit Power,
       Spell Power, Endurance, Dash, and a Medic's Actuators;
       `BezgelorWorld.Spell.Vital.initial/2`) and the abilities with charges
-      (ServerSpellAbilityCharges at their maximum, as NexusForever
-      `CharacterSpell.InitialiseAbilityCharges` sends when the ability is set
-      up).
+      (ServerSpellAbilityCharges with the held rank's available count, full
+      unless the pool carries spent charges from the previous map).
     * `modify_vital/5`: a VitalModifier or a cost; the Stat update goes to
       everyone, except Endurance and Dash (Stats 2 and 9), which only the
       player's own sprint meter shows (the SprintMeter addon): to the player.
@@ -19,10 +18,9 @@ defmodule BezgelorWorld.Zone.PlayerResources do
       the player's properties with its aura modifiers
       (`effective_properties/1`: a Walatiki carrier's -200 Dash maximum), and
       `clamp/2` lowers a resource whose maximum dropped.
-    * Absorb shields (`add_absorb/4`, `consume_absorb/3`, `absorb_left/2`):
-      one pool per player, the largest unexpired grant (refreshing Phantasmal
-      Armor replaces rather than stacks; WildStar absorbs from one spell don't
-      stack).
+    * Absorb shields (`add_absorb/3`, `consume_absorb/3`, `absorb_left/2`):
+      one active pool at a time. Each surviving aura keeps its own remainder
+      and deadline if another grant takes over.
   """
 
   alias BezgelorData.Store
@@ -34,6 +32,7 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   # Resource1, a class's builder (a Warrior's Kinetic Energy), and the Warrior's class id.
   @builder 6
   @warrior 1
+  @out_of_combat_builders [2, 3]
 
   @type outbound :: [{:to_all | :to_player, atom(), binary()}]
 
@@ -45,7 +44,15 @@ defmodule BezgelorWorld.Zone.PlayerResources do
 
     charges = charge_packets(info)
 
-    info = Map.merge(info, %{vitals: vitals, absorb: nil, shield: nil, shield_hit_at: nil})
+    info =
+      Map.merge(info, %{
+        vitals: vitals,
+        absorbs: %{},
+        absorb_owner: nil,
+        shield: nil,
+        shield_hit_at: nil
+      })
+
     shield = if shield_max(info) > 0, do: [shield_stat(guid, shield_max(info))], else: []
     {info, stats ++ shield ++ charges}
   end
@@ -79,6 +86,20 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   def modify_vital(info, guid, vital, delta, class_id),
     do: modify_vital(info, guid, vital, delta, class_id, effective_properties(info))
 
+  @doc "Raise Focus to a share of its effective maximum on revival."
+  @spec restore_focus(map(), non_neg_integer(), float()) :: {map(), outbound()}
+  def restore_focus(info, guid, fraction) do
+    focus = Vital.focus()
+    {:ok, ^focus, _, max_property} = Vital.resource(focus)
+    properties = effective_properties(info)
+    current = Vital.value(info, focus)
+    minimum = (Map.get(properties, max_property) || 0.0) * fraction
+
+    if current < minimum,
+      do: modify_vital(info, guid, focus, minimum - current, nil, properties),
+      else: {info, []}
+  end
+
   defp modify_vital(info, guid, vital, delta, class_id, properties) do
     case Vital.modify(info.vitals, properties, vital, delta, class_id) do
       {:changed, vitals, stat, value} ->
@@ -90,13 +111,17 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     end
   end
 
-  # A Warrior's Kinetic Energy (Resource1) went up: its drain waits again (`kinetic_drain/2`).
+  # Restart the class's decay clock only when the stored Resource1 goes up after clamping.
   defp note_builder_gain(info, vitals) do
-    before = Map.get(info.vitals, @builder, 0.0)
-
-    if player_class(info) == @warrior and Map.get(vitals, @builder, 0.0) > before,
-      do: info |> Map.put(:kinetic_gain_at, now()) |> Map.delete(:kinetic_drain_at),
-      else: info
+    if Map.get(vitals, @builder, 0.0) > Map.get(info.vitals, @builder, 0.0) do
+      case player_class(info) do
+        @warrior -> info |> Map.put(:kinetic_gain_at, now()) |> Map.delete(:kinetic_drain_at)
+        class when class in @out_of_combat_builders -> Map.put(info, :resource_gained_at, now())
+        _ -> info
+      end
+    else
+      info
+    end
   end
 
   # Kinetic Energy drains, in combat or out of it: 1,500 ms after the last gain, every
@@ -159,14 +184,17 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   base properties when it has no modifier aura).
   """
   @spec effective_properties(map()) :: map()
-  def effective_properties(info) do
-    modifiers = info |> Map.get(:auras, %{}) |> Map.values() |> Enum.filter(&match?(%{modifier: %{}}, &1))
+  def effective_properties(info), do: effective_properties(info, &match?(%{modifier: %{}}, &1))
+
+  defp effective_properties(info, include?) do
+    modifiers = info |> Map.get(:auras, %{}) |> Map.values() |> Enum.filter(include?)
 
     if modifiers == [] do
       info.properties
     else
       # The character is a map or a Characters schema struct (no Access).
-      level = info |> Map.get(:character, %{}) |> Map.get(:level) || 1
+      # A scaled player's effective level (BezgelorWorld.LevelScaling), else its level.
+      level = BezgelorWorld.LevelScaling.level(info)
       BezgelorWorld.Spell.PropertyModifiers.apply(info.properties, modifiers, level, &Store.unit_property_default/1)
     end
   end
@@ -197,23 +225,25 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   def player_class(info), do: info |> Map.get(:character, %{}) |> Map.get(:class)
 
   @doc """
-  Regenerate over `ms`, and out of combat for `out_of_combat_ms` let builder
-  resources drain (`Vital.decay/5`); only changed resources are sent.
+  Regenerate over `ms` at monotonic time `now`. Out of combat, Volatility and
+  Psi drain after the later of the last gain and combat exit (`Vital.decay/5`).
+  Only changed resources are sent.
   """
-  @spec regen(map(), non_neg_integer(), boolean(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
-  def regen(info, guid, in_combat?, ms, out_of_combat_ms \\ 0) do
+  @spec regen(map(), non_neg_integer(), boolean(), non_neg_integer(), integer()) ::
+          {map(), outbound()}
+  def regen(info, guid, in_combat?, ms, now \\ now()) do
     properties = effective_properties(info)
     class = player_class(info)
     # Endurance's base rate counts per 100 ms; aura modifiers apply on top.
     regen_properties =
       effective_properties(Map.update(info, :properties, %{}, &Vital.regen_base/1))
 
-    {info, kinetic} = kinetic_drain(info, now())
+    {info, kinetic} = kinetic_drain(info, now)
 
     decay =
       if in_combat? or class == @warrior,
         do: kinetic,
-        else: Vital.decay(info.vitals, properties, class, out_of_combat_ms, ms)
+        else: Vital.decay(info.vitals, properties, class, now - calm_since(info, now), ms)
 
     info.vitals
     |> Vital.regen(
@@ -230,40 +260,142 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     end)
   end
 
-  @doc "Grant an absorb shield of `amount` for `duration_ms` (0: until used)."
-  @spec add_absorb(map(), non_neg_integer(), non_neg_integer(), integer()) :: map()
-  def add_absorb(info, amount, duration_ms, now) do
-    expires_at = if duration_ms > 0, do: now + duration_ms
-
-    case absorb_left(info, now) do
-      left when left >= amount -> info
-      _ -> Map.put(info, :absorb, %{amount: amount, expires_at: expires_at})
+  # Monotonic timestamps can be negative or zero. Fall back to entry only when neither event exists.
+  defp calm_since(info, now) do
+    case {Map.get(info, :left_combat_at), Map.get(info, :resource_gained_at)} do
+      {nil, nil} -> Map.get(info, :entered_at) || now
+      {nil, gain} -> gain
+      {exit, nil} -> exit
+      {exit, gain} -> max(exit, gain)
     end
   end
 
-  @doc "Damage the shield took."
+  @doc "Keep an admitted aura's grant and make it active if it beats the current remainder."
+  @spec add_absorb(map(), map(), integer()) :: map()
+  def add_absorb(info, %{absorb: amount}, _now) when amount <= 0, do: info
+
+  def add_absorb(info, %{absorb: amount, effect_unique_id: id, expires_at: expires_at}, now) do
+    pools = absorbs(info)
+
+    grant =
+      case live_absorb(pools[id], now) do
+        %{amount: left} = previous when left >= amount -> previous
+        _ -> %{amount: amount, expires_at: expires_at, effect_unique_id: id}
+      end
+
+    owner =
+      case active_absorb(info, now) do
+        %{amount: left, effect_unique_id: owner} when left >= grant.amount -> owner
+        _ -> id
+      end
+
+    put_absorbs(info, Map.put(pools, id, grant), owner)
+  end
+
+  @doc "Carry a recast aura's existing remainder and deadline to the new effect id."
+  def rebind_absorb(info, from, to) do
+    case Map.pop(absorbs(info), from) do
+      {nil, _} ->
+        info
+
+      {pool, pools} ->
+        owner = if info[:absorb_owner] == from, do: to, else: info[:absorb_owner]
+        put_absorbs(info, Map.put(pools, to, %{pool | effect_unique_id: to}), owner)
+    end
+  end
+
+  @doc "Discard absorb grants whose auras were removed."
+  def retain_absorbs(%{absorbs: pools} = info, auras) when map_size(pools) > 0 do
+    pools = Map.filter(pools, fn {id, _pool} -> is_map_key(auras, id) end)
+    owner = if is_map_key(pools, info[:absorb_owner]), do: info[:absorb_owner]
+    put_absorbs(info, pools, owner)
+  end
+
+  def retain_absorbs(info, _auras), do: info
+
+  @doc "Spend only the current pool. A surviving grant can protect against the next hit."
   @spec consume_absorb(map(), non_neg_integer(), integer()) :: map()
   def consume_absorb(info, amount, now) do
-    case Map.get(info, :absorb) do
-      %{amount: left} = absorb ->
-        if absorb_left(info, now) > amount,
-          do: Map.put(info, :absorb, %{absorb | amount: left - amount}),
-          else: Map.put(info, :absorb, nil)
+    case active_absorb(info, now) do
+      %{amount: left, effect_unique_id: id} = pool when left > amount ->
+        put_absorbs(info, Map.put(absorbs(info), id, %{pool | amount: left - amount}), id)
 
-      _ ->
+      %{effect_unique_id: id} ->
+        put_absorbs(info, Map.delete(absorbs(info), id), nil)
+
+      nil ->
         info
     end
   end
 
-  @doc "The shield left at `now` (0 without one, or once expired)."
-  @spec absorb_left(map(), integer()) :: non_neg_integer()
-  def absorb_left(info, now) do
-    case Map.get(info, :absorb) do
-      %{amount: amount, expires_at: nil} -> amount
-      %{amount: amount, expires_at: expires_at} when expires_at > now -> amount
-      _ -> 0
+  @doc "The active absorb at `now`, falling back to the largest unexpired survivor."
+  @spec active_absorb(map(), integer()) :: map() | nil
+  def active_absorb(%{absorbs: pools} = info, now) when map_size(pools) > 0 do
+    live_absorb(pools[info[:absorb_owner]], now) ||
+      pools
+      |> Map.values()
+      |> Enum.filter(&live_absorb(&1, now))
+      |> Enum.max_by(&{&1.amount, -&1.effect_unique_id}, fn -> nil end)
+  end
+
+  def active_absorb(_info, _now), do: nil
+
+  @doc "A spell snapshot of the active pool, then the pools available after each break."
+  @spec absorb_pools(map(), integer()) :: [pos_integer()]
+  def absorb_pools(info, now) do
+    pools = absorbs(info)
+
+    case active_absorb(info, now) do
+      nil ->
+        []
+
+      %{amount: amount} when map_size(pools) == 1 ->
+        [amount]
+
+      %{amount: amount, effect_unique_id: owner} ->
+        auras = info[:auras] || %{}
+        application = fn pool -> absorb_application(auras, pool.effect_unique_id) end
+        owner_application = absorb_application(auras, owner)
+
+        survivors =
+          pools
+          |> Map.values()
+          |> Enum.filter(&(live_absorb(&1, now) && application.(&1) != owner_application))
+          |> Enum.sort_by(&{-&1.amount, &1.effect_unique_id})
+          |> Enum.uniq_by(application)
+          |> Enum.map(& &1.amount)
+
+        [amount | survivors]
     end
   end
+
+  @doc "The amount the active absorb has left at `now`, or 0."
+  @spec absorb_left(map(), integer()) :: non_neg_integer()
+  def absorb_left(info, now) do
+    case active_absorb(info, now) do
+      %{amount: amount} -> amount
+      nil -> 0
+    end
+  end
+
+  defp absorbs(info), do: Map.get(info, :absorbs, %{})
+
+  # Depleting a pool removes its application, including any sibling absorb rows.
+  defp absorb_application(auras, id) do
+    case auras[id] do
+      %{cast_key: cast, spell4_id: spell} -> {cast, spell}
+      _ -> id
+    end
+  end
+
+  defp put_absorbs(info, pools, owner),
+    do: Map.merge(info, %{absorbs: pools, absorb_owner: owner})
+
+  defp live_absorb(%{amount: amount, expires_at: expires_at} = pool, now)
+       when amount > 0 and (is_nil(expires_at) or expires_at > now),
+       do: pool
+
+  defp live_absorb(_pool, _now), do: nil
 
   # -- shields --------------------------------------------------------------------
   #
@@ -280,13 +412,72 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   @shield_tick_time 177
   @shield_reboot_time 178
 
-  @doc "The player's shield maximum (ShieldCapacityMax)."
+  @doc "The player's effective shield maximum (ShieldCapacityMax)."
   @spec shield_max(map()) :: non_neg_integer()
-  def shield_max(info), do: trunc(Map.get(info.properties, @shield_capacity_max, 0.0) || 0.0)
+  def shield_max(info), do: shield_capacity(shield_properties(info))
 
-  @doc "The shield left (full when never set)."
+  # Shield regeneration only needs capacity. Other modifiers cannot change property 41.
+  defp shield_properties(info) do
+    effective_properties(info, &match?(%{modifier: %{property: @shield_capacity_max}}, &1))
+  end
+
+  defp shield_capacity(properties) do
+    value = Map.get(properties, @shield_capacity_max) || 0.0
+    max(trunc(BezgelorWorld.Durability.f32(value)), 0)
+  end
+
+  # An untouched shield starts at its equipment cap. A larger temporary cap does not fill it.
+  defp stored_shield(info), do: Map.get(info, :shield) || shield_capacity(info.properties)
+
+  @doc "The shield left."
   @spec shield(map()) :: non_neg_integer()
-  def shield(info), do: min(Map.get(info, :shield) || shield_max(info), shield_max(info))
+  def shield(info), do: elem(shield_values(info), 0)
+
+  @doc "The current shield and effective maximum."
+  @spec shield_values(map()) :: {non_neg_integer(), non_neg_integer()}
+  def shield_values(info), do: shield_values(info, shield_properties(info))
+
+  @doc "The current shield and maximum from already computed effective properties."
+  @spec shield_values(map(), map()) :: {non_neg_integer(), non_neg_integer()}
+  def shield_values(info, properties) do
+    max = shield_capacity(properties)
+    {min(stored_shield(info), max), max}
+  end
+
+  @doc "Keep the previous current shield within the new cap and announce any decrease."
+  @spec clamp_shield(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
+  def clamp_shield(info, guid, previous), do: clamp_shield(info, guid, previous, shield_max(info))
+
+  @doc "Clamp the current shield when an equipment refresh lowers its effective capacity."
+  @spec clamp_equipment_shield(map(), non_neg_integer(), map(), map()) :: {map(), outbound()}
+  def clamp_equipment_shield(info, guid, previous_info, properties) do
+    {previous, previous_max} = shield_values(previous_info)
+    max = shield_capacity(properties)
+
+    if max < previous_max, do: clamp_shield(info, guid, previous, max), else: {info, []}
+  end
+
+  defp clamp_shield(info, guid, previous, max) do
+    value = min(previous, max)
+
+    # A drop must become an explicit amount even when it equals the new equipment's default.
+    info = if value < previous or value != stored_shield(info), do: Map.put(info, :shield, value), else: info
+    outbound = if value < previous, do: [shield_stat(guid, value)], else: []
+    {info, outbound}
+  end
+
+  @doc """
+  The shield maximum changed from `old_max` (a player scaled to another level,
+  `BezgelorWorld.LevelScaling`): the shield keeps its fraction of the new
+  maximum, and the zone is told.
+  """
+  @spec rescale_shield(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
+          {map(), outbound()}
+  def rescale_shield(info, guid, old_shield, old_max) do
+    max = shield_max(info)
+    value = if old_max > 0, do: min(div(old_shield * max, old_max), max), else: max
+    {Map.put(info, :shield, value), [shield_stat(guid, value)]}
+  end
 
   @doc "Damage the shield took (`DamageCalculator` shield_absorb_amount)."
   @spec consume_shield(map(), non_neg_integer(), non_neg_integer(), integer()) :: {map(), outbound()}
@@ -299,19 +490,21 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   @doc "A HealShields effect: the shield goes up by `amount`, to its maximum."
   @spec heal_shield(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
   def heal_shield(info, guid, amount) do
-    value = min(shield(info) + amount, shield_max(info))
-    if value == shield(info), do: {info, []}, else: {Map.put(info, :shield, value), [shield_stat(guid, value)]}
+    {current, max} = shield_values(info)
+    value = min(current + amount, max)
+
+    if value == current,
+      do: {info, []},
+      else: {Map.put(info, :shield, value), [shield_stat(guid, value)]}
   end
 
   @doc "Shield regeneration over `ms` at `now`."
   @spec regen_shield(map(), non_neg_integer(), integer(), non_neg_integer()) :: {map(), outbound()}
   def regen_shield(info, guid, now, ms) do
-    max = shield_max(info)
-    current = shield(info)
-    reboot = property(info, @shield_reboot_time)
+    {current, max} = shield_values(info)
     hit_at = Map.get(info, :shield_hit_at)
 
-    if max > 0 and current < max and (is_nil(hit_at) or now - hit_at >= reboot) do
+    if max > 0 and current < max and (is_nil(hit_at) or now - hit_at >= property(info, @shield_reboot_time)) do
       tick = max(property(info, @shield_tick_time), 1.0)
       value = min(current + round(max * property(info, @shield_regen_pct) * ms / tick), max)
       {Map.put(info, :shield, value), [shield_stat(guid, value)]}
