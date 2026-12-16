@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Quest.WatchersWarningTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.Handler.QuestHandler
-  alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog}
+  alias BezgelorWorld.Quest.{Abilities, KillCredit, MemoryStore, QuestLog}
   alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
   alias BezgelorWorld.Zone.{Instance, PlayerQuests}
 
@@ -54,7 +54,10 @@ defmodule BezgelorWorld.Quest.WatchersWarningTest do
     {info, _} = PlayerQuests.creature_killed(info, @jabbit)
     {info, _} = PlayerQuests.interacted(info, @dawngrazer)
     {info, _} = PlayerQuests.creature_killed(info, 30_322)
-    assert info.quests.quests[@quest].objectives == [0, div(1000, 7)]
+    # A Dazeroot adds its XpMultiplier's share of the per-mille step of 7 (KillCredit).
+    dazeroot = KillCredit.permille(%{count: 7}, 30_322)
+    assert is_integer(dazeroot)
+    assert info.quests.quests[@quest].objectives == [0, dazeroot]
   end
 
   test "the full horn channel counts each nearby animal once and leaves distant animals alone" do
