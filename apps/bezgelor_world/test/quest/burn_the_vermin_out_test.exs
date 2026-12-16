@@ -15,6 +15,8 @@ defmodule BezgelorWorld.Quest.BurnTheVerminOutTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorData.Store
+  alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Zone.PlayerQuests
 
@@ -67,6 +69,53 @@ defmodule BezgelorWorld.Quest.BurnTheVerminOutTest do
     assert progress(info) == [1, 1, 0, 0, 0]
     {info, _} = PlayerQuests.activated(info, 22_697)
     assert progress(info) == [2, 1, 1, 0, 0]
+  end
+
+  # Reports 2140, 2188, 2234 (#1082): the four locations stood in a 12 m cross round 7848's
+  # marker (WorldLocation2 30951, 73 m wide, its centre 2.5 m over the ground), not where their
+  # own steps' markers are (16413-16416, each on the terrain in front of a building, where
+  # Jabbithole's users saw each location).
+  test "each location unit stands on its own hidden step's marker" do
+    stand_ins = ObjectiveRules.anim_stand_ins()
+
+    for step <- ObjectiveRules.anim_unit_steps() do
+      %{locations: locations} = o = Enum.find(all_objectives(), &(&1.id == step))
+      assert locations != [], "step #{o.id} has a marker"
+
+      markers =
+        for l <- locations, {:ok, m} = Store.get_world_location(l), do: m
+
+      units = for {unit, steps} <- stand_ins, MapSet.member?(steps, step), do: unit
+      assert units != [], "step #{step} has a tied unit"
+
+      for unit <- units do
+        spawns =
+          for m <- markers,
+              s <- DesignedSpawns.for_world(m.worldId),
+              s.creature_id == unit,
+              do: s
+
+        assert spawns != [], "unit #{unit} of step #{step} has a designed spawn"
+
+        for %{position: [x, _y, z]} <- spawns do
+          off =
+            markers
+            |> Enum.map(&:math.sqrt(sq(&1.position0 - x) + sq(&1.position2 - z)))
+            |> Enum.min()
+
+          assert off <= 1.0,
+                 "unit #{unit} stands #{Float.round(off, 1)} m from the marker of step #{step} " <>
+                   "(#{inspect(locations)})"
+        end
+      end
+    end
+  end
+
+  defp sq(v), do: v * v
+
+  defp all_objectives do
+    {:ok, q} = Info.get(@quest)
+    q.objectives
   end
 
   test "blast radius: the only such steps in the client data are 5360's four" do

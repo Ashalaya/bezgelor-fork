@@ -94,7 +94,8 @@ defmodule BezgelorWorld.Zone.HealThreat do
           {Creatures.t(), [{non_neg_integer(), non_neg_integer() | nil}], non_neg_integer()}
   def distribute(%Creatures{} = cs, healer, target, threat) when threat > 0 do
     holders =
-      for {guid, %{ai: %{state: :combat, threat_table: table}}} <- cs.creatures,
+      for {guid, _} <- cs.active || cs.creatures,
+          %{ai: %{state: :combat, threat_table: table}} <- [Map.get(cs.creatures, guid)],
           Map.has_key?(table, target),
           do: guid
 

@@ -14,7 +14,9 @@ measurements: `docs/research/2026-10-11-observability.md`.
 | Log level per subsystem | portal `/admin/logging` | view `server.view_metrics`, change `server.set_log_levels` |
 | Database: the wait for a pool connection and the query time (p50, p95, max over the last 4,096 queries; p95 over the last 30 minutes), the share of queries that waited, the pool size | portal `/admin/insights`, card "Database: pool wait and query time" | `stream.view` |
 | Client messages that have no handler, ranked by the connections that sent them | portal `/admin/insights`, card "Client messages without a handler" | `stream.view` |
+| Prometheus metrics for a local agent | `GET http://127.0.0.1:$METRICS_PORT/metrics` (off unless `METRICS_PORT` is set; [Prometheus endpoint](#prometheus-endpoint)) | none (loopback only) |
 | Alerts | banner on `/admin` and `/admin/metrics`; `[Alert]` warnings in the log | `server.view_metrics` |
+| Grafana dashboards, when a Grafana server is set up | portal `/admin/grafana/` ([Grafana in the admin area](#grafana-in-the-admin-area)) | `server.view_metrics` (Viewer); `server.manage_monitoring` as well (Admin) |
 | Health | `GET :4002/health` (JSON, 503 when down), `GET :4002/health/live`, `scripts/health.sh` | none |
 | Logs | console, `logs/dev.log` (dev), JSON lines in production (`LOG_FORMAT=json`) | |
 
@@ -199,6 +201,134 @@ pool size; every history sample carries it as `db`. The wait is the number to wa
 a query that waits is waiting for the pool, not for Postgres. Per-statement timing is in
 `pg_stat_statements` (runbook, "PostgreSQL settings").
 
+## Prometheus endpoint
+
+The portal serves the game server's metrics in the Prometheus text format, for an agent on the same host to scrape and
+forward. It is off by default.
+
+```bash
+METRICS_PORT=9568 mix phx.server        # dev, or the instance's settings file in a release
+curl -s http://127.0.0.1:9568/metrics
+```
+
+- **`METRICS_PORT`** (`config/runtime.exs`): the port of the endpoint. Unset or empty: nothing starts and nothing
+  listens. A value that is not a port number stops the release. `deploy/env.example` carries it for every instance;
+  `bezgelor-instance add` allocates 9568, 9569, ... (`--metrics-port N` sets it) and checks that no other instance
+  uses it.
+- **Loopback only.** The listener binds `127.0.0.1` (a Bandit listener serving `Peep.Plug`) and the firewall rules do
+  not open it. Only `GET /metrics` answers; any other path is a 404.
+- **Reporter.** [Peep](https://hexdocs.pm/peep) holds the series in ETS (`BezgelorPortalWeb.Telemetry.Exporter`) and
+  aggregates in the process that emits the event, so no process sits between a zone tick and the metric. Measured
+  overhead of the zone tick event: about 0.2 microseconds per event on one process (472 ns against 267 ns without
+  the handler), with the tick at 4 per second per zone instance.
+- **The list.** `BezgelorPortalWeb.Telemetry.export_metrics/0` (`Telemetry.Export`) derives it from the list
+  LiveDashboard charts, which does not change.
+
+### No per-instance and no per-player labels
+
+Peep keeps every series it has seen until the node stops, and dungeon and housing instances get a new id each time one
+opens. A label with an unbounded set of values would grow the endpoint, the scrape and the store without limit. So:
+
+- No exported metric has `instance_id`, a character, account or player name or id, an IP, or any other label whose
+  values are not a small fixed set. Zone gauges are per `zone_id` (the world id), aggregated over the zone's running
+  instances by the poller.
+- The labels an exported metric may carry are `zone_id`, `server`, `tier`, `channel`, `kind`, `reason`, `match_type`,
+  `result`, `type`, `hook`, `route`, `detector` and `rule` (`Telemetry.Export.allowed_tags/0`). A metric with any
+  other label is not exported, and a warning is logged at start.
+- Left out of the list for that reason: the per-instance zone population gauges (`bezgelor.zone.population.*`, replaced
+  by the per-zone gauges below), the client-reported connection, framerate and watchdog statistics (tagged with the
+  character name), and the Phoenix socket and channel metrics (tagged with client-chosen event names).
+- An abuse detector is exported by detector, as the highest count over its keys. The key (an account, a character or an
+  IP hash) is never a label.
+
+### Types and units
+
+Summaries (zone tick, creature tick, packet encode, script hook, progress event, Ecto query and queue time, Phoenix
+request time) are exported as histograms with fixed buckets, since Peep has no summaries. The `_duration` and
+`_time` metrics keep the unit of the LiveDashboard metric: milliseconds (`zone`, `creature`, Ecto, Phoenix) or
+microseconds (`packet`, `script`, `progress`). A sample goes into the first bucket whose bound is above it. Memory
+metrics are in megabytes. Counters count since the node started; a restart resets them, which `rate()` and
+`increase()` handle.
+
+| Histogram | Bounds |
+|---|---|
+| `bezgelor_zone_tick_duration` (ms) | 5, 10, 25, 50, 100, 125, 175, 250, 500, 1000 |
+| `bezgelor_zone_creature_tick_duration` (ms) | 0.5, 1, 2, 5, 10, 25, 50, 100, 250 |
+| `phoenix_endpoint_duration`, `phoenix_router_dispatch_duration` (ms) | 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000 |
+| `bezgelor_db_repo_query_total_time` (ms) | 1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 5000 |
+| `bezgelor_db_repo_query_queue_time` (ms) | 0.5, 1, 5, 10, 25, 50, 100, 250, 1000 |
+| `bezgelor_packet_encode_duration` (us) | 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000 |
+| `bezgelor_script_hook_duration`, `bezgelor_progress_event_duration` (us) | 10, 50, 100, 500, 1000, 5000, 10000, 50000, 250000 |
+
+The zone tick bounds put the 125 ms alert threshold and the 250 ms tick period on a bucket edge. The other bounds are
+designed values ([designed-values.md](design/designed-values.md#metrics-endpoint)).
+
+### Exported metrics
+
+A span's `.stop` is not part of its name: `[:bezgelor, :zone, :tick, :stop]` is `bezgelor_zone_tick_duration`.
+
+| Metric | Type | Labels | Meaning |
+|---|---|---|---|
+| `bezgelor_zone_tick_duration` | histogram | `zone_id` | Zone tick time (250 ms budget), all instances of the zone together |
+| `bezgelor_zone_creature_tick_duration` | histogram | `zone_id` | Creature AI step of the zone tick |
+| `bezgelor_zone_players` | gauge | `zone_id` | Players in the zone, summed over its running instances |
+| `bezgelor_zone_creatures` | gauge | `zone_id` | Creatures in the zone, summed over its instances |
+| `bezgelor_zone_instances` | gauge | `zone_id` | Running instances of the zone |
+| `bezgelor_zone_queue_len` | gauge | `zone_id` | Longest zone process message queue at the last tick, over the instances |
+| `bezgelor_zone_tick_p95_ms` | gauge | `zone_id` | Tick p95 over the last 256 ticks, the worst instance (as `Telemetry.Alerts` reads it) |
+| `bezgelor_zone_tick_max_ms` | gauge | `zone_id` | Longest tick of the last 256, the worst instance |
+| `bezgelor_zone_lateness_p95_ms` | gauge | `zone_id` | Tick start lateness p95, the worst instance |
+| `bezgelor_zone_lateness_max_ms` | gauge | `zone_id` | Longest tick lateness, the worst instance |
+| `bezgelor_zone_tick_samples`, `bezgelor_zone_lateness_samples` | gauge | `zone_id` | Samples behind the two p95 values; the fewest over the instances (the alert rules need 20) |
+| `bezgelor_zone_tick_age_max_ms` | gauge | `zone_id` | Longest time since a running instance of the zone last ticked (a stalled zone: over 5000) |
+| `bezgelor_events_dropped_total` | counter | none | Events the event stream dropped (buffer full), since start |
+| `bezgelor_events_lost_total` | counter | none | Events the event stream's sink lost, since start |
+| `bezgelor_write_behind_oldest_ms` | gauge | none | Age of the oldest queued player-progress write |
+| `bezgelor_write_behind_lag_p95_ms` | gauge | none | p95 lag, queued to committed, over the last 5 minutes |
+| `bezgelor_write_behind_queued` | gauge | none | Writes queued now |
+| `bezgelor_write_behind_dropped_total` | counter | none | Writes dropped after their last attempt, since start |
+| `bezgelor_abuse_value` | gauge | `detector` | The detector's highest window count over all keys |
+| `bezgelor_abuse_threshold` | gauge | `detector` | The detector's threshold |
+| `bezgelor_alert_active` | gauge | `rule`, `zone_id` | 1 while the in-app alert rule fires; 0 after it cleared. `zone_id` is empty for a rule that is not about a zone |
+| `bezgelor_session_world_entered_count`, `bezgelor_quest_completed_count`, `bezgelor_mail_sent_count`, `bezgelor_mail_admin_sent_count` | counter | none | Characters entering the world, quests completed, mails sent |
+| `bezgelor_session_login_count` | counter | `server` | Account logins |
+| `bezgelor_combat_cast_count`, `bezgelor_combat_kill_count`, `bezgelor_combat_death_count`, `bezgelor_duel_started_count`, `bezgelor_script_error_count` | counter | `zone_id` | Casts requested, creatures killed, players killed, duels started, script hook errors |
+| `bezgelor_combat_damage_dealt_amount`, `bezgelor_combat_damage_taken_amount` | counter (sum) | `zone_id` | Damage dealt and taken by players |
+| `bezgelor_loot_drop_count` | counter (sum) | `tier` | Items and currency dropped |
+| `bezgelor_chat_message_count` | counter | `channel` | Accepted chat lines |
+| `bezgelor_instance_created_count` | counter | `kind` | Instanced map instances created |
+| `bezgelor_instance_refused_count`, `bezgelor_matching_refused_count`, `bezgelor_matching_declined_count` | counter | `reason` | Instance entries refused, group finder requests refused, proposals declined |
+| `bezgelor_matching_queued_count`, `bezgelor_matching_proposal_count`, `bezgelor_matching_match_started_count` | counter | `match_type` | Group finder requests queued, proposals made, matches started |
+| `bezgelor_matching_match_finished_count` | counter | `result` | Matches finished |
+| `bezgelor_spell_effect_unhandled_count` | counter | `type` | Spell effect rows with no handler |
+| `bezgelor_progress_event_duration` | histogram | `kind` | Progression event time |
+| `bezgelor_script_hook_duration` | histogram | `hook` | Zone script hook time |
+| `bezgelor_packet_encode_duration` | histogram | none | Frame and encrypt time of 1 packet in 64 |
+| `bezgelor_db_repo_query_total_time`, `bezgelor_db_repo_query_queue_time` | histogram | none | Database query time and wait for a pool connection |
+| `phoenix_endpoint_duration` | histogram | none | Website request time |
+| `phoenix_router_dispatch_duration` | histogram | `route` | Website request time by route pattern |
+| `bezgelor_world_online_players`, `bezgelor_world_online_zones` | gauge | none | Players online, running zone instances |
+| `bezgelor_connection_queues_max`, `bezgelor_connection_queues_total` | gauge | none | Longest and total connection send queue |
+| `bezgelor_packet_totals_packets`, `bezgelor_packet_totals_bytes` | counter | none | Packets and bytes sent since start |
+| `vm_memory_total`, `vm_memory_processes_used`, `vm_memory_ets`, `vm_memory_binary` | gauge | none | VM memory in megabytes |
+| `vm_total_run_queue_lengths_total`, `_cpu`, `_io` | gauge | none | Scheduler run queues |
+| `bezgelor_vm_system_process_count`, `_schedulers_online`, `_ets_tables`, `_atom_count` | gauge | none | VM processes, schedulers, ETS tables, atoms |
+
+How the totals are exported: the event stream, the write-behind queue and the abuse detectors keep their own counts, so
+the poller reads them every 10 s and emits the cumulative value as a telemetry event
+(`[:bezgelor, :stream, :stats]`, `[:bezgelor, :write_behind, :stats]`, `[:bezgelor, :abuse, :detector]`). Peep has no
+way to count an externally kept total, so these are `last_value` metrics typed as Prometheus counters
+(`reporter_options: [prometheus_type: "counter"]`): the scraped value is the cumulative count, and `increase()` over
+it is the number of events in the window. The zone gauges come from `[:bezgelor, :zone, :by_zone]`, emitted by
+`BezgelorWorld.Telemetry.Poller.zones/0` every 10 s from the same statistics `Telemetry.Alerts` and `/health` read.
+A zone with no running instance gets one last all-zero event (`bezgelor_zone_instances` 0), so its gauges stop showing
+old values.
+
+`bezgelor_alert_active` is emitted by `Telemetry.Alerts` at each check (10 s): 1 for every `{rule, zone_id}` firing
+(several instances of one zone are one series), and a single 0 for each pair that stopped. A cleared alert therefore
+reads 0 and stays at 0; a series is never removed. It exists to compare the in-app alerts with rules evaluated from
+the other metrics, and is not needed once those rules are the only ones.
+
 ## Health
 
 `GET http://localhost:4002/health` (the API app):
@@ -258,6 +388,57 @@ A rule that starts firing logs one `[Alert]` warning, emits
 config :bezgelor_world, :alerts,
   zone_tick_p95_ms: 100, zone_stalled_ms: 5_000, script_errors_per_min: 10, check_ms: 10_000
 ```
+
+## Grafana in the admin area
+
+The portal can show a Grafana server at `https://<site>/admin/grafana/`, signed in with the portal account. Grafana
+runs on its own host and is not part of the release. Turning it on:
+
+1. In Grafana's `grafana.ini`, then restart Grafana:
+
+   ```ini
+   [server]
+   root_url = https://<site>/admin/grafana/
+   serve_from_sub_path = true
+
+   [auth.proxy]
+   enabled = true
+   header_name = X-WEBAUTH-USER
+   header_property = username
+   auto_sign_up = true
+   headers = Email:X-WEBAUTH-EMAIL Name:X-WEBAUTH-NAME Role:X-WEBAUTH-ROLE
+   whitelist = <the portal server's address, as Grafana sees it>
+   ```
+
+2. Allow Grafana's port (3000 by default) from the portal server only. Grafana believes the `X-WEBAUTH-*` headers of
+   any request from a whitelisted address, so nothing else may reach that port.
+3. On the portal server, add to `/etc/bezgelor/<i>.env`:
+
+   ```bash
+   GRAFANA_UPSTREAM=<grafana host>:3000
+   GRAFANA_PATH=/admin/grafana/
+   ```
+
+4. Run `bezgelor-instance add <i> --host <site>` again, with the options the instance was created with (`--www`,
+   `--auth`): it keeps the settings file, writes the Grafana route into the instance's Caddy site, checks it and
+   reloads Caddy. Then `systemctl restart bezgelor@<i>`, which adds the Grafana link to the admin sidebar.
+5. Sign in to the portal and open Admin, Server, Grafana.
+
+To turn it off, remove the two lines and repeat step 4.
+
+**Who may open it.** The admin pages' rule (`BezgelorPortalWeb.AdminAccess`): an open account with two-factor
+authentication and `server.view_metrics` is a Grafana Viewer; with `server.manage_monitoring` as well (Super Admin
+holds it) it is a Grafana Admin. A visitor without a session is sent to the sign-in page and brought back to the
+Grafana page afterwards; a signed-in account without the permission gets HTTP 403. Grafana creates the user at its
+first visit. The login is `account-<id>`, from the account id, which never changes; the email address is sent
+too and can change. Accounts have no display name, so no name is sent and Grafana shows the login.
+
+**How it works.** For every request under `/admin/grafana/`, Caddy first asks the portal, `GET /admin/grafana-auth`
+with the visitor's cookie (`forward_auth`). On HTTP 200 it copies the answer's `X-Webauth-User`, `X-Webauth-Email`
+and `X-Webauth-Role` onto the request and passes it to `GRAFANA_UPSTREAM`; any other answer goes back to the
+visitor. Caddy removes `X-Webauth-*` headers the visitor sent before asking, so a request cannot name its own user
+or role. The answers say `Cache-Control: no-store`. The route is the `grafana` block of `deploy/caddy-site.tmpl`,
+written only when `GRAFANA_UPSTREAM` is set.
 
 ## Adding telemetry to a feature
 

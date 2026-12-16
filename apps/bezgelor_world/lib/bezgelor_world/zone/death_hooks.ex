@@ -46,7 +46,7 @@ defmodule BezgelorWorld.Zone.DeathHooks do
   alias BezgelorWorld.{Death, HoloCrypt, Stuck}
   alias BezgelorWorld.Group.Manager, as: GroupManager
   alias BezgelorWorld.Ability.Wallet
-  alias BezgelorWorld.Zone.PublicEvents
+  alias BezgelorWorld.Zone.{PublicEvents, TeleporterHooks}
 
   # The death tutorial (Tutorial 289, TutorialPage 226, LocalizedText 439062).
   @death_tutorial 289
@@ -255,7 +255,8 @@ defmodule BezgelorWorld.Zone.DeathHooks do
     found =
       if BezgelorWorld.Instances.Rules.instanced?(state.zone_id) do
         objectives = PublicEvents.unit_view(state, guid).public_event_objectives
-        HoloCrypt.instance(ctx, fn id -> Map.get(objectives, id) == 2 end)
+        TeleporterHooks.escape_checkpoint(state, guid) ||
+          HoloCrypt.instance(ctx, fn id -> Map.get(objectives, id) == 2 end)
       else
         HoloCrypt.open_world(ctx)
       end

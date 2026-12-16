@@ -9,6 +9,9 @@ defmodule BezgelorPortalWeb.AuthController do
 
   alias BezgelorPortal.Auth
 
+  # The page a sign-in returns to (put_return_to/2), read once by sign_in/2.
+  @return_to_key :return_to
+
   @doc """
   Finish a sign-in started in a LiveView (the sign-in page or the two-factor page).
 
@@ -70,11 +73,38 @@ defmodule BezgelorPortalWeb.AuthController do
   end
 
   defp sign_in(conn, account) do
+    return_to = get_session(conn, @return_to_key)
+
     conn
+    |> delete_session(@return_to_key)
     |> Auth.login(account)
     |> put_flash(:info, "Welcome back!")
-    |> redirect(to: ~p"/dashboard")
+    |> redirect(to: if(local_path?(return_to), do: return_to, else: ~p"/dashboard"))
   end
+
+  @doc """
+  Remember the page to come back to after the next sign-in (`BezgelorPortalWeb.GrafanaAuthController`
+  sends a visitor without a session to sign in). Only a path on this site is kept; anything else
+  is ignored, so the sign-in cannot be made to send anyone to another site.
+  """
+  @spec put_return_to(Plug.Conn.t(), String.t()) :: Plug.Conn.t()
+  def put_return_to(conn, path) do
+    if local_path?(path), do: put_session(conn, @return_to_key, path), else: conn
+  end
+
+  @doc """
+  Whether `path` is a path on this site: it starts with one "/" (not "//", which a browser reads
+  as another host, nor "/\\"), and holds no backslash, whitespace or control character.
+  """
+  @spec local_path?(term()) :: boolean()
+  def local_path?("/" <> rest = path) when byte_size(path) <= 2048 do
+    not String.starts_with?(rest, ["/", "\\"]) and
+      not String.contains?(path, "\\") and
+      String.printable?(path) and
+      not String.match?(path, ~r/[\s\x00-\x1f\x7f]/u)
+  end
+
+  def local_path?(_), do: false
 
   defp refuse(conn, message) do
     conn

@@ -38,12 +38,7 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
   Scripted encounters (Invulnotron) place their own anchors and are left alone: their casts name
   the unit they come from.
 
-      config :bezgelor_world, :creature_tether_anchors, true    # the anchors are placed (the default)
-      config :bezgelor_world, :creature_tether_anchors, false   # the stopgap of 1.1.5: no such ability is cast
-
-  `CREATURE_TETHER_ANCHORS=true|false` sets it at the start (config/runtime.exs); `/c creature tether
-  anchors|stopgap` switches it on the server it is typed on until that restarts. Designed
-  (docs/design/designed-values.md, "Tether anchors").
+  Designed (docs/design/designed-values.md, "Tether anchors").
   """
 
   require Logger
@@ -56,10 +51,6 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
           creature_id: non_neg_integer(),
           spell4_id: non_neg_integer()
         }
-
-  @doc "Are tether anchors placed? `config :bezgelor_world, :creature_tether_anchors` (default true)."
-  @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :creature_tether_anchors, true) != false
 
   # "CC - Tether - Beam - Default Tether CC Visual": one Fluff row (until removed), client missile 6738,
   # a beam (Tether_Beam_01_BLU.m3) from the caster to its primary target. No table names it; its name
@@ -255,17 +246,15 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
     end
   end
 
-  @doc "Run `/c creature tether [anchors | stopgap]`; returns lines of text for the staff member."
+  @doc "Run `/c creature tether [beam [<spell4> | off]]`; returns lines of text for the staff member."
   @spec run([String.t()], map()) :: [String.t()]
   def run(args, session) do
     case args do
       [] -> [status()]
-      ["anchors"] -> set(true, session)
-      ["stopgap"] -> set(false, session)
       ["beam"] -> ["Tether line: #{beam_name()}"]
       ["beam", "off"] -> set_beam(0, session)
       ["beam", id] -> beam_arg(id, session)
-      _ -> ["Usage: /c creature tether [anchors | stopgap | beam [<spell4> | off]]"]
+      _ -> ["Usage: /c creature tether [beam [<spell4> | off]]"]
     end
   end
 
@@ -296,28 +285,7 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
     end
   end
 
-  defp set(on, session) do
-    previous = name(enabled?())
-    Application.put_env(:bezgelor_world, :creature_tether_anchors, on)
-
-    Logger.info(
-      "[TetherAnchors] GM #{session[:character_name]} switched creature tethers from #{previous} to #{name(on)}"
-    )
-
-    [
-      "Creature tethers are now #{name(on)} on this server (until it restarts; CREATURE_TETHER_ANCHORS sets it at the start). " <>
-        "A creature already fighting keeps its abilities until its next fight."
-    ]
-  end
-
   defp status do
-    if enabled?(),
-      do:
-        "Creature tethers: anchors (a creature's tether places its anchor object; the player is held to it and can destroy it).",
-      else:
-        "Creature tethers: stopgap (a creature never casts a tether whose anchor object would be needed)."
+    "Creature tethers: a creature's tether places its anchor object; the player is held to it and can destroy it."
   end
-
-  defp name(true), do: "anchors"
-  defp name(false), do: "stopgap"
 end

@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
   alias BezgelorCore.{Entity, EntityId, Telegraph}
   alias BezgelorProtocol.{ClientOracle, PacketReader, PacketRegistry, PacketWriter}
   alias BezgelorWorld.CreatureManager
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Quest.{Info, KillCredit, MemoryStore}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @character_id 4242
@@ -73,7 +73,11 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     spawn_link(fn ->
       loop = fn loop ->
         receive do
-          {:"$gen_cast", {:send_packet, opcode, data}} -> send(test, {:sent, opcode, data})
+          {:"$gen_cast", {:send_packet, opcode, data}} ->
+            send(test, {:sent, opcode, data})
+
+          {:ability_slots_changed, _ref, _slots, packets} ->
+            Enum.each(packets, fn {opcode, data} -> send(test, {:sent, opcode, data}) end)
         end
 
         loop.(loop)
@@ -244,20 +248,41 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     Instance.quest_accept(zone, guid, @quest)
     refute_receive {:sent, :server_quest_state_change, _}, 200
 
-    # Off to the yetis. Seven die from spell damage (the zone's damage path)...
+    # Off to the yetis. They die from spell damage (the zone's damage path), each adding its
+    # XpMultiplier's share of the per-mille step (KillCredit), until one more Snowstalker would
+    # complete it...
     move(zone, guid, @yeti_pos)
+    {:ok, %{objectives: objectives}} = Info.get(@quest)
+    yetis = Enum.at(objectives, 1)
+    snowstalker = KillCredit.permille(yetis, @yeti_snowstalker)
+    frostclaw = KillCredit.permille(yetis, @yeti_frostclaw)
+    assert is_integer(snowstalker) and is_integer(frostclaw)
 
-    for n <- 1..7 do
-      yeti = spawn_creature(w, Enum.random([@yeti_snowstalker, @yeti_frostclaw]), @yeti_pos, 30)
-      {:ok, :killed, _} = CreatureManager.damage_creature(w, yeti, guid, 30)
+    done =
+      Enum.reduce_while(Stream.iterate(1, &(&1 + 1)), 0, fn n, done ->
+        if done + snowstalker >= 1000 do
+          {:halt, done}
+        else
+          # Both kinds, Frostclaw first, never one that would complete the step.
+          {kind, permille} =
+            if rem(n, 2) == 1 and done + frostclaw < 1000,
+              do: {@yeti_frostclaw, frostclaw},
+              else: {@yeti_snowstalker, snowstalker}
 
-      assert %{quest_id: @quest, index: 1, completed: completed} =
-               receive_packet(:server_quest_objective_update)
+          yeti = spawn_creature(w, kind, @yeti_pos, 30)
+          {:ok, :killed, _} = CreatureManager.damage_creature(w, yeti, guid, 30)
 
-      assert completed == n * 125
-    end
+          assert %{quest_id: @quest, index: 1, completed: completed} =
+                   receive_packet(:server_quest_objective_update)
 
-    # ...and the eighth to a Kick cast by the player (spell pipeline end to end).
+          assert completed == done + permille
+          {:cont, completed}
+        end
+      end)
+
+    assert done > 0 and done < 1000
+
+    # ...and the last to a Kick cast by the player (spell pipeline end to end).
     yeti_pos = Telegraph.point_for_telegraph(@yeti_pos, :math.pi() / 2, 4.0)
     # (A level 1 Warrior's Kick does only a few points of damage.)
     spawn_creature(w, @yeti_snowstalker, yeti_pos, 1)
@@ -303,6 +328,11 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     spawn_creature(w, @brightland, @durek_pos, 1000, %{faction1: 171, faction2: 171})
     # 600 of the 655 experience level 2 needs.
     guid = enter(zone, conn, %{total_xp: 600})
+
+    # Entering a zone that does not rally clears the player's mentor level (Stat 11), for a client
+    # coming out of a rallied run (`rally_on_entry`). Taken here, so that the next integer stat is the level up's.
+    assert %{unit_id: ^guid, stat: 11, value: 0} =
+             receive_packet(:server_entity_stat_update_integer)
 
     Instance.quest_accept(zone, guid, @quest)
     assert %{state: 1} = receive_packet(:server_quest_state_change, 5_000)
@@ -484,6 +514,45 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     drain_and_check()
   end
 
+  # #1022: a destroyed Fallen Tree stood as a corpse (a tree has no death animation) for half
+  # its 40 s respawn, still blocking the Embertree's entrance. A HarvestUnit leaves no corpse:
+  # it goes at once, as a pressed one does, and comes back on its respawn timer.
+  test "a Fallen Tree destroyed by damage goes at once", %{zone: zone, world_id: w} do
+    conn = fake_connection()
+
+    MemoryStore.save_quest(@character_id, %{
+      id: 6671,
+      state: 1,
+      flags: 2,
+      objectives: [0, 0, 0, 0, 0, 0],
+      reset: nil
+    })
+
+    {x, y, z} = @durek_pos
+
+    tree =
+      spawn_creature(w, 30_796, @durek_pos, 200, %{
+        entity_type: 5,
+        creature_id: 30_796,
+        position: [x, y, z]
+      })
+
+    guid = enter(zone, conn, %{level: 6})
+    BezgelorWorld.CreatureViewers.add(tree, conn)
+    {:ok, :killed, _} = Instance.damage_creature(zone, tree, guid, 200)
+
+    assert_receive {:sent, :server_entity_destroy, <<^tree::little-32, _::binary>> = data}, 2_000
+
+    if ClientOracle.available?(),
+      do: assert(:ok = ClientOracle.accepts?(:server_entity_destroy, data))
+
+    refute conn in BezgelorWorld.CreatureViewers.viewers(tree)
+
+    # Gone from the world until it respawns: no corpse is left for range queries either.
+    nearby = Instance.creatures_in_range(zone, @durek_pos, 10.0, true)
+    refute Enum.any?(nearby, &(&1.entity.guid == tree))
+  end
+
   # bez-n4e + bez-g3x: "Disarm $m(creature=24251) on Mondo's Beachhead"
   # ("Mind the Mines, Scrap the Scrab" 5593, objective 8247: ActivateEntity
   # type 5, count 3) credited the same mine on every activation, and the mine
@@ -540,6 +609,37 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
 
     assert %{quest_id: 5593, index: 0, completed: 2} =
              receive_packet(:server_quest_objective_update, 4_000)
+
+    drain_and_check()
+  end
+
+  # #1134: report 669 had 5593 accepted with the Scrab objective (8248) at 3/4 when an
+  # Exile Mine "did nothing". With the Scrab kills under way the mine still disarms and
+  # credits the Disarm objective (8247).
+  test "an Exile Mine disarms while the Scrab objective is under way", %{
+    zone: zone,
+    world_id: w
+  } do
+    conn = fake_connection()
+
+    MemoryStore.save_quest(@character_id, %{
+      id: 5593,
+      state: 1,
+      flags: 2,
+      objectives: [0, 3],
+      reset: nil
+    })
+
+    mine = spawn_creature(w, 24_251, @durek_pos, 100, %{faction1: 219, faction2: 219})
+    guid = enter(zone, conn)
+    BezgelorWorld.CreatureViewers.add(mine, conn)
+
+    Instance.activate_unit(zone, guid, mine)
+
+    assert %{quest_id: 5593, index: 0, completed: 1} =
+             receive_packet(:server_quest_objective_update, 4_000)
+
+    assert %{quests: %{5593 => %{state: 1, objectives: [1, 3]}}} = MemoryStore.dump(@character_id)
 
     drain_and_check()
   end

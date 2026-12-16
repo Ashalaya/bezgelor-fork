@@ -43,7 +43,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
   character has the bag's required level. A loot bag type with no designed
   contents is never salvaged into materials: it is refused (`:not_openable`)
   and stays in the bags. The same holds for the other items that are not
-  gear (a PvP or tradeskill kit, a rune sack, a lockbox, a coffer, a dye collection).
+  gear (a PvP or tradeskill kit, a rune sack, a lockbox, a coffer). A dye collection rolls a dye of its
+  quality (`LootBags.dye_collection/1`).
   Gear, the cloth salvageables and the containers the client lists as salvageable (supply
   bags, scrap boxes, carcasses) roll the generic materials yield above.
 
@@ -332,6 +333,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
       case spec do
         :any -> Unlocks.learnable_entry_ids()
         {:named, ramps} -> for ramp <- ramps, entry = Unlocks.entry_for_ramp(ramp), do: entry
+        {:cost, cost} -> Unlocks.learnable_entry_ids(cost)
       end
 
     case pool do

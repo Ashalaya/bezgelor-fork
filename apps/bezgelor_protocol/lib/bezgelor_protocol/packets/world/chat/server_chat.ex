@@ -62,7 +62,7 @@ defmodule BezgelorProtocol.Packets.World.Chat.ServerChat do
      |> bit(p.auto_response)
      |> PacketWriter.write_bits(p.from_realm_id, 14)
      |> PacketWriter.write_bits(p.from_id, 64)
-     |> PacketWriter.write_wide_string(p.from_name)
+     |> PacketWriter.write_character_name(p.from_name)
      |> PacketWriter.write_wide_string(p.from_realm)
      |> PacketWriter.write_bits(p.presence_state, 3)
      |> PacketWriter.write_wide_string(p.text)

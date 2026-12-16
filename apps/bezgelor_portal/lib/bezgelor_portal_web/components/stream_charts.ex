@@ -18,7 +18,8 @@ defmodule BezgelorPortalWeb.StreamCharts do
   def line(assigns) do
     assigns = assign(assigns, points: Enum.map(assigns.points, fn {l, v} -> {l, num(v)} end))
     values = Enum.map(assigns.points, fn {_l, v} -> v end)
-    max = values |> Enum.max(fn -> 0 end) |> max(1)
+    peak = Enum.max(values, fn -> 0 end)
+    max = max(peak, 1)
     n = length(values)
 
     coords =
@@ -33,7 +34,7 @@ defmodule BezgelorPortalWeb.StreamCharts do
       assign(assigns,
         width: @width,
         height: @height,
-        max: max,
+        peak: peak,
         polyline: Enum.map_join(coords, " ", fn {x, y} -> "#{x},#{y}" end),
         dots: Enum.zip(coords, assigns.points)
       )
@@ -43,7 +44,7 @@ defmodule BezgelorPortalWeb.StreamCharts do
       <div class="card-body p-4">
         <div class="flex justify-between items-baseline">
           <h3 class="font-semibold">{@title}</h3>
-          <span class="text-xs opacity-60">peak {short(@max)}{@unit}</span>
+          <span class="text-xs opacity-60">peak {short(@peak)}{@unit}</span>
         </div>
         <p :if={@points == []} class="text-sm text-base-content/50">No data in this range yet.</p>
         <svg

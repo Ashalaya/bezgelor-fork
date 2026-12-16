@@ -136,6 +136,21 @@
    "yaw": 11.5,
    "basis": "creature_spawns.json world 22 (object spawns): Creature2 51752 'Transport to Steady Traveler - Ellevar - CM1', entity type 14, InstancePortal 15",
    "provenance": "derived"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Return to Nexus (the shuttle's ladder at the end)",
+   "world_id": 1319,
+   "creature_id": 36660,
+   "instance_portal_id": 16,
+   "position": [
+    -403.39,
+    -487.69,
+    114.59
+   ],
+   "yaw": 173.12,
+   "provenance": "reference",
+   "basis": "Creature2 36660 (named 'Return to Nexus' in the client, text 335030; entity type 14, InstancePortal 16 = exit, activate spell 39942 'Returning to Nexus', display group 25578 = PRP_Tools_Ladder_Tan_000) (derived): retail has a ladder at Milo's shuttle that takes the group out, the Jabbithole archive's 'Return to Nexus' (4439, a ladder) seen once at -404 -487 115; the place measured in the client by a community tester, then turned round and moved 1 m north-north-east in the client test. It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"
   }
  ],
  "objectives": [],
@@ -222,213 +237,312 @@
    "active_prop_id": 1057013,
    "open": true,
    "switch": "m13_bridge_door",
-   "basis": "The bridge's way out to the cargo hold (reports 1575, 1810): Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 1057013 here (identity rotation), 7 m from report 1575's position and 151.6 m from objective 1442's cargo hold (WorldLocation2 33115, radius 150). Creature2 23591 'Shiphand Door - W1319' (CreationTypeEnum 4, display group 27351 = display 24764) has that model; bound to the prop by ActivePropId (an area prop's own id, as the captured Explorer Door 884629). Derived: the place, the unit. Open from the start: the expeditions' designed door rule (Scripts.Expedition), as Fragment Zero's iris doors. Off unless config :bezgelor_world, m13_bridge_door: true (M13_BRIDGE_DOOR): whether the client draws it open needs a client look, so only the test server turns it on (review 9).",
+   "basis": "The bridge's way out to the cargo hold (reports 1575, 1810): Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 1057013 here (identity rotation), 7 m from report 1575's position and 151.6 m from objective 1442's cargo hold (WorldLocation2 33115, radius 150). Creature2 23591 'Shiphand Door - W1319' (CreationTypeEnum 4, display group 27351 = display 24764) has that model; bound to the prop by ActivePropId (an area prop's own id, as the captured Explorer Door 884629). Derived: the place, the unit. Open from the start: the expeditions' designed door rule (Scripts.Expedition), as Fragment Zero's iris doors. On unless config :bezgelor_world, m13_bridge_door: false (M13_BRIDGE_DOOR): a client test (issue #965) drew it open and walked through it to the cargo hold.",
+   "provenance": "derived"
+  },
+  {
+   "id": "p0-6",
+   "creature_id": 23470,
+   "name": "Exit Panel",
+   "position": [
+    9687.39,
+    -926.88,
+    5035.08
+   ],
+   "yaw": 168.24,
+   "phase": 0,
+   "basis": "Objective 262 \"Go to the asteroid surface\" (credit: activate Creature2 23470 \"Exit Panel\"); the place measured in the client by a community tester (9687.39 -928.88 5036.08 standing before it; seen in the client: 2 m higher and a metre further north, kept at that height on the wall), the Jabbithole archive's one retail sighting agrees (9687 -926 5035); the facing as measured",
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "id": "p0-7",
+   "creature_id": 41224,
+   "name": "Barracks Door",
+   "position": [
+    -332.26,
+    -503.97,
+    156.84
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24764,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 2502137,
+   "basis": "The barracks' gate on the surface, the way to the mine: Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 2502137 here, 5.7 m from the Door Controls measured in the client. Creature2 41224 'W1319 - Barracks Door (Controller Unit)' (CreationTypeEnum 4, display group 27351 = display 24764, the bridge door's model) is bound to it by ActivePropId (an area prop's own id) (derived). Closed until the Door Controls (41221) are used (Scripts.OutpostM13; retail, a community tester); the facing as the bridge door's (guess)",
    "provenance": "derived"
   },
   {
    "id": "p1-1",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9789.11,
-    -939.79,
-    5106.71
+    9751.25,
+    -942.9,
+    5116.56
    ],
-   "yaw": -90.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-2",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9788.18,
-    -939.79,
-    5110.21
+    9752.56,
+    -942.9,
+    5109.07
    ],
-   "yaw": -120.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
-   "provenance": "guess"
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-3",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9785.61,
-    -939.79,
-    5112.78
+    9766.89,
+    -942.9,
+    5104.0
    ],
-   "yaw": -150.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-4",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9782.11,
-    -939.79,
-    5113.71
+    9766.0,
+    -942.9,
+    5107.69
    ],
-   "yaw": 180.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
-   "provenance": "guess"
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-5",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9778.61,
-    -939.79,
-    5112.78
+    9768.55,
+    -942.9,
+    5114.75
    ],
-   "yaw": 150.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-6",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9776.05,
-    -939.79,
-    5110.21
+    9777.33,
+    -942.9,
+    5108.62
    ],
-   "yaw": 120.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
-   "provenance": "guess"
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-7",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9775.11,
-    -939.79,
-    5106.71
+    9789.18,
+    -942.9,
+    5113.41
    ],
-   "yaw": 90.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-8",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9776.05,
-    -939.79,
-    5103.21
+    9803.45,
+    -942.9,
+    5105.66
    ],
-   "yaw": 60.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
-   "provenance": "guess"
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-9",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9778.61,
-    -939.79,
-    5100.65
+    9799.09,
+    -942.9,
+    5116.56
    ],
-   "yaw": 30.0,
+   "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-10",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9782.11,
-    -939.79,
-    5099.71
+    9807.66,
+    -942.9,
+    5111.96
    ],
    "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
-   "provenance": "guess"
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "id": "p1-11",
-   "creature_id": 23453,
-   "name": "Novaburn Corsair",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
    "position": [
-    9785.61,
-    -939.79,
-    5100.65
-   ],
-   "yaw": -30.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 448,
-   "faction2": 448,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-12",
-   "creature_id": 23454,
-   "name": "Novaburn Plunderer",
-   "position": [
-    9788.18,
-    -939.79,
-    5103.21
-   ],
-   "yaw": -60.0,
-   "phase": 1,
-   "basis": "Objective 253 (12) at WorldLocation2 23113 (derived); the creatures are the only Novaburn Creature2 rows (23453 Corsair, 23454 Plunderer); a ring of 12 around the anchor is a guess",
-   "faction1": 395,
-   "faction2": 395,
-   "provenance": "guess"
-  },
-  {
-   "id": "p1-13",
-   "creature_id": 23455,
-   "name": "\"Ransacker\" Rorgh",
-   "position": [
-    9782.11,
-    -939.79,
-    5092.71
+    9766.31,
+    -942.9,
+    5126.19
    ],
    "yaw": 0.0,
    "phase": 1,
-   "basis": "Objective 254 (derived, boss: Creature2 difficulty 5); behind his marauders at the anchor of 253 (guess)",
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "id": "p1-12",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9786.21,
+    -942.9,
+    5125.65
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "id": "p1-13",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9797.27,
+    -942.9,
+    5124.8
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "id": "p1-14",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9771.78,
+    -942.9,
+    5131.39
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "id": "p1-15",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9793.11,
+    -942.9,
+    5130.64
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "id": "p1-16",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9781.27,
+    -942.9,
+    5118.18
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "id": "p1-17",
+   "creature_id": 23451,
+   "name": "Accelerite Fragment",
+   "position": [
+    9782.31,
+    -942.9,
+    5123.86
+   ],
+   "yaw": 0.0,
+   "phase": 1,
+   "basis": "Objective 252 \"Defend the Accelerite Shards\" (optional; the number of shards is not in the tables, retail footage shows 17); TargetGroup 2447 = Creature2 23451 \"Accelerite Fragment - W1319 - Quest Object\" (derived). Places read off a retail screenshot of the hold (retail-shard-layout), its perspective fitted to three points measured in the client (the middle floor plate 9782.26 -942.55 5103.65 and the two shards on the front walkway 9770.89 -943.09 5130.33, 9792.22 -943.17 5131.18): within about 2 m, then pressed north-south so that none lies north of z 5102.47 (the northern edge, measured in the client); one shard hidden behind the character is a guess. Each run moves them up to 1.5 m at random (Scripts.OutpostM13.Event)",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "id": "p7-1",
+   "creature_id": 23455,
+   "name": "\"Ransacker\" Rorgh",
+   "position": [
+    9781.8,
+    -945.25,
+    5186.51
+   ],
+   "yaw": -89.53,
+   "phase": 7,
+   "basis": "designed; Objective 254 \"Kill $(creature=23455)\" (derived, boss: Creature2 difficulty 5); retail: he comes in through the hold's lower exit when the twelfth marauder of 253 is dead, the place measured in the client (designed)",
    "faction1": 383,
    "faction2": 383,
    "role": "boss",
@@ -456,170 +570,848 @@
    "creature_id": 29512,
    "name": "Dead Miner",
    "position": [
-    -206.02,
-    -499.12,
-    -26.71
+    -330.0,
+    -506.0,
+    118.0
    ],
    "yaw": 0.0,
    "phase": 2,
-   "basis": "Objective 656 (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)",
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
    "faction1": 466,
    "faction2": 466,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "p2-3",
    "creature_id": 29578,
    "name": "Dead Miner",
    "position": [
-    -200.31,
-    -499.08,
-    -23.91
+    -329.0,
+    -503.0,
+    151.0
    ],
    "yaw": 36.0,
    "phase": 2,
-   "basis": "Objective 656 (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)",
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
    "faction1": 466,
    "faction2": 466,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "p2-4",
    "creature_id": 29579,
    "name": "Dead Miner",
    "position": [
-    -206.57,
-    -500.04,
-    -31.58
+    -314.0,
+    -506.0,
+    90.0
    ],
    "yaw": 72.0,
    "phase": 2,
-   "basis": "Objective 656 (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)",
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
    "faction1": 466,
    "faction2": 466,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "p2-5",
    "creature_id": 29581,
    "name": "Dead Miner",
    "position": [
-    -194.67,
-    -499.08,
-    -27.39
+    -292.0,
+    -506.0,
+    137.0
    ],
    "yaw": 108.0,
    "phase": 2,
-   "basis": "Objective 656 (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)",
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
    "faction1": 466,
    "faction2": 466,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "p2-6",
    "creature_id": 29582,
    "name": "Dead Miner",
    "position": [
-    -144.11,
-    -526.08,
-    -158.23
+    -280.0,
+    -506.0,
+    103.0
    ],
-   "yaw": 71.1,
+   "yaw": 144.0,
    "phase": 2,
-   "basis": "Objective 656 (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)",
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
    "faction1": 466,
    "faction2": 466,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "p2-7",
    "creature_id": 29583,
    "name": "Dead Miner",
    "position": [
-    -138.91,
-    -525.96,
-    -139.44
+    -265.0,
+    -496.0,
+    78.0
    ],
-   "yaw": 126.2,
+   "yaw": 180.0,
    "phase": 2,
-   "basis": "Objective 656 (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)",
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
    "faction1": 466,
    "faction2": 466,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "p2-8",
    "creature_id": 29585,
    "name": "Dead Miner",
    "position": [
-    -134.84,
-    -526.08,
-    -174.11
+    -259.0,
+    -506.0,
+    135.0
    ],
-   "yaw": 51.9,
+   "yaw": 216.0,
    "phase": 2,
-   "basis": "Objective 656 (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)",
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
    "faction1": 466,
    "faction2": 466,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "p2-9",
    "creature_id": 29586,
    "name": "Dead Miner",
    "position": [
-    -131.82,
-    -526.05,
-    -147.49
+    -254.0,
+    -498.0,
+    63.0
    ],
-   "yaw": 80.0,
+   "yaw": 252.0,
    "phase": 2,
-   "basis": "Objective 656 (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)",
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
    "faction1": 466,
    "faction2": 466,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
    "id": "p2-10",
    "creature_id": 29587,
    "name": "Dead Miner",
    "position": [
-    -121.81,
-    -526.12,
-    -158.19
+    -235.0,
+    -498.0,
+    74.0
    ],
-   "yaw": 101.7,
+   "yaw": 288.0,
    "phase": 2,
-   "basis": "Objective 656 (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)",
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
    "faction1": 466,
    "faction2": 466,
-   "provenance": "guess",
-   "height": {
-    "was": -520.2,
-    "basis": "Floor-height pass (tools/spawn_heights/floor_pass.py): the unit stood 5.92 m above the floor; the terrain height under it: 4 of 5 markers and captured units within 50 m stand on the terrain.",
-    "provenance": "derived"
-   }
+   "provenance": "reference"
   },
   {
    "id": "p2-11",
    "creature_id": 29512,
    "name": "Dead Miner",
    "position": [
-    -153.7,
-    -524.42,
-    -125.59
+    -234.0,
+    -503.0,
+    105.0
    ],
    "yaw": 324.0,
    "phase": 2,
-   "basis": "Objective 656 (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). Ten WorldLocation2 rows of world 1319 that no objective uses sit in two groups on the surface (4 at -200 -499 -27 and 6 at -140 -520 -150); ten is the number of miners, their facings vary like corpses lying in different poses. Standing a miner on each is a guess about what the rows are (position derived, assignment guess)",
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
    "faction1": 466,
    "faction2": 466,
-   "provenance": "guess",
-   "height": {
-    "was": -509.45,
-    "basis": "Floor-height pass (tools/spawn_heights/floor_pass.py): the unit stood 14.97 m above the floor; the terrain height under it: 4 of 5 markers and captured units within 50 m stand on the terrain.",
-    "provenance": "derived"
-   }
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-12",
+   "creature_id": 29578,
+   "name": "Dead Miner",
+   "position": [
+    -230.0,
+    -503.0,
+    121.0
+   ],
+   "yaw": 0.0,
+   "phase": 2,
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-13",
+   "creature_id": 29579,
+   "name": "Dead Miner",
+   "position": [
+    -224.0,
+    -503.0,
+    151.0
+   ],
+   "yaw": 36.0,
+   "phase": 2,
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-14",
+   "creature_id": 29581,
+   "name": "Dead Miner",
+   "position": [
+    -214.0,
+    -503.0,
+    114.0
+   ],
+   "yaw": 72.0,
+   "phase": 2,
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-15",
+   "creature_id": 29582,
+   "name": "Dead Miner",
+   "position": [
+    -211.0,
+    -498.0,
+    61.0
+   ],
+   "yaw": 108.0,
+   "phase": 2,
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-16",
+   "creature_id": 29583,
+   "name": "Dead Miner",
+   "position": [
+    -196.0,
+    -498.0,
+    85.0
+   ],
+   "yaw": 144.0,
+   "phase": 2,
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-17",
+   "creature_id": 29585,
+   "name": "Dead Miner",
+   "position": [
+    -194.0,
+    -498.0,
+    18.0
+   ],
+   "yaw": 180.0,
+   "phase": 2,
+   "basis": "Objective 656 \"Collect Datachrons from the dead miners on M-13\" (10); TargetGroup 10832/10833/10834 = Creature2 29512..29587 (derived). The 16 places where the retail captures saw Jabbithole creature 4419 \"Dead M-13 Miner\" in Outpost M-13 (reference); the pose of each (one of the nine Creature2 rows) and its facing are a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-18",
+   "creature_id": 23626,
+   "name": "Space Fraz",
+   "position": [
+    -223.3,
+    -508.0,
+    -54.3
+   ],
+   "yaw": -180.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
+   "faction1": 858,
+   "faction2": 858,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-19",
+   "creature_id": 23626,
+   "name": "Space Fraz",
+   "position": [
+    -198.5,
+    -523.0,
+    -89.2
+   ],
+   "yaw": -42.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
+   "faction1": 858,
+   "faction2": 858,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-20",
+   "creature_id": 23626,
+   "name": "Space Fraz",
+   "position": [
+    -180.0,
+    -523.0,
+    -102.5
+   ],
+   "yaw": 95.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
+   "faction1": 858,
+   "faction2": 858,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-21",
+   "creature_id": 23626,
+   "name": "Space Fraz",
+   "position": [
+    -146.0,
+    -450.0,
+    -11.0
+   ],
+   "yaw": -127.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
+   "faction1": 858,
+   "faction2": 858,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-22",
+   "creature_id": 23626,
+   "name": "Space Fraz",
+   "position": [
+    -141.0,
+    -460.0,
+    -31.0
+   ],
+   "yaw": 10.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
+   "faction1": 858,
+   "faction2": 858,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-23",
+   "creature_id": 23626,
+   "name": "Space Fraz",
+   "position": [
+    -139.0,
+    -498.0,
+    -78.0
+   ],
+   "yaw": 147.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 12022 \"Space Fraz\" (level 13) in Outpost M-13, merged within 15 m: Fraz roam, so nearby sightings are the same animal seen at different times; a retail minimap shows about ten. None inside the outpost hall (M13_OUTPOST_HALL; retail, a community tester) (reference); the facing is a guess",
+   "faction1": 858,
+   "faction2": 858,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-24",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -352.0,
+    -511.7,
+    196.0
+   ],
+   "yaw": -180.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11872 \"Space Frizlet\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-25",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -353.0,
+    -511.0,
+    191.0
+   ],
+   "yaw": -42.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11872 \"Space Frizlet\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-26",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -356.0,
+    -513.0,
+    197.0
+   ],
+   "yaw": 95.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11872 \"Space Frizlet\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-27",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -196.0,
+    -523.0,
+    -79.0
+   ],
+   "yaw": -127.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11872 \"Space Frizlet\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-28",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -199.0,
+    -523.0,
+    -89.0
+   ],
+   "yaw": 10.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11872 \"Space Frizlet\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-29",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -192.0,
+    -523.0,
+    -91.0
+   ],
+   "yaw": 147.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11872 \"Space Frizlet\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-30",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -198.0,
+    -523.0,
+    -99.0
+   ],
+   "yaw": -75.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11872 \"Space Frizlet\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-31",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -378.0,
+    -517.0,
+    208.0
+   ],
+   "yaw": 62.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11872 \"Space Frizlet\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-32",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -384.0,
+    -517.0,
+    209.0
+   ],
+   "yaw": -160.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11872 \"Space Frizlet\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-33",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -220.3,
+    -508.0,
+    -52.3
+   ],
+   "yaw": -180.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-34",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -225.3,
+    -508.0,
+    -50.8
+   ],
+   "yaw": -42.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-35",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -177.0,
+    -523.0,
+    -100.5
+   ],
+   "yaw": 95.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-36",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -182.0,
+    -523.0,
+    -99.0
+   ],
+   "yaw": -127.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-37",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -143.0,
+    -450.0,
+    -9.0
+   ],
+   "yaw": 10.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-38",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -148.0,
+    -450.0,
+    -7.5
+   ],
+   "yaw": 147.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-39",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -138.0,
+    -460.0,
+    -29.0
+   ],
+   "yaw": -75.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-40",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -143.0,
+    -460.0,
+    -27.5
+   ],
+   "yaw": 62.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-41",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -136.0,
+    -498.0,
+    -76.0
+   ],
+   "yaw": -160.0,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-42",
+   "creature_id": 23539,
+   "name": "Space Frizlet",
+   "position": [
+    -141.0,
+    -498.0,
+    -74.5
+   ],
+   "yaw": -22.5,
+   "phase": 2,
+   "basis": "Space Frizlets beside the Space Fraz (Creature2 23539, neutral to players, faction 859): a retail minimap of the surface shows about fourteen yellow dots between the red Fraz, mostly in pairs (a community tester), the Jabbithole archive saw few (players rarely fight a neutral animal). A pair 3 to 4 m from each of the five Fraz groups outside the outpost hall is a guess",
+   "faction1": 859,
+   "faction2": 859,
+   "provenance": "guess"
+  },
+  {
+   "id": "p2-43",
+   "creature_id": 29471,
+   "name": "M-13 Security Guard",
+   "position": [
+    -228.0,
+    -498.0,
+    33.0
+   ],
+   "yaw": -180.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 28523 \"M-13 Security Guard\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-44",
+   "creature_id": 29477,
+   "name": "M-13 Security Guard",
+   "position": [
+    -234.0,
+    -498.0,
+    27.0
+   ],
+   "yaw": -42.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 28523 \"M-13 Security Guard\" (level 13) in Outpost M-13, merged within 4 m (reference); the facing is a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-45",
+   "creature_id": 29469,
+   "name": "M-13 Miner",
+   "position": [
+    -250.0,
+    -498.0,
+    -3.0
+   ],
+   "yaw": -180.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 0 m: each where it was seen (a community tester) (reference); the facing is a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-46",
+   "creature_id": 29470,
+   "name": "M-13 Miner",
+   "position": [
+    -253.0,
+    -498.0,
+    -3.0
+   ],
+   "yaw": -42.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 0 m: each where it was seen (a community tester) (reference); the facing is a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-47",
+   "creature_id": 29469,
+   "name": "M-13 Miner",
+   "position": [
+    -241.0,
+    -498.0,
+    16.0
+   ],
+   "yaw": 95.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 0 m: each where it was seen (a community tester) (reference); the facing is a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-48",
+   "creature_id": 29470,
+   "name": "M-13 Miner",
+   "position": [
+    -194.0,
+    -498.0,
+    17.0
+   ],
+   "yaw": -127.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 0 m: each where it was seen (a community tester) (reference); the facing is a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-49",
+   "creature_id": 29469,
+   "name": "M-13 Miner",
+   "position": [
+    -197.0,
+    -497.0,
+    34.0
+   ],
+   "yaw": 10.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 6106 \"M-13 Miner\" (level 13) in Outpost M-13, merged within 0 m: each where it was seen (a community tester) (reference); the facing is a guess",
+   "faction1": 466,
+   "faction2": 466,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-50",
+   "creature_id": 23560,
+   "name": "Steady Traveler Mercenary",
+   "position": [
+    -200.0,
+    -499.0,
+    -23.0
+   ],
+   "yaw": -180.0,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m, only the two northern spots (a community tester) (reference); the facing is a guess",
+   "faction1": 843,
+   "faction2": 843,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-51",
+   "creature_id": 23511,
+   "name": "Steady Traveler Mercenary",
+   "position": [
+    -206.0,
+    -499.0,
+    -26.0
+   ],
+   "yaw": -42.5,
+   "phase": 2,
+   "basis": "Retail sightings of Jabbithole creature 11697 \"Steady Traveler Mercenary\" (level 13) in Outpost M-13, merged within 4 m, only the two northern spots (a community tester) (reference); the facing is a guess",
+   "faction1": 843,
+   "faction2": 843,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-52",
+   "creature_id": 29718,
+   "name": "Lonely Lost Larva",
+   "position": [
+    -466.58,
+    -504.69,
+    434.6
+   ],
+   "yaw": 139.0,
+   "phase": 2,
+   "basis": "Achievement 1922 \"Love of the Larva\" (type 15: interact with Creature2 29718) (derived); Creature2 29718 'Lonely Lost Larva - Shiphand - Asteroid Mine - W1319 - Mini Pet' (Friendly To All 219, activate spell 31722, a 2.5 s activation) (derived). One larva at each of three places measured in the client by a community tester, facing as measured (retail: friendly, clicked once for the achievement)",
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-53",
+   "creature_id": 29718,
+   "name": "Lonely Lost Larva",
+   "position": [
+    -478.99,
+    -504.78,
+    437.44
+   ],
+   "yaw": 130.35,
+   "phase": 2,
+   "basis": "Achievement 1922 \"Love of the Larva\" (type 15: interact with Creature2 29718) (derived); Creature2 29718 'Lonely Lost Larva - Shiphand - Asteroid Mine - W1319 - Mini Pet' (Friendly To All 219, activate spell 31722, a 2.5 s activation) (derived). One larva at each of three places measured in the client by a community tester, facing as measured (retail: friendly, clicked once for the achievement)",
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-54",
+   "creature_id": 29718,
+   "name": "Lonely Lost Larva",
+   "position": [
+    -479.85,
+    -504.73,
+    424.88
+   ],
+   "yaw": 142.26,
+   "phase": 2,
+   "basis": "Achievement 1922 \"Love of the Larva\" (type 15: interact with Creature2 29718) (derived); Creature2 29718 'Lonely Lost Larva - Shiphand - Asteroid Mine - W1319 - Mini Pet' (Friendly To All 219, activate spell 31722, a 2.5 s activation) (derived). One larva at each of three places measured in the client by a community tester, facing as measured (retail: friendly, clicked once for the achievement)",
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "reference"
   },
   {
    "id": "p3-1",
@@ -768,484 +1560,500 @@
    "provenance": "guess"
   },
   {
-   "id": "p4-1",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -363.58,
-    -534.6,
-    325.41
-   ],
-   "yaw": -136.4,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-2",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -369.08,
-    -534.81,
-    329.09
-   ],
-   "yaw": 164.9,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-3",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -362.57,
-    -535.01,
-    332.77
-   ],
-   "yaw": -157.7,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-4",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -368.07,
-    -535.21,
-    336.45
-   ],
-   "yaw": 176.2,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-5",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -361.56,
-    -535.42,
-    340.13
-   ],
-   "yaw": -163.3,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-6",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -367.06,
-    -535.62,
-    343.8
-   ],
-   "yaw": -179.9,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-7",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -360.55,
-    -535.83,
-    347.48
-   ],
-   "yaw": -165.8,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-8",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -366.05,
-    -536.03,
-    351.16
-   ],
-   "yaw": -178.0,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-9",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -359.54,
-    -536.23,
-    354.84
-   ],
-   "yaw": -167.2,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-10",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -365.04,
-    -536.44,
-    358.52
-   ],
-   "yaw": -176.8,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-11",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -358.53,
-    -536.64,
-    362.19
-   ],
-   "yaw": -168.1,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-12",
-   "creature_id": 23500,
-   "name": "Infected Miner",
-   "position": [
-    -364.03,
-    -536.85,
-    365.87
-   ],
-   "yaw": -176.0,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 513,
-   "faction2": 513,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-13",
+   "id": "p2-55",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
-    -357.52,
-    -537.05,
-    369.55
+    -364.0,
+    -540.0,
+    383.0
    ],
-   "yaw": -168.7,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": -180.0,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-14",
-   "creature_id": 23514,
-   "name": "Hive Pod",
-   "position": [
-    -363.02,
-    -537.25,
-    373.23
-   ],
-   "yaw": -175.5,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 514,
-   "faction2": 514,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-15",
-   "creature_id": 23514,
-   "name": "Hive Pod",
-   "position": [
-    -356.51,
-    -537.46,
-    376.91
-   ],
-   "yaw": -169.1,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 514,
-   "faction2": 514,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-16",
-   "creature_id": 23514,
-   "name": "Hive Pod",
-   "position": [
-    -362.01,
-    -537.66,
-    380.59
-   ],
-   "yaw": -175.1,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 514,
-   "faction2": 514,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-17",
-   "creature_id": 23514,
-   "name": "Hive Pod",
-   "position": [
-    -355.5,
-    -537.87,
-    384.26
-   ],
-   "yaw": -169.5,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
-   "faction1": 514,
-   "faction2": 514,
-   "provenance": "guess"
-  },
-  {
-   "id": "p4-18",
+   "id": "p2-56",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
     -361.0,
-    -538.07,
-    387.94
+    -540.0,
+    430.0
    ],
-   "yaw": -174.7,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": -42.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-19",
+   "id": "p2-57",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
-    -354.49,
-    -538.27,
-    391.62
+    -369.0,
+    -540.0,
+    393.0
    ],
-   "yaw": -169.8,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": 95.0,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-20",
+   "id": "p2-58",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
-    -359.99,
-    -538.48,
-    395.3
+    -371.0,
+    -540.0,
+    409.0
    ],
-   "yaw": -174.5,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": -127.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-21",
+   "id": "p2-59",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
-    -353.48,
-    -538.68,
-    398.98
+    -361.0,
+    -540.0,
+    374.0
    ],
-   "yaw": -170.0,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": 10.0,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-22",
+   "id": "p2-60",
    "creature_id": 23514,
    "name": "Hive Pod",
    "position": [
-    -358.97,
-    -538.89,
-    402.66
+    -370.0,
+    -540.0,
+    430.0
    ],
-   "yaw": -174.3,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": 147.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
    "faction1": 514,
    "faction2": 514,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-23",
+   "id": "p2-61",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -325.0,
+    -541.0,
+    401.0
+   ],
+   "yaw": -75.0,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-62",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -333.0,
+    -538.0,
+    359.0
+   ],
+   "yaw": 62.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-63",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -371.0,
+    -540.0,
+    386.0
+   ],
+   "yaw": -160.0,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-64",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -368.0,
+    -540.0,
+    398.0
+   ],
+   "yaw": -22.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-65",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -366.0,
+    -540.0,
+    438.0
+   ],
+   "yaw": 115.0,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-66",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -338.0,
+    -540.0,
+    445.0
+   ],
+   "yaw": -107.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-67",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -348.0,
+    -540.0,
+    443.0
+   ],
+   "yaw": 30.0,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-68",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -329.0,
+    -540.0,
+    411.0
+   ],
+   "yaw": 167.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-69",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -377.0,
+    -539.0,
+    418.0
+   ],
+   "yaw": -55.0,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-70",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -327.0,
+    -541.0,
+    386.0
+   ],
+   "yaw": 82.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-71",
+   "creature_id": 23514,
+   "name": "Hive Pod",
+   "position": [
+    -329.0,
+    -540.0,
+    423.0
+   ],
+   "yaw": -140.0,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Retail sightings of Jabbithole creature 4432 \"Hive Pod\", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess",
+   "faction1": 514,
+   "faction2": 514,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-72",
    "creature_id": 23536,
    "name": "Hive Infector",
    "position": [
-    -352.47,
-    -539.09,
-    406.33
+    -331.9,
+    -537.92,
+    360.73
    ],
-   "yaw": -170.2,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": -103.07,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-331.9 -537.92 360.73, facing -103.07: one infector); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-24",
+   "id": "p2-73",
+   "creature_id": 23500,
+   "name": "Infected Miner",
+   "position": [
+    -363.64,
+    -540.59,
+    399.48
+   ],
+   "yaw": 128.95,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
+   "faction1": 513,
+   "faction2": 513,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-74",
+   "creature_id": 23500,
+   "name": "Infected Miner",
+   "position": [
+    -365.64,
+    -540.59,
+    401.48
+   ],
+   "yaw": -173.94,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
+   "faction1": 513,
+   "faction2": 513,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-75",
+   "creature_id": 23500,
+   "name": "Infected Miner",
+   "position": [
+    -367.64,
+    -540.59,
+    399.48
+   ],
+   "yaw": 89.26,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
+   "faction1": 513,
+   "faction2": 513,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-76",
+   "creature_id": 23500,
+   "name": "Infected Miner",
+   "position": [
+    -365.64,
+    -540.59,
+    397.48
+   ],
+   "yaw": 134.88,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-365.64 -540.59 399.48, facing 140.54: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
+   "faction1": 513,
+   "faction2": 513,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-77",
    "creature_id": 23536,
    "name": "Hive Infector",
    "position": [
-    -357.96,
-    -539.29,
-    410.01
+    -367.74,
+    -540.67,
+    432.48
    ],
-   "yaw": -174.1,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": 137.86,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-367.74 -540.67 432.48, facing 137.86: one infector); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-25",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-78",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -351.46,
-    -539.5,
-    413.69
+    -330.2,
+    -541.36,
+    403.84
    ],
-   "yaw": -170.4,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": -53.78,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-26",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-79",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -356.95,
-    -539.7,
-    417.37
+    -332.2,
+    -541.36,
+    405.84
    ],
-   "yaw": -174.0,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": -104.5,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-27",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-80",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -350.45,
-    -539.9,
-    421.05
+    -334.2,
+    -541.36,
+    403.84
    ],
-   "yaw": -170.5,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": -52.57,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-28",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-81",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -355.94,
-    -540.11,
-    424.73
+    -332.2,
+    -541.36,
+    401.84
    ],
-   "yaw": -173.8,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": -95.95,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-332.2 -541.36 403.84, facing -84.5: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-29",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-82",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -349.44,
-    -540.31,
-    428.4
+    -349.93,
+    -540.54,
+    356.28
    ],
-   "yaw": -170.6,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": 115.07,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
-   "provenance": "guess"
+   "provenance": "reference"
   },
   {
-   "id": "p4-30",
-   "creature_id": 23536,
-   "name": "Hive Infector",
+   "id": "p2-83",
+   "creature_id": 23500,
+   "name": "Infected Miner",
    "position": [
-    -354.93,
-    -540.52,
-    432.08
+    -351.93,
+    -540.54,
+    358.28
    ],
-   "yaw": -173.7,
-   "phase": 4,
-   "basis": "Objective 256 (30) between WorldLocation2 17282 and 17235 (derived); TargetGroup 10835 = Creature2 23536/23514/23500 (derived); spaced along the line between the two anchors (guess)",
+   "yaw": 124.43,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
    "faction1": 513,
    "faction2": 513,
-   "provenance": "guess"
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-84",
+   "creature_id": 23500,
+   "name": "Infected Miner",
+   "position": [
+    -353.93,
+    -540.54,
+    356.28
+   ],
+   "yaw": 22.22,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
+   "faction1": 513,
+   "faction2": 513,
+   "provenance": "reference"
+  },
+  {
+   "id": "p2-85",
+   "creature_id": 23500,
+   "name": "Infected Miner",
+   "position": [
+    -351.93,
+    -540.54,
+    354.28
+   ],
+   "yaw": 116.17,
+   "phase": 2,
+   "basis": "Objective 256 \"Defeat Hive Pods, Infected Miners and Hive Infectors in the Abandoned Space Mine\" (30); TargetGroup 10835 = Creature2 23536/23514/23500 (derived). Placed in the client by a community tester (-351.93 -540.54 356.28, facing 72.62: four infected miners); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)",
+   "faction1": 513,
+   "faction2": 513,
+   "provenance": "reference"
   },
   {
    "id": "p5-1",
@@ -1283,19 +2091,53 @@
   },
   {
    "id": "p6-2",
-   "creature_id": 11470,
-   "name": "Shiphand Shuttle",
+   "creature_id": 69886,
+   "name": "Objective Ring",
    "position": [
-    -396.38,
-    -487.7,
-    117.48
+    -382.42,
+    -500.52,
+    136.91
    ],
-   "yaw": 270.0,
+   "yaw": 0.0,
    "phase": 6,
-   "basis": "Creature2 11470 \"Shiphand Shuttle\"; next to Milo (guess)",
+   "basis": "The ring that marks the end (retail: a blue ring here, stepping in completes the expedition; the place measured in the client by a community tester). Creature2 69886 'W1319 - Gather Marker Veteran Outside' is this map's only ring unit (display group 32958, the client's objective ring); that it serves here too is a guess",
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
+  },
+  {
+   "id": "p6-3",
+   "creature_id": 36660,
+   "name": "Return to Nexus",
+   "position": [
+    -403.39,
+    -487.69,
+    114.59
+   ],
+   "yaw": 173.12,
+   "phase": 6,
+   "basis": "The shuttle's ladder out (retail: a ladder that takes the group out, at about this place measured in the client by a community tester; the Jabbithole archive's 'Return to Nexus', 4439, seen once at -404 -487 115). Creature2 36660 (named 'Return to Nexus', text 335030; entity type 14, InstancePortal 16, activate spell 39942, range 3 m, display group 25578 = PRP_Tools_Ladder_Tan_000) (derived); stands from 'Head to Captain Milo's shuttle' on (guess)",
+   "entity_type": 14,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "reference"
+  },
+  {
+   "id": "p8-1",
+   "creature_id": 41221,
+   "name": "Door Controls",
+   "position": [
+    -335.64,
+    -501.54,
+    152.41
+   ],
+   "yaw": -47.69,
+   "phase": 8,
+   "faction1": 219,
+   "faction2": 219,
+   "basis": "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in and 'search the mine' (1439) is open (a community tester): it appears with phase 8 ('active:1439') and opens the barracks gate (41224, Scripts.OutpostM13)",
+   "provenance": "reference",
+   "keep_height": true
   }
  ],
  "encounters": [
@@ -1310,41 +2152,50 @@
    "basis": "Creature2 23455 '\"Ransacker\" Rorgh - Boss - 2H Sword - W1319' (difficulty 5, race 119 Grund, archetype 11), objective 254",
    "abilities": [
     {
-     "name": "Crushing Blow",
-     "spell4_id": 24775,
-     "basis": "Spell4 24775 \"[Juggernaut] Grund - Melee Charge Up\" D4-7: 3 s cast, damage x3.0, cooldown 30 s",
-     "provenance": "guess"
+     "name": "Double Strike",
+     "spell4_id": 49350,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 49350: instant, cooldown 7 s, damage x2.166 and a bleed (via 43759, x0.209 per 2 s for 6 s), three 60 degree ring telegraphs ahead. Retail footage https://youtu.be/Apu-KKkyl9w?t=164",
+     "provenance": "reference"
     },
     {
-     "name": "Bash",
-     "spell4_id": 24778,
-     "basis": "Spell4 24778 \"[Juggernaut] Grund - Stun\" D4-7: damage x3.0, stun (CCState 0) 4 s, cooldown 30 s",
-     "provenance": "guess"
+     "name": "Onslaught",
+     "spell4_id": 35727,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 35727: 2.4 s cast, 180 degree 6 m telegraph, four hits x0.574/0.634/0.694/1.026",
+     "provenance": "reference"
     },
     {
-     "name": "Sunder Armor",
-     "spell4_id": 24776,
-     "basis": "Spell4 24776 \"[Juggernaut] Grund - Debuff\" D4-7: UnitProperty 159 x1.2 for 12 s, cooldown 15 s",
-     "provenance": "guess"
+     "name": "Hack and Slash",
+     "spell4_id": 34131,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 34131: 2.6 s cast, telegraph shape 7 [1, 10, 8], hits x0.68 and x1.1",
+     "provenance": "reference"
     },
     {
-     "name": "Grab",
-     "spell4_id": 24777,
-     "basis": "Spell4 24777 \"[Juggernaut] Grund - Pull to Me\": ForcedMove pull, range 30, cooldown 30 s",
-     "provenance": "guess"
+     "name": "Overpower",
+     "spell4_id": 49410,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 49410: 1.1 s cast, range 15, damage x1.969, no telegraph",
+     "provenance": "reference"
     },
     {
-     "name": "Sweeping Strike",
-     "spell4_id": 25713,
-     "basis": "Spell4 25713 \"[Juggernaut] Grund - Special Telegraph\": 3 s cast, damage x4.5, knockback 7 m and knockdown 3 s",
-     "provenance": "guess"
+     "name": "Slice",
+     "spell4_id": 32867,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 32867: instant melee swing, x0.55 and x0.8",
+     "provenance": "reference"
+    },
+    {
+     "name": "Slash",
+     "spell4_id": 32868,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/4416. Spell4 32868: instant melee swing, x0.55 and x0.8",
+     "provenance": "reference"
     }
    ],
    "script": {
-    "basis": "derived (spells, texts) / guess (which kit, thresholds, cadence); No Spell4 row names Rorgh. He is a Grund with a two-handed sword (\"Boss - 2H Sword\"), and the old Grund kit for that weapon is \"[Juggernaut] Grund\" (D4-7 variants for a difficulty 5 creature): that he used it is a guess. Texts are his Creature2ActionText 44 (derived). The Spell4 \"W1319 - Encounter Scaling Buff\" 34359 (health x2.25, assault and support power x4, applied by the retail map script to the bosses?) is not applied: what it was applied to is not in the tables",
+    "basis": "reference (spells) / derived (texts) / guess (order, cadence); No Spell4 row names Rorgh, but the retail captures do: https://datacube.nexus/#/creatures/4416 lists Hack and Slash, Slice, Bleed (from Double Strike), Onslaught, Overpower, Slash and Double Strike on him (the same kit as the level 14 \"Augmented Bladesman\", same health and assault power). Retail footage (https://youtu.be/Apu-KKkyl9w?t=164) and screenshots show Onslaught (red half circle, \"I aim to break ye in two!\") and Double Strike as his opener. His stats match the captures (4813 health, 1135 shield, assault power 288). The tables agree: the four abilities are the \"Humanoid 2H Sword (Base - DPS)\" kit and Slice/Slash its \"Humanoid Shared 2H Sword - Auto-Attack\" rows, the weapon of his Creature2 row (\"Boss - 2H Sword\"). Texts are his Creature2ActionText 44 (derived). The captures give no health thresholds: one phase. The Spell4 \"W1319 - Encounter Scaling Buff\" 34359 is not applied: what it was applied to is not in the tables",
     "encounter": {
      "leash_range": 50.0,
-     "auto_attack": true,
+     "auto_attack": [
+      32867,
+      32868
+     ],
      "on_aggro": [
       {
        "yell": [
@@ -1369,76 +2220,49 @@
       {
        "id": 1,
        "health_below": 100,
-       "basis": "the opening: Crushing Blow, Sunder Armor, Bash",
-       "provenance": "guess"
-      },
-      {
-       "id": 2,
-       "health_below": 50,
-       "basis": "a second kit half (Grab, Sweeping Strike) joins at half health; no table gives thresholds",
-       "on_enter": [
-        {
-         "yell": 253291
-        }
-       ],
+       "basis": "the captures show no phase change; all abilities from the pull",
        "provenance": "guess"
       }
      ],
      "abilities": [
       {
-       "name": "Sunder Armor",
-       "spell4_id": 24776,
-       "first_ms": 4000,
-       "every_ms": 15000,
+       "name": "Double Strike",
+       "spell4_id": 49350,
+       "first_ms": 2000,
+       "every_ms": 12000,
        "jitter_ms": 1000,
        "target": "target",
-       "basis": "derived (spell, cooldown 15 s) / guess (first cast); cooldown 15000 ms of Spell4 24776",
+       "basis": "reference (spell, opener) / guess (cadence); a retail screenshot shows it as his first cast; cooldown 7 s (Spell4 49350), 12 s keeps room for the casts",
        "provenance": "guess"
       },
       {
-       "name": "Crushing Blow",
-       "spell4_id": 24775,
-       "first_ms": 9000,
-       "every_ms": 30000,
-       "jitter_ms": 2000,
-       "target": "target",
-       "basis": "derived (spell, cooldown 30 s) / guess (first cast); cooldown 30000 ms of Spell4 24775",
-       "provenance": "guess"
-      },
-      {
-       "name": "Bash",
-       "spell4_id": 24778,
-       "first_ms": 16000,
-       "every_ms": 30000,
-       "jitter_ms": 2000,
-       "target": "target",
-       "basis": "derived (spell, cooldown 30 s) / guess (first cast); cooldown 30000 ms of Spell4 24778",
-       "provenance": "guess"
-      },
-      {
-       "name": "Grab",
-       "spell4_id": 24777,
+       "name": "Onslaught",
+       "spell4_id": 35727,
        "first_ms": 6000,
-       "every_ms": 30000,
+       "every_ms": 16000,
        "jitter_ms": 2000,
-       "target": "farthest",
-       "phases": [
-        2
-       ],
-       "basis": "derived (spell, cooldown 30 s, range 30) / guess (first cast, target); pulls the player furthest away (within 40 m) to him",
+       "target": "target",
+       "basis": "reference (spell) / guess (cadence); Spell4 35727 has no cooldown; 16 s is a guess",
        "provenance": "guess"
       },
       {
-       "name": "Sweeping Strike",
-       "spell4_id": 25713,
-       "first_ms": 12000,
-       "every_ms": 25000,
+       "name": "Hack and Slash",
+       "spell4_id": 34131,
+       "first_ms": 11000,
+       "every_ms": 16000,
        "jitter_ms": 2000,
        "target": "target",
-       "phases": [
-        2
-       ],
-       "basis": "derived (spell) / guess (cadence); Spell4 25713 has no cooldown; 25 s is a guess",
+       "basis": "reference (spell) / guess (cadence); Spell4 34131 has no cooldown; 16 s is a guess",
+       "provenance": "guess"
+      },
+      {
+       "name": "Overpower",
+       "spell4_id": 49410,
+       "first_ms": 15000,
+       "every_ms": 20000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "basis": "reference (spell) / guess (cadence); Spell4 49410 has no cooldown; 20 s is a guess",
        "provenance": "guess"
       }
      ],
@@ -1460,133 +2284,72 @@
    "basis": "Creature2 23513 'Hive Queen - Standard - W1319 Shiphand' (difficulty 5, race 203 = the Skug Queen model, archetype 31), objective 257; the veteran row 69078",
    "abilities": [
     {
-     "name": "Belly Flop",
-     "spell4_id": 24543,
-     "basis": "Spell4 24543 \"[Brawler] Skug Queen - PBAE Melee\" D4-7: damage x1.5, cooldown 20 s",
-     "provenance": "guess"
+     "name": "Creeping Poison",
+     "spell4_id": 53868,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/20204. Spell4 53868: instant, range 30, damage over time x0.209 per 2 s for 10 s",
+     "provenance": "reference"
     },
     {
-     "name": "Toxic Spew",
-     "spell4_id": 24544,
-     "basis": "Spell4 24544 \"[Brawler] Skug Queen - Cone Damage\" D4-7: 3 s cast, damage x3.0, cooldown 30 s",
-     "provenance": "guess"
+     "name": "Sticky Spit",
+     "spell4_id": 53425,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/20204. Spell4 53425: 2.7 s cast, rectangle telegraph shape 7 [5, 20, 18.5], damage x3.465",
+     "provenance": "reference"
     },
     {
-     "name": "Toxic Sludge",
-     "spell4_id": 24545,
-     "basis": "Spell4 24545 \"[Brawler] Skug Queen - Stacking DOT Cone\" D4-7: 3 s cast, damage x0.75 per 2 s for 4 s, cooldown 45 s",
-     "provenance": "guess"
-    },
-    {
-     "name": "Royal Flop",
-     "spell4_id": 24551,
-     "basis": "Spell4 24551 \"[Brawler] Skug Queen - PBAE Knockback\" D4-7: damage x1.75, knockback 5-10 m, cc 4 s, cooldown 40 s",
-     "provenance": "guess"
+     "name": "Royal Offense",
+     "spell4_id": 53424,
+     "basis": "Jabbithole retail combat captures (casts seen on the creature): https://datacube.nexus/#/creatures/20204 and https://datacube.nexus/#/creatures/4440 (Datacube spell 6922). Spell4 53424 \"Skug Queen (Base - DPS) - Royal Offense\": 4.4 s cast, a 90 degree cone telegraph 3 to 15 m (TelegraphDamage 7534, shape 4 [3, 15, 90]), damage x1.208 and x2.678 and the Creeping Poison damage over time (53868)",
+     "provenance": "reference"
     }
    ],
    "script": {
-    "basis": "derived (spells, adds) / guess (which kit, thresholds, cadence); No Spell4 row names the Hive Queen. Her model is the Skug Queen and the old Skug Queen kit that matches a difficulty 5 boss is \"[Brawler] Skug Queen\" (D4-7): that she used it is a guess. The adds are derived: the mine's Hive Pods grow into Infected Miners (Spell4 30225 \"Growing - Hive Pods - Scale - W1319 - Cast\" summons Creature2 23500), so each phase after the first calls three more",
+    "basis": "reference (spells) / guess (cadence); No Spell4 row names the Hive Queen, but the retail captures do: https://datacube.nexus/#/creatures/20204 and https://datacube.nexus/#/creatures/4440 list Creeping Poison, Sticky Spit and Royal Offense on her (level 14, 10489 health). Sticky Spit and Royal Offense are \"Skug Queen (Base - DPS)\" rows, her model. She calls no adds (retail, a community tester), so there is one phase",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": true,
-     "on_reset": [
-      {
-       "despawn": "adds"
+     "tuning": {
+      "normal": {
+       "health": 10489
       }
-     ],
-     "on_death": [
-      {
-       "despawn": "adds"
-      }
-     ],
+     },
+     "tuning_basis": "reference: the retail captures (https://datacube.nexus/#/creatures/20204) saw her at level 14 with 10489 health; the creature formula gives 15528. The veteran row has no capture",
      "phases": [
       {
        "id": 1,
        "health_below": 100,
-       "basis": "melee phase: Belly Flop and Toxic Spew",
-       "provenance": "guess"
-      },
-      {
-       "id": 2,
-       "health_below": 66,
-       "basis": "thirds are a guess; three Infected Miners (Spell4 30225) and Toxic Sludge join",
-       "on_enter": [
-        {
-         "spawn": 23500,
-         "count": 3,
-         "radius": 8.0,
-         "tag": "adds",
-         "attack": true,
-         "faction": 513,
-         "level": 14
-        }
-       ],
-       "provenance": "guess"
-      },
-      {
-       "id": 3,
-       "health_below": 33,
-       "basis": "three more Infected Miners and Royal Flop join",
-       "on_enter": [
-        {
-         "spawn": 23500,
-         "count": 3,
-         "radius": 8.0,
-         "tag": "adds",
-         "attack": true,
-         "faction": 513,
-         "level": 14
-        }
-       ],
+       "basis": "Creeping Poison, Sticky Spit and Royal Offense from the pull; no adds (retail, a community tester)",
        "provenance": "guess"
       }
      ],
      "abilities": [
       {
-       "name": "Belly Flop",
-       "spell4_id": 24543,
-       "first_ms": 8000,
+       "name": "Creeping Poison",
+       "spell4_id": 53868,
+       "first_ms": 4000,
+       "every_ms": 14000,
+       "jitter_ms": 2000,
+       "target": "random_player",
+       "basis": "reference (spell) / guess (cadence, target); Spell4 53868 reaches 30 m; a 10 s poison every 14 s, on any player, is a guess",
+       "provenance": "guess"
+      },
+      {
+       "name": "Sticky Spit",
+       "spell4_id": 53425,
+       "first_ms": 9000,
+       "every_ms": 15000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "basis": "reference (spell) / guess (cadence); Spell4 53425 has no cooldown; 15 s is a guess",
+       "provenance": "guess"
+      },
+      {
+       "name": "Royal Offense",
+       "spell4_id": 53424,
+       "first_ms": 14000,
        "every_ms": 20000,
        "jitter_ms": 2000,
        "target": "target",
-       "basis": "derived (spell, cooldown 20 s) / guess (first cast); cooldown 20000 ms of Spell4 24543",
-       "provenance": "guess"
-      },
-      {
-       "name": "Toxic Spew",
-       "spell4_id": 24544,
-       "first_ms": 14000,
-       "every_ms": 30000,
-       "jitter_ms": 3000,
-       "target": "target",
-       "basis": "derived (spell, cooldown 30 s) / guess (first cast); cooldown 30000 ms of Spell4 24544",
-       "provenance": "guess"
-      },
-      {
-       "name": "Toxic Sludge",
-       "spell4_id": 24545,
-       "first_ms": 10000,
-       "every_ms": 45000,
-       "jitter_ms": 3000,
-       "target": "target",
-       "phases": [
-        2,
-        3
-       ],
-       "basis": "derived (spell, cooldown 45 s) / guess (first cast); cooldown 45000 ms of Spell4 24545",
-       "provenance": "guess"
-      },
-      {
-       "name": "Royal Flop",
-       "spell4_id": 24551,
-       "first_ms": 12000,
-       "every_ms": 40000,
-       "jitter_ms": 3000,
-       "target": "self",
-       "phases": [
-        3
-       ],
-       "basis": "derived (spell, cooldown 40 s) / guess (first cast); cooldown 40000 ms of Spell4 24551",
+       "basis": "reference (spell) / guess (cadence); Spell4 53424 has no cooldown (4.4 s cast, a cone in front of her); every 20 s, at her target, is a guess",
        "provenance": "guess"
       }
      ]
@@ -1600,18 +2363,19 @@
   "event_id": 108,
   "basis": "Designed rooms (expedition_definitions.py): see public_event_definitions.json phase_on",
   "counts": {
-   "0": 5,
-   "1": 13,
-   "2": 11,
+   "0": 7,
+   "1": 17,
+   "2": 85,
    "3": 9,
-   "4": 30,
    "5": 1,
-   "6": 2
+   "6": 3,
+   "7": 1,
+   "8": 1
   }
  },
  "notes": [
   "Open-world doors: four Creature2 'Transport to Steady Traveler' portals (entity type 14) stand in the static spawn data of Algoroc (Exile) and Auroria (Dominion), InstancePortal 29 and 15, levels 12-16; the expedition is also entered through the group finder, !instance enter 1319 or the admin portal.",
-  "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16) but no capture places them in the map: players leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
+  "Exit portals exist as Creature2 rows (23596 'Return to Nexus', 23611 'Taxi to Deradune', 36660 'Taxi to Algoroc', InstancePortal 16); no capture places them, 36660 (named 'Return to Nexus' in the client) stands as the shuttle's ladder at the end (phase 6, place measured in the client). Players can also leave with the group finder's Leave button (ClientMatchingMatchLeave), !instance leave or the end of the match.",
   "Encounter scripts (script blocks of the encounters): tools/research/expedition_encounters.py."
  ],
  "sources": [

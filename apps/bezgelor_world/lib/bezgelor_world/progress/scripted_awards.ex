@@ -42,6 +42,11 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   type 12, `value` 6, zone 1414), with or without the challenge running
   (`for_touch/1`, `BezgelorWorld.Scripts.EverstarFlitterfly`).
 
+  Outpost M-13 (the expedition, world 1319): achievement 1937 ("Bug Hunt: Save Outpost M-13 from alien
+  parasites", type 12, zone 1582, the title "The Bug Hunter") is awarded when the Hive Queen (Creature2 23513,
+  69078 on veteran), the run's last boss, dies: the hive is what the achievement's "alien parasites" are.
+  Nothing here awarded it before (a community tester's run).
+
   Thayd, Crooked Corners: "The Big Cheese" (4245, type 12, zone 122, "You found the hidden shrine in
   Thayd and kneeled before it") is advanced by the AchievementAdvance effect of Spell4 55422 ("Cheesy
   Goodness - Thayd - Flavor Buff - DWS"), and no table says what casts that spell. The achievement's
@@ -65,7 +70,10 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
     {:kill, 12_526} => [1296],
     {:quest_complete, 3487} => [1296],
     {:quest_accepted, 3963} => [1296],
-    {:kill, 31_792} => [1730]
+    {:kill, 31_792} => [1730],
+    # Outpost M-13: the Hive Queen (23513, 69078 on veteran) ends the run
+    {:kill, 23_513} => [1937],
+    {:kill, 69_078} => [1937]
   }
 
   # {world id, creature id} => achievements a Scientist's scan of that unit awards

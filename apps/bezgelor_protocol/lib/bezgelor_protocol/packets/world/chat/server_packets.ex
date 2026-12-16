@@ -101,7 +101,7 @@ defmodule BezgelorProtocol.Packets.World.Chat.ServerPackets do
         |> PacketWriter.write_uint64(p.chat_id)
         |> PacketWriter.write_uint32(length(p.members))
 
-      w = Enum.reduce(p.members, w, fn {name, _}, w -> PacketWriter.write_wide_string(w, name) end)
+      w = Enum.reduce(p.members, w, fn {name, _}, w -> PacketWriter.write_character_name(w, name) end)
       w = Enum.reduce(p.members, w, fn {_, flags}, w -> PacketWriter.write_uint32(w, flags) end)
       {:ok, PacketWriter.write_bits(w, if(p.more, do: 1, else: 0), 1)}
     end
@@ -121,8 +121,8 @@ defmodule BezgelorProtocol.Packets.World.Chat.ServerPackets do
        w
        |> PacketWriter.write_bits(p.channel_id, 14)
        |> PacketWriter.write_uint64(p.chat_id)
-       |> PacketWriter.write_wide_string(p.actor)
-       |> PacketWriter.write_wide_string(p.acted_on)
+       |> PacketWriter.write_character_name(p.actor)
+       |> PacketWriter.write_character_name(p.acted_on)
        |> PacketWriter.write_bits(p.action, 4)}
     end
   end
@@ -176,7 +176,7 @@ defmodule BezgelorProtocol.Packets.World.Chat.ServerPackets do
     def write(p, w) do
       {:ok,
        w
-       |> PacketWriter.write_wide_string(p.recipient)
+       |> PacketWriter.write_character_name(p.recipient)
        |> PacketWriter.write_bits(if(p.account_whisper, do: 1, else: 0), 1)
        |> PacketWriter.write_uint16(p.chat_message_id)}
     end

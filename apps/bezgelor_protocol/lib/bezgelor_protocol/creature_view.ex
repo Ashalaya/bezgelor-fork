@@ -133,11 +133,14 @@ defmodule BezgelorProtocol.CreatureView do
         true -> []
       end
 
-    # Not for a corpse: death clears a unit's effects for those who watched.
+    # Not for a corpse: death clears a unit's effects for those who watched. Nor in a fight for a unit whose effects are its
+    # look before one (`CreatureVisualEffects.until_combat?/1`).
+    creature_id = Map.get(creature_state.entity, :creature_id)
+
     effects =
-      if ai.state == :dead,
+      if ai.state == :dead or (ai.state == :combat and BezgelorData.CreatureVisualEffects.until_combat?(creature_id)),
         do: [],
-        else: visual_effects_packet(create.guid, Map.get(creature_state.entity, :creature_id))
+        else: visual_effects_packet(create.guid, creature_id)
 
     [create_packet | flags ++ effects ++ movement]
   end
@@ -191,21 +194,9 @@ defmodule BezgelorProtocol.CreatureView do
     # (A unit the zone hid from this player, a quest object they used up, stays out.)
     hidden = session_data[:hidden_creatures] || MapSet.new()
 
-    # The zone works out the difference: only the newcomers' states come back.
+    # The zone returns only newcomers visible to this player.
     {entering, leaving} =
-      view_diff(
-        zone(session_data, world_id),
-        position,
-        known,
-        hidden,
-        session_data[:entity_guid]
-      )
-
-    # (A unit spawned for another player alone stays out too, `shown_to?/2`.)
-    entering =
-      Enum.filter(entering, fn {_guid, creature} ->
-        shown_to?(creature, session_data[:entity_guid])
-      end)
+      view_diff(zone(session_data, world_id), position, known, hidden, session_data[:entity_guid])
 
     Enum.each(entering, fn {guid, creature} ->
       CreatureViewers.add(guid, self())
@@ -257,8 +248,8 @@ defmodule BezgelorProtocol.CreatureView do
   end
 
   # With the zone gone there is nothing in view: every known creature leaves it.
-  defp view_diff(zone, position, known, hidden, rider) do
-    CreatureManager.view_diff(zone, position, @view_range, @forget_range, known, hidden, rider)
+  defp view_diff(zone, position, known, hidden, viewer) do
+    CreatureManager.view_diff(zone, position, @view_range, @forget_range, known, hidden, viewer)
   catch
     :exit, reason ->
       Logger.warning("CreatureManager unavailable for view sync: #{inspect(reason)}")
@@ -320,21 +311,41 @@ defmodule BezgelorProtocol.CreatureView do
     end
   end
 
-  # A creature's lasting visual effects, right after it is created (BezgelorData.CreatureVisualEffects).
-  defp visual_effects_packet(guid, creature_id) do
+  @doc """
+  A creature's lasting visual effects (BezgelorData.CreatureVisualEffects) as a ServerSpellVisualListAdd, `[]` when it has none:
+  sent right after its create.
+  """
+  @spec visual_effects_packet(non_neg_integer(), non_neg_integer() | nil) :: [{atom(), binary()}]
+  def visual_effects_packet(guid, creature_id) do
     case BezgelorData.CreatureVisualEffects.get(creature_id) do
       [] ->
         []
 
       ids ->
-        # The handle is the same for the same unit and effect, so it can be named again later.
         effects =
           for id <- ids,
-              do: %{effect_id: :erlang.phash2({guid, id}, 0x7FFFFFFF), unit_id: guid, visual_effect_id: id}
+              do: %{effect_id: visual_effect_handle(guid, id), unit_id: guid, visual_effect_id: id}
 
         packet = %BezgelorProtocol.Packets.World.ServerSpellVisualListAdd{effects: effects}
         {:ok, writer} = BezgelorProtocol.Packets.World.ServerSpellVisualListAdd.write(packet, PacketWriter.new())
         [{:server_spell_visual_list_add, PacketWriter.to_binary(writer)}]
     end
   end
+
+  @doc "The same effects taken off again (ServerSpellVisualEffectRemoveList), `[]` when it has none."
+  @spec visual_effects_remove_packet(non_neg_integer(), non_neg_integer() | nil) :: [{atom(), binary()}]
+  def visual_effects_remove_packet(guid, creature_id) do
+    case BezgelorData.CreatureVisualEffects.get(creature_id) do
+      [] ->
+        []
+
+      ids ->
+        packet = %BezgelorProtocol.Packets.World.ServerSpellVisualEffectRemoveList{effect_ids: for(id <- ids, do: visual_effect_handle(guid, id))}
+        {:ok, writer} = BezgelorProtocol.Packets.World.ServerSpellVisualEffectRemoveList.write(packet, PacketWriter.new())
+        [{:server_spell_visual_effect_remove_list, PacketWriter.to_binary(writer)}]
+    end
+  end
+
+  # The handle is the same for the same unit and effect, so it can be named again later.
+  defp visual_effect_handle(guid, visual_effect_id), do: :erlang.phash2({guid, visual_effect_id}, 0x7FFFFFFF)
 end

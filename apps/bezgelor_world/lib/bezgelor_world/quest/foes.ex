@@ -37,6 +37,10 @@ defmodule BezgelorWorld.Quest.Foes do
   # Faction2 "Hates Player" (parent 164 NPC).
   @turned_faction 218
 
+  @doc "The QuestObjectiveTypes of a kill: KillCreature, KillTargetGroups, kill named, KillTargetGroup, KillCreature2."
+  @spec kill_types() :: [non_neg_integer()]
+  def kill_types, do: @kill_types
+
   @doc "The faction a quest foe turns to: Faction2 218 \"Hates Player\"."
   @spec turned_faction() :: non_neg_integer()
   def turned_faction, do: @turned_faction

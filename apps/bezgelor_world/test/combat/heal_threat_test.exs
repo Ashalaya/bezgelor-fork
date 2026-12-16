@@ -82,6 +82,18 @@ defmodule BezgelorWorld.Combat.HealThreatTest do
       assert cs.creatures[1].ai.threat_table[@tank] == 500
     end
 
+    test "primary and bonus heal threat round separately with or without the fighter index" do
+      cs = zone([creature(1, :combat, %{@tank => 1}), creature(2, :combat, %{@tank => 2})])
+
+      for active <- [nil, %{1 => true, 2 => true}] do
+        {first, added, 4} = HealThreat.distribute(%{cs | active: active}, @healer, @tank, 5)
+        assert length(added) == 2
+        {second, [], 2} = HealThreat.distribute(first, @healer, @tank, 3)
+
+        for guid <- [1, 2], do: assert(second.creatures[guid].ai.threat_table[@healer] == 3)
+      end
+    end
+
     test "adds to a healer already on the list, and reports only new listings" do
       cs = zone([creature(1, :combat, %{@tank => 500, @healer => 40})])
       {cs, added, total} = HealThreat.distribute(cs, @healer, @tank, 100)
@@ -157,8 +169,14 @@ defmodule BezgelorWorld.Combat.HealThreatTest do
       before2 = creature(ctx.zone, c2).ai.threat_table[player]
 
       cast(ctx.zone, player, {:spell4, @phantasmal_armor})
-      eventually(fn -> zone_state(ctx.zone).player_info[player].absorb != nil end, 3_000, "no absorb")
-      absorb = zone_state(ctx.zone).player_info[player].absorb.amount
+
+      eventually(
+        fn -> match?(%{absorb: n} when n > 0, Instance.spell_state(ctx.zone, player)) end,
+        3_000,
+        "no absorb"
+      )
+
+      %{absorb: absorb} = Instance.spell_state(ctx.zone, player)
 
       gain1 = creature(ctx.zone, c1).ai.threat_table[player] - before1
       gain2 = creature(ctx.zone, c2).ai.threat_table[player] - before2

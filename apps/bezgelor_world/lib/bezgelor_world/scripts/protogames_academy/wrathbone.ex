@@ -6,8 +6,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
 
     * **Ground and Pound** (a 30 s channel; veteran 15 s): the module opens its interrupt armor (2, veteran 5; Spell4
       81837) for the channel only; an interrupt that gets through stops it.
-    * **Magma Rock**: the circle falls on a player (a hazard unit); where it landed it throws eight Magma Shards
-      (68095 units that fly outward and cast circles: `Scripts.ProtogamesAcademy.Shrapnel`). Challenge 4487.
+    * **Magma Rock**: he throws it himself (a 5 s wind-up) at a unit in front of him on the way to a player, at most
+      8 m away; where it lands it shatters into eight Magma Shards with their circles at once (68095 units that fly
+      outward: `Scripts.ProtogamesAcademy.Shrapnel`). Challenge 4487.
     * **Transitions** (66%: Elemental Swarm; 33%: Meteor Storm, veteran Elemental Storm): the phases' `on_enter` actions
       shield him and cast; "Wrathbone will now jump to the middle of the combat space" (patch 2015-09-29): he runs
       to where he spawned (the middle of the arena). The Flamelings of the swarm
@@ -21,10 +22,16 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
   use BezgelorWorld.Script.Encounter
 
   alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel
 
   @gp [76_742, 82_381]
-  @rock_ms 5_400
-  @shard_ms 6_500
+  # the rock lands when the 5 s cast of Magma Rock (76999) on its unit ends (77000 -> 77003 at once), and shatters
+  # there and then: the shards come with their circles at the impact (a tester on retail footage, 2026-12-10)
+  @rock_ms 5_000
+  @rock_cast 76_999
+  # how far in front of him the rock lands at most (guess: a tester on retail footage, 2026-12-10: in front of him)
+  @throw_m 8.0
+  @shard_ms 10_500
   @bomb 68_079
   @bomb_faction 1322
 
@@ -48,12 +55,15 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
 
   def on_timer({:shards, {x, y, z}}, _data, ctx) do
     cfg = args(ctx).extra["shards"]
-    level = (Context.owner(ctx) || %{})[:level]
-    opts = [tag: "shards", count: 1, faction: 682] ++ if(level, do: [level: level], else: [])
+    owner = Context.owner(ctx) || %{}
+    level = owner[:level]
+    # on his side: with faction 682 the shards' circles hurt him too (2026-12-09)
+    opts = [tag: "shards", count: 1, faction: owner[:faction] || 682] ++ if(level, do: [level: level], else: [])
 
+    # each shard faces away from the landing point: it flies along that facing (`Shrapnel`)
     for n <- 0..(cfg["count"] - 1) do
       a = 2 * :math.pi() * n / cfg["count"]
-      {:spawn, cfg["creature"], {x + 2.0 * :math.cos(a), y, z + 2.0 * :math.sin(a)}, opts}
+      {:spawn, cfg["creature"], {x + 2.0 * :math.cos(a), y, z + 2.0 * :math.sin(a)}, opts ++ [yaw: Shrapnel.yaw_for(a)]}
     end ++ [{:timer, :shards_gone, @shard_ms}]
   end
 
@@ -126,8 +136,21 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
     end
   end
 
-  # Where each rock lands, the shards follow.
+  # Where each rock lands, the shards follow. He throws it himself (Magma Rock 76999, his 5 s wind-up: he takes the
+  # rock, swings it up and slams it down) at the rock's unit, which stands in front of him on the way to the player the
+  # ability chose: its circle (TelegraphDamage 14202, placed on the cast's target) and the landing (77000 -> 77003 on
+  # the primary target) come there (derived: Spell4Effects of 76999 and 77000; a tester on retail footage,
+  # 2026-12-10: the rock lands in front of him, and on impact it shatters into shards with their circles at once).
+  # During Ground and Pound's channel the unit casts it, as before, so the channel is not broken.
   defp rock(ctx, result) do
+    me = Context.owner(ctx) || %{}
+    throw? = not state(ctx).gp and match?({_, _, _}, me[:position])
+
+    result =
+      if throw?,
+        do: map_actions(result, &throw_action(&1, me.position)),
+        else: result
+
     landings = for {:spawn, _creature, {_, _, _} = position, _opts} <- actions_of(result), do: position
 
     if landings == [] do
@@ -136,6 +159,25 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
       Encounter.chain(result, ctx, fn _ctx -> for(position <- landings, do: {:timer, {:shards, position}, @rock_ms}) end)
     end
   end
+
+  # The rock's unit in front of him toward the player (at most @throw_m away), and the throw his own cast at it.
+  defp throw_action({:spawn, creature, {_, _, _} = at, opts}, from), do: {:spawn, creature, in_front(from, at), opts}
+
+  defp throw_action({:cast, {:spawned, tag}, @rock_cast, {:spawned, tag}}, _from),
+    do: {:cast, :self, @rock_cast, {:spawned, tag}}
+
+  defp throw_action(action, _from), do: action
+
+  @doc "Where the rock lands: from `from` toward `at`, at most `@throw_m` (8 m) away (the player's own place when nearer)."
+  def in_front({fx, fy, fz}, {tx, _ty, tz} = at) do
+    {dx, dz} = {tx - fx, tz - fz}
+    d = :math.sqrt(dx * dx + dz * dz)
+    if d <= @throw_m, do: at, else: {fx + dx / d * @throw_m, fy, fz + dz / d * @throw_m}
+  end
+
+  defp map_actions({actions, state}, fun) when is_list(actions), do: {Enum.map(actions, fun), state}
+  defp map_actions(actions, fun) when is_list(actions), do: Enum.map(actions, fun)
+  defp map_actions(other, _fun), do: other
 
   defp destruction(ctx, result) do
     cfg = args(ctx).extra["burn_down"]

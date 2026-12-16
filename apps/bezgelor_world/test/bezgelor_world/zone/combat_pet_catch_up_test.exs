@@ -5,7 +5,6 @@ defmodule BezgelorWorld.Zone.CombatPetCatchUpTest do
   than `combat_pet_catch_up_distance` (40 m) from its owner is placed at its place beside the owner
   on the next pet tick. A pet in combat does not jump, nor does a pet that holds a spot (a stay
   stance, a marker).
-  Switch: `config :bezgelor_world, combat_pet_catch_up: false` leaves the walk alone.
   """
   use ExUnit.Case, async: false
 
@@ -139,22 +138,5 @@ defmodule BezgelorWorld.Zone.CombatPetCatchUpTest do
 
     assert Enum.any?(Map.values(pets(state)), &(&1.attack == foe))
     refute distance(pet_position(state, now), @owner_far) <= 5.0
-  end
-
-  test "the switch off (combat_pet_catch_up: false) leaves the walk alone" do
-    old = Application.get_env(:bezgelor_world, :combat_pet_catch_up)
-    Application.put_env(:bezgelor_world, :combat_pet_catch_up, false)
-
-    try do
-      now = System.monotonic_time(:millisecond)
-      state = state() |> move_owner(@owner_far)
-      {state, _casts} = Pets.tick(state, now)
-
-      refute distance(pet_position(state, now), @owner_far) <= 5.0
-    after
-      if old == nil,
-        do: Application.delete_env(:bezgelor_world, :combat_pet_catch_up),
-        else: Application.put_env(:bezgelor_world, :combat_pet_catch_up, old)
-    end
   end
 end

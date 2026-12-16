@@ -357,10 +357,20 @@ defmodule BezgelorWorld.Quest.QuestCommandTest do
     assert [{0, 1000}] = for({@quest, i, c} <- objective_updates(packets), do: {i, c})
     assert %{state: 1, objectives: [1000, 0]} = stored(@quest)
 
-    # Step 0 again changes nothing; a step past the last is refused.
-    assert {:stepped, @quest, 0} = cmd(zone, guid, {:step, @quest, 0})
+    # Step 1 again changes nothing; a step past the last is refused and changes nothing either.
+    assert {:stepped, @quest, 1} = cmd(zone, guid, {:step, @quest, 1})
+    assert [] = state_changes(flush())
     assert %{state: 1, objectives: [1000, 0]} = stored(@quest)
     assert {:no_step, @quest, 7} = cmd(zone, guid, {:step, @quest, 7})
+    assert %{state: 1, objectives: [1000, 0]} = stored(@quest)
+    flush()
+
+    # Step 0 on a quest past it puts it back at step 0: the client is told the quest was dropped and
+    # given again, so it no longer holds step 0 as done (a unit tied to an open step offers itself only
+    # then: the Mark IX Rocket Bike of "Storm the Gates" 4670, Creature2 questAnimStateId).
+    assert {:stepped, @quest, 0} = cmd(zone, guid, {:step, @quest, 0})
+    assert [{@quest, 6}, {@quest, 1}] = state_changes(flush())
+    assert %{state: 1, objectives: [0, 0]} = stored(@quest)
   end
 
   test "finish on a quest still in progress fills the objectives first", %{zone: zone, guid: guid} do

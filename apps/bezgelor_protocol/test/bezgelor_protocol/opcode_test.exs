@@ -103,6 +103,15 @@ defmodule BezgelorProtocol.OpcodeTest do
     assert Opcode.canonical(:server081c) == :server_spline_remove
   end
 
+  test "names read from the client's own handlers" do
+    assert Opcode.from_integer(0x0110) == {:ok, :server_unit_generic_error}
+    assert Opcode.name(0x0110) == "ServerUnitGenericError"
+    assert Opcode.from_integer(0x043A) == {:ok, :server_group_mentor_left_aoi}
+    assert Opcode.name(0x043A) == "ServerGroupMentorLeftAOI"
+    assert Opcode.from_integer(0x0897) == {:ok, :server_unit_evaded}
+    assert Opcode.name(0x0897) == "ServerUnitEvaded"
+  end
+
   describe "names NexusForever gave later" do
     # Numbers we named first, or whose earlier NexusForever name our code uses, keep our atom;
     # NexusForever's current name resolves to the same number.

@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
   The hoverboard jump pads (the ramps of the hoverboard courses): each casts the
   jump spell of its apex on a rider who crosses it, and the cast's ServerSpellGo
   carries the ForcedMove row, which the rider's own client turns into the jump
-  (docs/research/2026-10-13-leap-landing.md). Behind `:jump_pads`.
+  (docs/research/2026-10-13-leap-landing.md).
   """
   use ExUnit.Case, async: false
 
@@ -68,7 +68,7 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
     end
   end
 
-  test "the :jump_pads switch leaves the jump pads out and keeps the speed pads" do
+  test "the jump pads are indexed with the speed pads" do
     creature = fn guid, id ->
       {guid, %{entity: %{guid: guid, creature_id: id, position: {0.0, 0.0, 0.0}}}}
     end
@@ -81,26 +81,13 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
     ids = fn -> creatures |> SpeedPads.index() |> Enum.map(& &1.creature_id) |> Enum.sort() end
 
     assert ids.() == [71_695, 71_786]
-
-    Application.put_env(:bezgelor_world, :jump_pads, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :jump_pads) end)
-
-    assert ids.() == [71_695]
   end
 
   # Trampolines that are not the hoverboard pads' own: the Celestion waterspouts' (36349 on a
   # telegraph target, 38247), the Grimvault jump pad and launch platform (41115, 41143, 41861,
   # 41076: the primary target, cast by a unit), and the Heat Vent's self-knockup (45372, 69482 on
   # the caster). Before the fix their kind 11 row was dropped, so the player never jumped.
-  # Sets `:trampoline_jumps_for_all` for one test and puts the configured value back afterwards.
-  defp set_trampoline_switch(value) do
-    previous = Application.get_env(:bezgelor_world, :trampoline_jumps_for_all)
-    Application.put_env(:bezgelor_world, :trampoline_jumps_for_all, value)
-    on_exit(fn -> Application.put_env(:bezgelor_world, :trampoline_jumps_for_all, previous) end)
-  end
-
-  test "with the switch on, a non-hostile unit's kind 11 row reaches the player it lifts" do
-    set_trampoline_switch(true)
+  test "a non-hostile unit's kind 11 row reaches the player it lifts" do
     rider = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
     unit = %{guid: 9, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :creature}
 
@@ -152,8 +139,7 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
     }
   end
 
-  test "a hostile creature's kind 11 row with damage does not lift the player (switch on)" do
-    set_trampoline_switch(true)
+  test "a hostile creature's kind 11 row with damage does not lift the player" do
     rider = faction_rider(167)
     hostile = creature_caster(170, 58_607)
     assert BezgelorWorld.Faction.units_hostile?(hostile, rider)
@@ -167,8 +153,7 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
              SupportEffects.apply(3, effect, 1, target, 0, %{id: 58_607}, hostile, [], acc)
   end
 
-  test "a hostile creature's kind 11 row without damage lifts the player (switch on)" do
-    set_trampoline_switch(true)
+  test "a hostile creature's kind 11 row without damage lifts the player" do
     rider = faction_rider(167)
     hostile = creature_caster(170, 58_694)
     assert BezgelorWorld.Faction.units_hostile?(hostile, rider)
@@ -182,8 +167,7 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
              SupportEffects.apply(3, effect, 1, target, 0, %{id: 58_694}, hostile, [], acc)
   end
 
-  test "Shroom Jump (40649) lifts a player of either faction (switch on)" do
-    set_trampoline_switch(true)
+  test "Shroom Jump (40649) lifts a player of either faction" do
     effect = jump_row(40_649)
     mushroom = creature_caster(170, 40_649)
 
@@ -197,8 +181,7 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
     end
   end
 
-  test "a player's own kind 11 self row does not lift the player (switch on)" do
-    set_trampoline_switch(true)
+  test "a player's own kind 11 self row does not lift the player" do
     rider = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
 
     # Onslaught (47961), a class self row on the caster.
@@ -211,9 +194,7 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
              SupportEffects.apply(3, effect, 1, target, 0, %{id: 47_961}, rider, [], acc)
   end
 
-  test "Shroom Jump (40649) cast by a creature that is not hostile to the player lifts it (switch on)" do
-    set_trampoline_switch(true)
-
+  test "Shroom Jump (40649) cast by a creature that is not hostile to the player lifts it" do
     rider = %{
       guid: 7,
       position: {0.0, 0.0, 0.0},
@@ -245,7 +226,6 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
   # A spell with several kind 11 rows (Divekick - Bounce, 71951, has six) lifts the player once: the
   # first row in effect order.
   test "a spell with several kind 11 rows lists one, the first in effect order" do
-    set_trampoline_switch(true)
     rider = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
     unit = %{guid: 9, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :creature}
 
@@ -268,45 +248,22 @@ defmodule BezgelorWorld.Zone.JumpPadsTest do
   end
 
   # #981: Shroom Jump (Spell4 40649, Celestion) is a bounce mushroom: its kind 11 row (arc 30 m) is on the
-  # primary target, cast by the mushroom on the player who lands on it. It lifts the player with the switch
-  # on, and nothing is listed with it off (the six hoverboard pad spells remain).
-  test "Shroom Jump (40649, #981) lifts the player who lands on it, and only with the switch on" do
+  # primary target, cast by the mushroom on the player who lands on it. It lifts the player.
+  test "Shroom Jump (40649, #981) lifts the player who lands on it" do
     rider = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
     unit = %{guid: 9, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :creature}
     effect = jump_row(40_649)
     assert %{dataBits00: 11} = effect
 
-    set_trampoline_switch(true)
     target = %{unit: rider, flags: 2, effects: []}
     acc = {[target], [], []}
 
     assert {[%{effects: [%{entry: ^effect}]}], [], []} =
              SupportEffects.apply(3, effect, 1, target, 0, %{id: 40_649}, unit, [], acc)
-
-    set_trampoline_switch(false)
-    target = %{unit: rider, flags: 2, effects: []}
-    acc = {[target], [], []}
-
-    assert {[%{effects: []}], [], []} =
-             SupportEffects.apply(3, effect, 1, target, 0, %{id: 40_649}, unit, [], acc)
   end
 
-  test "with the trampoline switch off, only the hoverboard pads' own spells lift a player" do
-    set_trampoline_switch(false)
+  test "the hoverboard pads' own spells, cast on the rider itself, lift the player" do
     rider = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :player}
-    unit = %{guid: 9, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, type: :creature}
-
-    # Trampolines that are not the pads' own, cast by a unit on the rider: nothing is listed.
-    for spell <- [36_349, 38_247, 41_115, 41_143, 41_861, 41_076, 45_372, 69_482] do
-      effect = jump_row(spell)
-      target = %{unit: rider, flags: 2, effects: []}
-      acc = {[target], [], []}
-
-      assert {[%{effects: []}], [], []} =
-               SupportEffects.apply(3, effect, 1, target, 0, %{id: spell}, unit, [], acc)
-    end
-
-    # The hoverboard pads' spell, cast on the rider itself, is still listed.
     spell = 82_554
     effect = jump_row(spell)
     target = %{unit: rider, flags: 1, effects: []}

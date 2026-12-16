@@ -47,6 +47,8 @@ defmodule BezgelorWorld.Zone.RadishPullTest do
         stacks: stacks,
         effect_unique_id: 1,
         caster_guid: guid,
+        # (`Spell.Auras` puts it on every aura it applies)
+        cast_key: {guid, 0},
         expires_at: nil,
         effects: [],
         type: 0

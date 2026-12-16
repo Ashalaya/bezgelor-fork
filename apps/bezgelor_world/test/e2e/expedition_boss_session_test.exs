@@ -6,14 +6,15 @@ defmodule BezgelorWorld.E2E.ExpeditionBossSessionTest do
 
   The client enters the expedition with `!instance enter 1319`, the event's
   first objectives are completed (Captain Milo talked to, the cargo hold
-  reached) so that the hold fills with raiders and their captain (the pirates
-  now have their Creature2 factions and fight), the client targets Rorgh and
-  damages him with `!script damage`: his first phase (Sunder Armor, Crushing
-  Blow, Bash through the spell pipeline: ServerSpellStart with the spell's
-  telegraphs, his lines as NPCYell), his second phase at half health (Grab and
-  Sweeping Strike join), and his death (kill objective 254 of the public
-  event, `encounter.*` game events). The encounter's own events are collected
-  as telemetry.
+  reached, the twelve Novaburn marauders of objective 253 killed) so that
+  Rorgh comes in at the hold's lower exit (the event's phase 7; the pirates
+  have their Creature2 factions and fight), the client targets Rorgh and
+  damages him with `!script damage`: his one phase (Double Strike, Onslaught,
+  Hack and Slash and Overpower through the spell pipeline: ServerSpellStart
+  with the spell's telegraphs, his lines as NPCYell), still his one phase at
+  half health, and his death (kill objective 254 of the public event,
+  `encounter.*` game events). The encounter's own events are collected as
+  telemetry.
   """
   use BezgelorDb.DataCase
 
@@ -145,7 +146,7 @@ defmodule BezgelorWorld.E2E.ExpeditionBossSessionTest do
     state
   end
 
-  test "Rorgh: pulled, his first phase casts, half health opens the second, death completes his objective", ctx do
+  test "Rorgh: comes in after the twelfth marauder, pulled he casts, one phase to the end, death completes his objective", ctx do
     p = player()
     guid = EntityId.player(p.character.id)
     test = self()
@@ -175,11 +176,20 @@ defmodule BezgelorWorld.E2E.ExpeditionBossSessionTest do
     # A sturdy client, so the raiders and the captain don't end the test.
     :ok = Instance.update_entity(key, guid, &%{&1 | health: 100_000_000, max_health: 100_000_000})
 
-    # Captain Milo talked to; the cargo hold reached: the raiders and Rorgh appear (phase 1).
+    # Captain Milo talked to; the cargo hold reached (objective 253 opens); its twelve marauders killed: Rorgh
+    # comes in at the lower exit (the event's phase 7).
     assert eventually(fn -> Instance.scripts(key, :public_events)[108] end)
     client = chat(client, "!event advance 108 1441")
     {:ok, hold} = BezgelorData.get_world_location(33_115)
     :ok = Instance.player_moved(key, guid, {hold.position0 / 1, hold.position1 / 1, hold.position2 / 1}, {0.0, 0.0, 0.0})
+
+    assert eventually(fn ->
+             Enum.any?(Instance.scripts(key, :public_events)[108].objective_states, &(&1.id == 253 and &1.status == :active))
+           end),
+           "objective 253 (the marauders) did not open"
+
+    refute rorgh(key), "Rorgh is there before the twelfth marauder"
+    client = chat(client, "!event advance 108 253 12")
 
     boss = eventually(fn -> rorgh(key) end, 100, 100)
     assert boss, "Rorgh did not appear: #{inspect(Instance.scripts(key, :errors), limit: 3)}"
@@ -199,10 +209,11 @@ defmodule BezgelorWorld.E2E.ExpeditionBossSessionTest do
     {client, start} = TestClient.expect(client, :server_spell_start, 60_000)
     assert byte_size(start) > 20
 
-    # Half health: the second phase.
+    # Half health: still his one phase (the retail captures' kit has no second).
     client = chat(client, "!script damage 50")
-    assert eventually(fn -> encounter_state(key, boss_guid).phase == 2 end), "no phase 2"
-    assert_receive {:encounter_event, :phase, %{name: "\"Ransacker\" Rorgh", phase: 2, from_phase: 1, world_id: @m13}}, 5_000
+    Process.sleep(500)
+    assert encounter_state(key, boss_guid).phase == 1
+    refute_received {:encounter_event, :phase, %{name: "\"Ransacker\" Rorgh"}}
 
     # He dies: the kill objective of the public event is credited and the fight is over.
     client = chat(client, "!script damage 100")

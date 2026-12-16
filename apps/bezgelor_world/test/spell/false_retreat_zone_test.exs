@@ -94,10 +94,6 @@ defmodule BezgelorWorld.Spell.FalseRetreatZoneTest do
 
   test "the first press leaves the marker where it was, the second leaps back and knocks down the foe there",
        %{zone: zone, world_id: w} do
-    previous = Application.get_env(:bezgelor_world, :false_retreat_marker)
-    Application.put_env(:bezgelor_world, :false_retreat_marker, true)
-    on_exit(fn -> Application.put_env(:bezgelor_world, :false_retreat_marker, previous || true) end)
-
     beside = hostile_creature(w, ahead(2.0))
     enter(zone, connection())
     Process.sleep(300)

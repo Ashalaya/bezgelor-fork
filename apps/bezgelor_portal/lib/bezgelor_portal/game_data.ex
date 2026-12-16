@@ -184,30 +184,13 @@ defmodule BezgelorPortal.GameData do
   end
 
   @doc """
-  Get world name by ID. Since we don't have a world table with names,
-  we use known world IDs or fall back to the ID.
+  The name of a world: of the map its zone `zone_id` lies on, or of the world's only map
+  (`BezgelorWorld.BugReport.Context.world_name/2`).
   """
-  @spec world_name(integer() | nil) :: String.t()
-  def world_name(nil), do: "Unknown"
+  @spec world_name(integer() | nil, integer() | nil) :: String.t()
+  def world_name(world_id, zone_id \\ nil)
+  def world_name(nil, _zone_id), do: "Unknown"
 
-  def world_name(world_id) do
-    # Known world IDs from WildStar (mapped from game data analysis)
-    case world_id do
-      22 -> "Eastern Continent"
-      51 -> "Western Continent"
-      426 -> "Arcterra"
-      870 -> "Nexus"
-      990 -> "Star-Comm Basin"
-      1061 -> "Halon Ring"
-      1068 -> "Farside"
-      1181 -> "Blighthaven"
-      1323 -> "The Defile"
-      1333 -> "Northern Wastes"
-      1387 -> "Levian Bay"
-      1421 -> "Housing Skymap"
-      1629 -> "Genetic Archives"
-      3335 -> "Omnicore-1"
-      _ -> "World #{world_id}"
-    end
-  end
+  def world_name(world_id, zone_id),
+    do: BezgelorWorld.BugReport.Context.world_name(world_id, zone_id) || "World #{world_id}"
 end

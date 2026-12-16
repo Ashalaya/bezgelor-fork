@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Items.Openability do
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Crafting.{LootBags, Salvage}
+  alias BezgelorWorld.Crafting.{LootBags, QuestSalvage, Salvage}
   alias BezgelorWorld.Spell.EffectCoverage
 
   # Spell4Effects types that give the player something that stays (the semantic registry's names).
@@ -68,7 +68,7 @@ defmodule BezgelorWorld.Items.Openability do
   end
 
   defp contents_class(id, mechanism, kind) do
-    if LootBags.contents(id),
+    if LootBags.contents(id) || QuestSalvage.contents(id),
       do: %{mechanism: mechanism, kind: kind, openable: true, cause: nil},
       else: %{mechanism: mechanism, kind: kind, openable: false, cause: :no_contents}
   end
@@ -81,7 +81,8 @@ defmodule BezgelorWorld.Items.Openability do
   end
 
   # Supply bags, scrap boxes and carcasses (the client lists them as salvageable) roll the generic designed
-  # materials yield, not their contents: they open, as a roll. The rest need a contents rule.
+  # materials yield, not their contents: they open, as a roll. The rest need a contents rule (a loot bag's, or a
+  # quest's salvage item, `BezgelorWorld.Crafting.QuestSalvage`).
   defp container_class(%{id: id, type_id: type}) do
     if Salvage.rolls_materials?(type),
       do: %{mechanism: :salvage_container, kind: kind_of_type(type), openable: true, cause: nil},

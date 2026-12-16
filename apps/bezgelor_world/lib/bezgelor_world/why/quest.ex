@@ -56,8 +56,7 @@ defmodule BezgelorWorld.Why.Quest do
           found =
             work_order(info) ++
               identity(info, character) ++
-              level(info, snap) ++
-              previous(log, info) ++
+              level_and_previous(log, info, snap) ++
               exclusions(log, info) ++
               prerequisite(info, snap) ++ log_full(log, info)
 
@@ -133,6 +132,18 @@ defmodule BezgelorWorld.Why.Quest do
     need = Info.field(info, :preq_level)
     have = snap.level || Map.get(snap.character, :level) || 1
     if have < need, do: [reason(nil, "needs level #{need} (you are level #{have})")], else: []
+  end
+
+  # Quest2 preq_flags 2: the level or the previous quests suffice (`QuestLog.level_or_previous_quests?/1`).
+  defp level_and_previous(log, info, snap) do
+    level = level(info, snap)
+    previous = previous(log, info)
+
+    cond do
+      not QuestLog.level_or_previous_quests?(info) -> level ++ previous
+      level == [] or previous == [] -> []
+      true -> [reason(nil, Enum.map_join(level, & &1.text) <> ", or " <> Enum.map_join(previous, " and ", & &1.text))]
+    end
   end
 
   defp previous(_log, %Info{prerequisite_quests: []}), do: []

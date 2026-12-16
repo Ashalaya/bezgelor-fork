@@ -39,7 +39,7 @@ defmodule BezgelorWorld.TransportShipsTest do
 
   test "every ship in the table is a clickable portal with a destination in a world that exists" do
     ships = TransportShips.all()
-    assert map_size(ships) == 38
+    assert map_size(ships) == 41
 
     for {creature_id, %{to: to}} <- ships do
       assert PortalPads.clickable_portal?(creature_id), "#{creature_id} is not a clickable portal"
@@ -77,10 +77,14 @@ defmodule BezgelorWorld.TransportShipsTest do
       assert to.world_id == dep_world
       assert {:ok, %{direction: :travel}} = Instances.portal(ret)
 
-      # The departure unit's captured spot; the return lands 3 m from it.
+      # The departure unit's captured spot; the return lands 3 m from it. Arcterra's Exile return is Farside's
+      # Ship to Thayd (44777), which keeps its own entry: Spaceport Horizon, within 200 m of the departure.
       dep = spawn_position(dep_world, ship)
       assert dep, "departure #{ship} has no captured spawn in world #{dep_world}"
-      assert_in_delta distance(pos(to.position), dep), 3.0, 0.05
+
+      if ret == 44_777,
+        do: assert(distance(pos(to.position), dep) <= 200.0),
+        else: assert_in_delta(distance(pos(to.position), dep), 3.0, 0.05)
 
       # The return unit stands within 4 m of the ship's arrival, in the arrival's world.
       %{to: arrival} = TransportShips.get(ship)
@@ -94,12 +98,13 @@ defmodule BezgelorWorld.TransportShipsTest do
   end
 
   # A ship entry is keyed by creature, so a return unit that stands anywhere else becomes a transport
-  # there too (Creature2 13306 is the escape pod of quest 3770 in Tremor Ridge).
+  # there too (Creature2 13306 is the escape pod of quest 3770 in Tremor Ridge). The one exception is 44777,
+  # Farside's Ship to Thayd, which goes to the same spaceport from both places.
   test "a return unit is used for nothing else" do
-    spawns = for {_world, list} <- BezgelorWorld.DesignedSpawns.all(), spawn <- list, do: spawn
+    spawns = for {world, list} <- BezgelorWorld.DesignedSpawns.all(), spawn <- list, do: {world, spawn}
 
     for ret <- return_ids() do
-      uses = Enum.filter(spawns, &(&1.creature_id == ret))
+      uses = for {world, s} <- spawns, s.creature_id == ret, not (ret == 44_777 and world == 1421), do: s
       assert [%{label: "Default way back" <> _}] = uses, "return unit #{ret} stands elsewhere too"
     end
   end
@@ -312,17 +317,35 @@ defmodule BezgelorWorld.TransportShipsTest do
     end)
   end
 
+  defp marker_at(%{position0: x, position1: y, position2: z}), do: {x / 1, y / 1, z / 1}
+
   defp pos({x, y, z}), do: {x, y, z}
   defp pos([x, y, z]), do: {x * 1.0, y * 1.0, z * 1.0}
 
   defp distance({x1, y1, z1}, {x2, y2, z2}),
     do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 
-  test "Farside's ships are still held back: no landing was tested there" do
-    # Farside (Illium's and Thayd's panels).
-    for ship <- [67_492, 67_487] do
-      assert TransportShips.get(ship) == nil
-      assert {:error, :unknown_destination} = Instances.portal(ship)
+  # Farside (#309): Illium's and Thayd's ships land at Virtue's Landing (WorldLocation2 36743) and Walker's
+  # Landing (36742), the markers of the client's older spells for the trips (42161, 44076). Each landing has its
+  # ship home where Jabbithole's users saw it, about 40 m away, whose own activate spell names its capital's
+  # spaceport: Ship to Illium 44779 (Spell4 44079: WorldLocation2 36729) and Ship to Thayd 44777 (44078: 36732).
+  test "Farside's ships go there, and each landing has its ship home to the capital it came from" do
+    for {ship, landing, home, home_to, world, faction} <- [
+          {67_492, 36_743, 44_779, 36_729, 22, 166},
+          {67_487, 36_742, 44_777, 36_732, 51, 167}
+        ] do
+      assert %{to: %{world_id: 1421} = to} = TransportShips.get(ship)
+      assert {:ok, %{direction: :travel}} = Instances.portal(ship)
+      assert {:ok, marker} = BezgelorData.Store.get_world_location(landing)
+      assert distance(to.position, marker_at(marker)) < 0.01
+
+      assert %{to: %{world_id: ^world} = back, faction: ^faction} = TransportShips.get(home)
+      assert {:ok, %{direction: :travel}} = Instances.portal(home)
+      assert {:ok, spaceport} = BezgelorData.Store.get_world_location(home_to)
+      assert distance(back.position, marker_at(spaceport)) < 0.01
+
+      assert [unit] = for(s <- BezgelorWorld.DesignedSpawns.for_world(1421), s.creature_id == home, do: s)
+      assert distance(pos(unit.position), to.position) < 45.0
     end
   end
 

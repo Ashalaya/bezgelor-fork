@@ -84,14 +84,6 @@ defmodule BezgelorWorld.Spell.MentalOverflowTest do
     assert psi(ctx) == 5.0
   end
 
-  test "the switch: mental_overflow_use off keeps the stack and gives nothing", ctx do
-    Application.put_env(:bezgelor_world, :mental_overflow_use, false)
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :mental_overflow_use) end)
-    overflow_once(ctx)
-    press(ctx, @mind_burst, 2)
-    assert {psi(ctx), stacks(ctx)} == {0.0, 1}
-  end
-
   test "without the AMP a full Psi Point bar gains nothing", ctx do
     Instance.change_vital(ctx.zone, ctx.player, @psi_points, 5)
     press(ctx, @telekinetic_strike, 1)

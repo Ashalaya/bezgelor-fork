@@ -4,9 +4,11 @@ defmodule BezgelorWorld.Quest.Quest5853KillCreditTest do
   (drill round 20261105T151429-f28fd9d7). Its objective is 8856 (KillCreature, type 2, data 26095,
   count 3, dynamic: per mille). The objective belongs to quest 5884, which the d01 drill of quest 5853
   did not accept (its own objectives are the talk 8895, the altars 8896 and the sole step 8994). The
-  kill credit itself: each of three kills of the creature adds a third, and the third completes it.
+  kill credit itself: the Soulcore Interrogator is a Grunt (XpMultiplier 0.5), so a kill adds
+  0.5 / (0.27 * 3) = 618 per mille, rounded up (`BezgelorWorld.Quest.KillCredit`), and the second
+  completes it. (Before the weighting each of three kills added a third.)
   """
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
 
   alias BezgelorWorld.Quest.{Info, QuestLog}
   alias BezgelorWorld.Zone.PlayerQuests
@@ -20,7 +22,7 @@ defmodule BezgelorWorld.Quest.Quest5853KillCreditTest do
     refute Enum.any?(info5853.objectives, &(&1.id == 8856))
   end
 
-  test "three kills of 26095 complete its per-mille objective" do
+  test "two kills of 26095, a Grunt, complete its per-mille objective (weighted by rank)" do
     {:ok, quest} = Info.get(5884)
     index = Enum.find_index(quest.objectives, &(&1.id == 8856))
     objective = Enum.at(quest.objectives, index)
@@ -37,6 +39,6 @@ defmodule BezgelorWorld.Quest.Quest5853KillCreditTest do
       end)
       |> elem(0)
 
-    assert progress == [333, 666, 1000]
+    assert progress == [618, 1000, 1000]
   end
 end
