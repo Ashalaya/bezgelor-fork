@@ -3760,6 +3760,24 @@
      ],
      "issue": "#1563",
      "reason": "Only the boss of the Life trial counts toward this step."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex",
+     "match": "@rorgh_objective 254",
+     "ids": [
+      254
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's Rorgh kill (type 8, KillEventObjectiveUnit, event 108): the script reads its success to succeed the optional shard defence (252) unless the shards were lost. Nothing in the data ties the two objectives, so the script names this one by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex",
+     "match": "@kill_objective 253",
+     "ids": [
+      253
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's \"Kill Novaburn Marauders aboard the Steady Traveler\" (type 8, KillEventObjectiveUnit, event 108, count 12): the script starts the marauder thefts and opens the shard defence (252) when this objective becomes active, and ends the thefts when it succeeds. The data does not tie the cargo-hold waves to this objective, so the script names it by id."
     }
    ],
    "next_experiment": "",
@@ -4292,7 +4310,17 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/semantics/objective_differential_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/outpost_m13_shards.ex",
+     "match": "@defend_objective 252",
+     "ids": [
+      252
+     ],
+     "issue": "#242",
+     "reason": "Outpost M-13's optional \"Defend the Accelerite Shards\" (type 12, DefendObjectiveUnit, event 108): the script activates it, counts down the shards still in the hold, fails it when the last shard has left and succeeds it when Rorgh falls. The data names no shard count and no unit the objective counts, so only the script knows which objective tracks the shards."
+    }
+   ],
    "next_experiment": "",
    "columns": {
     "objectId": {
