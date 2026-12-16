@@ -8,11 +8,11 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
 
     * Warrior Atomic Surge, Spell4Base 18578, Spell4 32351 (the report's cast list names
       Rampage 37968). Its Proxy row 84060 casts the DoT 38514 at every foe in its 12 m
-      circle, and 38514's row 82888 is Damage (physical) with a 1000 ms tickTime and a
+      circle, and 38514's row 82888 is Damage (technology) with a 1000 ms tickTime and a
       4000 ms duration: four ticks.
     * Engineer Unsteady Miasma, Spell4Base 25680, Spell4 41484. Its Proxy row 93216 casts
-      the field spell 41491 (3 s), whose row 229624 is Damage (magic) every 1000 ms, flag
-      0x2, no durationTime: three ticks.
+      the field spell 41491 (3 s), whose row 229624 is Damage (technology) every 1000 ms,
+      flag 0x2, no durationTime: three ticks.
     * Esper Telekinetic Storm, Spell4Base 19024, Spell4 32814 (the report tags Telekinetic
       Strike 19102). Its Proxy row 98848 casts the Hit 43248 on the caster; the Hit's Proxy
       rows pick the storm by the Psi Points spent (emmValue 0 to 4), the first being 32828
@@ -200,42 +200,58 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
 
     assert [{@pyrokinetic_flame_damage, 1_000}] = wait_dot(ctx, mob, [@pyrokinetic_flame_damage])
 
-    # Six ticks of the damage and, every 950 ms, a heal on the ally (each far larger than its
-    # own health regeneration), watched in one pass so neither is missed.
+    # Six ticks of the damage and, every 950 ms over the same 6 s, a heal on the ally (each
+    # far larger than its own health regeneration between two samples): six heals, both
+    # watched in one pass so neither is missed.
     {healths, heals} = damage_and_heals(ctx, mob, ally, 6)
 
     assert length(healths) == 7,
            "the field damaged #{length(healths) - 1} times: #{inspect(healths)}"
 
     assert healths == Enum.sort(healths, :desc)
-    assert heals >= 2, "Pyrokinetic Flame healed the ally #{heals} times"
+
+    assert heals == 6,
+           "the Heal Proxy 171809 (950 ms over the 6 s field) healed the ally #{heals} times, not 6"
+
     no_more_ticks(ctx, mob, healths)
     assert_consistent(ctx.zone)
   end
 
-  # The creature's health samples and the number of the ally's heals (a rise of more than 50
-  # health) until the health changed `ticks` times and the ally was healed twice, or time ran out.
+  # The creature's health samples until they changed `ticks` times and the ally's health
+  # samples for one second past the last of them, as a `{healths, heals}` pair (`heals`: the
+  # rises of more than 50 health, each heal far larger than the regeneration between samples).
   defp damage_and_heals(ctx, mob, ally, ticks) do
     deadline = now_ms() + ticks * 1_000 + 8_000
     seen = [creature_health(ctx, mob)]
     healed = [player_health(ctx, ally)]
 
-    collect(
-      deadline,
-      {seen, healed},
-      fn {seen, healed} ->
-        seen = Enum.dedup(seen ++ [creature_health(ctx, mob)])
-        healed = Enum.dedup(healed ++ [player_health(ctx, ally)])
+    {seen, healed} =
+      collect(
+        deadline,
+        {seen, healed, nil},
+        fn {seen, healed, after_last_tick} ->
+          seen = Enum.dedup(seen ++ [creature_health(ctx, mob)])
+          healed = Enum.dedup(healed ++ [player_health(ctx, ally)])
 
-        heals =
-          healed |> Enum.chunk_every(2, 1, :discard) |> Enum.count(fn [a, b] -> b - a > 50 end)
+          after_last_tick =
+            cond do
+              after_last_tick -> after_last_tick
+              length(seen) > ticks -> now_ms() + 1_000
+              true -> nil
+            end
 
-        if length(seen) > ticks and heals >= 2,
-          do: {:done, {seen, heals}},
-          else: {:wait, {seen, healed}}
-      end,
-      10
-    )
+          if after_last_tick && now_ms() >= after_last_tick,
+            do: {:done, {seen, healed}},
+            else: {:wait, {seen, healed, after_last_tick}}
+        end,
+        10
+      )
+
+    {seen, heal_count(healed)}
+  end
+
+  defp heal_count(healths) do
+    healths |> Enum.chunk_every(2, 1, :discard) |> Enum.count(fn [a, b] -> b - a > 50 end)
   end
 
   test "Pyrokinetic Flame's Tier 4 damages every second and gives its Empower", ctx do
