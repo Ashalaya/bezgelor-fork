@@ -179,6 +179,22 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     end
   end
 
+  # An open-world entrance with no position is not a way out: `Instances.default_return/2` skips it and sends
+  # the player to their faction's starting zone (the Supermall's two teleporters were like this until they were
+  # given the positions of WorldLocation2 49201 and 49203). An instance whose portals are all unpositioned is not
+  # queue-only by choice, so it fails here rather than slipping into the recorded-return test below.
+  test "every open-world entrance has the position a way out lands on" do
+    unpositioned =
+      for i <- instances(),
+          entrances = Enum.filter(i["entrances"] || [], &(&1["kind"] == "open_world_portal")),
+          entrances != [],
+          e <- entrances,
+          not is_list(e["position"]),
+          do: "#{label(i)}: entrance #{e["creature_id"] || e["label"]}"
+
+    assert unpositioned == [], "open-world entrances with no position: #{inspect(unpositioned)}"
+  end
+
   test "every way out leads to the instance's entrance in the open world" do
     astray =
       for i <- instances(),
@@ -198,11 +214,17 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
   end
 
   # An adventure a group joins through the group finder has no portal in the open world for the way back to
-  # land on: the player came from a capital, so the way out returns them to the location they entered from
-  # (the session's `instance_return`, the database's `character_instance_returns`), never to their faction's
-  # starting zone. `Instances.exit_location/1` is that rule, and it is unchanged.
+  # land on (no `open_world_portal` entrance at all): the player came from a capital, so the way out returns them
+  # to the location they entered from (the session's `instance_return`, the database's
+  # `character_instance_returns`), never to their faction's starting zone. `Instances.exit_location/1` is that
+  # rule, and it is unchanged.
   test "an instance with no open-world entrance sends a player out to where they entered, not to their faction's start" do
-    queue_only = for i <- instances(), exits(i) != [], open_world_entrances(i) == [], do: i
+    queue_only =
+      for i <- instances(),
+          exits(i) != [],
+          Enum.all?(i["entrances"] || [], &(&1["kind"] != "open_world_portal")),
+          do: i
+
     assert queue_only != [], "no instance is queue-only any more: this test asserts nothing"
 
     for i <- queue_only do
