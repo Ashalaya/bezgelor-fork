@@ -86,21 +86,37 @@ defmodule BezgelorWorld.Zone.SquirgCaveTest do
       assert Enum.sort(for p <- Teleporters.live(@whitevale), p.id in @pads, do: p.id) == @pads
     end
 
-    test "the fall into the pit costs nothing: the pad carries the player in before the landing counts", %{id: id} do
-      # Owner's test of 1.2.4: "I did get damaged and die on the way down a couple of times". The 45 m fall into
-      # the pit took 44 000 of 50 000 health, and a third one killed, because the client reports its landing
-      # (`Instance.fall_landed/3`) a moment after the pad has fired, and the carry is a server move the zone only
-      # learns of when it happens.
-      {zone, guid} = enter_at_rim(id)
-      {:ok, before} = Instance.get_entity(zone, guid)
-      Instance.player_moved(zone, guid, {3786.0, -974.0, -30.0}, nil)
-      Instance.player_moved(zone, guid, @on_the_side, nil)
-      Instance.player_moved(zone, guid, @in_the_pit, nil)
-      Instance.fall_landed(zone, guid, 45.1)
-      assert_receive {:teleport_to, _}, 3_000
+    test "the fall into the pit costs nothing: the step that fires the pad exempts the landing after it" do
+      # Owner's test of 1.2.4, T-SQUIRG: "I did get damaged and die on the way down a couple of times". The vm1 log
+      # has the 45 m fall into the pit taking 44 000 of 50 000 health, and a later one killing: the pad fires
+      # (`Teleporters.step/3`), the carry arrives a moment after, and the landing is counted in between.
+      guid = 7
+      ground = fn _x, _z -> -1018.9 end
+      entity = %BezgelorCore.Entity{guid: guid, type: :player, health: 50_000, max_health: 58_600, level: 50}
+      state = %{zone_id: @whitevale, entities: %{guid => entity}, player_info: %{guid => %{teleporters: MapSet.new()}}}
+      hit = fn state, _guid, amount -> send(self(), {:fall_cost, amount}) && state end
 
-      {:ok, after_fall} = Instance.get_entity(zone, guid)
-      assert after_fall.health == before.health
+      # Down the funnel at 40 m/s from the rim to its floor, 100 ms a step.
+      steps = for i <- 0..11, do: {3797.0, -975.0 - min(i * 4.0, 43.9), -32.0}
+      pads = Teleporters.for_world(@whitevale)
+      assert Enum.any?(steps, &(Teleporters.inside(pads, &1) != []))
+
+      descend = fn state, exempt? ->
+        steps
+        |> Enum.with_index()
+        |> Enum.reduce(state, fn {position, i}, acc ->
+          acc = if exempt?, do: BezgelorWorld.Zone.TeleporterHooks.fall_exempt(acc, guid, position), else: acc
+          BezgelorWorld.Zone.FallDamage.moved(acc, guid, position, 1_000 + i * 100, ground, hit)
+        end)
+      end
+
+      # The control: with no pad in the way the same descent is a fall that costs health.
+      descend.(%{state | zone_id: 1}, false)
+      assert_received {:fall_cost, cost}
+      assert cost > 0
+
+      descend.(state, true)
+      refute_received {:fall_cost, _}
     end
 
     test "a record marked default_off is still held off until teleporters_on names it" do
