@@ -32,11 +32,19 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
   # how far in front of him the rock lands at most (guess: a tester on retail footage, 2026-12-10: in front of him)
   @throw_m 8.0
   @shard_ms 10_500
+  # The eight shard circles Magma Rock's landing (77003) proxies at the units it hits (derived: its Proxy rows, 77004
+  # "Sharpnel 0" to 77030 "Sharpnel 315"). The shards hold them on themselves (`Shrapnel`), so the rock does not cast
+  # them (`scripted_proxies`): cast at a player, a circle stayed on them as an endless aura (playtest, 2026-12-16).
+  @circles [77_004, 77_018, 77_020, 77_022, 77_024, 77_026, 77_028, 77_030]
   @bomb 68_079
   @bomb_faction 1322
 
   @impl true
-  def on_load(ctx), do: Encounter.chain(super(ctx), ctx, fn ctx -> {[], Map.merge(state(ctx), %{gp: false})} end)
+  def on_load(ctx),
+    do:
+      Encounter.chain(super(ctx), ctx, fn ctx ->
+        {[{:set_flags, :self, %{scripted_proxies: @circles}}], Map.merge(state(ctx), %{gp: false})}
+      end)
 
   @impl true
   def on_timer({:ability, index} = name, data, ctx) do
@@ -149,7 +157,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
     result =
       if throw?,
         do: map_actions(result, &throw_action(&1, me.position)),
-        else: result
+        else: flat_map_actions(result, &unit_throw/1)
 
     landings = for {:spawn, _creature, {_, _, _} = position, _opts} <- actions_of(result), do: position
 
@@ -168,6 +176,12 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
 
   defp throw_action(action, _from), do: action
 
+  # During Ground and Pound the rock's unit casts Magma Rock: it leaves the circles to the shards too.
+  defp unit_throw({:cast, {:spawned, tag} = unit, @rock_cast, {:spawned, tag}} = cast),
+    do: [{:set_flags, unit, %{scripted_proxies: @circles}}, cast]
+
+  defp unit_throw(action), do: [action]
+
   @doc "Where the rock lands: from `from` toward `at`, at most `@throw_m` (8 m) away (the player's own place when nearer)."
   def in_front({fx, fy, fz}, {tx, _ty, tz} = at) do
     {dx, dz} = {tx - fx, tz - fz}
@@ -178,6 +192,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
   defp map_actions({actions, state}, fun) when is_list(actions), do: {Enum.map(actions, fun), state}
   defp map_actions(actions, fun) when is_list(actions), do: Enum.map(actions, fun)
   defp map_actions(other, _fun), do: other
+
+  defp flat_map_actions({actions, state}, fun) when is_list(actions), do: {Enum.flat_map(actions, fun), state}
+  defp flat_map_actions(actions, fun) when is_list(actions), do: Enum.flat_map(actions, fun)
+  defp flat_map_actions(other, _fun), do: other
 
   defp destruction(ctx, result) do
     cfg = args(ctx).extra["burn_down"]

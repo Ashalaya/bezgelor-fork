@@ -2745,6 +2745,39 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert length(Enum.uniq_by(outward, fn {dx, dz} -> round(:math.atan2(dx, dz) * 100) end)) == 8
     end
 
+    # The rock's landing (77003) proxies the eight shard circles at the units it hits. The shards hold their circles
+    # themselves (`Shrapnel`); cast at the player by the rock, a circle stayed on them as an endless aura and Magma
+    # Shard (77006) ticked on them wherever they went (playtest, 2026-12-16: only after a hit by the falling rock).
+    # The player stands where the rock lands, then runs far from every shard: from then on their health stays.
+    test "Magma Rock: the falling rock leaves no shard circle on the player it hits" do
+      spec = spec(@wrathbone, abilities: ["Magma Rock"], first: 150, every: 60_000)
+      extra = [{:creature, [68_095], Shrapnel, nil}]
+      {zone, player, _guid} = fight(@wrathbone, spec, {0.0, 0.0, 0.0}, {8.0, 0.0, 0.0}, extra: extra) |> pull()
+      # (the circles 77003 proxies: 77004 "Sharpnel 0" to 77030 "Sharpnel 315")
+      circles = [77_004, 77_018, 77_020, 77_022, 77_024, 77_026, 77_028, 77_030]
+
+      assert eventually(fn -> 76_999 in thrown_at_spawned(zone) end, 4_000), "Magma Rock thrown"
+      assert eventually(fn -> length(Enum.filter(spawned_ids(zone), &(&1 == 68_095))) == 8 end, 9_000), "eight shards"
+      Process.sleep(300)
+
+      on_player = for {_, %{spell4_id: id}} <- player_auras(zone, player), id in circles, do: id
+      assert on_player == [], "shard circles on the player: #{inspect(on_player)}"
+
+      # behind him, 68 m from where the rock landed: no shard flies that far (42 m)
+      :ok = Instance.update_entity(zone, player, &%{&1 | position: {-60.0, 0.0, 0.0}})
+      Process.sleep(1_500)
+      before = player_health(zone, player)
+
+      # the health every 10 ms for 3 s: a Magma Shard tick comes every 500 ms
+      samples =
+        for _ <- 1..300 do
+          Process.sleep(10)
+          player_health(zone, player)
+        end
+
+      assert Enum.all?(samples, &(&1 == before)), "Magma Shard kept ticking: #{inspect(Enum.dedup([before | samples]))}"
+    end
+
     # (the disarm at the start of Meteor Storm is not asserted: its spell is not identified)
     @tag :to_build
     test "below 66%: Meteor Storm, not the Flamelings. He is untouchable while he casts it and meteors fall on the players" do

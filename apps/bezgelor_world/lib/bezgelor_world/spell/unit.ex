@@ -286,6 +286,9 @@ defmodule BezgelorWorld.Spell.Unit do
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
       delay_proxies:
         get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true,
+      # A creature script's opt-in: the spells its script casts itself (on units of its own), which its spells'
+      # Proxy rows do not cast as well (Spell.Caster; Wrathbone's shard circles, Scripts.ProtogamesAcademy.Wrathbone).
+      scripted_proxies: get_in(creature_state, [Access.key(:script_flags, %{}), :scripted_proxies]) || [],
       # The difficulty of the encounter it belongs to (0 normal, 1 veteran; nil outside one): Prerequisite type 143.
       difficulty: get_in(creature_state, [Access.key(:script_flags, %{}), :difficulty]),
       # Counters an encounter script keeps on it (`{:set_flags, who, %{counters: %{id => n}}}`),
