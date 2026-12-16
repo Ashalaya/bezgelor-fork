@@ -235,7 +235,7 @@ defmodule BezgelorWorld.Spell.Unit do
       entity_type: spawn_def[:entity_type] || @entity_type_non_player,
       position: entity.position,
       rotation: entity.rotation,
-      hit_radius: hit_radius(entity.creature_id),
+      hit_radius: spawn_def[:hit_radius] || hit_radius(entity.creature_id),
       creature_id: entity.creature_id,
       # The Creature2DisplayInfo it shows: its model times its swings (Spell.HitTiming).
       display_info: Map.get(entity, :display_info),
@@ -361,7 +361,8 @@ defmodule BezgelorWorld.Spell.Unit do
   The few fields of `from_creature/1` a hit test reads (`guid`, `position`, `hit_radius`,
   `field_unit?`), equal to those of the whole unit, without its properties: for picking the
   creatures a telegraph covers before building the whole unit of each. `hit_radius` is
-  `hit_radius(creature_id)`, passed in so a caller can keep it per Creature2 id.
+  `hit_radius(creature_id)`, passed in so a caller can keep it per Creature2 id; a spawn that gives
+  its own (`:hit_radius` in its spawn def, a designed spawn's) keeps it.
   """
   @spec light_from_creature(map(), float()) :: map()
   def light_from_creature(%{entity: entity} = creature_state, hit_radius) do
@@ -370,7 +371,7 @@ defmodule BezgelorWorld.Spell.Unit do
     %{
       guid: entity.guid,
       position: entity.position,
-      hit_radius: hit_radius,
+      hit_radius: spawn_def[:hit_radius] || hit_radius,
       field_unit?: spawn_def[:field_unit] != nil
     }
   end

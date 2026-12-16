@@ -2778,6 +2778,29 @@ def main():
                    if r['kind'] == 'watch' and (r.get('spline_ids') or r.get('points')))
     out = [e for e in out if not (e['role'] == 'activate' and (e['world_id'], e['creature_id'], e['quest_id']) in scenery)]
 
+    # A point unit that stands in a designed scenery unit of its quest takes that unit's hit radius (`hit_radius`, read
+    # by Spell.Unit in place of the model's). The Murgh huts of Storm the Gates (4670, objective 6540): each script
+    # unit 17333 (model 2049, hitRadius 0) stands in a hut 17332 (model 3073, hitRadius 8) that designed_scenery.json
+    # places on it. A player aims the Rocket Barrage (36177, a 5 m circle) at the hut they see: a shot 6 m from the
+    # middle set the hut alight and missed the unit that counts (client test, 1.2.4: "I got 25% but then can't get
+    # further"). Designed: a shot that hits the hut hits what it stands for.
+    def model_hit_radius(cid):
+        c = creatures.get(cid) or {}
+        m = model_info.get(c.get('creature2ModelInfoId') or 0)
+        return None if m is None else (m.get('hitRadius') or 0.0) * (c.get('modelScale') or 1.0)
+
+    model_info = {m['ID']: m for m in load('Creature2ModelInfo.json')}
+    with open(DATA + 'designed_scenery.json') as f:
+        props = [s for s in json.load(f)['spawns'] if s.get('quest_id')]
+    for e in out:
+        if model_hit_radius(e['creature_id']) != 0.0:
+            continue
+        sizes = [model_hit_radius(s['creature_id']) or 0.0 for s in props
+                 if s['world_id'] == e['world_id'] and s['quest_id'] == e['quest_id']
+                 and math.dist(s['position'], e['position']) <= 0.5]
+        if sizes and max(sizes) > 0.0:
+            e['hit_radius'] = max(sizes)
+
     # The relic displays (#1544). A "Relic Quest End" unit (Creature2, "... - Relic Quest End Qnnnn - ...") is the object a
     # relic stands as in the museum once its quest is handed in. It is shown by its own quest gate
     # (prerequisiteIdVisibility, a quest state, applied by the server to designed spawns: Zone.VisibilityGates.gate/1), but

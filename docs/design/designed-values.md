@@ -5860,6 +5860,16 @@ where they were seen (role kill, 60 s respawn; 2026-12-05): 61 Grublings for Gru
 and 10 Primal Essences of Air for Up in the Air 1010. Not a challenge marked "[Deprecate]", nor
 Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
 
+- **A point unit inside a designed scenery unit of its quest takes that unit's hit radius** (2026-12-16, Storm the
+  Gates 4670, objective 6540 "destroy murgh huts in Mudraker Roost"). Each script unit 17333 (Creature2ModelInfo 2049,
+  hitRadius 0: a point) stands in a hut 17332 (model 3073, hitRadius 8) that `designed_scenery.json` places on it. A
+  player aims the Rocket Barrage (36177, a 5 m circle, TelegraphDamage 9327) at the hut they see: a shot more than
+  5 m from the middle set the hut alight and missed the unit that counts (client test, 1.2.4: "Huts go on fire and
+  burn but inconsistently given. I got 25% but then can't get further"). `tools/designed_spawns/generate.py` gives a
+  designed spawn whose model has hitRadius 0 and that stands within 0.5 m of a scenery unit of the same world and
+  quest that unit's hit radius (`hit_radius`, read by `Spell.Unit` in place of the model's); today the four huts'
+  units. Basis: a shot that hits the hut hits what it stands for. Status: designed; retail's hut positions and sizes
+  are not known (the huts are a guess, see `designed_scenery.json`).
 - **The band reaches level 50: Wilderrun, Murkmire, Malgrave and Grimvault are levelling zones** (2026-12-02, player
   reports 618, 622 and 630, Wilderrun level 32-36): `MAX_LEVEL` is 50 (it was 30), and Wilderrun, Murkmire, Malgrave,
   Grimvault, Farside, Arcterra and Star-Comm Basin joined `LEVELLING_ZONES`. Every rule above applies to the new band

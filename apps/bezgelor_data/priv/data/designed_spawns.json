@@ -19260,7 +19260,8 @@
    "quest_id": 4670,
    "role": "activate",
    "basis": "top-up to count 4 for objective 6540 (marker WorldLocation2 12818)",
-   "provenance": "derived"
+   "provenance": "derived",
+   "hit_radius": 8.0
   },
   {
    "world_id": 51,
@@ -19285,7 +19286,8 @@
    "quest_id": 4670,
    "role": "activate",
    "basis": "top-up to count 4 for objective 6540 (marker WorldLocation2 12818)",
-   "provenance": "derived"
+   "provenance": "derived",
+   "hit_radius": 8.0
   },
   {
    "world_id": 51,
@@ -19310,7 +19312,8 @@
    "quest_id": 4670,
    "role": "activate",
    "basis": "top-up to count 4 for objective 6540 (marker WorldLocation2 12818)",
-   "provenance": "derived"
+   "provenance": "derived",
+   "hit_radius": 8.0
   },
   {
    "world_id": 51,
@@ -19335,7 +19338,8 @@
    "quest_id": 4670,
    "role": "activate",
    "basis": "objective 6540 marker WorldLocation2 12818 (activate of 4)",
-   "provenance": "derived"
+   "provenance": "derived",
+   "hit_radius": 8.0
   },
   {
    "world_id": 51,
