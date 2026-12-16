@@ -23,12 +23,16 @@ defmodule BezgelorData.UnitFlags do
   # prerequisite, no activation) makes the client's mouse pick skip it (0x1403a2290 through
   # 0x14046c6a0), so it could never be selected (#954). Of the creatures named by a unit-target
   # SpellSuccess objective, it is the only one left with no way to be picked.
+  # It also loses flags bit 0: the client's cast check (0x1403b2240 through 0x1403b44b0) refuses a
+  # unit whose flag word has bit 0 ("Invalid Target", Spell4CastResult 89) unless the spell is the
+  # unit's own activation spell (0x14046c580) or the unit is in the spell's cast group; Build
+  # Snowlopp is neither, and the mound has no activation spell.
   #
   # Designed likewise (docs/design/designed-values.md, "Walking on Eggshells (5536): the Squirg Egg is a
   # selectable unit"): the Squirg Egg (Creature2 24352), the "Squash" target of objectives 8282 and 8538
   # (`ObjectiveRules`), is a row of the same kind (uiFlags 0xAF, no activation), so a player in the Squirg
   # Cave could neither click nor target it (Q&A of the 1.2.4 test, T-SQUIRG). It loses uiFlags 0x80 too.
-  @designed %{25_165 => [0, 0, 0, 0x80], 24_352 => [0, 0, 0, 0x80]}
+  @designed %{25_165 => [0, 1, 0, 0x80], 24_352 => [0, 0, 0, 0x80]}
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."
   @spec get(non_neg_integer() | nil) :: {non_neg_integer(), non_neg_integer()} | nil
