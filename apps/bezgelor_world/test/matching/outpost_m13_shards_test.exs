@@ -82,6 +82,32 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     end
   end
 
+  # Owner's T1-X-M13-DOOR: "crystals are floating 4m off the ground". A shard is created without the Walk bit the
+  # client sets a unit down on the terrain with (`keep_height`, as the Exit Panel): the hold's floor is a ship's
+  # deck the client's terrain lookup does not find, so it put them about 4 m up instead.
+  test "the shards are created at their own height, in the hold and where a thief drops one" do
+    zone = m13_zone()
+    to_the_hold(zone)
+
+    shards = everywhere(zone, @shard)
+    assert length(shards) == 17
+
+    for shard <- shards do
+      create = BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(shard)
+      assert create.initial_commands == :explicit, "a shard at #{inspect(shard.entity.position)} is set down by the client"
+    end
+
+    # A killed thief's shard is created the same way.
+    guid = eventually(fn -> carrier(zone) end, 45_000) || flunk("nobody took a shard")
+    on_floor = MapSet.new(everywhere(zone, @shard), & &1.entity.guid)
+    damage(zone, guid, player_guid(7_701), 100_000_000)
+    assert eventually(fn -> Enum.any?(everywhere(zone, @shard), &(&1.entity.guid not in on_floor)) end, 5_000)
+
+    for shard <- everywhere(zone, @shard), shard.entity.guid not in on_floor do
+      assert BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(shard).initial_commands == :explicit
+    end
+  end
+
   test "two marauders come in at each of the west and east exits when the hold opens" do
     zone = m13_zone()
     to_the_hold(zone)
