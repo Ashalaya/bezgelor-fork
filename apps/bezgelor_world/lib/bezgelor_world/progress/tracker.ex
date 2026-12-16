@@ -65,6 +65,7 @@ defmodule BezgelorWorld.Progress.Tracker do
     monitor = if is_pid(connection), do: Process.monitor(connection)
     BezgelorWorld.Progress.ReputationCache.put(character.id, engine.reputation)
     PlayerCache.put(character.id, PlayerCache.facts(engine))
+    PlayerCache.put_datacubes(character.id, engine.lore.datacubes)
 
     state =
       schedule(%__MODULE__{
@@ -98,7 +99,7 @@ defmodule BezgelorWorld.Progress.Tracker do
     %{rows: rows} = Achievements.new([entry])
     engine = state.engine
     engine = update_in(engine.achievements.rows, &Map.merge(&1, rows))
-    cache(state.engine, engine)
+    cache(state, engine)
     {:noreply, %{state | engine: engine}}
   end
 
@@ -109,7 +110,7 @@ defmodule BezgelorWorld.Progress.Tracker do
     try do
       {engine, effects} = Engine.handle(state.engine, event, DateTime.utc_now() |> DateTime.truncate(:second))
       run(effects, state)
-      cache(state.engine, engine)
+      cache(state, engine)
       # What a member does advances the guild's achievements too.
       BezgelorWorld.Guild.Manager.member_event(state.engine.character_id, event)
 
@@ -134,7 +135,7 @@ defmodule BezgelorWorld.Progress.Tracker do
     now = System.monotonic_time(:second)
     {engine, effects} = Engine.tick(state.engine, now - state.ticked_at, DateTime.utc_now())
     run(effects, state)
-    cache(state.engine, engine)
+    cache(state, engine)
     {:noreply, schedule(%{state | engine: engine, ticked_at: now, timer: nil})}
   end
 
@@ -172,7 +173,7 @@ defmodule BezgelorWorld.Progress.Tracker do
 
     {engine, result, effects} = Engine.command(state.engine, command, DateTime.utc_now() |> DateTime.truncate(:second))
     run(effects, state)
-    cache(state.engine, engine)
+    cache(state, engine)
     {:reply, result, schedule(%{state | engine: engine})}
   end
 
@@ -216,9 +217,15 @@ defmodule BezgelorWorld.Progress.Tracker do
   # A zone/connection is told through effects; the tracker only supplies its identity.
   # The zones read the amounts from Progress.ReputationCache (faction checks) and the
   # achievements, titles and tradeskill tiers from Progress.PlayerCache (player units).
-  defp cache(old, engine) do
+  # Publish the new collection before asking the zone to swap the player's datacube models.
+  defp cache(%{engine: old} = state, engine) do
     if old.reputation != engine.reputation, do: BezgelorWorld.Progress.ReputationCache.put(engine.character_id, engine.reputation)
     PlayerCache.put(engine.character_id, PlayerCache.facts(engine))
+
+    if old.lore.datacubes != engine.lore.datacubes do
+      PlayerCache.put_datacubes(engine.character_id, engine.lore.datacubes)
+      if state.zone, do: BezgelorWorld.Zone.Instance.datacubes_changed(state.zone, state.guid)
+    end
   end
 
   defp run(effects, state) do

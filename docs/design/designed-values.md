@@ -8235,6 +8235,116 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   "Return to Mimicry Junction" (32272), and arriving credits it: the generator's `next_enter_zone` reading, for a
   next step that is an EnterArea rather than an EnterZone. Provenance derived. Where: `objective_teleports.json`
   (hand-written entries). Status: designed.
+- **Opening Doors in Exo-Lab Prime** (2026-12-12). Genesis Prime (PublicEvent 444) supplies the objectives,
+  unit groups and directions. The [Core Control recording](https://youtu.be/MSWLPg2AsX8?t=521) informs the
+  order (1769, 1768, 1740, 1741, 1743, 1742, 1744, 1745, 2471, 1747) and the five-module increments up to 15.
+  The server awards each increment when the last construct in a wave dies. This is a designed approximation.
+  Group 6891 supplies the three packs. One construct starts by the west pod, two by the east pod, then one
+  on each side (props 5338 and 5340). The command construct follows both panels at WorldLocation2 38965.
+  The sequence of pods and the 3 m spacing are inferred. Build 16042 gives regular constructs levels 21–22
+  and the command construct level 22. The arena's 70 m radius sets the leash and limits credit to living
+  players on the matching step. A wipe retries the unfinished fight. Dead units use normal corpse timing.
+  Players share combat within each room and keep individual trackers. Reconnecting to the same running
+  instance during its normal grace period restores the current step. Leaving the instance ends the run.
+  Drusera moves between 38772, 38773, 38782 and 38783.
+  The Security Avatar stays at 38796. The 6 m approach, talk and cube ranges and 5 m console range allow
+  for the distance between the direction markers and the placed props. Guide and avatar placements are inferred.
+  At the [Core Control entrance](https://youtu.be/MSWLPg2AsX8?t=482) Drusera rises into view. The script
+  requests her default birth sequence within an estimated 15 m of 38772, before the 6 m conversation trigger.
+  The three recorded Drusera interactions use voiced lines 505657, 505467 and 505692. The avatar taunts
+  with 340665. These are specific selections from the characters' generic voice lines in build 16042.
+  For the [exchange with the avatar](https://youtu.be/MSWLPg2AsX8?t=537), both actors face each other.
+  Both beams (6697 and 6698) meet on the chest of the Invisible Beam Target (48983).
+  Its origin is raised by 3.535 m so the chest at 1.46 m sits halfway between the two
+  animated hands (mean heights of 3.90 m and 6.09 m). Emotes 47 and 280 hold the casting
+  poses. The hand effects (24180 and 24179) and beams renew after 119 s if the module
+  fight is still running. The renewal interval and Drusera's 10 m/s travel speed are
+  inferred. She casts 47159 at each panel, then 47158 at the avatar after the command fight and 62891 at
+  the lab cube. The avatar stays for 2.5 s to allow the two-second cast to finish.
+  The [western passage](https://youtu.be/MSWLPg2AsX8?t=806)
+  passes the central obstruction. There is no confirmed state change for a gate on that route.
+  The mainframe opens doors 48974 and 48973. The doors reset once the lab is empty and no player can
+  resume a run. The [elemental rooms](https://youtu.be/MSWLPg2AsX8?t=844)
+  follow the recording's order. In Earth and Fire (1777, 1748, 1802) the four decanters are placed on the
+  matching pods. Their element assignments are inferred. An 8 m limit at activation allows the
+  nominal 5 m cast range plus 3 m for model offsets and movement. The [Earth decanters](https://youtu.be/MSWLPg2AsX8?t=875)
+  release two Geodes, then a Geode and an Earth Entity. Both [Fire fights](https://youtu.be/MSWLPg2AsX8?t=925)
+  show a small and a large flame, interpreted as a Blaze and a Fire Entity. Summons start 3 m
+  toward the room center and 1.5 m either side. The visible totals are 4/7 and 7/7. The script
+  awards these on clearing each pair and consumes the matching decanter for each participant.
+  It does not assume individual loot values. The arms switch from state 4 to 5 on release and
+  close when the pair dies or resets. A spent panel becomes a private red monitor (65355,
+  display 23102, state 4) on the original prop. Its activation is unavailable to that player.
+  Earth and Fire flows float at the pod's FX_MISC02 attachment height. The four Water and Air
+  effects sit above the bases of the capped pods. The script introduces one every 250 ms
+  to spread the 16 effects over the first second of the holdout. The survival clock and
+  pressure meter start immediately. Creature2Action state 2 event 6 supplies the
+  creation effects, including the otherwise invisible small enemies.
+  Water and Air (1778, 1749) requires surviving in the room. Both steps point at the
+  console (39017). The server uses 39018 as the room center, but its 216,483 m radius
+  makes it unsuitable as a client map marker. The [transfer](https://youtu.be/MSWLPg2AsX8?t=989)
+  takes about 155 s. The communicator carries the terminal's quarter announcements after
+  activation. Primal Pressure Levels (Hazard 168, type 3) is shared by the room. The starting
+  value of 200/350 and rise of 10 per second approximate the first peak after 15 s and 35 s
+  cycles thereafter. The paired [Torrents](https://youtu.be/MSWLPg2AsX8?t=1030),
+  [Vortexes](https://youtu.be/MSWLPg2AsX8?t=1053), [Torrents](https://youtu.be/MSWLPg2AsX8?t=1086)
+  and [Torrents](https://youtu.be/MSWLPg2AsX8?t=1121) are one observed sequence. The script
+  caps the room at two living summons and starts them 4 m inward from pods 5356 and 5359.
+  No periodic ground attacks are visible during this transfer.
+  No seven-water-core task (1803) appears in this sequence. The last two controls summon Pure Life
+  (1750, 1751) and Pure Logic (1752, 1753) on the raised pads at 39772 and 39771. They stand
+  there for an estimated [four seconds](https://youtu.be/MSWLPg2AsX8?t=1238) before chasing.
+  The 38 m radius for side rooms
+  resets the holdout on leaving. Life and Logic use 60 m to cover the mainframe and central
+  aisle during combat while keeping both side room centers outside the encounter. The Primal Lab cube
+  (1754) enables the chamber pad for this player. Each discovery replaces its undiscovered model for the
+  reader only (datacubes 573–575). The client no longer offers the datacube action after discovery.
+  On a repeat run, reaching the matching cube within 6 m while its step is active counts as reading
+  it again. The [first](https://youtu.be/MSWLPg2AsX8?t=735) and
+  [second](https://youtu.be/MSWLPg2AsX8?t=1289) cubes float above matching pedestals. Both variants use
+  the top of model 5337 or 5336 as the origin, 2.996 m above its base. The cube model adds the hover gap.
+  The discover step (15939 for Dominion 8870, 15936 for Exiles 8869) waits for escape because the 300 m marker already
+  contains the entrance. In the [retail Dominion run](https://www.youtube.com/watch?v=E7QR8vuJqHA&t=1190s),
+  the quest stays pending through the reveal, datacube and chamber return (1755, 1756, 1757, 1759).
+  The [chamber reveal](https://youtu.be/MSWLPg2AsX8?t=1368) begins within 40 m of 39028. It uses the
+  two chamber camera splines (17287 and 17630) and sound 42883. The six charges use the rim
+  centers and lip height of the pedestals on prop 3324521. The color order is inferred from
+  the bridge. A stationary player copy stands on the bridge. The inner mounts glow at 8 s,
+  then paired beams (7775) start at 9 s, staggered by 0.5 s. Drusera (53808, scale 2) appears
+  at 12 s at the X/Z of node zero of 17630 and the platform height of 39028. The beam
+  target (53782) sits 8.5 m above her origin to frame the intersection just above her head.
+  This placement is an estimate. Measurements against the six pedestal rims in a playtest
+  put the top of her head about 10.5 m above her origin and the beam tip about 2.7 m above
+  its target. The client receives quest NPC 48318 before the camera begins and hides her
+  during the shot. The closing fade removes 53808 before
+  revealing 48318. The chamber cube becomes visible after the conversation.
+  The [return](https://youtu.be/MSWLPg2AsX8?t=1498) applies the alert aura (72924, sky 546).
+  Each escaping player sees their own fires at estimated positions. Each visible fire
+  shows the 5 m circle of spell 47111 (TelegraphDamage 9331). Within 5 m a flame
+  applies 47118, a two-second burn with 750 ms ticks. Overlapping fires share the cooldown.
+  Three whirlwinds (46973) and three ice projectiles (47052) patrol the lab, passages
+  and Core Control on floor splines 14937, 14976, 14977, 14983, 14984 and 14986.
+  Contact within 5 m triggers 46982 or 47051 at most once every four seconds.
+  The path assignments, 4 m/s speed and contact cooldown are estimates.
+  Rockfalls (47003) start after 2 s. Every 5.5 s the script alternates rocks and targeted
+  wind in open rooms and uses rocks in narrow passages. The targeted 10 m sweep takes
+  2.5 s and ends in an ice strike at the marked spot. Entering the rescue stops attacks
+  and removes the burn and warning circles. The low rescue camera sits inside the
+  5 m footprint of the fire at X −7, Z −222. Only that fire disappears for the shot.
+  The alert aura and the other flames last until departure.
+  During the escape the lab pad replaces the usual instance start for Holo-Crypt
+  releases and `/c stuck`. The ordinary start would skip the run back to the exit. Within the usual
+  15 m of the checkpoint, `/c stuck` leaves the instance without granting rescue credit.
+  Objective 1770 points to 38712. The [blast](https://youtu.be/MSWLPg2AsX8?t=1548) triggers
+  at the rounded doorway between 38936 and 38937 (Z −248, within 5.5 m of the centerline).
+  The fireball (6671 from spell 47046) knocks the player back down the ramp to Z −222
+  in one second. The [rescue](https://youtu.be/MSWLPg2AsX8?t=1552) starts three seconds
+  after the blast. A low shot in Core Control holds on the prone player. Drusera appears
+  at 3 s and casts at 17–19 s, just before the fade. The 20 s scene uses effect 42841
+  and subtitles 618143 and 618147–618149 (voice events 50713 and 50714). Camera placement
+  and timing are estimates. Neither scene has a confirmed cinematic ID.
+  The server grants credit and evacuates on completion or after a further
+  15 s if the client sends no completion message.
 - **Teleporter steps closed from client markers and portal units** (2026-12-04). Ten of the steps listed as open
   below have a mover now. None of them has been tried in a client, and none of the places they lead has a captured
   creature or object, so the quest's next step cannot be done there.

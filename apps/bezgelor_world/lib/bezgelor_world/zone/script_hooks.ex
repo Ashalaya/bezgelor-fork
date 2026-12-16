@@ -218,7 +218,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   @doc "A player is leaving the zone (any reason): map on_remove_from_map; its cinematic queue goes."
-  def player_removed(state, guid, effect) do
+  def player_removed(state, guid, transition, effect) do
     s = scripts(state)
     state = put(state, %{s | cinematics: Map.delete(s.cinematics, guid)})
 
@@ -227,6 +227,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         state
 
       player ->
+        player =
+          Map.merge(player, %{
+            same_instance?: transition == :reload,
+            logout?: transition == :logout
+          })
+
         state
         |> fire_type(:map, :on_remove_from_map, [player], effect)
         |> fire_type(:public_event, :on_remove_from_map, [player], effect)
@@ -2207,6 +2213,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     Enum.reduce(positions, state, fn position, state ->
       {x, y, z} = if opts[:ground], do: stand_on_ground(state, position), else: position
 
+      level =
+        opts[:level] || owner_level(state, key) || captured_level(state, creature_id, position)
+
+      # As in InstanceHooks.spawn_def/2, include both stats on each EntityCreate.
+      overrides =
+        if(level, do: [%{stat_id: 10, value: level}], else: []) ++
+          if(stand = opts[:stand_state], do: [%{stat_id: 12, value: stand}], else: [])
+
       spawn_def =
         %{
           creature_id: creature_id,
@@ -2248,15 +2262,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         )
         # `only_for`: the player the unit is for, shown to no one else (`CreatureView.shown_to?/2`).
         |> then(&if(opts[:only_for], do: Map.put(&1, :only_for, opts[:only_for]), else: &1))
-        |> then(
-          &if(
-            l =
-              opts[:level] || owner_level(state, key) ||
-                captured_level(state, creature_id, position),
-            do: Map.put(&1, :stat_overrides, [%{stat_id: 10, value: l}]),
-            else: &1
-          )
-        )
+        |> then(&if(overrides == [], do: &1, else: Map.put(&1, :stat_overrides, overrides)))
 
       case Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
         {{:ok, guid}, cs} ->

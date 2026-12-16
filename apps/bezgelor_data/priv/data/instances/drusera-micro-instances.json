@@ -2,7 +2,7 @@
  "instances": [
   {
    "schema": "bezgelor.instance.v2",
-   "generated_by": "hand-written from client tables: World 2173, WorldZone 2593, WorldLocation2 38712, Creature2 50377 and 50402",
+   "generated_by": "hand-written from World 2173, WorldZone, WorldLocation2, Creature2, PublicEventObjective, QuestDirection and the DruseraMicroInstance1 map",
    "slug": "drusera-micro-instance-1",
    "name": "Drusera micro instance 1",
    "kind": "micro",
@@ -62,9 +62,742 @@
     }
    ],
    "notes": [
-    "The arrival only: no creatures, objects, script or exit unit of the instance are built, so the quest step after the portal cannot be done. Players leave with /c leave (or /c stuck)."
+    "Opening Doors includes the Mainframe, both elemental rooms, the Primal Lab transfers, the Genesis Chamber ending and the return through the lab. The separate exterior exit teleporter remains unimplemented.",
+    "DruseraMicroInstance1 places STR_Exolab_010 dressing 6 at the origin as prop 2993623. Each bound unit takes its position and yaw from its layout prop and its ActivePropId from (layout prop ID << 32) | 2993623. The instance format records yaw only and omits prop tilt and scale.",
+    "The six tower terminals use their Creature2 display 23102 (TowerMonitor_000) in place of the nearby TowerMonitor_001 props. The objective locations identify each tower. These bindings are inferred from the layout and client tables."
    ],
-   "spawns": [],
+   "spawns": [
+    {
+     "id": "room-a-center-terminal",
+     "creature_id": 48304,
+     "position": [
+      -0.652,
+      -151.53,
+      -163.912
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 23102,
+     "faction1": 219,
+     "active_prop_id": 21092587384279,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48304 names the Room A center terminal. Its animation prerequisite 19718 references objective 1740. QuestDirection 613 points to WorldLocation2 38983 beside tower 4911."
+    },
+    {
+     "id": "room-a-right-terminal",
+     "creature_id": 48303,
+     "position": [
+      -29.927,
+      -152.026,
+      -187.228
+     ],
+     "yaw": -90.0,
+     "entity_type": 10,
+     "display_info": 23102,
+     "faction1": 219,
+     "active_prop_id": 21152716926423,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48303 names the Room A right terminal. Its animation prerequisite 19794 references objective 1743. QuestDirection 615 points to WorldLocation2 38968 beside tower 4925 at negative X."
+    },
+    {
+     "id": "room-a-left-terminal",
+     "creature_id": 48302,
+     "position": [
+      29.675,
+      -152.037,
+      -187.118
+     ],
+     "yaw": 90.0,
+     "entity_type": 10,
+     "display_info": 23102,
+     "faction1": 219,
+     "active_prop_id": 21161306861015,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48302 names the Room A left terminal. Its animation prerequisite 19719 references objective 1742. QuestDirection 616 points to WorldLocation2 38967 beside tower 4927 at positive X."
+    },
+    {
+     "id": "room-d-center-terminal",
+     "creature_id": 48305,
+     "position": [
+      -0.229,
+      -147.333,
+      -96.94
+     ],
+     "yaw": 177.51,
+     "entity_type": 10,
+     "display_info": 23102,
+     "faction1": 219,
+     "active_prop_id": 19400370269655,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Objective 1747 names TargetGroup 6788, the Room D terminal 48305. QuestDirection 619 points to WorldLocation2 39022 beside tower 4517."
+    },
+    {
+     "id": "room-a-datacube",
+     "creature_id": 48443,
+     "keep_height": true,
+     "position": [
+      -0.079,
+      -143.969,
+      -151.658
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 23302,
+     "faction1": 219,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Objective 1745 names TargetGroup 6789. Creature2 48443 holds Datacube 573 and its visibility prerequisite 29378 selects the discovered variant. QuestDirection 618 leads to WorldLocation2 38969. The cube floats above the top of pedestal 5337 (2.996 m above its origin)."
+    },
+    {
+     "id": "room-a-datacube-undiscovered",
+     "creature_id": 48444,
+     "keep_height": true,
+     "position": [
+      -0.079,
+      -143.969,
+      -151.658
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 23302,
+     "faction1": 219,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48444 is the undiscovered variant of TargetGroup 6789, with visibility prerequisite 29379 and activate spell 1817. Both forms use the same position on pedestal 5337."
+    },
+    {
+     "id": "room-a-screen-top-left",
+     "creature_id": 48204,
+     "position": [
+      11.024,
+      -136.165,
+      -153.78
+     ],
+     "yaw": 10.367,
+     "entity_type": 11,
+     "display_info": 29431,
+     "faction1": 219,
+     "active_prop_id": 21071112547799,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48204 names the top left screen of Room A. Its display matches the central Top_Lf holoscreen at prop 4906."
+    },
+    {
+     "id": "room-a-screen-top-right",
+     "creature_id": 48205,
+     "position": [
+      -12.582,
+      -136.287,
+      -153.779
+     ],
+     "yaw": -15.892,
+     "entity_type": 11,
+     "display_info": 29429,
+     "faction1": 219,
+     "active_prop_id": 21079702482391,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48205 names the top right screen of Room A. Its display matches the central Top_Rt holoscreen at prop 4908."
+    },
+    {
+     "id": "room-a-screen-top-center",
+     "creature_id": 48206,
+     "position": [
+      -0.674,
+      -128.639,
+      -157.657
+     ],
+     "yaw": 0.0,
+     "entity_type": 11,
+     "display_info": 29428,
+     "faction1": 219,
+     "active_prop_id": 21075407515095,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48206 names the top center screen of Room A. Its display matches the central Top_Ctr holoscreen at prop 4907."
+    },
+    {
+     "id": "room-a-screen-bottom-left",
+     "creature_id": 48207,
+     "position": [
+      5.207,
+      -142.911,
+      -153.649
+     ],
+     "yaw": 3.653,
+     "entity_type": 11,
+     "display_info": 29435,
+     "faction1": 219,
+     "active_prop_id": 21088292416983,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48207 names the bottom left screen of Room A. Its display matches the central Bot_Lf holoscreen at prop 4910."
+    },
+    {
+     "id": "room-a-screen-bottom-right",
+     "creature_id": 48208,
+     "position": [
+      -6.579,
+      -143.102,
+      -154.224
+     ],
+     "yaw": -10.992,
+     "entity_type": 11,
+     "display_info": 29436,
+     "faction1": 219,
+     "active_prop_id": 21083997449687,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48208 names the bottom right screen of Room A. Its display matches the central Bot_Rt holoscreen at prop 4909."
+    },
+    {
+     "id": "room-a-screen-middle-center",
+     "creature_id": 48209,
+     "position": [
+      -0.885,
+      -136.214,
+      -152.269
+     ],
+     "yaw": -180.0,
+     "entity_type": 11,
+     "display_info": 29124,
+     "faction1": 219,
+     "active_prop_id": 21126947122647,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48209 names the middle center screen of Room A. Its display matches the central Bot_Ctr holoscreen at prop 4919."
+    },
+    {
+     "id": "room-a-left-screen-top",
+     "creature_id": 48323,
+     "position": [
+      41.208,
+      -137.943,
+      -187.18
+     ],
+     "yaw": 90.0,
+     "entity_type": 11,
+     "display_info": 29428,
+     "faction1": 219,
+     "active_prop_id": 21169896795607,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "The Room A left screens reference objective 1742 through prerequisites 20125 and 20126. Prop 4929 is the Top_Ctr screen behind left terminal 4927."
+    },
+    {
+     "id": "room-a-left-screen-bottom",
+     "creature_id": 48324,
+     "position": [
+      42.375,
+      -142.292,
+      -187.228
+     ],
+     "yaw": 90.0,
+     "entity_type": 11,
+     "display_info": 27403,
+     "faction1": 219,
+     "active_prop_id": 21165601828311,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48324 names the lower screen of Room A left. Prop 4928 is the Ctr_Ctr screen below 4929 behind left terminal 4927."
+    },
+    {
+     "id": "room-a-right-screen-top",
+     "creature_id": 48325,
+     "position": [
+      -41.476,
+      -137.943,
+      -187.166
+     ],
+     "yaw": -90.0,
+     "entity_type": 11,
+     "display_info": 29428,
+     "faction1": 219,
+     "active_prop_id": 21144126991831,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "The Room A right screens reference objective 1743 through prerequisites 20127 and 20128. Prop 4923 is the Top_Ctr screen behind right terminal 4925."
+    },
+    {
+     "id": "room-a-right-screen-bottom",
+     "creature_id": 48326,
+     "position": [
+      -42.643,
+      -142.292,
+      -187.118
+     ],
+     "yaw": -90.0,
+     "entity_type": 11,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 21148421959127,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48326 names the lower screen of Room A right. Prop 4924 is the only lower screen behind right terminal 4925. The unit uses its own Ctr_Lf display in place of the Ctr_Ctr prop."
+    },
+    {
+     "id": "room-a-caretaker-platform",
+     "creature_id": 56436,
+     "position": [
+      -0.15,
+      -153.238,
+      -147.507
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 30566,
+     "faction1": 219,
+     "active_prop_id": 20401097649623,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56436 names the Room 1 Caretaker platform. Display 30566 matches the CaretakerPlatform model of prop 4750 behind the central screens."
+    },
+    {
+     "id": "room-d-screen-bottom-left",
+     "creature_id": 48210,
+     "position": [
+      -10.386,
+      -134.936,
+      -100.74
+     ],
+     "yaw": -172.613,
+     "entity_type": 11,
+     "display_info": 29435,
+     "faction1": 219,
+     "active_prop_id": 21105472286167,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48210 names the bottom left screen of Room D. Its display matches the Bot_Lf holoscreen at prop 4914."
+    },
+    {
+     "id": "room-d-screen-bottom-right",
+     "creature_id": 48211,
+     "position": [
+      9.466,
+      -135.123,
+      -100.74
+     ],
+     "yaw": 172.742,
+     "entity_type": 11,
+     "display_info": 29436,
+     "faction1": 219,
+     "active_prop_id": 21122652155351,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48211 names the bottom right screen of Room D. Its display matches the Bot_Rt holoscreen at prop 4918."
+    },
+    {
+     "id": "room-d-screen-bottom-center",
+     "creature_id": 48212,
+     "position": [
+      -0.2,
+      -130.875,
+      -99.46
+     ],
+     "yaw": -180.0,
+     "entity_type": 11,
+     "display_info": 29124,
+     "faction1": 219,
+     "active_prop_id": 21109767253463,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48212 names the bottom center screen of Room D. Its display matches the Bot_Ctr holoscreen at prop 4915."
+    },
+    {
+     "id": "room-d-screen-top-left",
+     "creature_id": 48311,
+     "position": [
+      -15.938,
+      -126.239,
+      -101.67
+     ],
+     "yaw": -165.899,
+     "entity_type": 11,
+     "display_info": 29431,
+     "faction1": 219,
+     "active_prop_id": 21101177318871,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48311 names the top left screen of Room D. Its display matches the Top_Lf holoscreen at prop 4913."
+    },
+    {
+     "id": "room-d-screen-top-right",
+     "creature_id": 48312,
+     "position": [
+      15.599,
+      -126.244,
+      -101.673
+     ],
+     "yaw": 167.842,
+     "entity_type": 11,
+     "display_info": 29429,
+     "faction1": 219,
+     "active_prop_id": 21118357188055,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48312 names the top right screen of Room D. Its display matches the Top_Rt holoscreen at prop 4917."
+    },
+    {
+     "id": "room-d-screen-top-center",
+     "creature_id": 48313,
+     "position": [
+      -0.674,
+      -121.449,
+      -97.517
+     ],
+     "yaw": -180.0,
+     "entity_type": 11,
+     "display_info": 29428,
+     "faction1": 219,
+     "active_prop_id": 21114062220759,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48313 names the top center screen of Room D. Its display matches the Top_Ctr holoscreen at prop 4916."
+    },
+    {
+     "id": "room-d-caretaker-platform",
+     "creature_id": 56444,
+     "position": [
+      -0.016,
+      -150.864,
+      -114.774
+     ],
+     "yaw": -180.0,
+     "entity_type": 10,
+     "display_info": 30566,
+     "faction1": 219,
+     "active_prop_id": 20379622813143,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56444 names the Room 2 Caretaker platform. Display 30566 matches the CaretakerPlatform model of prop 4745 behind the Room D screens."
+    },
+    {
+     "id": "earth-fire-door",
+     "creature_id": 48974,
+     "position": [
+      -59.979,
+      -147.437,
+      -57.257
+     ],
+     "yaw": -90.0,
+     "entity_type": 4,
+     "display_info": 24060,
+     "faction1": 219,
+     "active_prop_id": 22879293779415,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48974 names the Earth and Fire door. Display 24060 matches iris prop 5327 between WorldLocation2 38942 and 38943 on the way to Room B."
+    },
+    {
+     "id": "water-air-door",
+     "creature_id": 48973,
+     "position": [
+      59.91,
+      -147.437,
+      -57.257
+     ],
+     "yaw": 90.0,
+     "entity_type": 4,
+     "display_info": 24060,
+     "faction1": 219,
+     "active_prop_id": 22883588746711,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48973 names the Water and Air door. Display 24060 matches iris prop 5328 between WorldLocation2 38955 and 38956 on the way to Room C."
+    },
+    {
+     "id": "room-b-terminal",
+     "creature_id": 48306,
+     "position": [
+      -115.793,
+      -144.782,
+      -57.208
+     ],
+     "yaw": -90.0,
+     "entity_type": 10,
+     "display_info": 23102,
+     "faction1": 219,
+     "active_prop_id": 21410414964183,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48306 carries the Fire and Earth activation spell 52413. Its prerequisite 19798 references objective 1777. QuestDirection 620 points to WorldLocation2 39014 beside tower 4985."
+    },
+    {
+     "id": "room-c-terminal",
+     "creature_id": 48307,
+     "position": [
+      115.602,
+      -144.782,
+      -57.285
+     ],
+     "yaw": 90.0,
+     "entity_type": 10,
+     "display_info": 23102,
+     "faction1": 219,
+     "active_prop_id": 21397530062295,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48307 carries the Water and Air activation spell 47713. Its prerequisite 40259 includes 19799 for objective 1778. QuestDirection 622 points to WorldLocation2 39017 beside tower 4982."
+    },
+    {
+     "id": "earth-fire-screen",
+     "creature_id": 56440,
+     "position": [
+      -123.143,
+      -134.617,
+      -57.108
+     ],
+     "yaw": 90.0,
+     "entity_type": 11,
+     "display_info": 29431,
+     "faction1": 219,
+     "active_prop_id": 21449069669847,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56440 names the Fire and Earth screen. Its prerequisite 26204 checks objectives 1802 and 1748. Prop 4994 is the only holoscreen behind terminal 4985. The unit uses its Top_Lf display in place of the Ctr_Ctr prop."
+    },
+    {
+     "id": "water-air-screen",
+     "creature_id": 56445,
+     "position": [
+      122.953,
+      -134.617,
+      -57.386
+     ],
+     "yaw": -90.0,
+     "entity_type": 11,
+     "display_info": 29431,
+     "faction1": 219,
+     "active_prop_id": 21401825029591,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56445 names the Water and Air screen. Its prerequisite 26205 checks objective 1749. Prop 4983 is the only holoscreen behind terminal 4982. The unit uses its Top_Lf display in place of the Ctr_Ctr prop."
+    },
+    {
+     "id": "primal-earth-decanter-1",
+     "creature_id": 48370,
+     "position": [
+      -117.004,
+      -143.43,
+      -43.465
+     ],
+     "yaw": -60.097,
+     "entity_type": 10,
+     "display_info": 24582,
+     "stand_state": 4,
+     "faction1": 219,
+     "active_prop_id": 23046797503959,
+     "role": "story",
+     "phase": 0,
+     "provenance": "guess",
+     "basis": "Display 24582 matches floor pod 5366. Creature2 48370 names the Earth decanter and prerequisite 20003 references objective 1748. The element assigned to this pod is a guess."
+    },
+    {
+     "id": "primal-earth-decanter-2",
+     "creature_id": 48370,
+     "position": [
+      -117.595,
+      -143.43,
+      -71.212
+     ],
+     "yaw": -118.224,
+     "entity_type": 10,
+     "display_info": 24582,
+     "stand_state": 4,
+     "faction1": 219,
+     "active_prop_id": 23051092471255,
+     "role": "story",
+     "phase": 0,
+     "provenance": "guess",
+     "basis": "Display 24582 matches floor pod 5367. Creature2 48370 names the Earth decanter and prerequisite 20003 references objective 1748. The element assigned to this pod is a guess."
+    },
+    {
+     "id": "primal-fire-decanter-1",
+     "creature_id": 51159,
+     "position": [
+      -105.678,
+      -143.43,
+      -79.853
+     ],
+     "yaw": 180.0,
+     "entity_type": 10,
+     "display_info": 24582,
+     "stand_state": 4,
+     "faction1": 219,
+     "active_prop_id": 23055387438551,
+     "role": "story",
+     "phase": 0,
+     "provenance": "guess",
+     "basis": "Display 24582 matches floor pod 5368. Creature2 51159 names the Fire decanter and prerequisite 22033 references objective 1802. The element assigned to this pod is a guess."
+    },
+    {
+     "id": "primal-fire-decanter-2",
+     "creature_id": 51159,
+     "position": [
+      -105.678,
+      -143.43,
+      -34.741
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 24582,
+     "stand_state": 4,
+     "faction1": 219,
+     "active_prop_id": 23059682405847,
+     "role": "story",
+     "phase": 0,
+     "provenance": "guess",
+     "basis": "Display 24582 matches floor pod 5369. Creature2 51159 names the Fire decanter and prerequisite 22033 references objective 1802. The element assigned to this pod is a guess."
+    },
+    {
+     "id": "primal-life-control",
+     "creature_id": 48979,
+     "position": [
+      34.427,
+      -147.632,
+      -74.895
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 27787,
+     "faction1": 219,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Objective 1750 names TargetGroup 6892, the Life control 48979. QuestDirection 624 points to WorldLocation2 39162. Its hologram display 27787 has no matching layout prop."
+    },
+    {
+     "id": "primal-logic-control",
+     "creature_id": 48980,
+     "position": [
+      -31.946,
+      -147.492,
+      -75.13
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 27787,
+     "faction1": 219,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Objective 1752 names TargetGroup 6894, the Logic control 48980. QuestDirection 626 points to WorldLocation2 39161. Its hologram display 27787 has no matching layout prop."
+    },
+    {
+     "id": "room-d-datacube",
+     "creature_id": 48445,
+     "keep_height": true,
+     "position": [
+      -0.079,
+      -141.581,
+      -110.845
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 23302,
+     "faction1": 219,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Objective 1754 names TargetGroup 6790. Creature2 48445 holds Datacube 574 and its visibility prerequisite 29380 selects the discovered variant. QuestDirection 628 leads to WorldLocation2 39024. The cube floats above the top of pedestal 5336 (2.996 m above its origin)."
+    },
+    {
+     "id": "room-d-datacube-undiscovered",
+     "creature_id": 48446,
+     "keep_height": true,
+     "position": [
+      -0.079,
+      -141.581,
+      -110.845
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 23302,
+     "faction1": 219,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48446 is the undiscovered variant of TargetGroup 6790, with visibility prerequisite 29381 and activate spell 1817. Both forms use the same position on pedestal 5336."
+    },
+    {
+     "id": "genesis-chamber-drusera",
+     "creature_id": 48318,
+     "position": [
+      -0.270,
+      -766.907,
+      244.456
+     ],
+     "yaw": 0.0,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "PublicEventObjective 1756 (TalkTo) names TargetGroup 6787, which includes the lab's Drusera Creature2 48318. QuestDirection 632 leads to WorldLocation2 39028 in the Genesis Chamber."
+    },
+    {
+     "id": "genesis-chamber-datacube",
+     "creature_id": 48447,
+     "position": [
+      0.354,
+      -768.200,
+      269.789
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "PublicEventObjective 1757 names TargetGroup 6791. Creature2 48447 holds Datacube 575 and its visibility prerequisite 29376 is the discovered variant. QuestDirection 633 leads to WorldLocation2 39027 in the Genesis Chamber."
+    },
+    {
+     "id": "genesis-chamber-datacube-undiscovered",
+     "creature_id": 48448,
+     "position": [
+      0.354,
+      -768.200,
+      269.789
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 48448 is the undiscovered variant of TargetGroup 6791, with visibility prerequisite 26135 and the native activate spell 1817. It shares WorldLocation2 39027 with the real cube."
+    }
+   ],
    "encounters": []
   },
   {

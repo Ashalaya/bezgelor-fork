@@ -194,21 +194,9 @@ defmodule BezgelorProtocol.CreatureView do
     # (A unit the zone hid from this player, a quest object they used up, stays out.)
     hidden = session_data[:hidden_creatures] || MapSet.new()
 
-    # The zone works out the difference: only the newcomers' states come back.
+    # The zone returns only newcomers visible to this player.
     {entering, leaving} =
-      view_diff(
-        zone(session_data, world_id),
-        position,
-        known,
-        hidden,
-        session_data[:entity_guid]
-      )
-
-    # (A unit spawned for another player alone stays out too, `shown_to?/2`.)
-    entering =
-      Enum.filter(entering, fn {_guid, creature} ->
-        shown_to?(creature, session_data[:entity_guid])
-      end)
+      view_diff(zone(session_data, world_id), position, known, hidden, session_data[:entity_guid])
 
     Enum.each(entering, fn {guid, creature} ->
       CreatureViewers.add(guid, self())
@@ -260,8 +248,8 @@ defmodule BezgelorProtocol.CreatureView do
   end
 
   # With the zone gone there is nothing in view: every known creature leaves it.
-  defp view_diff(zone, position, known, hidden, rider) do
-    CreatureManager.view_diff(zone, position, @view_range, @forget_range, known, hidden, rider)
+  defp view_diff(zone, position, known, hidden, viewer) do
+    CreatureManager.view_diff(zone, position, @view_range, @forget_range, known, hidden, viewer)
   catch
     :exit, reason ->
       Logger.warning("CreatureManager unavailable for view sync: #{inspect(reason)}")

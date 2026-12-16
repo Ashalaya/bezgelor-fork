@@ -472,6 +472,14 @@ defmodule BezgelorWorld.TeleportersTest do
       assert {%{id: "wl19281-wl20393:out"}, _} = Teleporters.step(pads, door.to.position, state)
     end
 
+    test "both factions' Opening Doors quests list both Genesis Chamber pads" do
+      for quest <- [8869, 8870] do
+        ids = Enum.map(Teleporters.for_quest(quest), & &1.id)
+        assert "exo-lab-prime-genesis-chamber:in" in ids
+        assert "exo-lab-prime-genesis-chamber:out" in ids
+      end
+    end
+
     test "a quest names its doors" do
       assert [%{name: "Exo-Lab 79 - Entrance: in"} | _] =
                Teleporters.for_quest(5693) |> Enum.filter(&(&1.name =~ "in"))

@@ -157,6 +157,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Lore.Datacubes
+  alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.{Decontamination, Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
 
@@ -208,6 +210,44 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]
   @replaced_by %{53_739 => 53_740, 53_756 => 53_757}
+
+  # Exo-Lab Prime places both variants at each marker. Only the discovered
+  # Creature2 row owns the lore entry. Its companion carries Activate (1817).
+  # Limit this reading of the visibility prerequisites to these three pairs.
+  @datacubes %{
+    48_443 => {573, true},
+    48_444 => {573, false},
+    48_445 => {574, true},
+    48_446 => {574, false},
+    48_447 => {575, true},
+    48_448 => {575, false}
+  }
+
+  @type datacube_gates :: %{non_neg_integer() => {non_neg_integer(), boolean()}}
+
+  @doc "Index the datacube models that change with a player's discoveries."
+  @spec datacube_index(non_neg_integer(), map()) :: datacube_gates()
+  def datacube_index(2173, %{creatures: creatures}) do
+    for {unit, creature} <- creatures,
+        gate = Map.get(@datacubes, creature_id(creature)),
+        into: %{},
+        do: {unit, gate}
+  end
+
+  def datacube_index(_world, _creatures), do: %{}
+
+  @doc "Hide exactly one of the two models for each datacube."
+  @spec datacube_hidden(datacube_gates(), integer() | nil) :: MapSet.t()
+  def datacube_hidden(gates, _character_id) when map_size(gates) == 0, do: MapSet.new()
+
+  def datacube_hidden(gates, character_id) do
+    found = PlayerCache.datacubes(character_id)
+
+    for {unit, {id, discovered?}} <- gates,
+        Datacubes.has?(found, :datacube, id) != discovered?,
+        into: MapSet.new(),
+        do: unit
+  end
 
   @type gate ::
           non_neg_integer()

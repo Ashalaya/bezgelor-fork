@@ -766,11 +766,12 @@ defmodule BezgelorProtocol.Teleport do
     session = state.session_data
     guid = session[:entity_guid]
     world_id = session[:world_id]
+    same_instance? = target_key != nil and session[:zone_key] == target_key
 
     {entity, spell_state, previous_spec} =
       with true <- guid != nil and world_id != nil,
            {:ok, entity, spell_state, active_spec} <-
-             safe_leave({world_id, session[:instance_id] || 1}, guid) do
+             safe_leave({world_id, session[:instance_id] || 1}, guid, same_instance?) do
         {entity, spell_state, active_spec}
       else
         _ ->
@@ -787,7 +788,7 @@ defmodule BezgelorProtocol.Teleport do
     # An instanced world's occupancy (unload timer, group checks). Not when the destination is the instance the
     # player is in already: the place the destination reserved would be cleared with it, and the player would
     # come in as nobody's (a log in back into a run, then `!instance enter`).
-    unless target_key != nil and session[:zone_key] == target_key do
+    unless same_instance? do
       BezgelorWorld.Instances.left(session[:zone_key], session[:character_id], :teleport)
     end
 
@@ -809,8 +810,8 @@ defmodule BezgelorProtocol.Teleport do
     {%{state | session_data: session}, entity, spell_state, previous_spec}
   end
 
-  defp safe_leave(zone, guid) do
-    BezgelorWorld.Zone.Instance.transfer_out(zone, guid, :with_spec)
+  defp safe_leave(zone, guid, same_instance?) do
+    BezgelorWorld.Zone.Instance.transfer_out(zone, guid, :with_spec, same_instance?)
   catch
     :exit, _ -> :error
   end
