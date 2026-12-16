@@ -1429,6 +1429,20 @@ Within each area the most gameplay-relevant entries come first.
   Where: `zone/creature_combat.ex` `taunter/3`, `zone/creatures.ex` `apply_aura/5`.
   Status: designed (forced targeting and stale threat eligibility), reference
   (threat match).
+- **A Taunt puts its caster on the threat list** (GitHub #2278). Code Red deals no damage, so the Engineer was
+  never on the list: an idle creature ignored the Taunt, and a fighting one forgot them as it ended. A caster not
+  on the list joins it with 1 threat, the least there is, since a plain Taunt does not match threat; an idle
+  creature enters combat with the caster as a hit would make it (100). Not when the creature takes no damage (it is
+  invulnerable or running home) or does not fight. Where: `zone/creatures.ex` `taunt_aggro/4`. Status: designed.
+- **On equal threat a creature keeps its target,** else it takes the lowest guid. An Intimidate leaves the tank and
+  the leader with the same threat, and the creature went to whichever guid came first. Where: `bezgelor_core/ai.ex`
+  `highest_threat_target/1`. Status: designed.
+- **Code Red's siphon and Tactical Retreat's threat drop reach the units round the caster.** Both are spells the
+  ability casts on its player (41602 and its tiers, ThreatTransfer; 34298, ThreatModification) whose rows aim at
+  telegraph targets, with no telegraph, only AoE target constraints: 15 m and the 2 closest, 10 m and the 10 closest
+  (derived). A player's such cast takes them round the player. The rule is by effect type, not for every spell of
+  that shape. The siphon counts allied players only, in the group or not: a pet or a friendly creature has no threat
+  to give (guess). Where: `spell/caster.ex` `round_caster/2`, `spell/aoe_targets.ex`. Status: designed.
 - **Analyze Weakness on player death:** only unexpired Analyze Weakness death
   listeners (Spell4Effects 231582 through 231590) dispatch on a real player
   death, before timed auras are cleared. The Stalker who applied the mark must

@@ -3958,6 +3958,21 @@ defmodule BezgelorWorld.Spell.Caster do
       else: cast
   end
 
+  # A player's ability that proxies a threat spell on the player: Code Red's siphon (41602 and its other tiers:
+  # "a buff to 2 nearby allies", ThreatTransfer) and Tactical Retreat's threat drop (34298, ThreatModification).
+  # Their rows aim at the telegraph's targets and they have none, only an AoE constraints circle (15 m and 10 m),
+  # so they reached nobody. By effect, not for every spell of this shape: no other live player ability has it
+  # with a threat row.
+  defp round_caster(%{user_initiated: false, spell4: spell4} = cast, %{
+         type: :player,
+         guid: guid,
+         position: {_, _, _} = at
+       }) do
+    if Map.get(cast, :target_id) in [0, nil, guid] and AoeTargets.threat_spell?(spell4),
+      do: circle_of_constraints(cast, at) || cast,
+      else: cast
+  end
+
   defp round_caster(cast, _unit), do: cast
 
   # A player's ability that proxies its hit at the unit it took (Esper Crush 32812: the cone's closest foe,

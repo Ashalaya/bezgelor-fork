@@ -1336,6 +1336,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         else: c
 
     c = Enum.reduce(events, c, &match_threat(&1, &2, now, eligible_threat?))
+    c = Enum.reduce(events, c, &taunt_aggro(&1, &2, now, eligible_threat?))
     %{put(cs, c) | aura_holders: MapSet.put(cs.aura_holders, guid)}
   end
 
@@ -1360,6 +1361,33 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp match_threat(_event, c, _now, _eligible_threat?), do: c
+
+  # A Taunt puts its caster on the threat list: Code Red deals no damage, so the Engineer was not on it, an idle
+  # creature ignored the Taunt, and a fighting one forgot them as it ended. In a fight the caster joins at the
+  # bottom (a Taunt does not match threat); an idle creature starts one, as a hit would make it. Not for a
+  # creature that takes no damage now or does not fight.
+  defp taunt_aggro({:added, %{cc_state: 13, caster_guid: caster}}, c, now, eligible_threat?) do
+    cond do
+      caster == c.entity.guid or not eligible_threat?.(caster) ->
+        c
+
+      not fights?(c) or refusal(c) != nil ->
+        c
+
+      not AI.in_combat?(c.ai) ->
+        enter_combat_state(c, caster, now)
+
+      Map.has_key?(c.ai.threat_table, caster) ->
+        CreatureCombat.touch(c, caster, now)
+
+      true ->
+        c
+        |> put_in([Access.key(:ai), Access.key(:threat_table), caster], 1)
+        |> CreatureCombat.touch(caster, now)
+    end
+  end
+
+  defp taunt_aggro(_event, c, _now, _eligible_threat?), do: c
 
   @doc """
   Remove a creature's auras that `selector` picks (`Spell.Auras.selector/1`:
