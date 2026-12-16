@@ -5281,6 +5281,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   fight within 35 m of the captured holdout circle (Creature2 23989) after horn credit. Two waves of two (50877 and
   50878, then 50880 and 50881), their placements, the area check every 2 s, and clearing the encounter when no
   eligible player is nearby are designed. Nearby eligible players share quest credit. Status: designed reconstruction.
+- **Hold the Line's Stormwing waves** (2026-12-16, GitHub #2055, report 2603). "Kill Stormwing Falkrin near
+  $p(creature=17168) troopers in Crosswind Fields" (Hold the Line 4694, Galeras, QuestObjective 16116) is the
+  CompleteEvent of public event 111, "Criminal Enterprise: Overclock", an event of world 1323 (Crimelords of
+  Whitevale), so its marker (WorldLocation2 12649, where the assistant Trooper Vog 50904 stands) stood in and the
+  quest was finished by the talk (16115) with no fight. A holder within 30 m of the marker whose talk step is done
+  and whose fight step is not is now attacked by three waves of three of the quest's own Stormwing Strikers
+  (Creature2 23953, "Galeras - 4 - Stormwing Striker - Q4694 Holdout", levels 18-21), spawned 15 m out so they run
+  in, each wave 10 s after the one before falls; when the third falls the step is done for every holder within
+  30 m, and a holder leaving sends the living wave away. Basis: the units' Creature2 rows name the quest (the
+  attackers 23953 and the defenders Darby's Troopers 17169 and 17170, "Tract 4 Ep 2 Holdout - Galeras"), and the
+  step's own text says what to kill. The number of waves and of units, the offsets, the pause and the 30 m are ours
+  (guess). Where: `scripts/hold_the_line.ex`, `ObjectiveRules.event_stand_in?/1`. Test:
+  `test/bezgelor_world/zone/hold_the_line_test.exs`. Status: guess, not checked in a client.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:

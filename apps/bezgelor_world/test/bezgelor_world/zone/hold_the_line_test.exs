@@ -65,18 +65,33 @@ defmodule BezgelorWorld.Zone.HoldTheLineTest do
       assert script_errors(zone) == []
     end
 
-    test "three waves come in order, and the third falling finishes the step", %{id: id, zone: zone} do
+    test "three waves come in order, and the third falling finishes the step", %{
+      id: id,
+      zone: zone
+    } do
       hold(id, [1, 0])
-      player = enter(zone, connection(), id: id, position: @site, character: [level: 20], health: 5_000_000)
 
+      player =
+        enter(zone, connection(),
+          id: id,
+          position: @site,
+          character: [level: 20],
+          health: 5_000_000
+        )
+
+      # Each wave comes 10 s after the one before falls (designed), so the wait is the pause and the walk in.
       for wave_number <- 1..2 do
-        assert eventually(fn -> length(wave(zone)) == 3 end, 6_000),
+        wait = if wave_number == 1, do: 6_000, else: 15_000
+
+        assert eventually(fn -> length(wave(zone)) == 3 end, wait),
                "no wave #{wave_number}: #{inspect(script_errors(zone))}"
 
         assert objectives(id) == [1, 0], "wave #{wave_number} finished the step"
         assert Enum.uniq(Enum.map(wave(zone), & &1.entity.creature_id)) == [@attacker]
         for c <- wave(zone), do: damage(zone, c.entity.guid, player, c.entity.health + 10)
-        assert eventually(fn -> wave(zone) == [] end, 5_000), "wave #{wave_number} outlived its death"
+
+        assert eventually(fn -> wave(zone) == [] end, 5_000),
+               "wave #{wave_number} outlived its death"
       end
 
       # The pause between the second and the third wave is designed (10 s).
@@ -105,7 +120,14 @@ defmodule BezgelorWorld.Zone.HoldTheLineTest do
 
     test "a holder who leaves sends the wave away", %{id: id, zone: zone} do
       hold(id, [1, 0])
-      player = enter(zone, connection(), id: id, position: @site, character: [level: 20], health: 5_000_000)
+
+      player =
+        enter(zone, connection(),
+          id: id,
+          position: @site,
+          character: [level: 20],
+          health: 5_000_000
+        )
 
       assert eventually(fn -> length(wave(zone)) == 3 end, 6_000),
              "no wave: #{inspect(script_errors(zone))}"
@@ -113,7 +135,9 @@ defmodule BezgelorWorld.Zone.HoldTheLineTest do
       {x, y, z} = @site
       :ok = Instance.update_entity_position(zone, player, {x + 60.0, y, z})
 
-      assert eventually(fn -> wave(zone) == [] end, 6_000), "the wave stayed after the holder left"
+      assert eventually(fn -> wave(zone) == [] end, 6_000),
+             "the wave stayed after the holder left"
+
       assert objectives(id) == [1, 0]
       assert script_errors(zone) == []
     end
