@@ -8817,6 +8817,18 @@ stated.
   event Securitybot 50772; 67460 and 70572, test and placeholder units); the rule reaches a unit only
   once a quest recorded it as used. No switch. Where: `zone/player_quests.ex` `unit_usable?/3`, `ride_kept?/4`.
   Status: designed.
+- **Storm the Gates (4670): the Mark IX Rocket Bike stays selectable** (2026-12-15, 1.2.4 test, T2-Q-STORM-BIKE).
+  Testers could neither select nor use the bike at Skywatch (17195, activate spell 39310). Its row is uiFlags 0xAF
+  (0x80 set) with questAnimStateId 4670 and questAnimObjectiveIndex 0: the client (WildStar64 0x14046c4d0,
+  0x1405a8b30) counts the unit available only while quest 4670 is accepted and its objective 0 (6492, "Get on the
+  bike") is unfinished, and its mouse pick (0x1403a2290, 0x14046c6a0) skips a 0x80 unit that is not. After the first
+  mount, at `/c quest step 4670 1` or later, or after leaving the bike, it is therefore never offered again, which
+  the take-it-again rule above (`ride_kept?/4`) cannot change: that rule keeps the unit in view, the client
+  decides whether it is offered. The bike is sent with ServerUnitFlags, its own uiFlags less 0x80 (flags unchanged:
+  bit 0 is allowed for the unit's own activation spell). Where: `BezgelorData.UnitFlags` `@designed`. Cost: a player
+  without the quest sees the activate prompt as well; the server decides what a use counts for. The huts (script
+  units 17333, objective 6540) are hit by the ground-aimed Rocket Barrage and are never picked or targeted. Status:
+  derived from the client code, needs a client check (the bike offered at step 0 and after leaving it).
 - **Ground-targeted telegraphs** (2026-12-12). The client files a spell's TelegraphDamage rows by
   targetTypeFlags (WildStar64.exe 1.7.8.16042, index at 0x14056259e: 0x1 group 0, 0x2 group 1, 0x4
   group 2, 0x8 group 3) and places each group in a mode (0x140541130 -> 0x140543630: group 0 on the

@@ -33,7 +33,14 @@ defmodule BezgelorData.UnitFlags do
   # (`ObjectiveRules`), is a row of the same kind (uiFlags 0xAF, no activation), so a player in the Squirg
   # Cave could neither click nor target it (Q&A of the 1.2.4 test, T-SQUIRG). It loses uiFlags 0x80 too, and
   # flags bit 0 as the mound does (its row flags are 0x4011, so bit 0 is set and a cast on it is refused).
-  @designed %{25_165 => [0, 1, 0, 0x80], 24_352 => [0, 1, 0, 0x80]}
+  #
+  # Designed likewise (docs/design/designed-values.md, "Storm the Gates (4670): the Mark IX Rocket Bike stays
+  # selectable"): the Mark IX Rocket Bike (Creature2 17195) loses uiFlags 0x80 only. Its row ties it to the quest
+  # (questAnimStateId 4670, questAnimObjectiveIndex 0), so the client treats it as available only while objective
+  # 0 ("Get on the bike", 6492) is unfinished (0x1405a8b30); once it is done, or at a step past it, the mouse
+  # pick skips the bike and a pilot who left it cannot take it again. Without 0x80 the pick never skips it and its
+  # activate spell (39310) is offered at any step. Flags bit 0 stays: the cast on it is its own activation spell.
+  @designed %{25_165 => [0, 1, 0, 0x80], 24_352 => [0, 1, 0, 0x80], 17_195 => [0, 0, 0, 0x80]}
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."
   @spec get(non_neg_integer() | nil) :: {non_neg_integer(), non_neg_integer()} | nil
