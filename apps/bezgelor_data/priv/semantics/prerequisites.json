@@ -505,6 +505,7 @@
    "hypotheses": [],
    "meaning": "The local player's display gender is `value` (Equal) or is not (NotEqual). The client's failure text says: 'Gender requirement not met'.",
    "name": "Gender",
+   "next_experiment": "Model type 10 in tools/semantics/prereq_oracle.py (the client's function at 0x14049c5e0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must cover both display genders, since the client reads the local player's field +0x34.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -830,6 +831,7 @@
    "hypotheses": [],
    "meaning": "The non-player unit's bit (its QuestChecklistIdx) is set in path mission `objectId`'s objective flags (Equal) or is not (NotEqual); with no non-player unit, Equal fails and NotEqual holds. The client's failure text says: 'Quest object requirement not met'.",
    "name": "QuestObjective7",
+   "next_experiment": "Model type 107 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fff0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a non-player unit with its bit set and one without it, and a mission the client was not given.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -1015,6 +1017,7 @@
    "hypotheses": [],
    "meaning": "Path mission `objectId`'s completed count (its objective flags' bit count for a checklist mission, the flags as a number otherwise) compared with `value`, any comparison; a mission the client was not given counts 0. The client's failure text says: 'Player path mission count not correct'.",
    "name": "PlayerPathMissionCount",
+   "next_experiment": "Model type 110 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a00e0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a checklist mission (bit count) and a plain-flags mission, and a mission the client was not given (counts 0).",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -1486,6 +1489,7 @@
    "hypotheses": [],
    "meaning": "Whether the unit is dead (1) or not (0), compared Equal or NotEqual with `value`; any other comparison fails. The client counts a unit dead when its death fields (+0x250, +0x254) are set or its state (+0x80) is 23. The client's failure text says: 'Player death state not correct'.",
    "name": "DeadState",
+   "next_experiment": "Model type 12 in tools/semantics/prereq_oracle.py (the client's function at 0x14049c800) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must vary the two death fields (+0x250, +0x254) and the state value 23 separately, since the reading is their OR.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -1798,6 +1802,7 @@
    "hypotheses": [],
    "meaning": "The challenge `objectId` is on cooldown (Equal) or is not (NotEqual): ServerChallengeUpdate's OnCooldown bit. The client's failure text says: 'Challenge requirement not met'.",
    "name": "Challenge125",
+   "next_experiment": "Model type 125 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fac0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a challenge on cooldown and one that is not, since the reading is ServerChallengeUpdate's OnCooldown bit.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -2033,6 +2038,7 @@
    "hypotheses": [],
    "meaning": "The item `value` is equipped (Equal) or is not (NotEqual). The client's failure text says: 'Item equipment requirement not met'.",
    "name": "ItemEquipped",
+   "next_experiment": "Model type 13 in tools/semantics/prereq_oracle.py (the client's function at 0x14049d1c0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must hold the item equipped and in the bags, in turn, since the scan covers both.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -2659,8 +2665,40 @@
      "note": "names it WorldDifficulty"
     }
    ],
+   "hypotheses": [
+    {
+     "confidence": "high",
+     "counter_evidence": [
+      "Who writes the game global at +0x6424 is not read yet, so the claim that it is the content's difficulty rests on the reading of its use"
+     ],
+     "evidence": [
+      "WildStar64.exe 1.7.8.16042 0x14049ef70 reads the global's field +0x6424 == value",
+      "Spell4 76107 (Vulnerability): 10 s under value 0 and 5 s under value 1 in the rows"
+     ],
+     "statement": "The global at +0x6424 holds the difficulty of the content the unit is in, 0 normal and 1 veteran, as the meaning says"
+    },
+    {
+     "confidence": "low",
+     "counter_evidence": [
+      "Nothing read so far shows the global changing between two instances of one content"
+     ],
+     "evidence": [],
+     "statement": "The global holds the difficulty of the last content the player entered or of the encounter, not of the unit's own instance"
+    },
+    {
+     "confidence": "low",
+     "counter_evidence": [
+      "The failure text 'Difficulty requirement not met' does not say which tier value 1 is"
+     ],
+     "evidence": [
+      "The 76107 durations are the only rows checked, and they say 'veteran' only by our reading"
+     ],
+     "statement": "Value 1 is a tier other than veteran, and the 76107 durations are one row pair of it"
+    }
+   ],
    "meaning": "The difficulty of the content the unit is in equals `value`: 0 normal, 1 veteran. Read from the row pairs it gates (Spell4 76107: Vulnerability 10 s under value 0, 5 s under value 1). The server knows it for an encounter's boss only.",
    "name": "Difficulty",
+   "next_experiment": "Find the writers of the client's global at +0x6424 (the cross-references to that field in WildStar64.exe 1.7.8.16042) to see what sets it on entering a zone or an encounter. Then compare a retail capture of the 76107 Vulnerability duration in a normal and in a veteran encounter: 10 s and 5 s would support the meaning; any other pair, or a value set by the previous encounter, refutes it.",
    "special_cases": [],
    "status": "probable",
    "tests": []
@@ -3189,6 +3227,7 @@
    "hypotheses": [],
    "meaning": "Path mission `objectId`'s state (GetMissionState: 0 not given, 1 not started Scan, 2 unlocked, 3 started, 4 complete) compared with `value`, any comparison. The client's failure text says: 'Path mission requirement not met'.",
    "name": "PathMission155",
+   "next_experiment": "Model type 155 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a0360) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must cover each GetMissionState value the registry names (0 to 4), since the comparison is any of them.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -3275,6 +3314,7 @@
    "hypotheses": [],
    "meaning": "The distance from the unit to WorldLocation2 `objectId` compared with `value` (a float), any comparison; a location of another world, or none, fails. The client's failure text says: 'Distance requirements not met'.",
    "name": "DistanceToWorldLocation",
+   "next_experiment": "Model type 16 in tools/semantics/prereq_oracle.py (the client's function at 0x14049e490) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must place the unit in another world as well as in the location's world, on both sides of value.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -4494,6 +4534,7 @@
    "hypotheses": [],
    "meaning": "The player has unlocked PetFlair `objectId` (Equal) or has not (NotEqual); false for a unit that is not a player. `value` is unread. The client's failure text says: 'Pet flair requirement not met'.",
    "name": "PetFlair",
+   "next_experiment": "Model type 190 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a14d0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a player with and without the unlock, and a unit that is not a player (false).",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -4735,6 +4776,7 @@
    "hypotheses": [],
    "meaning": "The unit's UnitRace is `value` (Equal) or is not (NotEqual); a unit without one reads 0. The client's failure text says: 'Racial requirement not met'.",
    "name": "Racial",
+   "next_experiment": "Model type 196 in tools/semantics/prereq_oracle.py (the client's function at 0x14049c520) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a unit with no race (reads 0) as well as each race in the rows.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -5034,6 +5076,7 @@
    "hypotheses": [],
    "meaning": "Bit `value` of achievement `objectId`'s data (a checklist's rows: bits 0-31 of data0, 32-63 of data1) is set (Equal) or is not (NotEqual). The client's failure text says: 'Achievement object requirement not met'.",
    "name": "AchievementObject",
+   "next_experiment": "Model type 201 in tools/semantics/prereq_oracle.py (the client's function at 0x14049f810) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must set the data0 and data1 halves of the achievement's bits separately, since bit `value` can be in either.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -5567,6 +5610,7 @@
    "hypotheses": [],
    "meaning": "The unit's shield as a percentage of its maximum compared with `value` (a float), any comparison. The client's failure text says: 'Shield requirement not met'.",
    "name": "Shield215",
+   "next_experiment": "Model type 215 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a4cf0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The client evaluates this case inline in the switch of FUN_1404a2100 with no vtable call, so the oracle needs that inline case, not a per-type function; the states must vary the shield as a percentage.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -5822,6 +5866,7 @@
    "hypotheses": [],
    "meaning": "Bit `value` of path mission `objectId`'s objective flags is set (Equal) or is not (NotEqual); a mission the client was not given: Equal fails, NotEqual holds.",
    "name": "Unknown220",
+   "next_experiment": "Model type 220 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fe80) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a mission the client was given and one it was not, with the bit set and clear.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -6343,6 +6388,7 @@
    "hypotheses": [],
    "meaning": "The AMP (EldanAugmentation) `objectId` is among the player's unlocked AMPs (Equal) or is not (NotEqual); any other unit fails. `value` is unread. The AMP items' 'already unlocked' gate. The client's failure text says: 'Eldan augmentation requirement not met'.",
    "name": "UnlockedAmp",
+   "next_experiment": "Model type 231 in tools/semantics/prereq_oracle.py (the client's function at 0x14049d7b0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include an AMP in the player's unlocked list and one that is not, and a unit that is not a player (fails).",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -6933,6 +6979,7 @@
    "hypotheses": [],
    "meaning": "The account knows DyeColorRamp `objectId` (Equal) or does not (NotEqual): its generic unlock of type 1 (dye) for the ramp, and the ramp's own prerequisiteId when set. False for a unit that is not a player. `value` is unread.",
    "name": "DyeKnown",
+   "next_experiment": "Model type 245 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a1790) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must cover the account's unlock of the ramp by its own prerequisite and by the generic dye unlock, since the reading uses both.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -6974,6 +7021,7 @@
    "hypotheses": [],
    "meaning": "The item `value` is held (Equal) or not (NotEqual), equipped, in the bags, in the bank or in the shared realm bank; any other comparison fails. Same scan as ItemOnCharacter (14) with the bank added; `objectId` is unread. The client's failure text says: 'Inventory requirement not met'.",
    "name": "Inventory",
+   "next_experiment": "Model type 246 in tools/semantics/prereq_oracle.py (the client's function at 0x14049d240) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must place the item in each place the scan reads: equipped, the bags, the bank and the shared realm bank.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -7997,6 +8045,7 @@
    "hypotheses": [],
    "meaning": "The account has unlocked the costume item `objectId` (Equal) or has not (NotEqual); false for a unit that is not a player. `value` is unread. The costume items' 'already unlocked' gate.",
    "name": "CostumeUnlocked",
+   "next_experiment": "Model type 275 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a17e0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include an account with and without the costume unlocked, and a unit that is not a player (false).",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -8862,6 +8911,7 @@
    "hypotheses": [],
    "meaning": "A unit of Creature2 `objectId` is within `value` metres of the unit (Equal), or none is (NotEqual); dead units count. The client's failure text says: 'Distance requirement not met'.",
    "name": "CreatureWithinDistance",
+   "next_experiment": "Model type 31 in tools/semantics/prereq_oracle.py (the client's function at 0x14049ed50) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a dead creature of the objectId, since dead units count.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -9230,6 +9280,7 @@
    "hypotheses": [],
    "meaning": "The unit's current faction is `value` (Equal) or is not (NotEqual); any other comparison fails. The client asks the faction object at unit +0x118 (BaseFaction 250 asks the one at +0x110); `objectId` is unread. The gathering tools' damage rows name their node this way (the Faction2 children of 841 Harvesting Nodes; 29471-29474). The client's failure text says: 'Faction requirement not met'.",
    "name": "Faction",
+   "next_experiment": "Model type 4 in tools/semantics/prereq_oracle.py (the client's function at 0x14049c620) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include units of another faction, since the client's function returns false for a unit it cannot read.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -9753,6 +9804,7 @@
    "hypotheses": [],
    "meaning": "How many of Item2 `objectId` the player holds (equipped and bags) compared with `value`, any comparison. The client's failure text says: 'You do not have the correct number of items'.",
    "name": "ItemQuantity",
+   "next_experiment": "Model type 51 in tools/semantics/prereq_oracle.py (the client's function at 0x14049d280) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must split the player's copies between equipped and the bags, since both count toward the total.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -9888,6 +9940,7 @@
    "hypotheses": [],
    "meaning": "Path mission `value` is under way (Equal) or not (NotEqual): known to the client and, for a Holdout its holdout running, for Assassinate to SWAT started; any other type counts once known. `objectId` is unread. The client's failure text says: 'You do not meet the player path mission requirement'.",
    "name": "PlayerPathMission",
+   "next_experiment": "Model type 54 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fdc0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must cover a Holdout with its running holdout and an Assassinate with a started SWAT, since those two meanings differ.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -10412,6 +10465,7 @@
    "hypotheses": [],
    "meaning": "Path mission `value` is complete (Equal) or is not (NotEqual); a mission the client was not given is not complete. `objectId` is unread. The client's failure text says: 'You do not meet the path mission requirement'.",
    "name": "PathMissionRequirement",
+   "next_experiment": "Model type 67 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fe10) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a mission the client was not given (not complete) and one that is complete.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -10510,6 +10564,7 @@
    "hypotheses": [],
    "meaning": "The challenge `objectId` is activated (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads not activated. The client's failure text says: 'Challenge requirement not met'.",
    "name": "ChallengeRequirement",
+   "next_experiment": "Model type 69 in tools/semantics/prereq_oracle.py (the client's function at 0x14049f990) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a challenge the client was never told about (reads not activated) and an activated one.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -10636,6 +10691,7 @@
    "hypotheses": [],
    "meaning": "Vital `objectId` as a percentage of its maximum (value x 100.0 / maximum, a float) compared with `value`: Health (1), Shield (3), Focus (15) and the class resources.",
    "name": "VitalPercent",
+   "next_experiment": "Model type 71 in tools/semantics/prereq_oracle.py (the client's function at 0x1404a23ad) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The client reads the vitals inline (its getters are switches on the Vital enum), so the oracle needs both getters; the states must cover Health, Shield, Focus and the class resources the registry names.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -10730,6 +10786,7 @@
    "hypotheses": [],
    "meaning": "The challenge `objectId` is unlocked (Equal) or is not (NotEqual); `value` is unread. A challenge the client was never told about reads locked. The client's failure text says: 'The specified challenge is locked'.",
    "name": "ChallengeLocked",
+   "next_experiment": "Model type 74 in tools/semantics/prereq_oracle.py (the client's function at 0x14049fa80) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a challenge the client was never told about (reads locked) and an unlocked one.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -11435,6 +11492,7 @@
    "hypotheses": [],
    "meaning": "The active path's level compared with `value`, any comparison. The client's failure text says: 'Incorrect path level'.",
    "name": "PathLevel",
+   "next_experiment": "Model type 91 in tools/semantics/prereq_oracle.py (the client's function at 0x14049ffb0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must sweep the path level across each comparison's threshold, since the rows use levels 1 to 30.",
    "special_cases": [],
    "status": "established",
    "tests": [
@@ -11556,6 +11614,7 @@
    "hypotheses": [],
    "meaning": "The non-player unit's checklist bit (its QuestChecklistIdx) is set in objective `value` of quest `objectId` in the player's log (Equal), or is not (NotEqual). The non-player unit is the unit itself or, when the unit is a player, the other unit; with none, Equal fails and NotEqual holds. Only checklist objectives (types 10, 13, 14, 18; 27 and 28 by their data) have bits. The client's failure text says: 'Quest objective requirements not met'.",
    "name": "QuestObjective6",
+   "next_experiment": "Model type 94 in tools/semantics/prereq_oracle.py (the client's function at 0x14049f5b0) and sample its rows with tools/semantics/prereq_differential.py. The reading holds if the client's verdict matches ours on every sampled row and character state; a sampled case where they differ refutes the meaning above. The states must include a quest in the player's log with the objective's bit set and clear, and a quest that is not in the log.",
    "special_cases": [],
    "status": "established",
    "tests": [
