@@ -35,6 +35,12 @@ defmodule BezgelorWorld.Path.Holdout do
     * it fails when every participant died or left (#{80} units from the
       holdout's place).
 
+  A quest's timed holdout runs its waves as the kill kinds do, the next one `clear_pause_ms` after the last attacker
+  dies (or `maxTimeBetweenWaves` after the last wave, whichever is sooner), and once the last has come runs them again
+  from the first until its time is up (`repeats?/1`): the recording of "Striking Morale" (4805, event 107) shows six
+  waves in its 90 s, the four rows of the event and then the first two again, each half a second to a few seconds
+  after the last attacker of the one before died.
+
   A quest's holdout brings its own waves and pause (`clear_pause_ms`), read from recordings, and its
   attackers come in close together, as recorded: their ring has a radius of 3 units, not 20. Where a recording
   shows them running in from far off, its record has the points they come from (`attackers/2`), and a wave can
@@ -73,6 +79,12 @@ defmodule BezgelorWorld.Path.Holdout do
 
   @doc "Is the event won by lasting its time (the timed kinds)?"
   def timed?(%{type: type}), do: type in @timed
+
+  @doc "Does a timed holdout run its waves again once the last has come, the next one on a clear (a quest's)?"
+  def repeats?(plan), do: quest?(plan) and timed?(plan)
+
+  @doc "The wave row of the `n`-th wave released (from 0): a holdout that `repeats?/1` starts its rows again."
+  def row(plan, n), do: if(repeats?(plan), do: rem(n, max(wave_count(plan), 1)), else: n)
 
   @doc "Does the event have units to defend?"
   def defend?(%{type: type, defend: defend}), do: type in @defend and defend != []
@@ -155,11 +167,12 @@ defmodule BezgelorWorld.Path.Holdout do
   The client's number of the last wave released, `wave` of them in all: the `waveIndex` of its PathSoldierEventWave row.
   Most events number theirs 0, 1, 2 and on; 28 do not ("Gallow's Departed": 1, 2, 3, each three times over; the Soldier
   missions 1336, 1536, 1604 and 2279: from 1). The client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the
-  different numbers up to the one it was sent, so the position in the list would leave that count behind.
+  different numbers up to the one it was sent, so the position in the list would leave that count behind. A holdout
+  that runs its waves again (`repeats?/1`) sends its row's number again.
   """
   @spec wave_number(map(), non_neg_integer()) :: non_neg_integer()
   def wave_number(plan, wave) do
-    index = max(wave - 1, 0)
+    index = row(plan, max(wave - 1, 0))
     plan.event |> BezgelorData.Paths.event_waves() |> Enum.map(& &1.waveIndex) |> Enum.dedup() |> Enum.at(index, index)
   end
 
