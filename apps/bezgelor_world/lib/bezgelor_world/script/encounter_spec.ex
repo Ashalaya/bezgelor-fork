@@ -135,6 +135,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
     * ability `"hold_facing": true` (Ruins of Kel Voreth): the boss keeps the facing it has for the whole cast,
       also of a spell with no telegraph of its own, and neither turns to nor chases its target until the cast is
       done (the cast's `hold_facing:`): Grond's Scratch Itch and Thrash.
+    * ability `"stand_ms": 8000` (Ruins of Kel Voreth): the boss stands that long from the start of the cast
+      (the cast's `stand_ms:`), also for a Multiphase spell without a cast time, which it would otherwise walk
+      through (`CastMethod.stand_ms/1` gives those 0): Grond's Thrash, the 8 s of its phases.
     * ability `"turn": {"after_ms": 2000, "turns": 1.0, "steps": 11, "every_ms": 500}` (Ruins of Kel Voreth):
       from `after_ms` after the cast the boss turns where it stands, `turns` whole turns (positive left,
       anticlockwise seen from above) in `steps` equal steps `every_ms` apart: Grond turns once round during
@@ -479,6 +482,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       while_casting: get(a, :while_casting, false) == true,
       draw_telegraphs: get(a, :draw_telegraphs, true) != false,
       hold_facing: get(a, :hold_facing, false) == true,
+      stand_ms: get(a, :stand_ms),
       turn: turn(get(a, :turn)),
       target_range: target_range(get(a, :target_range)),
       actions: actions(get(a, :actions, [])),

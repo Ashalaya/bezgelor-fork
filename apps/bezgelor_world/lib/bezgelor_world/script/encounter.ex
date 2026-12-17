@@ -377,6 +377,16 @@ defmodule BezgelorWorld.Script.Encounter do
 
   defp burst_timers(_ability), do: []
 
+  # An ability's `turn`: a timer for each step of the turn (`on_timer({:turn, ...})`).
+  defp turn_timers(%{turn: %{after_ms: after_ms, steps: steps, every_ms: every}, index: index}),
+    do: for(n <- 0..(steps - 1), do: {:timer, {:turn, index, n}, after_ms + n * every})
+
+  defp turn_timers(_ability), do: []
+
+  # An ability's `stand_ms`: the boss stands that long for the cast (the cast's `stand_ms:`).
+  defp stand_opts(ms) when is_integer(ms) and ms > 0, do: [stand_ms: ms]
+  defp stand_opts(_), do: []
+
   # A hazard's faction: a Faction2 id, or "owner" (its boss's): a hazard on the boss's side spares the
   # boss and its adds. The invisible casters' faction 691 is not friendly to the boss, so Seek-N-Slaughter's
   # Homing Missile hit him as well as the players (Protogames Academy playtest, 2026-12-09).
@@ -397,18 +407,13 @@ defmodule BezgelorWorld.Script.Encounter do
 
     opts =
       if(Map.get(ability, :draw_telegraphs, true), do: [], else: [draw_telegraphs: false]) ++
-        if Map.get(ability, :hold_facing, false), do: [hold_facing: true], else: []
+        if(Map.get(ability, :hold_facing, false), do: [hold_facing: true], else: []) ++
+        stand_opts(Map.get(ability, :stand_ms))
 
     cast = if opts == [], do: {:cast, :self, spell, cast_target}, else: {:cast, :self, spell, cast_target, opts}
 
     [cast] ++ turn_timers(ability) ++ extra(ability, target, ctx)
   end
-
-  # An ability's `turn`: a timer for each step of the turn (`on_timer({:turn, ...})`).
-  defp turn_timers(%{turn: %{after_ms: after_ms, steps: steps, every_ms: every}, index: index}),
-    do: for(n <- 0..(steps - 1), do: {:timer, {:turn, index, n}, after_ms + n * every})
-
-  defp turn_timers(_ability), do: []
 
   defp cast_actions(%{hazard: hazard} = ability, ctx) do
     targets = ability.target |> resolve_target(ctx, pick_range(ability)) |> List.wrap()

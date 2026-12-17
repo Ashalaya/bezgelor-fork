@@ -57,10 +57,12 @@ def nv(normal, veteran):
 
 
 def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, hazard=None, burst=None,
-       actions=None, difficulty=None, hold_facing=False, turn=None):
+       actions=None, difficulty=None, hold_facing=False, turn=None, stand_ms=None):
     a = {'name': name, 'spell4_id': spell, 'first_ms': first, 'every_ms': every, 'jitter_ms': jitter, 'target': target}
     if hold_facing:
         a['hold_facing'] = True
+    if stand_ms:
+        a['stand_ms'] = stand_ms
     if turn:
         a['turn'] = turn
     if phases:
@@ -172,7 +174,7 @@ def grond_script():
                 ab('Thrash', 37315, 12000, 26000, 'target', 'derived (spell, proxies 40109 and Sand Blast 48829: an 8 m x 45 m line) / reference (rotation) / guess (cadence)',
                    'Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (' + DU + ': 4 interrupt armor + 1). '
                    'He stands for the whole Thrash and turns once round anticlockwise, a step per kick (GitHub #2518, a player report of retail; derived: Spell4Effects of 37315 hold a ForcedMove on the caster, 1.0 turn in 5500 ms from phase 1 at 2000 ms, and the kicks are the 11 phases of 500 ms of its proxy 40109, SpellPhase)',
-                   phases=[1], jitter=2000, hold_facing=True, turn={'after_ms': 2000, 'turns': 1.0, 'steps': 11, 'every_ms': 500}),
+                   phases=[1], jitter=2000, hold_facing=True, stand_ms=8000, turn={'after_ms': 2000, 'turns': 1.0, 'steps': 11, 'every_ms': 500}),
                 ab('Headbutt', 40117, 21000, 34000, 'target', 'derived (spell: 0.667 s cast, knockback) / guess (that he uses it in the pit, cadence)',
                    'Spell4 40117 "e444 - Grond - Headbutt - Base"; no guide names it, so it is a rare filler', phases=[1, 2], jitter=3000),
                 ab('Bellow', 37585, 17000, 52000, 'self', 'derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (veteran only, before the fleas)',

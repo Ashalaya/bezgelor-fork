@@ -397,7 +397,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       boss_at = {0.0, 0.0, 0.0}
       {zone, player, guid} = fight(@grond, spec, boss_at, {4.0, 0.0, 0.0}) |> pull()
 
-      assert_action(zone, {:cast, :self, 37_315, _, [hold_facing: true]}, 3_000)
+      assert_action(zone, {:cast, :self, 37_315, _, [hold_facing: true, stand_ms: 8_000]}, 3_000)
       {yaw0, _, _} = Instance.get_creature(zone, guid).entity.rotation
       # the player walks away: a boss that chased would follow
       Instance.player_moved(zone, player, {20.0, 0.0, 0.0}, {0.0, 0.0, 0.0})

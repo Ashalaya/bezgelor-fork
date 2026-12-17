@@ -1296,7 +1296,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :target_visuals,
           :draw_telegraphs,
           :keep_aura_open,
-          :every_area
+          :every_area,
+          :stand_ms
         ])
       )
 
@@ -2544,7 +2545,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             _ -> {0.0, 0.0}
           end
 
-        busy = spell_busy_ms(spell4_id)
+        # (`stand_ms:` a script that holds the caster longer than its cast bar: Grond's Thrash, a
+        # Multiphase spell without a cast time, which the caster would otherwise walk through)
+        {stand_ms, extra} = Map.pop(extra, :stand_ms, 0)
+        busy = max(spell_busy_ms(spell4_id), stand_ms)
 
         state =
           update_creatures(state, [guid], fn c ->
