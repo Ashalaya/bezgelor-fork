@@ -451,4 +451,36 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
       assert Shortcuts.usage() =~ "/c tp challenge <challenge id or title words>"
     end
   end
+
+  describe "built_once/3" do
+    # A persistent term put or erased makes the runtime scan every process's heap: the tables are put
+    # once per node, however many players ask for them at the same moment.
+    test "concurrent first callers build and put the term once" do
+      name = :"built_once_test_#{System.unique_integer([:positive])}"
+      on_exit(fn -> :persistent_term.erase({Shortcuts, name}) end)
+      builds = :counters.new(1, [])
+
+      build = fn ->
+        :counters.add(builds, 1, 1)
+        Process.sleep(50)
+        [1, 2, 3]
+      end
+
+      results =
+        1..8
+        |> Enum.map(fn _ -> Task.async(fn -> Shortcuts.built_once(name, [], build) end) end)
+        |> Enum.map(&Task.await/1)
+
+      assert Enum.uniq(results) == [[1, 2, 3]]
+      assert :counters.get(builds, 1) == 1
+      assert Shortcuts.built_once(name, [], build) == [1, 2, 3]
+      assert :counters.get(builds, 1) == 1
+    end
+
+    test "an empty build is returned and not kept" do
+      name = :"built_once_test_#{System.unique_integer([:positive])}"
+      assert Shortcuts.built_once(name, %{}, fn -> %{} end) == %{}
+      assert :persistent_term.get({Shortcuts, name}, :none) == :none
+    end
+  end
 end
