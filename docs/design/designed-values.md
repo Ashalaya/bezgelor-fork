@@ -5505,10 +5505,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   count, Abandoned does not). Basis: the columns pair alternate versions of one
   chain ("From the Wreckage" 3479 / "Reporting for Duty" 3480), crafting
   trainers by city and daily variants; 136 of the 427 quests the Exile 1-15 path
-  offers have one; neither the client Lua nor NexusForever spells the rule, so
-  this is the reading that fits the pairs. Where: `quest/quest_log.ex`
-  `excluded?/2`. Status: designed (client check: is the alternative offered
-  while the first is in the log?).
+  offers have one. The client's own check is the rule the game applies
+  (WildStar64.exe FUN_140552550, mask bit 7, reason 9, which calls FUN_140552c80):
+  an alternative in the quest manager's active map (Accepted or Achieved) or in
+  its completed set refuses the quest, and one in its map of inactive quests
+  (Botched, Mentioned, Abandoned, Ignored) does not. Where: `quest/quest_log.ex`
+  `excluded?/2` for the accept; `quest/client_activation.ex` `may_take?/3`
+  (through `quest/info.ex` `exclusions/1`) for the server's model of what a
+  giver offers, which counted an excluded quest as offered before (issue
+  #2391). `quest/chain.ex` and `why/quest.ex` read the same three columns. Status:
+  reference (the client's check).
 - **Quest items drop in the creature's XpMultiplier, rounded** (a Superior 2, a
   Prime 3, ordinary ranks 1), never more than the objective still needs. Basis:
   "Tougher enemies now drop additional quest items for faster quest
