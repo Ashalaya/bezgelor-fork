@@ -3054,8 +3054,7 @@ table or NF data has drop rates) and **to tune**.
   (`{:set_flags, who, %{no_loot: true}}`) drops nothing when it dies. Basis: Infestation's Contaminated Shiphands
   (Creature2 23837) die of the medicine that heals them (Administering Medicine 29487 and its own Damage row) and
   dropped credits; on retail the healed shiphand bursts into parasites and leaves no loot (a community tester).
-  Likewise a creature whose faction is friendly to the killing player drops nothing (only a spell allowed to hurt a
-  friend kills one; the medicine's killing blow lands before the script's flag). Where: `Zone.Loot` (`killed/4`),
+  Where: `Zone.Loot` (`killed/4`),
   `Scripts.InfestationShip`, `test/loot/zone_loot_test.exs`. Status: designed.
 - **A kit unit whose instance entry says `"loot": "none"` drops nothing at all** (no gear, junk, materials or
   money). Protogames Academy's Flamelings (67977 / 71229). Basis: reference (a tester's retail memory, 2026-12-09:

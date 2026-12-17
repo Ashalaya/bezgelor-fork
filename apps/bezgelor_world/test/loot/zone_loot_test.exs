@@ -297,21 +297,6 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert drops(ctx.pid) == []
   end
 
-  test "a creature friendly to its killer drops nothing (Infestation's Contaminated Shiphand, faction 843)", ctx do
-    p = player("FriendLooter", level: 10)
-    a = join(ctx.zone, p, :a)
-    creature = spawn_creature(ctx.world_id, @snowstalker)
-
-    :ok =
-      Instance.update_creature(ctx.zone, creature, fn c -> %{c | entity: %{c.entity | faction: 843}} end)
-
-    flush(:a)
-    kill(ctx.world_id, creature, a)
-
-    refute_packet(:a, :server_loot_notify, 500)
-    assert drops(ctx.pid) == []
-  end
-
   test "vacuum takes everything in range; out of range and strangers get nothing", ctx do
     p = player("Vacuum", level: 10)
     q = player("Stranger", level: 10)
