@@ -48,6 +48,10 @@ follows), at least 50 m long and without a camera field of view (`fovy`).
 | Vector's Tour Hot Rod 69795 | 9903 Illium Tour 2 | 22114 | 1.7 m | 5.6 m from 9903's receiver (WL2 49501, the third tour's Hot Rod) | 1,918 m, 43 s at 5 stops | 107 s |
 | Crydax's Tour Hot Rod 69796 | 9904 Illium Tour 3 | 22115 | 1.0 m | 10.5 m from 9905's marker (WL2 49602, "Take the Hot Rod to Hycrest", the Illium gate) | 2,034 m, 60 s at 6 stops | 128 s |
 
+The end range is **40 m** since 2026-12-15: three vehicles of later quests have an unused spline from their own
+spot that ends by the receiver's camp and not on the receiver: 29977 (6562, 9513, 39.0 m), 25119 (5529, 10591, 38.1 m)
+and 25120 (5716, 10590, 31.7 m). No other vehicle's route changes.
+
 Every one is found; none needs the designed fallback. What makes these readings strong:
 
 * **One spline each, from the vehicle's own spot.** Only the Stinger has rivals: 4923 (starts

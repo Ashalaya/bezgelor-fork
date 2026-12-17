@@ -87,7 +87,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 
 TAXI = 9                 # Creature2 CreationTypeEnum: EntityType 9 Taxi
 START_RANGE = 30.0       # a route's first travelled node is this close to the vehicle, sideways
-END_RANGE = 30.0         # ... and its last this close to where the quest goes
+END_RANGE = 40.0         # ... and its last this close to where the quest goes: 29977 lands 39.0 m from its receiver
 MARKER_RADIUS = 15.0     # the server counts an objective marker at least this wide (ObjectiveRules @min_radius)
 MIN_LENGTH = 50.0        # shorter splines are a creature's fidget, not a ride
 STANDING = 15.0          # the rider lands at the height of the nearest unit this close to the end, sideways ...
