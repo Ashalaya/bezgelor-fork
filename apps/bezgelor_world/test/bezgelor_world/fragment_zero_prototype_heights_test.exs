@@ -65,10 +65,10 @@ defmodule BezgelorWorld.FragmentZeroPrototypeHeightsTest do
         ] do
       placed = for s <- spawns, s.creature_id == creature_id, do: s.position
 
-      assert [placed_position] = placed,
+      assert length(placed) == 1,
              "Creature2 #{creature_id} is placed #{length(placed)} times in phase #{@phase} of world #{@world}"
 
-      assert_at(placed_position, position)
+      assert_at(hd(placed), position)
     end
   end
 end
