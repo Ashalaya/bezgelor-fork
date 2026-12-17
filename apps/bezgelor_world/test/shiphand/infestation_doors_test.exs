@@ -1,53 +1,100 @@
 defmodule BezgelorWorld.Shiphand.InfestationDoorsTest do
   @moduledoc """
-  Issue 1240: in Infestation (world 1232) "a door does not open and the run cannot continue"; the door out of the
-  first room. Reports 1746 and 2200 were filed at (-0.3, -500.0, 87.5) and (0.0, -500.0, 71.8) on the Blue Sparrow,
-  by WorldLocation2 33174, the anchor of objective 1005 "Proceed onto the cargo ship".
-
-  Map/ShiphandInfestation places three PRP_Shiphand_Door_000 props, each on the way the event takes: 1070889 at
-  (0.01, -497.2, 100.75), 13 m past 33174, between the Blue Sparrow and the X-82's hull breaches; 2209465 at
-  (-72.39, -512.68, 139.18), beside the Medical Supplies, between them and the cargo bay; 1070904 at
-  (-34.13, -522.84, 86.57), between the medical supplies and the Medical Bay. The client keeps a door prop shut
-  until a door unit bound to it (ActivePropId) says open, and the instance spawned none. Creature2 22494 "Shiphand
-  Door - W1232 - Shiphand Infestation - Door" (CreationTypeEnum 4, display 24764) is the mission's door.
+  Infestation's doors (`BezgelorWorld.Scripts.InfestationDoors`): a Creature2 22494 on each of the map's three door props
+  keeps it shut; the airlock off the Blue Sparrow opens by itself when the vents are closed (retail), the way into the
+  Medical Hallway when the hull breaches are sealed, the Medical Bay's door at its panel (`Scripts.InfestationShip`, retail),
+  which shuts again behind the group.
   """
   use BezgelorWorld.ScriptCase, async: false
+  import BezgelorWorld.ShiphandHelpers
 
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
-  alias BezgelorWorld.Scripts.Infestation
+  alias BezgelorWorld.Scripts.{Infestation, InfestationDoors, InfestationShip}
 
+  @event 95
   @door 22_494
-  @doors [
-    {1_070_889, {0.01, -497.2, 100.75}},
-    {2_209_465, {-72.39, -512.68, 139.18}},
-    {1_070_904, {-34.13, -522.84, 86.57}}
-  ]
+  @proceed {0.03, -499.88, 26.0}
+  # (area prop => where it stands)
+  @doors %{1_070_889 => {0.01, -497.2, 100.75}, 2_209_465 => {-72.39, -512.68, 139.18}, 1_070_904 => {-34.13, -522.84, 86.57}}
 
-  defp infestation do
+  defp zone do
+    # (the real world and an expedition instance: the doors are the instance document's phase 0 spawns)
     start_zone(
       world_id: 1232,
-      instance_id: 890_000 + System.unique_integer([:positive]),
+      instance_id: 891_000 + System.unique_integer([:positive]),
       instance: %{kind: :expedition, owner: {:solo, 1}},
-      scripts: [{:map, :all, Infestation, nil}, {:public_event, [95], Infestation.Event, nil}]
+      scripts: [
+        {:map, :all, Infestation, nil},
+        {:map, :all, InfestationDoors, nil},
+        {:map, :all, InfestationShip, nil},
+        {:public_event, [@event], Infestation.Event, nil}
+      ]
     )
   end
 
-  test "issue 1240: each door of the map stands bound to its prop, a door, open from the start" do
-    zone = infestation()
+  defp door(zone, prop) do
+    [door] = creatures_of(zone, @door, @doors[prop], 1.0)
+    door
+  end
 
-    for {prop, at} <- @doors do
-      assert [door] = creatures_of(zone, @door, at, 1.0), "no door on prop #{prop}"
-      create = ServerEntityCreate.from_creature(door)
+  defp open?(door), do: {12, 2, 4} in ServerEntityCreate.from_creature(door).stats
+
+  test "a door on each of the three props, shut" do
+    zone = zone()
+    _player = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_711)
+
+    for prop <- Map.keys(@doors) do
+      create = ServerEntityCreate.from_creature(door(zone, prop))
       assert create.active_prop_id == prop
       assert create.entity_type == 4
-
-      assert {12, 2, 4} in create.stats,
-             "the door on #{prop} is not open: #{inspect(create.stats)}"
+      refute open?(door(zone, prop))
     end
   end
 
-  test "control: the Blue Sparrow's vents still stand where they did" do
-    zone = infestation()
-    assert length(creatures_of(zone, 22_493, {0.0, -500.0, 50.0}, 60.0)) == 3
+  test "the airlock opens when the vents are closed; the way into the hallway when the breaches are sealed" do
+    zone = zone()
+    player = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_712)
+    flush()
+    assert eventually(fn -> event(zone, @event) end, 3_000)
+
+    move(zone, player, @proceed)
+    await_status(zone, @event, 228, :active)
+    advance(zone, @event, 228, 3)
+    await_status(zone, @event, 228, :succeeded)
+
+    assert eventually(fn -> open?(door(zone, 1_070_889)) end, 5_000)
+    refute open?(door(zone, 2_209_465))
+    refute open?(door(zone, 1_070_904))
+
+    # (entering the Cargo Bay brings the hull breaches: Scripts.InfestationShip)
+    move(zone, player, {-97.61, -502.73, 138.69})
+    await_status(zone, @event, 1007, :active)
+    advance(zone, @event, 1007, 6)
+    await_status(zone, @event, 1007, :succeeded)
+    assert eventually(fn -> open?(door(zone, 2_209_465)) end, 5_000)
+    refute open?(door(zone, 1_070_904)), "the Medical Bay's door waits for its panel"
+  end
+
+  test "the Medical Bay's door opens at its panel and shuts behind the group" do
+    zone = zone()
+    player = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_713)
+    flush()
+    assert eventually(fn -> event(zone, @event) end, 3_000)
+
+    [panel] = creatures_of(zone, 22_662, {-28.65, -520.41, 88.66}, 1.0)
+    assert ServerEntityCreate.from_creature(panel).initial_commands == :explicit, "kept at its height on the wall"
+    refute open?(door(zone, 1_070_904))
+
+    trigger(zone, "InfestationShip", :on_activate, [%{guid: player}, %{creature_id: 22_662, guid: panel.entity.guid}, :activate])
+    assert eventually(fn -> open?(door(zone, 1_070_904)) end, 5_000)
+
+    # (a step inside: the door shuts behind)
+    move(zone, player, {-34.19, -522.65, 82.23})
+    assert eventually(fn -> not open?(door(zone, 1_070_904)) end, 5_000)
+
+    # (the panel inside opens it again, for whoever is shut in)
+    [inside] = creatures_of(zone, 22_662, {-39.85, -520.41, 84.54}, 1.0)
+    trigger(zone, "InfestationShip", :on_activate, [%{guid: player}, %{creature_id: 22_662, guid: inside.entity.guid}, :activate])
+    assert eventually(fn -> open?(door(zone, 1_070_904)) end, 5_000)
   end
 end

@@ -337,7 +337,9 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     {client, key, guid} = into(ctx, 1232)
     assert eventually(fn -> event_state(key, 95) end)
     vents_objective = fn -> Enum.find(event_state(key, 95).objective_states, &(&1.id == 228)) end
-    assert %{status: :active, count: 0} = vents_objective.()
+    # (the vents come after the first few metres onto the ship, objective 1005)
+    Instance.player_moved(key, guid, {0.03, -499.88, 26.0}, {0.0, 0.0, 0.0})
+    assert eventually(fn -> match?(%{status: :active, count: 0}, vents_objective.()) end)
 
     vents =
       eventually(fn ->
@@ -363,7 +365,10 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
         hidden = Instance.hidden_units(key, guid)
         assert vent.guid in hidden, "the closed vent #{n} stayed in view"
 
-        count = vents_objective.().count
+        # What the client is sent as the objective's count: a checklist objective's bitmask of the entries done,
+        # here the bits of the vents closed (their QuestChecklistIdx, PublicEvent.credit/6), not the number closed.
+        count = Map.get(vents_objective.(), :entries, 0)
+        assert Enum.count(0..31, &client_counts_unit?(&1, count)) == n
 
         for g <- open do
           refute g in hidden, "vent #{g} vanished after #{n} closed (hidden: #{inspect(hidden)})"

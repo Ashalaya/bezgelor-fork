@@ -3563,8 +3563,9 @@ defmodule BezgelorWorld.Spell.Caster do
         parent_spell4_id: Map.get(request, :parent_spell4_id, 0),
         caster_id: unit.guid,
         # NexusForever sends the caster as primary target for player casts; a
-        # creature's attack names its victim (the client animates it at them).
-        primary_target_id: primary_target(unit, request),
+        # creature's attack names its victim (the client animates it at them), unless
+        # the spell targets its caster (`self_cast?/2`).
+        primary_target_id: if(self_cast?(unit, spell4), do: unit.guid, else: primary_target(unit, request)),
         field_position: ground || unit.position,
         yaw: yaw(unit),
         initial_positions: start_initial_positions(unit, request),
@@ -4288,6 +4289,16 @@ defmodule BezgelorWorld.Spell.Caster do
   defp line_of_sight_result(_unit, _spell4_id), do: []
 
   @target_mechanic_self_or_ally 4
+
+  # A creature's spell whose target mechanic is the caster itself (Spell4TargetMechanics targetType 2: the
+  # tooltip's "Self", a Lashing Horror's Slashing Frenzy 39866, Tainted Frenzy 72400, Fetid Gnash 72401) names the
+  # caster as its primary target. The client draws a TelegraphDamage row with targetTypeFlags 0 (Slashing Frenzy's
+  # cone 2310) on the primary target: with the victim named, the horror's cone stood on the player, pointing away
+  # from the horror (a community tester's screenshot, 2026-12-13).
+  @target_type_self 2
+
+  defp self_cast?(%{type: :creature}, spell4), do: Store.spell4_target_type(spell4) == @target_type_self
+  defp self_cast?(_unit, _spell4), do: false
 
   defp self_or_ally?(%{base_spell_id: base}) do
     case Store.get_spell4_base(base) do
@@ -5551,7 +5562,7 @@ defmodule BezgelorWorld.Spell.Caster do
     deferred = deferred_caster_prerequisite(effect, spell4, caster_unit)
 
     proxies =
-      if room? and
+      if room? and not scripted_proxy?(effect, caster_unit) and
            proxy_target_eligible?(effect, t, caster_unit) and
            (deferred > 0 or Prerequisite.met?(Map.get(effect, :dataBits06, 0), caster_unit)) and
            proxy_target_holds?(Map.get(effect, :dataBits07, 0), t.unit, caster_unit) do
@@ -5767,7 +5778,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     {info, new_actions} =
       cond do
-        can_damage?(victim, caster_unit) ->
+        can_damage?(victim, caster_unit) or friendly_hit?(victim, spell4) ->
           damage_target(victim, caster_unit, effect, spell4, info, opts)
 
         # An evading creature (leashed, running home) is immune: the client
@@ -6028,6 +6039,14 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
+  # A creature whose script casts this proxied spell itself (`scripted_proxies` in its script flags): the
+  # row casts nothing. The Cyclopean Parasite's Splattering Slime (57008) jumps twice and lands 57129 at each
+  # landing; the row would cast it once, where the jumps begin (Scripts.InfestationCyclopean).
+  defp scripted_proxy?(effect, %{scripted_proxies: [_ | _] = ids}),
+    do: Map.get(effect, :dataBits08, 0) != 1 and Map.get(effect, :dataBits00, 0) in ids
+
+  defp scripted_proxy?(_effect, _unit), do: false
+
   # How many casts a Proxy row makes in one execution: `:infinity`, a count, or `:per_unit` (one
   # for each unit it hit). Whiplash 39157 ("damage twice to $(spell=39157.aoeTc) foes", 5) has its
   # damage only in the slashes its Proxy rows cast at the telegraph targets, dataBits04 1, each a
@@ -6084,6 +6103,16 @@ defmodule BezgelorWorld.Spell.Caster do
          (not (Map.get(victim, :type) == :player and Map.get(caster_unit, :type) == :player) and
             Faction.units_hostile?(caster_unit, victim)))
   end
+
+  # Spells whose Damage row is meant for a friendly unit, so it lands whatever the factions (derived: the client
+  # tables). Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly
+  # unit, and its second row (Damage, physical, 1.5 s after the cast, 10000 + 9 x the target's maximum health) kills
+  # them: the client shows that killing blow as the body bursting into flesh (FinishingMoveDeathVisual, giblets), as
+  # retail footage shows (a community tester).
+  @friendly_damage_spells [29_487]
+
+  defp friendly_hit?(victim, spell4),
+    do: spell4.id in @friendly_damage_spells and Unit.attackable?(victim) and victim.alive? and victim.health > 0
 
   defp can_apply_periodic_damage?(victim, caster_unit),
     do: can_damage?(victim, caster_unit) and not Map.get(victim, :invulnerable?, false)
