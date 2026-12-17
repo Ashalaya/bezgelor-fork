@@ -99,6 +99,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.TremorRidgeCages
   alias BezgelorWorld.Zone.VisibilityGates
   alias BezgelorWorld.Quest.ObjectiveRules
+  alias BezgelorWorld.Quest.ScanSteps
   alias BezgelorWorld.Zone.Arrival
   alias BezgelorWorld.Quest.{PrimalLifeEnergy, QuestLog, Relations}
   alias BezgelorWorld.Zone.PathHooks
@@ -10423,6 +10424,23 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  defp credit_scan(state, guid, unit_id) do
+    with %{entity: %Entity{creature_id: creature_id}} when is_integer(creature_id) <-
+           Creatures.get(state.zone_creatures, unit_id, now()),
+         true <- ScanSteps.unit?(creature_id) do
+      update_quests(state, guid, fn info, _entity ->
+        PlayerQuests.scanned(
+          info,
+          creature_id,
+          unit_key(state, unit_id, creature_id),
+          checklist_bit(state, unit_id)
+        )
+      end)
+    else
+      _ -> state
+    end
+  end
+
   # An item shortcut uses the same zone cast path as a click from the bags.
   defp cast_quest_item(state, guid, character, request, item_ids) do
     {result, state} =
@@ -11169,6 +11187,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # it, as a quest objective does: a Cargo Crate of They Came from Fragment Zero!, counted
   # for "Collect Cargo Crates" (4431), goes.
   # Marauder Cages stay in view because the client animates them from the quest checklist.
+  # A unit a quest step scans stays too: the client draws it done by its bit (the powered-up Eldan
+  # Pylon 63094, `Quest.ScanSteps`).
   # A discovery indicator the player uncovered is spent for them for its hour (Zone.Discoveries),
   # whatever its quests.
   defp unit_done?(state, guid, unit_id, creature_id),
@@ -11187,6 +11207,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       used? and not usable? and
         not TremorRidgeCages.cage?(state.zone_id, creature_id) and
+        not ScanSteps.unit?(creature_id) and
         not PlayerPaths.uses_unit?(info, creature_id) and
         not gives_quest?(info, creature_id) and
         not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and
@@ -11609,9 +11630,13 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp script_effect(state, {:use_unit, player, unit_id}), do: use_unit(state, player, unit_id)
 
-  # A Scientist's scanbot finished a scan of `unit_id` (`PathHooks`): the unit's scripts hear it.
-  defp script_effect(state, {:unit_scanned, player, unit_id}),
-    do: ScriptHooks.unit_used(state, player, :scan, unit_id, &script_effect/2)
+  # A Scientist's scanbot finished a scan of `unit_id` (`PathHooks`): the quest steps done by scanning
+  # it count it (`Quest.ScanSteps`) and the unit's scripts hear it.
+  defp script_effect(state, {:unit_scanned, player, unit_id}) do
+    state
+    |> credit_scan(player, unit_id)
+    |> ScriptHooks.unit_used(player, :scan, unit_id, &script_effect/2)
+  end
 
   # A player touched a unit (`{:touch, player, who}` of a script, a caught flitterfly): its
   # challenges count it (`PlayerChallenges.touched/4`) and so do the scripted counters it steps
