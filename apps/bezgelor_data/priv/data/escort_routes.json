@@ -151,6 +151,61 @@
    "basis": "Spline2 6129, which nothing else uses, starts 4.4 m from the captured spawn of the quest giver 19727 and ends 0.0 m from a marker of objective 7169 (WorldLocation2 16303), 95 m of travel (rule `spline`); at Creature2ModelInfo 3746 walkLand 3 times MoveSpeedMultiplier 1.4."
   },
   {
+   "quest_id": 5064,
+   "objective_id": 7237,
+   "kind": "escort",
+   "world_id": 51,
+   "creature_id": 20357,
+   "copies": [],
+   "attackers": {
+    "creature_ids": [
+     20914
+    ],
+    "group": 2,
+    "nodes": [
+     18,
+     45,
+     66,
+     88
+    ],
+    "provenance": "derived",
+    "basis": "Creature2 20914, whose description names Q5064 and that stands for none of the quest's steps (not the walker, a copy of it, a unit an objective of the quest names, or a giver); the group of 2 and the points it comes in at are a guess (docs/design/designed-values.md, \"Escorts and tours\", `escort_routes.json` `attackers`)."
+   },
+   "truffles": {
+    "objective_id": 7238,
+    "creature_id": 20356,
+    "count": 6,
+    "nodes": [
+     20,
+     37,
+     50,
+     62,
+     73,
+     86
+    ],
+    "provenance": "derived",
+    "basis": "QuestObjective 7238 collects 6 of the units its text says 20357 digs up: Creature2 20356, a CollectableUnit; the walker digs one up at each point, and the points are a guess."
+   },
+   "spline_ids": [
+    5502
+   ],
+   "start": [
+    5229.633,
+    -970.84,
+    -74.56
+   ],
+   "destination": [
+    5231.753,
+    -970.835,
+    -74.964
+   ],
+   "destination_yaw": 2.7665,
+   "speed": 3.0,
+   "events": [],
+   "provenance": "derived",
+   "basis": "Spline2 5502, which nothing else uses, starts 3.0 m from the captured spawn of 19936 and ends 2.4 m from the receiver of 5064 (WorldLocation2 14794), 850 m of travel (rule `spline`); at Creature2ModelInfo 765 walkLand 3."
+  },
+  {
    "quest_id": 5101,
    "objective_id": 7305,
    "kind": "escort",

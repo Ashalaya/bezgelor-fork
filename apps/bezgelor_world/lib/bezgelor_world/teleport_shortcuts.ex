@@ -631,7 +631,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
       :error ->
         with vehicle when is_integer(vehicle) <- Escorts.ride_vehicle(id),
-             [_ | _] = spawns <- spawns_of(MapSet.new([vehicle])) do
+             [_ | _] = spawns <- ride_spawns(vehicle) do
           {spawn, _} = nearest(spawns, me)
 
           {:ok, in_front(spawn),
@@ -643,6 +643,25 @@ defmodule BezgelorWorld.TeleportShortcuts do
   end
 
   defp route_place(_objective, _me), do: :none
+
+  # Where a ride is boarded: the spawns of its vehicle, or of the twin it is boarded from when the
+  # vehicle itself has none (`VehicleRoutes.boarded_from/2`: Lukov's Speeder 33812, which has no spawn,
+  # is boarded by using its twin 32821, whose spawn it takes; `tools/vehicle_routes/generate.py`).
+  defp ride_spawns(vehicle) do
+    case spawns_of(MapSet.new([vehicle])) do
+      [_ | _] = spawns ->
+        spawns
+
+      [] ->
+        case Store.get_vehicle_route(vehicle) do
+          {:ok, %{boarded_from: twin}} when is_integer(twin) and twin != vehicle ->
+            spawns_of(MapSet.new([twin]))
+
+          _ ->
+            []
+        end
+    end
+  end
 
   # Behind an escort's first point, facing along the route; a watch's last point, facing back along it.
   defp route_start(%{kind: kind, points: points, world_id: world_id}) do
