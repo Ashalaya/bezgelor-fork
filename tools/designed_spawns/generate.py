@@ -142,7 +142,9 @@ _zone_family = lambda zid: None   # set in main() once the zone tables are read
 # 9645 "Rock 'Em Shock 'Em" (Exile, level 10, a Shade's Eve quest in Thayd; player reports 1181, 1272, 1402): its
 # Quest2 zone (WorldZone 1) is no levelling zone, so it was never in scope; its giver and receiver, the Game Facilitator
 # 65383, stood in no world, and its receiver location (WorldLocation2 47258) is in world 51.
-EXTRA_QUESTS = {8873: 22, 9645: 51}
+# 9318 and 9323 "Assemble Your Crew" (Exile and Dominion, level 50, The Defile; GitHub #1210): the Defile is no levelling
+# zone; the objective markers of both (WorldLocation2 44019-44022, Havoc's Threshold) are in world 1061.
+EXTRA_QUESTS = {8873: 22, 9645: 51, 9318: 1061, 9323: 1061}
 # Objectives at or below BAND_1_1_LEVEL with no map marker whose unit stands at the first location of the
 # objective's QuestDirection (the client's direction arrow), as above the band, instead of guessed round the quest
 # giver. Each is named after a review, since the rule for the whole band would move ten more 1.1 placements
@@ -350,6 +352,15 @@ PLACED_REPEATABLES = {
     # the creatures 63430, 63745, 63746 or 63439 has a spawn (the captured ones are Shindig Hollow's, world 51).
     9587: "Mixing Mayhem, Auroria level 12 (Shade's Eve, Dominion): the gather targets 63430, 63745, 63746 at their markers "
           "47243, 47221-47224, 47239-47241 and the Festive Mystery Drink 63439 at the Parade Grounds marker 46901",
+    # GitHub #1194: the quest counts eight Will o' Whims, which stood in no world (each city has a creature of its own),
+    # and the Dominion giver and receiver, Sergeant Akida 65409, stood nowhere either.
+    9686: "Terror in the Sky, Thayd level 15 (Shade's Eve): the Will o' Whims 65430 at the Arborian Gardens markers 47585-47587",
+    9687: "Terror in the Sky, Illium level 15 (Shade's Eve, Dominion): the Will o' Whims 65425 at the Legion's Way markers "
+          "47185-47188, giver and receiver Sergeant Akida 65409 at the receiver location 47588",
+    # GitHub #1210: the twins share their units; the soldiers a Dominion player rescues are the ones an Exile kills.
+    9318: "Assemble Your Crew, The Defile level 50 daily (Exile): the Crisis Crew 56969, 56971-56975 to rescue and the "
+          "Striketeam 56976-56981 to kill at the Havoc's Threshold markers 44019-44022",
+    9323: "Assemble Your Crew, The Defile level 50 daily (Dominion): the same units, the other way round",
 }
 
 # Quests whose several units of one creature may stand near each other (the 40 m same-creature spacing, `NEARBY`, is
@@ -424,6 +435,13 @@ FLOOR_NEAR = 20.0                # captured creatures this close (across the gro
 # ground by more than ON_GROUND keeps its units at its height, which put them underground or in the air; these are
 # the ones the reports show, each with the ground the players stood on. Marker id -> why.
 TERRAIN_MARKERS = {
+    # Terror in the Sky (9686, 9687) and Assemble Your Crew (9318, 9323): the markers are areas 70 to 155 m in radius whose
+    # centre height is not the ground. At the marker's height the units stood up to 8.5 m under the terrain or 6 m over it.
+    47586: "Terror in the Sky (9686): the Will o' Whims of this marker stood 0.7 to 3.7 m under the terrain",
+    47186: "Terror in the Sky (9687): the Will o' Whims of this marker stood 2.7 and 4.7 m under the terrain",
+    47187: "Terror in the Sky (9687): one Will o' Whim of this marker stood 8.5 m under the terrain",
+    44019: "Assemble Your Crew (9318, 9323): the marker is 3.3 m over the terrain of Havoc's Threshold",
+    44021: "Assemble Your Crew (9318, 9323): the marker is 6.9 m under the terrain of Havoc's Threshold",
     # Mixing Mayhem (9586), objective 18316: WorldLocation2 46903 (Shindig Hollow) stands at -834.4, 4.0 m over the terrain
     # (-838.4). The player of report 1307 stood at -838.4 beside it: the festival deck the captured NPCs stand on
     # (-835.35) is not in the client's world, so the drink stands on the ground.

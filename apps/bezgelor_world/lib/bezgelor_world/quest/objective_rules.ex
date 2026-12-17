@@ -980,9 +980,26 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def offers_nothing?(creature_id, faction_ids \\ [166, 167]) do
     case Store.get_creature_full(creature_id) do
       {:ok, creature} ->
-        inert?(creature) and (Map.get(creature, :gossipSetId) || 0) == 0 and
-          not serves?(creature) and creature_id not in @scripted_dummies and
+        nothing_to_use?(creature_id, creature) and
           not Enum.any?(faction_ids, &fightable?(creature_id, creature, &1))
+
+      _ ->
+        false
+    end
+  end
+
+  defp nothing_to_use?(creature_id, creature) do
+    inert?(creature) and (Map.get(creature, :gossipSetId) || 0) == 0 and
+      not serves?(creature) and creature_id not in @scripted_dummies
+  end
+
+  # A thing a gather step has the player pick up: Friendly To All, with nothing to use. `fightable?/3` holds
+  # for one only because the kill of an ActivateEntity's TargetGroup unit counts too (`unit_matches?/3`); that
+  # kill still counts.
+  defp gatherable?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} ->
+        Map.get(creature, :factionId) == 219 and nothing_to_use?(creature_id, creature)
 
       _ ->
         false
@@ -1036,6 +1053,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   11194; "Release a mapjabbit in the Verdant Sanctuary", Indigenous Mapping 6963: the Savage Coast
   Radar Dish 36553, one unit far from the three markers of its three steps).
 
+  An ActivateTargetGroupChecklist (14) step whose every unit (the TargetGroup `data`) is such a unit is one
+  too, whatever the quest's level: a checklist counts that very unit, so there is no place or threshold to
+  misread. Left out are the steps whose full text says to use something ("Use incendiary grenades to burn slaver
+  shacks", Fiery Vengeance 4743), hidden ones (flag 0x8), which a script counts, and ones with no text. Of
+  the client's quests that leaves "Escort Grandpa Oda and Granny Ness around the Nursery" (Tourist Trap
+  9056, 16307): the five Tourist Traps 52632 on the couple's route (GitHub #1199).
+
   `objective` is a QuestObjective row (`type`, `data`, `targetGroupIdRewardPane`, `id`) or a
   `BezgelorWorld.Quest.Info` objective; `faction_ids` the quest's player factions
   (`quest_factions/1`).
@@ -1043,10 +1067,43 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @spec inert_step?(map(), [non_neg_integer()]) :: boolean()
   def inert_step?(objective, faction_ids \\ [166, 167]) do
     o = objective_fields(objective)
-    units = own_units(o)
+    units = step_units(o)
+    gather? = o.type == @activate_entity and gather_step?(o.id)
 
-    o.type == @activate_entity and units != [] and
-      Enum.all?(units, &offers_nothing?(&1, faction_ids)) and not other_rule?(o, units)
+    (o.type == @activate_entity or walked_checklist?(o)) and units != [] and
+      Enum.all?(units, &(offers_nothing?(&1, faction_ids) or (gather? and gatherable?(&1)))) and
+      not other_rule?(o, units)
+  end
+
+  # The units an inert step counts: a checklist's are the TargetGroup its `data` names (`matches?/3`).
+  defp step_units(%{type: @activate_target_group_checklist, data: group}),
+    do: BezgelorData.Paths.target_group_creatures(group)
+
+  defp step_units(o), do: own_units(o)
+
+  # A checklist a player can read that names no thing to do it with ("Use the rockets to destroy ..."). The
+  # full text says so where the short one does not ("Burn the Cartel's Slaver Shacks", 6553).
+  defp walked_checklist?(%{type: @activate_target_group_checklist} = o) do
+    text = objective_text(o.id, :localizedTextIdFull)
+    not hidden?(o) and text != "" and not Regex.match?(~r/^\s*use\b/i, text)
+  end
+
+  defp walked_checklist?(_objective), do: false
+
+  # A step that has the player pick its unit up: "Gather $m(creature=65425)".
+  defp gather_step?(objective_id),
+    do: Regex.match?(~r/^\s*(?:gather|collect)\b/i, short_text(objective_id))
+
+  defp short_text(objective_id), do: objective_text(objective_id, :localizedTextIdShort)
+
+  defp objective_text(objective_id, key) do
+    with {:ok, row} <- Store.get_quest_objective(objective_id),
+         {:ok, text} when is_binary(text) <-
+           BezgelorData.get_text(Map.get(row, key) || 0) do
+      text
+    else
+      _ -> ""
+    end
   end
 
   # QuestObjective flag of the steps that count something else than a unit ("Complete an Expedition",
@@ -1077,17 +1134,29 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     do: Map.has_key?(@designed_credit_units, objective_id)
 
   # The step's short text names a creature that is none of its units: a thing to do it with ("Use the
-  # $(creature=67382) to scare $m(creature=63388)", Scare 'Em Silly 9592), not a place to come to.
+  # $(creature=67382) to scare $m(creature=63388)", Scare 'Em Silly 9592), not a place to come to. A step that
+  # gathers its units may name them by another creature of the same name: "Gather $m(creature=65425)" is the
+  # text of both cities' Terror in the Sky, and Thayd's Will o' Whims (9686, 18570) are 65430 (GitHub #1194).
+  # A checklist's tool is read by `walked_checklist?/1`: the couple Tourist Trap's text names is no tool.
   defp tool_named?(objective_id, units) do
-    with {:ok, row} <- Store.get_quest_objective(objective_id),
-         {:ok, text} when is_binary(text) <-
-           BezgelorData.get_text(Map.get(row, :localizedTextIdShort) || 0) do
-      ~r/creature=(\d+)/
-      |> Regex.scan(text)
-      |> Enum.any?(fn [_, id] -> String.to_integer(id) not in units end)
-    else
-      _ -> false
-    end
+    not checklist_step?(objective_id) and names_other_creature?(objective_id, units)
+  end
+
+  defp checklist_step?(objective_id),
+    do:
+      match?(
+        {:ok, %{type: @activate_target_group_checklist}},
+        Store.get_quest_objective(objective_id)
+      )
+
+  defp names_other_creature?(objective_id, units) do
+    ~r/creature=(\d+)/
+    |> Regex.scan(short_text(objective_id))
+    |> Enum.map(fn [_, id] -> String.to_integer(id) end)
+    |> Enum.any?(fn id ->
+      id not in units and
+        not (gather_step?(objective_id) and Enum.any?(units, &same_name?(&1, id)))
+    end)
   end
 
   defp objective_fields(%{targetGroupIdRewardPane: tg} = row),
@@ -1165,6 +1234,14 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       MapSet.member?(inert_steps().approach, creature_id) or designed_approach_unit?(creature_id) or
         listed_approach_unit?(creature_id)
 
+  @doc """
+  Is `creature_id` a unit that coming up to it picks up: one of an `inert_step?/1` that says to gather or
+  collect it (the Will o' Whims of Terror in the Sky 9686, 9687)? It goes from that player's view when it
+  has counted, as a Whimfiber the player jumps through does (`Zone.Instance`, `passed_unit_spent/5`).
+  """
+  @spec gathered_unit?(non_neg_integer()) :: boolean()
+  def gathered_unit?(creature_id), do: MapSet.member?(inert_steps().gathered, creature_id)
+
   # Steps above level 15 of the inert-step shape that players reported, listed one by one (objective id => unit):
   # "Check on Research Assistant Jayna" (Taken Away 4508, 6159; reports 1059, 1457) and "Listen to Varonia
   # Cazalon" (Trial of Courage 6339, 9737 and 14639; reports 934, 1836): ActivateEntity steps on units the client
@@ -1241,10 +1318,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @inert_step_max_level 15
 
   @doc """
-  Every `inert_step?/1` of the quests up to level #{@inert_step_max_level}, built once: `%{approach:
-  creature ids, marker: objective ids}` (`approach_radius/1`, `marker_step?/1`).
+  Every `inert_step?/1` of the quests up to level #{@inert_step_max_level}, and every checklist one of any
+  level, built once: `%{approach: creature ids, gathered: creature ids, marker: objective ids}`
+  (`approach_radius/1`, `gathered_unit?/1`, `marker_step?/1`).
   """
-  @spec inert_steps() :: %{approach: MapSet.t(), marker: MapSet.t()}
+  @spec inert_steps() :: %{approach: MapSet.t(), gathered: MapSet.t(), marker: MapSet.t()}
   def inert_steps do
     case :persistent_term.get({__MODULE__, :inert_steps}, nil) do
       nil ->
@@ -1277,24 +1355,41 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   defp build_inert_steps(quests) do
     steps =
       for quest <- quests,
-          (Map.get(quest, :conLevel) || 0) <= @inert_step_max_level,
           factions = quest_factions(quest),
           key <- @quest_objective_keys,
           (oid = Map.get(quest, key) || 0) != 0,
           {:ok, row} <- [Store.get_quest_objective(oid)],
-          Map.get(row, :type) == @activate_entity,
+          Map.get(row, :type) == @activate_target_group_checklist or
+            (Map.get(row, :type) == @activate_entity and
+               (Map.get(quest, :conLevel) || 0) <= @inert_step_max_level),
           row = Map.put(row, :id, oid),
           inert_step?(row, factions),
-          do: {row, factions}
+          do: row
 
-    Enum.reduce(steps, %{approach: MapSet.new(), marker: MapSet.new()}, fn {row, _f}, acc ->
+    none = %{approach: MapSet.new(), gathered: MapSet.new(), marker: MapSet.new()}
+
+    Enum.reduce(steps, none, fn row, acc ->
       marker? =
-        (Map.get(row, :targetGroupIdRewardPane) || 0) == 0 and
+        Map.get(row, :type) == @activate_entity and
+          (Map.get(row, :targetGroupIdRewardPane) || 0) == 0 and
           Enum.any?(@indicator_keys, &((Map.get(row, &1) || 0) != 0))
 
-      if marker?,
-        do: %{acc | marker: MapSet.put(acc.marker, row.id)},
-        else: %{acc | approach: Enum.into(own_units(objective_fields(row)), acc.approach)}
+      units = MapSet.new(step_units(objective_fields(row)))
+
+      cond do
+        marker? ->
+          %{acc | marker: MapSet.put(acc.marker, row.id)}
+
+        gather_step?(row.id) ->
+          %{
+            acc
+            | approach: MapSet.union(acc.approach, units),
+              gathered: MapSet.union(acc.gathered, units)
+          }
+
+        true ->
+          %{acc | approach: MapSet.union(acc.approach, units)}
+      end
     end)
   end
 
