@@ -1,0 +1,165 @@
+defmodule BezgelorPortalWeb.CrashUploadSocketTest do
+  @moduledoc """
+  GitHub #2499: crash uploads (`POST /errors.php`) over a real socket, as Bandit serves them behind the
+  front web server. Production refused every upload with "Unrecoverable error: closed", and the front
+  web server logged the body ending before its `Content-Length` (about 239,000 bytes): the connection
+  closed mid-upload. A report whose upload ends early keeps the parts that arrived whole (`Id` and
+  `Info` come first). Changes the environment, so not async.
+  """
+  use BezgelorPortalWeb.ConnCase, async: false
+  @moduletag :database
+  @moduletag no_client_data: :database
+
+  import Ecto.Query
+
+  alias BezgelorDb.Repo
+  alias BezgelorDb.Schema.BugReport
+  alias BezgelorPortal.ClientFiles
+
+  defmodule Site do
+    @moduledoc false
+    use Plug.Builder
+    plug BezgelorPortalWeb.Plugs.CrashReport
+    plug :not_found
+
+    def not_found(conn, _opts), do: conn |> send_resp(404, "") |> halt()
+  end
+
+  @boundary "----WildStarCrashBoundary7d1"
+  @id "Program=WildStar64\r\nBuild=16042\r\nType=FatalError\r\nAddress=0x1400\r\nHash=EF56\r\nMachine=X\r\n"
+
+  setup tags do
+    :ok = BezgelorDb.DataCase.checkout_sandbox(tags)
+
+    home = Path.join(System.tmp_dir!(), "client-files-#{System.unique_integer([:positive])}")
+    File.mkdir_p!(home)
+    previous = System.get_env("XDG_DATA_HOME")
+    System.put_env("XDG_DATA_HOME", home)
+
+    on_exit(fn ->
+      if previous,
+        do: System.put_env("XDG_DATA_HOME", previous),
+        else: System.delete_env("XDG_DATA_HOME")
+
+      File.rm_rf!(home)
+    end)
+
+    server = start_supervised!({Bandit, plug: Site, ip: :loopback, port: 0, startup_log: false})
+    {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
+    %{port: port}
+  end
+
+  defp part(name, filename, body) do
+    disposition =
+      if filename,
+        do: ~s(form-data; name="#{name}"; filename="#{filename}"),
+        else: ~s(form-data; name="#{name}")
+
+    "--#{@boundary}\r\nContent-Disposition: #{disposition}\r\n" <>
+      if(filename, do: "Content-Type: application/octet-stream\r\n", else: "") <>
+      "\r\n" <> body <> "\r\n"
+  end
+
+  # The four parts in the client's order, about 240 KB in all.
+  defp body do
+    part("Id", nil, @id) <>
+      part("Info", "info.txt", "Exception: access violation\r\nCall stack:\r\n") <>
+      part("Dump", "crash.dmp", "MDMP" <> :binary.copy(<<0xAB>>, 200_000)) <>
+      part("Log", "log.txt", :binary.copy("log line\r\n", 3_500)) <>
+      "--#{@boundary}--\r\n"
+  end
+
+  # Sends `sent` as the body of a request that declares `declared` bytes, then closes the client's side.
+  defp upload(port, sent, declared) do
+    {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false])
+
+    head =
+      "POST /errors.php HTTP/1.1\r\nHost: crash.na.wildstar-online.com\r\n" <>
+        "Content-Type: multipart/form-data; boundary=#{@boundary}\r\n" <>
+        "Content-Length: #{declared}\r\nConnection: Keep-Alive\r\n\r\n"
+
+    :ok = :gen_tcp.send(socket, head <> sent)
+    :ok = :gen_tcp.shutdown(socket, :write)
+    answer = :gen_tcp.recv(socket, 0, 5_000)
+    :gen_tcp.close(socket)
+    answer
+  end
+
+  defp kept(timeout \\ 5_000) do
+    deadline = System.monotonic_time(:millisecond) + timeout
+    wait_kept(deadline)
+  end
+
+  defp wait_kept(deadline) do
+    case Path.wildcard(Path.join([ClientFiles.crash_reports_dir(), "EF56", "*"])) do
+      [dir] ->
+        dir
+
+      [] ->
+        if System.monotonic_time(:millisecond) > deadline do
+          flunk("no report kept")
+        else
+          Process.sleep(20)
+          wait_kept(deadline)
+        end
+    end
+  end
+
+  defp crash_reports, do: Repo.all(from(r in BugReport, where: r.source == "client_crash"))
+
+  # The report is filed after its files are kept.
+  defp filed(deadline \\ System.monotonic_time(:millisecond) + 5_000) do
+    case crash_reports() do
+      [] ->
+        if System.monotonic_time(:millisecond) > deadline do
+          []
+        else
+          Process.sleep(20)
+          filed(deadline)
+        end
+
+      reports ->
+        reports
+    end
+  end
+
+  test "a whole upload of about 240 KB is kept with its four parts and answered 200", %{
+    port: port
+  } do
+    body = body()
+    assert {:ok, "HTTP/1.1 200" <> _} = upload(port, body, byte_size(body))
+
+    dir = kept()
+    assert File.read!(Path.join(dir, "id.txt")) == @id
+    assert File.stat!(Path.join(dir, "dump.dmp")).size == 200_004
+    assert [_] = filed()
+  end
+
+  # The read the close cuts short loses its kilobyte, and with it the closing boundary: the parts
+  # before the last are whole.
+  test "an upload that ends before its Content-Length keeps its whole parts", %{port: port} do
+    body = body()
+    upload(port, body, byte_size(body) + 1_500)
+
+    dir = kept()
+    assert File.read!(Path.join(dir, "id.txt")) == @id
+    assert File.stat!(Path.join(dir, "dump.dmp")).size == 200_004
+    assert [_] = filed()
+  end
+
+  test "an upload cut off in the dump keeps Id and Info and files the report", %{port: port} do
+    body = body()
+    {cut, _} = :binary.match(body, "MDMP")
+    upload(port, binary_part(body, 0, cut + 50_000), byte_size(body))
+
+    dir = kept()
+    assert File.read!(Path.join(dir, "id.txt")) == @id
+
+    assert File.read!(Path.join(dir, "info.txt")) ==
+             "Exception: access violation\r\nCall stack:\r\n"
+
+    refute File.exists?(Path.join(dir, "dump.dmp"))
+    refute File.exists?(Path.join(dir, "log.txt"))
+    assert [%BugReport{description: "Client crash: FatalError at 0x1400" <> _}] = filed()
+  end
+end
