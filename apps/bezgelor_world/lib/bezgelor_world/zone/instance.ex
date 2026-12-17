@@ -9946,6 +9946,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Enum.filter(fn {unit_position, {unit_id, creature_id, trigger}} ->
       not PrimalLifeEnergy.anomaly?(creature_id) and
         not MapSet.member?(hidden, unit_id) and
+        not inert_unit_spent?(state, guid, unit_id, creature_id) and
         touch_open?(creature_id) and
         stand_in_open?(state, guid, creature_id) and
         crossed_inert_unit?(
@@ -9958,8 +9959,6 @@ defmodule BezgelorWorld.Zone.Instance do
         )
     end)
     |> Enum.reduce(state, fn {unit_position, {unit_id, creature_id, _}}, state ->
-      spent_before? = unit_done?(state, guid, unit_id, creature_id)
-
       state =
         state
         |> update_quests(
@@ -9989,7 +9988,7 @@ defmodule BezgelorWorld.Zone.Instance do
         creature_id == @algoroc_loftite_crystal ->
           apply_state_action(state, guid, {:despawn_unit, unit_id, 0})
 
-        not spent_before? and unit_done?(state, guid, unit_id, creature_id) ->
+        unit_done?(state, guid, unit_id, creature_id) ->
           Logger.debug(
             "[Quest] #{guid} passed through the inert unit #{unit_id} (creature #{creature_id}): spent"
           )
@@ -10000,6 +9999,20 @@ defmodule BezgelorWorld.Zone.Instance do
           state
       end
     end)
+  end
+
+  # A unit with nothing left to credit for the player (`unit_done?/4`: its quest, path and public
+  # event records are spent and no open step wants it) or one already despawned is never credited
+  # again by a movement packet crossing it. The Algoroc Loftite Crystal's removal waits for its own
+  # casts (`despawn_after_casts/4`), and a packet crossing it again in that window gave a second
+  # Pure Loftite Fragment (GitHub #928).
+  defp inert_unit_spent?(state, guid, unit_id, creature_id) do
+    unit_done?(state, guid, unit_id, creature_id) or
+      case Creatures.get(state.zone_creatures, unit_id, now()) do
+        %{} = creature -> Map.get(creature, :despawned, false)
+        # Gone from the zone (a despawn with no respawn): nothing left to credit.
+        nil -> true
+      end
   end
 
   # Sylvan Test of Heart (7025, `Quest.PrimalLifeEnergy`; invented, needs confirmation): moving through a
