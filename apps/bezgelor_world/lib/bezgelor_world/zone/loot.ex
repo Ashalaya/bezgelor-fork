@@ -172,7 +172,8 @@ defmodule BezgelorWorld.Zone.Loot do
 
   # Designed: a script marks a creature whose death is the mechanic's, not a fight's, with the flag `no_loot`
   # (`{:set_flags, who, %{no_loot: true}}`): Infestation's Contaminated Shiphands die of the medicine that heals them
-  # (Scripts.InfestationShip) and drop nothing. docs/design/designed-values.md ("Loot").
+  # (Scripts.InfestationShip marks them when they are contaminated, before the medicine can reach them) and drop
+  # nothing. docs/design/designed-values.md ("Loot").
   defp no_loot?(state, guid),
     do: match?(%{script_flags: %{no_loot: true}}, Map.get(state.zone_creatures.creatures, guid))
 
