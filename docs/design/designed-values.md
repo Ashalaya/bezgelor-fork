@@ -5319,6 +5319,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   406, 731, 1842 (5343). Status: designed reading; client check: after the
   generator a Lowborn Citizen offers "Initiating Scan" and the scan counts;
   after a suit stand the player wears the suit and the station is offered.
+- **A quest spell's own endless aura ends with its cast** (2026-12-15, #2224, #1169). "Squirg Attack!" (Spell4 45285
+  Exile, 45317 Dominion; The Squirg and I, 8811 / 8817) and its Grimvault twins (72895, 72896; The Enemy of My Enemy,
+  9596 / 9597) leave a Fluff aura on the caster with no duration, and their cast prerequisites (18877, 18889, 31181,
+  31182) refuse a caster under it: the client greyed the quest action out after one use of ten. Basis: that the aura
+  ends is derived (the objectives count ten casts); when it ends is our choice, since no client table names a
+  duration or a spell that removes it. It ends once the cast has landed and been credited, also when it credited
+  nothing (a used or wrong target). Not taken: a fixed time such as 5 s (it would look more like an attack, but the
+  number would be a guess), and the target's death or leaving (the Whitevale targets are level 60 and out of a
+  levelling player's reach, so the action would stay blocked). Rule, not a list: a spell a SpellSuccess objective
+  counts, with an aura on its caster that lasts until removed, and a prerequisite that only forbids that aura; a
+  test asserts it finds exactly these four. Where: `spell/self_blocking.ex`, `spell/caster.ex` `completed_action/4`.
+  Status: designed.
 - **Dropped and Gone requires using the Stolen Data prop** (quest 6776, report 1686). Both required objectives
   share WorldLocation2 24174, but its marker now credits only locating the XAS leader. The data-recovery objective
   (10588) names event 304, which has no row in the client event table. The captured Stolen Data prop (Creature2

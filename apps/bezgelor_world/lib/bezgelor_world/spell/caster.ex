@@ -2452,6 +2452,15 @@ defmodule BezgelorWorld.Spell.Caster do
   defp completed_action(true, %{type: :creature}, spell4, hit),
     do: [{:spell_completed, spell4.id, hit}]
 
+  # A player's quest spell that its own endless aura would block (`Spell.SelfBlocking`): the aura
+  # goes once the cast has landed and its quest credit is in (`:spell_success` goes first), credited
+  # or not.
+  defp completed_action(true, %{type: :player} = unit, spell4, _hit) do
+    if BezgelorWorld.Spell.SelfBlocking.ends_with_cast?(spell4.id),
+      do: [{:remove_auras, unit.guid, {:spell4, spell4.id}, :removed, []}],
+      else: []
+  end
+
   defp completed_action(_last?, _unit, _spell4, _hit), do: []
 
   # Fissure's next-spender refund needs a paid Actuator cost (client vital 18),
