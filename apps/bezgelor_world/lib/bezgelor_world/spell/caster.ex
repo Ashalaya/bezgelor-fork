@@ -1995,6 +1995,8 @@ defmodule BezgelorWorld.Spell.Caster do
           |> Enum.reject(
             &BezgelorWorld.Spell.Illusion.early_removal?(Map.get(&1, :spell4_id), unit, now)
           )
+          # A spell the caster's script casts itself, on units of its own (`scripted_proxies`).
+          |> Enum.reject(&scripted_proxy_spell?(&1, unit))
           |> Enum.reduce({caster, [], 0}, fn proxied, {caster, acc, children} ->
             # A player's early Go (`go_shift`): the proxy still goes off when it did. The later
             # points of a ProxyLinearAE line (`spread_ms`) wait for any caster.
@@ -5886,6 +5888,15 @@ defmodule BezgelorWorld.Spell.Caster do
   # Players always wait: Leap's ForcedMove (43051) proxies its landing hit (43046, 700 ms) and
   # the landing has to happen where and when the jump ends, not at take-off. Creatures keep
   # the opt-in because the older encounter scripts sequence such chains themselves (#303).
+  # A proxied spell the caster's script casts itself (`scripted_proxies` in its script flags, `Spell.Unit`): the
+  # Proxy row does not cast it too. Wrathbone's Magma Rock (77003) proxies the eight shard circles (77004, 77018 ...
+  # 77030) at the units it hits; his script spawns the shards, and each holds its own circle on while it flies
+  # (`Scripts.ProtogamesAcademy.Shrapnel`). Cast by the rock, a circle was a spell nobody held on, so its periodic Proxy
+  # row stayed on the player the rock hit as an endless aura, and Magma Shard (77006) ticked on them for good,
+  # wherever they went (playtest, 2026-12-16: only after a hit by the falling rock).
+  defp scripted_proxy_spell?(%{spell4_id: id}, %{scripted_proxies: [_ | _] = ids}), do: id in ids
+  defp scripted_proxy_spell?(_proxied, _unit), do: false
+
   defp delays_proxies?(%{type: :player}), do: true
   defp delays_proxies?(unit), do: Map.get(unit, :delay_proxies, false)
 

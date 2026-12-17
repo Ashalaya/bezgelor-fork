@@ -289,7 +289,8 @@ defmodule BezgelorWorld.Spell.Unit do
       delay_proxies:
         get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true,
       # A creature script's opt-in: the Proxy rows that would cast these spells cast nothing, the script
-      # casts them itself where and when they land (Spell.Caster; the Cyclopean Parasite's Splattering Slime).
+      # casts them itself where and when they land (Spell.Caster; the Cyclopean Parasite's Splattering Slime,
+      # Wrathbone's shard circles).
       scripted_proxies:
         get_in(creature_state, [Access.key(:script_flags, %{}), :scripted_proxies]) || [],
       # A creature script's opt-in: these spells' ForcedMove rows on the creature itself move nothing on the

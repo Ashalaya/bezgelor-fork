@@ -14995,8 +14995,11 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   Basis: derived (77004-77031: eight angles, 10 s; 77004 is endless, its Proxy row 199992 ticks 77006 every 500 ms at
   the units in the circle), reference (a tester on retail footage,
   2026-12-09: they float evenly outward from the middle), guess (speed). They used to take their way from the Magma Rock,
-  which is gone after 5.4 s, the moment they come: they stood in a heap. Where: `Scripts.ProtogamesAcademy.Shrapnel`,
-  `.Wrathbone`. Status: reference.
+  which is gone after 5.4 s, the moment they come: they stood in a heap. The rock's landing (77003) proxies the eight
+  circles (77004, 77018 ... 77030) at the units it hits; the shards hold them instead, so Wrathbone and the rock's unit
+  name them as `scripted_proxies` and the landing does not cast them (designed: cast at a player and held by nobody, a
+  circle stayed on them as an endless aura and Magma Shard ticked on them wherever they went, playtest 2026-12-16).
+  Where: `Scripts.ProtogamesAcademy.Shrapnel`, `.Wrathbone`, `Spell.Caster` (scripted_proxy?). Status: reference.
 - **The gauntlet: seven bosses one at a time; the ready circle of bosses 5 and 6 opens the moment the one before falls
   (a tester on the client, 2026-12-05; it was 20 s), without a transfer; to the Seminar and the Review Zone the group takes a teleporter (below) and the ready circle opens 6 s after the
   last player has gone.** Basis: derived (the gather volumes WL48843, 48842, 48846, 48850 of objectives 4493, 4492, 4491, 4345),
