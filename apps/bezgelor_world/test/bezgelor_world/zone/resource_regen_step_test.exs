@@ -46,10 +46,11 @@ defmodule BezgelorWorld.Zone.ResourceRegenStepTest do
 
     steps = samples |> Enum.dedup() |> Enum.reject(&(&1 == 0.0))
 
-    # 3.5 a second (property 19 = 0.035 of a maximum of 100): about 1.75 a step, four or more steps.
+    # 7 a second (property 19 = 0.07 of a maximum of 100, retail's rate, #2530): about 3.5 a
+    # step, four or more steps.
     assert length(steps) >= 4, inspect(steps)
     [first | _] = steps
-    assert_in_delta first, 1.75, 0.2
-    assert_in_delta List.last(samples) / length(steps), 1.75, 0.2
+    assert_in_delta first, 3.5, 0.2
+    assert_in_delta List.last(samples) / length(steps), 3.5, 0.2
   end
 end
