@@ -29,6 +29,10 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 - Ore and relic nodes sit in the ground as stones, shrink as you mine them, drop chunks as they go by their size, rarely dig out and run as a crab, and gathering tools now crit and Multi-Hit. (Community contribution)
 - Shoveljaws in Algoroc now lie dug into the ground and get up now and then to walk a few steps, and Whimthorns in Galeras stay hidden as plants until they attack. (Community contribution)
 
+**Instances**
+
+- Protogames Academy: Wrathbone has been reworked and now plays close to the live fight, with his transitions, Magma Rock, Elemental Swarm and Inevitable Destruction. (Community contribution)
+
 ### 🔧 Fixes
 
 **Everyone**

@@ -33,6 +33,11 @@
         "text": "Shoveljaws in Algoroc now lie dug into the ground and get up now and then to walk a few steps, and Whimthorns in Galeras stay hidden as plants until they attack.",
         "group": "World",
         "credit": "Community contribution"
+      },
+      {
+        "text": "Protogames Academy: Wrathbone has been reworked and now plays close to the live fight, with his transitions, Magma Rock, Elemental Swarm and Inevitable Destruction.",
+        "group": "Instances",
+        "credit": "Community contribution"
       }
     ],
     "fixed": [
