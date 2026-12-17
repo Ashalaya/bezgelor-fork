@@ -8794,16 +8794,16 @@
    "creature_id": 32986,
    "entity_type": 0,
    "position": [
-    -2921.675,
-    -745.413,
-    -2599.531
+    -2909.262,
+    -952.141,
+    -2575.693
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 1695,
    "display_info": 24063,
    "faction1": 291,
    "faction2": 291,
@@ -8811,8 +8811,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 6881,
    "role": "kill",
-   "basis": "objective 12614 has no marker: around the quest giver 32509: guess",
-   "provenance": "guess"
+   "basis": "objective 12614 has no marker: QuestDirection 128 entry 206, WorldLocation2 26012 (kill of 1)",
+   "provenance": "derived"
   },
   {
    "world_id": 22,

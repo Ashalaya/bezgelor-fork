@@ -6112,10 +6112,13 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   Depths, not round the quest giver about 1 km away. Jabbithole's users saw the two Data Centers within 3 m of
   those places; the captured first Data Center (31488) stands 3 m from its own direction's first location. The
   Cortex stands on the lab's centre, at the height of the 1 m point WorldLocation2 41734 beside it; no capture
-  or terrain gives that floor. The same rule for every marker-less objective of levels 1-30 would move the
-  units of six more quests (5111, 5694, 6641, 6881, 8833 and 8834; 3770, 9092 and 9143 would change only their
-  labels): not done without a review of each. Any other objective without a marker places its
-  creatures **around the quest giver** (ring of 20 units; labelled guess), only
+  or terrain gives that floor. "An Eerie Eldan Glow" (6881, 2026-12-16, GitHub 2357, report 2822) is one more: its
+  kill objective 12614 (the Recombinated Canimid, 32986) stood round the quest giver 32509, 207 m above the Prototype
+  Recombination Wing, and stands at the first location of QuestDirection 128, WorldLocation2 26012 in the wing
+  (WorldZone 407), 30 m from the Recombination Prototype Controls (32833) the step before it activates. The same rule
+  for every marker-less objective of levels 1-30 would move the units of five more quests (5111, 5694, 6641, 8833 and
+  8834; 3770, 9092 and 9143 would change only their labels): not done without a review of each. Any other objective
+  without a marker places its creatures **around the quest giver** (ring of 20 units; labelled guess), only
   if the markered objectives of the quest haven't placed them already. Basis:
   the markers are where the quest log draws the objective; nothing says
   exactly where the creatures stood. Status: designed.
