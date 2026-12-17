@@ -700,6 +700,31 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   @doc """
+  A creature's state as a player's connection needs it to create the creature
+  (`BezgelorProtocol.CreatureView.packets_for/1`): the state without its patrol's waypoint list, in
+  its AI and in its spawn definition. A reply leaves the zone by copy, and the copy does not share:
+  a long patrol's waypoints are tens of thousands of words, held twice, which a view of a populated
+  zone multiplied past a connection's heap limit (#2490). The packets are the same: they read the
+  path the creature is on now (`movement_path`), not the patrol's list.
+  """
+  @spec view_state(creature_state()) :: creature_state()
+  def view_state(%{} = creature_state) do
+    creature_state
+    |> drop_waypoints(:ai)
+    |> drop_waypoints(:spawn_def)
+  end
+
+  defp drop_waypoints(creature_state, key) do
+    case Map.get(creature_state, key) do
+      %{patrol_waypoints: [_ | _]} = part ->
+        Map.put(creature_state, key, %{part | patrol_waypoints: []})
+
+      _ ->
+        creature_state
+    end
+  end
+
+  @doc """
   What changes in a player's view at `position`: `{entering, leaving}`. `entering` holds `{guid, creature}` (where
   the creature is now) for each creature within `view_range` that is neither in `known` (the player has it) nor in
   `hidden` (kept from this player); `leaving` the guids of `known` with no creature within `forget_range` any more.

@@ -861,12 +861,22 @@ defmodule BezgelorWorld.TeleportShortcuts do
   # -- spawns ------------------------------------------------------------------------------
 
   # Every creature that has a spawn, captured or designed: [%{id, name, lower}] (name "" when it has none).
+  # Built once, in a process of its own: building reads every world's spawns (16.6 million words on
+  # the full data), which in the asking player's connection passed its heap limit and dropped the
+  # player (#2490). The caller reads the index from the persistent term, which copies nothing.
   defp creature_index do
     case :persistent_term.get({__MODULE__, :creatures}, nil) do
       nil ->
-        list = build_index()
-        if list != [], do: :persistent_term.put({__MODULE__, :creatures}, list)
-        list
+        task =
+          Task.async(fn ->
+            list = build_index()
+            if list != [], do: :persistent_term.put({__MODULE__, :creatures}, list)
+            list == []
+          end)
+
+        if Task.await(task, :infinity),
+          do: [],
+          else: :persistent_term.get({__MODULE__, :creatures})
 
       list ->
         list
@@ -963,13 +973,14 @@ defmodule BezgelorWorld.TeleportShortcuts do
   end
 
   defp spawns_of(ids) do
+    index = spawn_index()
+
+    # In the order a list of all worlds gives them, and each world's in its own order.
     captured =
-      for world_id <- captured_worlds(ids),
-          {:ok, zone} <- [Store.get_creature_spawns(world_id)],
-          s <- zone.creature_spawns,
-          MapSet.member?(ids, s.creature_id) do
-        spawn(zone.world_id, s)
-      end
+      ids
+      |> Enum.flat_map(&Map.get(index, &1, []))
+      |> Enum.sort_by(fn {world, n, _spawn} -> {world, n} end)
+      |> Enum.map(fn {_world, _n, spawn} -> spawn end)
 
     designed =
       for {world_id, defs} <- DesignedSpawns.all(),
@@ -981,35 +992,42 @@ defmodule BezgelorWorld.TeleportShortcuts do
     captured ++ designed
   end
 
-  # The worlds whose captured spawns have one of `ids`, in the order a list of all worlds gives
-  # them. A world's whole spawn term is copied to its reader, so only these are read.
-  defp captured_worlds(ids) do
-    %{order: order, worlds: worlds} = captured_index()
-    wanted = for id <- ids, world_id <- Map.get(worlds, id, []), into: MapSet.new(), do: world_id
-    Enum.filter(order, &MapSet.member?(wanted, &1))
-  end
-
-  # `order`: every world with spawn data; `worlds`: creature id => the worlds it is captured in.
-  # Built once from the static spawns.
-  defp captured_index do
-    case :persistent_term.get({__MODULE__, :captured}, nil) do
+  # Every captured spawn, by creature id: `%{creature_id => [{world, n, spawn}]}`, `world` the
+  # world's place in a list of all worlds and `n` the spawn's in its world. Built once, in a process
+  # of its own, from the static spawns; read from the persistent term, which copies nothing. A
+  # world's whole spawn term was copied to every reader instead, and the first reader built an
+  # index from all of them: past a connection's heap limit for `/c why` in Southern Wilderrun
+  # (#2490).
+  defp spawn_index do
+    case :persistent_term.get({__MODULE__, :spawns}, nil) do
       nil ->
-        zones = Store.get_all_spawn_zones()
+        task =
+          Task.async(fn ->
+            index = build_spawn_index()
+            if index != %{}, do: :persistent_term.put({__MODULE__, :spawns}, index)
+            index == %{}
+          end)
 
-        worlds =
-          for zone <- zones,
-              id <- Enum.uniq(Enum.map(zone.creature_spawns, & &1.creature_id)),
-              reduce: %{} do
-            acc -> Map.update(acc, id, [zone.world_id], &[zone.world_id | &1])
-          end
-
-        index = %{order: Enum.map(zones, & &1.world_id), worlds: worlds}
-        if zones != [], do: :persistent_term.put({__MODULE__, :captured}, index)
-        index
+        if Task.await(task, :infinity),
+          do: %{},
+          else: :persistent_term.get({__MODULE__, :spawns})
 
       index ->
         index
     end
+  end
+
+  defp build_spawn_index do
+    Store.get_all_spawn_zones()
+    |> Enum.with_index()
+    |> Enum.reduce(%{}, fn {zone, world}, acc ->
+      zone.creature_spawns
+      |> Enum.with_index()
+      |> Enum.reduce(acc, fn {s, n}, acc ->
+        entry = {world, n, spawn(zone.world_id, s)}
+        Map.update(acc, s.creature_id, [entry], &[entry | &1])
+      end)
+    end)
   end
 
   defp spawn(world_id, s) do
