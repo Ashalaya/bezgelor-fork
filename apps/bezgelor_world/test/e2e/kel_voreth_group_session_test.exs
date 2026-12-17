@@ -137,12 +137,13 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     for c <- GroupRun.alive(zone, kill_ids),
         do: Instance.damage_creature(zone, c.entity.guid, killer, 1_000_000_000)
 
-    # ... and every unit the event credits for being used (the War Supplies, the forges, the data storage) is used:
-    # bronze needs every optional objective.
-    activate_ids = credit |> Map.values() |> Enum.flat_map(&Map.get(&1, :activate, [])) |> Enum.uniq()
+    # ... and the objectives of units that are used (the War Supplies, the forges, the data storage) are advanced
+    # to their counts, as the GM command `/c event advance` does: bronze needs every optional objective. (Using the
+    # units needs the players at each of them; the zone tests count that the instance spawns enough.)
+    counts = BezgelorData.PublicEvents.template(@event).objectives |> Map.new(&{&1.id, &1.count})
 
-    for c <- GroupRun.alive(zone, activate_ids),
-        do: Instance.credit_activation(zone, killer, c.entity.guid)
+    for {id, %{activate: [_ | _]}} <- credit,
+        do: :ok = Instance.activity(zone, {:advance, @event, id, max(counts[id], 1)})
 
     # -- Trogun: invulnerable while the opening runs (Exanite Weapon, 17.6 s), then he can be killed.
     [leader | members] = walk([leader | members], @trogun_at)
@@ -198,9 +199,8 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     GroupRun.loot_seed!(20_261_111)
     GroupRun.db_store!()
     {zone, clients, final} = run(ctx, &GroupRun.enter_by_command(&1, @world))
-    clients = GroupRun.assert_paid(zone, @event, clients, ctx.players)
-
     assert_medal(zone)
+    clients = GroupRun.assert_paid(zone, @event, clients, ctx.players)
 
     # The rewards: the event's credits and gear for the medal, then Trogun's own loot, rolled for and taken.
     medals = GroupRun.public_event(zone, @event).medals
@@ -230,8 +230,8 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
         GroupRun.enter_by_finder(clients, ctx.players, 1, @map, @world)
       end)
 
-    clients = GroupRun.assert_paid(zone, @event, clients, ctx.players, finder: true)
     assert_medal(zone)
+    clients = GroupRun.assert_paid(zone, @event, clients, ctx.players, finder: true)
     clients = GroupRun.leave_by_finder(clients)
     Enum.each(clients, &TestClient.close/1)
   end

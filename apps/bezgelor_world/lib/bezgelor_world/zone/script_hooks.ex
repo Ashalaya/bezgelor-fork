@@ -2555,6 +2555,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             c
             |> put_in([:entity, Access.key(:rotation)], {yaw / 1, pitch, roll})
             |> Map.put(:casting_until, now + busy)
+            |> then(&if(stand_ms > 0, do: Map.put(&1, :stand_until, now + stand_ms), else: &1))
           end)
 
         # The target's position: telegraphs that land on the target are placed there.

@@ -1708,11 +1708,17 @@ defmodule BezgelorWorld.Zone.Creatures do
   A knockback or pull (ForcedMove) moves a living creature to `position`: it
   stops any movement and its viewers see it placed there (ServerEntityCommand
   SetPosition, blended). `blend: false` (a Teleport) places it there at once:
-  a blended SetPosition is drawn as the unit sliding across.
+  a blended SetPosition is drawn as the unit sliding across. A creature a script stands in place for a
+  cast (`stand_until`, the cast's `stand_ms:`) is not moved until then: Grond's Thrash holds a
+  ForcedMove kind 9 on its caster, read elsewhere as a lunge to the target, which in retail he did not make
+  (GitHub #2518).
   """
   @spec forced_move(t(), non_neg_integer(), tuple(), integer(), keyword()) :: t()
   def forced_move(%__MODULE__{} = cs, guid, position, now, opts \\ []) do
     case Map.get(cs.creatures, guid) do
+      %{stand_until: until} when is_integer(until) and until > now ->
+        cs
+
       %{ai: %{state: state}} = c when state != :dead ->
         c = CreatureCombat.held(c, now)
 

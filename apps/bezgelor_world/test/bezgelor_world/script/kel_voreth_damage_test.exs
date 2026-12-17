@@ -36,7 +36,8 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
   @level 25
   @hp 10_000_000
   @boss_at {0.0, 0.0, 0.0}
-  @player_at {2.0, 0.0, 0.0}
+  # in front of the boss (yaw 0 faces -z): Grond's swings (37281/37282) hit an area before him, not a target
+  @player_at {0.0, 0.0, -2.0}
 
   test "Grond: auto attack, Thrash, Headbutt" do
     measure(@grond, "auto attack", [], true, 8_000)
@@ -86,6 +87,8 @@ defmodule BezgelorWorld.Script.KelVorethDamageTest do
     spec = spec(creature_id, keep, auto?)
     zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [creature_id], Encounter, spec}])
     player = enter(zone, connection(), position: @player_at, health: @hp, luck: false, character: [level: @level])
+    # (the health option is capped at the character's maximum: set both, or the first big hit kills)
+    :ok = Instance.update_entity(zone, player, &%{&1 | health: @hp, max_health: @hp})
     Instance.scripts(zone, {:signal_maps, :spawn, {creature_id, @boss_at, @level}})
 
     boss = eventually(fn -> List.first(creatures_of(zone, creature_id, @boss_at, 5.0)) end, 3_000)

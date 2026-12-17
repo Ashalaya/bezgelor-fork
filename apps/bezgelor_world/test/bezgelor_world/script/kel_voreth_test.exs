@@ -86,9 +86,12 @@ defmodule BezgelorWorld.Script.KelVorethTest do
         assert row.description =~ pattern, "#{e["id"]} #{a["name"]}: #{row.description}"
       end
 
+      # (Dual Saw 44468 is the generic Eldan Augmentor row, not a Kel Voreth one: the Jabbithole archive saw the
+      # Enslaved Augmentor cast it)
       for e <- doc()["trash"], a <- script_of(e)["abilities"], spell <- spells_of(a["spell4_id"]) do
         assert {:ok, row} = BezgelorData.Store.get(:spells, spell)
-        assert row.description =~ "Trash", "#{e["id"]} #{a["name"]}: #{row.description}"
+        pattern = if spell == 44_468, do: ~r/Eldan Augmentor .* Dual Saw/, else: ~r/Trash/
+        assert row.description =~ pattern, "#{e["id"]} #{a["name"]}: #{row.description}"
       end
     end
 
@@ -365,6 +368,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     test "normal: pulled, his rotation goes through the spell pipeline with telegraphs; below 40% Mutilate and the frenzy cry" do
       capture_events()
       spec = spec(@grond, abilities: ["Buck", "Thrash", "Mutilate"])
+      # (Thrash every 1.5 s here: its 8 s stand would hold every other ability; the stand has its own test)
+      spec = %{spec | abilities: Enum.map(spec.abilities, &%{&1 | stand_ms: nil})}
       {zone, player, guid} = fight(@grond, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
       assert armor_of(zone, guid) == nil, "no interrupt armor on normal"

@@ -8024,6 +8024,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     entity
     |> player_unit(info, at)
+    |> with_instance_difficulty(state)
     |> Map.update!(:aura_stacks, &Map.put(&1, Pets.bot_limiter(), length(bot_families)))
     |> Map.put(:live_bot_families, bot_families)
     |> Map.put(:in_combat?, MapSet.member?(state.players_in_combat, entity.guid))
@@ -8046,6 +8047,17 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.merge(BezgelorWorld.Zone.PlayerPaths.unit_view(info))
     # Is a creature of a Creature2 id within a range of a point (prerequisite 31)?
     |> Map.put(:creature_near?, creature_near_fun(state))
+  end
+
+  # The difficulty of the instance the player is in (0 normal, 1 veteran), for Prerequisite type 143 when
+  # neither unit of a check has an encounter's difficulty: a spell a hazard unit or a script puts on a player in
+  # an instance (the Ruins of Kel Voreth's Deadly Defilement 44304 and Homing Barrage 39342, whose damage rows
+  # are gated by 143 = 0 and 143 = 1).
+  defp with_instance_difficulty(unit, state) do
+    case state |> Map.get(:zone_data, %{}) |> Kernel.||(%{}) |> Map.get(:instance) do
+      %{difficulty: d} when is_integer(d) -> Map.put(unit, :instance_difficulty, d)
+      _ -> unit
+    end
   end
 
   # The units the client lists include the dead (it keeps a corpse until it respawns).
@@ -8699,7 +8711,8 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     players_near = fn position, radius ->
-      for {entity, info} <- nearby_players.(position, radius), do: player_unit(entity, info)
+      for {entity, info} <- nearby_players.(position, radius),
+          do: entity |> player_unit(info) |> with_instance_difficulty(state)
     end
 
     %{
@@ -8734,7 +8747,7 @@ defmodule BezgelorWorld.Zone.Instance do
         players =
           for {entity, info} <- nearby_players.(position, radius),
               keep?.(Unit.light_from_player(entity)),
-              do: player_unit(entity, info)
+              do: entity |> player_unit(info) |> with_instance_difficulty(state)
 
         creatures ++ players
       end,
@@ -8761,7 +8774,7 @@ defmodule BezgelorWorld.Zone.Instance do
       unit: fn guid ->
         case Map.get(state.player_info, guid) do
           %{character: _} = info ->
-            player_unit(Map.fetch!(state.entities, guid), info)
+            state.entities |> Map.fetch!(guid) |> player_unit(info) |> with_instance_difficulty(state)
 
           nil ->
             # A despawned creature (DespawnUnit, waiting for its respawn) is not in the world.
