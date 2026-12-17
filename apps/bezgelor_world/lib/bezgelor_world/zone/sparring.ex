@@ -35,6 +35,12 @@ defmodule BezgelorWorld.Zone.Sparring do
 
   `config :bezgelor_world, :sparring, false` turns it off (off in the test config, so zone tests
   that watch spell packets see only their own).
+
+  An instance can place a staged fight itself (opt-in): its spawns with `"spar": true` pair with
+  each other by place and facing alone (within #{6.0} m, each facing the other within #{35}
+  degrees), whatever their factions, descriptions or scripts, and whether or not the setting is
+  on (Ruins of Kel Voreth: the Blood Pit's gladiators and their slaves, a show fight with no
+  damage). A fighter that a script walks away (`{:move_to, ...}`) stops.
   """
 
   alias BezgelorCore.AI
@@ -82,18 +88,44 @@ defmodule BezgelorWorld.Zone.Sparring do
   @doc "The zone's creatures with each staged fighter marked with its partner (`:spar_partner`)."
   @spec mark(Creatures.t()) :: Creatures.t()
   def mark(%Creatures{} = cs) do
-    if enabled?() do
-      cs
-      |> Creatures.list()
-      |> Enum.flat_map(&List.wrap(fighter(&1)))
-      |> pairs()
-      |> Enum.reduce(cs, fn {guid, partner}, cs ->
-        Creatures.update(cs, guid, &Map.put(&1, :spar_partner, partner))
-      end)
-    else
-      cs
+    list = Creatures.list(cs)
+    found =
+      if enabled?(),
+        do: list |> Enum.flat_map(&List.wrap(fighter(&1))) |> pairs(),
+        else: %{}
+    placed = list |> Enum.flat_map(&List.wrap(placed_fighter(&1))) |> placed_pairs()
+
+    found
+    |> Map.merge(placed)
+    |> Enum.reduce(cs, fn {guid, partner}, cs ->
+      Creatures.update(cs, guid, &Map.put(&1, :spar_partner, partner))
+    end)
+  end
+
+  # An instance's own staged fighter (`"spar": true`): paired by place and facing alone.
+  defp placed_fighter(c) do
+    if (Map.get(c, :spawn_def) || %{})[:spar] == true and not AI.dead?(c.ai) do
+      {yaw, _, _} = c.entity.rotation
+      %{
+        guid: c.entity.guid,
+        position: Map.get(c, :spawn_position) || c.entity.position,
+        yaw: yaw / 1
+      }
     end
   end
+
+  defp placed_pairs(fighters) do
+    for a <- fighters,
+        candidates = for(b <- fighters, placed_pair?(a, b), do: b),
+        candidates != [],
+        into: %{},
+        do: {a.guid, Enum.min_by(candidates, &distance(a.position, &1.position)).guid}
+  end
+
+  defp placed_pair?(a, b),
+    do:
+      a.guid != b.guid and distance(a.position, b.position) <= @max_distance and facing?(a, b) and
+        facing?(b, a)
 
   @doc """
   The staged fight partners among `fighters` (`%{guid, position, yaw, fightable?}`, as spawned):
@@ -291,8 +323,11 @@ defmodule BezgelorWorld.Zone.Sparring do
     end
   end
 
+  # (a fighter a script walks away, `CreatureCombat.script_move/4`, is not at hand)
   defp ready?(c),
-    do: c.ai.state == :idle and not AI.dead?(c.ai) and not Map.get(c, :despawned, false)
+    do:
+      c.ai.state == :idle and not AI.dead?(c.ai) and not Map.get(c, :despawned, false) and
+        Map.get(c, :move) == nil
 
   defp swing(c, partner, now, players) do
     guid = c.entity.guid

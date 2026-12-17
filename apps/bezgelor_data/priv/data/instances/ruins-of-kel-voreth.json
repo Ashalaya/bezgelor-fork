@@ -3055,7 +3055,7 @@
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-1",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail).",
    "id": "kv-pit-1-1",
    "creature_id": {
     "normal": 51068,
@@ -3067,14 +3067,15 @@
     -898.33,
     154.59
    ],
-   "yaw": -155.24
+   "yaw": -155.24,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-1",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-1-2",
    "creature_id": {
     "normal": 37119,
@@ -3086,14 +3087,15 @@
     -898.33,
     157.58
    ],
-   "yaw": -5.24
+   "yaw": -5.24,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-1",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-1-3",
    "creature_id": {
     "normal": 37121,
@@ -3105,14 +3107,15 @@
     -898.33,
     157.31
    ],
-   "yaw": 24.76
+   "yaw": 24.76,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-1",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-1-4",
    "creature_id": {
     "normal": 37123,
@@ -3124,14 +3127,15 @@
     -898.33,
     156.32
    ],
-   "yaw": 54.76
+   "yaw": 54.76,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-2",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail).",
    "id": "kv-pit-2-1",
    "creature_id": {
     "normal": 51068,
@@ -3143,14 +3147,15 @@
     -898.61,
     204.6
    ],
-   "yaw": -157.25
+   "yaw": -157.25,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-2",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-2-2",
    "creature_id": {
     "normal": 37125,
@@ -3162,14 +3167,15 @@
     -898.61,
     207.58
    ],
-   "yaw": -7.25
+   "yaw": -7.25,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-2",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-2-3",
    "creature_id": {
     "normal": 37127,
@@ -3181,14 +3187,15 @@
     -898.61,
     207.37
    ],
-   "yaw": 22.75
+   "yaw": 22.75,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-2",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-2-4",
    "creature_id": {
     "normal": 37119,
@@ -3200,14 +3207,15 @@
     -898.61,
     206.42
    ],
-   "yaw": 52.75
+   "yaw": 52.75,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-3",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail).",
    "id": "kv-pit-3-1",
    "creature_id": {
     "normal": 51068,
@@ -3219,14 +3227,15 @@
     -897.61,
     253.72
    ],
-   "yaw": -148.75
+   "yaw": -148.75,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-3",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-3-2",
    "creature_id": {
     "normal": 37121,
@@ -3238,14 +3247,15 @@
     -897.61,
     256.72
    ],
-   "yaw": 1.25
+   "yaw": 1.25,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-3",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-3-3",
    "creature_id": {
     "normal": 37123,
@@ -3257,14 +3267,15 @@
     -897.61,
     256.28
    ],
-   "yaw": 31.25
+   "yaw": 31.25,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-3",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-3-4",
    "creature_id": {
     "normal": 37125,
@@ -3276,14 +3287,15 @@
     -897.61,
     255.16
    ],
-   "yaw": 61.25
+   "yaw": 61.25,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-4",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail).",
    "id": "kv-pit-4-1",
    "creature_id": {
     "normal": 51068,
@@ -3295,14 +3307,15 @@
     -898.15,
     290.08
    ],
-   "yaw": 171.41
+   "yaw": 171.41,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-4",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-4-2",
    "creature_id": {
     "normal": 37127,
@@ -3314,14 +3327,15 @@
     -898.15,
     292.42
    ],
-   "yaw": -38.59
+   "yaw": -38.59,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-4",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-4-3",
    "creature_id": {
     "normal": 37119,
@@ -3333,14 +3347,15 @@
     -898.15,
     293.05
    ],
-   "yaw": -8.59
+   "yaw": -8.59,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-4",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-4-4",
    "creature_id": {
     "normal": 37121,
@@ -3352,14 +3367,15 @@
     -898.15,
     292.87
    ],
-   "yaw": 21.41
+   "yaw": 21.41,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-5",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail).",
    "id": "kv-pit-5-1",
    "creature_id": {
     "normal": 51068,
@@ -3371,14 +3387,15 @@
     -898.56,
     284.31
    ],
-   "yaw": 40.48
+   "yaw": 40.48,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-5",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-5-2",
    "creature_id": {
     "normal": 37123,
@@ -3390,14 +3407,15 @@
     -898.56,
     281.36
    ],
-   "yaw": -169.52
+   "yaw": -169.52,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-5",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-5-3",
    "creature_id": {
     "normal": 37125,
@@ -3409,14 +3427,15 @@
     -898.56,
     282.03
    ],
-   "yaw": -139.52
+   "yaw": -139.52,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-5",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-5-4",
    "creature_id": {
     "normal": 37127,
@@ -3428,14 +3447,15 @@
     -898.56,
     283.31
    ],
-   "yaw": -109.52
+   "yaw": -109.52,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-6",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail).",
    "id": "kv-pit-6-1",
    "creature_id": {
     "normal": 51068,
@@ -3447,14 +3467,15 @@
     -898.59,
     240.92
    ],
-   "yaw": -28.9
+   "yaw": -28.9,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-6",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-6-2",
    "creature_id": {
     "normal": 37119,
@@ -3466,14 +3487,15 @@
     -898.59,
     239.37
    ],
-   "yaw": 121.1
+   "yaw": 121.1,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-6",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-6-3",
    "creature_id": {
     "normal": 37121,
@@ -3485,14 +3507,15 @@
     -898.59,
     238.29
    ],
-   "yaw": 151.1
+   "yaw": 151.1,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "guess",
    "pack": "kv-pit-6",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The slaves' places round it: guess.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail). The slaves' places round it: guess.",
    "id": "kv-pit-6-4",
    "creature_id": {
     "normal": 37123,
@@ -3504,14 +3527,15 @@
     -898.59,
     237.92
    ],
-   "yaw": -178.9
+   "yaw": -178.9,
+   "spar": true
   },
   {
    "faction1": 691,
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-7",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail).",
    "id": "kv-pit-7-1",
    "creature_id": {
     "normal": 50991,
@@ -3530,7 +3554,7 @@
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-8",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail).",
    "id": "kv-pit-8-1",
    "creature_id": {
     "normal": 50991,
@@ -3549,7 +3573,7 @@
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-9",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail).",
    "id": "kv-pit-9-1",
    "creature_id": {
     "normal": 50991,
@@ -3568,7 +3592,7 @@
    "faction2": 691,
    "provenance": "reference",
    "pack": "kv-pit-10",
-   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers.",
+   "basis": "Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but no damage, all at full health (the tester, retail).",
    "id": "kv-pit-10-1",
    "creature_id": {
     "normal": 50991,

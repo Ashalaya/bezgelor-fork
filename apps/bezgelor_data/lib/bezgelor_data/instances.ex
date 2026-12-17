@@ -183,7 +183,10 @@ defmodule BezgelorData.Instances do
         # (the StandState the unit is created in: an animated prop's look, 3 State0, 4 State1, 5 State2)
         stand_state: s["stand_state"],
         # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
-        keep_height: s["keep_height"] == true
+        keep_height: s["keep_height"] == true,
+        # (a staged fight the instance places: such spawns square off and trade blows while idle,
+        # `Zone.Sparring`, whatever their factions)
+        spar: s["spar"] == true
       }
     end
   end

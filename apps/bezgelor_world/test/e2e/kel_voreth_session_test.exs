@@ -195,6 +195,12 @@ defmodule BezgelorWorld.E2E.KelVorethSessionTest do
     refute Instance.get_creature(key, gate.entity.guid)[:door_open]
     # The Blood Pit's ring: 6 gladiators and 4 necromancers (a community tester's retail screenshot).
     assert length(creatures(key, @gladiator)) == 6 and length(creatures(key, @necromancer)) == 4
+    # The gladiators and their slaves fight a show fight (Zone.Sparring, the spawns' "spar"): each paired.
+    partner = fn c -> Instance.get_creature(key, c.entity.guid)[:spar_partner] end
+    glads = MapSet.new(creatures(key, @gladiator), & &1.entity.guid)
+    assert Enum.all?(creatures(key, @gladiator), &is_integer(partner.(&1)))
+    slaves = Enum.flat_map(37_119..37_127//2, &creatures(key, &1))
+    assert length(slaves) == 18 and Enum.all?(slaves, &(partner.(&1) in glads))
     for c <- creatures(key, @gladiator) ++ creatures(key, @necromancer), do: Instance.damage_creature(key, c.entity.guid, guid, 1_000_000_000)
     assert eventually(fn -> status(key, 445) == :succeeded end, 100, 100), "objective 445 (#{inspect(event(key).objective_states |> Enum.filter(&(&1.id in [445, 444])))})"
 

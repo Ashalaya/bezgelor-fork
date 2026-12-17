@@ -13866,8 +13866,11 @@ its own label and basis.
   pit, each Gladiator with 3 slaves 3 m in front of it, spread over 60 degrees
   and facing it.** Basis: a community tester's retail /loc of every Gladiator
   and Necromancer (place and facing; the gladiators fight their 3 slaves);
-  guess (the slaves' spacing; the fight with the slaves is not built, they
-  stand). The archive's sightings are of pulled creatures all over the pit.
+  guess (the slaves' spacing). The gladiators and slaves fight a show fight:
+  blows with no damage, everyone at full health (the tester, retail), as
+  `Zone.Sparring`'s staged fights; their spawns' `spar` pairs them by place and
+  facing alone, whatever the sparring setting, and the fight stops when the
+  ring walks out. The archive's sightings are of pulled creatures all over the pit.
   Where: `tools/research/kel_voreth_jabbithole.py` (PIT_GLADIATORS,
   PIT_NECROMANCERS), `kv-pit-*` spawns.
 - **Grond waits behind Grond's Gate (32778, on the map's south-east door prop

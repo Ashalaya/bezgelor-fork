@@ -142,7 +142,8 @@ def _yaw_deg(fx, fz):
 
 def pit_ring_spawns():
     basis = ('Blood Pit ring before Grond: the in-game place of retail (/loc of a community tester): 6 gladiators '
-             'each fighting 3 slaves, 4 necromancers.')
+             'each fighting 3 slaves, 4 necromancers. The gladiators and slaves fight a show fight: blows, but '
+             'no damage, all at full health (the tester, retail).')
     out, slave, n = [], 0, 0
     for name, places in (('Blood Pit Gladiator', PIT_GLADIATORS), ('Blood Pit Necromancer', PIT_NECROMANCERS)):
         for (x, y, z, yaw) in places:
@@ -150,9 +151,12 @@ def pit_ring_spawns():
             pack = 'kv-pit-%d' % n
             base = {'faction1': 691, 'faction2': 691, 'provenance': 'reference', 'pack': pack, 'basis': basis}
             cn, cv = TRASH[name][0]
+            glad = name == 'Blood Pit Gladiator'
+            # (the gladiators and their slaves fight a show fight: blows, no damage; Zone.Sparring's "spar")
+            spar = {'spar': True} if glad else {}
             out.append(dict(base, id='%s-1' % pack, creature_id={N: cn, V: cv}, name=name,
-                            position=[x, y, z], yaw=yaw))
-            if name != 'Blood Pit Gladiator':
+                            position=[x, y, z], yaw=yaw, **spar))
+            if not glad:
                 continue
             a = math.radians(yaw)
             for k in range(PIT_SLAVES_EACH):
@@ -161,7 +165,7 @@ def pit_ring_spawns():
                 sn, sv = PIT_SLAVES[slave % len(PIT_SLAVES)]
                 slave += 1
                 out.append(dict(base, id='%s-%d' % (pack, k + 2), creature_id={N: sn, V: sv}, name='Blood Pit Slave',
-                                position=[round(sx, 2), y, round(sz, 2)], yaw=_yaw_deg(x - sx, z - sz),
+                                position=[round(sx, 2), y, round(sz, 2)], yaw=_yaw_deg(x - sx, z - sz), spar=True,
                                 provenance='guess', basis=basis + ' The slaves\' places round it: guess.'))
     return out
 
