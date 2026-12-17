@@ -40,7 +40,7 @@ defmodule BezgelorWorld.Zone.Sparring do
   each other by place and facing alone (within #{6.0} m, facing the partner within #{35}
   degrees: the gladiator its slave in front, the slaves at its sides the gladiator), whatever their factions, descriptions or scripts, and whether or not the setting is
   on (Ruins of Kel Voreth: the Blood Pit's gladiators and their slaves, a show fight with no
-  damage); their swings go to the players within #{100.0} m. A fighter that a script walks away
+  damage); they swing every 1.5 to 2.5 s and their swings go to the players within #{100.0} m. A fighter that a script walks away
   (`{:move_to, ...}`) stops.
   """
 
@@ -62,6 +62,8 @@ defmodule BezgelorWorld.Zone.Sparring do
   @drift 2.0
   @player_factions [166, 167]
   @interval 3_000..5_000
+  # An instance's own staged fight is a busy one (a community tester: the Blood Pit's paused between blows).
+  @placed_interval 1_500..2_500
   @first_swing 0..3_000
   @retry_ms 1_000
   # A swing goes to the players this close (m): every pair in view swinging at every player
@@ -383,7 +385,7 @@ defmodule BezgelorWorld.Zone.Sparring do
     |> Map.put(:spar_cast, {cast_id, pids})
     |> Map.put(:spar_stance, true)
     |> Map.put(:spar_swung_at, now)
-    |> Map.put(:spar_next_at, now + Enum.random(@interval))
+    |> Map.put(:spar_next_at, now + Enum.random(interval(c)))
   end
 
   # The last swing's ServerSpellFinish, a tick after its Go (the swing's animation has played),
@@ -418,6 +420,10 @@ defmodule BezgelorWorld.Zone.Sparring do
       CreatureViewers.viewers(c.entity.guid),
       &(MapSet.member?(partner_viewers, &1) and MapSet.member?(near, &1))
     )
+  end
+
+  defp interval(c) do
+    if (Map.get(c, :spawn_def) || %{})[:spar] == true, do: @placed_interval, else: @interval
   end
 
   defp hear_range(c) do
