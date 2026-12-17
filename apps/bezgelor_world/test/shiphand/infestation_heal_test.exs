@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Shiphand.InfestationHealTest do
   use BezgelorWorld.ScriptCase, async: false
   import BezgelorWorld.ShiphandHelpers
 
-  alias BezgelorWorld.Scripts.Infestation
+  alias BezgelorWorld.Scripts.{Infestation, InfestationMedicine, InfestationShip}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 240_000
@@ -22,7 +22,21 @@ defmodule BezgelorWorld.Shiphand.InfestationHealTest do
   # Esper - Mind Over Body, the tier-1 heal slotted at level 8: the test player's heal (Spell4Base 19030).
   @heal 19_030
 
-  defp zone, do: shiphand_zone(Infestation, Infestation.Event, @event)
+  # 1438 "Find the Medical Bay" completes at its door (measured in the client); the Infestation of the 1.2.5 candidate
+  # opens the supplies (230) and the healing (231) only from there.
+  @proceed {0.03, -499.88, 26.0}
+  @medbay_door {-34.41, -522.47, 87.21}
+
+  defp zone,
+    do:
+      start_zone(
+        scripts: [
+          {:map, :all, Infestation, nil},
+          {:map, :all, InfestationShip, nil},
+          {:public_event, [@event], Infestation.Event, nil},
+          {:spell, [29_487], InfestationMedicine, nil}
+        ]
+      )
 
   # The four contaminated shiphands of the Medical Hallway, standing (phase 3 of the event).
   defp shiphands(zone) do
@@ -46,8 +60,16 @@ defmodule BezgelorWorld.Shiphand.InfestationHealTest do
 
     flush()
     assert eventually(fn -> event(zone, @event) end, 5_000)
-    for id <- [228, 1005, 1007, 229], do: :ok = activity(zone, {:advance, @event, id, 60})
+    move(zone, player, @proceed)
+    await_status(zone, @event, 228, :active)
+    advance(zone, @event, 228, 3)
+    await_status(zone, @event, 228, :succeeded)
+    await_status(zone, @event, 1438, :active)
+    move(zone, player, @medbay_door)
+    await_status(zone, @event, 1438, :succeeded)
     await_status(zone, @event, 230, :active)
+    advance(zone, @event, 230)
+    await_status(zone, @event, 231, :active)
 
     assert eventually(fn -> length(shiphands(zone)) == 4 end, 20_000),
            "the four shiphands did not stand"

@@ -205,8 +205,8 @@ defmodule BezgelorWorld.Zone.Harvest do
         end
 
       # (Kept on the node itself, so it goes with it: a respawned node rolls anew.)
-      creatures = Map.put(state.zone_creatures.creatures, target_guid, Map.put(creature, :mined_drops, left))
-      state = %{state | zone_creatures: %{state.zone_creatures | creatures: creatures}}
+      zone_creatures = Creatures.update(state.zone_creatures, target_guid, &Map.put(&1, :mined_drops, left))
+      state = %{state | zone_creatures: zone_creatures}
       Loot.harvested(state, attacker_guid, node, now)
     else
       _ -> state

@@ -97,6 +97,14 @@ defmodule BezgelorWorld.Progress.AchievementTiersTest do
 
     test "the list at login has the current tier only" do
       hand_in(4021, 500)
+
+      # A relog: the list goes out once per connection, so the one a new connection gets is the one that counts
+      # (the first connection's list went out ahead of the hand-in, #2211).
+      Progress.stop(@character_id)
+      drop_lists()
+      test = self()
+      relog = spawn_link(fn -> forward(test) end)
+      {:ok, _} = Progress.start_tracker(relog, character())
       Progress.send_initial(@character_id)
       assert_receive {:sent, :server_achievement_list, data}, 1_000
       assert [4260] == data |> PacketReader.new() |> row_ids() |> Enum.filter(&(&1 in @credits))
@@ -142,6 +150,14 @@ defmodule BezgelorWorld.Progress.AchievementTiersTest do
     Progress.publish(@character_id, {:quest_complete, quest_id})
     Progress.publish(@character_id, {:currency, 1, money})
     Progress.state(@character_id)
+  end
+
+  defp drop_lists do
+    receive do
+      {:sent, :server_achievement_list, _} -> drop_lists()
+    after
+      100 -> :ok
+    end
   end
 
   defp forward(test) do
