@@ -1304,7 +1304,15 @@
       ],
       "hypotheses": [],
       "next_experiment": "Check it per target for every type in Caster.run_effect/6 (#235).",
-      "special_cases": []
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@unavailable_target_prerequisites",
+          "ids": [7900],
+          "issue": "#1236",
+          "reason": "One prerequisite is left unchecked: 7900, the Aurin Frost Melter's target cast condition (the target wears Deep Freeze 28262, which no spawn of Thawing Out the Wildlife's animals carries; docs/design/designed-values.md). The list names that one condition, so replacing it means finding a source for the aura or a general rule for a condition nothing supplies."
+        }
+      ]
     },
     "prerequisiteIdCasterPersistence / prerequisiteIdTargetPersistence": {
       "name": "persistence prerequisites",
@@ -4214,10 +4222,7 @@
          "reason": "Atomic Spear and Feedback use their readiness prerequisite when innate passives and Glance procs are enabled."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "readiness_unavailable?(23_773)",
          "ids": [23773], "issue": "#708",
-         "reason": "Quick Burst uses its readiness prerequisite when innate passives can grant the aura."},
-        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "readiness_unavailable?(29_143)",
-         "ids": [29143], "issue": "#708",
-         "reason": "Flame Burst keeps its readiness requirement when Spellslinger On Start can grant the aura. Disabling the passive restores the previous cast admission."}
+         "reason": "Quick Burst uses its readiness prerequisite when innate passives can grant the aura."}
       ],
       "next_experiment": "The trigger enum (dataBits00) is designed (docs/research/2026-10-10-spell-effects.md); the client has no proc trigger enum. A retail combat log with proc timings would settle the common triggers.",
       "columns": {
@@ -6329,13 +6334,6 @@
           "reason": "Designed: the item that advances quest 4982 through spell 27724."
         },
         {
-          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex",
-          "match": "@rage_drain_effect",
-          "ids": [210337],
-          "issue": "#618",
-          "reason": "Build 16042 tooltip 679906 specifies a 250 ms drain cadence. A new stack preserves the pending tick."
-        },
-        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
           "match": "@conditional_stack_proxy_rows",
           "ids": [137160, 210337],
@@ -6362,6 +6360,13 @@
           "ids": [210304],
           "issue": "#550",
           "reason": "A collected Augmented Blade stack tick cannot build Rage after the strict low-energy cutoff or after the Blade-on aura is gone."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "id == 34_573",
+          "ids": [34573],
+          "issue": "#949",
+          "reason": "Watcher's Warning's Horn of Heralding (6629, Spell4 34573) pulses ten times and its Buzzbing proxy (35485) credits challenge 480 once per Dazeroot per channel, which the row's own data (a periodic Proxy) cannot say: the units a channel already hit are spared on its later pulses, keyed to this spell's id."
         }
       ],
       "next_experiment": "Read the 111 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
