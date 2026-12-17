@@ -183,6 +183,10 @@
         "credit": "Community contribution"
       },
       {
+        "text": "Protogames Academy: the bosses are immune to crowd control, so a Grapple used as an interrupt no longer pulls them.",
+        "group": "Instances"
+      },
+      {
         "text": "Most Combat challenges count each enemy by its rank, as in the original game: a strong enemy fills more of the challenge, and a weak one less.",
         "group": "World",
         "credit": "Community contribution"
