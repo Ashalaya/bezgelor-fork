@@ -189,8 +189,9 @@ defmodule BezgelorWorld.PublicEventZoneTest do
       await_packet(:server_challenge_update)
       await_packet(:server_challenge_result)
 
-      # Gronyx (TargetGroup 2248: Creature2 21001) kills.
-      for g <- spawn_units(zone, 21_001, {2.0, 0.0, 2.0}, 8), do: damage(zone, g, player, 10_000_000)
+      # Gronyx (TargetGroup 2248: Creature2 21001) kills. The gold goal is 8, and a Gronyx (weight 1) counts
+      # 1 / 1.275 for this challenge (`Challenge.weight_per_count/1`): 11 kills.
+      for g <- spawn_units(zone, 21_001, {2.0, 0.0, 2.0}, 11), do: damage(zone, g, player, 10_000_000)
 
       assert eventually(fn -> activity(zone, {:player_challenges, player}).challenges.active == %{} end, 3_000)
       p = activity(zone, {:player_challenges, player})

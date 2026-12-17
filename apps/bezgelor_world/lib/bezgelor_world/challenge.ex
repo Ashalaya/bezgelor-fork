@@ -69,6 +69,16 @@ defmodule BezgelorWorld.Challenge do
   @flag_time_tiered 0x08
   @flag_auto_start 0x20
   @flag_start_place 0x04
+  # A Combat challenge with both counts every kill as 1 (`step/4`).
+  @flags_one_per_kill 0xA0
+  # Either: the client draws CurrentCount for the Combat challenge (`objective_completion/2`).
+  @flags_current_count 0x140
+
+  # The XpMultiplier that is one of a Combat challenge's count where no recording shows it
+  # (`weight_per_count/1`): what Buzz Off and Bot Basher have, next to the median of the fifteen
+  # measured ones, 0.525.
+  @weight_per_count 0.52
+  @kill_scales_file "designed_challenge_kill_scales.json"
 
   # GameFormula 1268 dataint0..2: challenge reward points per tier.
   @points_formula 1268
@@ -131,6 +141,40 @@ defmodule BezgelorWorld.Challenge do
           is_integer(id) and is_integer(ms) and ms > 0,
           into: %{},
           do: {id, ms}
+    else
+      _ -> %{}
+    end
+  end
+
+  @doc """
+  The XpMultiplier that is one of Combat challenge `id`'s count. In retail recordings it differs from
+  challenge to challenge, and no client table was found that gives it: those that a recording shows are
+  in `apps/bezgelor_data/priv/data/designed_challenge_kill_scales.json`; any other has #{@weight_per_count}.
+  """
+  @spec weight_per_count(non_neg_integer()) :: float()
+  def weight_per_count(id), do: Map.get(kill_scales(), id, @weight_per_count)
+
+  defp kill_scales do
+    case :persistent_term.get({__MODULE__, :kill_scales}, nil) do
+      nil ->
+        scales = load_kill_scales()
+        :persistent_term.put({__MODULE__, :kill_scales}, scales)
+        scales
+
+      scales ->
+        scales
+    end
+  end
+
+  defp load_kill_scales do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @kill_scales_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"challenges" => rows}} when is_list(rows) <- Jason.decode(body) do
+      for %{"id" => id, "weight_per_count" => w} <- rows,
+          is_integer(id) and is_number(w) and w > 0,
+          into: %{},
+          do: {id, w / 1}
     else
       _ -> %{}
     end
@@ -200,7 +244,7 @@ defmodule BezgelorWorld.Challenge do
     end
   end
 
-  @doc "Build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
+  @doc "Read the kill scales and build the creature indexes below now (each reads a client table whole), not in the first zone that asks."
   @spec warm() :: :ok
   def warm do
     durations()
@@ -210,6 +254,7 @@ defmodule BezgelorWorld.Challenge do
     area_index()
     creature_groups(0)
     activate_index()
+    kill_scales()
     :ok
   end
 
@@ -717,7 +762,8 @@ defmodule BezgelorWorld.Challenge do
           id: id,
           type: info.type,
           target_group_id: info.target,
-          current_count: if(run, do: run.count, else: 0),
+          # (Not above the goal sent: a kill can pass it, and the next medal takes another kill.)
+          current_count: if(run, do: min(trunc(run.count), goal(info, tier)), else: 0),
           goal_count: goal(info, tier),
           objective_completion: objective_completion(info, run),
           current_tier: tier,
@@ -749,11 +795,13 @@ defmodule BezgelorWorld.Challenge do
   # after the first are times, and what the client draws for the few time-tiered Combat ones is
   # unverified.
   defp objective_completion(_info, nil), do: 0
-  defp objective_completion(%{time_tiered: true}, run), do: run.count
+  defp objective_completion(%{time_tiered: true}, run), do: trunc(run.count)
 
+  # A Combat challenge counts weighted kills (`step/4`), so the count may have a fraction; the
+  # percentage is rounded down (after rounding off the float error: 4.1 of 10 is 41, not 40).
   defp objective_completion(%{tiers: tiers}, run) do
     final = max(List.last(tiers) || 1, 1)
-    min(100, div(run.count * 100, final))
+    min(100, trunc(Float.round(run.count * 100 / final, 6)))
   end
 
   defp update_packet(s, id, now),
@@ -932,7 +980,9 @@ defmodule BezgelorWorld.Challenge do
   @doc """
   Something happened that may count: `{:kill, creature_id, groups}`,
   `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. An unlocked challenge
-  without flag 0x04 starts on the first of them that it counts, in its area (`ctx`). The running
+  without flag 0x04 starts on the first of them that it counts, in its area (`ctx`).
+  `ctx.kill_weight` is the XpMultiplier of the creature killed (nil for none);
+  `step/4` says what a Combat challenge counts for it. The running
   challenges in `except` are left alone (a unit that already counted for them).
   """
   def event(%__MODULE__{} = s, what, now, ctx \\ %{}, except \\ []) do
@@ -943,7 +993,7 @@ defmodule BezgelorWorld.Challenge do
         info = info(run.id)
 
         if run.id not in except and counts?(info, what) do
-          {s, more} = progress(s, run.id, 1, now)
+          {s, more} = advance(s, run.id, step(info, run, what, ctx), now, medals(info, what))
           {s, out ++ more, [run.id | counted]}
         else
           {s, out, counted}
@@ -952,6 +1002,39 @@ defmodule BezgelorWorld.Challenge do
 
     {s, out ++ use_log(s, what, Enum.sort(counted))}
   end
+
+  # A kill advances a Combat challenge that is not time-tiered by the creature's XpMultiplier
+  # (`ctx.kill_weight`, from `Zone.PlayerChallenges.kill_weight/2`) over the challenge's own
+  # `weight_per_count/1`; a creature without one counts 1. Two exceptions. A challenge with flags
+  # 0x20 and 0x80 counts every kill as 1: in the recorded runs of five such challenges (Splorg Stomp
+  # 440, Hacking the System 997, Smush Shrooms 59, Firestorm Fighter 449, Guardian Crusher 400) each
+  # Fodder and each Challenger counted 1 (docs/design/designed-values.md; what 0x80 means is not
+  # known). One with flag 0x40 or 0x100, or with a goal of 1 for the tier being worked on, gains at
+  # least 1 per kill: the client draws CurrentCount for those, which is whole (WildStar64.exe
+  # 0x14048f880). Anything else counts 1; time-tiered challenges count each event as 1.
+  defp step(
+         %{type: @type_combat, time_tiered: false, flags: flags} = info,
+         run,
+         {:kill, _, _},
+         ctx
+       ) do
+    weight = Map.get(ctx, :kill_weight)
+    counts = if is_number(weight), do: weight / weight_per_count(info.id), else: 1
+
+    cond do
+      (flags &&& @flags_one_per_kill) == @flags_one_per_kill -> 1
+      (flags &&& @flags_current_count) != 0 or goal(info, run.tier) <= 1 -> max(counts, 1)
+      true -> counts
+    end
+  end
+
+  defp step(_info, _run, _what, _ctx), do: 1
+
+  # A weighted kill gives one medal at most, also when the count passes two goals: the next
+  # kill gives the next one, and the HUD stays at 100% until then (Lifeglade Kills 520 and Bleeder of
+  # the Pack 50 in retail recordings, docs/design/designed-values.md).
+  defp medals(%{type: @type_combat}, {:kill, _, _}), do: 1
+  defp medals(_info, _what), do: :any
 
   @doc "The ids of the running challenges that `what` (as for `event/5`) would advance."
   def crediting(%__MODULE__{} = s, what),
@@ -1290,14 +1373,20 @@ defmodule BezgelorWorld.Challenge do
   end
 
   @doc "Advance an active challenge by `n` (events, GM)."
-  def progress(%__MODULE__{} = s, id, n, now) do
+  def progress(%__MODULE__{} = s, id, n, now), do: advance(s, id, n, now, :any)
+
+  # `medals`: how many tiers this step may give, or `:any`.
+  defp advance(s, id, n, now, medals) do
     case s.active[id] do
       nil ->
         {s, []}
 
       run ->
         info = info(id)
-        count = run.count + n
+
+        # (Weighted kills add fractions such as 0.5 / 3.75. A sum next to a whole number is that number,
+        # so that a float error does not hold back a tier: thirty Grunts make 4 of Arachnicide's 4.)
+        count = whole(run.count + n)
 
         if info.time_tiered do
           if count >= goal(info, 0) do
@@ -1307,7 +1396,8 @@ defmodule BezgelorWorld.Challenge do
             {s, [update_packet(s, id, now)]}
           end
         else
-          tier = tiers_for(info, count)
+          reached = tiers_for(info, count)
+          tier = if medals == :any, do: reached, else: min(reached, run.tier + medals)
           run = %{run | count: count, tier: tier}
           max_tier = max(length(info.tiers), 1)
 
@@ -1326,6 +1416,10 @@ defmodule BezgelorWorld.Challenge do
         end
     end
   end
+
+  # The goals are whole numbers.
+  defp whole(n) when is_float(n) and abs(n - round(n)) < 1.0e-6, do: round(n) / 1
+  defp whole(n), do: n
 
   defp run_tier(s, id), do: s.active[id].tier
 
